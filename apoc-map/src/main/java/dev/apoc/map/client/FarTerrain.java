@@ -1,15 +1,18 @@
 package dev.apoc.map.client;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.apoc.map.ApocMap;
 import dev.apoc.map.ShardPos;
 import dev.apoc.map.TerrainTile;
-import java.util.Arrays;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -17,26 +20,30 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4fStack;
+import org.lwjgl.opengl.GL11;
 
 /**
  * Draws part of a terrain summary into the world as a low-poly mesh: the first step towards the distant views of M3a
- * (the terrain below the ark, the bridge's 3D map). Experimental in 0.x: what it shows is one {@link FarView} at a time.
+ * (the terrain below the ark, the bridge's 3D map). Experimental in 0.x: one {@link FarView} at a time, and the way it
+ * is drawn will change.
  *
  * <p>It goes through vanilla's own path, as apoc-fx's rules ask: an entity render type ({@code entity_solid} with a white
- * texture, colours per vertex, normals for light) drawn after the entities, so vanilla, Sodium and Iris shader packs
- * each light, fog and shade it as they would an entity. It touches no Iris or Sodium class.
+ * texture, colours per vertex, normals for light), set up the way vanilla sets up entities, so vanilla, Sodium and Iris
+ * shader packs light, fog and shade it as they would an entity. It touches no Iris or Sodium class.
  *
  * <p>A view can be drawn smaller about the camera ({@link FarView#scale()} below 1): a mesh scaled about the eye projects
- * to the same picture, but lies nearer, inside the far clipping plane and the fog. Positions are worked out from the
- * camera every frame, so moving keeps the parallax right.
+ * to the same picture but lies nearer, inside the fog and the far clipping plane. Positions are worked out from the
+ * camera every frame, so moving keeps the parallax right. Nearer also means it would hide whatever really lies between
+ * the scaled and the true distance, so where it goes in the frame is the view's {@link Layer}.
  */
 @EventBusSubscriber(modid = ApocMap.MODID, value = Dist.CLIENT)
 public final class FarTerrain {
@@ -50,28 +57,61 @@ public final class FarTerrain {
         TerrainTile tile(ShardPos pos, int lod);
     }
 
+    /** Where in the frame the mesh goes. */
+    public enum Layer {
+        /**
+         * Right after the sky, before anything else, and its depth cleared again afterwards: everything the world draws
+         * covers it, as a backdrop. For a mesh scaled about the eye, which must not hide what is really nearer than it.
+         * Checked right in vanilla, Sodium, Iris without shaders and Complementary; <b>Photon draws sky over it</b> (it
+         * takes pixels with no depth for sky), so it vanishes there.
+         */
+        BACKDROP,
+        /**
+         * After the entities, with its depth kept: it hides and is hidden by the world like any other geometry. Right in
+         * all five environments at true size; scaled about the eye, it hides whatever really lies between its drawn and
+         * its true distance.
+         */
+        IN_WORLD
+    }
+
     /**
      * What to draw and where.
      *
-     * @param tiles  the summary to draw
-     * @param minX   the area of the summary, in its blocks (corners included)
-     * @param offset added to a summary position to place it in this world
-     * @param scale  1 draws it at its size; below 1 draws it that much smaller about the camera, so it looks the same
-     *               but lies nearer
-     * @param lod    the level of detail (0 finest)
+     * @param tiles   the summary to draw
+     * @param shownIn the dimension it is drawn in; in any other it is not drawn
+     * @param minX    the area of the summary, in its blocks (corners included)
+     * @param offset  added to a summary position to place it in this world
+     * @param scale   1 draws it at its size; below 1 draws it that much smaller about the camera, so it looks the same
+     *                but lies nearer
+     * @param lod     the level of detail (0 finest)
+     * @param layer   where in the frame it goes
      */
-    public record FarView(TileSource tiles, int minX, int minZ, int maxX, int maxZ, Vec3 offset, double scale, int lod) {
+    public record FarView(TileSource tiles, ResourceKey<Level> shownIn, int minX, int minZ, int maxX, int maxZ, Vec3 offset,
+                          double scale, int lod, Layer layer) {
         /** A view of a dimension's summary from the client's cache, asking the server for what it does not have. */
-        public static FarView of(ResourceKey<Level> dimension, int minX, int minZ, int maxX, int maxZ, Vec3 offset, double scale, int lod) {
-            return new FarView((pos, l) -> TerrainClient.tile(dimension, pos, l), minX, minZ, maxX, maxZ, offset, scale, lod);
+        public static FarView of(ResourceKey<Level> summary, ResourceKey<Level> shownIn, int minX, int minZ, int maxX, int maxZ,
+                                 Vec3 offset, double scale, int lod, Layer layer) {
+            return new FarView((pos, l) -> TerrainClient.tile(summary, pos, l), shownIn, minX, minZ, maxX, maxZ, offset, scale, lod, layer);
+        }
+
+        /** The same view over another area of the summary, placed by the same offset. */
+        public FarView area(int minX, int minZ, int maxX, int maxZ) {
+            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, scale, lod, layer);
+        }
+
+        public FarView with(double scale, int lod, Layer layer) {
+            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, scale, lod, layer);
         }
     }
 
     @Nullable
     private static FarView view;
     @Nullable
-    private static Mesh mesh;
+    private static FarMesh mesh;
     private static boolean whiteMade;
+    @Nullable
+    private static MultiBufferSource.BufferSource buffers;
+    private static long lastNanos;
 
     private FarTerrain() {}
 
@@ -95,154 +135,103 @@ public final class FarTerrain {
         return lastNanos / 1000;
     }
 
-    private static long lastNanos;
-
     @SubscribeEvent
     static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         show(null);
     }
 
+    /** A new player object: a change of dimension or a respawn. Whoever showed the view shows it again if it still applies. */
+    @SubscribeEvent
+    static void clone(ClientPlayerNetworkEvent.Clone event) {
+        show(null);
+    }
+
     @SubscribeEvent
     static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || view == null) return;
         FarView v = view;
-        if (mesh == null || !mesh.current(v)) mesh = Mesh.build(v);
+        if (v == null) return;
+        Layer layer = event.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY ? Layer.BACKDROP
+                : event.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES ? Layer.IN_WORLD : null;
+        if (layer != v.layer()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !mc.level.dimension().equals(v.shownIn())) return;
+        if (mesh == null || !mesh.current(v.tiles(), v.minX(), v.minZ(), v.maxX(), v.maxZ(), v.lod())) {
+            mesh = FarMesh.build(v.tiles(), v.minX(), v.minZ(), v.maxX(), v.maxZ(), v.lod());
+        }
         if (mesh.quads == 0) return;
         if (!whiteMade) {
             NativeImage white = new NativeImage(1, 1, false);
             white.setPixelRGBA(0, 0, 0xFFFFFFFF);
-            Minecraft.getInstance().getTextureManager().register(WHITE, new DynamicTexture(white));
+            mc.getTextureManager().register(WHITE, new DynamicTexture(white));
             whiteMade = true;
         }
         long start = System.nanoTime();
-        Camera camera = event.getCamera();
-        MultiBufferSource.BufferSource buffers = Minecraft.getInstance().renderBuffers().bufferSource();
-        RenderType type = RenderType.entitySolid(WHITE);
-        mesh.emit(buffers.getBuffer(type), event.getPoseStack().last(), camera.getPosition(), v);
-        buffers.endBatch(type);
+        if (layer == Layer.BACKDROP) drawBackdrop(event, mc, v, mesh);
+        else draw(mc, event.getPoseStack(), event.getCamera(), v, mesh);
         lastNanos = System.nanoTime() - start;
     }
 
-    /** The view's samples, gathered once and kept until a tile's version changes. */
-    private static final class Mesh {
-        final int columns, rows, step;
-        final float[] heights;
-        final int[] colours;
-        final long[] versions;
-        final ShardPos from, to;
-        int quads;
+    /**
+     * Right after the sky: set up as vanilla sets up the world's entities a moment later (the camera's rotation on the
+     * model-view stack, the level's lights, terrain fog), drawn, and then the depth cleared, so the world covers it.
+     */
+    private static void drawBackdrop(RenderLevelStageEvent event, Minecraft mc, FarView v, FarMesh m) {
+        Camera camera = event.getCamera();
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        boolean foggy = mc.level.effects().isFoggyAt(Mth.floor(camera.getPosition().x), Mth.floor(camera.getPosition().y))
+                || mc.gui.getBossOverlay().shouldCreateWorldFog();
+        FogRenderer.setupFog(camera, FogRenderer.FogMode.FOG_TERRAIN, Math.max(mc.gameRenderer.getRenderDistance(), 32f), foggy, partialTick);
+        Lighting.setupLevel();
+        Matrix4fStack modelView = RenderSystem.getModelViewStack();
+        modelView.pushMatrix();
+        modelView.mul(event.getModelViewMatrix());
+        RenderSystem.applyModelViewMatrix();
+        draw(mc, new PoseStack(), camera, v, m);
+        modelView.popMatrix();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.depthMask(true);
+        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    }
 
-        private Mesh(int columns, int rows, int step, ShardPos from, ShardPos to) {
-            this.columns = columns;
-            this.rows = rows;
-            this.step = step;
-            this.from = from;
-            this.to = to;
-            heights = new float[columns * rows];
-            Arrays.fill(heights, Float.NaN);
-            colours = new int[columns * rows];
-            versions = new long[(to.x() - from.x() + 1) * (to.z() - from.z() + 1)];
-        }
+    /**
+     * Sends and draws the mesh at once, through its own buffer: the game's shared entity buffers may hold a batch back
+     * for later (Iris batches entities, even with shaders off), which would move a backdrop after the depth clear.
+     */
+    private static void draw(Minecraft mc, PoseStack poseStack, Camera camera, FarView v, FarMesh m) {
+        if (buffers == null) buffers = MultiBufferSource.immediate(new ByteBufferBuilder(1 << 20));
+        RenderType type = RenderType.entitySolid(WHITE);
+        emit(buffers.getBuffer(type), poseStack.last(), camera.getPosition(), v, m);
+        buffers.endBatch(type);
+    }
 
-        static Mesh build(FarView v) {
-            int step = TerrainTile.step(v.lod());
-            int x0 = Math.floorDiv(v.minX(), step), z0 = Math.floorDiv(v.minZ(), step);
-            int columns = Math.floorDiv(v.maxX(), step) - x0 + 1, rows = Math.floorDiv(v.maxZ(), step) - z0 + 1;
-            ShardPos from = ShardPos.ofBlock(v.minX(), v.minZ()), to = ShardPos.ofBlock(v.maxX(), v.maxZ());
-            Mesh m = new Mesh(Math.max(columns, 1), Math.max(rows, 1), step, from, to);
-            int i = 0;
-            for (int sz = from.z(); sz <= to.z(); sz++) {
-                for (int sx = from.x(); sx <= to.x(); sx++, i++) {
-                    TerrainTile tile = v.tiles().tile(new ShardPos(sx, sz), v.lod());
-                    m.versions[i] = tile == null ? Long.MIN_VALUE : tile.version();
-                    if (tile == null) continue;
-                    ShardPos pos = tile.pos();
-                    for (int tz = 0; tz < tile.side(); tz++) {
-                        for (int tx = 0; tx < tile.side(); tx++) {
-                            int gx = (pos.minBlockX() + tx * step) / step - x0, gz = (pos.minBlockZ() + tz * step) / step - z0;
-                            if (gx < 0 || gz < 0 || gx >= m.columns || gz >= m.rows || !tile.known(tx, tz)) continue;
-                            int o = gz * m.columns + gx;
-                            m.heights[o] = tile.height(tx, tz);
-                            m.colours[o] = colour(tile.colour(tx, tz), tile.depth(tx, tz));
-                        }
-                    }
-                }
-            }
-            m.count();
-            return m;
-        }
-
-        /** Whether the tiles are still the ones this mesh was made from. */
-        boolean current(FarView v) {
-            if (!ShardPos.ofBlock(v.minX(), v.minZ()).equals(from) || !ShardPos.ofBlock(v.maxX(), v.maxZ()).equals(to)) return false;
-            int i = 0;
-            for (int sz = from.z(); sz <= to.z(); sz++) {
-                for (int sx = from.x(); sx <= to.x(); sx++, i++) {
-                    TerrainTile tile = v.tiles().tile(new ShardPos(sx, sz), v.lod());
-                    if ((tile == null ? Long.MIN_VALUE : tile.version()) != versions[i]) return false;
-                }
-            }
-            return true;
-        }
-
-        private void count() {
-            quads = 0;
-            for (int z = 0; z + 1 < rows; z++) for (int x = 0; x + 1 < columns; x++) if (whole(x, z)) quads++;
-        }
-
-        private boolean whole(int x, int z) {
-            int o = z * columns + x;
-            return !Float.isNaN(heights[o]) && !Float.isNaN(heights[o + 1]) && !Float.isNaN(heights[o + columns]) && !Float.isNaN(heights[o + columns + 1]);
-        }
-
-        private float h(int x, int z) {
-            x = Math.max(0, Math.min(columns - 1, x));
-            z = Math.max(0, Math.min(rows - 1, z));
-            float value = heights[z * columns + x];
-            return value;
-        }
-
-        /** Every whole quad, as camera-relative positions, scaled about the camera. */
-        void emit(VertexConsumer out, PoseStack.Pose pose, Vec3 camera, FarView v) {
-            double s = v.scale();
-            double ox = v.offset().x - camera.x, oy = v.offset().y - camera.y, oz = v.offset().z - camera.z;
-            int x0 = Math.floorDiv(v.minX(), step), z0 = Math.floorDiv(v.minZ(), step);
-            int light = LightTexture.pack(0, 15);
-            for (int z = 0; z + 1 < rows; z++) {
-                for (int x = 0; x + 1 < columns; x++) {
-                    if (!whole(x, z)) continue;
-                    // Counter-clockwise seen from above: north-west, south-west, south-east, north-east.
-                    vertex(out, pose, x, z, x0, z0, ox, oy, oz, s, light);
-                    vertex(out, pose, x, z + 1, x0, z0, ox, oy, oz, s, light);
-                    vertex(out, pose, x + 1, z + 1, x0, z0, ox, oy, oz, s, light);
-                    vertex(out, pose, x + 1, z, x0, z0, ox, oy, oz, s, light);
-                }
+    /** Every whole quad, as camera-relative positions, scaled about the camera. */
+    private static void emit(VertexConsumer out, PoseStack.Pose pose, Vec3 camera, FarView v, FarMesh m) {
+        double s = v.scale();
+        double ox = v.offset().x - camera.x, oy = v.offset().y - camera.y, oz = v.offset().z - camera.z;
+        int light = LightTexture.pack(0, 15);
+        float[] normal = new float[3];
+        for (int z = 0; z + 1 < m.rows; z++) {
+            for (int x = 0; x + 1 < m.columns; x++) {
+                if (!m.whole(x, z)) continue;
+                // Counter-clockwise seen from above: north-west, south-west, south-east, north-east.
+                vertex(out, pose, m, x, z, ox, oy, oz, s, light, normal);
+                vertex(out, pose, m, x, z + 1, ox, oy, oz, s, light, normal);
+                vertex(out, pose, m, x + 1, z + 1, ox, oy, oz, s, light, normal);
+                vertex(out, pose, m, x + 1, z, ox, oy, oz, s, light, normal);
             }
         }
+    }
 
-        private void vertex(VertexConsumer out, PoseStack.Pose pose, int x, int z, int x0, int z0,
-                            double ox, double oy, double oz, double s, int light) {
-            int o = z * columns + x;
-            // A sample stands for the middle of its square of columns.
-            double wx = (x0 + x) * (double) step + step / 2.0, wz = (z0 + z) * (double) step + step / 2.0;
-            float px = (float) ((wx + ox) * s), py = (float) ((heights[o] + oy) * s), pz = (float) ((wz + oz) * s);
-            float dx = (h(x + 1, z) - h(x - 1, z)) / (2f * step), dz = (h(x, z + 1) - h(x, z - 1)) / (2f * step);
-            float length = (float) Math.sqrt(dx * dx + 1 + dz * dz);
-            int c = colours[o];
-            out.addVertex(pose, px, py, pz)
-                    .setColor(c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF, 0xFF)
-                    .setUv(0.5f, 0.5f)
-                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                    .setLight(light)
-                    .setNormal(pose, -dx / length, 1 / length, -dz / length);
-        }
-
-        /** The map colour, water darker with depth; no hill shading: the light on the normals does that here. */
-        private static int colour(int id, int depth) {
-            int rgb = id == MapColor.NONE.id ? 0x101014 : MapColor.byId(id).col;
-            if (depth <= 0) return rgb;
-            float f = MapShading.water(depth);
-            return Math.round((rgb >> 16 & 0xFF) * f) << 16 | Math.round((rgb >> 8 & 0xFF) * f) << 8 | Math.round((rgb & 0xFF) * f);
-        }
+    private static void vertex(VertexConsumer out, PoseStack.Pose pose, FarMesh m, int x, int z,
+                               double ox, double oy, double oz, double s, int light, float[] normal) {
+        float px = (float) ((m.blockX(x) + ox) * s), py = (float) ((m.height(x, z) + oy) * s), pz = (float) ((m.blockZ(z) + oz) * s);
+        m.normal(x, z, normal);
+        int c = m.colour(x, z);
+        out.addVertex(pose, px, py, pz)
+                .setColor(c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF, 0xFF)
+                .setUv(0.5f, 0.5f)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(pose, normal[0], normal[1], normal[2]);
     }
 }
