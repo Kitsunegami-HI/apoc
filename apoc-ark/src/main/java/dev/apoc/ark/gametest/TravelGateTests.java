@@ -167,6 +167,36 @@ public final class TravelGateTests {
         h.succeed();
     }
 
+    /**
+     * Out of the end, a portal sends a player to their respawn point: the gate asks about that dimension, before
+     * vanilla spends a respawn anchor's charge, not about the overworld.
+     */
+    @GameTest(template = ROOM, batch = ARK)
+    public static void endExitAsksForTheRespawnDimension(GameTestHelper h) {
+        ServerPlayer player = playerInTheEnd(h);
+        respawnInTheNether(h, player);
+        EndPortalBlock portal = (EndPortalBlock) Blocks.END_PORTAL;
+        ServerLevel end = level(h, Level.END);
+        h.assertTrue(portal.getPortalDestination(end, player, BlockPos.ZERO) == null,
+                "the end portal worked out a way home into the ark for a player without a permit");
+        TravelPermit.grant(player, Level.NETHER, 200, ISSUER);
+        DimensionTransition way = portal.getPortalDestination(end, player, BlockPos.ZERO);
+        h.assertTrue(way != null && way.newLevel().dimension() == Level.NETHER, "the end portal did not take a player with a permit home into the ark");
+        h.succeed();
+    }
+
+    /** A refused {@code /tp} leaves the player as they were: still riding, still where they stood. */
+    @GameTest(template = ROOM, batch = ARK)
+    public static void refusedPlayerTeleportChangesNothing(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        Pig pig = pig(h);
+        player.startRiding(pig, true);
+        h.assertFalse(player.teleportTo(level(h, Level.NETHER), 0.5, 100, 0.5, Set.of(), 0, 0), "a refused teleport reported success");
+        h.assertTrue(player.getVehicle() == pig, "a refused teleport took the player off their mount");
+        h.assertTrue(player.level() == h.getLevel(), "a refused teleport moved the player");
+        h.succeed();
+    }
+
     // ---- The pack rule: every change of dimension needs a permit.
 
     @GameTest(template = ROOM, batch = PACK)
@@ -222,6 +252,17 @@ public final class TravelGateTests {
         h.succeed();
     }
 
+    /** With a permit only to where they respawn, a player leaves the end; the overworld is not asked about. */
+    @GameTest(template = ROOM, batch = PACK)
+    public static void packEndExitGoesHome(GameTestHelper h) {
+        ServerPlayer player = playerInTheEnd(h);
+        respawnInTheNether(h, player);
+        TravelPermit.grant(player, Level.NETHER, 200, ISSUER);
+        DimensionTransition way = ((EndPortalBlock) Blocks.END_PORTAL).getPortalDestination(level(h, Level.END), player, BlockPos.ZERO);
+        h.assertTrue(way != null && way.newLevel().dimension() == Level.NETHER, "a permit home did not get a player out of the end");
+        h.succeed();
+    }
+
     // ---- The operator's way through.
 
     @GameTest(template = ROOM)
@@ -231,6 +272,24 @@ public final class TravelGateTests {
         h.assertTrue(TravelPermit.holds(pig, Level.NETHER), "/apoc_ark permit granted nothing");
         h.assertFalse(TravelPermit.holds(pig, Level.END), "/apoc_ark permit granted the wrong dimension");
         h.succeed();
+    }
+
+    /** A mock player standing in the end (with a permit there, for the pack rule). */
+    private static ServerPlayer playerInTheEnd(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        TravelPermit.grant(player, Level.END, 200, ISSUER);
+        player.teleportTo(level(h, Level.END), 0.5, 100, 0.5, Set.of(), 0, 0);
+        h.assertTrue(player.level().dimension() == Level.END, "the player did not get into the end");
+        return player;
+    }
+
+    /** Sets {@code player}'s respawn point to a clear spot in the nether (a respawn point a command set: no bed needed). */
+    private static void respawnInTheNether(GameTestHelper h, ServerPlayer player) {
+        ServerLevel nether = level(h, Level.NETHER);
+        BlockPos spot = new BlockPos(0, 120, 0);
+        nether.setBlockAndUpdate(spot, Blocks.AIR.defaultBlockState());
+        nether.setBlockAndUpdate(spot.above(), Blocks.AIR.defaultBlockState());
+        player.setRespawnPosition(Level.NETHER, spot, 0, true, false);
     }
 
     private static Pig pig(GameTestHelper h) {

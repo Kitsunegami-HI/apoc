@@ -22,9 +22,10 @@ import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
  *
  * <p>Dimension changes pass {@link EntityTravelToDimensionEvent}: portals, a player's {@code /tp} across dimensions,
  * Logos's blink. Moves within one dimension pass it too (an end gateway, an ender pearl) and are let through: they are
- * not a change of dimension. Two ways around the event are closed with mixins into vanilla: {@code /tp} of anything
- * but a player to another dimension (1.21.1 copies the entity across without {@code changeDimension}), and nether and
- * end portals, which build their far end before they ask. Respawning and logging in are not gated.
+ * not a change of dimension. Mixins into vanilla ask the gate where the event comes too late or not at all: {@code /tp}
+ * of anything but a player to another dimension (1.21.1 copies the entity across without {@code changeDimension}); a
+ * player's {@code /tp}, which loads the far end and dismounts and wakes the player first; nether and end portals, which
+ * build their far end (or spend a respawn anchor's charge) before they ask. Respawning and logging in are not gated.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class TravelGate {
