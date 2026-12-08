@@ -1,0 +1,12 @@
+{
+  "item.apoc_art_scenes.trade_balance": "Balance",
+  "item.apoc_art_scenes.trade_sell": "Sell",
+  "item.apoc_art_scenes.trade_info": "Today's allowance",
+  "item.apoc_art_scenes.trade_unavailable": "Can't pay here",
+  "item.apoc_art_scenes.trade_restock": "Restock",
+  "item.apoc_art_scenes.trade_previous": "Previous page",
+  "item.apoc_art_scenes.trade_next": "Next page",
+  "item.apoc_art_scenes.trade_missing": "Shelf missing",
+  "item.apoc_art_scenes.trade_filler": " ",
+  "item.apoc_art_scenes.trade_point": "Trade point"
+}

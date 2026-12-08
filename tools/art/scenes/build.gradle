@@ -1,0 +1,39 @@
+plugins {
+    id 'java'
+    // The same versions as the mods' build (root build.gradle and gradle.properties).
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+// Development only: a client mod that photographs the art samples in game. It is never built into a jar anyone ships.
+// The mods it shows come in as jars in run/mods, the samples as resource packs in run/resourcepacks
+// (`apoc-art packs run/resourcepacks`); see tools/art/README.md.
+version = '0.0.0'
+group = 'dev.apoc'
+base.archivesName = 'apoc-art-scenes'
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+neoForge {
+    version = '21.1.267'
+
+    runs {
+        client {
+            client()
+            gameDirectory = file('run')
+            systemProperty 'apoc.art.scenes', 'all'
+            programArguments.addAll('--width', '1600', '--height', '900')
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        apoc_art_scenes {
+            sourceSet(sourceSets.main)
+        }
+    }
+}

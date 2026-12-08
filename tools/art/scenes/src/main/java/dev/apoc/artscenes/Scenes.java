@@ -1,0 +1,369 @@
+package dev.apoc.artscenes;
+
+import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CopperBulbBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+
+/**
+ * Runs when the client starts with {@code -Dapoc.art.scenes} (the run configuration sets it): creates a superflat world,
+ * builds a small stage of the magitech city's blocks (tuff, copper, calcite, amethyst), then for each sample resource
+ * pack (file/apoc-art-A, -B, -C in run/resourcepacks) selects it, reloads, sets up each scene, waits, and saves
+ * {@code screenshots/apoc-art-<version>-<scene>.png}. Quits when done.
+ *
+ * <p>The mods it photographs are looked up by id, so a missing jar leaves its scene empty rather than failing.
+ */
+@EventBusSubscriber(modid = ArtScenesMod.MODID, value = Dist.CLIENT)
+public final class Scenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = System.getProperty("apoc.art.scenes") != null;
+    private static final String[] VERSIONS = {"A", "B", "C"};
+    private static final int WARM_UP_TICKS = 100;
+    /** Feet on the superflat ground (its grass top is at y = -61). */
+    static final int GROUND = -60;
+    /** Where scene props stand; cleared between scenes (the stage itself is outside it or rebuilt). */
+    private static final AABB PROPS = new AABB(-9, GROUND, 2, 10, GROUND + 4, 10.9);
+
+    /** What a scene shows; {@code gui} keeps the HUD on (and plays in survival). */
+    record Scene(String name, int ticks, boolean gui, long time, double x, double z, float yaw, float pitch,
+                 Consumer<ServerLevel> setup, Runnable client) {}
+
+    private enum Stage { TITLE, LOADING, WARMING, PACK, RELOADING, RUNNING, SHOOT, DONE }
+
+    private static Stage stage = Stage.TITLE;
+    private static int ticks, version = -1, index = -1;
+    private static CompletableFuture<Void> reload;
+    private static final List<Scene> SCENES = new ArrayList<>();
+    /** The HUD preview draws only while a scene asks for it. */
+    static boolean hud;
+
+    static String version() {
+        return version >= 0 && version < VERSIONS.length ? VERSIONS[version] : "A";
+    }
+
+    static {
+        SCENES.add(new Scene("infected_close", 30, false, 6000, 0.5, 3.9, 0, 4, level -> {
+            mob(level, "apoc_mobs:shambler", -0.5, 6.5, 185);
+            mob(level, "apoc_mobs:runner", 1.6, 6.5, 170);
+        }, null));
+        SCENES.add(new Scene("infected_night", 40, false, 18000, 0.5, 1.5, 0, 6, level -> {
+            mob(level, "apoc_mobs:shambler", -1.2, 6.5, 195);
+            mob(level, "apoc_mobs:runner", 1.8, 7.5, 160);
+            mob(level, "apoc_mobs:shambler", -3.8, 8.5, 120);
+            mob(level, "apoc_mobs:runner", 4.5, 9.0, 230);
+        }, null));
+        SCENES.add(new Scene("loot_container", 30, false, 6000, 0.5, 3.6, 0, 32, level -> {
+            for (int x : new int[] {-2, 0, 2}) place(level, "apoc_raid:loot_container", x, 6, Direction.NORTH);
+        }, null));
+        SCENES.add(new Scene("landing_pod", 30, false, 6000, 0.5, 2.2, 0, 8, level -> {
+            place(level, "apoc_ark:landing_pod", -1, 6, null);
+            place(level, "apoc_ark:landing_pod", 2, 7, null);
+        }, null));
+        SCENES.add(new Scene("hud", 40, true, 6000, 0.5, 1.5, 0, 6, level -> {
+            mob(level, "apoc_mobs:shambler", -1.5, 8.5, 185);
+            mob(level, "apoc_mobs:runner", 2.5, 9.5, 170);
+            place(level, "apoc_raid:loot_container", 3, 6, Direction.NORTH);
+        }, null));
+        SCENES.add(new Scene("trade", 20, true, 6000, 0.5, 1.5, 0, 6, level -> {}, Scenes::openShelf));
+    }
+
+    private Scenes() {}
+
+    // --- Scene props ---------------------------------------------------------------------------------------------------
+
+    static ResourceLocation rl(String id) {
+        return ResourceLocation.parse(id);
+    }
+
+    static void mob(ServerLevel level, String id, double x, double z, float yaw) {
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(rl(id))) {
+            LOG.warn("apoc-art scenes: no entity {} (is its jar in run/mods?)", id);
+            return;
+        }
+        Entity e = BuiltInRegistries.ENTITY_TYPE.get(rl(id)).create(level);
+        if (!(e instanceof Mob mob)) return;
+        mob.moveTo(x, GROUND, z, yaw, 0);
+        mob.setYHeadRot(yaw);
+        mob.yBodyRot = yaw;
+        mob.setNoAi(true);
+        mob.setPersistenceRequired();
+        level.addFreshEntity(mob);
+    }
+
+    static void place(ServerLevel level, String id, int x, int z, Direction facing) {
+        if (!BuiltInRegistries.BLOCK.containsKey(rl(id))) {
+            LOG.warn("apoc-art scenes: no block {} (is its jar in run/mods?)", id);
+            return;
+        }
+        BlockState s = BuiltInRegistries.BLOCK.get(rl(id)).defaultBlockState();
+        if (facing != null) {
+            for (Property<?> p : s.getProperties()) {
+                if (p.getName().equals("facing") && p instanceof DirectionProperty dp && dp.getPossibleValues().contains(facing)) {
+                    s = s.setValue(dp, facing);
+                }
+            }
+        }
+        level.setBlockAndUpdate(new BlockPos(x, GROUND, z), s);
+    }
+
+    static ItemStack stack(String id, int count) {
+        return BuiltInRegistries.ITEM.containsKey(rl(id)) ? new ItemStack(BuiltInRegistries.ITEM.get(rl(id)), count) : ItemStack.EMPTY;
+    }
+
+    static ItemStack icon(String name) {
+        return stack(ArtScenesMod.MODID + ":trade_" + name, 1);
+    }
+
+    /** A shelf screen as apoc-trade lays it out, with the sample icons in its locked slots. Client side only. */
+    static void openShelf() {
+        Minecraft mc = Minecraft.getInstance();
+        SimpleContainer box = new SimpleContainer(27);
+        ItemStack[] goods = {stack("minecraft:bread", 3), stack("apoc_medical:bandage", 2), stack("apoc_medical:painkiller", 1),
+                stack("minecraft:iron_ingot", 4), stack("apoc_medical:tourniquet", 1), stack("minecraft:torch", 16),
+                stack("minecraft:cooked_beef", 2), icon("unavailable"), icon("missing")};
+        for (int i = 0; i < goods.length; i++) box.setItem(i, goods[i]);
+        String[] row2 = {"point", "info", "sell", "filler", "filler", "filler", "filler", "filler", "filler"};
+        for (int i = 0; i < 9; i++) box.setItem(9 + i, icon(row2[i]));
+        String[] row3 = {"balance", "filler", "filler", "previous", "restock", "next", "filler", "filler", "filler"};
+        for (int i = 0; i < 9; i++) box.setItem(18 + i, icon(row3[i]));
+        ChestMenu menu = ChestMenu.threeRows(1000, mc.player.getInventory(), box);
+        mc.setScreen(new ContainerScreen(menu, mc.player.getInventory(), Component.literal("货架 · 配给")));
+        // The cursor off every slot, so no tooltip or highlight.
+        GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
+    }
+
+    // --- The stage --------------------------------------------------------------------------------------------------
+
+    /** Paved ground and a back wall of the magitech city, built once. */
+    static void buildStage(ServerLevel level) {
+        Block[] floor = {Blocks.TUFF_BRICKS, Blocks.POLISHED_TUFF, Blocks.TUFF, Blocks.TUFF_BRICKS, Blocks.GRAVEL, Blocks.CHISELED_TUFF};
+        for (int x = -14; x <= 14; x++) {
+            for (int z = -4; z <= 20; z++) {
+                int h = Math.floorMod(x * 73856093 ^ z * 19349663, 97);
+                Block b = h < 30 ? floor[0] : h < 52 ? floor[1] : h < 70 ? floor[2] : h < 84 ? floor[3] : h < 93 ? floor[4] : floor[5];
+                level.setBlockAndUpdate(new BlockPos(x, GROUND - 1, z), b.defaultBlockState());
+            }
+        }
+        for (int x = -9; x <= 9; x++) {
+            for (int y = 0; y < 6; y++) {
+                BlockPos p = new BlockPos(x, GROUND + y, 11);
+                BlockState s = Blocks.TUFF_BRICKS.defaultBlockState();
+                if (Math.abs(x) == 9 || Math.abs(x) == 5) s = Blocks.CALCITE.defaultBlockState();
+                else if (y == 5) s = Blocks.POLISHED_TUFF.defaultBlockState();
+                else if (y == 2 && (x == -7 || x == 7 || x == -2 || x == 2)) s = Blocks.WEATHERED_COPPER_GRATE.defaultBlockState();
+                else if (y == 0) s = Blocks.CHISELED_TUFF_BRICKS.defaultBlockState();
+                // A ruined top edge.
+                if (y >= 4 && Math.floorMod(x * 31, 7) < 2) s = Blocks.AIR.defaultBlockState();
+                level.setBlockAndUpdate(p, s);
+            }
+        }
+        // Lamps: two lit copper bulbs in the wall, an amethyst growth at its foot.
+        for (int x : new int[] {-5, 5}) {
+            level.setBlockAndUpdate(new BlockPos(x, GROUND + 3, 10),
+                    Blocks.WAXED_EXPOSED_COPPER_BULB.defaultBlockState().setValue(CopperBulbBlock.LIT, true));
+        }
+        level.setBlockAndUpdate(new BlockPos(-8, GROUND, 10), Blocks.AMETHYST_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(-8, GROUND + 1, 10), Blocks.AMETHYST_CLUSTER.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(8, GROUND, 9), Blocks.CUT_COPPER.defaultBlockState());
+        level.setBlockAndUpdate(new BlockPos(7, GROUND, 9), Blocks.EXPOSED_CUT_COPPER_SLAB.defaultBlockState());
+    }
+
+    // --- The run ------------------------------------------------------------------------------------------------------
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
+        Minecraft mc = Minecraft.getInstance();
+        switch (stage) {
+            case TITLE -> {
+                if (mc.screen instanceof AccessibilityOnboardingScreen) {
+                    mc.options.onboardAccessibility = false;
+                    mc.options.save();
+                    mc.setScreen(new TitleScreen());
+                } else if (mc.screen instanceof TitleScreen) {
+                    createWorld(mc);
+                    stage = Stage.LOADING;
+                }
+            }
+            case LOADING -> {
+                if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
+                    mc.getTutorial().setStep(TutorialSteps.NONE);
+                    mc.options.pauseOnLostFocus = false;
+                    mc.options.guiScale().set(3);
+                    mc.resizeDisplay();
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> {
+                        buildStage(server.overworld());
+                        for (ServerPlayer p : server.getPlayerList().getPlayers()) p.teleportTo(server.overworld(), 0.5, GROUND, 1.5, 0, 6);
+                    });
+                    stage = Stage.WARMING;
+                    ticks = 0;
+                }
+            }
+            case WARMING -> {
+                if (++ticks >= WARM_UP_TICKS) stage = Stage.PACK;
+            }
+            case PACK -> {
+                version++;
+                if (version >= VERSIONS.length) {
+                    stage = Stage.DONE;
+                    LOG.info("apoc-art scenes done: pictures in {}", mc.gameDirectory.toPath().resolve("screenshots"));
+                    mc.stop();
+                    return;
+                }
+                selectPack(mc, VERSIONS[version]);
+                stage = Stage.RELOADING;
+                ticks = 0;
+            }
+            case RELOADING -> {
+                if (reload.isDone() && ++ticks >= 40) {
+                    index = -1;
+                    next(mc);
+                }
+            }
+            case RUNNING -> {
+                if (++ticks >= SCENES.get(index).ticks()) {
+                    mc.getToasts().clear();
+                    mc.gui.getChat().clearMessages(false);
+                    stage = Stage.SHOOT;
+                }
+            }
+            default -> {}
+        }
+    }
+
+    @SubscribeEvent
+    static void frame(RenderFrameEvent.Post event) {
+        if (!ENABLED || stage != Stage.SHOOT) return;
+        Minecraft mc = Minecraft.getInstance();
+        String name = "apoc-art-" + version() + "-" + SCENES.get(index).name() + ".png";
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-art scene {}: {}", name, m.getString()));
+        next(mc);
+    }
+
+    private static void selectPack(Minecraft mc, String v) {
+        PackRepository repo = mc.getResourcePackRepository();
+        repo.reload();
+        String want = "file/apoc-art-" + v;
+        if (!repo.getAvailableIds().contains(want)) LOG.warn("apoc-art scenes: no pack {} in run/resourcepacks", want);
+        List<String> ids = new ArrayList<>(repo.getSelectedIds());
+        ids.removeIf(id -> id.startsWith("file/apoc-art-"));
+        ids.add(want);
+        repo.setSelected(ids);
+        LOG.info("apoc-art scenes: packs {}", repo.getSelectedIds());
+        reload = mc.reloadResourcePacks();
+    }
+
+    private static void next(Minecraft mc) {
+        if (mc.screen != null) mc.setScreen(null);
+        hud = false;
+        index++;
+        ticks = 0;
+        if (index >= SCENES.size()) {
+            stage = Stage.PACK;
+            return;
+        }
+        Scene scene = SCENES.get(index);
+        LOG.info("apoc-art scene {} {}", version(), scene.name());
+        mc.options.hideGui = !scene.gui();
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerLevel level = server.overworld();
+            level.setDayTime(scene.time());
+            level.getEntities((Entity) null, PROPS, e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+            BlockPos.betweenClosed(-9, GROUND, 2, 9, GROUND + 3, 10).forEach(p -> {
+                if (!level.getBlockState(p).isAir() && !level.getBlockState(p).is(Blocks.AMETHYST_BLOCK)
+                        && !level.getBlockState(p).is(Blocks.AMETHYST_CLUSTER) && !level.getBlockState(p).is(Blocks.CUT_COPPER)
+                        && !level.getBlockState(p).is(Blocks.EXPOSED_CUT_COPPER_SLAB) && p.getZ() < 10) {
+                    level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
+                }
+            });
+            scene.setup().accept(level);
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                p.setGameMode(scene.gui() ? GameType.SURVIVAL : GameType.CREATIVE);
+                p.getAbilities().flying = false;
+                p.teleportTo(level, scene.x(), GROUND, scene.z(), scene.yaw(), scene.pitch());
+                if (scene.gui()) stockHotbar(p);
+            }
+        });
+        if (scene.gui()) hud = scene.name().equals("hud");
+        stage = Stage.RUNNING;
+        if (scene.client() != null) scene.client().run();
+    }
+
+    /** The medical samples first, then vanilla items to compare them with. */
+    static void stockHotbar(ServerPlayer p) {
+        String[] ids = {"apoc_medical:bandage", "apoc_medical:tourniquet", "apoc_medical:painkiller", "minecraft:bread",
+                "minecraft:iron_sword", "minecraft:potion", "minecraft:torch", "minecraft:compass", "minecraft:copper_ingot"};
+        for (int i = 0; i < ids.length; i++) p.getInventory().setItem(i, stack(ids[i], i == 0 ? 3 : 1));
+        p.getInventory().selected = 0;
+        p.inventoryMenu.broadcastChanges();
+    }
+
+    private static void createWorld(Minecraft mc) {
+        Path saves = mc.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, "apoc-art-scenes", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the scene world in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        rules.getRule(GameRules.RULE_SHOWDEATHMESSAGES).set(false, null);
+        rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, null);
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}
