@@ -142,7 +142,11 @@ public class Infected extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
-        if (archetype().sprints()) setSprinting(shouldSprint());
+        // Only on a change: setSprinting swaps the speed modifier, which marks the attributes for syncing every time.
+        if (archetype().sprints()) {
+            boolean sprint = shouldSprint();
+            if (sprint != isSprinting()) setSprinting(sprint);
+        }
     }
 
     /** A sprinter runs at a target it can see within {@link #SPRINT_RANGE}, and walks otherwise. A crawler never runs. */
