@@ -15,6 +15,7 @@
     "PlayerMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerLevelMixin",
+    "ServerLevelWeatherMixin",
     "ServerPlayerMixin"
   ],
   "injectors": {
