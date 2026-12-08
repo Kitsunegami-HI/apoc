@@ -1,0 +1,335 @@
+package dev.apoc.medical.gametest;
+
+import static dev.apoc.medical.gametest.TestPlayers.arrowAt;
+import static dev.apoc.medical.gametest.TestPlayers.hurt;
+import static dev.apoc.medical.gametest.TestPlayers.leave;
+import static dev.apoc.medical.gametest.TestPlayers.survivor;
+
+import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Dose;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.drug.Overdose;
+import dev.apoc.medical.injury.Conditions;
+import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.net.BodySync;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.registries.DeferredItem;
+
+/**
+ * The drug framework and the M1 drugs (design: 医疗 药品与用药 v0.1). A use is finished with
+ * {@code ItemStack#finishUsingItem}, as vanilla does once the use time is up; doses that need time are aged by hand
+ * where waiting would only make the test slow.
+ */
+@GameTestHolder(ApocMedical.MODID)
+@PrefixGameTestTemplate(false)
+public final class DrugGameTests {
+    private static final String EMPTY = "gametest/empty";
+
+    /** Every M1 drug loads and is its item's; every one can be used while downed. */
+    @GameTest(template = EMPTY)
+    public static void drugDataLoads(GameTestHelper h) {
+        for (DeferredItem<?> item : MedicalItems.ALL) {
+            h.assertTrue(Drugs.idOf(item.get()) != null, "no drug data for " + item.getId());
+            h.assertTrue(new ItemStack(item.get()).is(ApocTags.Items.USABLE_WHILE_DOWNED), item.getId() + " cannot be used while downed");
+        }
+        h.succeed();
+    }
+
+    /** A bandage stops one light bleed, on the part that needs it most; with none left there is nothing to use it on. */
+    @GameTest(template = EMPTY)
+    public static void bandageStopsALightBleed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED, 0.5f);
+        ItemStack bandages = new ItemStack(MedicalItems.BANDAGE.get(), 3);
+        bandages.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.LEFT_LEG, Injuries.LIGHT_BLEED) == null && body.wound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED) != null,
+                "the bandage did not go on the worse bleed first: " + body);
+        bandages.finishUsingItem(h.getLevel(), player);
+        h.assertFalse(body.wounded(), "the second bandage did not stop the other bleed: " + body);
+        h.assertTrue(bandages.getCount() == 1, "two uses should leave one bandage, left " + bandages.getCount());
+        bandages.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(bandages.getCount() == 1, "a bandage with nothing to use it on was spent");
+        player.setItemInHand(InteractionHand.MAIN_HAND, bandages);
+        h.assertFalse(bandages.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction(), "a use with nothing to treat started");
+        h.assertFalse(player.isUsingItem(), "a use with nothing to treat started");
+        leave(player);
+        h.succeed();
+    }
+
+    /** Using a medical item takes its use time, half as long again while downed; being hurt stops the use. */
+    @GameTest(template = EMPTY)
+    public static void useTimeAndInterruption(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        ItemStack bandage = new ItemStack(MedicalItems.BANDAGE.get());
+        h.assertTrue(bandage.getUseDuration(player) == 60, "a bandage should take 60 ticks, takes " + bandage.getUseDuration(player));
+        Bodies.of(player).addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bandage);
+        bandage.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(player.isUsingItem(), "the bandage could not be used on a bleeding leg");
+        hurt(player, arrowAt(player, 1.2, -0.5, null), 1);
+        h.assertFalse(player.isUsingItem(), "being hurt did not stop the bandaging");
+        ServerPlayer downed = survivor(h);
+        Downed.enter(downed, Bodies.of(downed), downed.damageSources().generic());
+        h.assertTrue(bandage.getUseDuration(downed) == 90, "a downed player's bandage should take 90 ticks, takes " + bandage.getUseDuration(downed));
+        leave(player);
+        leave(downed);
+        h.succeed();
+    }
+
+    /**
+     * A tourniquet holds back all of a limb's bleeding while it is on, and starves the limb slowly; used again with no
+     * other limb to go on, it comes off and goes back to the player (the one in hand is not spent).
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void tourniquet(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
+        ItemStack tourniquets = new ItemStack(MedicalItems.TOURNIQUET.get(), 2);
+        tourniquets.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(Drugs.bleedFactor(body, Part.LEFT_LEG) == 0, "the tourniquet did not hold the bleeding back");
+        h.assertTrue(body.wound(Part.LEFT_LEG, Injuries.HEAVY_BLEED) != null, "a tourniquet treated the bleed instead of holding it back");
+        Conditions.bleed(player);
+        h.runAtTickTime(40, () -> {
+            h.assertTrue(body.hp(Part.LEFT_LEG) < 10 - 0.02f, "the tourniquet did not starve the leg: " + body.hp(Part.LEFT_LEG));
+            h.assertTrue(body.hp(Part.LEFT_LEG) > 10 - 0.1f, "the leg lost more than the tourniquet takes: " + body.hp(Part.LEFT_LEG));
+            tourniquets.finishUsingItem(h.getLevel(), player);
+            h.assertTrue(body.drugs().isEmpty(), "using it again did not take the tourniquet off: " + body.drugs());
+            h.assertTrue(tourniquets.getCount() == 1, "taking a tourniquet off spent one");
+            h.assertTrue(player.getInventory().countItem(MedicalItems.TOURNIQUET.get()) == 1, "the tourniquet taken off was not given back");
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * With only one tourniquet: once the bleed it holds back is treated (a hemostatic dressing), it comes off by itself and
+     * goes back to the player, so the limb is not starved for good.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    public static void tourniquetComesOffOnceTreated(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED, 1);
+        ItemStack tourniquet = new ItemStack(MedicalItems.TOURNIQUET.get());
+        tourniquet.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(tourniquet.isEmpty() && body.drugs().size() == 1, "the tourniquet did not go on");
+        new ItemStack(MedicalItems.HEMOSTATIC_DRESSING.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED) == null, "the dressing did not treat the bleed");
+        h.succeedWhen(() -> {
+            h.assertTrue(body.drugs().isEmpty(), "the tourniquet stayed on with nothing to hold back");
+            h.assertTrue(player.getInventory().countItem(MedicalItems.TOURNIQUET.get()) == 1, "the tourniquet was not given back");
+            leave(player);
+        });
+    }
+
+    /** A field kit never goes on a lethally wounded chest: only surgery fills that. */
+    @GameTest(template = EMPTY)
+    public static void fieldKitLeavesTheLethalChest(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        hurt(player, player.damageSources().magic(), 30);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        ItemStack kit = new ItemStack(MedicalItems.FIELD_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kit.getDamageValue() == 0 && body.drugs().isEmpty(), "a field kit was used on a lethal chest: " + body.drugs());
+        h.assertTrue(body.treat(Part.CHEST, 5, true) == 0, "treatment filled a lethal chest");
+        hurt(player, player.damageSources().fall(), 4);
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.drugs().size() == 1 && body.drugs().getFirst().part() != Part.CHEST, "the field kit did not go on a leg: " + body.drugs());
+        leave(player);
+        h.succeed();
+    }
+
+    /** A splint treats a fracture: still broken, its debuff once instead of twice. Wounds it does not treat stay. */
+    @GameTest(template = EMPTY)
+    public static void splintTreatsAFracture(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1);
+        body.addWound(Part.RIGHT_LEG, Injuries.BURN, 1);
+        new ItemStack(MedicalItems.SPLINT.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.FRACTURE) != null && body.wound(Part.RIGHT_LEG, Injuries.FRACTURE).treated(),
+                "the splint did not treat the fracture: " + body);
+        h.assertTrue(Injuries.debuff(body, Part.RIGHT_LEG) == 1, "a splinted fracture's debuff should be once, is " + Injuries.debuff(body, Part.RIGHT_LEG));
+        h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.BURN) != null, "the splint took off a burn");
+        new ItemStack(MedicalItems.BURN_DRESSING.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.BURN) == null, "the burn dressing did not take the burn off");
+        leave(player);
+        h.succeed();
+    }
+
+    /** A field kit heals the emptiest part over its curve, past the half-way cap of a heavily hurt one, and loses a use. */
+    @GameTest(template = EMPTY, timeoutTicks = 260)
+    public static void fieldKitHealsPastHalf(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        hurt(player, arrowAt(player, 1.6, 0, null), 4);
+        body.removeWoundsIf((id, w) -> true);
+        ItemStack kit = new ItemStack(MedicalItems.FIELD_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kit.getDamageValue() == 1, "the field kit did not lose a use");
+        h.assertTrue(body.drugs().size() == 1 && body.drugs().getFirst().part() == Part.HEAD, "the field kit did not go on the head: " + body.drugs());
+        h.succeedWhen(() -> {
+            h.assertTrue(body.drugs().isEmpty(), "the field kit is still working");
+            h.assertTrue(Math.abs(body.hp(Part.HEAD) - 7) < 1e-3, "the field kit should fill the head past half, it is at " + body.hp(Part.HEAD));
+            h.assertFalse(body.heavy(Part.HEAD), "a head filled by the field kit is still heavily hurt");
+            h.assertTrue(Math.abs(player.getHealth() - 20) < 1e-3, "vanilla health did not follow: " + player.getHealth());
+            leave(player);
+        });
+    }
+
+    /**
+     * Painkillers take pain away after their delay, make the player drowsy, and add drug load; a second dose refreshes
+     * the first rather than adding to it, while its load adds up.
+     */
+    @GameTest(template = EMPTY)
+    public static void painkillers(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        body.addWound(Part.CHEST, Injuries.BURN, 1);
+        ItemStack pills = new ItemStack(MedicalItems.PAINKILLER.get(), 4);
+        pills.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(Math.abs(Conditions.pain(body) - 3.5f) < 1e-3, "painkillers worked before their delay: " + Conditions.pain(body));
+        Dose dose = body.drugs().getFirst();
+        dose.setAge(1000);
+        h.assertTrue(Math.abs(Conditions.pain(body) - 1.5f) < 1e-3, "at full strength painkillers should take 2 off 3.5, pain is " + Conditions.pain(body));
+        h.assertTrue(BodySync.state(player, body).feel().drowsy() > 0.9f, "painkillers did not make the player drowsy");
+        pills.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.drugs().size() == 1, "a second dose added up instead of refreshing: " + body.drugs());
+        h.assertTrue(dose.age() == 160, "a refresh should put the dose back to full strength's start, age is " + dose.age());
+        h.assertTrue(Math.abs(body.drugLoad() - 30) < 1e-3, "two doses should load 30, load is " + body.drugLoad());
+        leave(player);
+        h.succeed();
+    }
+
+    /** A herbal dressing holds a light bleed back more and more as it comes on, and stops it once at full strength. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void herbalDressingStopsSlowly(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        new ItemStack(MedicalItems.HERBAL_DRESSING.get()).finishUsingItem(h.getLevel(), player);
+        Dose dose = body.drugs().getFirst();
+        dose.setAge(299);
+        h.assertTrue(Math.abs(Drugs.bleedFactor(body, Part.LEFT_ARM) - 0.5f) < 1e-3, "half way up the dressing should hold back half: " + Drugs.bleedFactor(body, Part.LEFT_ARM));
+        h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) != null, "the bleed stopped before the dressing was at full strength");
+        dose.setAge(598);
+        h.succeedWhen(() -> {
+            h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "the bleed did not stop at full strength");
+            leave(player);
+        });
+    }
+
+    /**
+     * The placeholder surgery kit (decision 30) stops a lethal wound draining; with no lethal wound it is not used up.
+     * The placeholder surgery bed ends the wound.
+     */
+    @GameTest(template = EMPTY)
+    public static void surgeryKitAndBed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        ItemStack kits = new ItemStack(MedicalItems.SURGERY_KIT.get(), 2);
+        kits.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kits.getCount() == 2, "a surgery kit with no lethal wound was spent");
+        hurt(player, player.damageSources().magic(), 30);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        h.assertTrue(body.lethal() && !body.stabilized(), "the player should be lethally wounded: " + body);
+        kits.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.stabilized() && kits.getCount() == 1, "the surgery kit did not stop the lethal wound draining: " + body);
+        kits.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kits.getCount() == 1, "a second surgery kit on a stopped wound was spent");
+        BlockPos bed = new BlockPos(1, 1, 1);
+        h.setBlock(bed, MedicalItems.SURGERY_BED.get());
+        BlockPos at = h.absolutePos(bed);
+        player.gameMode.useItemOn(player, h.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+        h.assertFalse(body.lethal(), "the surgery bed did not end the lethal wound: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /** Drug load halves every half-life. */
+    @GameTest(template = EMPTY)
+    public static void loadMetabolises(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.setDrugLoad(40);
+        Drugs.metabolise(body, 20 * MedicalConfig.LOAD_HALF_LIFE.get());
+        h.assertTrue(Math.abs(body.drugLoad() - 20) < 1e-2, "after one half-life 40 should be 20, is " + body.drugLoad());
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * The overdose stages: nausea halves food, vomiting costs food and the abdomen, a faltering heart the chest, and the
+     * lethal load kills by overdose.
+     */
+    @GameTest(template = EMPTY)
+    public static void overdose(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        h.assertTrue(Overdose.stage(39) == Overdose.NONE && Overdose.stage(40) == Overdose.MILD && Overdose.stage(70) == Overdose.MODERATE
+                && Overdose.stage(100) == Overdose.SEVERE && Overdose.stage(130) == Overdose.LETHAL, "the stages are off");
+        body.setDrugLoad(50);
+        player.getFoodData().setFoodLevel(10);
+        player.getFoodData().setSaturation(0);
+        ItemStack bread = new ItemStack(Items.BREAD);
+        NeoForge.EVENT_BUS.post(new LivingEntityUseItemEvent.Tick(player, bread, 1));
+        player.eat(player.level(), bread);
+        NeoForge.EVENT_BUS.post(new LivingEntityUseItemEvent.Finish(player, bread, 0, ItemStack.EMPTY));
+        h.assertTrue(player.getFoodData().getFoodLevel() == 13, "nausea should halve the bread's 5 food, food is " + player.getFoodData().getFoodLevel());
+        body.setDrugLoad(0);
+        Overdose.vomit(player);
+        h.assertTrue(player.getFoodData().getFoodLevel() == 9 && Math.abs(body.hp(Part.ABDOMEN) - 11) < 1e-3, "vomiting should cost 4 food and a point of the abdomen: " + body);
+        Overdose.falter(player);
+        h.assertTrue(Math.abs(body.hp(Part.CHEST) - 12.5f) < 1e-3, "a faltering heart should take 1.5 off the chest: " + body);
+        ServerPlayer dying = survivor(h);
+        Bodies.of(dying).setDrugLoad(131);
+        h.runAfterDelay(2, () -> {
+            h.assertTrue(dying.isDeadOrDying(), "a lethal load did not kill");
+            TestEvents.Death death = TestEvents.death(dying);
+            h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.overdose"), "expected an overdose, died of " + death);
+            leave(player);
+            leave(dying);
+            h.succeed();
+        });
+    }
+
+    /** Drug data the tests rely on: a sample of the format's fields read as written. */
+    @GameTest(template = EMPTY)
+    public static void dataFormat(GameTestHelper h) {
+        Drug painkiller = Drugs.get(ApocMedical.id("painkiller"));
+        h.assertTrue(painkiller != null && painkiller.tier() == Drug.Tier.STANDARD && painkiller.target() == Drug.Target.SELF
+                && painkiller.curve().equals(new Drug.Curve(100, 60, 6000, 600)) && painkiller.load() == 15
+                && painkiller.classes().contains("analgesic"), "the painkiller's data did not read as written: " + painkiller);
+        Drug tourniquet = Drugs.get(ResourceLocation.fromNamespaceAndPath(ApocMedical.MODID, "tourniquet"));
+        h.assertTrue(tourniquet != null && tourniquet.curve().indefinite() && !tourniquet.allows(Part.CHEST), "the tourniquet's data did not read as written");
+        h.succeed();
+    }
+}

@@ -5,5 +5,22 @@
   "apoc_ark.command.builder.added": "Ark builders now include %s",
   "apoc_ark.command.builder.removed": "%s may no longer build on the ark",
   "apoc_ark.command.builder.none": "Nobody may build on the ark",
-  "apoc_ark.command.builder.list": "%s ark builders: %s"
+  "apoc_ark.command.builder.list": "%s ark builders: %s",
+  "apoc_ark.command.enter": "Took %s players aboard",
+  "apoc_ark.command.hull.placed": "Placed the hull %s; points: %s",
+  "apoc_ark.command.hull.failed": "Could not place the hull; see the server log",
+  "apoc_ark.respawn.infirmary_only": "Only the infirmary's beds set your respawn point aboard",
+  "apoc_ark.beacon.aboard": "You are already aboard",
+  "apoc_ark.beacon.no_ark": "There is no ark to come aboard",
+  "item.apoc_ark.ark_beacon": "Ark Beacon",
+  "item.apoc_ark.ark_beacon.desc": "For testing: use it to come aboard at the arrivals hall",
+  "block.apoc_ark.landing_pod": "Landing Pod",
+  "apoc_ark.pod.launching": "Pod sealed: finding a landing site",
+  "apoc_ark.pod.busy": "Your pod is already on its way",
+  "apoc_ark.pod.not_aboard": "Landing pods launch only from aboard",
+  "apoc_ark.pod.no_surface": "There is no ground below the ark",
+  "apoc_ark.pod.refused": "You cannot launch now",
+  "apoc_ark.pod.no_site": "No safe landing site below: the pod stays aboard",
+  "apoc_ark.pod.aborted": "Launch called off",
+  "apoc_ark.command.pod.launched": "Launched %s pods"
 }

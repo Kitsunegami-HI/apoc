@@ -14,9 +14,9 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -39,6 +39,8 @@ public final class DamagePipeline {
     /** A death that apoc-medical did not decide, turned into downed. */
     public static final ResourceLocation UNEXPLAINED_DEATH = ApocMedical.id("unexplained_death");
 
+    /** A death apoc-medical decided, overturned by another mod (see {@link #overturned}). */
+    public static final ResourceLocation OVERTURNED = ApocMedical.id("death_overturned");
     /** Players whose damage this time raises their health (downed from under the downed health): written in Post. */
     private static final Set<ServerPlayer> RISING = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -81,8 +83,20 @@ public final class DamagePipeline {
 
     /**
      * Books {@code amount} into the body split by {@code shares}, gives the injuries it causes, and settles what it
-     * leads to: the chest giving out downs the player, unless the damage is a fall, which kills when it reaches an
-     * empty chest; drowning kills a player who is already down. Does not write vanilla health; the caller does.
+     * leads to (design doc, medical: downed and lethal wounds):
+     *
+     * <ul>
+     *   <li>Damage in {@link MedicalTags#DIRECT_DEATH} (falls, drowning, lava) that empties the chest kills rather than
+     *       downs, and kills a player who is already down outright: nobody can be got up from under water or lava.</li>
+     *   <li>A lethally wounded body that has been got up (and not operated on) dies of any new damage that reaches the
+     *       chest ("hurt again, dead", decision 30), and of its chest running empty: nobody goes down twice. Lingering
+     *       conditions ({@link MedicalTags#LINGERING}: bleeding, starving, poison, wither, freezing) are not new damage:
+     *       they drain the chest's hidden bar until it runs out. While down, damage is booked as ever: only the head
+     *       giving out and the direct deaths kill.</li>
+     *   <li>Otherwise the chest giving out downs the player, which starts the lethal wound.</li>
+     * </ul>
+     *
+     * Does not write vanilla health; the caller does.
      */
     public static void book(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
         if (!(amount > 0)) return;
@@ -96,12 +110,15 @@ public final class DamagePipeline {
         body.setLastHit(Part.ALL[most]);
         float toChest = body.hit(shares, amount, MedicalConfig.limbOverflow());
         if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, perPart, player.getRandom());
-        if (wasDowned && source.is(DamageTypeTags.IS_DROWNING)) {
-            // Drowning while down is a death (design doc: direct deaths), or the player lies under water for good.
+        if (body.dead()) return;
+        boolean direct = source.is(MedicalTags.DIRECT_DEATH);
+        boolean lingering = source.is(MedicalTags.LINGERING);
+        if (wasDowned && direct) {
             body.setFatal(true);
-        } else if (!body.dead() && body.hp(Part.CHEST) <= 0) {
-            // A fall whose damage reaches an empty chest kills outright; anything else that empties it downs.
-            if (source.is(DamageTypeTags.IS_FALL) && toChest > 0) body.setFatal(true);
+        } else if (body.lethal() && !wasDowned && toChest > 0 && !lingering) {
+            body.setFatal(true);
+        } else if (body.hp(Part.CHEST) <= 0 && !wasDowned) {
+            if (direct || body.lethal()) body.setFatal(true);
             else Downed.enter(player, body, source);
         }
     }
@@ -166,6 +183,40 @@ public final class DamagePipeline {
             pending = KILLING.keySet().toArray(ServerPlayer[]::new);
         }
         for (ServerPlayer player : pending) strike(player);
+    }
+
+    /**
+     * A death apoc-medical decided (the head gave out, a direct death, a lethal wound hit again) that another mod then
+     * overturned: something cancelled the death and gave the player health back (a mod's own totem), or kept vanilla from
+     * dying past the totem event. Logged as {@link #OVERTURNED}. With the pack rule {@code disableTotems} the death goes
+     * ahead anyway; otherwise it stands as a totem's would, the head and chest back to at least a point each and the body
+     * fitted to the health the player was left with, no part past its cap. Called from the reconciliation, which finds such a player.
+     */
+    static void overturned(ServerPlayer player, Body body) {
+        ViolationLog.record(OVERTURNED, "{} was given back {} health after apoc-medical decided they were dead", player.getScoreboardName(), player.getHealth());
+        if (MedicalConfig.totemsDisabled()) {
+            kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Downed.BLEED_OUT)));
+            return;
+        }
+        float health = player.getHealth();
+        for (Part p : new Part[] {Part.HEAD, Part.CHEST}) body.set(p, Math.max(body.hp(p), 1));
+        body.fitWithin(health);
+        Bodies.apply(player, body);
+    }
+
+    /**
+     * A decided death that someone cancelled after apoc-medical let it through (lowest priority, cancelled events too).
+     * With {@code disableTotems} it is put back on its way at once, health zero; otherwise the reconciliation takes the
+     * player as given back ({@link #overturned}).
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    static void deathCancelled(LivingDeathEvent event) {
+        if (!event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        Body body = Bodies.peek(player);
+        if (body == null || !body.dead() || !MedicalConfig.totemsDisabled()) return;
+        ViolationLog.record(OVERTURNED, "{}: the death apoc-medical decided was cancelled by another mod; went ahead (disableTotems)", player.getScoreboardName());
+        event.setCanceled(false);
+        HealthWrites.asMedical(() -> player.setHealth(0));
     }
 
     /**
