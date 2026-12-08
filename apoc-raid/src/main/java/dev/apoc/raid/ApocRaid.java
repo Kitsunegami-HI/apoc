@@ -1,5 +1,6 @@
 package dev.apoc.raid;
 
+import dev.apoc.raid.gate.SpawnGate;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,6 +18,7 @@ public final class ApocRaid {
 
     public ApocRaid(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, RaidConfig.SPEC);
+        SpawnGate.register(modBus);
     }
 
     public static ResourceLocation id(String path) {
