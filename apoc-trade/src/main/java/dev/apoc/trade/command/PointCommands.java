@@ -5,6 +5,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerProfile;
+import dev.apoc.trade.shelf.Shelf;
 import java.util.Map;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -22,6 +23,7 @@ import net.minecraft.resources.ResourceLocation;
  * <ul>
  *   <li>{@code recycler place <pos> [<profile>]}: the block at {@code pos} (in the operator's dimension) opens a recycler
  *   with that profile, {@code apoc_trade:default} if none is named.</li>
+ *   <li>{@code shelf place <pos> <shelf>}: the block at {@code pos} opens that shelf.</li>
  *   <li>{@code points remove <pos>}: the block there opens nothing any more.</li>
  *   <li>{@code points list}: every trade point, in every dimension.</li>
  * </ul>
@@ -39,6 +41,16 @@ final class PointCommands {
                                         .suggests(suggest(RecyclerProfile.LOADER))
                                         .executes(c -> place(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
                                                 TradePoints.Kind.RECYCLER, ResourceLocationArgument.getId(c, "profile"), RecyclerProfile.LOADER)))));
+    }
+
+    static LiteralArgumentBuilder<CommandSourceStack> shelf() {
+        return Commands.literal("shelf")
+                .then(Commands.literal("place")
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.argument("shelf", ResourceLocationArgument.id())
+                                        .suggests(suggest(Shelf.LOADER))
+                                        .executes(c -> place(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                TradePoints.Kind.SHELF, ResourceLocationArgument.getId(c, "shelf"), Shelf.LOADER)))));
     }
 
     static LiteralArgumentBuilder<CommandSourceStack> points() {

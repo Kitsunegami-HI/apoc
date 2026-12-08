@@ -1,6 +1,7 @@
 package dev.apoc.trade;
 
 import dev.apoc.trade.recycler.RecyclerProfile;
+import dev.apoc.trade.shelf.Shelf;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -16,5 +17,6 @@ public final class TradeData {
     @SubscribeEvent
     static void addLoaders(AddReloadListenerEvent event) {
         event.addListener(RecyclerProfile.LOADER);
+        event.addListener(Shelf.LOADER);
     }
 }

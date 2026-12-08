@@ -25,6 +25,26 @@ public final class TradeClock {
         return Instant.ofEpochMilli(millis()).atZone(ZoneId.systemDefault()).toLocalDate().toEpochDay();
     }
 
+    /**
+     * Which period of {@code lengthMillis} we are in, counted in the server's time zone: periods of a day start at the
+     * server's midnight, periods of an hour on the hour.
+     */
+    public static long period(long lengthMillis) {
+        long now = millis();
+        return Math.floorDiv(now + zoneOffset(now), lengthMillis);
+    }
+
+    /** Milliseconds until the next period of {@code lengthMillis} starts. */
+    public static long untilNextPeriod(long lengthMillis) {
+        long now = millis();
+        long local = now + zoneOffset(now);
+        return (Math.floorDiv(local, lengthMillis) + 1) * lengthMillis - local;
+    }
+
+    private static long zoneOffset(long millis) {
+        return ZoneId.systemDefault().getRules().getOffset(Instant.ofEpochMilli(millis)).getTotalSeconds() * 1000L;
+    }
+
     /** For GameTests: read time from {@code clock} until called again with null. */
     public static void override(@Nullable LongSupplier clock) {
         override = clock;

@@ -2,6 +2,7 @@ package dev.apoc.trade.point;
 
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.recycler.RecyclerMenu;
+import dev.apoc.trade.shelf.ShelfMenu;
 import java.util.Optional;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -49,6 +50,7 @@ public final class PointInteractions {
     static void open(ServerPlayer player, GlobalPos at, TradePoints.Point point) {
         switch (point.kind()) {
             case RECYCLER -> RecyclerMenu.open(player, at, point);
+            case SHELF -> ShelfMenu.open(player, at, point);
         }
     }
 }
