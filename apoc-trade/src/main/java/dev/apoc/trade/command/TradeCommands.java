@@ -1,0 +1,92 @@
+package dev.apoc.trade.command;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
+import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.wallet.Accounts;
+import dev.apoc.trade.wallet.Mailbox;
+import dev.apoc.trade.wallet.TradeWallet;
+import java.util.Collection;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * {@code /apoc_trade}, for operators (permission level 2). Each part of apoc-trade adds its own branch.
+ *
+ * <ul>
+ *   <li>{@code balance get <players>}: the balance, and what waits in the mailbox of a player who is offline.</li>
+ *   <li>{@code balance add|remove <players> <amount>}: pays in or takes out, as the reason {@code apoc_trade:admin}.
+ *   Works for players who are offline (through their mailbox) and wherever the player stands. Taking out more than a
+ *   player has takes nothing from them.</li>
+ * </ul>
+ */
+@EventBusSubscriber(modid = ApocTrade.MODID)
+public final class TradeCommands {
+    public static final ResourceLocation ADMIN_REASON = ApocTrade.id("admin");
+
+    private TradeCommands() {}
+
+    @SubscribeEvent
+    static void register(RegisterCommandsEvent event) {
+        register(event.getDispatcher());
+    }
+
+    static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(ApocTrade.MODID)
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS));
+        root.then(Commands.literal("balance")
+                .then(Commands.literal("get")
+                        .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                                .executes(c -> get(c.getSource(), GameProfileArgument.getGameProfiles(c, "players")))))
+                .then(Commands.literal("add")
+                        .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                                .then(Commands.argument("amount", LongArgumentType.longArg(1))
+                                        .executes(c -> change(c.getSource(), GameProfileArgument.getGameProfiles(c, "players"),
+                                                LongArgumentType.getLong(c, "amount"))))))
+                .then(Commands.literal("remove")
+                        .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                                .then(Commands.argument("amount", LongArgumentType.longArg(1))
+                                        .executes(c -> change(c.getSource(), GameProfileArgument.getGameProfiles(c, "players"),
+                                                -LongArgumentType.getLong(c, "amount")))))));
+        dispatcher.register(root);
+    }
+
+    private static int get(CommandSourceStack source, Collection<GameProfile> players) {
+        Accounts accounts = Accounts.get(source.getServer());
+        for (GameProfile profile : players) {
+            long balance = accounts.balance(profile.getId());
+            long pending = accounts.pending(profile.getId());
+            Component line = pending == 0
+                    ? Component.translatable("apoc_trade.command.balance.get", profile.getName(), Mailbox.money(balance))
+                    : Component.translatable("apoc_trade.command.balance.get_pending", profile.getName(), Mailbox.money(balance),
+                    Mailbox.signed(pending), accounts.mail(profile.getId()).size());
+            source.sendSuccess(() -> line, false);
+        }
+        return players.size();
+    }
+
+    private static int change(CommandSourceStack source, Collection<GameProfile> players, long delta) {
+        int changed = 0;
+        for (GameProfile profile : players) {
+            if (TradeWallet.change(source.getServer(), profile.getId(), delta, ADMIN_REASON)) {
+                changed++;
+                long now = Accounts.get(source.getServer()).total(profile.getId());
+                source.sendSuccess(() -> Component.translatable("apoc_trade.command.balance.changed", profile.getName(),
+                        Mailbox.signed(delta), Mailbox.money(now)), true);
+            } else {
+                long has = Accounts.get(source.getServer()).total(profile.getId());
+                source.sendFailure(Component.translatable(delta < 0 ? "apoc_trade.command.balance.too_little"
+                        : "apoc_trade.command.balance.too_much", profile.getName(), Mailbox.money(has)));
+            }
+        }
+        return changed;
+    }
+}

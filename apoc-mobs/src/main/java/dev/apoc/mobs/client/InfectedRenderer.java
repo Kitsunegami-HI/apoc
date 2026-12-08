@@ -39,7 +39,8 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
         super.setupRotations(entity, poseStack, bob, yBodyRot, partialTick, scale);
         if (entity.isLying()) {
             // Model space after the yaw: forward is -z. Lay the trunk along it, then slide the neck back to the middle.
-            poseStack.translate(0, (float) HitLocator.LYING_NECK.y / scale, 1.5F / scale);
+            // The pose is already scaled, so these are model sizes (scale 1), as the server reckons them before scaling.
+            poseStack.translate(0, (float) HitLocator.LYING_NECK.y, 1.5F);
             poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         }
     }

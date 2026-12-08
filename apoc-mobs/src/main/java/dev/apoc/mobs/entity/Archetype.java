@@ -17,7 +17,7 @@ import net.minecraft.world.entity.monster.Monster;
  * @param leaps  whether it leaps at a target a few blocks off
  */
 public enum Archetype {
-    /** The mainstay: slow, in numbers, breaks doors. From threat 0. */
+    /** The mainstay: slow, in numbers. From threat 0. (Breaking doors is an ability, drawn by threat level.) */
     SHAMBLER("shambler", 30, 0.20, 3.0, false, false),
     /** Fast and light: sprints at what it sees and leaps the last stretch. From threat 20. */
     RUNNER("runner", 20, 0.26, 2.5, true, true);
