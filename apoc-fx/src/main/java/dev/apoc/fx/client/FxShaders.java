@@ -11,12 +11,13 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
 /**
- * The full-screen programs, compiled with every resource reload (at start-up, so the first use does not stall). Each
- * draws one quad over a target ({@code shaders/core/fullscreen.vsh}).
+ * The programs, compiled with every resource reload (at start-up, so the first use does not stall). The full-screen ones
+ * draw one quad over a target ({@code shaders/core/fullscreen.vsh}); {@code dissolve_glow} draws the glow and sparks of
+ * things dissolving in world space, over the finished picture.
  */
 @EventBusSubscriber(modid = ApocFx.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FxShaders {
-    static @Nullable ShaderInstance blur, composite, focus, grade;
+    static @Nullable ShaderInstance blur, composite, focus, grade, dissolveGlow;
 
     private FxShaders() {}
 
@@ -26,5 +27,7 @@ public final class FxShaders {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("composite"), DefaultVertexFormat.POSITION), s -> composite = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("focus"), DefaultVertexFormat.POSITION), s -> focus = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("grade"), DefaultVertexFormat.POSITION), s -> grade = s);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocFx.id("dissolve_glow"), DefaultVertexFormat.POSITION_TEX_COLOR),
+                s -> dissolveGlow = s);
     }
 }

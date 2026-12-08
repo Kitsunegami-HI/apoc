@@ -1,0 +1,229 @@
+package dev.apoc.raid.search;
+
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.squad.Squadmates;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * What a searchable container holds and how far it has been searched (design doc: apoc-raid, noise and looting; decided
+ * item 21). Each slot is either world loot or was put there by a player:
+ * <ul>
+ * <li>world loot stays hidden until searched. Searching goes slot by slot in order, only while someone has the
+ *     container open; each slot takes its {@link Quality}'s time (an empty one {@link #EMPTY_SLOT_TICKS}), times the
+ *     container's time scale, over the config's search speed. A searched slot is revealed to everyone, hoppers and
+ *     comparators included;
+ * <li>what a player put in shows at once to that player and their squad ({@link Squadmates}); anyone else searches it
+ *     like world loot.
+ * </ul>
+ * Several searchers share one search: it moves one step per game tick however many have it open, and skips slots
+ * every one of them can already see. A slot half searched when the last searcher leaves (or when a tick passes with
+ * nobody searching) starts over; the search position is not saved either.
+ */
+public final class SearchState {
+    /** Ticks to search an empty slot. */
+    public static final int EMPTY_SLOT_TICKS = 2;
+    /** At most six rows of nine. */
+    public static final int MAX_SLOTS = 54;
+
+    private NonNullList<ItemStack> items = NonNullList.create();
+    private final BitSet revealed = new BitSet();
+    private @Nullable UUID[] placedBy = new UUID[0];
+    private float timeScale = 1;
+
+    private int cursor = -1;
+    private int progress;
+    private long lastAdvance = Long.MIN_VALUE;
+    private final Set<SearchMenu> open = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    public int size() {
+        return items.size();
+    }
+
+    /** What really lies in the slot, whoever looks; callers that show it to someone check {@link #visibleTo} first. */
+    public ItemStack item(int slot) {
+        return items.get(slot);
+    }
+
+    public boolean revealed(int slot) {
+        return revealed.get(slot);
+    }
+
+    /** Who put the slot's item in; null for world loot. */
+    public @Nullable UUID placedBy(int slot) {
+        return placedBy[slot];
+    }
+
+    public float timeScale() {
+        return timeScale;
+    }
+
+    /** Replaces everything with world loot (empty stacks for empty slots), nothing revealed yet. */
+    public void fill(List<ItemStack> contents, float timeScale) {
+        if (contents.size() > MAX_SLOTS) throw new IllegalArgumentException(contents.size() + " slots, more than " + MAX_SLOTS);
+        items = NonNullList.withSize(contents.size(), ItemStack.EMPTY);
+        for (int i = 0; i < contents.size(); i++) items.set(i, contents.get(i).copy());
+        placedBy = new UUID[contents.size()];
+        revealed.clear();
+        this.timeScale = timeScale;
+        resetSearch();
+    }
+
+    /** Puts {@code stack} in a slot as {@code placer}'s: they and their squad see it without searching. */
+    public void place(int slot, ItemStack stack, UUID placer) {
+        items.set(slot, stack);
+        placedBy[slot] = placer;
+        revealed.clear(slot);
+    }
+
+    /** Sets the slot's stack, keeping where the slot's contents came from and whether it was searched. */
+    public void setItem(int slot, ItemStack stack) {
+        items.set(slot, stack);
+    }
+
+    /** Empties every slot. */
+    public void clear() {
+        for (int i = 0; i < items.size(); i++) items.set(i, ItemStack.EMPTY);
+    }
+
+    public boolean isEmpty() {
+        return items.stream().allMatch(ItemStack::isEmpty);
+    }
+
+    /** Whether {@code viewer} sees the slot's contents; null asks for the world (hoppers, comparators, breaking). */
+    public boolean visibleTo(int slot, @Nullable Player viewer) {
+        if (revealed.get(slot)) return true;
+        UUID placer = placedBy[slot];
+        return placer != null && viewer instanceof ServerPlayer player && Squadmates.knows(player, placer);
+    }
+
+    /** Ticks it takes to search the slot. */
+    public int ticksToReveal(int slot) {
+        ItemStack stack = items.get(slot);
+        int base = stack.isEmpty() ? EMPTY_SLOT_TICKS : Quality.of(stack).ticks();
+        return Math.max(1, Math.round(base * timeScale / (float) RaidConfig.searchSpeed()));
+    }
+
+    /**
+     * One step of the search, at game time {@code now}; a second call in the same tick does nothing.
+     *
+     * @return whether a slot was revealed
+     */
+    public boolean advance(long now, Collection<? extends Player> searchers) {
+        if (now == lastAdvance) return false;
+        // A tick without a step means nobody was searching: the slot under way starts over.
+        if (now != lastAdvance + 1) resetSearch();
+        lastAdvance = now;
+        int next = nextToSearch(searchers);
+        if (next < 0) {
+            resetSearch();
+            return false;
+        }
+        if (next != cursor) {
+            cursor = next;
+            progress = 0;
+        }
+        progress++;
+        if (progress < ticksToReveal(cursor)) return false;
+        revealed.set(cursor);
+        resetSearch();
+        return true;
+    }
+
+    /** The slot being searched, or -1. */
+    public int cursor() {
+        return cursor;
+    }
+
+    /** How far the slot being searched is, 0-1. */
+    public float progress() {
+        return cursor < 0 ? 0 : Math.min(1, progress / (float) ticksToReveal(cursor));
+    }
+
+    /** The first slot not yet revealed that some searcher cannot see; -1 if there is none, or nobody searches. */
+    private int nextToSearch(Collection<? extends Player> searchers) {
+        if (searchers.isEmpty()) return -1;
+        for (int i = 0; i < items.size(); i++) {
+            if (revealed.get(i)) continue;
+            for (Player p : searchers) {
+                if (!visibleTo(i, p)) return i;
+            }
+        }
+        return -1;
+    }
+
+    private void resetSearch() {
+        cursor = -1;
+        progress = 0;
+    }
+
+    void opened(SearchMenu menu) {
+        open.add(menu);
+    }
+
+    void closed(SearchMenu menu) {
+        open.remove(menu);
+        if (open.isEmpty()) resetSearch();
+    }
+
+    /** The players who have this open now. */
+    public List<ServerPlayer> searchers() {
+        // A menu closes through closed(); one whose player left the server without closing it is dropped here. A menu
+        // not yet its player's open one is only being opened (vanilla sends its first changes before it is set).
+        open.removeIf(m -> m.player().isRemoved());
+        List<ServerPlayer> out = new ArrayList<>(open.size());
+        for (SearchMenu m : open) {
+            if (m.player().containerMenu == m) out.add(m.player());
+        }
+        return out;
+    }
+
+    public void save(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.putInt("size", items.size());
+        ContainerHelper.saveAllItems(tag, items, registries);
+        tag.putLongArray("revealed", revealed.toLongArray());
+        ListTag placers = new ListTag();
+        for (int i = 0; i < placedBy.length; i++) {
+            if (placedBy[i] == null) continue;
+            CompoundTag p = new CompoundTag();
+            p.putInt("slot", i);
+            p.put("player", NbtUtils.createUUID(placedBy[i]));
+            placers.add(p);
+        }
+        tag.put("placed_by", placers);
+        tag.putFloat("time_scale", timeScale);
+    }
+
+    public void load(CompoundTag tag, HolderLookup.Provider registries) {
+        int size = Math.clamp(tag.getInt("size"), 0, MAX_SLOTS);
+        items = NonNullList.withSize(size, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(tag, items, registries);
+        revealed.clear();
+        revealed.or(BitSet.valueOf(tag.getLongArray("revealed")));
+        placedBy = new UUID[size];
+        for (Tag t : tag.getList("placed_by", Tag.TAG_COMPOUND)) {
+            CompoundTag p = (CompoundTag) t;
+            int slot = p.getInt("slot");
+            if (slot >= 0 && slot < size && p.contains("player")) placedBy[slot] = NbtUtils.loadUUID(p.get("player"));
+        }
+        timeScale = tag.contains("time_scale") ? tag.getFloat("time_scale") : 1;
+        resetSearch();
+    }
+}
