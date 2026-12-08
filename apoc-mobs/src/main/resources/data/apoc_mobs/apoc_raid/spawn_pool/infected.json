@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "dimensions": ["minecraft:overworld"],
+  "entries": [
+    {"entity": "apoc_mobs:shambler", "weight": 60, "min_count": 2, "max_count": 4},
+    {"entity": "apoc_mobs:runner", "weight": 15, "min_miasma": 20}
+  ]
+}
