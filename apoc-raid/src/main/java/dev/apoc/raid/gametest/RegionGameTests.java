@@ -9,6 +9,8 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.RegionProfile;
+import dev.apoc.raid.region.RegionProfiles;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.region.RegionState;
 import dev.apoc.raid.region.RegionStore;
@@ -59,7 +61,9 @@ public final class RegionGameTests {
         h.assertTrue(Math.abs(info.miasma() - miasma) < 0.01, "miasma " + info.miasma() + ", expected " + miasma);
         h.assertTrue(Math.abs(info.depletion() - 30) < 0.01, "depletion " + info.depletion() + ", expected 30");
         h.assertTrue(info.tier() == 5, "a region " + region.center(0).toShortString() + " away from 0,0 is tier " + info.tier());
-        h.assertTrue(info.surge() == SurgePhase.CALM && !info.safeZone() && info.regionType().isEmpty(), "unexpected " + info);
+        h.assertTrue(info.surge() == SurgePhase.CALM && !info.safeZone(), "unexpected " + info);
+        h.assertTrue(info.regionType().equals(RegionProfiles.of(level, region).map(RegionProfile::regionType)),
+                "the region type is not its profile's: " + info);
         RegionState stored = Regions.store(level).get(region);
         h.assertTrue(stored != null && info.epoch() == Regions.epoch(level.getServer(), stored.at(Regions.now(level.getServer()),
                 rules, 0)), "epoch " + info.epoch() + " is not the region's");
