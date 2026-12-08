@@ -1,0 +1,323 @@
+package dev.apoc.raid.gametest;
+
+import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.director.Director;
+import dev.apoc.raid.director.DirectorIndex;
+import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.NoiseHeat;
+import dev.apoc.raid.director.SpawnPool;
+import dev.apoc.raid.director.SpawnPools;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The spawn director. The tests shrink its distances (3-7 blocks instead of 24-64) so everything happens inside a
+ * 17 x 4 x 17 arena, and pass their players and pools in; each runs in its own batch, so no other test's monsters or
+ * players are near. (The running director stays off on the GameTest server, which turns doMobSpawning off.)
+ */
+@GameTestHolder(ApocRaid.MODID)
+@PrefixGameTestTemplate(false)
+public final class DirectorGameTests {
+    private static final String ARENA = "gametest/arena";
+    private static final String EMPTY = "gametest/empty";
+    private static final double CENTRE = 8.5;
+    private static final List<SpawnPool> ZOMBIES = List.of(new SpawnPool(List.of(), List.of(), 1, 5,
+            List.of(SpawnPool.Entry.of(ResourceLocation.withDefaultNamespace("zombie"), 1))));
+
+    private DirectorGameTests() {}
+
+    private static DirectorSettings settings(int maxSpawns, int capPerPlayer, int capPerRegion, int capServer, double reclaim) {
+        return new DirectorSettings(20, 40, 16, 3, 7, 50, 50, maxSpawns, capPerPlayer, capPerRegion, capServer, reclaim,
+                5 * 60_000L, 64);
+    }
+
+    /** No more director monsters near a cluster than capPerPlayer times its players, however large the budget. */
+    @GameTest(template = ARENA, batch = "director_cap_player")
+    public static void capNearPlayers(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            DirectorSettings s = settings(50, 4, 60, 300, 96);
+            spawned.addAll(Director.evaluate(level, List.of(player), s, ZOMBIES, level.getRandom()));
+            h.assertTrue(spawned.size() == 4, "expected 4 under a cap of 4, spawned " + spawned.size());
+            List<Mob> more = Director.evaluate(level, List.of(player), s, ZOMBIES, level.getRandom());
+            spawned.addAll(more);
+            h.assertTrue(more.isEmpty(), "spawned " + more.size() + " more past the cap");
+            for (Mob mob : spawned) {
+                h.assertTrue(SpawnOrigin.get(mob).equals(Director.ORIGIN), "a director zombie is marked " + SpawnOrigin.get(mob));
+                h.assertTrue(DirectorIndex.in(level.dimension()).contains(mob), "a director zombie is missing from the index");
+            }
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        for (Mob mob : spawned) h.assertFalse(DirectorIndex.in(level.dimension()).contains(mob), "a removed zombie stayed in the index");
+        h.succeed();
+    }
+
+    /** No more than capPerRegion in one region. */
+    @GameTest(template = ARENA, batch = "director_cap_region")
+    public static void capPerRegion(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 50, 3, 300, 96), ZOMBIES, level.getRandom()));
+            Map<RegionPos, Integer> byRegion = new HashMap<>();
+            for (Mob mob : spawned) byRegion.merge(RegionPos.of(mob.blockPosition()), 1, Integer::sum);
+            h.assertTrue(!byRegion.isEmpty() && byRegion.values().stream().allMatch(n -> n <= 3), "over 3 in a region: " + byRegion);
+            h.assertTrue(byRegion.containsValue(3), "no region was filled to its cap of 3: " + byRegion);
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /** No more than capServer on the whole server. */
+    @GameTest(template = ARENA, batch = "director_cap_server")
+    public static void capOnTheServer(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            int cap = DirectorIndex.total() + 2;
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 50, 60, cap, 96), ZOMBIES, level.getRandom()));
+            h.assertTrue(spawned.size() == 2, "expected 2 up to a server cap of " + cap + ", spawned " + spawned.size());
+            h.assertTrue(DirectorIndex.total() == cap, "the server holds " + DirectorIndex.total() + " director monsters, cap " + cap);
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Spawn spots keep their distance and stay out of sight: in the open, only behind or beside the player; with a wall
+     * in front, also behind the wall.
+     */
+    @GameTest(template = ARENA, batch = "director_sight")
+    public static void spawnsOutOfSight(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0); // facing south, +z
+        DirectorSettings s = settings(50, 50, 60, 300, 96);
+        double viewCos = Math.cos(Math.toRadians(70));
+        try {
+            for (int i = 0; i < 100; i++) {
+                Vec3 feet = spot(h, player, s, null);
+                double distance = Math.sqrt(player.distanceToSqr(feet));
+                h.assertTrue(distance >= 3 && distance <= 7, "a spot " + distance + " blocks away, outside 3-7");
+                h.assertFalse(Director.seenBy(player, feet, EntityType.ZOMBIE.getHeight()), "the player sees the spot " + feet);
+                h.assertTrue(facing(player, feet) < viewCos, "in the open, a spot in front of the player: " + h.relativeVec(feet));
+            }
+            int wallZ = 11;
+            for (int x = 0; x < 17; x++) for (int y = 0; y < 4; y++) h.setBlock(x, y, wallZ, Blocks.STONE);
+            int inFront = 0;
+            for (int i = 0; i < 200; i++) {
+                Vec3 feet = spot(h, player, s, null);
+                if (facing(player, feet) < viewCos) continue;
+                inFront++;
+                h.assertTrue(h.relativeVec(feet).z > wallZ + 1, "a spot in front of the player, on this side of the wall: " + h.relativeVec(feet));
+            }
+            h.assertTrue(inFront > 0, "no spot behind the wall in front of the player");
+        } finally {
+            leave(h, player);
+        }
+        h.succeed();
+    }
+
+    /** A noise heats the spot it came from; spawns lean towards it and the budget grows with it. */
+    @GameTest(template = ARENA, batch = "director_noise")
+    public static void spawnsLeanTowardsNoise(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        NoiseHeat.clear();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        DirectorSettings s = settings(50, 50, 60, 300, 96);
+        try {
+            Vec3 noise = h.absoluteVec(new Vec3(15.5, 0, CENTRE)); // east, +x
+            NoiseEvent.post(level, noise, 64, ApocRaid.id("gametest"), player);
+            long now = level.getServer().getTickCount();
+            Optional<Vec3> hot = NoiseHeat.hottestNear(level.dimension(), player.position(), 32, now);
+            h.assertTrue(hot.isPresent() && hot.get().equals(noise), "the noise left no hot spot: " + hot);
+            double heat = NoiseHeat.heatNear(level.dimension(), player.position(), 32, now);
+            h.assertTrue(heat >= 63 && heat <= 64, "a fresh noise of 64 has heat " + heat);
+            int east = 0;
+            for (int i = 0; i < 200; i++) if (spot(h, player, s, hot.get()).x > player.getX()) east++;
+            h.assertTrue(east > 130, "only " + east + " of 200 spots lean east, towards the noise");
+            int quiet = Director.budget(DirectorSettings.DEFAULT, 1, 1, false, RegionQuery.Info.NEUTRAL, 0);
+            int loud = Director.budget(DirectorSettings.DEFAULT, 1, 1, false, RegionQuery.Info.NEUTRAL, heat);
+            h.assertTrue(quiet > 0 && loud == 2 * quiet, "a heat of 64 took the budget from " + quiet + " to " + loud + ", not double");
+        } finally {
+            NoiseHeat.clear();
+            leave(h, player);
+        }
+        h.succeed();
+    }
+
+    /** Director monsters far from every player are reclaimed, unless they are fighting or were made persistent. */
+    @GameTest(template = ARENA, batch = "director_reclaim")
+    public static void reclaimsIdleFarMonsters(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 1.5, 1.5, 0);
+        Mob near = directorZombie(h, 3, 3);
+        Mob far = directorZombie(h, 15, 15);
+        Mob fighting = directorZombie(h, 15, 1);
+        fighting.setTarget(player);
+        Mob named = directorZombie(h, 1, 15);
+        named.setPersistenceRequired();
+        Zombie stranger = h.spawn(EntityType.ZOMBIE, 15, 0, 8);
+        try {
+            int removed = Director.reclaim(level, settings(4, 30, 60, 300, 8));
+            h.assertTrue(removed >= 1 && far.isRemoved(), "the far idle zombie was not reclaimed");
+            h.assertFalse(near.isRemoved(), "a zombie near the player was reclaimed");
+            h.assertFalse(fighting.isRemoved(), "a zombie with a target was reclaimed");
+            h.assertFalse(named.isRemoved(), "a persistent zombie was reclaimed");
+            h.assertFalse(stranger.isRemoved(), "a zombie that is not the director's was reclaimed");
+        } finally {
+            leave(h, player);
+            List.of(near, far, fighting, named, stranger).forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /** One cluster is looked at once per due time, every 20-40 ticks, whoever of its players is due. */
+    @GameTest(template = ARENA, batch = "director_schedule")
+    public static void clustersAreLookedAtEvery20To40Ticks(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer a = playerAt(h, CENTRE - 1, CENTRE, 0);
+        ServerPlayer b = playerAt(h, CENTRE + 1, CENTRE, 0);
+        DirectorSettings s = settings(1, 50, 60, 300, 96);
+        List<Mob> spawned = new ArrayList<>();
+        List<Long> looks = new ArrayList<>();
+        try {
+            long start = 1_000_000;
+            for (long t = start; t <= start + 200; t++) {
+                List<Mob> now = Director.tick(level, List.of(a, b), s, ZOMBIES, t, level.getRandom());
+                h.assertTrue(now.size() <= 1, "two players of one cluster were looked at separately at " + t);
+                if (!now.isEmpty()) looks.add(t);
+                spawned.addAll(now);
+            }
+            h.assertTrue(!looks.isEmpty() && looks.get(0) <= start + 40, "the first look came at " + looks);
+            for (int i = 1; i < looks.size(); i++) {
+                long gap = looks.get(i) - looks.get(i - 1);
+                h.assertTrue(gap >= 20 && gap <= 40, "looks " + gap + " ticks apart: " + looks);
+            }
+        } finally {
+            leave(h, a);
+            leave(h, b);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /**
+     * With the config's own numbers (24-64 blocks) and the pools the data packs loaded, the director spawns around a
+     * player. The chunks around the arena are force-loaded for the test, since the director never spawns into chunks
+     * that are not running.
+     */
+    @GameTest(template = ARENA, batch = "director_configured", timeoutTicks = 200)
+    public static void configuredDirectorSpawnsFromItsPools(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        ChunkPos centre = new ChunkPos(player.blockPosition());
+        List<ChunkPos> forced = new ArrayList<>();
+        for (int dx = -5; dx <= 5; dx++) {
+            for (int dz = -5; dz <= 5; dz++) {
+                if (level.setChunkForced(centre.x + dx, centre.z + dz, true)) forced.add(new ChunkPos(centre.x + dx, centre.z + dz));
+            }
+        }
+        DirectorSettings s = RaidConfig.director();
+        List<SpawnPool> pools = SpawnPools.all();
+        List<Mob> spawned = new ArrayList<>();
+        h.succeedWhen(() -> {
+            if (spawned.isEmpty()) spawned.addAll(Director.evaluate(level, List.of(player), s, pools, level.getRandom()));
+            h.assertTrue(!spawned.isEmpty(), "the director spawned nothing yet");
+            for (Mob mob : spawned) {
+                double distance = Math.sqrt(player.distanceToSqr(mob));
+                h.assertTrue(distance >= s.minDistance() && distance <= s.maxDistance() + 3, "a monster " + distance + " blocks away");
+                h.assertTrue(SpawnOrigin.get(mob).equals(Director.ORIGIN), "a director monster is marked " + SpawnOrigin.get(mob));
+                h.assertTrue(mob.getType().getCategory() == MobCategory.MONSTER, "the default pool spawned " + mob.getType());
+            }
+            spawned.forEach(DirectorGameTests::discard);
+            forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
+            leave(h, player);
+        });
+    }
+
+    /** The mod's own pool loads, names installed monsters, and applies in the overworld only. */
+    @GameTest(template = EMPTY)
+    public static void defaultPoolLoads(GameTestHelper h) {
+        SpawnPool pool = SpawnPools.LOADER.get(ApocRaid.id("default")).orElse(null);
+        h.assertTrue(pool != null, "apoc_raid:default did not load: " + SpawnPools.LOADER.entries().keySet());
+        h.assertTrue(pool.entries().size() >= 5, "the default pool has " + pool.entries().size() + " entries");
+        for (SpawnPool.Entry entry : pool.entries()) {
+            h.assertTrue(entry.type().filter(t -> t.getCategory() == MobCategory.MONSTER).isPresent(), entry.entity() + " is not an installed monster");
+        }
+        h.assertTrue(pool.appliesIn(Level.OVERWORLD, RegionQuery.Info.NEUTRAL), "the default pool does not apply in the overworld");
+        h.assertFalse(pool.appliesIn(Level.NETHER, RegionQuery.Info.NEUTRAL), "the default pool applies in the nether");
+        h.succeed();
+    }
+
+    private static Vec3 spot(GameTestHelper h, ServerPlayer player, DirectorSettings s, Vec3 hotspot) {
+        Optional<BlockPos> at = Director.findSpawnPos(h.getLevel(), List.of(player), EntityType.ZOMBIE, s, h.getLevel().getRandom(), hotspot);
+        h.assertTrue(at.isPresent(), "found no spawn spot");
+        return Vec3.atBottomCenterOf(at.get());
+    }
+
+    /** The cosine between where the player looks and the middle of something standing at {@code feet}. */
+    private static double facing(ServerPlayer player, Vec3 feet) {
+        Vec3 to = feet.add(0, EntityType.ZOMBIE.getHeight() / 2, 0).subtract(player.getEyePosition());
+        return player.getViewVector(1).dot(to) / to.length();
+    }
+
+    private static ServerPlayer playerAt(GameTestHelper h, double x, double z, float yRot) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        Vec3 at = h.absoluteVec(new Vec3(x, 0, z));
+        player.moveTo(at.x, at.y, at.z, yRot, 0);
+        return player;
+    }
+
+    private static void leave(GameTestHelper h, ServerPlayer player) {
+        h.getLevel().getServer().getPlayerList().remove(player);
+    }
+
+    private static Mob directorZombie(GameTestHelper h, double x, double z) {
+        Zombie zombie = EntityType.ZOMBIE.create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(x + 0.5, 0, z + 0.5));
+        zombie.moveTo(at.x, at.y, at.z, 0, 0);
+        SpawnOrigin.mark(zombie, Director.ORIGIN);
+        h.getLevel().addFreshEntity(zombie);
+        return zombie;
+    }
+
+    /** Removes a monster and whatever it rides or carries (a zombie may come as a chicken jockey). */
+    private static void discard(Entity entity) {
+        entity.getRootVehicle().getSelfAndPassengers().toList().forEach(Entity::discard);
+    }
+}

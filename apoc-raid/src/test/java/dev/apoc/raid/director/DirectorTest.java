@@ -1,0 +1,84 @@
+package dev.apoc.raid.director;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.RegionQuery;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
+import org.junit.jupiter.api.Test;
+
+class DirectorTest {
+    private static final DirectorSettings S = DirectorSettings.DEFAULT;
+    private static final RegionQuery.Info NEUTRAL = RegionQuery.Info.NEUTRAL;
+
+    @Test
+    void nearbyPlayersChainIntoOneCluster() {
+        Vec3 a = new Vec3(0, 64, 0), b = new Vec3(50, 64, 0), c = new Vec3(100, 64, 0), far = new Vec3(500, 64, 0);
+        List<List<Vec3>> clusters = Director.clusters(List.of(a, far, c, b), Function.identity(), 64);
+        assertEquals(2, clusters.size());
+        assertTrue(clusters.stream().anyMatch(cl -> cl.size() == 3 && cl.containsAll(List.of(a, b, c))), clusters.toString());
+        assertTrue(clusters.stream().anyMatch(cl -> cl.equals(List.of(far))), clusters.toString());
+        assertEquals(List.of(), Director.clusters(List.<Vec3>of(), Function.identity(), 64));
+    }
+
+    @Test
+    void budgetFollowsPlayersNightRegionAndNoise() {
+        assertEquals(3, Director.budget(S, 1, 1, false, NEUTRAL, 0));
+        assertEquals(8, Director.budget(S, 1, 1, true, NEUTRAL, 0));
+        assertEquals(16, Director.budget(S, 2, 2, true, NEUTRAL, 0));
+        // An idle player counts 0.3.
+        assertEquals(Math.round(8 * 1.3), Director.budget(S, 2, 1.3, true, NEUTRAL, 0));
+        // Full miasma doubles it, a wave triples it, a heat of 64 or more doubles it.
+        RegionQuery.Info thick = new RegionQuery.Info(100, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0);
+        assertEquals(16, Director.budget(S, 1, 1, true, thick, 0));
+        RegionQuery.Info wave = new RegionQuery.Info(0, 0, 1, Optional.empty(), SurgePhase.WAVE, false, 0);
+        assertEquals(24, Director.budget(S, 1, 1, true, wave, 0));
+        assertEquals(16, Director.budget(S, 1, 1, true, NEUTRAL, 64));
+        assertEquals(16, Director.budget(S, 1, 1, true, NEUTRAL, 500));
+        // Capped at capPerPlayer per player in the cluster.
+        assertEquals(30, Director.budget(S, 1, 1, true, wave, 500));
+    }
+
+    @Test
+    void noiseHalvesEvery45Seconds() {
+        assertEquals(64, NoiseHeat.decayed(64, 0), 1e-9);
+        assertEquals(32, NoiseHeat.decayed(64, 900), 1e-9);
+        assertEquals(16, NoiseHeat.decayed(64, 1800), 1e-9);
+    }
+
+    @Test
+    void poolEntriesHaveDefaults() {
+        SpawnPool pool = SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"entries": [{"entity": "minecraft:zombie"},
+                             {"entity": "born_in_chaos_v1:barrel_zombie", "weight": 5, "role": "mixed_in", "time": "night",
+                              "min_miasma": 40, "min_count": 2, "max_count": 4}]}""")).getOrThrow();
+        assertEquals(List.of(), pool.dimensions());
+        assertEquals(1, pool.minTier());
+        assertEquals(5, pool.maxTier());
+        SpawnPool.Entry plain = pool.entries().get(0);
+        assertEquals(SpawnPool.Entry.of(ResourceLocation.withDefaultNamespace("zombie"), 1), plain);
+        SpawnPool.Entry mixed = pool.entries().get(1);
+        assertEquals(SpawnPool.Role.MIXED_IN, mixed.role());
+        assertFalse(mixed.matches(true, NEUTRAL), "miasma 0 is below 40");
+        assertTrue(mixed.matches(true, new RegionQuery.Info(50, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0)));
+        assertFalse(mixed.matches(false, new RegionQuery.Info(50, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0)));
+    }
+
+    @Test
+    void badPoolsAreRejected() {
+        assertTrue(SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"min_tier\": 4, \"max_tier\": 2, \"entries\": []}")).isError());
+        assertTrue(SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"entries\": [{\"entity\": \"minecraft:zombie\", \"min_count\": 3, \"max_count\": 1}]}")).isError());
+        assertTrue(SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"entries\": [{\"entity\": \"minecraft:zombie\", \"weight\": 0}]}")).isError());
+    }
+}
