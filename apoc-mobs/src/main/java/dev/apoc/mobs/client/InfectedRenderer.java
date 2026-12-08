@@ -1,6 +1,9 @@
 package dev.apoc.mobs.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
 import java.util.EnumMap;
@@ -33,6 +36,21 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
                 return glow;
             }
         });
+    }
+
+    /**
+     * Lying (crawling on a stump): flat on its belly with the neck over the middle of its short box, the body trailing
+     * behind, the way the server places the core ({@code HitLocator.LYING_NECK}).
+     */
+    @Override
+    protected void setupRotations(Infected entity, PoseStack poseStack, float bob, float yBodyRot, float partialTick, float scale) {
+        super.setupRotations(entity, poseStack, bob, yBodyRot, partialTick, scale);
+        if (entity.isLying()) {
+            // Model space after the yaw: forward is -z. Lay the trunk along it, then slide the neck back to the middle.
+            // The pose is already scaled, so these are model sizes (scale 1), as the server reckons them before scaling.
+            poseStack.translate(0, (float) HitLocator.LYING_NECK.y, 1.5F);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-90));
+        }
     }
 
     @Override

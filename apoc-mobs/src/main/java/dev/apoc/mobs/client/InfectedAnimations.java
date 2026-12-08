@@ -41,6 +41,31 @@ public final class InfectedAnimations {
             .addAnimation("left_arm", rot(smooth(0, -50), smooth(0.3F, 40), smooth(0.6F, -50)))
             .build();
 
+    /**
+     * Crawling on its belly (a leg gone): the renderer lays the body flat, head first; this raises the head to look
+     * ahead and pulls with the arms in turn. Played through the walk, so it stops when the body does.
+     */
+    public static final AnimationDefinition CRAWL = AnimationDefinition.Builder.withLength(1.6F).looping()
+            .addAnimation("body", rot(smoothV(0, 0, 0, -6), smoothV(0.8F, 0, 0, 6), smoothV(1.6F, 0, 0, -6)))
+            .addAnimation("right_arm", rot(smoothV(0, -150, 0, 8), smoothV(0.8F, -195, 0, 4), smoothV(1.6F, -150, 0, 8)))
+            .addAnimation("left_arm", rot(smoothV(0, -195, 0, -4), smoothV(0.8F, -150, 0, -8), smoothV(1.6F, -195, 0, -4)))
+            .addAnimation("right_leg", rot(smoothV(0, 4, 0, 0), smoothV(0.8F, -6, 0, 0), smoothV(1.6F, 4, 0, 0)))
+            .addAnimation("left_leg", rot(smoothV(0, -6, 0, 0), smoothV(0.8F, 4, 0, 0), smoothV(1.6F, -6, 0, 0)))
+            .build();
+
+    /** Lying still on its belly: head up, arms ahead. */
+    public static final AnimationDefinition LIE = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("head", rot(smoothV(0, -80, 0, 0), smoothV(1, -80, 0, 0)))
+            .addAnimation("right_arm", rot(smoothV(0, -170, 0, 8), smoothV(1, -170, 0, 8)))
+            .addAnimation("left_arm", rot(smoothV(0, -170, 0, -8), smoothV(1, -170, 0, -8)))
+            .build();
+
+    /** A bite: the head drops and snaps forward with the trunk behind it. */
+    public static final AnimationDefinition BITE = AnimationDefinition.Builder.withLength(0.4F)
+            .addAnimation("head", rot(linear(0, 0), linear(0.1F, -25), linear(0.2F, 30), linear(0.4F, 0)))
+            .addAnimation("body", rot(linear(0, 0), linear(0.1F, -5), linear(0.2F, 18), linear(0.4F, 0)))
+            .build();
+
     /** A two-handed swipe: arms up, then down across the target, with the trunk following through. */
     public static final AnimationDefinition ATTACK = AnimationDefinition.Builder.withLength(0.5F)
             .addAnimation("right_arm", rot(linear(0, 0), linear(0.15F, -150), linear(0.3F, -40), linear(0.5F, 0)))

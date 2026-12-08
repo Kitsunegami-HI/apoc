@@ -1,8 +1,11 @@
 package dev.apoc.mobs.client;
 
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
+import java.util.EnumMap;
+import java.util.Map;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
@@ -36,11 +39,17 @@ public class InfectedModel extends HierarchicalModel<Infected> {
 
     private final ModelPart root;
     private final ModelPart head;
+    private final Map<Limb, ModelPart> limbs = new EnumMap<>(Limb.class);
     private final Vector3f scratch = new Vector3f();
 
     public InfectedModel(ModelPart root) {
         this.root = root;
-        this.head = root.getChild("body").getChild("head");
+        ModelPart body = root.getChild("body");
+        this.head = body.getChild("head");
+        limbs.put(Limb.RIGHT_ARM, body.getChild("right_arm"));
+        limbs.put(Limb.LEFT_ARM, body.getChild("left_arm"));
+        limbs.put(Limb.RIGHT_LEG, root.getChild("right_leg"));
+        limbs.put(Limb.LEFT_LEG, root.getChild("left_leg"));
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -73,15 +82,26 @@ public class InfectedModel extends HierarchicalModel<Infected> {
     @Override
     public void setupAnim(Infected entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         root.getAllParts().forEach(ModelPart::resetPose);
-        // Always a little sway; walking and running on top, scaled by how fast it goes.
-        play(InfectedAnimations.IDLE, (long) (ageInTicks * 50), 1.0F);
-        AnimationDefinition gait = entity.archetype() == Archetype.RUNNER && entity.isSprinting()
-                ? InfectedAnimations.RUN : InfectedAnimations.SHAMBLE;
-        animateWalk(gait, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+        // A severed limb is not drawn.
+        limbs.forEach((limb, part) -> part.visible = entity.limb(limb) != Limb.State.SEVERED);
+        if (entity.isLying()) {
+            // Flat on its belly (the renderer lays it down): head up, pulling itself along with the arms.
+            play(InfectedAnimations.LIE, 0, 1.0F);
+            animateWalk(InfectedAnimations.CRAWL, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+            // Its back faces up now, so looking about is a turn about the body's z.
+            head.zRot -= Mth.clamp(netHeadYaw, -50, 50) * Mth.DEG_TO_RAD;
+        } else {
+            // Always a little sway; walking and running on top, scaled by how fast it goes.
+            play(InfectedAnimations.IDLE, (long) (ageInTicks * 50), 1.0F);
+            AnimationDefinition gait = entity.archetype() == Archetype.RUNNER && entity.isSprinting()
+                    ? InfectedAnimations.RUN : InfectedAnimations.SHAMBLE;
+            animateWalk(gait, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+            // The head turns as the entity looks, less the lean of the trunk it rides on.
+            head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
+            head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
+        }
         animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
-        // The head turns as the entity looks, less the lean of the trunk it rides on.
-        head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
-        head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
+        animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
     }
 
     private void play(AnimationDefinition animation, long millis, float scale) {
