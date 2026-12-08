@@ -13,5 +13,8 @@
   "apoc_raid.container_type.apoc_raid.medical_cabinet": "医疗柜",
   "apoc_raid.container_type.apoc_raid.weapon_crate": "武器箱",
   "apoc_raid.container_type.apoc_raid.safe": "保险柜",
-  "apoc_raid.container_type.apoc_raid.wreckage": "残骸"
+  "apoc_raid.container_type.apoc_raid.wreckage": "残骸",
+  "commands.apoc_raid.region.info": "区域 %s, %s：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",
+  "commands.apoc_raid.region.no_type": "无",
+  "commands.apoc_raid.region.untracked": "%s 没有划分区域（见 apoc_raid-server.toml 的 regions.dimensions）"
 }

@@ -13,5 +13,8 @@
   "apoc_raid.container_type.apoc_raid.medical_cabinet": "Medicine Cabinet",
   "apoc_raid.container_type.apoc_raid.weapon_crate": "Weapon Crate",
   "apoc_raid.container_type.apoc_raid.safe": "Safe",
-  "apoc_raid.container_type.apoc_raid.wreckage": "Wreckage"
+  "apoc_raid.container_type.apoc_raid.wreckage": "Wreckage",
+  "commands.apoc_raid.region.info": "Region %s, %s: miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
+  "commands.apoc_raid.region.no_type": "none",
+  "commands.apoc_raid.region.untracked": "%s is not cut into regions (regions.dimensions in apoc_raid-server.toml)"
 }
