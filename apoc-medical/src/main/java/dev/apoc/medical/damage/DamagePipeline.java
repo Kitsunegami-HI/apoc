@@ -1,0 +1,160 @@
+package dev.apoc.medical.damage;
+
+import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.lib.log.ViolationLog;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.MedicalTags;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.HitLocation;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.downed.Downed;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
+import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
+
+/**
+ * The three ways into a player's health, all apoc-medical's (design doc, medical, principle 2): damage, healing and
+ * death. Damage and healing are booked into the body first; vanilla is then told the change that brings its health to
+ * what the body shows as, so absorption, the combat tracker and kill credit work as they always do. Players only, for
+ * now; other entities stay vanilla.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class DamagePipeline {
+    /** A death that apoc-medical did not decide, turned into downed. */
+    public static final ResourceLocation UNEXPLAINED_DEATH = ApocMedical.id("unexplained_death");
+
+    /** Players whose damage this time raises their health (downed from under the downed health): written in Post. */
+    private static final Set<ServerPlayer> RISING = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private DamagePipeline() {}
+
+    /**
+     * After armour, enchantments and effects, before absorption. Absorption is left to vanilla: the damage it will soak
+     * stays in the amount, and the rest is booked into the body. The amount becomes "absorbed + health now − health
+     * after" (never less than the absorption: when the body's health goes up, a player at under 1 health being downed,
+     * apoc-medical writes it after vanilla). The chest giving out downs the player, unless the damage is a fall: a fall
+     * that reaches an empty chest kills. A downed player who takes drowning damage dies. Lowest priority, to book what
+     * other mods leave.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onDamage(LivingDamageEvent.Pre event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        float damage = event.getNewDamage();
+        if (!(damage > 0)) return;
+        Body body = Reconciler.settle(player);
+        float absorbed = Math.min(player.getAbsorptionAmount(), damage);
+        float toBody = damage - absorbed;
+        float before = player.getHealth();
+        DamageSource source = event.getSource();
+        if (source.is(MedicalTags.PASSTHROUGH)) {
+            body.fitTo(before - toBody);
+        } else {
+            boolean wasDowned = body.downed();
+            float toChest = body.hit(HitLocation.of(player, source), toBody, MedicalConfig.limbOverflow());
+            if (wasDowned && source.is(DamageTypeTags.IS_DROWNING)) {
+                // Drowning while down is a death (design doc: direct deaths), or the player lies under water for good.
+                body.setFatal(true);
+            } else if (!body.dead() && body.hp(Part.CHEST) <= 0) {
+                // A fall whose damage reaches an empty chest kills outright; anything else that empties it downs.
+                if (source.is(DamageTypeTags.IS_FALL) && toChest > 0) body.setFatal(true);
+                else Downed.enter(player, body, source);
+            }
+        }
+        float after = body.health();
+        Bodies.expect(body, after);
+        event.setNewDamage(absorbed + Math.max(0, before - after));
+        if (after > before) RISING.add(player);
+        if (toBody > 0 && after >= before) {
+            // Vanilla records nothing when health does not drop (a limb hit, any hit on a downed player); keep the
+            // combat record and the hunger cost as they would be.
+            player.getCombatTracker().recordDamage(source, toBody);
+            player.causeFoodExhaustion(source.getFoodExhaustion());
+        }
+    }
+
+    /**
+     * Before vanilla checks for death: writes the body's health where it went up (vanilla only takes health away), and
+     * otherwise clears the rounding error of a few units in the last place that subtracting the absorption can leave.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void afterDamage(LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        boolean rising = RISING.remove(player);
+        Body body = Bodies.peek(player);
+        if (body != null && (rising || Math.abs(player.getHealth() - body.health()) <= Bodies.EPSILON)) Bodies.apply(player, body);
+    }
+
+    /** Heals go to the parts, each in proportion to what it is missing; vanilla adds what the body's health rose by. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onHeal(LivingHealEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || player.getHealth() <= 0) return;
+        float amount = event.getAmount();
+        if (!(amount > 0)) return;
+        Body body = Reconciler.settle(player);
+        float before = player.getHealth();
+        body.heal(amount);
+        float after = body.health();
+        Bodies.expect(body, after);
+        event.setAmount(Math.max(0, after - before));
+    }
+
+    /**
+     * A death goes ahead if apoc-medical decided it (the head gave out) or the damage is {@code #apoc_medical:passthrough}
+     * ({@code /kill}, falling out of the world). Any other death was decided elsewhere, past the body: it is cancelled
+     * and the player is downed instead. Highest priority, so nobody acts on a death that is not happening.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void onDeath(LivingDeathEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        DamageSource source = event.getSource();
+        if (source.is(MedicalTags.PASSTHROUGH)) return;
+        Body body = Bodies.of(player);
+        if (body.dead()) return;
+        event.setCanceled(true);
+        ViolationLog.record(UNEXPLAINED_DEATH, "{} would have died of {} with the head still holding; downed instead",
+                player.getScoreboardName(), source.getMsgId());
+        Downed.enter(player, body, source);
+        Bodies.apply(player, body);
+    }
+
+    /** A downed player who dies for good: the final death, when the corpse comes. Only deaths nobody cancelled. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void afterDeath(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && Downed.is(player)) {
+            NeoForge.EVENT_BUS.post(new DownedEvent.Die(player, event.getSource()));
+        }
+    }
+
+    /** Pack rule {@code disableTotems}: totems do nothing, for anyone. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void refuseTotem(LivingUseTotemEvent event) {
+        if (MedicalConfig.totemsDisabled()) event.setCanceled(true);
+    }
+
+    /**
+     * A totem goes off (nobody cancelled it): vanilla is about to set health to 1. The head and the chest come back to
+     * at least a point each and the body is fitted to 1, so the two agree.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void totemUsed(LivingUseTotemEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Body body = Bodies.of(player);
+        for (Part p : new Part[] {Part.HEAD, Part.CHEST}) body.set(p, Math.max(body.hp(p), 1));
+        body.fitTo(1);
+        Bodies.expect(body, body.health());
+    }
+}

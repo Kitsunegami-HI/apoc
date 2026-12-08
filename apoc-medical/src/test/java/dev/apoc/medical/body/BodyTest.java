@@ -1,0 +1,154 @@
+package dev.apoc.medical.body;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import net.minecraft.resources.ResourceLocation;
+import org.junit.jupiter.api.Test;
+
+/** The body's bookkeeping, without a world. */
+class BodyTest {
+    private static final float EPS = 1e-4f;
+    private static final float RATIO = 0.7f;
+    /** The abdomen's share of what an empty limb passes on: its size against the chest's. */
+    private static final float ABDOMEN = 12f / 26f;
+
+    @Test
+    void fullBodyShowsFullHealth() {
+        Body body = new Body();
+        assertEquals(Part.BASE_TOTAL, body.total());
+        assertEquals(Body.BASE_HEALTH, body.health());
+    }
+
+    @Test
+    void emptyLimbPassesAShareOnToTheTrunk() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.LEFT_ARM), 12, RATIO);
+        assertEquals(0, body.hp(Part.LEFT_ARM));
+        assertEquals(12 - 3 * RATIO * ABDOMEN, body.hp(Part.ABDOMEN), EPS);
+        assertEquals(14 - 3 * RATIO * (1 - ABDOMEN), body.hp(Part.CHEST), EPS);
+        // Later hits on the empty arm go the same way.
+        body.hit(HitLocation.only(Part.LEFT_ARM), 2, RATIO);
+        assertEquals(12 - 5 * RATIO * ABDOMEN, body.hp(Part.ABDOMEN), EPS);
+    }
+
+    @Test
+    void abdomenOverflowGoesToTheChestAndChestOverflowIsLost() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.ABDOMEN), 15, RATIO);
+        assertEquals(0, body.hp(Part.ABDOMEN));
+        assertEquals(11, body.hp(Part.CHEST), EPS);
+        float toChest = body.hit(HitLocation.only(Part.CHEST), 50, RATIO);
+        assertEquals(50, toChest, EPS);
+        assertEquals(0, body.hp(Part.CHEST));
+        assertEquals(Part.BASE_TOTAL - 12 - 14, body.total(), EPS);
+    }
+
+    @Test
+    void headAtZeroIsDeadWhateverIsLeft() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.HEAD), 7, RATIO);
+        assertTrue(body.dead());
+        assertEquals(0, body.health());
+    }
+
+    @Test
+    void healthFollowsTheEmptierOfHeadAndChest() {
+        Body body = new Body();
+        body.hit(HitLocation.LEGS, 4, RATIO);
+        assertEquals(20, body.health(), EPS);
+        body.hit(HitLocation.only(Part.HEAD), 3.5f, RATIO);
+        assertEquals(10, body.health(), EPS);
+        body.hit(HitLocation.only(Part.CHEST), 10.5f, RATIO);
+        assertEquals(5, body.health(), EPS);
+    }
+
+    @Test
+    void downedShowsTheDownedHealthAndFatalShowsNone() {
+        Body body = new Body();
+        body.setDowned(true);
+        assertEquals(Body.DOWNED_HEALTH, body.health());
+        body.setFatal(true);
+        assertTrue(body.dead());
+        assertEquals(0, body.health());
+        body.fitTo(1);
+        assertFalse(body.dead());
+    }
+
+    @Test
+    void aDropScalesEveryPartAlike() {
+        Body body = new Body();
+        body.fitTo(10);
+        for (Part p : Part.ALL) assertEquals(p.baseMax() / 2, body.hp(p), EPS);
+        body.fitTo(0);
+        assertEquals(0, body.total());
+    }
+
+    @Test
+    void aRiseBringsEmptierPartsUpToIt() {
+        Body body = new Body();
+        body.fitTo(10);
+        body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO);
+        body.fitTo(14);
+        assertEquals(14, body.health(), EPS);
+        assertEquals(7, body.hp(Part.LEFT_LEG), EPS);
+        assertEquals(4.9f, body.hp(Part.HEAD), EPS);
+    }
+
+    @Test
+    void healFillsWhatIsMissing() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO);
+        body.hit(HitLocation.only(Part.RIGHT_ARM), 2, RATIO);
+        body.heal(3);
+        assertEquals(8, body.hp(Part.LEFT_LEG), EPS);
+        assertEquals(8, body.hp(Part.RIGHT_ARM), EPS);
+        body.heal(100);
+        assertEquals(Part.BASE_TOTAL, body.total(), EPS);
+    }
+
+    @Test
+    void fitToLandsOnTheHealthAsked() {
+        Body body = new Body();
+        body.hit(HitLocation.TORSO, 10, RATIO);
+        body.fitTo(7.5f);
+        assertEquals(7.5f, body.health(), EPS);
+        body.fitTo(19);
+        assertEquals(19, body.health(), EPS);
+        body.hit(HitLocation.only(Part.HEAD), 50, RATIO);
+        body.fitTo(1);
+        assertFalse(body.dead());
+        assertEquals(1, body.health(), EPS);
+    }
+
+    @Test
+    void partsGrowWithMaxHealthAndKeepTheirHealth() {
+        Body body = new Body();
+        body.sizeFor(40);
+        assertEquals(14, body.max(Part.HEAD), EPS);
+        assertEquals(7, body.hp(Part.HEAD), EPS);
+        assertEquals(20, body.health(), EPS);
+        body.heal(1000);
+        body.sizeFor(20);
+        assertEquals(7, body.hp(Part.HEAD), EPS);
+        assertEquals(20, body.health(), EPS);
+    }
+
+    @Test
+    void savesAndLoads() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.RIGHT_LEG), 3, RATIO);
+        body.setDowned(true);
+        body.setFatal(true);
+        body.addInjury(ResourceLocation.fromNamespaceAndPath("apoc_medical", "bleed"), 0.5f);
+        body.addDose(ResourceLocation.fromNamespaceAndPath("apoc_medical", "miasma"), 2);
+        Body copy = new Body();
+        copy.deserializeNBT(null, body.serializeNBT(null));
+        assertEquals(7, copy.hp(Part.RIGHT_LEG), EPS);
+        assertTrue(copy.downed());
+        assertTrue(copy.dead());
+        assertEquals(body.injuries(), copy.injuries());
+        assertEquals(body.doses(), copy.doses());
+    }
+}
