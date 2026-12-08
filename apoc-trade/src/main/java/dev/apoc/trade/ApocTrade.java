@@ -1,12 +1,33 @@
 package dev.apoc.trade;
 
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.Wallet;
+import dev.apoc.trade.wallet.TradeRewards;
+import dev.apoc.trade.wallet.TradeWallet;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 /**
  * apoc-trade (working name). It needs nothing but NeoForge and the embedded apoc-lib, and reaches the other apoc mods only
  * through the lib's events and service interfaces, never their classes.
+ *
+ * <p>It provides the lib's {@link Wallet}: with apoc-trade installed every price in money ({@code apoc:money}, and the
+ * money side of {@code apoc:fallback}) is paid from the player's account.
  */
 @Mod(ApocTrade.MODID)
 public final class ApocTrade {
     public static final String MODID = "apoc_trade";
+
+    public ApocTrade(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, TradeConfig.SPEC);
+        TradeRewards.register(modBus);
+        ApocServices.provide(Wallet.KEY, new TradeWallet(), MODID);
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
 }

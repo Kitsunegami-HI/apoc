@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, and how much they may break. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how often they bite, and how much they may break. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -41,6 +41,17 @@ public final class MobsConfig {
     static final ModConfigSpec.DoubleValue SPEED_PER_LEVEL = BUILDER
             .comment("Speed added per level of T, as a share of the base.")
             .defineInRange("speedPerLevel", 0.001, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("The infected's attacks.").push("attacks");
+    }
+
+    static final ModConfigSpec.DoubleValue BITE_CHANCE = BUILDER
+            .comment("How often an infected with an arm left bites instead of clawing (one with no arms always bites). A",
+                    "bite is what apoc-medical reads for infection, so this sets how often infection comes up.",
+                    "The design doc only says the armless bite; 0.25 is a first guess, awaiting the owner's call.")
+            .defineInRange("biteChance", 0.25, 0.0, 1.0);
 
     static {
         BUILDER.pop();
@@ -87,6 +98,10 @@ public final class MobsConfig {
 
     public static double speedPerLevel() {
         return value(SPEED_PER_LEVEL);
+    }
+
+    public static float biteChance() {
+        return (float) value(BITE_CHANCE);
     }
 
     public static boolean obeyMobGriefing() {
