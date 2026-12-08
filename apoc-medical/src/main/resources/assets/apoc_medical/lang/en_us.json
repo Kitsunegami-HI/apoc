@@ -1,0 +1,17 @@
+{
+  "apoc_medical.part.head": "Head",
+  "apoc_medical.part.chest": "Chest",
+  "apoc_medical.part.abdomen": "Abdomen",
+  "apoc_medical.part.left_arm": "Left arm",
+  "apoc_medical.part.right_arm": "Right arm",
+  "apoc_medical.part.left_leg": "Left leg",
+  "apoc_medical.part.right_leg": "Right leg",
+  "commands.apoc_medical.body": "%s: health %s of %s%s",
+  "commands.apoc_medical.body.downed": " (downed)",
+  "commands.apoc_medical.body.part": "  %s: %s / %s",
+  "commands.apoc_medical.down": "Downed %s player(s)",
+  "commands.apoc_medical.revive": "Got %s player(s) back up",
+  "apoc_medical.downed.refused": "You can't do that while downed",
+  "death.attack.apoc_medical.bleed_out": "%1$s bled out",
+  "death.attack.apoc_medical.bleed_out.player": "%1$s bled out after a fight with %2$s"
+}

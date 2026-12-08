@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:mod_loaded", "modid": "apoc_raid"}
+  ],
+  "actions": [
+    "apoc_raid:fire_signal"
+  ]
+}

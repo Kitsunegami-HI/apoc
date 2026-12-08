@@ -1,0 +1,11 @@
+{
+  "dimensions": ["minecraft:overworld"],
+  "entries": [
+    {"entity": "minecraft:zombie", "weight": 40, "time": "night", "max_count": 3},
+    {"entity": "minecraft:husk", "weight": 30, "time": "day", "max_count": 2},
+    {"entity": "minecraft:skeleton", "weight": 20, "time": "night"},
+    {"entity": "minecraft:spider", "weight": 20},
+    {"entity": "minecraft:creeper", "weight": 10, "time": "night"},
+    {"entity": "minecraft:witch", "weight": 3, "role": "elite", "time": "night"}
+  ]
+}

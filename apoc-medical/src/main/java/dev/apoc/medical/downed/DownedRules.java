@@ -1,0 +1,160 @@
+package dev.apoc.medical.downed;
+
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.medical.ApocMedical;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+
+/**
+ * What a downed player may do: apoc-medical's call alone, everything refused but the whitelist (design doc, medical:
+ * what a downed player can do). Other mods never check for downed; they only make their actions cancellable.
+ *
+ * <ul>
+ *   <li>Right-clicking a block: the held item's use goes ahead if it is in {@code #apoc:usable_while_downed}; the
+ *       block's own use if it is in {@code #apoc:interactable_while_downed} and the hand is empty or holds a
+ *       whitelisted item (a block also acts on what is in the hand); otherwise the click is cancelled.</li>
+ *   <li>Using an item (right-click in the air, or starting to eat, draw, block): only items in
+ *       {@code #apoc:usable_while_downed}.</li>
+ *   <li>Right-clicking an entity: only entity types in {@code #apoc:interactable_while_downed}.</li>
+ *   <li>Attacking (melee), hitting or breaking a block, placing a block, swapping hands: never.</li>
+ *   <li>Containers: shut as they open (and when the player goes down).</li>
+ *   <li>Dropping items: allowed.</li>
+ *   <li>A mod's own action ({@link PlayerActionEvent}): only ids in the {@link DownedActions} data.</li>
+ * </ul>
+ *
+ * apoc-medical's own medical items are in {@code #apoc:usable_while_downed} by default, through
+ * {@code #apoc_medical:medical_supplies}; a pack adds its weapons (a one-handed pistol, say) to the same tag. Firing a
+ * third-party gun goes through that mod's own fire event, hooked in {@code compat/} after the audits (#8, #11).
+ *
+ * The vanilla interactions are refused on both sides (clients know the downed mark and the tags), so a client does not
+ * play an animation the server then refuses; the server's answer is the one that counts. Highest priority, so nobody
+ * acts on what is refused.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class DownedRules {
+    private DownedRules() {}
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!Downed.is(event.getEntity())) return;
+        boolean block = event.getLevel().getBlockState(event.getPos()).is(ApocTags.Blocks.INTERACTABLE_WHILE_DOWNED);
+        boolean item = event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED);
+        // A whitelisted block still works on whatever is in the hand (a bucket into a cauldron, a disc into a jukebox):
+        // with an item off the whitelist in hand, it is refused too. Empty-handed it is let through.
+        if (!item && (!block || !event.getItemStack().isEmpty())) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!block) event.setUseBlock(TriState.FALSE);
+        if (!item) event.setUseItem(TriState.FALSE);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (Downed.is(event.getEntity()) && !event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void startUsing(LivingEntityUseItemEvent.Start event) {
+        if (event.getEntity() instanceof Player player && Downed.is(player) && !event.getItem().is(ApocTags.Items.USABLE_WHILE_DOWNED)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void interactEntity(PlayerInteractEvent.EntityInteract event) {
+        if (refusesEntity(event.getEntity(), event.getTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void interactEntityAt(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (refusesEntity(event.getEntity(), event.getTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void attack(AttackEntityEvent event) {
+        if (Downed.is(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void hitBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (Downed.is(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void breakBlock(BlockEvent.BreakEvent event) {
+        if (Downed.is(event.getPlayer())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void placeBlock(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+    }
+
+    /** Swapping hands: never while downed. The client holds the key back as well. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void swapHands(LivingSwapItemsEvent.Hands event) {
+        if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+    }
+
+    /**
+     * No containers while downed. Opening one cannot be cancelled, so one that opens anyway (a whitelisted block, a
+     * mod's own screen) is shut at once. The player's own inventory is not a container here.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void openContainer(PlayerContainerEvent.Open event) {
+        if (event.getEntity() instanceof ServerPlayer player && Downed.is(player) && player.containerMenu != player.inventoryMenu) {
+            player.closeContainer();
+        }
+    }
+
+    /**
+     * The crawl, on both sides and for every player a client can see, before the player's tick picks their pose: forced
+     * while downed, let go once up or dead.
+     */
+    @SubscribeEvent
+    static void holdCrawl(PlayerTickEvent.Pre event) {
+        Player player = event.getEntity();
+        Downed.crawl(player, Downed.is(player) && player.isAlive());
+    }
+
+    /** No sprinting while down, as a fallback after the player's tick: the crawl already keeps one from starting. */
+    @SubscribeEvent
+    static void noSprint(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (player.isSprinting() && Downed.is(player)) player.setSprinting(false);
+    }
+
+    /** A final death lets go of the crawl before vanilla lays the player down to die. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Player player) Downed.crawl(player, false);
+    }
+
+    /** Server side only: clients do not have the action whitelist, so a client-side post is left to the server. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void action(PlayerActionEvent event) {
+        if (event.player() instanceof ServerPlayer player && Downed.is(player) && !DownedActions.allowed(event.action())) {
+            event.deny(Component.translatable("apoc_medical.downed.refused"));
+        }
+    }
+
+    private static boolean refusesEntity(Player player, Entity target) {
+        return Downed.is(player) && !target.getType().is(ApocTags.Entities.INTERACTABLE_WHILE_DOWNED);
+    }
+}

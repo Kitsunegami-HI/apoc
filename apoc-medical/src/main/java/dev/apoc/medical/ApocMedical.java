@@ -1,6 +1,13 @@
 package dev.apoc.medical;
 
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.medical.body.Bodies;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 /**
  * apoc-medical (working name). It needs nothing but NeoForge and the embedded apoc-lib, and reaches the other apoc mods only
@@ -9,4 +16,15 @@ import net.neoforged.fml.common.Mod;
 @Mod(ApocMedical.MODID)
 public final class ApocMedical {
     public static final String MODID = "apoc_medical";
+
+    public ApocMedical(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, MedicalConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, MedicalClientConfig.SPEC);
+        Bodies.register(modBus);
+        ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
 }

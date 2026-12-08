@@ -1,0 +1,6 @@
+{
+  "values": [
+    "#apoc_medical:medical_supplies",
+    {"id": "#apoc_medical:gametest/usable_while_downed", "required": false}
+  ]
+}

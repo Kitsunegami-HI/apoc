@@ -1,0 +1,9 @@
+{
+  "apoc_ark.travel_gate.refused": "你没有前往 %s 的许可",
+  "apoc_ark.command.permit.granted": "已给 %s 前往 %s 的许可，%s 秒内有效",
+  "apoc_ark.protection.refused": "只有方舟建造者能在这里改动方块",
+  "apoc_ark.command.builder.added": "已把 %s 加入方舟建造者",
+  "apoc_ark.command.builder.removed": "%s 不再能在方舟上建造",
+  "apoc_ark.command.builder.none": "方舟上还没有建造者",
+  "apoc_ark.command.builder.list": "方舟建造者 %s 人：%s"
+}

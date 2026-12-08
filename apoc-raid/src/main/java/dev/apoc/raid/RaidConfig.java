@@ -1,0 +1,184 @@
+package dev.apoc.raid;
+
+import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.NoSpawnZone;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.common.ModConfigSpec;
+
+/** apoc-raid's server config ({@code serverconfig/apoc_raid-server.toml}). */
+public final class RaidConfig {
+    private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
+
+    static {
+        BUILDER.comment("The spawn director: players near each other form a cluster; every 20-40 ticks it weighs the cluster's",
+                "budget and spawns monsters out of sight around it, from the data packs' spawn pools (apoc_raid/spawn_pool).",
+                "It adds to vanilla's spawning and follows doMobSpawning and peaceful.",
+                "What may stop a spawn, first to last (each one alone is enough): the server's spawn-monsters; enabled and",
+                "dimensions here; the no-spawn zones (noSpawnZones, /apoc_raid nospawn, region safe zones); then the spot itself",
+                "(ground, distance, sight, lightRules, enclosedCheck, and any mod refusing it through MobSpawnEvent.PositionCheck).")
+                .push("director");
+    }
+
+    static final ModConfigSpec.BooleanValue DIRECTOR_ENABLED = BUILDER
+            .comment("Run the director.")
+            .define("enabled", true);
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> DIRECTOR_DIMENSIONS = BUILDER
+            .comment("The dimensions it spawns in.")
+            .defineListAllowEmpty("dimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    static final ModConfigSpec.IntValue MIN_INTERVAL = BUILDER
+            .comment("Ticks between two looks at the same cluster: at least this many...")
+            .defineInRange("minIntervalTicks", DirectorSettings.DEFAULT.minInterval(), 1, 1200);
+
+    static final ModConfigSpec.IntValue MAX_INTERVAL = BUILDER
+            .comment("...and at most this many (each cluster draws its own, so they do not all land on the same tick).")
+            .defineInRange("maxIntervalTicks", DirectorSettings.DEFAULT.maxInterval(), 1, 1200);
+
+    static final ModConfigSpec.DoubleValue CLUSTER_RADIUS = BUILDER
+            .comment("Players this close (in blocks, chained) share one cluster and one budget.")
+            .defineInRange("clusterRadius", DirectorSettings.DEFAULT.clusterRadius(), 8.0, 256.0);
+
+    static final ModConfigSpec.DoubleValue MIN_DISTANCE = BUILDER
+            .comment("Spawn no closer than this to any player...")
+            .defineInRange("minDistance", DirectorSettings.DEFAULT.minDistance(), 4.0, 128.0);
+
+    static final ModConfigSpec.DoubleValue MAX_DISTANCE = BUILDER
+            .comment("...and no farther than this from the cluster's players.")
+            .defineInRange("maxDistance", DirectorSettings.DEFAULT.maxDistance(), 8.0, 128.0);
+
+    static final ModConfigSpec.DoubleValue PER_PLAYER_DAY = BUILDER
+            .comment("How many director monsters each active player should have around them by day...")
+            .defineInRange("perPlayerDay", DirectorSettings.DEFAULT.perPlayerDay(), 0.0, 64.0);
+
+    static final ModConfigSpec.DoubleValue PER_PLAYER_NIGHT = BUILDER
+            .comment("...and by night. Miasma, the surge and noise raise it; an idle player counts as 0.3.")
+            .defineInRange("perPlayerNight", DirectorSettings.DEFAULT.perPlayerNight(), 0.0, 64.0);
+
+    static final ModConfigSpec.IntValue MAX_SPAWNS = BUILDER
+            .comment("At most this many spawns per look at a cluster.")
+            .defineInRange("maxSpawnsPerEvaluation", DirectorSettings.DEFAULT.maxSpawnsPerEvaluation(), 1, 64);
+
+    static final ModConfigSpec.IntValue CAP_PER_PLAYER = BUILDER
+            .comment("Caps on director monsters: near a cluster, per player in it...")
+            .defineInRange("capPerPlayer", DirectorSettings.DEFAULT.capPerPlayer(), 0, 200);
+
+    static final ModConfigSpec.IntValue CAP_PER_REGION = BUILDER
+            .comment("...in one region (see regionSizeChunks in apoc-server.toml)...")
+            .defineInRange("capPerRegion", DirectorSettings.DEFAULT.capPerRegion(), 0, 1000);
+
+    static final ModConfigSpec.IntValue CAP_SERVER = BUILDER
+            .comment("...and on the whole server.")
+            .defineInRange("capServer", DirectorSettings.DEFAULT.capServer(), 0, 5000);
+
+    static final ModConfigSpec.DoubleValue RECLAIM_DISTANCE = BUILDER
+            .comment("A director monster farther than this from every player is removed, unless vanilla would keep it too",
+                    "(a target, persistence, a name, a leash, an owner) or it rides something not the director's. Kept above maxDistance.")
+            .defineInRange("reclaimDistance", DirectorSettings.DEFAULT.reclaimDistance(), 16.0, 512.0);
+
+    static final ModConfigSpec.BooleanValue LIGHT_RULES = BUILDER
+            .comment("Monsters only where block light is at most the dimension's limit for monster spawns (0 in the overworld),",
+                    "as vanilla's own monster spawning; sky light does not count. Off: in the apocalypse torches keep nothing away.")
+            .define("lightRules", DirectorSettings.DEFAULT.lightRules());
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> NO_SPAWN_ZONES = BUILDER
+            .comment("Places the director never spawns in, one per line: \"<dimension> radius <x> <y> <z> <r>\" (every height",
+                    "within r blocks of x, z) or \"<dimension> box <x1> <y1> <z1> <x2> <y2> <z2>\". Admins can add more in game",
+                    "with /apoc_raid nospawn; those are kept with the world.")
+            .defineListAllowEmpty("noSpawnZones", List.of(), () -> "minecraft:overworld radius 0 64 0 64",
+                    o -> o instanceof String s && NoSpawnZone.parse(s).isPresent());
+
+    static final ModConfigSpec.BooleanValue RESPECT_SAFE_ZONES = BUILDER
+            .comment("No spawns in the safe zones regions report (RegionQuery).")
+            .define("respectSafeZones", DirectorSettings.DEFAULT.respectSafeZones());
+
+    static final ModConfigSpec.BooleanValue ENCLOSED_CHECK = BUILDER
+            .comment("No spawns in shut-in spaces such as a player's house: from each spot it would use, the director walks the",
+                    "open cells around it; if it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in.",
+                    "This also keeps spawns out of small rooms in ruins and small caves.")
+            .define("enclosedCheck", DirectorSettings.DEFAULT.enclosedCheck());
+
+    static final ModConfigSpec.IntValue ENCLOSED_MAX_CELLS = BUILDER
+            .comment("A space with this many open cells counts as open even without sky.")
+            .defineInRange("enclosedMaxCells", DirectorSettings.DEFAULT.enclosedMaxCells(), 16, 65536);
+
+    static final ModConfigSpec.IntValue ENCLOSED_CELLS_PER_LOOK = BUILDER
+            .comment("Cells the shut-in check may visit per look at a cluster, all spots together; past it, no more spawns that look.")
+            .defineInRange("enclosedCellsPerLook", DirectorSettings.DEFAULT.enclosedCellsPerLook(), 64, 1_000_000);
+
+    static final ModConfigSpec.IntValue IDLE_MINUTES = BUILDER
+            .comment("A player who has done nothing for this many minutes counts as idle.")
+            .defineInRange("idleMinutes", (int) (DirectorSettings.DEFAULT.idleMillis() / 60_000), 1, 120);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("The spawn gate: every mob let into a level is marked with where it came from (apoc:spawn_origin).",
+                "With violationLog on in apoc-server.toml, each one is logged with the route it took, and the counts by",
+                "origin and mod are summed up as the server stops.").push("spawnGate");
+    }
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> EXCLUSIVE_DIMENSIONS = BUILDER
+            .comment("Pack rule: dimensions where the director alone spawns monsters (such as \"minecraft:overworld\").",
+                    "There the gate would turn away vanilla natural spawns, patrols, raids and structure mobs, and charge summons and",
+                    "conversions to the monster they came from. Not enforced yet: this version only marks and records. Empty = off.")
+            .defineListAllowEmpty("exclusiveDimensions", List.of(), () -> "minecraft:overworld",
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    static {
+        BUILDER.pop();
+    }
+
+    public static final ModConfigSpec SPEC = BUILDER.build();
+
+    private RaidConfig() {}
+
+    /** The dimensions the pack rule names; empty until the config has loaded. */
+    public static List<? extends String> exclusiveDimensions() {
+        return SPEC.isLoaded() ? EXCLUSIVE_DIMENSIONS.get() : List.of();
+    }
+
+    public static boolean directorEnabled() {
+        return SPEC.isLoaded() && DIRECTOR_ENABLED.getAsBoolean();
+    }
+
+    /** The dimensions the director spawns in; none until the config has loaded. */
+    public static List<? extends String> directorDimensions() {
+        return SPEC.isLoaded() ? DIRECTOR_DIMENSIONS.get() : List.of();
+    }
+
+    private static List<? extends String> zonesRead = List.of();
+    private static List<NoSpawnZone> zonesParsed = List.of();
+
+    /** The config's no-spawn zones, parsed once per change. */
+    private static synchronized List<NoSpawnZone> noSpawnZones() {
+        List<? extends String> raw = NO_SPAWN_ZONES.get();
+        if (!raw.equals(zonesRead)) {
+            zonesParsed = raw.stream().map(NoSpawnZone::parse).flatMap(Optional::stream).toList();
+            zonesRead = List.copyOf(raw);
+        }
+        return zonesParsed;
+    }
+
+    /** The director's numbers from the config, made consistent; the defaults until it has loaded. */
+    public static DirectorSettings director() {
+        if (!SPEC.isLoaded()) return DirectorSettings.DEFAULT;
+        int minInterval = MIN_INTERVAL.getAsInt();
+        double minDistance = MIN_DISTANCE.getAsDouble();
+        double maxDistance = Math.max(MAX_DISTANCE.getAsDouble(), minDistance + 4);
+        return new DirectorSettings(minInterval, Math.max(MAX_INTERVAL.getAsInt(), minInterval), CLUSTER_RADIUS.getAsDouble(),
+                minDistance, maxDistance, PER_PLAYER_DAY.getAsDouble(), PER_PLAYER_NIGHT.getAsDouble(), MAX_SPAWNS.getAsInt(),
+                CAP_PER_PLAYER.getAsInt(), CAP_PER_REGION.getAsInt(), CAP_SERVER.getAsInt(),
+                Math.max(RECLAIM_DISTANCE.getAsDouble(), maxDistance + 16), IDLE_MINUTES.getAsInt() * 60_000L,
+                DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean(), DIRECTOR_ENABLED.getAsBoolean(),
+                DIRECTOR_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
+                noSpawnZones(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
+                ENCLOSED_CELLS_PER_LOOK.getAsInt());
+    }
+}
