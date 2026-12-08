@@ -2,6 +2,7 @@ package dev.apoc.raid.director;
 
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.noise.PlayerSide;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -43,8 +44,10 @@ public final class NoiseHeat {
         return ticks <= 0 ? heat : heat * Math.pow(0.5, ticks / HALF_LIFE_TICKS);
     }
 
+    /** Monsters' own sounds do not count, whoever posts them: a noise with a source must come from the players' side. */
     @SubscribeEvent
     static void onNoise(NoiseEvent event) {
+        if (event.source() != null && !PlayerSide.is(event.source())) return;
         add(event.level().dimension(), event.pos(), event.loudness(), event.level().getServer().getTickCount());
     }
 
