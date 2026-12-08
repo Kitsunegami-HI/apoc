@@ -1,0 +1,43 @@
+{
+  "title": "Rations",
+  "restock_minutes": 60,
+  "offers": [
+    {
+      "id": "bread",
+      "price": [
+        {"type": "apoc:fallback",
+         "primary": {"type": "apoc:money", "amount": 20},
+         "fallback": {"type": "apoc:items", "ingredient": {"item": "minecraft:emerald"}, "count": 1}}
+      ],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}},
+      "limit": 2
+    },
+    {
+      "id": "kit",
+      "price": [
+        {"type": "apoc:money", "amount": 50},
+        {"type": "apoc:items", "ingredient": {"item": "minecraft:iron_ingot"}, "count": 2}
+      ],
+      "reward": {"type": "apoc:all", "rewards": [
+        {"type": "apoc:item", "item": {"id": "minecraft:iron_sword"}},
+        {"type": "apoc:experience", "points": 5}
+      ]}
+    },
+    {
+      "id": "buyback",
+      "icon": {"id": "minecraft:rotten_flesh", "count": 8},
+      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:rotten_flesh"}, "count": 8}],
+      "reward": {"type": "apoc_trade:money", "amount": 4},
+      "limit": 3
+    },
+    {
+      "id": "secret",
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond"}},
+      "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/mine_diamond"}
+    },
+    {
+      "id": "free_money",
+      "reward": {"type": "apoc:all", "rewards": [{"type": "apoc_trade:money", "amount": 1}]}
+    }
+  ]
+}

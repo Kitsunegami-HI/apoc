@@ -151,6 +151,26 @@ public final class LibGameTests {
         h.succeed();
     }
 
+    /** A landing reaches listeners on the game bus with the player, the spot and the kind of pod. */
+    @GameTest(template = EMPTY)
+    public static void landingReachesListeners(GameTestHelper h) {
+        net.minecraft.server.level.ServerPlayer player = h.makeMockServerPlayerInLevel();
+        net.minecraft.core.BlockPos spot = h.absolutePos(new net.minecraft.core.BlockPos(1, 1, 1));
+        net.minecraft.resources.ResourceLocation pod = net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("apoc_ark", "emergency");
+        java.util.concurrent.atomic.AtomicReference<dev.apoc.lib.event.LandingEvent> seen = new java.util.concurrent.atomic.AtomicReference<>();
+        java.util.function.Consumer<dev.apoc.lib.event.LandingEvent> listener = seen::set;
+        net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.bus.api.EventPriority.NORMAL, false, dev.apoc.lib.event.LandingEvent.class, listener);
+        try {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new dev.apoc.lib.event.LandingEvent(player, spot, pod));
+        } finally {
+            net.neoforged.neoforge.common.NeoForge.EVENT_BUS.unregister(listener);
+        }
+        dev.apoc.lib.event.LandingEvent e = seen.get();
+        h.assertTrue(e != null, "the landing did not reach the listener");
+        h.assertTrue(e.player() == player && e.landing().equals(spot) && e.pod().equals(pod), "the landing's fields changed on the way");
+        h.succeed();
+    }
+
     /** data/apoc/gametest/samples holds a plain file, one for a mod that is not installed, and one that does not parse. */
     @GameTest(template = EMPTY)
     public static void conditionalDataSkipsMissingMods(GameTestHelper h) {

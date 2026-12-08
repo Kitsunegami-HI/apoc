@@ -3,6 +3,7 @@ package dev.apoc.lib.hook;
 import dev.apoc.lib.ApocLib;
 import dev.apoc.lib.event.AreaStrikeEvent;
 import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.SortieEvent;
 import dev.apoc.lib.event.SurgeEvent;
 import java.util.Collection;
@@ -59,6 +60,7 @@ public final class FunctionHooks {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((SurgeEvent.PhaseChanged e) -> run(e.server(), "surge/" + e.to().getSerializedName()));
         NeoForge.EVENT_BUS.addListener((SurgeEvent.Wave e) -> run(e.server(), "surge/wave"));
+        NeoForge.EVENT_BUS.addListener((LandingEvent e) -> run("landing", e.player()));
         NeoForge.EVENT_BUS.addListener((SortieEvent.Start e) -> run("sortie/start", e.player()));
         NeoForge.EVENT_BUS.addListener((SortieEvent.Extract e) -> run("sortie/extract", e.player()));
         NeoForge.EVENT_BUS.addListener((SortieEvent.Fail e) -> run("sortie/fail", e.player()));

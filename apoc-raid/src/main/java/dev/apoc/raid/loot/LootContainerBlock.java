@@ -9,6 +9,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -45,6 +46,15 @@ public class LootContainerBlock extends BaseEntityBlock {
             container.open(serverPlayer);
         }
         return InteractionResult.CONSUME;
+    }
+
+    /** Blown up: each stack inside, searched or not, survives only by the config's {@code explosionDropChance}. */
+    @Override
+    public void onBlockExploded(BlockState state, Level level, BlockPos pos, Explosion explosion) {
+        if (!level.isClientSide && level.getBlockEntity(pos) instanceof LootContainerBlockEntity container) {
+            container.blowUp(level.getRandom());
+        }
+        super.onBlockExploded(state, level, pos, explosion);
     }
 
     @Override
