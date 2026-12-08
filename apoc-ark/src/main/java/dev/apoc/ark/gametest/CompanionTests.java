@@ -1,0 +1,221 @@
+package dev.apoc.ark.gametest;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.travel.Companions;
+import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.attach.TravelPermit;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Companions coming along ({@link Companions}), with vanilla tamed wolves and a cow on a lead. In batch
+ * {@value TravelGateTests#ARK} the nether stands in for the ark, so going there is coming aboard. Each test's player
+ * travels with a permit (as a pod, an extraction or the beacon gives) unless it says otherwise; each test finds its own
+ * animals by owner or lead, since several arrive at the same spot.
+ */
+@GameTestHolder(ApocArk.MODID)
+@PrefixGameTestTemplate(false)
+public final class CompanionTests {
+    private static final String ROOM = "gametest/room";
+    /** Where travellers arrive, on a stone platform in open air (above the nether's roof). */
+    private static final Vec3 ARRIVE = new Vec3(8.5, 200, 8.5);
+    private static final Vec3 PLAYER = new Vec3(3.5, 1, 3.5);
+
+    private CompanionTests() {}
+
+    private static ServerPlayer player(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        Vec3 at = h.absoluteVec(PLAYER);
+        player.teleportTo(at.x, at.y, at.z);
+        return player;
+    }
+
+    private static Wolf tamedWolf(GameTestHelper h, ServerPlayer owner, Vec3 at) {
+        Wolf wolf = h.spawn(EntityType.WOLF, at);
+        wolf.tame(owner);
+        wolf.setOrderedToSit(false);
+        return wolf;
+    }
+
+    /** Sends {@code player} to {@code to}, with a permit if {@code permit}. */
+    private static void travel(GameTestHelper h, ServerPlayer player, ResourceKey<Level> to, boolean permit) {
+        ServerLevel there = h.getLevel().getServer().getLevel(to);
+        BlockPos floor = BlockPos.containing(ARRIVE).below();
+        for (BlockPos p : BlockPos.betweenClosed(floor.offset(-2, 0, -2), floor.offset(2, 0, 2))) {
+            there.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+            there.setBlock(p.above(), Blocks.AIR.defaultBlockState(), 3);
+            there.setBlock(p.above(2), Blocks.AIR.defaultBlockState(), 3);
+        }
+        if (permit) TravelPermit.grant(player, to, 100, ApocArk.id("gametest"));
+        player.teleportTo(there, ARRIVE.x, ARRIVE.y, ARRIVE.z, Set.of(), 0, 0);
+        h.assertTrue(player.level() == there, "the player did not get to " + to.location());
+    }
+
+    private static <T extends Entity> List<T> near(ServerPlayer player, Class<T> type, java.util.function.Predicate<T> which) {
+        return player.level().getEntitiesOfClass(type, new AABB(player.blockPosition()).inflate(4), which);
+    }
+
+    private static List<Wolf> wolvesOf(ServerPlayer player) {
+        return near(player, Wolf.class, w -> player.getUUID().equals(w.getOwnerUUID()));
+    }
+
+    /** After {@value #SETTLE} ticks, so that the arrival chunk is loaded: {@code player} still has no wolf with them. */
+    private static void noWolfArrives(GameTestHelper h, ServerPlayer player, String what) {
+        h.runAfterDelay(SETTLE, () -> {
+            h.assertTrue(wolvesOf(player).isEmpty(), what);
+            h.succeed();
+        });
+    }
+
+    /**
+     * An entity copied to another dimension is visible there only once its chunk is loaded for entities, a few ticks
+     * after the player arrives; checks that something did not arrive wait this long.
+     */
+    private static final int SETTLE = 20;
+
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void followingCompanionComesAlong(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        SpawnOrigin.mark(wolf, SpawnOrigin.of(SpawnOrigin.Kind.PLAYER, ApocArk.id("gametest"), player.getUUID()));
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(wolf.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION, "the wolf did not leave with its owner");
+        h.succeedWhen(() -> {
+            List<Wolf> there = wolvesOf(player);
+            h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
+            Wolf copy = there.get(0);
+            h.assertTrue(copy.isTame() && !copy.isOrderedToSit(), "the wolf arrived untamed or sitting");
+            h.assertTrue(SpawnOrigin.get(copy).kind() == SpawnOrigin.Kind.PLAYER, "the wolf lost its attachment on the way");
+            h.assertFalse(TravelPermit.holds(copy, Level.NETHER), "the wolf's permit outlived the trip");
+            copy.discard();
+        });
+    }
+
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void sittingCompanionStays(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        wolf.setOrderedToSit(true);
+        travel(h, player, Level.NETHER, true);
+        h.assertFalse(wolf.isRemoved(), "a wolf told to sit went along");
+        noWolfArrives(h, player, "a wolf told to sit arrived with its owner");
+    }
+
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void farCompanionStays(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(3.5, 1, 3.5 + 9));
+        travel(h, player, Level.NETHER, true);
+        h.assertFalse(wolf.isRemoved(), "a wolf 9 blocks away went along");
+        noWolfArrives(h, player, "a wolf 9 blocks away arrived with its owner");
+    }
+
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void onlyTheNearestCompanionComes(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf near = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
+        Wolf far = tamedWolf(h, player, new Vec3(1.5, 1, 1.5));
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(near.isRemoved() && !far.isRemoved(), "not just the nearest wolf went along");
+        h.runAfterDelay(SETTLE, () -> {
+            List<Wolf> there = wolvesOf(player);
+            h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
+            there.forEach(Entity::discard);
+            h.succeed();
+        });
+    }
+
+    /** Somebody else's companion, or a stray, does not come. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void othersCompanionsStay(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        ServerPlayer other = h.makeMockServerPlayerInLevel();
+        Wolf theirs = tamedWolf(h, other, new Vec3(4.5, 1, 3.5));
+        Wolf stray = h.spawn(EntityType.WOLF, new Vec3(2.5, 1, 3.5));
+        travel(h, player, Level.NETHER, true);
+        h.assertFalse(theirs.isRemoved() || stray.isRemoved(), "another player's wolf or a wild one went along");
+        h.succeed();
+    }
+
+    /** Without a permit (an operator's /tp, a portal) nobody comes along. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void noPermitNoCompanion(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        travel(h, player, Level.END, false);
+        h.assertFalse(wolf.isRemoved(), "a wolf went along on a trip without a permit");
+        noWolfArrives(h, player, "a wolf arrived on a trip without a permit");
+    }
+
+    /** Coming aboard, an animal on the lead comes too, and is still on it. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void leashedAnimalComesAboard(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Cow cow = h.spawn(EntityType.COW, new Vec3(5.5, 1, 5.5));
+        cow.setLeashedTo(player, true);
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(cow.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION, "the cow on the lead stayed behind");
+        h.succeedWhen(() -> {
+            List<Cow> there = near(player, Cow.class, c -> c.getLeashHolder() == player);
+            h.assertTrue(there.size() == 1, "no cow on the player's lead aboard");
+            there.get(0).discard();
+        });
+    }
+
+    /** A companion and a lead at once: both come aboard. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void companionAndLeashedAnimalBothComeAboard(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
+        Cow cow = h.spawn(EntityType.COW, new Vec3(5.5, 1, 5.5));
+        cow.setLeashedTo(player, true);
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(wolf.isRemoved() && cow.isRemoved(), "the wolf and the cow did not both come aboard");
+        h.succeedWhen(() -> {
+            List<Wolf> wolves = wolvesOf(player);
+            List<Cow> cows = near(player, Cow.class, c -> c.getLeashHolder() == player);
+            h.assertTrue(wolves.size() == 1 && cows.size() == 1, "the wolf and the cow are not both with the player aboard");
+            wolves.forEach(Entity::discard);
+            cows.forEach(Entity::discard);
+        });
+    }
+
+    /** Leaving the ark (a pod going down), or going anywhere but aboard, the lead is not followed. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void leashedAnimalStaysOffTheArk(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Cow cow = h.spawn(EntityType.COW, new Vec3(5.5, 1, 5.5));
+        cow.setLeashedTo(player, true);
+        travel(h, player, Level.END, true);
+        h.assertFalse(cow.isRemoved(), "a cow on the lead went along somewhere other than aboard");
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void followerIsTheNearestOwnedCompanion(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        h.assertTrue(Companions.follower(player).isEmpty(), "a player with no companions has a follower");
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        h.assertTrue(Companions.follower(player).orElse(null) == wolf, "the tamed wolf is not the follower");
+        BlockPos home = wolf.blockPosition();
+        wolf.restrictTo(home, 4);
+        h.assertTrue(Companions.follower(player).isEmpty(), "a wolf kept to a home area counts as following");
+        h.succeed();
+    }
+}
