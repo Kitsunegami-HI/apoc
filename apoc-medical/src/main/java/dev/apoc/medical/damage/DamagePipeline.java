@@ -12,6 +12,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -38,8 +39,9 @@ public final class DamagePipeline {
     /**
      * After armour, enchantments and effects, before absorption. Absorption is left to vanilla: the damage it will soak
      * stays in the amount, and the rest is booked into the body. The amount becomes "absorbed + health now − health
-     * after", so vanilla takes the absorption and lands exactly on the body's health. Lowest priority, to book what
-     * other mods leave.
+     * after", so vanilla takes the absorption and lands exactly on the body's health. The chest giving out downs the
+     * player, unless the damage is a fall: a fall that reaches an empty chest kills. Lowest priority, to book what other
+     * mods leave.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onDamage(LivingDamageEvent.Pre event) {
@@ -51,12 +53,25 @@ public final class DamagePipeline {
         float toBody = damage - absorbed;
         float before = player.getHealth();
         DamageSource source = event.getSource();
-        if (source.is(MedicalTags.PASSTHROUGH)) body.fitTo(before - toBody);
-        else body.hit(HitLocation.of(player, source), toBody);
+        if (source.is(MedicalTags.PASSTHROUGH)) {
+            body.fitTo(before - toBody);
+        } else {
+            float toChest = body.hit(HitLocation.of(player, source), toBody, MedicalConfig.limbOverflow());
+            if (!body.dead() && body.hp(Part.CHEST) <= 0) {
+                // A fall whose damage reaches an empty chest kills outright; anything else that empties it downs.
+                if (source.is(DamageTypeTags.IS_FALL) && toChest > 0) body.setFatal(true);
+                else Downed.enter(player, body, source);
+            }
+        }
         float after = body.health();
         Bodies.expect(body, after);
         event.setNewDamage(absorbed + (before - after));
-        if (!body.dead() && !body.downed() && body.hp(Part.CHEST) <= 0) Downed.enter(player, body, source);
+        if (toBody > 0 && after == before) {
+            // Vanilla records nothing when health does not move (a limb hit, or any hit on a downed player); keep the
+            // combat record and the hunger cost as they would be.
+            player.getCombatTracker().recordDamage(source, toBody);
+            player.causeFoodExhaustion(source.getFoodExhaustion());
+        }
     }
 
     /**

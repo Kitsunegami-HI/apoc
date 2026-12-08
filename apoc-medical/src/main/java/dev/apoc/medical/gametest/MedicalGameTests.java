@@ -48,6 +48,8 @@ public final class MedicalGameTests {
     private static final String EMPTY = "gametest/empty";
     /** Health per point of part health, for a player with the vanilla 20. */
     private static final float PER_POINT = Body.BASE_HEALTH / Part.BASE_TOTAL;
+    /** The abdomen's share of what an empty limb passes on: its size against the chest's. */
+    private static final float ABDOMEN_SHARE = 12f / 26f;
 
     /** The mod loads with the lib it embeds. */
     @GameTest(template = EMPTY)
@@ -110,6 +112,7 @@ public final class MedicalGameTests {
         hurt(player, player.damageSources().fall(), 4);
         expectPart(h, body, Part.LEFT_LEG, 8);
         expectPart(h, body, Part.RIGHT_LEG, 8);
+        expectAgree(h, player, 20);
         hurt(player, player.damageSources().drown(), 2.6f);
         expectPart(h, body, Part.CHEST, 12.6f);
         expectPart(h, body, Part.ABDOMEN, 10.8f);
@@ -120,7 +123,8 @@ public final class MedicalGameTests {
         hurt(player, arrowAt(player, 1.2, 0, null), 1);
         expectPart(h, body, Part.CHEST, 11.6f);
         expectPart(h, body, Part.RIGHT_ARM, 9);
-        expectAgree(h, player, (Part.BASE_TOTAL - 4 - 2.6f - 3 - 2 - 1) * PER_POINT);
+        // Health follows the emptier of the head (4 of 7) and the chest (11.6 of 14).
+        expectAgree(h, player, 20 * 4 / 7f);
         leave(player);
         h.succeed();
     }
@@ -131,11 +135,13 @@ public final class MedicalGameTests {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         hurt(player, player.damageSources().fall(), 6);
+        hurt(player, player.damageSources().drown(), 2.6f);
+        // Missing: 3 from each leg, 1.4 from the chest, 1.2 from the abdomen.
         player.heal(2);
-        expectPart(h, body, Part.LEFT_LEG, 8);
-        expectPart(h, body, Part.RIGHT_LEG, 8);
+        expectPart(h, body, Part.LEFT_LEG, 7 + 2 * 3 / 8.6f);
+        expectPart(h, body, Part.CHEST, 12.6f + 2 * 1.4f / 8.6f);
         expectPart(h, body, Part.HEAD, 7);
-        expectAgree(h, player, (Part.BASE_TOTAL - 4) * PER_POINT);
+        expectAgree(h, player, 20 * (12.6f + 2 * 1.4f / 8.6f) / 14);
         leave(player);
         h.succeed();
     }
@@ -145,7 +151,9 @@ public final class MedicalGameTests {
     public static void combatRecordAndKillCredit(GameTestHelper h) {
         Zombie shooter = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
         ServerPlayer player = survivor(h);
-        hurt(player, arrowAt(player, 1.2, 0, shooter), 2);
+        // On the arm: vanilla health does not move, so apoc-medical keeps the combat record itself.
+        hurt(player, arrowAt(player, 1.2, -0.5, shooter), 2);
+        expectAgree(h, player, 20);
         h.assertTrue(player.getLastHurtByMob() == shooter, "the shooter is not the last attacker");
         h.assertTrue(player.getCombatTracker().getDeathMessage().getContents() instanceof TranslatableContents t
                 && t.getKey().equals("death.attack.arrow"), "the combat tracker did not record the arrow: " + player.getCombatTracker().getDeathMessage());
@@ -168,7 +176,7 @@ public final class MedicalGameTests {
         h.assertFalse(player.isDeadOrDying(), "a downed player is dead");
         expectPart(h, body, Part.ABDOMEN, 0);
         expectPart(h, body, Part.CHEST, 0);
-        expectAgree(h, player, (Part.BASE_TOTAL - 26) * PER_POINT);
+        expectAgree(h, player, Body.DOWNED_HEALTH);
         h.assertTrue(TestEvents.seen(player).equals(List.of("down")), "expected one Down event, saw " + TestEvents.seen(player));
         player.kill();
         h.assertTrue(player.isDeadOrDying(), "a downed player survived /kill");
@@ -185,7 +193,7 @@ public final class MedicalGameTests {
         direct.die(direct.damageSources().generic());
         h.assertFalse(direct.isDeadOrDying(), "a die() past the body killed the player");
         h.assertTrue(Bodies.of(direct).downed(), "a die() past the body did not down the player");
-        expectAgree(h, direct, (Part.BASE_TOTAL - 14) * PER_POINT);
+        expectAgree(h, direct, Body.DOWNED_HEALTH);
         h.assertTrue(count(DamagePipeline.UNEXPLAINED_DEATH) > refused, "the unexplained death was not logged");
 
         ServerPlayer zeroed = survivor(h);
@@ -195,6 +203,40 @@ public final class MedicalGameTests {
         h.assertTrue(Bodies.of(zeroed).downed(), "health set to zero did not down the player");
         leave(direct);
         leave(zeroed);
+        h.succeed();
+    }
+
+    /** An empty limb passes a share of what it cannot take, now and later, on to the abdomen and the chest. */
+    @GameTest(template = EMPTY)
+    public static void emptyLimbsPassDamageToTheTrunk(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        float ratio = MedicalConfig.limbOverflow();
+        hurt(player, arrowAt(player, 1.2, -0.5, null), 12);
+        expectPart(h, body, Part.LEFT_ARM, 0);
+        expectPart(h, body, Part.ABDOMEN, 12 - 3 * ratio * ABDOMEN_SHARE);
+        expectPart(h, body, Part.CHEST, 14 - 3 * ratio * (1 - ABDOMEN_SHARE));
+        hurt(player, arrowAt(player, 1.2, -0.5, null), 2);
+        expectPart(h, body, Part.CHEST, 14 - 5 * ratio * (1 - ABDOMEN_SHARE));
+        expectAgree(h, player, 20 * (14 - 5 * ratio * (1 - ABDOMEN_SHARE)) / 14);
+        leave(player);
+        h.succeed();
+    }
+
+    /** A fall whose damage reaches an empty chest kills outright; a fall the legs and trunk can take does not. */
+    @GameTest(template = EMPTY)
+    public static void fallsThatEmptyTheChestKill(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        float ratio = MedicalConfig.limbOverflow();
+        hurt(player, player.damageSources().fall(), 30);
+        expectPart(h, body, Part.LEFT_LEG, 0);
+        expectPart(h, body, Part.CHEST, 14 - 10 * ratio * (1 - ABDOMEN_SHARE));
+        h.assertFalse(player.isDeadOrDying(), "a fall the trunk could take killed");
+        hurt(player, player.damageSources().fall(), 100);
+        h.assertTrue(player.isDeadOrDying(), "a fall that emptied the chest did not kill: " + body);
+        h.assertFalse(body.downed(), "a fall that emptied the chest downed instead of killing");
+        leave(player);
         h.succeed();
     }
 
@@ -233,15 +275,17 @@ public final class MedicalGameTests {
         Reconciler.settle(player);
         h.assertTrue(count(Reconciler.GUARD) > reconciled, "the reconciliation was not logged");
         expectAgree(h, player, 10);
-        float drained = 10 / PER_POINT / (Part.BASE_TOTAL - 4);
-        expectPart(h, body, Part.HEAD, 7 * drained);
-        expectPart(h, body, Part.LEFT_LEG, 8 * drained);
+        // From 20 to 10: every part halves.
+        expectPart(h, body, Part.HEAD, 3.5f);
+        expectPart(h, body, Part.LEFT_LEG, 4);
         h.assertFalse(body.downed(), "a drop the player survives downed them");
 
         player.setHealth(14);
         Reconciler.settle(player);
         expectAgree(h, player, 14);
-        h.assertTrue(close(body.total(), 14 / PER_POINT), "a rise was not booked as healing: " + body);
+        // Up to 14 of 20: every part below seven tenths comes up to it.
+        expectPart(h, body, Part.HEAD, 4.9f);
+        expectPart(h, body, Part.LEFT_LEG, 7);
 
         // The server's own pass, at the end of the tick.
         player.setHealth(12);
@@ -317,10 +361,11 @@ public final class MedicalGameTests {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "apoc_medical down " + player.getScoreboardName());
         Body body = Bodies.of(player);
         h.assertTrue(body.downed(), "the command did not down the player");
-        expectAgree(h, player, (Part.BASE_TOTAL - 14) * PER_POINT);
+        expectAgree(h, player, Body.DOWNED_HEALTH);
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "apoc_medical revive " + player.getScoreboardName());
         h.assertFalse(body.downed(), "the command did not get the player up");
         expectPart(h, body, Part.CHEST, 1.4f);
+        expectAgree(h, player, 2);
         h.assertTrue(TestEvents.seen(player).equals(List.of("down", "revive")), "expected Down then Revive, saw " + TestEvents.seen(player));
         leave(player);
         h.succeed();
