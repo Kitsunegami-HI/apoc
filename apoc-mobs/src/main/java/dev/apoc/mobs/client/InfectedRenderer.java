@@ -8,18 +8,17 @@ import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
 import java.util.EnumMap;
 import java.util.Map;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.layers.EyesLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * Draws the infected: one model for every archetype, a texture each ({@code textures/entity/infected/<archetype>.png}),
- * and the glow layer on top (the core and its cracks, full-bright).
+ * and the core's glow on top ({@link CoreGlowLayer}).
  */
 public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
     static final ResourceLocation GLOW = texture("glow");
+    static final ResourceLocation GLOW_FLASH = texture("glow_flash");
     private static final Map<Archetype, ResourceLocation> TEXTURES = new EnumMap<>(Archetype.class);
 
     static {
@@ -28,14 +27,7 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
 
     public InfectedRenderer(EntityRendererProvider.Context context) {
         super(context, new InfectedModel(context.bakeLayer(InfectedModel.LAYER)), 0.5F);
-        addLayer(new EyesLayer<>(this) {
-            private final RenderType glow = RenderType.eyes(GLOW);
-
-            @Override
-            public RenderType renderType() {
-                return glow;
-            }
-        });
+        addLayer(new CoreGlowLayer(this, GLOW, GLOW_FLASH));
     }
 
     /**
@@ -50,6 +42,12 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
             poseStack.translate(0, (float) HitLocator.LYING_NECK.y / scale, 1.5F / scale);
             poseStack.mulPose(Axis.XP.rotationDegrees(-90));
         }
+    }
+
+    /** A shattered core dies on its feet: no keeling over, it crumbles where it stands. */
+    @Override
+    protected float getFlipDegrees(Infected entity) {
+        return entity.isShattered() ? 0 : super.getFlipDegrees(entity);
     }
 
     @Override

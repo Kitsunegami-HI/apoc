@@ -38,6 +38,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
@@ -98,6 +99,8 @@ public class Infected extends Monster {
     /** The share of the core left, 0–1. */
     private static final EntityDataAccessor<Float> DATA_CORE = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.FLOAT);
     /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}. */
+    /** Whether its core shattered: clients draw the flash and the crumble from it. */
+    private static final EntityDataAccessor<Boolean> DATA_SHATTERED = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> DATA_DORMANT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BYTE);
     public static final byte AWAKE = 0;
     /** Dormant, standing slumped with its back to a wall. */
@@ -153,6 +156,7 @@ public class Infected extends Monster {
         builder.define(DATA_LIMBS, 0);
         builder.define(DATA_CORE, 1.0F);
         builder.define(DATA_DORMANT, AWAKE);
+        builder.define(DATA_SHATTERED, false);
     }
 
     @Override
@@ -407,6 +411,7 @@ public class Infected extends Monster {
     private void applyBody(Anatomy anatomy, AnatomyState state) {
         entityData.set(DATA_LIMBS, state.limbBits());
         entityData.set(DATA_CORE, Math.clamp(state.core(anatomy) / anatomy.core().health(), 0F, 1F));
+        entityData.set(DATA_SHATTERED, state.shattered());
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
         speed.removeModifier(CRAWL_MODIFIER);
@@ -425,6 +430,11 @@ public class Infected extends Monster {
     /** A limb's state, as clients and the server both see it. */
     public Limb.State limb(Limb limb) {
         return AnatomyState.limbFromBits(entityData.get(DATA_LIMBS), limb);
+    }
+
+    /** Its core shattered (it is dying, upright, crumbling to ash). */
+    public boolean isShattered() {
+        return entityData.get(DATA_SHATTERED);
     }
 
     /** The share of its core left, 0–1, as clients and the server both see it. */
@@ -491,6 +501,8 @@ public class Infected extends Monster {
             attackAnimation.start(tickCount);
         } else if (id == EVENT_BITE) {
             biteAnimation.start(tickCount);
+        } else if (id == EntityEvent.POOF) {
+            // No puff of smoke when it is taken away: it has crumbled to ash by then.
         } else {
             super.handleEntityEvent(id);
         }

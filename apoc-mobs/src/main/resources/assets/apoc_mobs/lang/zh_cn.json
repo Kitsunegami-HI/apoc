@@ -12,6 +12,9 @@
   "subtitles.apoc_mobs.entity.infected.death": "感染体：死亡",
   "subtitles.apoc_mobs.entity.infected.step": "感染体：拖步",
   "subtitles.apoc_mobs.entity.infected.attack": "感染体：抓挠",
+  "subtitles.apoc_mobs.entity.infected.core_hit": "术式核：嗡鸣",
+  "subtitles.apoc_mobs.entity.infected.core_shatter": "术式核：碎裂",
+  "subtitles.apoc_mobs.entity.infected.sever": "肢体：断落",
   "commands.apoc_mobs.threat": "此处威胁等级：%s（%s）",
   "commands.apoc_mobs.threat.region": "区域瘴气",
   "commands.apoc_mobs.threat.local": "世界天数和本区块居住时间"
