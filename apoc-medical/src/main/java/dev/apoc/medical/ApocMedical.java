@@ -19,6 +19,7 @@ public final class ApocMedical {
 
     public ApocMedical(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, MedicalConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, MedicalClientConfig.SPEC);
         Bodies.register(modBus);
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
