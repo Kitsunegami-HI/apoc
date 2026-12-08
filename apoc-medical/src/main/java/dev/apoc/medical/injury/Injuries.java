@@ -6,6 +6,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
 import java.util.Map;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
@@ -17,8 +18,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 /**
  * The injuries apoc-medical knows: every file in {@code data/<namespace>/apoc_medical/injury/} ({@link Injury}), read
  * again on {@code /reload}. Its own are light and heavy bleeding, fractures, burns, and pain given directly (through
- * {@code MedicalApi}); which damage gives which goes by the lib's damage kind tags ({@code #apoc:slashing},
- * {@code #apoc:piercing}, {@code #apoc:blunt}) and vanilla's ({@code #minecraft:is_fall}, {@code #minecraft:is_fire},
+ * {@code MedicalApi}); which damage gives which goes by the kind of hit ({@link HitKinds}: the weapon, the attacker, then
+ * the lib's damage kind tags) and vanilla's tags ({@code #minecraft:is_fall}, {@code #minecraft:is_fire},
  * {@code #minecraft:is_explosion}). A wound whose injury is not (or no longer) in the data stays on the body and does
  * nothing. Server side.
  */
@@ -59,13 +60,14 @@ public final class Injuries {
      * ordinal, before anything overflowed), each injury once, with the best chance among its causes that match.
      */
     public static void inflict(Body body, DamageSource source, float[] perPart, RandomSource random) {
+        Set<HitKinds.Kind> kinds = HitKinds.of(source);
         for (Map.Entry<ResourceLocation, Injury> e : byId.entrySet()) {
             Injury injury = e.getValue();
             for (Part part : Part.ALL) {
                 float amount = perPart[part.ordinal()];
                 if (!(amount > 0) || !injury.allows(part)) continue;
                 float chance = 0;
-                for (Injury.Cause cause : injury.causes()) if (cause.matches(source)) chance = Math.max(chance, cause.chance(amount));
+                for (Injury.Cause cause : injury.causes()) if (cause.matches(source, kinds)) chance = Math.max(chance, cause.chance(amount));
                 if (chance > 0 && random.nextFloat() < chance) body.addWound(part, e.getKey(), 1);
             }
         }

@@ -1,7 +1,12 @@
 {
   "values": [
+    "minecraft:player_attack",
     "minecraft:falling_anvil",
     "minecraft:falling_block",
-    "minecraft:fly_into_wall"
+    "minecraft:fly_into_wall",
+    {"id": "born_in_chaos_v1:punishment", "required": false},
+    {"id": "mutantmonsters:mutant_zombie_seismic_wave", "required": false},
+    {"id": "mutantmonsters:player_seismic_wave", "required": false},
+    {"id": "mutantmonsters:mutant_skeleton_shatter", "required": false}
   ]
 }

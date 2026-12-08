@@ -3,11 +3,13 @@ package dev.apoc.medical;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityType;
 
 /**
- * apoc-medical's own tags: where each kind of damage lands. They are data ({@code data/apoc_medical/tags/damage_type/}),
- * so a pack or another mod's data can add its damage types without code. Damage in none of them lands by its source:
- * projectiles where they hit, melee at random weighted by part size, anything else over the whole body.
+ * apoc-medical's own tags: where each kind of damage lands, which damage is a direct death, and what kind of hit a melee
+ * attacker deals ({@link dev.apoc.medical.injury.HitKinds}). They are data, so a pack or another mod's data can add its
+ * own without code. Damage in none of the location tags lands by its source: projectiles where they hit, melee at random
+ * weighted by part size, anything else over the whole body.
  */
 public final class MedicalTags {
     private MedicalTags() {}
@@ -28,6 +30,19 @@ public final class MedicalTags {
     public static final TagKey<DamageType> HITS_TORSO = tag("hits_torso");
     /** Spread over every part by size (fire, explosions). */
     public static final TagKey<DamageType> HITS_WHOLE_BODY = tag("hits_whole_body");
+
+    /** Attackers whose melee hits bite (the infected, zombies, spiders, wolves), when their weapon says nothing. */
+    public static final TagKey<EntityType<?>> BITING_ATTACKERS = entities("attackers/biting");
+    /** Attackers whose melee hits cut, when their weapon says nothing (claws). */
+    public static final TagKey<EntityType<?>> SLASHING_ATTACKERS = entities("attackers/slashing");
+    /** Attackers whose melee hits stab, when their weapon says nothing. */
+    public static final TagKey<EntityType<?>> PIERCING_ATTACKERS = entities("attackers/piercing");
+    /** Attackers whose melee hits are blunt blows, when their weapon says nothing (golems, rams). */
+    public static final TagKey<EntityType<?>> BLUNT_ATTACKERS = entities("attackers/blunt");
+
+    private static TagKey<EntityType<?>> entities(String path) {
+        return TagKey.create(Registries.ENTITY_TYPE, ApocMedical.id(path));
+    }
 
     private static TagKey<DamageType> tag(String path) {
         return TagKey.create(Registries.DAMAGE_TYPE, ApocMedical.id(path));
