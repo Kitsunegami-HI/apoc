@@ -20,4 +20,9 @@ public record Timed<T>(T effect, Envelope timing, long start) {
     public boolean finished() {
         return timing.finished(age());
     }
+
+    /** The same effect started {@code ticks} later: it stands still on its timeline for that long. */
+    public Timed<T> later(long ticks) {
+        return new Timed<>(effect, timing, start + ticks);
+    }
 }

@@ -2,6 +2,7 @@ package dev.apoc.mobs;
 
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -21,6 +22,7 @@ public final class ApocMobs {
         InfectedTypes.register(modBus);
         MobsSounds.register(modBus);
         Anatomies.register(modBus);
+        AbilityLadder.register();
     }
 
     public static ResourceLocation id(String path) {

@@ -48,6 +48,18 @@ public final class TestEvents {
         note(event, "die");
     }
 
+    /** A player with this tag is kept alive at 3 health when they die, as some mods' own totems do. */
+    static final String OVERTURN = "apoc_medical.gametest.overturn";
+
+    /** Stands in for a mod that cancels a death and writes health back (Born in Chaos's death totem, #7). */
+    @SubscribeEvent
+    static void overturn(LivingDeathEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.getTags().contains(OVERTURN)) {
+            event.setCanceled(true);
+            player.setHealth(3);
+        }
+    }
+
     /** Deaths nobody cancelled. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void died(LivingDeathEvent event) {

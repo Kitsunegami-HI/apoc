@@ -2,12 +2,14 @@ package dev.apoc.ark.protect;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ship.ArkState;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
@@ -17,6 +19,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -32,9 +35,9 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  * Ark block protection (design doc, "core guardrails"; the mod's own job, on by default). The ark's dimensions are split
  * in two. The free-build zones ({@link FreeBuildZone}; the round city in the middle) are left alone, as in any other
  * world. The rest is the hull: there only builders ({@link ArkBuilders}) place, break and change blocks. Everyone else
- * still uses what {@link #USABLE_BY_NON_BUILDERS} lists (doors, chests, workstations), and nothing that is not a player
- * changes a hull block on its own: mob griefing is off there and explosions break no hull block. With no zone
- * configured, the ark's dimensions are hull throughout.
+ * still uses what {@link #USABLE_BY_NON_BUILDERS} lists (doors, chests, workstations) and the infirmary's beds, and
+ * nothing that is not a player changes a hull block on its own: mob griefing is off there and explosions break no hull
+ * block. With no zone configured, the ark's dimensions are hull throughout.
  *
  * <p>The events cover players, mobs and explosions. Mixins into vanilla catch what changes blocks without them:
  * {@code ServerLevel#mayInteract} and {@code Player#mayUseItemAt} (spawn protection's checks: breaking, buckets,
@@ -167,13 +170,23 @@ public final class BlockProtection {
         if (event.getPlayer() != null && !mayEdit(event.getPlayer(), event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
-    /** A non-builder uses the blocks the tag lists, and nothing in hand acts on a block. */
+    /**
+     * A non-builder uses the blocks the tag lists, and the infirmary's beds (the only place aboard to set a respawn
+     * point); nothing in hand acts on a block.
+     */
     @SubscribeEvent
     static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
         if (mayEdit(event.getEntity(), event.getLevel(), event.getPos())) return;
         event.setUseItem(TriState.FALSE);
-        if (!event.getLevel().getBlockState(event.getPos()).is(USABLE_BY_NON_BUILDERS)) event.setUseBlock(TriState.FALSE);
+        if (!usableByNonBuilders(event.getLevel(), event.getPos())) event.setUseBlock(TriState.FALSE);
         if (event.getItemStack().getItem() instanceof BlockItem) tell(event.getEntity());
+    }
+
+    private static boolean usableByNonBuilders(Level level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.is(USABLE_BY_NON_BUILDERS)) return true;
+        MinecraftServer server = level.getServer();
+        return state.is(BlockTags.BEDS) && server != null && ArkState.get(server).inInfirmary(level.dimension(), pos);
     }
 
     @SubscribeEvent

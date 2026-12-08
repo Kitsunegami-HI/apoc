@@ -97,7 +97,14 @@ public final class FxScenes {
         }
     }
 
-    private enum Stage { TITLE, LOADING, BUILDING, WARMING, SCENES, DONE }
+    private enum Stage { TITLE, LOADING, BUILDING, WARMING, SCENES, QUITTING, DONE }
+
+    /**
+     * Ticks between the last picture and quitting, back in the overworld. Quitting while the Nether's chunks are still
+     * being made leaves the integrated server spinning in its shutdown forever: it keeps putting off unloading a chunk
+     * whose generation has not finished.
+     */
+    private static final int QUIT_AFTER_TICKS = 200;
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, frames, sceneTicks, index = -1;
@@ -128,6 +135,10 @@ public final class FxScenes {
         SCENES.add(new Scene("dissolve_replace", () -> hold(BlockScenes.TICKS / 2f + 1, BlockScenes::replaceWall), 6));
         // In real time: 1024 blocks dissolve while the frame times are measured (logged), a picture halfway and at the end.
         SCENES.add(new Scene("dissolve_blocks_timed", () -> {}, BlockScenes.END + 4, BlockScenes::manyTick));
+        // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
+        SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
+        // A white cover over a move to the Nether (#55). Keep it last: it leaves the player in the Nether.
+        SCENES.add(new Scene("cover_dimension", CrossingScene::start, CrossingScene.MIN_WAIT, CrossingScene::tick));
     }
 
     private static void dissolveFallenPig() {
@@ -218,6 +229,16 @@ public final class FxScenes {
                 }
             }
             case SCENES -> SCENES.get(index).onTick().accept(++sceneTicks);
+            case QUITTING -> {
+                if (++ticks == 1 && mc.getSingleplayerServer() != null) {
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> CrossingScene.backHome(server, EYE_BLOCK));
+                }
+                if (ticks >= QUIT_AFTER_TICKS) {
+                    stage = Stage.DONE;
+                    mc.stop();
+                }
+            }
             default -> {}
         }
     }
@@ -227,7 +248,14 @@ public final class FxScenes {
         if (!ENABLED || stage != Stage.SCENES) return;
         if ("dissolve_mobs_timed".equals(SCENES.get(index).name())) MobScenes.frame(sceneTicks);
         if ("dissolve_blocks_timed".equals(SCENES.get(index).name())) BlockScenes.manyFrame(sceneTicks);
+        boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
+        if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
+        if ("blur_after_death".equals(SCENES.get(index).name())) RespawnScene.report();
+        if (crossing) {
+            if (!CrossingScene.ready()) return;
+            CrossingScene.report();
+        }
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-fx-" + SCENES.get(index).name() + ".png";
         Consumer<net.minecraft.network.chat.Component> done = message -> LOG.info("apoc-fx scene {}: {}", name, message.getString());
@@ -243,9 +271,9 @@ public final class FxScenes {
         sceneTicks = 0;
         index++;
         if (index >= SCENES.size()) {
-            stage = Stage.DONE;
+            stage = Stage.QUITTING;
+            ticks = 0;
             LOG.info("apoc-fx scenes done: {} pictures in {}", SCENES.size(), Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots"));
-            Minecraft.getInstance().stop();
             return;
         }
         LOG.info("apoc-fx scene {}", SCENES.get(index).name());
@@ -265,6 +293,7 @@ public final class FxScenes {
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         rules.getRule(GameRules.RULE_DOMOBLOOT).set(false, null);
+        rules.getRule(GameRules.RULE_ANNOUNCE_ADVANCEMENTS).set(false, null);
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
         mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
@@ -276,6 +305,7 @@ public final class FxScenes {
         ServerLevel level = server.overworld();
         level.setDayTime(6000);
         level.setWeatherParameters(6000, 0, false, false);
+        CrossingScene.netherRoom(server);
         pillar(level, NEAR, Blocks.RED_CONCRETE);
         pillar(level, MIDDLE, Blocks.LIME_CONCRETE);
         pillar(level, FAR, Blocks.BLUE_CONCRETE);

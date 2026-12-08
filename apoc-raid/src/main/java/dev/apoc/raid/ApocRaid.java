@@ -2,12 +2,14 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
+import dev.apoc.raid.surge.Surges;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -29,6 +31,8 @@ public final class ApocRaid {
         SearchMenu.register(modBus);
         Loot.register(modBus);
         RegionType.register(modBus);
+        Surges.register(modBus);
+        DirectorIndex.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
         PlacedBlocks.register(modBus);

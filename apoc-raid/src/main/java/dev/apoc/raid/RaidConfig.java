@@ -1,10 +1,15 @@
 package dev.apoc.raid;
 
+import dev.apoc.raid.director.DirectorRoles;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
+import dev.apoc.raid.surge.SurgeRules;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -123,6 +128,26 @@ public final class RaidConfig {
             .comment("A player who has done nothing for this many minutes counts as idle.")
             .defineInRange("idleMinutes", (int) (DirectorSettings.DEFAULT.idleMillis() / 60_000), 1, 120);
 
+    static final ModConfigSpec.ConfigValue<List<? extends String>> ROLE_SHARES = BUILDER
+            .comment("Each spawn first draws a role by these shares, among the roles some fitting pool entry has, then an entry of it",
+                    "by weight. \"<role>=<share>\" for main, mixed_in, elite, boss, ambient, scavenger; a role left out or at 0 is never",
+                    "drawn (bosses come from arenas and season ends, not the director).")
+            .defineListAllowEmpty("roleShares", DirectorRoles.DEFAULT.shares().entrySet().stream()
+                            .sorted(Map.Entry.comparingByKey()).map(e -> e.getKey().getSerializedName() + "=" + e.getValue()).toList(),
+                    () -> "main=1.0", o -> o instanceof String s && parseShare(s).isPresent());
+
+    static final ModConfigSpec.DoubleValue SURGE_ELITE_FACTOR = BUILDER
+            .comment("During a surge's waves the elites' share is multiplied by this.")
+            .defineInRange("surgeEliteFactor", DirectorRoles.DEFAULT.surgeEliteFactor(), 0.0, 100.0);
+
+    static final ModConfigSpec.IntValue CAP_ELITES_PER_REGION = BUILDER
+            .comment("Elites in one region at once, at most (the director's, and any mob tagged #apoc:elite among them).")
+            .defineInRange("capElitesPerRegion", DirectorRoles.DEFAULT.elitesPerRegion(), 0, 100);
+
+    static final ModConfigSpec.IntValue CAP_BOSSES_PER_REGION = BUILDER
+            .comment("Bosses in one region at once, at most (likewise, #apoc:boss).")
+            .defineInRange("capBossesPerRegion", DirectorRoles.DEFAULT.bossesPerRegion(), 0, 100);
+
     static {
         BUILDER.pop();
     }
@@ -219,6 +244,69 @@ public final class RaidConfig {
     }
 
     static {
+        BUILDER.comment("The surge: one clock for the server, in active time (ticks with someone online): calm, warning, waves, ebb,",
+                "aftermath. It reaches the dimensions cut into regions ([regions] dimensions). During the waves the director's",
+                "budget is tripled and each wave adds a burst around every cluster of players (or a horde, with apoc-mobs);",
+                "at the end of the ebb surge monsters not fighting withdraw, and part of them come back next time; the aftermath",
+                "ticks every region's epoch over and halves the director's budget. Nobody sleeps from the warning to the aftermath.")
+                .push("surge");
+    }
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.BooleanValue SURGE_ENABLED = BUILDER
+            .comment("Run the surge clock. Off, it stands still where it was and everyone sees the calm; on again, it goes on from there.")
+            .define("enabled", SurgeRules.DEFAULT.enabled());
+
+    static final ModConfigSpec.DoubleValue SURGE_CALM = BUILDER
+            .comment("Minutes of calm between surges, on average...")
+            .defineInRange("calmMinutes", SurgeRules.DEFAULT.calmMinutes(), 1.0, 100_000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_CALM_JITTER = BUILDER
+            .comment("...give or take this many.")
+            .defineInRange("calmJitterMinutes", SurgeRules.DEFAULT.calmJitterMinutes(), 0.0, 100_000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_WARNING = BUILDER
+            .comment("Minutes of warning: a message and a horn, the fog and sky close in.")
+            .defineInRange("warningMinutes", SurgeRules.DEFAULT.warningMinutes(), 0.05, 1000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_WAVES = BUILDER
+            .comment("Minutes of waves.")
+            .defineInRange("waveMinutes", SurgeRules.DEFAULT.waveMinutes(), 0.05, 1000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_WAVE_INTERVAL = BUILDER
+            .comment("Seconds between two waves; the first comes as the waves begin.")
+            .defineInRange("waveIntervalSeconds", SurgeRules.DEFAULT.waveIntervalSeconds(), 1.0, 3600.0);
+
+    static final ModConfigSpec.IntValue SURGE_WAVE_SPAWNS = BUILDER
+            .comment("Monsters each wave adds around each player, at most (within the director's tripled budget and its caps).")
+            .defineInRange("waveSpawnsPerPlayer", SurgeRules.DEFAULT.waveSpawnsPerPlayer(), 0, 64);
+
+    static final ModConfigSpec.DoubleValue SURGE_EBB = BUILDER
+            .comment("Minutes of ebb; at its end the surge monsters not fighting withdraw.")
+            .defineInRange("ebbMinutes", SurgeRules.DEFAULT.ebbMinutes(), 0.05, 1000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_AFTERMATH_MIN = BUILDER
+            .comment("Minutes of aftermath, at least...")
+            .defineInRange("aftermathMinMinutes", SurgeRules.DEFAULT.aftermathMinMinutes(), 0.05, 1000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_AFTERMATH_MAX = BUILDER
+            .comment("...and at most.")
+            .defineInRange("aftermathMaxMinutes", SurgeRules.DEFAULT.aftermathMaxMinutes(), 0.05, 1000.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_CARRY_OVER = BUILDER
+            .comment("The share of withdrawn surge monsters owed to the next surge: its waves bring them above the budget as far as",
+                    "there is room, and what does not come stays owed.")
+            .defineInRange("carryOver", SurgeRules.DEFAULT.carryOver(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue SURGE_DEBT_MIASMA = BUILDER
+            .comment("Miasma each withdrawn monster leaves in its region.")
+            .defineInRange("miasmaPerWithdrawn", SurgeRules.DEFAULT.miasmaPerWithdrawn(), 0.0, 100.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
         BUILDER.comment("Loot containers: rolled when opened (and again once the region's epoch has changed), searched slot by slot",
                 "while open, 0.5 to 5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
     }
@@ -302,6 +390,16 @@ public final class RaidConfig {
         return zonesParsed;
     }
 
+    /** The surge clock's numbers from the config, made consistent; the defaults until it has loaded. */
+    public static SurgeRules surge() {
+        if (!SPEC.isLoaded()) return SurgeRules.DEFAULT;
+        double aftermathMin = SURGE_AFTERMATH_MIN.getAsDouble();
+        return new SurgeRules(SURGE_ENABLED.getAsBoolean(), SURGE_CALM.getAsDouble(), SURGE_CALM_JITTER.getAsDouble(),
+                SURGE_WARNING.getAsDouble(), SURGE_WAVES.getAsDouble(), SURGE_WAVE_INTERVAL.getAsDouble(), SURGE_EBB.getAsDouble(),
+                aftermathMin, Math.max(aftermathMin, SURGE_AFTERMATH_MAX.getAsDouble()), SURGE_CARRY_OVER.getAsDouble(),
+                SURGE_DEBT_MIASMA.getAsDouble(), SURGE_WAVE_SPAWNS.getAsInt());
+    }
+
     /** Region state's numbers from the config; the defaults until it has loaded. */
     public static RegionRules regions() {
         if (!SPEC.isLoaded()) return RegionRules.DEFAULT;
@@ -309,6 +407,30 @@ public final class RaidConfig {
                 PRESENCE_PER_HOUR.getAsDouble(), MIASMA_RECOVERY_PER_HOUR.getAsDouble(), DEPLETION_RECOVERY_PER_HOUR.getAsDouble(),
                 MIASMA_PER_NOISE.getAsDouble(), MIASMA_PER_DEPLETION.getAsDouble(), EMPTY_EPOCH_HOURS.getAsDouble(),
                 TIER_DISTANCES.get().stream().map(Number::intValue).toList());
+    }
+
+    /** "role=share", read. */
+    static Optional<Map.Entry<SpawnPool.Role, Double>> parseShare(String line) {
+        String[] parts = line.split("=", 2);
+        if (parts.length != 2) return Optional.empty();
+        for (SpawnPool.Role role : SpawnPool.Role.values()) {
+            if (!role.getSerializedName().equals(parts[0].trim())) continue;
+            try {
+                double share = Double.parseDouble(parts[1].trim());
+                return share >= 0 && Double.isFinite(share) ? Optional.of(Map.entry(role, share)) : Optional.empty();
+            } catch (NumberFormatException e) {
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** How the director shares its spawns among roles, and the caps on elites and bosses; the defaults until loaded. */
+    public static DirectorRoles roles() {
+        if (!SPEC.isLoaded()) return DirectorRoles.DEFAULT;
+        Map<SpawnPool.Role, Double> shares = new EnumMap<>(SpawnPool.Role.class);
+        for (String line : ROLE_SHARES.get()) parseShare(line).ifPresent(e -> shares.put(e.getKey(), e.getValue()));
+        return new DirectorRoles(shares, SURGE_ELITE_FACTOR.getAsDouble(), CAP_ELITES_PER_REGION.getAsInt(), CAP_BOSSES_PER_REGION.getAsInt());
     }
 
     /** The director's numbers from the config, made consistent; the defaults until it has loaded. */

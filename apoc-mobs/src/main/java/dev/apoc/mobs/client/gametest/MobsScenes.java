@@ -2,6 +2,8 @@ package dev.apoc.mobs.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.Anatomies;
+import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.io.IOException;
@@ -13,7 +15,12 @@ import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +33,7 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.AABB;
@@ -93,6 +101,29 @@ public final class MobsScenes {
             r.setNoAi(false);
             r.setTarget(prey);
         }));
+        SCENES.add(new Scene("crawl", 10, new Vec3(4.5, GROUND, 3.5), 90, 20, level -> {
+            body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 0, 0, 0, 2);
+            body(still(level, InfectedTypes.RUNNER.get(), -1.5, 5.5, 200), 2, 0, 2, 0);
+        }));
+        SCENES.add(new Scene("armless_front", 10, front, 0, 12, level ->
+                body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 2, 2, 0, 0)));
+        SCENES.add(new Scene("dormant", 20, new Vec3(4.5, GROUND, 3.5), 70, 15, level -> {
+            for (int y = 0; y < 3; y++) level.setBlockAndUpdate(BlockPos.containing(-1.5, GROUND + y, 2.5), Blocks.STONE_BRICKS.defaultBlockState());
+            still(level, InfectedTypes.SHAMBLER.get(), -0.5, 2.5, 0).fallDormant();
+            still(level, InfectedTypes.RUNNER.get(), 0.5, 6.5, 150).fallDormant();
+        }));
+        SCENES.add(new Scene("core_glow", 10, front, 0, 12, level -> {
+            body(still(level, InfectedTypes.SHAMBLER.get(), 2.5, 3.5, 180), -1, false, 0, 0, 0, 0);
+            body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 8, false, 0, 0, 0, 0);
+            body(still(level, InfectedTypes.SHAMBLER.get(), -1.5, 3.5, 180), 1, false, 0, 0, 0, 0);
+        }));
+        for (int t : new int[] {2, 9, 15}) {
+            SCENES.add(new Scene("shatter_" + t, t, new Vec3(3.5, GROUND, 1.5), 45, 12, level -> {
+                Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 4.5, 180);
+                body(s, 0, true, 0, 0, 0, 0);
+                s.kill();
+            }));
+        }
         SCENES.add(new Scene("attack", 4, new Vec3(3.5, GROUND, 4.5), 90, 12, level -> {
             Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 4.5, 180);
             level.broadcastEntityEvent(s, Infected.EVENT_ATTACK);
@@ -100,6 +131,24 @@ public final class MobsScenes {
     }
 
     private MobsScenes() {}
+
+    /** Sets {@code infected}'s limbs (right arm, left arm, right leg, left leg: 0 intact, 1 crippled, 2 severed). */
+    static void body(Infected infected, int rightArm, int leftArm, int rightLeg, int leftLeg) {
+        body(infected, -1, false, rightArm, leftArm, rightLeg, leftLeg);
+    }
+
+    /** Sets its core (below zero: whole) and limbs, as a booking would. */
+    static void body(Infected infected, float core, boolean shattered, int rightArm, int leftArm, int rightLeg, int leftLeg) {
+        CompoundTag tag = new CompoundTag();
+        tag.putFloat("core", core);
+        tag.putBoolean("shattered", shattered);
+        ListTag states = new ListTag();
+        for (int s : new int[] {rightArm, leftArm, rightLeg, leftLeg}) states.add(IntTag.valueOf(s));
+        tag.put("limb_states", states);
+        AnatomyState state = AnatomyState.CODEC.parse(NbtOps.INSTANCE, tag).getOrThrow();
+        infected.setData(Anatomies.STATE, state);
+        infected.anatomyChanged(Anatomies.of(infected.getType()), state, null);
+    }
 
     /** A mob with no AI at {@code x, z} on the ground, turned to {@code yaw}. */
     static <T extends Mob> T still(ServerLevel level, EntityType<T> type, double x, double z, float yaw) {
