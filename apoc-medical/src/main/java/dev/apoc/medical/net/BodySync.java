@@ -1,0 +1,74 @@
+package dev.apoc.medical.net;
+
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
+import dev.apoc.medical.injury.Conditions;
+import dev.apoc.medical.injury.Injuries;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+/**
+ * apoc-medical's packets, and sending each player their own {@link BodyState}: every few ticks, when it differs from
+ * what they were last sent. Only to connections that took the channel (every client with apoc-medical; not GameTest
+ * players, which never negotiated it).
+ */
+public final class BodySync {
+    /** How often a player's state is compared with what they were last sent, in ticks. */
+    public static final int INTERVAL = 5;
+
+    private static final Map<ServerPlayer, BodyState> SENT = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private BodySync() {}
+
+    /** On the mod bus. */
+    public static void register(RegisterPayloadHandlersEvent event) {
+        event.registrar(ApocMedical.MODID).versioned("1")
+                .playToClient(BodyState.TYPE, BodyState.STREAM_CODEC, (state, context) -> ClientBody.set(state));
+    }
+
+    /** Sends the player their state now if it changed (or always, if {@code force}); returns what it is. */
+    public static @Nullable BodyState send(ServerPlayer player, boolean force) {
+        Body body = Bodies.peek(player);
+        if (body == null) return null;
+        BodyState state = state(player, body);
+        if ((force || !state.equals(SENT.get(player))) && sendTo(player, state)) SENT.put(player, state);
+        return state;
+    }
+
+    /** The state of {@code player}'s body as their client would see it. Numbers rounded to a hundredth. */
+    public static BodyState state(ServerPlayer player, Body body) {
+        List<BodyState.PartState> parts = new ArrayList<>(Part.COUNT);
+        for (Part p : Part.ALL) {
+            List<BodyState.WoundState> wounds = new ArrayList<>();
+            for (Map.Entry<ResourceLocation, Wound> e : body.wounds(p).entrySet()) {
+                wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
+            }
+            parts.add(new BodyState.PartState(round(body.hp(p)), round(body.max(p)), body.heavy(p), List.copyOf(wounds)));
+        }
+        return new BodyState(List.copyOf(parts), round(Injuries.pain(body)), body.downed(),
+                !body.downed() && Conditions.canSprint(player), Conditions.breathless(player));
+    }
+
+    /** Sends {@code payload} if the player's connection took its channel; whether it did. */
+    public static boolean sendTo(ServerPlayer player, CustomPacketPayload payload) {
+        if (player.connection == null || !player.connection.hasChannel(payload.type())) return false;
+        PacketDistributor.sendToPlayer(player, payload);
+        return true;
+    }
+
+    private static float round(float value) {
+        return Math.round(value * 100) / 100f;
+    }
+}

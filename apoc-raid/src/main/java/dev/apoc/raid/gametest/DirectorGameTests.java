@@ -13,6 +13,7 @@ import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
 import dev.apoc.raid.director.NoSpawnZones;
 import dev.apoc.raid.director.NoiseHeat;
+import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.director.SpawnPools;
 import java.util.ArrayList;
@@ -41,8 +42,12 @@ import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -71,7 +76,7 @@ public final class DirectorGameTests {
         DirectorSettings d = DirectorSettings.DEFAULT;
         return new DirectorSettings(20, 40, 16, 3, 7, 50, 50, maxSpawns, capPerPlayer, capPerRegion, capServer, reclaim,
                 5 * 60_000L, 64, d.lightRules(), d.enabled(), d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(),
-                d.enclosedMaxCells(), 1_000_000);
+                d.enclosedMaxCells(), 1_000_000, d.enclosedPlayerShare());
     }
 
     /** No more director monsters near a cluster than capPerPlayer times its players, however large the budget. */
@@ -444,41 +449,133 @@ public final class DirectorGameTests {
         h.succeed();
     }
 
-    /**
-     * No spawns in a shut-in space: a sealed stone room, 13 blocks a side and 13 high, around the player (big enough that
-     * every spot looked at is inside it). Without its roof the same room opens to the sky and gets monsters.
-     */
-    @GameTest(template = ARENA, batch = "director_enclosed", skyAccess = true)
-    public static void shutInSpacesStayEmpty(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        int top = 13;
-        for (int y = 0; y <= top; y++) {
+    /** The sealed room the shut-in tests use: stone walls and roof, 13 blocks a side and 13 high inside, on the arena floor. */
+    private static final int ROOM_TOP = 13;
+
+    /** Every block of the sealed room's walls and roof, relative to the test. */
+    private static List<BlockPos> roomBlocks() {
+        List<BlockPos> blocks = new ArrayList<>();
+        for (int y = 0; y < ROOM_TOP; y++) {
             for (int i = 1; i <= 15; i++) {
-                h.setBlock(i, y, 1, Blocks.STONE);
-                h.setBlock(i, y, 15, Blocks.STONE);
-                h.setBlock(1, y, i, Blocks.STONE);
-                h.setBlock(15, y, i, Blocks.STONE);
+                blocks.add(new BlockPos(i, y, 1));
+                blocks.add(new BlockPos(i, y, 15));
+                if (i > 1 && i < 15) {
+                    blocks.add(new BlockPos(1, y, i));
+                    blocks.add(new BlockPos(15, y, i));
+                }
             }
         }
-        for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, top, z, Blocks.STONE);
+        for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) blocks.add(new BlockPos(x, ROOM_TOP, z));
+        return blocks;
+    }
+
+    /** Places a block as a player does: set, then announced to every listener as that player's placement. */
+    private static void build(GameTestHelper h, ServerPlayer player, BlockPos relative, Block block) {
+        ServerLevel level = h.getLevel();
+        BlockPos pos = h.absolutePos(relative);
+        BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, pos);
+        level.setBlockAndUpdate(pos, block.defaultBlockState());
+        NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(before, level.getBlockState(pos.below()), player));
+    }
+
+    /** Clears what the shut-in tests built, and what was recorded of it. */
+    private static void clearRoom(GameTestHelper h) {
+        for (int y = 0; y <= ROOM_TOP; y++) {
+            for (int x = 1; x <= 15; x++) {
+                for (int z = 1; z <= 15; z++) {
+                    h.setBlock(x, y, z, Blocks.AIR);
+                    PlacedBlocks.mark(h.getLevel(), h.absolutePos(new BlockPos(x, y, z)), false);
+                }
+            }
+        }
+    }
+
+    /**
+     * No spawns in a player's building (#31): the sealed room around the player, its walls and roof placed by a player
+     * (big enough that every spot looked at is inside it). Without its roof it opens to the sky and gets monsters.
+     */
+    @GameTest(template = ARENA, batch = "director_enclosed", skyAccess = true)
+    public static void playerBuildingsStayEmpty(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        for (BlockPos p : roomBlocks()) build(h, player, p, Blocks.STONE);
         DirectorSettings s = settings(4, 30, 60, 300, 96).withEnclosedCheck(true, 4096, 1_000_000);
         List<Mob> spawned = new ArrayList<>();
         try {
             BlockPos inside = h.absolutePos(new BlockPos(4, 0, 4));
             h.assertTrue(Director.enclosed(level, inside, 4096), "the sealed room does not count as shut in");
             h.assertFalse(Director.enclosed(level, inside, 256), "a space past the cell cap still counts as shut in");
+            Director.Enclosure room = Director.enclosure(level, inside, 4096);
+            h.assertTrue(room.playerBuilding(s.enclosedPlayerShare()), "a room players walled and roofed is not their building: " + room);
             spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
-            h.assertTrue(spawned.isEmpty(), "the director spawned " + spawned.size() + " in a sealed room");
+            h.assertTrue(spawned.isEmpty(), "the director spawned " + spawned.size() + " in a player's building");
 
-            for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, top, z, Blocks.AIR);
+            for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, ROOM_TOP, z, Blocks.AIR);
             h.assertFalse(Director.enclosed(level, inside, 4096), "the room open to the sky still counts as shut in");
             spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
             h.assertTrue(!spawned.isEmpty(), "the director spawned nothing in the room open to the sky");
         } finally {
             leave(h, player);
             spawned.forEach(DirectorGameTests::discard);
-            for (int y = 0; y <= top; y++) for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, y, z, Blocks.AIR);
+            clearRoom(h);
+        }
+        h.succeed();
+    }
+
+    /**
+     * The same sealed room placed the way a structure template places it, with no player, still gets monsters: a ruin's
+     * room is not a building. A player patching a stretch of its wall does not make it one; with enclosedPlayerShare 0
+     * every shut-in space stays empty, as before #31.
+     */
+    @GameTest(template = ARENA, batch = "director_enclosed_world", skyAccess = true)
+    public static void worldMadeRoomsGetSpawns(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        for (BlockPos p : roomBlocks()) h.setBlock(p, Blocks.STONE);
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        for (int y = 0; y < 4; y++) for (int x = 3; x <= 7; x++) build(h, player, new BlockPos(x, y, 1), Blocks.COBBLESTONE);
+        DirectorSettings s = settings(4, 30, 60, 300, 96).withEnclosedCheck(true, 4096, 1_000_000);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            BlockPos inside = h.absolutePos(new BlockPos(4, 0, 4));
+            Director.Enclosure room = Director.enclosure(level, inside, 4096);
+            h.assertTrue(!room.open() && room.placed() == 20 && room.walls() > 900, "unexpected walls around the patched ruin: " + room);
+            h.assertFalse(room.playerBuilding(s.enclosedPlayerShare()), "a patched ruin counts as a player's building: " + room);
+            h.assertTrue(room.playerBuilding(0), "with a share of 0 a shut-in space is not kept empty");
+            spawned.addAll(Director.evaluate(level, List.of(player), s.withPlayerShare(0), MONSTERS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "with a share of 0 the director spawned " + spawned.size() + " in a shut-in room");
+            for (int look = 0; look < 3 && spawned.isEmpty(); look++) {
+                spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
+            }
+            h.assertTrue(!spawned.isEmpty(), "the director spawned nothing in a room the world made");
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+            clearRoom(h);
+        }
+        h.succeed();
+    }
+
+    /** Open ground a player covered with torches still gets monsters: torches light, but neither shut in nor build. */
+    @GameTest(template = ARENA, batch = "director_torches")
+    public static void torchLitOpenGroundGetsSpawns(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        List<BlockPos> torches = new ArrayList<>();
+        for (int x = 1; x <= 15; x += 2) for (int z = 1; z <= 15; z += 2) torches.add(new BlockPos(x, 0, z));
+        for (BlockPos t : torches) build(h, player, t, Blocks.TORCH);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            for (BlockPos t : torches) {
+                h.assertFalse(PlacedBlocks.isPlaced(level, h.absolutePos(t)), "a torch was recorded as a building block");
+            }
+            for (int look = 0; look < 3 && spawned.isEmpty(); look++) {
+                spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), MONSTERS, level.getRandom()));
+            }
+            h.assertTrue(!spawned.isEmpty(), "the director spawned nothing on open ground lit by torches");
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+            for (BlockPos t : torches) h.setBlock(t, Blocks.AIR);
         }
         h.succeed();
     }

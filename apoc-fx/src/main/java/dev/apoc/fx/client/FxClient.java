@@ -1,9 +1,12 @@
 package dev.apoc.fx.client;
 
 import dev.apoc.fx.CameraShot;
+import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.client.dissolve.Dissolves;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Where the server's payloads land on the client (on the main thread). Also the client-side way in: a client feature
@@ -36,15 +39,39 @@ public final class FxClient {
         ScreenState.clear();
     }
 
-    /** Ends everything at once: leaving the world. */
+    /**
+     * From the server: the entity with this id, if this client has it, {@code elapsed} ticks into a dissolve of
+     * {@code ticks}; {@code takenAway}: the server removes it at the end (see {@link dev.apoc.fx.Dissolving}).
+     */
+    public static void dissolveEntity(int id, DissolveShape shape, int ticks, int color, int elapsed, boolean takenAway) {
+        Dissolves.entity(id, shape, ticks, color, elapsed, takenAway);
+    }
+
+    /**
+     * Dissolves an entity on this client only: it is hidden at the end, but nothing takes it away. For a client-side
+     * effect; to make something vanish for everyone use {@link dev.apoc.fx.Dissolving#entity} on the server.
+     */
+    public static void dissolveEntity(Entity entity, DissolveShape shape, int ticks, int color) {
+        Dissolves.entity(entity, shape, ticks, color);
+    }
+
+    /** Ends every dissolve now: whatever was dissolving shows whole again. */
+    public static void clearDissolves() {
+        Dissolves.clear();
+    }
+
+    /**
+     * Ends the camera and screen effects at once: leaving the world, logging in, respawning after death. Dissolves end
+     * with the level.
+     */
     public static void reset() {
         ScreenState.clear();
         CameraDirector.reset();
     }
 
     /**
-     * A new level or a new player object: changing dimension, or respawning. What points into the old world ends (the
-     * camera shot, depth of field); what only lies over the screen (the cover, the blur) runs on to its end, so a
+     * A change of dimension (a new level and player object, not after a death). What points into the old world ends
+     * (the camera shot, depth of field); what only lies over the screen (the cover, the blur) runs on to its end, so a
      * cover can hide a move to another dimension and fade out on the far side.
      */
     public static void changeLevel() {
