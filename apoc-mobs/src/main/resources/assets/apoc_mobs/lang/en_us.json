@@ -11,5 +11,8 @@
   "subtitles.apoc_mobs.entity.infected.hurt": "Infected hurts",
   "subtitles.apoc_mobs.entity.infected.death": "Infected dies",
   "subtitles.apoc_mobs.entity.infected.step": "Infected shuffles",
-  "subtitles.apoc_mobs.entity.infected.attack": "Infected claws"
+  "subtitles.apoc_mobs.entity.infected.attack": "Infected claws",
+  "commands.apoc_mobs.threat": "Threat level here: %s (%s)",
+  "commands.apoc_mobs.threat.region": "the region's miasma",
+  "commands.apoc_mobs.threat.local": "the world's age and time spent in this chunk"
 }

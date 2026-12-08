@@ -1,0 +1,59 @@
+package dev.apoc.mobs.ai;
+
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.threat.Ability;
+import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.VanillaGameEvent;
+
+/**
+ * Hearing ({@link Ability#HEAR}, T0): the infected within earshot of a noise go to see. Two sources: the lib's
+ * {@link NoiseEvent} (apoc-raid and others post the player side's noise: shots, sprinting, breaking), and, so the mod
+ * hears something on its own, vanilla game events in {@code #apoc_mobs:heard} carried as far as the event's own range,
+ * when the players' side made them ({@link PlayerSide}, the lib contract's rule). Monsters' sounds are not noise. A
+ * noise heard twice (raid posting what vanilla also announces) only sends them to the same place again.
+ */
+@EventBusSubscriber(modid = ApocMobs.MODID)
+public final class Hearing {
+    /** Vanilla game events the infected hear. */
+    public static final TagKey<GameEvent> HEARD = TagKey.create(Registries.GAME_EVENT, ApocMobs.id("heard"));
+    /** No noise carries further than this. */
+    static final double MAX_RANGE = 128;
+
+    private Hearing() {}
+
+    @SubscribeEvent
+    static void noise(NoiseEvent event) {
+        hear(event.level(), event.pos(), event.loudness(), event.source());
+    }
+
+    @SubscribeEvent
+    static void gameEvent(VanillaGameEvent event) {
+        if (!event.getVanillaEvent().is(HEARD) || !(event.getLevel() instanceof ServerLevel level)) return;
+        // Only what the players' side does: not monsters (a skeleton's shot, a door the infected broke), not a sound with
+        // no one behind it (the top half of that door, removed by the bottom half).
+        if (!PlayerSide.is(event.getCause())) return;
+        hear(level, event.getEventPosition(), event.getVanillaEvent().value().notificationRadius(), event.getCause());
+    }
+
+    /** Sends every infected that hears {@code loudness} blocks off to {@code pos}. */
+    public static void hear(ServerLevel level, Vec3 pos, float loudness, @Nullable Entity source) {
+        if (!(loudness > 0) || source != null && source.getType().is(ApocTags.Entities.INFECTED)) return;
+        double range = Math.min(loudness, MAX_RANGE);
+        for (Infected i : level.getEntitiesOfClass(Infected.class, new AABB(pos, pos).inflate(range),
+                i -> i.has(Ability.HEAR) && i.isAlive() && i.distanceToSqr(pos) <= range * range)) {
+            i.heard(pos);
+        }
+    }
+}

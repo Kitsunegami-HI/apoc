@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:explode",
+    "minecraft:prime_fuse",
+    "minecraft:projectile_shoot",
+    "minecraft:block_destroy",
+    "minecraft:block_place",
+    "minecraft:block_open",
+    "minecraft:block_close",
+    "minecraft:container_open",
+    "minecraft:container_close"
+  ]
+}
