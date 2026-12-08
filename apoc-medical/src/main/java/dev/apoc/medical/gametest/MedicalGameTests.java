@@ -14,7 +14,7 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
-import dev.apoc.medical.damage.HealthTrace;
+import dev.apoc.medical.damage.HealthWrites;
 import dev.apoc.medical.damage.Reconciler;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
@@ -157,9 +157,13 @@ public final class MedicalGameTests {
         h.assertTrue(player.getLastHurtByMob() == shooter, "the shooter is not the last attacker");
         h.assertTrue(player.getCombatTracker().getDeathMessage().getContents() instanceof TranslatableContents t
                 && t.getKey().equals("death.attack.arrow"), "the combat tracker did not record the arrow: " + player.getCombatTracker().getDeathMessage());
+        // 7 to the head kills at 20 health only through apoc-medical; the death must still be vanilla's own.
         hurt(player, arrowAt(player, 1.6, 0, shooter), 7);
         h.assertTrue(player.isDeadOrDying(), "the head gave out and the player lives: " + Bodies.of(player));
-        h.assertTrue(player.getKillCredit() == shooter, "the kill is not credited to the shooter");
+        TestEvents.Death death = TestEvents.death(player);
+        h.assertTrue(death != null, "the player died without a death event going ahead");
+        h.assertTrue(death.message().equals("death.attack.arrow"), "expected death by the arrow, the death message is " + death.message());
+        h.assertTrue(death.killer() == shooter, "the death is not credited to the shooter but to " + death.killer());
         h.assertFalse(Bodies.of(player).downed(), "a player killed outright is downed");
         leave(player);
         h.succeed();
@@ -196,13 +200,102 @@ public final class MedicalGameTests {
         expectAgree(h, direct, Body.DOWNED_HEALTH);
         h.assertTrue(count(DamagePipeline.UNEXPLAINED_DEATH) > refused, "the unexplained death was not logged");
 
+        // A write of zero is refused as it comes, so no client is ever told zero; the player is downed next settle.
         ServerPlayer zeroed = survivor(h);
+        refused = count(DamagePipeline.UNEXPLAINED_DEATH);
         zeroed.setHealth(0);
+        h.assertTrue(zeroed.getHealth() == Body.BASE_HEALTH, "a write of zero landed: health is " + zeroed.getHealth());
+        h.assertTrue(!HealthWrites.TRACING || HealthWrites.peekTrace(zeroed) != null, "the refused write was not traced");
         Reconciler.settle(zeroed);
         h.assertFalse(zeroed.isDeadOrDying(), "health set to zero killed the player");
         h.assertTrue(Bodies.of(zeroed).downed(), "health set to zero did not down the player");
-        leave(direct);
-        leave(zeroed);
+        expectAgree(h, zeroed, Body.DOWNED_HEALTH);
+        h.assertTrue(count(DamagePipeline.UNEXPLAINED_DEATH) > refused, "the refused death was not logged");
+
+        // The server's own pass downs them without anyone settling by hand.
+        ServerPlayer later = survivor(h);
+        later.setHealth(0);
+        h.runAfterDelay(1, () -> {
+            h.assertTrue(Bodies.of(later).downed(), "a refused write of zero did not down the player by the next tick");
+            expectAgree(h, later, Body.DOWNED_HEALTH);
+            leave(direct);
+            leave(zeroed);
+            leave(later);
+            h.succeed();
+        });
+    }
+
+    /** A write that is not a number is refused; the body and health stay numbers. */
+    @GameTest(template = EMPTY)
+    public static void nanWritesRefused(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        hurt(player, arrowAt(player, 1.6, 0, null), 3.5f);
+        player.setHealth(Float.NaN);
+        h.assertTrue(player.getHealth() == 10, "a NaN write changed health to " + player.getHealth());
+        Body body = Reconciler.settle(player);
+        h.assertTrue(Float.isFinite(body.total()), "the body took a NaN: " + body);
+        expectAgree(h, player, 10);
+        player.kill();
+        h.assertTrue(player.isDeadOrDying(), "the player can no longer be killed");
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Downed from under the downed health (1): the damage vanilla is told is never less than the absorption, apoc-medical
+     * writes the rise itself, absorption is used up properly and nothing is left over for the reconciliation.
+     */
+    @GameTest(template = EMPTY)
+    public static void downedFromUnderOneHealth(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        hurt(player, arrowAt(player, 1.6, 0, null), 6.7f);
+        h.assertTrue(player.getHealth() < 1, "expected health under 1, have " + player.getHealth());
+        player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 0));
+        hurt(player, player.damageSources().drown(), 30);
+        h.assertTrue(body.downed(), "the player was not downed: " + body);
+        h.assertTrue(player.getHealth() == Body.DOWNED_HEALTH, "a player downed from under 1 has health " + player.getHealth());
+        h.assertTrue(player.getAbsorptionAmount() == 0, "absorption should be used up, is " + player.getAbsorptionAmount());
+        expectPart(h, body, Part.HEAD, 0.3f);
+        long reconciled = count(Reconciler.GUARD);
+        Reconciler.settle(player);
+        h.assertTrue(count(Reconciler.GUARD) == reconciled, "the downing left a difference for the reconciliation");
+        expectPart(h, body, Part.HEAD, 0.3f);
+        leave(player);
+        h.succeed();
+    }
+
+    /** The downed clock: a downed player who is not got up in time bleeds out, a final death. */
+    @GameTest(template = EMPTY)
+    public static void downedBleedOut(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        hurt(player, player.damageSources().drown(), 30);
+        Body body = Bodies.of(player);
+        h.assertTrue(body.downedTicks() == MedicalConfig.downedTicks() && MedicalConfig.downedTicks() == 90 * 20,
+                "expected a 90-second clock, have " + body.downedTicks() + " ticks");
+        body.setDownedTicks(3);
+        h.runAfterDelay(5, () -> {
+            h.assertTrue(player.isDeadOrDying(), "the clock ran out and the player lives: " + body);
+            TestEvents.Death death = TestEvents.death(player);
+            h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.bleed_out"),
+                    "expected to bleed out, died of " + (death == null ? "nothing" : death.message()));
+            h.assertTrue(TestEvents.seen(player).equals(List.of("down", "die")), "expected Down then Die, saw " + TestEvents.seen(player));
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /** Drowning while downed kills (design doc: direct deaths); before going down it only books into the body. */
+    @GameTest(template = EMPTY)
+    public static void drowningKillsTheDowned(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        hurt(player, player.damageSources().drown(), 2);
+        h.assertFalse(player.isDeadOrDying(), "drowning damage killed a player who was up");
+        hurt(player, player.damageSources().drown(), 30);
+        h.assertTrue(Bodies.of(player).downed() && !player.isDeadOrDying(), "the drowning that emptied the chest should down");
+        hurt(player, player.damageSources().drown(), 2);
+        h.assertTrue(player.isDeadOrDying(), "drowning while downed did not kill");
+        leave(player);
         h.succeed();
     }
 
@@ -271,7 +364,7 @@ public final class MedicalGameTests {
         hurt(player, player.damageSources().fall(), 4);
         long reconciled = count(Reconciler.GUARD);
         player.setHealth(10);
-        h.assertTrue(!HealthTrace.ENABLED || HealthTrace.peek(player) != null, "the direct write was not traced");
+        h.assertTrue(!HealthWrites.TRACING || HealthWrites.peekTrace(player) != null, "the direct write was not traced");
         Reconciler.settle(player);
         h.assertTrue(count(Reconciler.GUARD) > reconciled, "the reconciliation was not logged");
         expectAgree(h, player, 10);

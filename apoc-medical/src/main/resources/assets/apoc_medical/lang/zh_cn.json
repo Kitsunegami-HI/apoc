@@ -10,5 +10,7 @@
   "commands.apoc_medical.body.downed": "（倒地）",
   "commands.apoc_medical.body.part": "  %s：%s / %s",
   "commands.apoc_medical.down": "已让 %s 名玩家倒地",
-  "commands.apoc_medical.revive": "已扶起 %s 名玩家"
+  "commands.apoc_medical.revive": "已扶起 %s 名玩家",
+  "death.attack.apoc_medical.bleed_out": "%1$s失血过多而死",
+  "death.attack.apoc_medical.bleed_out.player": "%1$s在与%2$s交战后失血过多而死"
 }

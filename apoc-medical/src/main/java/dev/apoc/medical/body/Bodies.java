@@ -2,7 +2,7 @@ package dev.apoc.medical.body;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
-import dev.apoc.medical.damage.HealthTrace;
+import dev.apoc.medical.damage.HealthWrites;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.server.level.ServerPlayer;
@@ -68,7 +68,7 @@ public final class Bodies {
     public static void apply(ServerPlayer player, Body body) {
         float health = body.health();
         body.expected = health;
-        if (player.getHealth() != health) HealthTrace.asMedical(() -> player.setHealth(health));
+        if (player.getHealth() != health) HealthWrites.asMedical(() -> player.setHealth(health));
     }
 
     /** Notes the health vanilla is about to write on apoc-medical's word (the damage, heal and totem events). */

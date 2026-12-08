@@ -10,6 +10,9 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.DamageTypeTags;
@@ -34,14 +37,18 @@ public final class DamagePipeline {
     /** A death that apoc-medical did not decide, turned into downed. */
     public static final ResourceLocation UNEXPLAINED_DEATH = ApocMedical.id("unexplained_death");
 
+    /** Players whose damage this time raises their health (downed from under the downed health): written in Post. */
+    private static final Set<ServerPlayer> RISING = Collections.newSetFromMap(new WeakHashMap<>());
+
     private DamagePipeline() {}
 
     /**
      * After armour, enchantments and effects, before absorption. Absorption is left to vanilla: the damage it will soak
      * stays in the amount, and the rest is booked into the body. The amount becomes "absorbed + health now − health
-     * after", so vanilla takes the absorption and lands exactly on the body's health. The chest giving out downs the
-     * player, unless the damage is a fall: a fall that reaches an empty chest kills. Lowest priority, to book what other
-     * mods leave.
+     * after" (never less than the absorption: when the body's health goes up, a player at under 1 health being downed,
+     * apoc-medical writes it after vanilla). The chest giving out downs the player, unless the damage is a fall: a fall
+     * that reaches an empty chest kills. A downed player who takes drowning damage dies. Lowest priority, to book what
+     * other mods leave.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onDamage(LivingDamageEvent.Pre event) {
@@ -56,8 +63,12 @@ public final class DamagePipeline {
         if (source.is(MedicalTags.PASSTHROUGH)) {
             body.fitTo(before - toBody);
         } else {
+            boolean wasDowned = body.downed();
             float toChest = body.hit(HitLocation.of(player, source), toBody, MedicalConfig.limbOverflow());
-            if (!body.dead() && body.hp(Part.CHEST) <= 0) {
+            if (wasDowned && source.is(DamageTypeTags.IS_DROWNING)) {
+                // Drowning while down is a death (design doc: direct deaths), or the player lies under water for good.
+                body.setFatal(true);
+            } else if (!body.dead() && body.hp(Part.CHEST) <= 0) {
                 // A fall whose damage reaches an empty chest kills outright; anything else that empties it downs.
                 if (source.is(DamageTypeTags.IS_FALL) && toChest > 0) body.setFatal(true);
                 else Downed.enter(player, body, source);
@@ -65,9 +76,10 @@ public final class DamagePipeline {
         }
         float after = body.health();
         Bodies.expect(body, after);
-        event.setNewDamage(absorbed + (before - after));
-        if (toBody > 0 && after == before) {
-            // Vanilla records nothing when health does not move (a limb hit, or any hit on a downed player); keep the
+        event.setNewDamage(absorbed + Math.max(0, before - after));
+        if (after > before) RISING.add(player);
+        if (toBody > 0 && after >= before) {
+            // Vanilla records nothing when health does not drop (a limb hit, any hit on a downed player); keep the
             // combat record and the hunger cost as they would be.
             player.getCombatTracker().recordDamage(source, toBody);
             player.causeFoodExhaustion(source.getFoodExhaustion());
@@ -75,14 +87,15 @@ public final class DamagePipeline {
     }
 
     /**
-     * Vanilla subtracts the absorption from the amount set above, which can leave a rounding error of a few units in
-     * the last place; this puts health exactly on the body's before vanilla checks for death.
+     * Before vanilla checks for death: writes the body's health where it went up (vanilla only takes health away), and
+     * otherwise clears the rounding error of a few units in the last place that subtracting the absorption can leave.
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void afterDamage(LivingDamageEvent.Post event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        boolean rising = RISING.remove(player);
         Body body = Bodies.peek(player);
-        if (body != null && Math.abs(player.getHealth() - body.health()) <= Bodies.EPSILON) Bodies.apply(player, body);
+        if (body != null && (rising || Math.abs(player.getHealth() - body.health()) <= Bodies.EPSILON)) Bodies.apply(player, body);
     }
 
     /** Heals go to the parts, each in proportion to what it is missing; vanilla adds what the body's health rose by. */
@@ -96,7 +109,7 @@ public final class DamagePipeline {
         body.heal(amount);
         float after = body.health();
         Bodies.expect(body, after);
-        event.setAmount(after - before);
+        event.setAmount(Math.max(0, after - before));
     }
 
     /**
