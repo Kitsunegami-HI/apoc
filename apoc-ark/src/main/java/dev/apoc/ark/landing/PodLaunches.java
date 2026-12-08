@@ -15,9 +15,11 @@ import dev.apoc.lib.region.RegionPos;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -44,12 +46,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * <ol>
  *   <li>The pod seals: a camera shot from behind the player (letterbox, film grade, controls locked) while a landing site
  *   is found. Chunks in the ark's region are loaded in the background, a few at a time ({@value #BATCH} random chunks,
- *   up to {@value #MAX_BATCHES} times), and the first standable column ({@link LandingSites}) is the site. The shot is
- *   sent again until the site is ready, so a slow server only lengthens it; after {@value #MAX_WAIT} ticks, or with no
- *   site in any chunk tried, the launch is called off and the player stays aboard.</li>
+ *   up to {@value #MAX_BATCHES} times), and the first standable column ({@link LandingSites}) is the site; its chunk
+ *   stays loaded until the drop. The shot is sent again until the site is ready, so a slow server only lengthens it;
+ *   after {@value #MAX_WAIT} ticks, or with no site in any chunk tried, the launch is called off and the player stays
+ *   aboard.</li>
  *   <li>The drop: once there is a site and the shot has run at least {@value #MIN_SHOT} ticks, the screen fades to white
- *   (the clouds) and, when it is full, the player gets a {@link TravelPermit} and goes down. The change of dimension
- *   ends the cover (apoc-fx clears it, #55) and vanilla's terrain screen takes over.</li>
+ *   (the clouds). When it is full the site is checked again (water may have run onto it) and the launch asked for again
+ *   (the player may have been downed meanwhile): a spoilt site sends the search on, a refusal calls the launch off.
+ *   Otherwise the player gets a {@link TravelPermit} and goes down. The change of dimension ends the cover (apoc-fx
+ *   clears it, #55) and vanilla's terrain screen takes over.</li>
  *   <li>Landed: {@link PodLandingEvent} (the stand-in for the lib's event, #53).</li>
  * </ol>
  *
@@ -82,9 +87,12 @@ public final class PodLaunches {
         final UUID player;
         final ResourceLocation pod;
         final long started;
+        /** Chunks asked for and not looked at yet, each holding a ticket. */
         final List<ChunkPos> loading = new ArrayList<>();
         int batches;
         @Nullable BlockPos site;
+        /** The site's chunk, which keeps its ticket until the drop. */
+        @Nullable ChunkPos siteChunk;
         long dropAt = -1;
         long shotUntil;
 
@@ -93,11 +101,29 @@ public final class PodLaunches {
             this.pod = pod;
             this.started = started;
         }
+
+        Set<ChunkPos> tickets() {
+            Set<ChunkPos> held = new HashSet<>(loading);
+            if (siteChunk != null) held.add(siteChunk);
+            return held;
+        }
     }
 
     /** Whether {@code player} has a pod on its way. */
     public static boolean launching(ServerPlayer player) {
         return LAUNCHES.containsKey(player.getUUID());
+    }
+
+    /** Where {@code player}'s pod is headed, once a site is found. */
+    public static Optional<BlockPos> site(ServerPlayer player) {
+        Launch launch = LAUNCHES.get(player.getUUID());
+        return launch == null ? Optional.empty() : Optional.ofNullable(launch.site);
+    }
+
+    /** The surface chunks {@code player}'s launch keeps loaded (ticket {@code apoc_ark_landing}); for GameTests and debugging. */
+    public static Set<ChunkPos> ticketChunks(ServerPlayer player) {
+        Launch launch = LAUNCHES.get(player.getUUID());
+        return launch == null ? Set.of() : launch.tickets();
     }
 
     /**
@@ -108,16 +134,21 @@ public final class PodLaunches {
         if (launching(player)) return refuse(player, Component.translatable("apoc_ark.pod.busy"));
         if (!player.level().dimension().equals(ArkDimension.key())) return refuse(player, Component.translatable("apoc_ark.pod.not_aboard"));
         if (surface(player.server) == null) return refuse(player, Component.translatable("apoc_ark.pod.no_surface"));
-        PlayerActionEvent check = PlayerActionEvent.check(player, LAUNCH_ACTION);
-        if (check.isCanceled()) {
-            Component reason = check.reason();
-            return refuse(player, reason != null ? reason : Component.translatable("apoc_ark.pod.refused"));
-        }
+        Component refused = refusal(player);
+        if (refused != null) return refuse(player, refused);
         Launch launch = new Launch(player.getUUID(), pod, player.server.getTickCount());
         LAUNCHES.put(launch.player, launch);
         player.displayClientMessage(Component.translatable("apoc_ark.pod.launching"), true);
         playShot(player, launch);
         return true;
+    }
+
+    /** Why another mod refuses the launch now (a downed player, a safe zone), or null if nobody does. */
+    private static @Nullable Component refusal(ServerPlayer player) {
+        PlayerActionEvent check = PlayerActionEvent.check(player, LAUNCH_ACTION);
+        if (!check.isCanceled()) return null;
+        Component reason = check.reason();
+        return reason != null ? reason : Component.translatable("apoc_ark.pod.refused");
     }
 
     private static boolean refuse(ServerPlayer player, Component why) {
@@ -140,7 +171,7 @@ public final class PodLaunches {
             if (player == null || !player.isAlive() || surface == null || !player.level().dimension().equals(ArkDimension.key())) {
                 end(launch, surface, player, Component.translatable("apoc_ark.pod.aborted"));
             } else if (launch.dropAt >= 0) {
-                if (now >= launch.dropAt) land(launch, surface, player);
+                if (now >= launch.dropAt) drop(launch, surface, player);
             } else {
                 search(launch, surface, player.getRandom());
                 if (launch.site == null && ((launch.loading.isEmpty() && launch.batches >= MAX_BATCHES) || now - launch.started > MAX_WAIT)) {
@@ -168,11 +199,16 @@ public final class PodLaunches {
             LevelChunk chunk = surface.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) continue;
             it.remove();
-            surface.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos);
-            launch.site = LandingSites.find(chunk, random).orElse(null);
+            Optional<BlockPos> site = LandingSites.find(chunk, random);
+            if (site.isPresent()) {
+                launch.site = site.get();
+                launch.siteChunk = pos;
+            } else {
+                surface.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos);
+            }
         }
         if (launch.site != null) {
-            releaseTickets(launch, surface);
+            releaseLoading(launch, surface);
         } else if (launch.loading.isEmpty() && launch.batches < MAX_BATCHES) {
             launch.batches++;
             RegionPos region = ArkConfig.ship().region();
@@ -187,12 +223,26 @@ public final class PodLaunches {
         }
     }
 
-    private static void land(Launch launch, ServerLevel surface, ServerPlayer player) {
-        LAUNCHES.remove(launch.player);
+    /** The screen is white: checks the site and the launch once more, then sends the player down. */
+    private static void drop(Launch launch, ServerLevel surface, ServerPlayer player) {
         BlockPos site = launch.site;
-        if (site == null) return;
+        if (site == null || !LandingSites.standable(surface, site.below())) {
+            // Spoilt while the pod sealed (water ran onto it, someone built there): look again, still aboard.
+            releaseSite(launch, surface);
+            launch.dropAt = -1;
+            playShot(player, launch);
+            return;
+        }
+        Component refused = refusal(player);
+        if (refused != null) {
+            end(launch, surface, player, refused);
+            return;
+        }
+        LAUNCHES.remove(launch.player);
         TravelPermit.grant(player, surface.dimension(), PERMIT_TICKS, ISSUER);
         player.teleportTo(surface, site.getX() + 0.5, site.getY(), site.getZ() + 0.5, Set.of(), player.getYRot(), 0);
+        // The teleport put the player's own ticket on the chunk; the pod's can go.
+        releaseSite(launch, surface);
         if (player.level() != surface) {
             CameraShots.stop(player);
             player.displayClientMessage(Component.translatable("apoc_ark.pod.refused"), true);
@@ -205,16 +255,25 @@ public final class PodLaunches {
     /** Calls a launch off: the camera comes back and the player is told why. */
     private static void end(Launch launch, @Nullable ServerLevel surface, @Nullable ServerPlayer player, Component why) {
         LAUNCHES.remove(launch.player);
-        if (surface != null) releaseTickets(launch, surface);
+        if (surface != null) {
+            releaseLoading(launch, surface);
+            releaseSite(launch, surface);
+        }
         if (player != null) {
             CameraShots.stop(player);
             player.displayClientMessage(why, true);
         }
     }
 
-    private static void releaseTickets(Launch launch, ServerLevel surface) {
+    private static void releaseLoading(Launch launch, ServerLevel surface) {
         for (ChunkPos pos : launch.loading) surface.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos);
         launch.loading.clear();
+    }
+
+    private static void releaseSite(Launch launch, ServerLevel surface) {
+        if (launch.siteChunk != null) surface.getChunkSource().removeRegionTicket(TICKET, launch.siteChunk, 0, launch.siteChunk);
+        launch.siteChunk = null;
+        launch.site = null;
     }
 
     /** The pod sealing: from behind and above the player, looking at them. Sent again to hold it. */

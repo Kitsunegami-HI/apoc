@@ -56,6 +56,38 @@ public final class LandingSiteTests {
         h.succeed();
     }
 
+    /** Bedrock is the nether's roof or the world's floor: never a place to set someone down. */
+    @GameTest(template = ROOM)
+    public static void bedrockIsNot(GameTestHelper h) {
+        h.assertFalse(LandingSites.standable(h.getLevel(), column(h, 1, 1, Blocks.BEDROCK)), "bedrock was standable");
+        h.succeed();
+    }
+
+    /**
+     * What one walks into but should not be set down in: two blocks of powder snow over the ground (a pit one cannot climb
+     * out of without leather boots), a cobweb, a berry bush, fire. Grass is fine.
+     */
+    @GameTest(template = ROOM)
+    public static void hazardsAtStandingHeightAreNot(GameTestHelper h) {
+        BlockPos snow = column(h, 1, 1, Blocks.STONE);
+        h.setBlock(new BlockPos(1, 2, 1), Blocks.POWDER_SNOW);
+        h.setBlock(new BlockPos(1, 3, 1), Blocks.POWDER_SNOW);
+        h.assertFalse(LandingSites.standable(h.getLevel(), snow), "the bottom of a powder snow pit was standable");
+        BlockPos web = column(h, 3, 1, Blocks.STONE);
+        h.setBlock(new BlockPos(3, 2, 1), Blocks.COBWEB);
+        h.assertFalse(LandingSites.standable(h.getLevel(), web), "a cobweb at the feet was standable");
+        BlockPos bush = column(h, 5, 1, Blocks.GRASS_BLOCK);
+        h.setBlock(new BlockPos(5, 2, 1), Blocks.SWEET_BERRY_BUSH);
+        h.assertFalse(LandingSites.standable(h.getLevel(), bush), "a berry bush at the feet was standable");
+        BlockPos fire = column(h, 1, 3, Blocks.STONE);
+        h.setBlock(new BlockPos(1, 2, 3), Blocks.FIRE);
+        h.assertFalse(LandingSites.standable(h.getLevel(), fire), "fire at the feet was standable");
+        BlockPos grass = column(h, 3, 3, Blocks.GRASS_BLOCK);
+        h.setBlock(new BlockPos(3, 2, 3), Blocks.SHORT_GRASS);
+        h.assertTrue(LandingSites.standable(h.getLevel(), grass), "short grass at the feet was taken for a hazard");
+        h.succeed();
+    }
+
     /** A roof: two open blocks under the top. One is only a step, as under a slab. */
     @GameTest(template = ROOM)
     public static void roofsAreNot(GameTestHelper h) {

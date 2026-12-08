@@ -20,7 +20,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
  * streets and open ground.
  */
 public final class LandingSites {
-    /** Blocks nobody is set down on, though they are solid: {@code #apoc_ark:unsafe_landing} (magma by default). */
+    /**
+     * Blocks nobody is set down on or in, {@code #apoc_ark:unsafe_landing}: magma and bedrock (the nether's roof, the
+     * world's floor) to stand on; powder snow, cobwebs, berry bushes and fire to stand in.
+     */
     public static final TagKey<Block> UNSAFE = TagKey.create(Registries.BLOCK, ApocArk.id("unsafe_landing"));
     /** How far below the top to look for the inside of a building. */
     static final int ROOF_DEPTH = 16;
@@ -42,10 +45,15 @@ public final class LandingSites {
         return true;
     }
 
-    /** Nothing to bump into and no liquid. */
+    /**
+     * Room to stand: air, or something one walks through and that would make way for a block (grass, a snow layer),
+     * not a liquid and not a hazard. Powder snow, cobwebs, berry bushes and fire have nothing to bump into either, but
+     * trap or hurt whoever is set down in them.
+     */
     private static boolean open(BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
-        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
+        if (state.isAir()) return true;
+        return state.canBeReplaced() && state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty() && !state.is(UNSAFE);
     }
 
     /** A place to stand somewhere in {@code chunk}, trying its columns in random order: the block above a standable top. */
