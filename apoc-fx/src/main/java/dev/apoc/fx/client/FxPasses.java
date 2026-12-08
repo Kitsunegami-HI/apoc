@@ -12,6 +12,8 @@ import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.client.dissolve.DissolveOverlay;
+import dev.apoc.fx.client.dissolve.Dissolves;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -28,7 +30,8 @@ import org.lwjgl.opengl.GL30;
  * The full-screen passes. All run at one point, after the world, the hand, vanilla's post effect and any shader pack's
  * final image, and before the HUD and screens ({@code GameRendererMixin}). They read only the finished picture and
  * their own copy of the depth, never Iris's or Sodium's classes or a shader pack's buffers, so vanilla, Sodium and Iris
- * take the same path. In order, each working on what the one before left:
+ * take the same path. First the glow and sparks of things dissolving ({@link DissolveOverlay}) are added to the picture,
+ * as if the world had drawn them; then the passes, in order, each working on what the one before left:
  * <ol>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
@@ -46,8 +49,8 @@ public final class FxPasses {
     static final float MAX_BLUR = 0.02f;
 
     private static @Nullable TextureTarget copy, halfA, halfB, depth;
-    private static final Matrix4f INV_VIEW_PROJ = new Matrix4f();
-    private static boolean wantDepth, depthValid;
+    private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
+    private static boolean wantDepth, depthValid, dissolving;
 
     private FxPasses() {}
 
@@ -55,14 +58,17 @@ public final class FxPasses {
     @SubscribeEvent
     static void framePre(RenderFrameEvent.Pre event) {
         depthValid = false;
-        wantDepth = ScreenState.focus() != null;
-        if (!anyActive()) return;
+        dissolving = Dissolves.active();
+        wantDepth = ScreenState.focus() != null || dissolving;
+        if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        copy = fit(copy, main.width, main.height, false, false);
-        halfA = fit(halfA, Math.max(1, main.width / 2), Math.max(1, main.height / 2), false, false);
-        halfB = fit(halfB, halfA.width, halfA.height, false, false);
-        halfA.setFilterMode(GL11.GL_LINEAR);
-        halfB.setFilterMode(GL11.GL_LINEAR);
+        if (anyActive()) {
+            copy = fit(copy, main.width, main.height, false, false);
+            halfA = fit(halfA, Math.max(1, main.width / 2), Math.max(1, main.height / 2), false, false);
+            halfB = fit(halfB, halfA.width, halfA.height, false, false);
+            halfA.setFilterMode(GL11.GL_LINEAR);
+            halfB.setFilterMode(GL11.GL_LINEAR);
+        }
         if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
         main.bindWrite(true);
     }
@@ -93,6 +99,8 @@ public final class FxPasses {
      */
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
+        // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
+        if (ScreenState.focus() == null && !Dissolves.overlayNeeded()) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (depth.width != main.width || depth.height != main.height) return;
         int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -101,16 +109,23 @@ public final class FxPasses {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
         // Vanilla puts view bobbing in the projection, Iris (with a pack) in the model-view: the product is right either way.
-        new Matrix4f(projection).mul(modelView).invert(INV_VIEW_PROJ);
+        new Matrix4f(projection).mul(modelView, VIEW_PROJ).invert(INV_VIEW_PROJ);
         depthValid = true;
     }
 
     /** Draws the passes over the main target. Called with the main target bound and its viewport set. */
     public static void draw() {
-        if (!anyActive() || copy == null || halfA == null || halfB == null) return;
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.getMainRenderTarget();
-        if (copy.width != main.width || copy.height != main.height) return;
+        boolean drew = false;
+        if (dissolving && depthValid && depth != null && FxShaders.dissolveGlow != null && DissolveOverlay.pending()) {
+            DissolveOverlay.draw(FxShaders.dissolveGlow, main, depth.getDepthTextureId(), VIEW_PROJ, INV_VIEW_PROJ);
+            drew = true;
+        }
+        if (!anyActive() || copy == null || halfA == null || halfB == null || copy.width != main.width || copy.height != main.height) {
+            if (drew) restore(main);
+            return;
+        }
 
         Timed<ScreenFocus> focus = ScreenState.focus();
         if (focus != null && depthValid && depth != null && FxShaders.focus != null) {
@@ -154,7 +169,11 @@ public final class FxPasses {
             quad(sh, main);
         }
 
-        // As vanilla leaves things after its own post effect: the next call clears depth, which obeys the depth mask.
+        restore(main);
+    }
+
+    /** As vanilla leaves things after its own post effect: the next call clears depth, which obeys the depth mask. */
+    private static void restore(RenderTarget main) {
         RenderSystem.colorMask(true, true, true, true);
         RenderSystem.depthMask(true);
         main.bindWrite(true);

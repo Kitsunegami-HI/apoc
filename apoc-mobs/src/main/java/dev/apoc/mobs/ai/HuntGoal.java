@@ -5,11 +5,21 @@ import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.player.Player;
 
-/** Picks a target by {@link Targets#best}, about twice a second; the downed only when there is no one else. */
+/**
+ * Picks a target by {@link Targets#best}, about twice a second; the downed only when there is no one else. A player it
+ * must keep seeing: out of sight for {@link #UNSEEN_TICKS} it gives them up, and finds them again by hearing them or
+ * seeing them anew (design doc: at high miasma the infected hunt mostly by sound). One that hides in a shut house is not
+ * hunted, and its doors broken, for ever. Villagers, golems and companions it keeps after unseen, as vanilla's zombies do.
+ */
 public class HuntGoal extends TargetGoal {
+    /** How long a player may be out of sight before it gives them up (vanilla's default memory). */
+    static final int UNSEEN_TICKS = 60;
+
     private final Infected infected;
     private @Nullable LivingEntity candidate;
+    private int unseen;
 
     public HuntGoal(Infected mob) {
         super(mob, false);
@@ -28,6 +38,17 @@ public class HuntGoal extends TargetGoal {
     @Override
     public void start() {
         infected.setTarget(candidate);
+        unseen = 0;
         super.start();
+    }
+
+    @Override
+    public boolean canContinueToUse() {
+        if (!super.canContinueToUse()) return false;
+        if (infected.getTarget() instanceof Player player) {
+            if (infected.getSensing().hasLineOfSight(player)) unseen = 0;
+            else if (++unseen > reducedTickDelay(UNSEEN_TICKS)) return false;
+        }
+        return true;
     }
 }

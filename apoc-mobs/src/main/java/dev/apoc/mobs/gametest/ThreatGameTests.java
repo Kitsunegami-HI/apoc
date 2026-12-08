@@ -1,6 +1,7 @@
 package dev.apoc.mobs.gametest;
 
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Breaking;
@@ -16,14 +17,17 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -181,6 +185,110 @@ public final class ThreatGameTests {
             Breaking.resetBudget();
         }
         h.succeed();
+    }
+
+    /**
+     * The rest of the rules: never in a safe zone, never past a protection mod's veto, and at most eight blocks a second
+     * on the whole server however many chunks they are spread over.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "griefing-2")
+    public static void safeZonesVetoesAndTheServerBudget(GameTestHelper h) {
+        Breaking.resetBudget();
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 8.5));
+        BlockPos glass = h.absolutePos(new BlockPos(2, 0, 2));
+        BlockState g = Blocks.GLASS.defaultBlockState();
+        h.getLevel().setBlockAndUpdate(glass, g);
+        int wasPerChunk = MobsConfig.setPerChunkForTests(100);
+        try {
+            h.assertTrue(Breaking.allowed(s, glass, g), "glass is not breakable to begin with");
+            Breaking.setRegionsForTests((level, pos) -> new RegionQuery.Info(0, 0, 1, java.util.Optional.empty(),
+                    dev.apoc.lib.region.SurgePhase.CALM, true, 0));
+            h.assertFalse(Breaking.allowed(s, glass, g), "it may break in a safe zone");
+            Breaking.setRegionsForTests(null);
+            TestVeto.protectedPos = glass;
+            h.assertFalse(Breaking.allowed(s, glass, g), "it may break past a protection veto");
+            TestVeto.protectedPos = null;
+            // With the chunk budget out of the way, the server's: eight a second.
+            int broke = 0;
+            for (int i = 0; i < 10; i++) {
+                BlockPos at = h.absolutePos(new BlockPos(4, i, 4));
+                h.getLevel().setBlockAndUpdate(at, g);
+                if (Breaking.tryBreak(s, at)) broke++;
+            }
+            h.assertTrue(broke == MobsConfig.perSecond(), broke + " blocks broke in one second, not " + MobsConfig.perSecond());
+        } finally {
+            Breaking.setRegionsForTests(null);
+            TestVeto.protectedPos = null;
+            MobsConfig.setPerChunkForTests(wasPerChunk);
+            Breaking.resetBudget();
+        }
+        h.succeed();
+    }
+
+    /**
+     * Pressed to the far side of a door, close enough to touch were the door not there, its target is still out of reach:
+     * it breaks the door rather than standing there.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "door-close", timeoutTicks = 500)
+    public static void itBreaksTheDoorItsTargetHidesBehind(GameTestHelper h) {
+        Breaking.resetBudget();
+        BlockPos door = wall(h, Blocks.STONE.defaultBlockState(), true);
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 6.5));
+        // The closed door's plate is at the far side of its block; the villager stands just past it.
+        Villager prey = h.spawn(EntityType.VILLAGER, new Vec3(8.5, 0, 9.4));
+        prey.setNoAi(true);
+        h.runAfterDelay(2, () -> s.setTarget(prey));
+        h.succeedWhen(() -> h.assertBlockNotPresent(Blocks.OAK_DOOR, door));
+    }
+
+    /** Only the players' side is heard: a monster's noise and a noise with no one behind it are not; a player's is. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "hearing-side")
+    public static void onlyThePlayersSideIsHeard(GameTestHelper h) {
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(2.5, 0, 2.5));
+        Zombie zombie = h.spawn(EntityType.ZOMBIE, new Vec3(10.5, 0, 10.5));
+        zombie.setNoAi(true);
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(12.5, 0, 12.5));
+        // In creative, so it is not hunted (a hunter ignores noises), and still on the players' side.
+        p.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+        try {
+            h.runAfterDelay(2, () -> {
+                Vec3 at = h.absoluteVec(new Vec3(10.5, 0, 10.5));
+                h.getLevel().gameEvent(zombie, GameEvent.BLOCK_DESTROY, at);
+                h.assertTrue(s.lead() == null, "it heard a zombie break a block");
+                h.getLevel().gameEvent(null, GameEvent.BLOCK_DESTROY, at);
+                h.assertTrue(s.lead() == null, "it heard a block break with no one behind it");
+                h.getLevel().gameEvent(p, GameEvent.BLOCK_DESTROY, at);
+                h.assertTrue(s.lead() != null, "it did not hear a player break a block");
+                TestPlayers.leave(p);
+                h.succeed();
+            });
+        } catch (RuntimeException e) {
+            TestPlayers.leave(p);
+            throw e;
+        }
+    }
+
+    /**
+     * A herd lets a lead go together: a lead passed along keeps its end time, and one that ran out is not taken up again
+     * from the next one along.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "herd-2", timeoutTicks = 120)
+    public static void aHerdLetsALeadGo(GameTestHelper h) {
+        Infected leader = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(4.5, 0, 4.5));
+        Infected follower = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(6.5, 0, 4.5));
+        h.runAfterDelay(2, () -> {
+            leader.setNoAi(true);
+            follower.setNoAi(true);
+            follower.abilities().add(Ability.HERD);
+            follower.setNoAi(false);
+            leader.follow(h.absoluteVec(new Vec3(4.5, 0, 14.5)), h.getLevel().getGameTime() + 40);
+        });
+        h.runAtTickTime(30, () -> h.assertTrue(follower.lead() != null, "the follower did not take up the lead"));
+        h.runAtTickTime(50, () -> h.assertTrue(follower.lead() == null && leader.lead() == null, "the lead outlived its end"));
+        h.runAtTickTime(90, () -> {
+            h.assertTrue(follower.lead() == null, "the follower took a stale lead back up");
+            h.succeed();
+        });
     }
 
     /** A wall across the arena and past it at z 8, three high; with a closed oak door in the middle if {@code door}. Returns the door. */

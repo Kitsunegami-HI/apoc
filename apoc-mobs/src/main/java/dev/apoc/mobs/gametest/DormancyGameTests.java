@@ -85,6 +85,10 @@ public final class DormancyGameTests {
         Infected s = spawned(h, new Vec3(4.5, 0, 4.5), MobSpawnType.NATURAL);
         h.assertTrue(s.hurt(h.getLevel().damageSources().generic(), 1), "the blow did not land");
         h.assertFalse(s.isDormant(), "a blow did not wake it");
+        // A killing blow does not: playing dead, it dies as it lay.
+        Infected other = spawned(h, new Vec3(8.5, 0, 8.5), MobSpawnType.NATURAL);
+        h.assertTrue(other.hurt(h.getLevel().damageSources().generic(), 1000), "the killing blow did not land");
+        h.assertTrue(other.isDeadOrDying() && other.dormancy() == Infected.LYING, "killed, it got up: " + other.dormancy());
         h.succeed();
     }
 
@@ -128,26 +132,48 @@ public final class DormancyGameTests {
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 8.5));
         ServerPlayer down = TestPlayers.fighter(h, new Vec3(8.5, 0, 5.5));
         ServerPlayer up = TestPlayers.fighter(h, new Vec3(8.5, 0, 15.5));
-        Predicate<LivingEntity> was = Targets.setDownedForTests(e -> e == down);
-        try {
-            h.assertTrue(Targets.best(s) == up, "with someone up in reach it chose " + Targets.best(s));
-            s.setTarget(down);
-        } catch (RuntimeException e) {
+        boolean[] isDown = {false};
+        Predicate<LivingEntity> was = Targets.setDownedForTests(e -> isDown[0] && e == down);
+        Runnable cleanUp = () -> {
             Targets.setDownedForTests(was);
             TestPlayers.leave(down);
             TestPlayers.leave(up);
-            throw e;
-        }
+        };
+        // First it hunts the nearer player, standing; then that player goes down.
         h.runAtTickTime(30, () -> {
+            if (s.getTarget() != down) {
+                cleanUp.run();
+                h.fail("it did not take the nearer standing player first: " + s.getTarget());
+            }
+            isDown[0] = true;
+        });
+        h.runAtTickTime(60, () -> {
             try {
                 h.assertTrue(s.getTarget() == up, "it kept at the downed player with another in reach: " + s.getTarget());
                 TestPlayers.leave(up);
                 h.assertTrue(Targets.best(s) == down, "alone, the downed player is not fair game: " + Targets.best(s));
             } finally {
-                Targets.setDownedForTests(was);
-                TestPlayers.leave(down);
-                TestPlayers.leave(up);
+                cleanUp.run();
             }
+            h.succeed();
+        });
+    }
+
+    /** A player out of sight for three seconds is given up: hiding behind a wall ends the hunt until heard or seen. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "unseen", timeoutTicks = 200)
+    public static void aHiddenPlayerIsGivenUp(GameTestHelper h) {
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 3.5));
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 13.5));
+        h.runAtTickTime(30, () -> {
+            if (s.getTarget() != p) {
+                TestPlayers.leave(p);
+                h.fail("it did not take the player in sight: " + s.getTarget());
+            }
+            for (int x = -6; x <= 22; x++) for (int y = 0; y < 4; y++) h.setBlock(new BlockPos(x, y, 9), Blocks.STONE);
+        });
+        h.runAtTickTime(130, () -> {
+            TestPlayers.leave(p);
+            h.assertTrue(s.getTarget() == null, "five seconds behind a wall and it still hunts " + s.getTarget());
             h.succeed();
         });
     }

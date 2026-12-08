@@ -121,6 +121,13 @@ public final class MobsConfig {
         return SPEC.isLoaded() ? PER_CHUNK.getAsInt() : PER_CHUNK.getDefault();
     }
 
+    /** For tests: sets the per-chunk budget, returning the old value. Only while the config is loaded. */
+    public static int setPerChunkForTests(int perChunk) {
+        int was = perChunk();
+        PER_CHUNK.set(perChunk);
+        return was;
+    }
+
     /** For tests: sets the griefing rule, returning the old value. Only while the config is loaded. */
     public static boolean setObeyMobGriefing(boolean obey) {
         boolean was = obeyMobGriefing();

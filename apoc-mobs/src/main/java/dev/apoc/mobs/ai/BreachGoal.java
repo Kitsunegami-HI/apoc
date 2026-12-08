@@ -32,6 +32,8 @@ public class BreachGoal extends Goal {
     private @Nullable BlockPos block;
     private BlockState state;
     private int hits, needed;
+    /** The crack stage last sent to clients, so it is sent only when it changes (as vanilla's door breaking does). */
+    private int stage;
 
     public BreachGoal(Infected mob) {
         this.mob = mob;
@@ -42,7 +44,7 @@ public class BreachGoal extends Goal {
     public boolean canUse() {
         if ((mob.tickCount + mob.getId()) % 10 != 0 || !mob.canBreak()) return false;
         LivingEntity target = mob.getTarget();
-        if (target == null || !target.isAlive() || mob.distanceToSqr(target) < 2.5) return false;
+        if (target == null || !target.isAlive() || canStrike(target)) return false;
         Path path = mob.getNavigation().getPath();
         boolean blocked = mob.horizontalCollision || path == null || path.isDone() || !path.canReach();
         if (!blocked) return false;
@@ -54,6 +56,7 @@ public class BreachGoal extends Goal {
     public void start() {
         state = mob.level().getBlockState(block);
         hits = 0;
+        stage = -1;
         needed = BASE_TICKS + Math.round(TICKS_PER_HARDNESS * Math.max(0, state.getDestroySpeed(mob.level(), block)));
         mob.getNavigation().stop();
     }
@@ -61,7 +64,7 @@ public class BreachGoal extends Goal {
     @Override
     public boolean canContinueToUse() {
         LivingEntity target = mob.getTarget();
-        return block != null && target != null && target.isAlive() && mob.canBreak()
+        return block != null && target != null && target.isAlive() && !canStrike(target) && mob.canBreak()
                 && mob.level().getBlockState(block) == state && block.closerToCenterThan(mob.position(), 2.5);
     }
 
@@ -80,11 +83,24 @@ public class BreachGoal extends Goal {
             if (state.getBlock() instanceof DoorBlock) mob.level().levelEvent(1019, block, 0);
             else mob.playSound(state.getSoundType(mob.level(), block, mob).getHitSound(), 1.0F, 0.8F);
         }
-        mob.level().destroyBlockProgress(mob.getId(), block, Math.min(9, hits * 10 / needed));
+        int now = Math.min(9, hits * 10 / needed);
+        if (now != stage) {
+            stage = now;
+            mob.level().destroyBlockProgress(mob.getId(), block, now);
+        }
         if (hits >= needed && (mob.tickCount % 10 == 0) && Breaking.tryBreak(mob, block)) {
             if (state.getBlock() instanceof DoorBlock) mob.level().levelEvent(1021, block, 0);
             block = null;
         }
+    }
+
+    /**
+     * Whether it can strike {@code target} now: in reach and in sight. Distance alone will not do: a player pressed to
+     * the other side of a door or a pane is close, but out of reach of a claw until the door is down. And once it can
+     * strike (the player came round, or struck it from behind) it stops hitting the block and fights.
+     */
+    private boolean canStrike(LivingEntity target) {
+        return mob.isWithinMeleeAttackRange(target) && mob.getSensing().hasLineOfSight(target);
     }
 
     @Override

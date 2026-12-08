@@ -20,9 +20,9 @@ import net.neoforged.neoforge.event.VanillaGameEvent;
 /**
  * Hearing ({@link Ability#HEAR}, T0): the infected within earshot of a noise go to see. Two sources: the lib's
  * {@link NoiseEvent} (apoc-raid and others post the player side's noise: shots, sprinting, breaking), and, so the mod
- * hears something on its own, vanilla game events in {@code #apoc_mobs:heard} carried as far as the event's own range.
- * The infected's own sounds are not noise. A noise heard twice (raid posting what vanilla also announces) only sends
- * them to the same place again.
+ * hears something on its own, vanilla game events in {@code #apoc_mobs:heard} carried as far as the event's own range,
+ * when the players' side made them ({@link PlayerSide}, the lib contract's rule). Monsters' sounds are not noise. A
+ * noise heard twice (raid posting what vanilla also announces) only sends them to the same place again.
  */
 @EventBusSubscriber(modid = ApocMobs.MODID)
 public final class Hearing {
@@ -41,6 +41,9 @@ public final class Hearing {
     @SubscribeEvent
     static void gameEvent(VanillaGameEvent event) {
         if (!event.getVanillaEvent().is(HEARD) || !(event.getLevel() instanceof ServerLevel level)) return;
+        // Only what the players' side does: not monsters (a skeleton's shot, a door the infected broke), not a sound with
+        // no one behind it (the top half of that door, removed by the bottom half).
+        if (!PlayerSide.is(event.getCause())) return;
         hear(level, event.getEventPosition(), event.getVanillaEvent().value().notificationRadius(), event.getCause());
     }
 

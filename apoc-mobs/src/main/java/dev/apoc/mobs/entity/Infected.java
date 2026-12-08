@@ -59,6 +59,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -120,6 +121,8 @@ public class Infected extends Monster {
     static final int LEAD_TICKS = 600;
     /** How far it looks for others of its herd that are going somewhere. */
     static final double HERD_RANGE = 16;
+    /** Leads this close together are the same place. */
+    static final double SAME_LEAD = 4;
     private static final ResourceLocation THREAT_HEALTH = ApocMobs.id("threat_health");
     private static final ResourceLocation THREAT_DAMAGE = ApocMobs.id("threat_damage");
     private static final ResourceLocation THREAT_SPEED = ApocMobs.id("threat_speed");
@@ -134,6 +137,9 @@ public class Infected extends Monster {
     /** Where it means to go and look, and until when; null when nowhere. Not saved. */
     private @Nullable Vec3 lead;
     private long leadUntil;
+    /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
+    private @Nullable Vec3 dropped;
+    private long droppedUntil;
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
@@ -224,7 +230,7 @@ public class Infected extends Monster {
             boolean sprint = shouldSprint();
             if (sprint != isSprinting()) setSprinting(sprint);
         }
-        if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) lead = null;
+        if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) dropLead();
         if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
@@ -241,10 +247,15 @@ public class Infected extends Monster {
      * to it; otherwise lying on the ground playing dead.
      */
     public void fallDormant() {
+        fallDormant(level());
+    }
+
+    /** As {@link #fallDormant()}, reading the walls from {@code blocks}. */
+    public void fallDormant(BlockGetter blocks) {
         for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
             BlockPos wall = blockPosition().relative(d);
-            if (level().getBlockState(wall).isFaceSturdy(level(), wall, d.getOpposite())
-                    && level().getBlockState(wall.above()).isFaceSturdy(level(), wall.above(), d.getOpposite())) {
+            if (blocks.getBlockState(wall).isFaceSturdy(blocks, wall, d.getOpposite())
+                    && blocks.getBlockState(wall.above()).isFaceSturdy(blocks, wall.above(), d.getOpposite())) {
                 float yaw = d.getOpposite().toYRot();
                 setYRot(yaw);
                 setYBodyRot(yaw);
@@ -281,7 +292,8 @@ public class Infected extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide()) wake();
+        // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
+        if (hurt && !level().isClientSide() && !isDeadOrDying()) wake();
         return hurt;
     }
 
@@ -337,19 +349,28 @@ public class Infected extends Monster {
         return !isArmless() && (has(Ability.BREAK_DOORS) || has(Ability.BREACH));
     }
 
-    /** Where it means to go and look, if anywhere. */
+    /** Where it means to go and look, if anywhere (a stale lead is none, even before its AI next runs). */
     public @Nullable Vec3 lead() {
-        return lead;
+        return lead != null && level().getGameTime() <= leadUntil ? lead : null;
     }
 
-    /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}. */
+    /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}: a fresh lead. */
     public void follow(Vec3 where) {
-        if (getTarget() != null) return;
-        lead = where;
-        leadUntil = level().getGameTime() + LEAD_TICKS;
+        follow(where, level().getGameTime() + LEAD_TICKS);
     }
 
+    /** Sets out to look at {@code where} until game time {@code until}, unless it has a target. */
+    public void follow(Vec3 where, long until) {
+        if (getTarget() != null || until <= level().getGameTime()) return;
+        lead = where;
+        leadUntil = until;
+    }
+
+    /** Done with its lead (arrived, gave up, or it went stale): it will not take the same one up again from the herd. */
     public void dropLead() {
+        if (lead == null) return;
+        dropped = lead;
+        droppedUntil = leadUntil;
         lead = null;
     }
 
@@ -359,7 +380,11 @@ public class Infected extends Monster {
         follow(where);
     }
 
-    /** The herd ({@link Ability#HERD}): goes where the nearest of its kind that is going somewhere is going. */
+    /**
+     * The herd ({@link Ability#HERD}): goes where the nearest of its kind that is going somewhere is going. A lead
+     * passed along keeps its own end time, so a herd lets a lead go together; one it has just dropped it does not take
+     * back, so they do not hand it round for ever.
+     */
     private void followHerd() {
         Infected leader = null;
         double best = HERD_RANGE * HERD_RANGE;
@@ -373,16 +398,22 @@ public class Infected extends Monster {
         }
         if (leader == null) return;
         LivingEntity target = leader.getTarget();
-        follow(target != null ? target.position() : leader.lead());
+        Vec3 where = target != null ? target.position() : leader.lead();
+        long until = target != null ? level().getGameTime() + LEAD_TICKS : leader.leadUntil;
+        if (dropped != null && level().getGameTime() < droppedUntil && where.distanceToSqr(dropped) < SAME_LEAD * SAME_LEAD) return;
+        follow(where, until);
     }
 
     @Override
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
                                         @Nullable SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
-        draw(Threat.at(level.getLevel(), blockPosition()), true);
-        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant.
-        if (spawnType != MobSpawnType.EVENT) fallDormant();
+        // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
+        // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
+        if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
+        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant. Its walls are read from the
+        // level it is being added to (while the world generates, the region being made), never the server level.
+        if (spawnType != MobSpawnType.EVENT) fallDormant(level);
         return groupData;
     }
 

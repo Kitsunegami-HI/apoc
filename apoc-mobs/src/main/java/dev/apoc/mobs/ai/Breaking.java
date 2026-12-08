@@ -2,10 +2,13 @@ package dev.apoc.mobs.ai;
 
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -13,15 +16,19 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 /**
  * What the infected may break, and the budget they break it from (design doc, mobs: breaching; the data is apoc-mobs'
  * own). Only blocks in {@code #apoc:breakable}; never in a safe zone; the mobGriefing rule unless the pack turned that
  * off for its own budget; protection always asked ({@code LivingDestroyBlockEvent}, which the ark's hull and claim mods
  * answer); and at most {@code perSecond} blocks a second on the server and {@code perChunkPerTenSeconds} in one chunk.
- * The budget lives in memory: a restart starts it afresh.
+ * The budget lives in memory: a restart starts it afresh, and so does a server stopping (single player changing worlds).
  */
+@EventBusSubscriber(modid = ApocMobs.MODID)
 public final class Breaking {
     /** Ticks the chunk budget runs over. */
     static final int CHUNK_WINDOW = 200;
@@ -29,13 +36,14 @@ public final class Breaking {
     private static long second = -1;
     private static int brokenThisSecond;
     private static final Map<ResourceKey<Level>, Map<Long, ArrayDeque<Long>>> BY_CHUNK = new HashMap<>();
+    private static Supplier<RegionQuery> regions = RegionQuery::get;
 
     private Breaking() {}
 
     /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, safe zones, griefing and protection. */
     public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
         if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)) return false;
-        if (RegionQuery.get().at(level, pos).safeZone()) return false;
+        if (regions.get().at(level, pos).safeZone()) return false;
         if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;
         return EventHooks.onEntityDestroyBlock(mob, pos, state);
     }
@@ -49,6 +57,8 @@ public final class Breaking {
         }
         if (brokenThisSecond >= MobsConfig.perSecond()) return false;
         ArrayDeque<Long> times = chunk(level, pos);
+        // A time after now is from another world (single player, an older save): forget it.
+        if (!times.isEmpty() && times.peekLast() > now) times.clear();
         while (!times.isEmpty() && now - times.peekFirst() >= CHUNK_WINDOW) times.pollFirst();
         return times.size() < MobsConfig.perChunk();
     }
@@ -68,8 +78,22 @@ public final class Breaking {
 
     private static ArrayDeque<Long> chunk(ServerLevel level, BlockPos pos) {
         Map<Long, ArrayDeque<Long>> chunks = BY_CHUNK.computeIfAbsent(level.dimension(), d -> new HashMap<>());
-        if (chunks.size() > 4096) chunks.values().removeIf(ArrayDeque::isEmpty);
+        if (chunks.size() > 4096) {
+            long now = level.getGameTime();
+            chunks.values().removeIf(t -> t.isEmpty() || now - t.peekLast() >= CHUNK_WINDOW || t.peekLast() > now);
+        }
         return chunks.computeIfAbsent(ChunkPos.asLong(pos), c -> new ArrayDeque<>());
+    }
+
+    /** A stopped server leaves nothing behind for the next world. */
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        resetBudget();
+    }
+
+    /** For tests: where safe zones are, in place of the region provider; null puts the provider back. */
+    public static void setRegionsForTests(@Nullable RegionQuery query) {
+        regions = query == null ? RegionQuery::get : () -> query;
     }
 
     /** For tests: an empty budget everywhere. */
