@@ -4,6 +4,7 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
@@ -15,7 +16,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
@@ -26,10 +26,12 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 /**
- * Ark block protection (design doc, "core guardrails"; the mod's own job, on by default). In the ark's dimensions only
- * builders ({@link ArkBuilders}) place, break and change blocks. Everyone else still uses what
- * {@link #USABLE_BY_NON_BUILDERS} lists (doors, chests, workstations), and nothing that is not a player changes a block
- * on its own: mob griefing is off there and explosions break nothing.
+ * Ark block protection (design doc, "core guardrails"; the mod's own job, on by default). The ark's dimensions are split
+ * in two. The free-build zones ({@link FreeBuildZone}; the round city in the middle) are left alone, as in any other
+ * world. The rest is the hull: there only builders ({@link ArkBuilders}) place, break and change blocks. Everyone else
+ * still uses what {@link #USABLE_BY_NON_BUILDERS} lists (doors, chests, workstations), and nothing that is not a player
+ * changes a hull block on its own: mob griefing is off there and explosions break no hull block. With no zone
+ * configured, the ark's dimensions are hull throughout.
  *
  * <p>The events cover players, mobs and explosions. Two mixins into vanilla catch what changes blocks without them:
  * {@code ServerLevel#mayInteract} (spawn protection's check: breaking, buckets, projectiles, and Logos's player casts)
@@ -45,28 +47,31 @@ public final class BlockProtection {
 
     private BlockProtection() {}
 
-    /** Whether blocks in {@code level} are protected (always false on the client). */
-    public static boolean protects(LevelAccessor level) {
+    /**
+     * Whether the block at {@code pos} is protected: in an ark dimension, outside every free-build zone (the hull).
+     * Always false on the client.
+     */
+    public static boolean protects(LevelAccessor level, BlockPos pos) {
         if (level.isClientSide() || !(level instanceof Level l)) return false;
         ArkConfig.Rules rules = ArkConfig.rules();
-        return rules.protectBlocks() && rules.isArk(l.dimension());
+        return rules.protectBlocks() && rules.isArk(l.dimension()) && !rules.inFreeBuildZone(l.dimension(), pos);
     }
 
     /**
-     * Whether {@code actor} may change blocks in {@code level}. A projectile, primed TNT or the like counts as whoever
+     * Whether {@code actor} may change the block at {@code pos}. A projectile, primed TNT or the like counts as whoever
      * owns it. Only a builder may where blocks are protected; a change with no actor (redstone, growth, a dispenser) is
      * left alone.
      */
-    public static boolean mayEdit(@Nullable Entity actor, LevelAccessor level) {
-        if (!protects(level)) return true;
+    public static boolean mayEdit(@Nullable Entity actor, LevelAccessor level, BlockPos pos) {
+        if (!protects(level, pos)) return true;
         Entity who = actor;
         if (who instanceof TraceableEntity traceable && traceable.getOwner() != null) who = traceable.getOwner();
         return who instanceof Player player && ArkBuilders.isBuilder(player);
     }
 
-    /** {@code mayInteract} as the mixin answers it: false for a non-builder where blocks are protected. */
-    public static boolean refusesInteract(Player player, Level level) {
-        return !USE_PACKET.get() && !mayEdit(player, level);
+    /** {@code mayInteract} as the mixin answers it: false for a non-builder at a protected block. */
+    public static boolean refusesInteract(Player player, Level level, BlockPos pos) {
+        return !USE_PACKET.get() && !mayEdit(player, level, pos);
     }
 
     /**
@@ -84,35 +89,35 @@ public final class BlockProtection {
     }
 
     /** {@code Level#destroyBlock} with an entity named as the breaker, as the mixin answers it. Fire may always go out. */
-    public static boolean refusesDestroy(Level level, BlockState state, Entity breaker) {
-        return !state.is(BlockTags.FIRE) && !mayEdit(breaker, level);
+    public static boolean refusesDestroy(Level level, BlockPos pos, Entity breaker) {
+        return protects(level, pos) && !level.getBlockState(pos).is(BlockTags.FIRE) && !mayEdit(breaker, level, pos);
     }
 
     @SubscribeEvent
     static void onBreak(BlockEvent.BreakEvent event) {
-        if (!mayEdit(event.getPlayer(), event.getLevel())) event.setCanceled(true);
+        if (!mayEdit(event.getPlayer(), event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
         // No entity: a dispenser, a growing plant. Those belong to whoever built them.
-        if (event.getEntity() != null && !mayEdit(event.getEntity(), event.getLevel())) event.setCanceled(true);
+        if (event.getEntity() != null && !mayEdit(event.getEntity(), event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     static void onTrample(BlockEvent.FarmlandTrampleEvent event) {
-        if (!mayEdit(event.getEntity(), event.getLevel())) event.setCanceled(true);
+        if (!mayEdit(event.getEntity(), event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     static void onToolUse(BlockEvent.BlockToolModificationEvent event) {
-        if (event.getPlayer() != null && !mayEdit(event.getPlayer(), event.getLevel())) event.setCanceled(true);
+        if (event.getPlayer() != null && !mayEdit(event.getPlayer(), event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
     /** A non-builder uses the blocks the tag lists, and nothing in hand acts on a block. */
     @SubscribeEvent
     static void onRightClick(PlayerInteractEvent.RightClickBlock event) {
-        if (mayEdit(event.getEntity(), event.getLevel())) return;
+        if (mayEdit(event.getEntity(), event.getLevel(), event.getPos())) return;
         event.setUseItem(TriState.FALSE);
         if (!event.getLevel().getBlockState(event.getPos()).is(USABLE_BY_NON_BUILDERS)) event.setUseBlock(TriState.FALSE);
         if (event.getItemStack().getItem() instanceof BlockItem) tell(event.getEntity());
@@ -120,7 +125,7 @@ public final class BlockProtection {
 
     @SubscribeEvent
     static void onLeftClick(PlayerInteractEvent.LeftClickBlock event) {
-        if (mayEdit(event.getEntity(), event.getLevel())) return;
+        if (mayEdit(event.getEntity(), event.getLevel(), event.getPos())) return;
         event.setCanceled(true);
         if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) tell(event.getEntity());
     }
@@ -129,19 +134,26 @@ public final class BlockProtection {
         player.displayClientMessage(Component.translatable("apoc_ark.protection.refused"), true);
     }
 
-    /** Explosions in the ark hurt what they hit but break no block, whoever set them off. */
+    /** Explosions on the hull hurt what they hit but break no block there, whoever set them off. */
     @SubscribeEvent
     static void onExplosion(ExplosionEvent.Detonate event) {
-        if (protects(event.getLevel())) event.getAffectedBlocks().clear();
+        Level level = event.getLevel();
+        event.getAffectedBlocks().removeIf(pos -> protects(level, pos));
     }
 
+    /**
+     * The griefing question names no block, so it goes by where the entity stands: free in a free-build zone, refused on
+     * the hull. What it then breaks or places is checked again by the block's own position where vanilla says which
+     * block (the place and destroy events, {@code destroyBlock} with a breaker, explosions).
+     */
     @SubscribeEvent
     static void onGrief(EntityMobGriefingEvent event) {
-        if (event.canGrief() && !mayEdit(event.getEntity(), event.getEntity().level())) event.setCanGrief(false);
+        Entity entity = event.getEntity();
+        if (event.canGrief() && !mayEdit(entity, entity.level(), entity.blockPosition())) event.setCanGrief(false);
     }
 
     @SubscribeEvent
     static void onLivingDestroy(LivingDestroyBlockEvent event) {
-        if (!mayEdit(event.getEntity(), event.getEntity().level())) event.setCanceled(true);
+        if (!mayEdit(event.getEntity(), event.getEntity().level(), event.getPos())) event.setCanceled(true);
     }
 }

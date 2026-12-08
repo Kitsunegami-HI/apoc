@@ -1,9 +1,11 @@
 package dev.apoc.ark;
 
+import dev.apoc.ark.protect.FreeBuildZone;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -32,9 +34,17 @@ public final class ArkConfig {
     }
 
     private static final ModConfigSpec.BooleanValue PROTECT_BLOCKS = BUILDER
-            .comment("Server: in the ark's dimensions only builders (/apoc_ark builder) place, break and change blocks.",
-                    "Everyone else still opens doors and chests (the block tag apoc_ark:usable_by_non_builders); explosions break nothing.")
+            .comment("Server: on the ark's hull (its dimensions, outside the free-build zones) only builders (/apoc_ark builder)",
+                    "place, break and change blocks. Everyone else still opens doors and chests (the block tag",
+                    "apoc_ark:usable_by_non_builders); explosions break nothing.")
             .define("enabled", true);
+
+    private static final ModConfigSpec.ConfigValue<List<? extends String>> FREE_BUILD_ZONES = BUILDER
+            .comment("Server: the free-build zones, where nothing is protected, as in any other world: the city in the middle of the ark.",
+                    "Each is \"<dimension> <centerX> <centerZ> <radius>\", a column of blocks from the bottom of the world to the top:",
+                    "a block is inside when (x - centerX)^2 + (z - centerZ)^2 <= radius^2. For example \"apoc_ark:ark 0 0 160\".",
+                    "None: the ark's dimensions are hull throughout.")
+            .defineListAllowEmpty("freeBuildZones", List.of(), () -> "minecraft:overworld 0 0 64", ArkConfig::isZone);
 
     static {
         BUILDER.pop();
@@ -43,11 +53,18 @@ public final class ArkConfig {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** What the guards go by: the config as loaded, or what a GameTest put in its place. */
-    public record Rules(Set<ResourceKey<Level>> arkDimensions, boolean protectBlocks) {
-        public static final Rules DEFAULT = new Rules(Set.of(), true);
+    public record Rules(Set<ResourceKey<Level>> arkDimensions, boolean protectBlocks, List<FreeBuildZone> freeBuildZones) {
+        public static final Rules DEFAULT = new Rules(Set.of(), true, List.of());
 
         public boolean isArk(ResourceKey<Level> dimension) {
             return arkDimensions.contains(dimension);
+        }
+
+        public boolean inFreeBuildZone(ResourceKey<Level> dimension, BlockPos pos) {
+            for (FreeBuildZone zone : freeBuildZones) {
+                if (zone.contains(dimension, pos)) return true;
+            }
+            return false;
         }
     }
 
@@ -85,7 +102,14 @@ public final class ArkConfig {
         Set<ResourceKey<Level>> dimensions = ARK_DIMENSIONS.get().stream()
                 .map(id -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))
                 .collect(Collectors.toUnmodifiableSet());
-        loaded = new Rules(dimensions, PROTECT_BLOCKS.getAsBoolean());
+        List<FreeBuildZone> zones = FREE_BUILD_ZONES.get().stream()
+                .flatMap(z -> FreeBuildZone.parse(z).stream())
+                .toList();
+        loaded = new Rules(dimensions, PROTECT_BLOCKS.getAsBoolean(), zones);
+    }
+
+    private static boolean isZone(Object o) {
+        return o instanceof String s && FreeBuildZone.parse(s).isPresent();
     }
 
     private static boolean isDimensionId(Object o) {

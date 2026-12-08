@@ -4,6 +4,9 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.ark.protect.BlockProtection;
+import dev.apoc.ark.protect.FreeBuildZone;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +28,7 @@ import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -34,9 +38,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -44,13 +49,21 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Ark block protection, one kind of change at a time: a player placing, breaking and using blocks, an explosion, and
  * things that are not players changing blocks. There is no ark dimension yet, so batch {@value #ARK} makes the
  * overworld (where GameTests run) the ark. Each refusal is paired with the same change by a builder, or outside the
- * ark, going through, so that a refusal cannot pass by the action never happening.
+ * ark, going through, so that a refusal cannot pass by the action never happening. Batch {@value #ZONES} checks the
+ * free-build zones: everything goes inside, the hull stays protected right up to the zone's edge.
  */
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
 public final class BlockProtectionTests {
     private static final String ROOM = "gametest/room";
     static final String ARK = "apoc_ark.protection.ark";
+    /** The overworld is the ark again, and each test puts a free-build zone of radius 2 round the middle of its room. */
+    static final String ZONES = "apoc_ark.protection.zones";
+    private static final int ZONE_RADIUS = 2;
+    /** On the zone's edge: 2 east of the centre column, 2² <= 2². */
+    private static final BlockPos INSIDE_EDGE = new BlockPos(5, 1, 3);
+    /** Just past it: 2 east and 1 south, 2² + 1² > 2². */
+    private static final BlockPos OUTSIDE_EDGE = new BlockPos(5, 1, 4);
     private static final BlockPos FLOOR = new BlockPos(3, 1, 3);
     private static final BlockPos ABOVE = FLOOR.above();
 
@@ -58,11 +71,21 @@ public final class BlockProtectionTests {
 
     @BeforeBatch(batch = ARK)
     public static void overworldIsTheArk(ServerLevel level) {
-        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), true));
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), true, List.of()));
     }
 
     @AfterBatch(batch = ARK)
     public static void afterArk(ServerLevel level) {
+        ArkConfig.override(null);
+    }
+
+    @BeforeBatch(batch = ZONES)
+    public static void overworldIsTheArkWithZones(ServerLevel level) {
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), true, List.of()));
+    }
+
+    @AfterBatch(batch = ZONES)
+    public static void afterZones(ServerLevel level) {
         ArkConfig.override(null);
     }
 
@@ -263,6 +286,88 @@ public final class BlockProtectionTests {
         h.succeed();
     }
 
+    // ---- Free-build zones: nothing is protected inside, the hull is right outside the edge.
+
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zonePlayersBuildFreely(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        h.setBlock(INSIDE_EDGE, Blocks.STONE);
+        h.setBlock(OUTSIDE_EDGE, Blocks.STONE);
+        BlockPos west = new BlockPos(1, 1, 3);
+        h.setBlock(west, Blocks.STONE);
+        ServerPlayer player = player(h, false);
+        h.assertTrue(h.getLevel().mayInteract(player, h.absolutePos(INSIDE_EDGE)), "mayInteract refused a non-builder on the zone's edge");
+        h.assertFalse(h.getLevel().mayInteract(player, h.absolutePos(OUTSIDE_EDGE)), "mayInteract let a non-builder edit the hull past the zone's edge");
+        // Placing inside, and placing against the edge into the hull beyond it.
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIRT, 4));
+        click(h, player, west, Direction.UP);
+        h.assertBlockPresent(Blocks.DIRT, west.above());
+        click(h, player, INSIDE_EDGE, Direction.EAST);
+        h.assertBlockNotPresent(Blocks.DIRT, INSIDE_EDGE.east());
+        // Breaking (creative: an allowed punch breaks at once).
+        punch(h, player, INSIDE_EDGE);
+        h.assertBlockNotPresent(Blocks.STONE, INSIDE_EDGE);
+        punch(h, player, OUTSIDE_EDGE);
+        h.assertBlockPresent(Blocks.STONE, OUTSIDE_EDGE);
+        drop(zone);
+        h.succeed();
+    }
+
+    /** Inside, a non-builder uses any block, not only what the tag lists. */
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneBlocksAreAllUsable(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        BlockPos inside = INSIDE_EDGE.above();
+        BlockPos outside = OUTSIDE_EDGE.above();
+        h.setBlock(INSIDE_EDGE, Blocks.STONE);
+        h.setBlock(OUTSIDE_EDGE, Blocks.STONE);
+        h.setBlock(inside, Blocks.REPEATER);
+        h.setBlock(outside, Blocks.REPEATER);
+        ServerPlayer player = player(h, false);
+        click(h, player, inside, Direction.UP);
+        h.assertTrue(h.getBlockState(inside).getValue(RepeaterBlock.DELAY) == 2, "a non-builder could not set a repeater in the free-build zone");
+        click(h, player, outside, Direction.UP);
+        h.assertTrue(h.getBlockState(outside).getValue(RepeaterBlock.DELAY) == 1, "a non-builder set a repeater on the hull");
+        drop(zone);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneExplosionsBreakOnlyInside(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        // A real explosion in the middle of the zone breaks the floor under it.
+        h.setBlock(FLOOR, Blocks.DIRT);
+        Vec3 at = h.absoluteVec(Vec3.atCenterOf(ABOVE));
+        h.getLevel().explode(null, at.x, at.y, at.z, 2.0F, Level.ExplosionInteraction.TNT);
+        h.assertBlockNotPresent(Blocks.DIRT, FLOOR);
+        // One that reaches across the edge loses only the hull's blocks.
+        BlockPos inside = h.absolutePos(INSIDE_EDGE);
+        BlockPos outside = h.absolutePos(OUTSIDE_EDGE);
+        Explosion explosion = new Explosion(h.getLevel(), null, inside.getX(), inside.getY(), inside.getZ(), 2.0F, false,
+                Explosion.BlockInteraction.DESTROY, List.of(inside, outside));
+        NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(h.getLevel(), explosion, new ArrayList<>()));
+        h.assertTrue(explosion.getToBlow().equals(List.of(inside)), "an explosion across the edge would break " + explosion.getToBlow());
+        drop(zone);
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneMobsGriefOnlyInside(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        h.setBlock(INSIDE_EDGE, Blocks.STONE);
+        h.setBlock(OUTSIDE_EDGE, Blocks.STONE);
+        Zombie inZone = h.spawn(EntityType.ZOMBIE, 3, 2, 3);
+        Zombie onHull = h.spawn(EntityType.ZOMBIE, 0, 2, 0);
+        h.assertTrue(EventHooks.canEntityGrief(h.getLevel(), inZone), "a zombie may not grief in the free-build zone");
+        h.assertFalse(EventHooks.canEntityGrief(h.getLevel(), onHull), "a zombie may grief on the hull");
+        // What it breaks is judged by the block, wherever the zombie stands.
+        h.assertTrue(h.getLevel().destroyBlock(h.absolutePos(INSIDE_EDGE), true, inZone), "a zombie could not break a block in the zone");
+        h.assertFalse(h.getLevel().destroyBlock(h.absolutePos(OUTSIDE_EDGE), true, inZone), "a zombie in the zone broke a hull block");
+        h.assertBlockPresent(Blocks.STONE, OUTSIDE_EDGE);
+        drop(zone);
+        h.succeed();
+    }
+
     // ---- Outside the ark nothing changes.
 
     @GameTest(template = ROOM)
@@ -292,6 +397,30 @@ public final class BlockProtectionTests {
         command(h, "execute as " + player.getStringUUID() + " at @s run apoc_ark builder remove @p");
         h.assertFalse(ArkBuilders.isBuilder(player), "/apoc_ark builder remove did not remove the player");
         h.succeed();
+    }
+
+    /** A free-build zone of radius 2 round the middle of the room, added to what the batch goes by. */
+    private static FreeBuildZone zoneAround(GameTestHelper h) {
+        BlockPos centre = h.absolutePos(new BlockPos(3, 0, 3));
+        FreeBuildZone zone = new FreeBuildZone(h.getLevel().dimension(), centre.getX(), centre.getZ(), ZONE_RADIUS);
+        ArkConfig.Rules rules = ArkConfig.rules();
+        List<FreeBuildZone> zones = new ArrayList<>(rules.freeBuildZones());
+        zones.add(zone);
+        ArkConfig.override(new ArkConfig.Rules(rules.arkDimensions(), rules.protectBlocks(), List.copyOf(zones)));
+        return zone;
+    }
+
+    private static void drop(FreeBuildZone zone) {
+        ArkConfig.Rules rules = ArkConfig.rules();
+        List<FreeBuildZone> zones = new ArrayList<>(rules.freeBuildZones());
+        zones.remove(zone);
+        ArkConfig.override(new ArkConfig.Rules(rules.arkDimensions(), rules.protectBlocks(), List.copyOf(zones)));
+    }
+
+    /** A left click on {@code pos}, as the server handles the start of breaking. */
+    private static void punch(GameTestHelper h, ServerPlayer player, BlockPos pos) {
+        player.gameMode.handleBlockBreakAction(h.absolutePos(pos), ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP,
+                h.getLevel().getMaxBuildHeight(), 0);
     }
 
     /** A creative mock player standing in the room, its join teleport confirmed so that its clicks are handled. */
