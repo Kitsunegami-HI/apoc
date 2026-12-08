@@ -23,6 +23,63 @@ public final class MedicalConfig {
             .comment("How long a downed player lasts before bleeding out, in seconds (design doc: 90).")
             .defineInRange("downedSeconds", 90, 1, 3600);
 
+    public static final ModConfigSpec.BooleanValue NATURAL_REGENERATION = BUILDER
+            .comment("Parts recover by themselves while the player is fed, on vanilla's clock and food cost (food 18 or more:",
+                    "a heart's worth every 4 seconds; full and saturated: faster). Lightly hurt parts fill up; heavily hurt ones",
+                    "(below half) recover slower and only to half; disabled ones (at zero) not at all. This replaces vanilla's",
+                    "natural regeneration for players whatever the naturalRegeneration game rule says.")
+            .define("naturalRegeneration", true);
+
+    public static final ModConfigSpec.DoubleValue HEAVY_REGEN_RATE = BUILDER
+            .comment("How fast a heavily hurt part recovers, against a lightly hurt one. A first guess.")
+            .defineInRange("heavyRegenRate", 0.25, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("What a hurt part does to the player. Heavily hurt: below half (and not full again since); disabled: at zero.",
+                "A fracture doubles its part's debuffs and makes it count as heavily hurt; splinted, it counts once. First guesses.").push("debuffs");
+    }
+
+    public static final ModConfigSpec.DoubleValue ARM_HEAVY = BUILDER
+            .comment("Attack speed lost for each heavily hurt arm, as a share.")
+            .defineInRange("armHeavy", 0.15, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue ARM_DISABLED = BUILDER
+            .comment("Attack speed lost for each disabled arm, as a share.")
+            .defineInRange("armDisabled", 0.4, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue LEG_HEAVY = BUILDER
+            .comment("Walking speed lost for each heavily hurt leg, as a share.")
+            .defineInRange("legHeavy", 0.1, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue LEG_DISABLED = BUILDER
+            .comment("Walking speed lost for each disabled leg, as a share. A disabled leg also stops sprinting.")
+            .defineInRange("legDisabled", 0.25, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue ABDOMEN_HEAVY_HUNGER = BUILDER
+            .comment("Hunger (food exhaustion) times this while the abdomen is heavily hurt.")
+            .defineInRange("abdomenHeavyHunger", 1.5, 1.0, 10.0);
+    public static final ModConfigSpec.DoubleValue ABDOMEN_DISABLED_HUNGER = BUILDER
+            .comment("Hunger times this while the abdomen is disabled (design doc: 3).")
+            .defineInRange("abdomenDisabledHunger", 3.0, 1.0, 10.0);
+    public static final ModConfigSpec.DoubleValue ABDOMEN_DISABLED_FOOD = BUILDER
+            .comment("What eating gives while the abdomen is disabled, as a share (design doc: half).")
+            .defineInRange("abdomenDisabledFood", 0.5, 0.0, 1.0);
+    public static final ModConfigSpec.IntValue BREATHLESS_AFTER = BUILDER
+            .comment("With the chest heavily hurt, sprinting this many seconds in a row leaves the player out of breath.")
+            .defineInRange("breathlessAfterSeconds", 5, 1, 600);
+    public static final ModConfigSpec.IntValue BREATHLESS_FOR = BUILDER
+            .comment("How long out of breath lasts, in seconds: no sprinting.")
+            .defineInRange("breathlessSeconds", 3, 0, 600);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Armour by body part: a hit is reduced only by the pieces covering where it lands (helmet: head;",
+                "chestplate: chest, abdomen, arms; leggings and boots: legs). Armour from anything else covers every part.").push("armor");
+    }
+
+    public static final ModConfigSpec.BooleanValue FULL_SET_EQUIVALENT = BUILDER
+            .comment("Each part is protected as if the pieces covering it were the whole set (their armour divided by the share",
+                    "of a set those slots carry, 3/8/6/3 of 20; their toughness by the share of the four slots), so a full set",
+                    "protects every part as in vanilla and a missing piece leaves its parts bare. Off: the covering pieces count as they are.")
+            .define("fullSetEquivalent", true);
+
     static {
         BUILDER.pop();
         BUILDER.comment("Pack rules: off by default, for a modpack to turn on.").push("pack");
@@ -53,6 +110,38 @@ public final class MedicalConfig {
     /** How long a downed player lasts before bleeding out, in ticks. */
     public static int downedTicks() {
         return 20 * (SPEC.isLoaded() ? DOWNED_SECONDS.getAsInt() : DOWNED_SECONDS.getDefault());
+    }
+
+    public static boolean naturalRegeneration() {
+        return value(NATURAL_REGENERATION);
+    }
+
+    public static float heavyRegenRate() {
+        return (float) (double) value(HEAVY_REGEN_RATE);
+    }
+
+    /** {@code key}'s value; its default before the config has loaded (unit tests, early calls). */
+    public static <T> T value(ModConfigSpec.ConfigValue<T> key) {
+        return SPEC.isLoaded() ? key.get() : key.getDefault();
+    }
+
+    /** Whether each part is protected as if its covering pieces were a full set. */
+    public static boolean fullSetEquivalent() {
+        return SPEC.isLoaded() ? FULL_SET_EQUIVALENT.getAsBoolean() : FULL_SET_EQUIVALENT.getDefault();
+    }
+
+    /**
+     * For GameTests: sets {@code key} to {@code value}, runs {@code body}, and puts it back. Only while the test body is
+     * synchronous (GameTests run on the server thread).
+     */
+    public static <T> void with(ModConfigSpec.ConfigValue<T> key, T value, Runnable body) {
+        T was = key.get();
+        key.set(value);
+        try {
+            body.run();
+        } finally {
+            key.set(was);
+        }
     }
 
     public static boolean totemsDisabled() {

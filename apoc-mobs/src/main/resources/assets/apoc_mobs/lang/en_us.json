@@ -1,0 +1,15 @@
+{
+  "entity.apoc_mobs.shambler": "Shambler",
+  "entity.apoc_mobs.runner": "Runner",
+  "item.apoc_mobs.shambler_spawn_egg": "Shambler Spawn Egg",
+  "item.apoc_mobs.runner_spawn_egg": "Runner Spawn Egg",
+  "death.attack.apoc_mobs.claw": "%1$s was clawed by %2$s",
+  "death.attack.apoc_mobs.claw.item": "%1$s was clawed by %2$s using %3$s",
+  "death.attack.apoc_mobs.bite": "%1$s was bitten by %2$s",
+  "death.attack.apoc_mobs.bite.item": "%1$s was bitten by %2$s using %3$s",
+  "subtitles.apoc_mobs.entity.infected.ambient": "Infected groans",
+  "subtitles.apoc_mobs.entity.infected.hurt": "Infected hurts",
+  "subtitles.apoc_mobs.entity.infected.death": "Infected dies",
+  "subtitles.apoc_mobs.entity.infected.step": "Infected shuffles",
+  "subtitles.apoc_mobs.entity.infected.attack": "Infected claws"
+}
