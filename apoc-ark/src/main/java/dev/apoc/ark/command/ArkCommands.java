@@ -1,14 +1,20 @@
 package dev.apoc.ark.command;
 
+import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.lib.attach.TravelPermit;
 import java.util.Collection;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -22,6 +28,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <ul>
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
+ *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
+ *   <li>{@code builder list}</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -46,7 +54,16 @@ public final class ArkCommands {
                                         .then(Commands.argument("seconds", IntegerArgumentType.integer(1, 3600))
                                                 .executes(c -> permit(c.getSource(), EntityArgument.getEntities(c, "targets"),
                                                         DimensionArgument.getDimension(c, "dimension"),
-                                                        IntegerArgumentType.getInteger(c, "seconds"))))))));
+                                                        IntegerArgumentType.getInteger(c, "seconds")))))))
+                .then(Commands.literal("builder")
+                        .then(Commands.literal("add")
+                                .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                                        .executes(c -> addBuilders(c.getSource(), GameProfileArgument.getGameProfiles(c, "players")))))
+                        .then(Commands.literal("remove")
+                                .then(Commands.argument("players", GameProfileArgument.gameProfile())
+                                        .executes(c -> removeBuilders(c.getSource(), GameProfileArgument.getGameProfiles(c, "players")))))
+                        .then(Commands.literal("list")
+                                .executes(c -> listBuilders(c.getSource())))));
     }
 
     private static int permit(CommandSourceStack source, Collection<? extends Entity> targets, ServerLevel dimension, int seconds) {
@@ -57,5 +74,38 @@ public final class ArkCommands {
         Component who = targets.size() == 1 ? targets.iterator().next().getDisplayName() : Component.literal(String.valueOf(targets.size()));
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.permit.granted", who, where, seconds), true);
         return targets.size();
+    }
+
+    private static int addBuilders(CommandSourceStack source, Collection<GameProfile> players) {
+        ArkBuilders builders = ArkBuilders.get(source.getServer());
+        int changed = 0;
+        for (GameProfile profile : players) {
+            if (builders.add(profile)) changed++;
+        }
+        String names = players.stream().map(GameProfile::getName).collect(Collectors.joining(", "));
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.builder.added", names), true);
+        return changed;
+    }
+
+    private static int removeBuilders(CommandSourceStack source, Collection<GameProfile> players) {
+        ArkBuilders builders = ArkBuilders.get(source.getServer());
+        int changed = 0;
+        for (GameProfile profile : players) {
+            if (builders.remove(profile.getId())) changed++;
+        }
+        String names = players.stream().map(GameProfile::getName).collect(Collectors.joining(", "));
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.builder.removed", names), true);
+        return changed;
+    }
+
+    private static int listBuilders(CommandSourceStack source) {
+        Map<UUID, String> all = ArkBuilders.get(source.getServer()).all();
+        if (all.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable("apoc_ark.command.builder.none"), false);
+        } else {
+            String names = String.join(", ", all.values());
+            source.sendSuccess(() -> Component.translatable("apoc_ark.command.builder.list", all.size(), names), false);
+        }
+        return all.size();
     }
 }

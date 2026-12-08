@@ -4,9 +4,16 @@
   "package": "dev.apoc.ark.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DispenserBlockMixin",
     "EndPortalBlockMixin",
     "EntityMixin",
+    "FlowingFluidMixin",
+    "LevelMixin",
     "NetherPortalBlockMixin",
+    "PistonBaseBlockMixin",
+    "PlayerMixin",
+    "ServerGamePacketListenerImplMixin",
+    "ServerLevelMixin",
     "ServerPlayerMixin"
   ],
   "injectors": {

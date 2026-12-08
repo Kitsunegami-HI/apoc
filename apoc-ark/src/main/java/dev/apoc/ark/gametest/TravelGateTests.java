@@ -5,6 +5,7 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.travel.TravelGate;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.log.ViolationLog;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,7 @@ public final class TravelGateTests {
 
     @BeforeBatch(batch = ARK)
     public static void netherIsTheArk(ServerLevel level) {
-        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false));
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of()));
     }
 
     @AfterBatch(batch = ARK)
@@ -60,7 +61,7 @@ public final class TravelGateTests {
 
     @BeforeBatch(batch = PACK)
     public static void packRule(ServerLevel level) {
-        ArkConfig.override(new ArkConfig.Rules(Set.of(), true));
+        ArkConfig.override(new ArkConfig.Rules(Set.of(), true, true, List.of()));
     }
 
     @AfterBatch(batch = PACK)
