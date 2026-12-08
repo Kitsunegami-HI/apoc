@@ -1,7 +1,6 @@
 package dev.apoc.mobs.client;
 
 import dev.apoc.mobs.ApocMobs;
-import dev.apoc.mobs.anatomy.Ash;
 import dev.apoc.mobs.anatomy.Limb;
 import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
@@ -110,27 +109,6 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         }
         animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
         animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
-        if (Ash.PLACEHOLDER && entity.deathTime > 0) crumble(entity);
-    }
-
-    /**
-     * Stand-in for apoc-fx's dissolve (see {@link Ash}): the body goes to ash from the top, part by part, while the server
-     * throws the ash. A shattered core starts at once; a body that dies otherwise falls first.
-     */
-    private void crumble(Infected entity) {
-        int start = entity.isShattered() ? 0 : Ash.FALL_TICKS;
-        float gone = (entity.deathTime - start) / (float) (Ash.DYING_TICKS - start);
-        if (gone <= 0) return;
-        head.visible = gone < 0.25F;
-        if (gone >= 0.45F) {
-            limbs.get(Limb.RIGHT_ARM).visible = false;
-            limbs.get(Limb.LEFT_ARM).visible = false;
-        }
-        body.visible = gone < 0.65F;
-        if (gone >= 0.85F) {
-            limbs.get(Limb.RIGHT_LEG).visible = false;
-            limbs.get(Limb.LEFT_LEG).visible = false;
-        }
     }
 
     private void play(AnimationDefinition animation, long millis, float scale) {

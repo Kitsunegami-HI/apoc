@@ -15,8 +15,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Death to ash and what the player is told along the way (design doc, mobs: no health bar; the core's glow brightens,
- * a shattered core crumbles from head to foot within vanilla's dying time). The picture itself is checked by eye
- * ({@code -PmobsScenes}); these check what the server decides and syncs.
+ * a shattered core crumbles from head to foot within vanilla's dying time, by apoc-fx's dissolve). The picture itself is
+ * checked by eye ({@code -PmobsScenes}); these check what the server decides, syncs and hands to apoc-fx, and when.
  */
 @GameTestHolder(ApocMobs.MODID)
 @PrefixGameTestTemplate(false)
@@ -53,7 +53,7 @@ public final class AshGameTests {
             TestPlayers.leave(p);
         }
         h.assertTrue(t.isDeadOrDying() && t.isShattered(), "the core did not shatter");
-        h.assertTrue(Ash.crumbling(t), "a shattered body is not crumbling");
+        h.assertTrue(Ash.dissolving(t), "a shattered body is not dissolving at once");
         h.runAfterDelay(Ash.DYING_TICKS + 2, () -> {
             h.assertTrue(t.isRemoved(), "still there after vanilla's dying time");
             h.assertFalse(Ash.crumbling(t), "still crumbling once it is gone");
@@ -74,6 +74,9 @@ public final class AshGameTests {
         }
         h.assertTrue(t.isDeadOrDying() && !t.isShattered(), "the runner did not die by the body alone");
         h.assertTrue(Ash.crumbling(t), "a body death is not set to crumble");
+        h.assertFalse(Ash.dissolving(t), "a body death dissolves before it has fallen");
+        h.runAfterDelay(Ash.FALL_TICKS - 2, () -> h.assertFalse(Ash.dissolving(t), "it dissolves while still falling"));
+        h.runAfterDelay(Ash.FALL_TICKS + 2, () -> h.assertTrue(Ash.dissolving(t), "it has fallen and does not dissolve"));
         h.runAfterDelay(Ash.DYING_TICKS + 2, () -> {
             h.assertTrue(t.isRemoved() && !Ash.crumbling(t), "still there after vanilla's dying time");
             h.succeed();
