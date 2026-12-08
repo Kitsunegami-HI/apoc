@@ -322,7 +322,9 @@ public class Infected extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
                                         @Nullable SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
-        draw(Threat.at(level.getLevel(), blockPosition()), true);
+        // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
+        // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
+        if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
         return groupData;
     }
 
