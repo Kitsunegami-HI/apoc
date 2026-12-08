@@ -146,19 +146,18 @@ public final class Surges {
     static void onServerTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
         SurgeRules rules = RaidConfig.surge();
+        SurgeClock c = clock(server);
+        if (!rules.enabled()) {
+            VISITS.clear(); // the clock stands still; SurgeClock.advance takes the gap as a pause
+        } else if (c != null) {
+            apply(server, c.advance(Regions.now(server), rules, server.overworld().getRandom()));
+            visit(server, VISITS_PER_TICK, RaidConfig.director());
+        }
         if (!Objects.equals(syncedOn, rules.enabled())) {
-            // Switched off, the clients see the calm; on again, the phase the clock stood in.
+            // Switched off, the clients see the calm; on again (after the clock has moved past the pause), its phase.
             syncedOn = rules.enabled();
             sync(server, null);
         }
-        if (!rules.enabled()) {
-            VISITS.clear();
-            return; // the clock stands still; SurgeClock.advance takes the gap as a pause
-        }
-        SurgeClock c = clock(server);
-        if (c == null) return;
-        apply(server, c.advance(Regions.now(server), rules, server.overworld().getRandom()));
-        visit(server, VISITS_PER_TICK, RaidConfig.director());
     }
 
     /** Begins {@code to} now, whatever the phase (an admin's command); returns what happened. */
