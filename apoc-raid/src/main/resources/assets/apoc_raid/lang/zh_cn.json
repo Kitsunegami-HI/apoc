@@ -45,5 +45,8 @@
   "commands.apoc_raid.sortie.none": "%s 不在出击中",
   "commands.apoc_raid.sortie.status": "%s 正在出击 %s：%s 秒，击杀 %s，落点 %s",
   "commands.apoc_raid.sortie.extracted": "已让 %s 撤离（结算情报 %s 件）",
-  "commands.apoc_raid.sortie.abandoned": "%s 放弃了本局出击"
+  "commands.apoc_raid.sortie.abandoned": "%s 放弃了本局出击",
+  "entity.apoc_raid.corpse": "尸体",
+  "apoc_raid.corpse.title": "%s 的尸体",
+  "apoc_raid.corpse.private": "还有 %2$s 分钟只有 %1$s 和队友能搜"
 }

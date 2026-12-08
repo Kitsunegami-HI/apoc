@@ -45,5 +45,8 @@
   "commands.apoc_raid.sortie.none": "%s is on no sortie",
   "commands.apoc_raid.sortie.status": "%s is on sortie %s: %s s, %s kills, landed at %s",
   "commands.apoc_raid.sortie.extracted": "Extracted %s (%s intel settled)",
-  "commands.apoc_raid.sortie.abandoned": "%s gave up their sortie"
+  "commands.apoc_raid.sortie.abandoned": "%s gave up their sortie",
+  "entity.apoc_raid.corpse": "Corpse",
+  "apoc_raid.corpse.title": "%s's corpse",
+  "apoc_raid.corpse.private": "Only %s and their squad may search this for %s more minutes"
 }

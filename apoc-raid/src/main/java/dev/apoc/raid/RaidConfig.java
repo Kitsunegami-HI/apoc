@@ -194,6 +194,28 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Corpses: a player's final death leaves one holding everything they carried, slot by slot. At first only they and",
+                "their squad may open it; then anyone. The owner and their squad see its contents at once, anyone else searches them.",
+                "The owner, sneaking, puts it all back on. With keepInventory on there are none.").push("corpse");
+    }
+
+    static final ModConfigSpec.BooleanValue CORPSES_ENABLED = BUILDER
+            .comment("Leave corpses.")
+            .define("enabled", true);
+
+    static final ModConfigSpec.IntValue CORPSE_PRIVATE_MINUTES = BUILDER
+            .comment("Active minutes (time with someone online) in which only the owner and their squad may open a corpse.")
+            .defineInRange("privateMinutes", 60, 0, 100_000);
+
+    static final ModConfigSpec.IntValue CORPSE_LIFETIME_MINUTES = BUILDER
+            .comment("Active minutes after which a corpse is gone, with whatever is left on it.")
+            .defineInRange("lifetimeMinutes", 120, 1, 100_000);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -243,6 +265,18 @@ public final class RaidConfig {
 
     public static int maxSquadSize() {
         return SPEC.isLoaded() ? MAX_SQUAD_SIZE.getAsInt() : MAX_SQUAD_SIZE.getDefault();
+    }
+
+    public static boolean corpsesEnabled() {
+        return SPEC.isLoaded() ? CORPSES_ENABLED.getAsBoolean() : CORPSES_ENABLED.getDefault();
+    }
+
+    public static int corpsePrivateMinutes() {
+        return SPEC.isLoaded() ? CORPSE_PRIVATE_MINUTES.getAsInt() : CORPSE_PRIVATE_MINUTES.getDefault();
+    }
+
+    public static int corpseLifetimeMinutes() {
+        return SPEC.isLoaded() ? CORPSE_LIFETIME_MINUTES.getAsInt() : CORPSE_LIFETIME_MINUTES.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();
