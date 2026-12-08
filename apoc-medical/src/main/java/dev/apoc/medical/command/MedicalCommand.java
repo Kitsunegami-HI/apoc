@@ -12,6 +12,7 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.Arrays;
 import java.util.Collection;
@@ -120,7 +121,7 @@ public final class MedicalCommand {
                     Component.translatable(Injuries.nameKey(id)), number(wound.severity()))));
             source.sendSuccess(() -> line, false);
         }
-        source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.pain", number(Injuries.pain(body))), false);
+        source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.pain", number(Conditions.pain(body))), false);
         return 1;
     }
 

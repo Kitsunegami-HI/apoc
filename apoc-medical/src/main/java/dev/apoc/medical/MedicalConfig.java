@@ -85,6 +85,33 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Drugs (design: 医疗 药品与用药 v0.1). Every number a first guess, to be tuned in M1 play.").push("drugs");
+    }
+
+    public static final ModConfigSpec.DoubleValue DOWNED_USE_FACTOR = BUILDER
+            .comment("Using a medical item while downed takes this many times as long.")
+            .defineInRange("downedUseFactor", 1.5, 1.0, 10.0);
+    public static final ModConfigSpec.IntValue LOAD_HALF_LIFE = BUILDER
+            .comment("Drug load halves every this many seconds (resting and eating do not speed it up).")
+            .defineInRange("loadHalfLifeSeconds", 600, 1, 36000);
+    public static final ModConfigSpec.DoubleValue LOAD_MILD = BUILDER
+            .comment("Drug load from which the player is nauseous (sight sways, eating gives half).")
+            .defineInRange("loadMild", 40.0, 0.0, 10000.0);
+    public static final ModConfigSpec.DoubleValue LOAD_MODERATE = BUILDER
+            .comment("Drug load from which the player vomits now and then (food lost, the abdomen hurt) and their hands shake.")
+            .defineInRange("loadModerate", 70.0, 0.0, 10000.0);
+    public static final ModConfigSpec.DoubleValue LOAD_SEVERE = BUILDER
+            .comment("Drug load from which the heart falters: the chest is hurt now and then, sight darkens, the player may go down.")
+            .defineInRange("loadSevere", 100.0, 0.0, 10000.0);
+    public static final ModConfigSpec.DoubleValue LOAD_LETHAL = BUILDER
+            .comment("Drug load that kills outright (an overdose).")
+            .defineInRange("loadLethal", 130.0, 0.0, 10000.0);
+    public static final ModConfigSpec.BooleanValue OVERDOSE_KILLS = BUILDER
+            .comment("Whether reaching the lethal load kills. Off: it stays at the severe symptoms (the casual preset).")
+            .define("overdoseKills", true);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Armour by body part: a hit is reduced only by the pieces covering where it lands (helmet: head;",
                 "chestplate: chest, abdomen, arms; leggings and boots: legs). Armour from anything else covers every part.").push("armor");
     }
