@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
  * {@code /apoc_raid squad} for every player: {@code invite <player>}, {@code accept}, {@code leave},
- * {@code kick <player>} (the leader), {@code list}. {@code /apoc_raid sortie} for admins (permission level 2):
+ * {@code kick <player>} (the leader), {@code list}. No one joins a squad that is out on a sortie (decided item 27). {@code /apoc_raid sortie} for admins (permission level 2):
  * {@code status [player]}, {@code extract <player>} (extracts at once, as {@code apoc_raid:command}),
  * {@code abandon <player>}.
  */
@@ -63,9 +63,24 @@ public final class SortieCommands {
         return outcome.ok() ? 1 : 0;
     }
 
+    /**
+     * Decided item 27: a squad takes no one in while it is out. True if any of {@code players}, or any online member of
+     * {@code squadOf}'s squad, is on a sortie. Leaving is always allowed.
+     */
+    static boolean outOnSortie(MinecraftServer server, UUID squadOf, ServerPlayer... players) {
+        for (ServerPlayer p : players) if (Sorties.current(p).active()) return true;
+        List<UUID> members = Squads.of(server).squadOf(squadOf).map(Squads.Squad::members).orElse(List.of(squadOf));
+        for (UUID member : members) {
+            ServerPlayer online = server.getPlayerList().getPlayer(member);
+            if (online != null && Sorties.current(online).active()) return true;
+        }
+        return false;
+    }
+
     private static int invite(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer inviter = c.getSource().getPlayerOrException();
         ServerPlayer invitee = EntityArgument.getPlayer(c, "player");
+        if (outOnSortie(c.getSource().getServer(), inviter.getUUID(), inviter, invitee)) return reply(c, Squads.Outcome.no("in_sortie"));
         Squads.Outcome outcome = Squads.of(c.getSource().getServer()).invite(inviter.getUUID(), invitee.getUUID(), now(c), RaidConfig.maxSquadSize());
         if (outcome.ok()) invitee.sendSystemMessage(Component.translatable("commands.apoc_raid.squad.invite.received", inviter.getDisplayName()));
         return reply(c, outcome, invitee.getDisplayName());
@@ -74,6 +89,8 @@ public final class SortieCommands {
     private static int accept(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         Squads squads = Squads.of(c.getSource().getServer());
+        Optional<UUID> inviter = squads.inviterOf(player.getUUID(), now(c));
+        if (inviter.isPresent() && outOnSortie(c.getSource().getServer(), inviter.get(), player)) return reply(c, Squads.Outcome.no("in_sortie"));
         Squads.Outcome outcome = squads.accept(player.getUUID(), now(c), RaidConfig.maxSquadSize());
         if (outcome.ok()) tellSquad(c.getSource().getServer(), squads, player, "commands.apoc_raid.squad.joined");
         return reply(c, outcome);
