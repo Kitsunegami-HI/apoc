@@ -3,6 +3,7 @@ package dev.apoc.raid.corpse;
 import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.squad.Squads;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -61,7 +62,7 @@ public final class Corpses {
         ServerLevel level = player.serverLevel();
         if (!RaidConfig.corpsesEnabled() || level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
         List<UUID> squad = Squads.of(level.getServer()).squadOf(player.getUUID()).map(Squads.Squad::members).orElse(List.of());
-        CorpseEntity corpse = CorpseEntity.of(player, squad, ActiveClock.of(level.getServer()).ticks());
+        CorpseEntity corpse = CorpseEntity.of(player, squad, Regions.now(level.getServer()));
         Inventory inventory = player.getInventory();
         for (int i = 0; i < Math.min(inventory.getContainerSize(), CorpseEntity.INVENTORY_SLOTS); i++) {
             ItemStack stack = inventory.removeItemNoUpdate(i);

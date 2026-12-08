@@ -2,6 +2,7 @@ package dev.apoc.raid.corpse;
 
 import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.search.Searchable;
@@ -142,9 +143,14 @@ public class CorpseEntity extends Entity implements Searchable {
         return age(player.server) >= RaidConfig.corpsePrivateMinutes() * 60L * 20L;
     }
 
-    /** Active ticks since the death. */
+    /** Active ticks since the death (the world's active time: ticks with someone online, region state's clock). */
     public long age(net.minecraft.server.MinecraftServer server) {
-        return ActiveClock.of(server).ticks() - diedAt;
+        return Regions.now(server) - diedAt;
+    }
+
+    /** Makes it {@code ticks} of active time older: for the GameTests, which do not wait an hour. */
+    public void backdate(long ticks) {
+        diedAt -= ticks;
     }
 
     @Override

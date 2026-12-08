@@ -3,7 +3,6 @@ package dev.apoc.raid.gametest;
 import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
-import dev.apoc.raid.corpse.ActiveClock;
 import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.squad.Squads;
 import java.util.List;
@@ -153,7 +152,7 @@ public final class CorpseGameTests {
             h.assertTrue(stranger.containerMenu == stranger.inventoryMenu, "a stranger opened the private corpse");
             h.assertTrue(corpse.search().visibleTo(0, mate), "the squadmate does not see the owner's things at once");
             h.assertFalse(corpse.search().visibleTo(0, stranger), "a stranger sees the owner's things without searching");
-            ActiveClock.of(h.getLevel().getServer()).advance(RaidConfig.corpsePrivateMinutes() * 60L * 20L);
+            corpse.backdate(RaidConfig.corpsePrivateMinutes() * 60L * 20L);
             h.assertTrue(corpse.mayOpen(stranger), "a stranger still may not open it after " + RaidConfig.corpsePrivateMinutes() + " active minutes");
         } finally {
             squads.leave(owner.getUUID());
@@ -195,8 +194,8 @@ public final class CorpseGameTests {
     }
 
     /**
-     * After lifetimeMinutes of active time it is gone, with an Expired event. A batch of its own: it moves the active
-     * clock on for every corpse, and listens across ticks.
+     * After lifetimeMinutes of active time it is gone, with an Expired event. A batch of its own: it listens for the event
+     * across ticks, through the shared corpse-event recorder.
      */
     @GameTest(template = EMPTY, timeoutTicks = 60, batch = "apoc_raid_corpse_expiry")
     public static void goneAfterItsTime(GameTestHelper h) {
@@ -205,7 +204,7 @@ public final class CorpseGameTests {
         CorpseEntity corpse = die(player);
         RaidTestPlayers.leave(player);
         h.assertTrue(corpse != null, "no corpse");
-        ActiveClock.of(h.getLevel().getServer()).advance(RaidConfig.corpseLifetimeMinutes() * 60L * 20L);
+        corpse.backdate(RaidConfig.corpseLifetimeMinutes() * 60L * 20L);
         CorpseTestHooks.record();
         h.succeedWhen(() -> {
             h.assertTrue(corpse.isRemoved(), "the corpse outlived its time");
