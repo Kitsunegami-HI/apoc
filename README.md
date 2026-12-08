@@ -37,7 +37,7 @@ Minecraft 1.21.1、NeoForge 21.1.267、Java 21（Gradle 会自动下载）、Mod
 
 每个 mod 的 `gradle.properties` 用 `embeds` 写它内嵌哪些库（默认只有 `apoc-lib`；用到演出的写 `embeds=apoc-lib,apoc-fx`）。构建脚本把接受的版本范围写成 `[构建时的库版本, 下一主版本)`，写进 jar 的 Jar-in-Jar 元数据和 mods.toml。
 
-NeoForge 1.21.1 把各 mod 的范围取交集，从落在交集里的副本中取一份，不保证取最高的。所以下限必须是构建时的版本：这样交集从各 mod 里最新的那个开始，加载的那份一定够新。上限在根目录 `gradle.properties`（`lib_below`、`fx_below`）。契约冻结（M1）前 lib 是 0.x；冻结时升到 1.0.0，上限改成 2.0.0。
+NeoForge 1.21.1 把各 mod 的范围取交集，从落在交集里的副本中取一份，不保证取最高的。所以下限必须是构建时的版本：这样交集从各 mod 里最新的那个开始，加载的那份一定够新。上限在根目录 `gradle.properties`（`lib_below`、`fx_below`）。lib 在 M1 开工时定名，升到 1.0.0，上限是 2.0.0，1.x 里只加不改；apoc-fx 仍是 0.x。
 
 ## 新增一个 mod
 
