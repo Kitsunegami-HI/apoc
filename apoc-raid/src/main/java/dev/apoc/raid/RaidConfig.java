@@ -135,6 +135,30 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Loot containers: rolled when opened (and again once the region's epoch has changed), searched slot by slot",
+                "while open, 0.5 to 5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
+    }
+
+    static final ModConfigSpec.DoubleValue SEARCH_SPEED = BUILDER
+            .comment("How fast searching goes: 2 halves every slot's time.")
+            .defineInRange("searchSpeed", 1.0, 0.1, 10.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.DoubleValue DEPLETION_LOSS = BUILDER
+            .comment("The share of a roll's items left out in a fully depleted region (depletion 100); less depleted regions lose",
+                    "proportionally less. Loot tables gate rare entries on depletion themselves (apoc_raid:region max_depletion).")
+            .defineInRange("depletionLoss", 0.5, 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue DEPLETION_PER_VALUE = BUILDER
+            .comment("Depletion a roll adds to its region per point of value it gave (a common stack is worth 1, uncommon 2, rare 4,",
+                    "epic 8, legendary 16).")
+            .defineInRange("depletionPerValue", 0.05, 0.0, 10.0);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -151,6 +175,18 @@ public final class RaidConfig {
     /** The dimensions the director spawns in; none until the config has loaded. */
     public static List<? extends String> directorDimensions() {
         return SPEC.isLoaded() ? DIRECTOR_DIMENSIONS.get() : List.of();
+    }
+
+    public static double searchSpeed() {
+        return SPEC.isLoaded() ? SEARCH_SPEED.getAsDouble() : SEARCH_SPEED.getDefault();
+    }
+
+    public static double depletionLoss() {
+        return SPEC.isLoaded() ? DEPLETION_LOSS.getAsDouble() : DEPLETION_LOSS.getDefault();
+    }
+
+    public static double depletionPerValue() {
+        return SPEC.isLoaded() ? DEPLETION_PER_VALUE.getAsDouble() : DEPLETION_PER_VALUE.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();

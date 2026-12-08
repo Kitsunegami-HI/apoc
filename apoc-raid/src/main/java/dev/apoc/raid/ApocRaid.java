@@ -1,6 +1,8 @@
 package dev.apoc.raid;
 
 import dev.apoc.raid.gate.SpawnGate;
+import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.search.SearchMenu;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -19,6 +21,8 @@ public final class ApocRaid {
     public ApocRaid(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, RaidConfig.SPEC);
         SpawnGate.register(modBus);
+        SearchMenu.register(modBus);
+        Loot.register(modBus);
     }
 
     public static ResourceLocation id(String path) {

@@ -1,0 +1,226 @@
+package dev.apoc.raid.loot;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.lib.event.RegionImpactEvent;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.search.Quality;
+import dev.apoc.raid.search.SearchMenu;
+import dev.apoc.raid.search.SearchState;
+import dev.apoc.raid.search.Searchable;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
+
+/**
+ * A loot container (design doc: apoc-raid, noise and looting). It never ticks and nothing scans for it: its loot is
+ * rolled when a player opens it, by its kind's loot table ({@link ContainerType}), against the region it stands in
+ * (tier, miasma, depletion and surge through {@code apoc_raid:region} conditions; depletion also leaves items out), and
+ * rolled again on the first opening after the region's epoch changed. Each roll adds to the region's depletion
+ * ({@link RegionImpactEvent}) by the value of what it gave.
+ *
+ * <p>Things only come out. As a {@link Container}, for hoppers, comparators and anything else that reads containers,
+ * it holds only what has been searched: the rest reads as empty, and nothing can be put in. Breaking it drops only the
+ * searched items; the rest is lost.
+ */
+public class LootContainerBlockEntity extends BlockEntity implements Container, Searchable {
+    private static final Logger LOG = LogUtils.getLogger();
+    /** The cause of the depletion a roll adds. */
+    public static final ResourceLocation DEPLETION_CAUSE = ApocRaid.id("loot_container");
+    private static final Set<ResourceLocation> WARNED = new HashSet<>();
+
+    private ResourceLocation type = ContainerTypes.DEFAULT;
+    private boolean rolled;
+    private long rolledEpoch;
+    private final SearchState search = new SearchState();
+
+    public LootContainerBlockEntity(BlockPos pos, BlockState state) {
+        super(Loot.BLOCK_ENTITY.get(), pos, state);
+    }
+
+    public ResourceLocation type() {
+        return type;
+    }
+
+    public void setType(ResourceLocation type) {
+        this.type = type;
+        setChanged();
+    }
+
+    /** Whether it has been rolled at all. */
+    public boolean rolled() {
+        return rolled;
+    }
+
+    @Override
+    public SearchState search() {
+        return search;
+    }
+
+    /** Rolls if it must, then opens it for {@code player}. */
+    public void open(ServerPlayer player) {
+        prepare(RegionQuery.get().at(player.serverLevel(), worldPosition), player);
+        SearchMenu.open(player, this, ContainerType.name(type));
+    }
+
+    /**
+     * Rolls the loot if it has never been rolled or was rolled in another epoch of {@code region}.
+     *
+     * @param opener who opens it, for luck and loot conditions on the player; may be null
+     * @return whether it rolled
+     */
+    public boolean prepare(RegionQuery.Info region, @Nullable ServerPlayer opener) {
+        if (rolled && rolledEpoch == region.epoch()) return false;
+        roll(region, opener);
+        return true;
+    }
+
+    private void roll(RegionQuery.Info region, @Nullable ServerPlayer opener) {
+        if (!(level instanceof ServerLevel serverLevel)) return;
+        ContainerType kind = ContainerTypes.get(type).orElse(null);
+        if (kind == null) {
+            if (WARNED.add(type)) LOG.warn("Loot container at {} is of kind {}, which no data pack defines; it stays empty", worldPosition, type);
+            search.fill(List.of(), 1);
+        } else {
+            LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(kind.lootTable());
+            LootParams.Builder params = new LootParams.Builder(serverLevel).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition));
+            if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
+            SimpleContainer box = new SimpleContainer(kind.rows() * 9);
+            long seed = serverLevel.getRandom().nextLong();
+            RegionLootCondition.during(region, () -> {
+                table.fill(box, params.create(LootContextParamSets.CHEST), seed);
+                return null;
+            });
+            float loss = region.depletion() / 100f * (float) RaidConfig.depletionLoss();
+            List<ItemStack> contents = new ArrayList<>(box.getContainerSize());
+            int value = 0;
+            for (int i = 0; i < box.getContainerSize(); i++) {
+                ItemStack stack = box.getItem(i);
+                if (!stack.isEmpty() && serverLevel.getRandom().nextFloat() < loss) stack = ItemStack.EMPTY;
+                if (!stack.isEmpty()) value += Quality.of(stack).value();
+                contents.add(stack);
+            }
+            search.fill(contents, kind.searchTime());
+            double depletion = value * RaidConfig.depletionPerValue();
+            if (depletion > 0) RegionImpactEvent.post(serverLevel, RegionPos.of(worldPosition), (float) depletion, 0, DEPLETION_CAUSE);
+        }
+        rolled = true;
+        rolledEpoch = region.epoch();
+        searchChanged();
+    }
+
+    @Override
+    public void searchChanged() {
+        setChanged();
+        if (level != null) level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return Container.stillValidBlockEntity(this, player);
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.saveAdditional(tag, registries);
+        tag.putString("type", type.toString());
+        if (rolled) {
+            tag.putLong("epoch", rolledEpoch);
+            search.save(tag, registries);
+        }
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
+        super.loadAdditional(tag, registries);
+        ResourceLocation read = ResourceLocation.tryParse(tag.getString("type"));
+        type = read == null ? ContainerTypes.DEFAULT : read;
+        rolled = tag.contains("epoch");
+        rolledEpoch = tag.getLong("epoch");
+        if (rolled) search.load(tag, registries);
+        else search.fill(List.of(), 1);
+    }
+
+    // Container: the world's view, which holds only what has been searched.
+
+    @Override
+    public int getContainerSize() {
+        return search.size();
+    }
+
+    @Override
+    public boolean isEmpty() {
+        for (int i = 0; i < search.size(); i++) {
+            if (!getItem(i).isEmpty()) return false;
+        }
+        return true;
+    }
+
+    @Override
+    public ItemStack getItem(int slot) {
+        return slot >= 0 && slot < search.size() && search.revealed(slot) ? search.item(slot) : ItemStack.EMPTY;
+    }
+
+    @Override
+    public ItemStack removeItem(int slot, int amount) {
+        ItemStack stack = getItem(slot);
+        if (stack.isEmpty() || amount <= 0) return ItemStack.EMPTY;
+        ItemStack taken = stack.split(amount);
+        searchChanged();
+        return taken;
+    }
+
+    @Override
+    public ItemStack removeItemNoUpdate(int slot) {
+        ItemStack stack = getItem(slot);
+        if (stack.isEmpty()) return ItemStack.EMPTY;
+        search.setItem(slot, ItemStack.EMPTY);
+        return stack;
+    }
+
+    @Override
+    public void setItem(int slot, ItemStack stack) {
+        if (slot < 0 || slot >= search.size() || !search.revealed(slot)) return;
+        search.setItem(slot, stack);
+        searchChanged();
+    }
+
+    @Override
+    public boolean canPlaceItem(int slot, ItemStack stack) {
+        return false;
+    }
+
+    @Override
+    public boolean canTakeItem(Container target, int slot, ItemStack stack) {
+        return slot >= 0 && slot < search.size() && search.revealed(slot);
+    }
+
+    @Override
+    public void clearContent() {
+        search.clear();
+        searchChanged();
+    }
+}

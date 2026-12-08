@@ -5,5 +5,13 @@
   "commands.apoc_raid.nospawn.unknown": "There is no no-spawn zone called %s",
   "commands.apoc_raid.nospawn.none": "There are no no-spawn zones set in game (the config may name more)",
   "commands.apoc_raid.nospawn.list": "%s no-spawn zone(s) set in game (the config may name more):",
-  "commands.apoc_raid.nospawn.entry": "  %s: %s"
+  "commands.apoc_raid.nospawn.entry": "  %s: %s",
+  "block.apoc_raid.loot_container": "Loot Container",
+  "apoc_raid.container_type.apoc_raid.junk": "Junk Box",
+  "apoc_raid.container_type.apoc_raid.locker": "Locker",
+  "apoc_raid.container_type.apoc_raid.file_cabinet": "File Cabinet",
+  "apoc_raid.container_type.apoc_raid.medical_cabinet": "Medicine Cabinet",
+  "apoc_raid.container_type.apoc_raid.weapon_crate": "Weapon Crate",
+  "apoc_raid.container_type.apoc_raid.safe": "Safe",
+  "apoc_raid.container_type.apoc_raid.wreckage": "Wreckage"
 }
