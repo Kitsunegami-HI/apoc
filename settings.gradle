@@ -10,9 +10,9 @@ plugins {
 
 rootProject.name = 'apoc'
 
-// The libraries the mods embed (apoc-lib: contracts; apoc-fx: camera shots and full-screen effects), then the six
-// gameplay mods. Each builds into its own jar and runs on its own.
-include 'apoc-lib', 'apoc-fx'
+// The libraries the mods embed (apoc-lib: contracts; apoc-fx: camera shots, full-screen effects and dissolving;
+// apoc-map: the surface's terrain summary and the maps and distant views drawn from it), then the six gameplay mods. Each builds into its own jar and runs on its own.
+include 'apoc-lib', 'apoc-fx', 'apoc-map'
 include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apoc-anomaly'
 
 // Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
