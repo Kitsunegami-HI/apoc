@@ -204,6 +204,38 @@ public final class AnatomyGameTests {
         h.succeed();
     }
 
+    /**
+     * With both arms gone it only bites, from much closer (design decision 31): a villager half a block past its box is
+     * in reach of a whole shambler but not of an armless one, which has to come within a tenth of a block.
+     */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void armlessItBitesFromCloser(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        Infected whole = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(3.5, 1, 7.5));
+        whole.setNoAi(true);
+        ServerPlayer p = TestPlayers.fighter(h, PLAYER);
+        try {
+            TestPlayers.wield(p, new ItemStack(Items.IRON_AXE));
+            strike(h, p, t, e -> onBody(e, 0.29, 1.1, 0.3), true);
+            strike(h, p, t, e -> onBody(e, -0.29, 1.1, 0.3), true);
+        } finally {
+            TestPlayers.leave(p);
+        }
+        h.assertTrue(t.isArmless(), "the test shambler kept an arm");
+        place(h, t);
+        // Both boxes are 0.6 wide: centres 1.1 apart leave a gap of half a block.
+        Villager near = h.spawn(EntityType.VILLAGER, new Vec3(9.6, 1, 7.5));
+        Villager nearWhole = h.spawn(EntityType.VILLAGER, new Vec3(4.6, 1, 7.5));
+        near.setNoAi(true);
+        nearWhole.setNoAi(true);
+        h.assertTrue(whole.isWithinMeleeAttackRange(nearWhole), "a whole shambler cannot reach half a block");
+        h.assertFalse(t.isWithinMeleeAttackRange(near), "an armless one reaches half a block, as far as with arms");
+        Vec3 close = h.absoluteVec(new Vec3(9.2, 1, 7.5));
+        near.moveTo(close.x, close.y, close.z);
+        h.assertTrue(t.isWithinMeleeAttackRange(near), "an armless one cannot bite what is a tenth of a block off");
+        h.succeed();
+    }
+
     /** The booking is saved with the entity: a copy loaded from its save has the same core and limbs, and crawls. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void bookingIsSaved(GameTestHelper h) {

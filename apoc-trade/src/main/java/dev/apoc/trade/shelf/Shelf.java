@@ -1,0 +1,191 @@
+package dev.apoc.trade.shelf;
+
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.data.Condition;
+import dev.apoc.lib.data.Cost;
+import dev.apoc.lib.data.Reward;
+import dev.apoc.lib.data.Rewards;
+import dev.apoc.trade.wallet.TradeRewards;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.slf4j.Logger;
+
+/**
+ * A shelf: what a trade point placed with {@code /apoc_trade shelf place} sells. Data,
+ * {@code data/<namespace>/apoc_trade/shelf/<path>.json}:
+ *
+ * <pre>{@code
+ * {
+ *   "title": "Rations",
+ *   "restock_minutes": 1440,
+ *   "offers": [
+ *     {
+ *       "id": "bread",
+ *       "icon": {"id": "minecraft:bread", "count": 3},
+ *       "price": [{"type": "apoc:money", "amount": 20}],
+ *       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}},
+ *       "limit": 4,
+ *       "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/smelt_iron"}
+ *     }
+ *   ]
+ * }
+ * }</pre>
+ *
+ * Only {@code offers}, and in each offer {@code reward}, are required. {@code price} is a list of the lib's {@link Cost}s,
+ * all of them paid (none: free); {@code limit} is how many times one player may buy the offer per restock (none: no
+ * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
+ * whose {@code condition} fails is not shown to that player. {@code id} keeps a player's count when offers are added or
+ * reordered (default: the offer's place in the list). {@code icon} defaults to the first item the reward gives.
+ *
+ * <p>An offer whose reward pays money ({@code apoc_trade:money}, also inside {@code apoc:all}) must have a {@code limit}:
+ * one without is left out when the data loads, with a warning, so no shelf is an unlimited source of money (design doc,
+ * income and sinks). A shelf left with no offers is left out too.
+ */
+public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> offers) {
+    private static final Logger LOG = LogUtils.getLogger();
+    public static final int DAY_MINUTES = 24 * 60;
+
+    public record Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward,
+                        Optional<Integer> limit, Optional<Condition> condition) {
+        public static final Codec<Offer> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.optionalFieldOf("id").forGetter(Offer::id),
+                ItemStack.CODEC.optionalFieldOf("icon").forGetter(Offer::icon),
+                Cost.CODEC.listOf().optionalFieldOf("price", List.of()).forGetter(Offer::price),
+                Reward.CODEC.fieldOf("reward").forGetter(Offer::reward),
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("limit").forGetter(Offer::limit),
+                Condition.CODEC.optionalFieldOf("condition").forGetter(Offer::condition)
+        ).apply(i, Offer::new));
+
+        Offer withId(String id) {
+            return new Offer(Optional.of(id), icon, price, reward, limit, condition);
+        }
+
+        /** Whether the reward pays money into the account. */
+        public boolean paysMoney() {
+            return paysMoney(reward);
+        }
+
+        private static boolean paysMoney(Reward reward) {
+            if (reward instanceof TradeRewards.Money) return true;
+            return reward instanceof Rewards.All all && all.rewards().stream().anyMatch(Offer::paysMoney);
+        }
+
+        /** Whether {@code player} is offered this at all. */
+        public boolean shownTo(ServerPlayer player) {
+            return condition.isEmpty() || condition.get().test(player);
+        }
+
+        /** What the screen shows: the icon given, else the first item the reward gives, else paper. */
+        public ItemStack iconStack() {
+            return icon.map(ItemStack::copy).or(() -> firstItem(reward)).orElseGet(() -> new ItemStack(Items.PAPER));
+        }
+
+        private static Optional<ItemStack> firstItem(Reward reward) {
+            if (reward instanceof Rewards.Give give) return Optional.of(give.item().copy());
+            if (reward instanceof Rewards.All all) {
+                for (Reward r : all.rewards()) {
+                    Optional<ItemStack> found = firstItem(r);
+                    if (found.isPresent()) return found;
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
+    public static final Codec<Shelf> CODEC = RecordCodecBuilder.create(i -> i.group(
+            ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(Shelf::title),
+            ExtraCodecs.POSITIVE_INT.optionalFieldOf("restock_minutes", DAY_MINUTES).forGetter(Shelf::restockMinutes),
+            Offer.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("offers").forGetter(Shelf::offers)
+    ).apply(i, Shelf::new));
+
+    /** Every shelf in the loaded data packs, as {@link #checked} leaves it. */
+    public static final Loader LOADER = new Loader();
+
+    /** The key a player's purchases of offer {@code index} are counted under. */
+    public String key(int index) {
+        return offers.get(index).id().orElse("#" + index);
+    }
+
+    /** The index of the offer counted under {@code key}, or -1. */
+    public int indexOf(String key) {
+        for (int i = 0; i < offers.size(); i++) {
+            if (key(i).equals(key)) return i;
+        }
+        return -1;
+    }
+
+    /**
+     * The shelf as it is sold: each offer keyed (by its place in the file, when it has no {@code id}), offers that pay
+     * money without a limit left out with a warning; empty, with a warning, if no offer is left.
+     */
+    public static Optional<Shelf> checked(ResourceLocation id, Shelf shelf) {
+        List<Offer> kept = new ArrayList<>(shelf.offers().size());
+        for (int i = 0; i < shelf.offers().size(); i++) {
+            Offer offer = shelf.offers().get(i);
+            Offer keyed = offer.id().isPresent() ? offer : offer.withId("#" + i);
+            if (offer.limit().isEmpty() && offer.paysMoney()) {
+                LOG.warn("Shelf {}: offer {} pays money but has no limit; it is left out (give it a \"limit\")", id, keyed.id().get());
+                continue;
+            }
+            kept.add(keyed);
+        }
+        if (kept.isEmpty()) {
+            LOG.warn("Shelf {} has no offers left; it is left out", id);
+            return Optional.empty();
+        }
+        return Optional.of(new Shelf(shelf.title(), shelf.restockMinutes(), List.copyOf(kept)));
+    }
+
+    /** Reads {@code data/<namespace>/apoc_trade/shelf/}, then {@link #checked checks} each shelf. */
+    public static final class Loader extends CodecJsonLoader<Shelf> {
+        private Map<ResourceLocation, Shelf> shelves = Map.of();
+        private final Map<ResourceLocation, Shelf> replaced = new HashMap<>();
+
+        private Loader() {
+            super("apoc_trade/shelf", CODEC);
+        }
+
+        @Override
+        protected void onLoaded(Map<ResourceLocation, Shelf> entries) {
+            Map<ResourceLocation, Shelf> ok = new LinkedHashMap<>();
+            entries.forEach((id, shelf) -> checked(id, shelf).ifPresent(s -> ok.put(id, s)));
+            shelves = Map.copyOf(ok);
+        }
+
+        @Override
+        public Map<ResourceLocation, Shelf> entries() {
+            return shelves;
+        }
+
+        @Override
+        public Optional<Shelf> get(ResourceLocation id) {
+            Shelf r = replaced.get(id);
+            return r != null ? Optional.of(r) : Optional.ofNullable(shelves.get(id));
+        }
+
+        /** For GameTests: serve {@code shelf} as {@code id}, as a /reload would, until called again with null. */
+        public void replace(ResourceLocation id, @Nullable Shelf shelf) {
+            if (shelf == null) replaced.remove(id);
+            else replaced.put(id, shelf);
+        }
+    }
+
+    public long restockMillis() {
+        return restockMinutes * 60_000L;
+    }
+}
