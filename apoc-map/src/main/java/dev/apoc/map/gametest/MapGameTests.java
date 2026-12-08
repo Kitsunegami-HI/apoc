@@ -141,13 +141,16 @@ public final class MapGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void neverGenerates(GameTestHelper h) {
         ServerLevel level = h.getLevel();
+        Path regions = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
+        // The development test world is kept between runs: start where no region file exists yet.
         int shift = FAR + 100 * (h.absolutePos(BlockPos.ZERO).getX() & 0xFF);
+        while (Files.exists(regions.resolve("r." + (-shift >> 5) + "." + (-shift >> 5) + ".mca"))) shift += 64;
         ChunkPos from = new ChunkPos(-shift, -shift), to = new ChunkPos(-shift + 1, -shift + 1);
+        Path region = regions.resolve("r." + (from.x >> 5) + "." + (from.z >> 5) + ".mca");
         whenSurveyed(h, TerrainSummary.survey(level, from, to), r -> {
             h.assertTrue(r.notGenerated() == 4 && r.surveyed() == 0, "expected four chunks that were never generated: " + r);
             // No region file: nothing was saved there, and asking the storage did not make an empty one either.
-            Path regions = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
-            h.assertFalse(Files.exists(regions.resolve("r." + (from.x >> 5) + "." + (from.z >> 5) + ".mca")), "a region file was made");
+            h.assertFalse(Files.exists(region), "a region file was made");
             for (int z = from.z; z <= to.z; z++) {
                 for (int x = from.x; x <= to.x; x++) {
                     h.assertTrue(level.getChunkSource().getChunkNow(x, z) == null, "chunk " + x + "," + z + " was loaded");
