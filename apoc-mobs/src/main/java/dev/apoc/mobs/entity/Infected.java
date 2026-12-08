@@ -2,26 +2,44 @@ package dev.apoc.mobs.entity;
 
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
+import dev.apoc.mobs.ai.BreachGoal;
+import dev.apoc.mobs.ai.InvestigateGoal;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.threat.Ability;
+import dev.apoc.mobs.threat.AbilityLadder;
+import dev.apoc.mobs.threat.Threat;
+import java.util.EnumSet;
+import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,19 +51,26 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * An infected: one class for every {@link Archetype}, which it takes from its entity type. It walks, hunts and claws as
  * its archetype says. Death is vanilla health alone; the core and limbs are booked beside it ({@link Anatomies}), and
  * the body follows the limbs: with a leg cut off it crawls, low enough to get through a one-block gap; a broken leg
  * limps; a broken or missing arm claws weaker, and with both arms gone it can only bite.
+ *
+ * <p>It takes the threat level of where it spawns ({@link Threat}) and draws its abilities from the ladder
+ * ({@link AbilityLadder}): breaking doors and hearing from T0, breaching and following the herd from T20, leaping from
+ * T35. Its health, damage and speed grow with T; its core does not.
  */
 public class Infected extends Monster {
     /** Sent to clients when it swipes, to play the attack animation. */
@@ -77,10 +102,26 @@ public class Infected extends Monster {
     /** Client side: the bite, started by {@link #EVENT_BITE}. */
     public final AnimationState biteAnimation = new AnimationState();
 
+    /** How long a lead (a noise, the herd's heading) stays worth following, in ticks. */
+    static final int LEAD_TICKS = 600;
+    /** How far it looks for others of its herd that are going somewhere. */
+    static final double HERD_RANGE = 16;
+    private static final ResourceLocation THREAT_HEALTH = ApocMobs.id("threat_health");
+    private static final ResourceLocation THREAT_DAMAGE = ApocMobs.id("threat_damage");
+    private static final ResourceLocation THREAT_SPEED = ApocMobs.id("threat_speed");
+
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
     /** Whether the synced body has been read from the saved booking since this entity was loaded. */
     private boolean bodyRead;
+    /** The threat level it spawned at, and whether its abilities have been drawn. Saved. */
+    private float threat;
+    private boolean drawn;
+    // Made lazily, like archetype: goals ask for it during construction.
+    private Set<Ability> abilities;
+    /** Where it means to go and look, and until when; null when nowhere. Not saved. */
+    private @Nullable Vec3 lead;
+    private long leadUntil;
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
@@ -106,15 +147,15 @@ public class Infected extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        if (archetype().leaps()) {
-            goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
-                @Override
-                public boolean canUse() {
-                    return !isLying() && super.canUse();
-                }
-            });
-        }
+        goalSelector.addGoal(1, new BreachGoal(this));
+        goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
+            @Override
+            public boolean canUse() {
+                return canLeap() && super.canUse();
+            }
+        });
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, false));
+        goalSelector.addGoal(6, new InvestigateGoal(this, 0.9));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -132,6 +173,8 @@ public class Infected extends Monster {
                 bodyRead = true;
                 Anatomy anatomy = Anatomies.of(getType());
                 if (anatomy != null && hasData(Anatomies.STATE)) applyBody(anatomy, Anatomies.state(this));
+                // Added without spawning rules (a test, a mod's addFreshEntity): draw now, at the threat here.
+                if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), false);
             }
             Pose pose = isLying() ? Pose.SWIMMING : Pose.STANDING;
             if (getPose() != pose && !isDeadOrDying()) setPose(pose);
@@ -143,6 +186,129 @@ public class Infected extends Monster {
     protected void customServerAiStep() {
         super.customServerAiStep();
         if (archetype().sprints()) setSprinting(shouldSprint());
+        if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) lead = null;
+        if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
+    }
+
+    // --- threat and abilities
+
+    /**
+     * Draws its abilities at {@code threat} (design doc: fixed when it spawns) and scales its numbers by it: health,
+     * damage and speed grow, the core does not. {@code heal} fills the health up to the new maximum.
+     */
+    public void draw(float threat, boolean heal) {
+        this.threat = threat;
+        this.drawn = true;
+        abilities().clear();
+        abilities().addAll(AbilityLadder.draw(getType(), threat, random));
+        scale(Attributes.MAX_HEALTH, THREAT_HEALTH, MobsConfig.healthPerLevel());
+        scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
+        scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
+        if (heal) setHealth(getMaxHealth());
+        if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
+    }
+
+    private void scale(Holder<Attribute> attribute, ResourceLocation id, double perLevel) {
+        AttributeInstance a = getAttribute(attribute);
+        if (a == null) return;
+        a.removeModifier(id);
+        if (threat > 0 && perLevel > 0) {
+            a.addPermanentModifier(new AttributeModifier(id, threat * perLevel, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
+    }
+
+    /** The threat level it spawned at. */
+    public float threat() {
+        return threat;
+    }
+
+    public boolean has(Ability ability) {
+        return abilities().contains(ability);
+    }
+
+    /** Its abilities; for tests and commands to set. */
+    public Set<Ability> abilities() {
+        if (abilities == null) abilities = EnumSet.noneOf(Ability.class);
+        return abilities;
+    }
+
+    /** Leaps at a target a few blocks off: runners always, others from T35 by the ladder; never on its belly. */
+    public boolean canLeap() {
+        return !isLying() && (archetype().leaps() || has(Ability.LEAP));
+    }
+
+    /** Breaks what is in its way, if it has the ability: not with both arms gone (design doc). */
+    public boolean canBreak() {
+        return !isArmless() && (has(Ability.BREAK_DOORS) || has(Ability.BREACH));
+    }
+
+    /** Where it means to go and look, if anywhere. */
+    public @Nullable Vec3 lead() {
+        return lead;
+    }
+
+    /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}. */
+    public void follow(Vec3 where) {
+        if (getTarget() != null) return;
+        lead = where;
+        leadUntil = level().getGameTime() + LEAD_TICKS;
+    }
+
+    public void dropLead() {
+        lead = null;
+    }
+
+    /** It heard something at {@code where} ({@link Ability#HEAR}). */
+    public void heard(Vec3 where) {
+        follow(where);
+    }
+
+    /** The herd ({@link Ability#HERD}): goes where the nearest of its kind that is going somewhere is going. */
+    private void followHerd() {
+        Infected leader = null;
+        double best = HERD_RANGE * HERD_RANGE;
+        for (Infected other : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(HERD_RANGE),
+                o -> o != this && o.isAlive() && (o.getTarget() != null || o.lead() != null))) {
+            double d = distanceToSqr(other);
+            if (d < best) {
+                best = d;
+                leader = other;
+            }
+        }
+        if (leader == null) return;
+        LivingEntity target = leader.getTarget();
+        follow(target != null ? target.position() : leader.lead());
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
+                                        @Nullable SpawnGroupData groupData) {
+        groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
+        draw(Threat.at(level.getLevel(), blockPosition()), true);
+        return groupData;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (!drawn) return;
+        tag.putFloat("Threat", threat);
+        ListTag list = new ListTag();
+        for (Ability a : abilities()) list.add(StringTag.valueOf(a.getSerializedName()));
+        tag.put("Abilities", list);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
+        drawn = true;
+        threat = tag.getFloat("Threat");
+        abilities().clear();
+        for (Tag t : tag.getList("Abilities", Tag.TAG_STRING)) {
+            for (Ability a : Ability.values()) if (a.getSerializedName().equals(t.getAsString())) abilities().add(a);
+        }
+        if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
     }
 
     /** A sprinter runs at a target it can see within {@link #SPRINT_RANGE}, and walks otherwise. A crawler never runs. */

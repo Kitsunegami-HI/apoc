@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#minecraft:wooden_doors",
+    "#minecraft:wooden_trapdoors",
+    "#minecraft:wooden_fences",
+    "#minecraft:fence_gates",
+    "#minecraft:planks",
+    {"id": "#c:glass_blocks", "required": false},
+    {"id": "#c:glass_panes", "required": false}
+  ]
+}

@@ -1,0 +1,81 @@
+package dev.apoc.mobs.ai;
+
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.mobs.MobsConfig;
+import java.util.ArrayDeque;
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.event.EventHooks;
+
+/**
+ * What the infected may break, and the budget they break it from (design doc, mobs: breaching; the data is apoc-mobs'
+ * own). Only blocks in {@code #apoc:breakable}; never in a safe zone; the mobGriefing rule unless the pack turned that
+ * off for its own budget; protection always asked ({@code LivingDestroyBlockEvent}, which the ark's hull and claim mods
+ * answer); and at most {@code perSecond} blocks a second on the server and {@code perChunkPerTenSeconds} in one chunk.
+ * The budget lives in memory: a restart starts it afresh.
+ */
+public final class Breaking {
+    /** Ticks the chunk budget runs over. */
+    static final int CHUNK_WINDOW = 200;
+
+    private static long second = -1;
+    private static int brokenThisSecond;
+    private static final Map<ResourceKey<Level>, Map<Long, ArrayDeque<Long>>> BY_CHUNK = new HashMap<>();
+
+    private Breaking() {}
+
+    /** Whether {@code mob} may break {@code pos}, the budget aside: the tag, safe zones, griefing and protection. */
+    public static boolean allowed(Mob mob, BlockPos pos, BlockState state) {
+        if (!(mob.level() instanceof ServerLevel level) || !state.is(ApocTags.Blocks.BREAKABLE)) return false;
+        if (RegionQuery.get().at(level, pos).safeZone()) return false;
+        if (MobsConfig.obeyMobGriefing() && !EventHooks.canEntityGrief(level, mob)) return false;
+        return EventHooks.onEntityDestroyBlock(mob, pos, state);
+    }
+
+    /** Whether the budget has room for one more block at {@code pos} now. */
+    public static boolean budgetAllows(ServerLevel level, BlockPos pos) {
+        long now = level.getGameTime();
+        if (now / 20 != second) {
+            second = now / 20;
+            brokenThisSecond = 0;
+        }
+        if (brokenThisSecond >= MobsConfig.perSecond()) return false;
+        ArrayDeque<Long> times = chunk(level, pos);
+        while (!times.isEmpty() && now - times.peekFirst() >= CHUNK_WINDOW) times.pollFirst();
+        return times.size() < MobsConfig.perChunk();
+    }
+
+    /**
+     * Breaks {@code pos} if it is still allowed and the budget has room, charging the budget; no drops. Returns whether
+     * it broke.
+     */
+    public static boolean tryBreak(Mob mob, BlockPos pos) {
+        if (!(mob.level() instanceof ServerLevel level)) return false;
+        BlockState state = level.getBlockState(pos);
+        if (!allowed(mob, pos, state) || !budgetAllows(level, pos)) return false;
+        brokenThisSecond++;
+        chunk(level, pos).addLast(level.getGameTime());
+        return level.destroyBlock(pos, false, mob);
+    }
+
+    private static ArrayDeque<Long> chunk(ServerLevel level, BlockPos pos) {
+        Map<Long, ArrayDeque<Long>> chunks = BY_CHUNK.computeIfAbsent(level.dimension(), d -> new HashMap<>());
+        if (chunks.size() > 4096) chunks.values().removeIf(ArrayDeque::isEmpty);
+        return chunks.computeIfAbsent(ChunkPos.asLong(pos), c -> new ArrayDeque<>());
+    }
+
+    /** For tests: an empty budget everywhere. */
+    public static void resetBudget() {
+        second = -1;
+        brokenThisSecond = 0;
+        BY_CHUNK.clear();
+    }
+}
