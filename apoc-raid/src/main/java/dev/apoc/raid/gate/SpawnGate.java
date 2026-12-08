@@ -2,6 +2,7 @@ package dev.apoc.raid.gate;
 
 import com.mojang.datafixers.util.Either;
 import com.mojang.logging.LogUtils;
+import com.mojang.serialization.Codec;
 import dev.apoc.lib.ApocConfig;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.attach.SpawnOrigin.Kind;
@@ -13,9 +14,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,10 +35,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
@@ -46,6 +47,8 @@ import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.slf4j.Logger;
 
 /**
@@ -65,9 +68,12 @@ import org.slf4j.Logger;
  * <li>{@link EntityJoinLevelEvent}, the fallback: an owner makes it the player's (or its summoner's), a golem built by a
  *     player is the player's; anything else stays unmarked and is counted as unknown.
  * </ol>
- * A mob read from a save, or arriving from another dimension, came in before: it is neither marked nor counted again.
- * Mobs placed while the world generates are marked as they are finalized, kept in the new chunk with their mark, and
- * counted when the finished chunk adds them to the level (NeoForge does not flag those as loaded from disk).
+ * Each mob is counted once in its life: the gate leaves {@link #COUNTED} on it, which is saved with it and travels with
+ * it to other dimensions, so a mob that joins again (a copy arriving from another dimension, a mount saved with its
+ * player, a parrot hopping off a shoulder) is neither marked nor counted again. A mob read from a save as its chunk
+ * loads is skipped too, counted or not: it came in before. Mobs placed while the world generates are marked as they are
+ * finalized, kept in the new chunk with their mark, and counted when the finished chunk adds them to the level
+ * (NeoForge does not flag those as loaded from disk).
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class SpawnGate {
@@ -97,10 +103,22 @@ public final class SpawnGate {
 
     private static volatile @Nullable Conversion converting;
 
-    /** Mobs that have just left a level to change dimension; their copy is about to join the next one. */
-    private static final Set<UUID> CHANGING_DIMENSION = ConcurrentHashMap.newKeySet();
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocRaid.MODID);
+
+    /** On mobs: the gate has counted this one. Saved with it (only when set), so it is counted once in its life. */
+    public static final Supplier<AttachmentType<Boolean>> COUNTED = ATTACHMENTS.register("gate_counted",
+            () -> AttachmentType.builder(() -> false).serialize(Codec.BOOL, counted -> counted).build());
 
     private SpawnGate() {}
+
+    public static void register(IEventBus modBus) {
+        ATTACHMENTS.register(modBus);
+    }
+
+    /** Whether the gate has counted this mob already. */
+    public static boolean counted(Entity entity) {
+        return entity.hasData(COUNTED) && entity.getData(COUNTED);
+    }
 
     /**
      * What a spawn type means as an origin. Patrols, raids and sieges ({@code EVENT}) are vanilla's own spawning, so
@@ -199,10 +217,8 @@ public final class SpawnGate {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onJoin(EntityJoinLevelEvent event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) return;
-        // Read from a save as its chunk loads: it came in before.
-        if (event.loadedFromDisk()) return;
-        // The copy of a mob that changed dimension: it came in before, and its mark came with it.
-        if (CHANGING_DIMENSION.remove(mob.getUUID())) return;
+        // Read from a save as its chunk loads, or counted already (it joins again): it came in before.
+        if (event.loadedFromDisk() || counted(mob)) return;
         SpawnOrigin origin = SpawnOrigin.get(mob);
         if (origin.kind() == Kind.UNKNOWN) {
             origin = inferred(mob);
@@ -216,6 +232,7 @@ public final class SpawnGate {
             }
         }
         admit(mob, origin, level.dimension(), mob.position());
+        mob.setData(COUNTED, true);
     }
 
     /** What the gate can tell about an unmarked mob as it joins. */
@@ -249,16 +266,6 @@ public final class SpawnGate {
         return Optional.of(c.from());
     }
 
-    @SubscribeEvent
-    static void onLeave(EntityLeaveLevelEvent event) {
-        if (event.getLevel() instanceof ServerLevel && event.getEntity() instanceof Mob mob
-                && mob.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION) {
-            // Copies that never arrived (the target refused them) would otherwise pile up.
-            if (CHANGING_DIMENSION.size() > 1024) CHANGING_DIMENSION.clear();
-            CHANGING_DIMENSION.add(mob.getUUID());
-        }
-    }
-
     private static void admit(Mob mob, SpawnOrigin origin, ResourceKey<Level> dimension, Vec3 pos) {
         ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
         ADMITTED.add(origin.kind(), type.getNamespace());
@@ -277,7 +284,6 @@ public final class SpawnGate {
     @SubscribeEvent
     static void onServerStarted(ServerStartedEvent event) {
         converting = null;
-        CHANGING_DIMENSION.clear();
         List<? extends String> exclusive = RaidConfig.exclusiveDimensions();
         if (!exclusive.isEmpty()) {
             LOG.warn("spawnGate.exclusiveDimensions names {}, but this version of apoc-raid only marks and records spawns; nothing is turned away yet",

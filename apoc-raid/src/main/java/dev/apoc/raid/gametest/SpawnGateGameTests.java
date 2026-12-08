@@ -9,9 +9,11 @@ import dev.apoc.raid.gate.SpawnGate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -20,11 +22,15 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.TagParser;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.animal.Cod;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.Wolf;
@@ -35,13 +41,20 @@ import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.monster.ZombifiedPiglin;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MobBucketItem;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.entity.SpawnerBlockEntity;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -139,7 +152,7 @@ public final class SpawnGateGameTests {
         slime.setSize(2, true);
         slime.setHealth(0);
         slime.remove(Entity.RemovalReason.KILLED);
-        List<Slime> children = h.getEntities(EntityType.SLIME).stream().filter(s -> s != slime && s.isAlive()).toList();
+        List<Slime> children = inBox(h, EntityType.SLIME).stream().filter(s -> s != slime).toList();
         h.assertTrue(children.size() >= 2, "expected at least two small slimes, found " + children.size());
         for (Slime child : children) assertOrigin(h, child, Kind.SUMMONED, "gate/split", slime.getUUID());
         children.forEach(SpawnGateGameTests::discard);
@@ -187,7 +200,7 @@ public final class SpawnGateGameTests {
         level.addFreshEntity(zombie);
         UUID from = zombie.getUUID();
         h.succeedWhen(() -> {
-            List<Drowned> drowned = h.getEntities(EntityType.DROWNED);
+            List<Drowned> drowned = inBox(h, EntityType.DROWNED);
             h.assertTrue(drowned.size() == 1, "expected one drowned, found " + drowned.size());
             assertOrigin(h, drowned.get(0), Kind.CONVERTED, "gate/conversion", from);
             discard(drowned.get(0));
@@ -240,6 +253,112 @@ public final class SpawnGateGameTests {
         h.assertFalse(SpawnOrigin.marked(husk), "a husk summoned with NBT is marked: " + SpawnOrigin.get(husk));
         h.assertTrue(admitted(Kind.UNKNOWN, "minecraft") > unknownBefore, "the unmarked husk was not counted as unknown");
         discard(husk);
+        h.succeed();
+    }
+
+    /** Animals bred by a player are the player's; bred otherwise, they come from a parent. */
+    @GameTest(template = EMPTY)
+    public static void bredByAPlayerIsThePlayers(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        Cow mother = h.spawn(EntityType.COW, 0, 0, 1);
+        Cow father = h.spawn(EntityType.COW, 2, 0, 1);
+        try {
+            mother.setInLove(player);
+            father.setInLove(player);
+            mother.spawnChildFromBreeding(level, father);
+            Cow calf = only(h, EntityType.COW, AgeableMob::isBaby);
+            assertOrigin(h, calf, Kind.PLAYER, "gate/breeding", player.getUUID());
+            discard(calf);
+
+            // A pair no player fed (vanilla keeps who fed an animal after its love runs out, so fresh cows).
+            Cow wildMother = h.spawn(EntityType.COW, 0, 0, 2);
+            Cow wildFather = h.spawn(EntityType.COW, 2, 0, 2);
+            wildMother.spawnChildFromBreeding(level, wildFather);
+            Cow wildCalf = only(h, EntityType.COW, AgeableMob::isBaby);
+            assertOrigin(h, wildCalf, Kind.SUMMONED, "gate/breeding", wildMother.getUUID());
+            List.of(wildCalf, wildMother, wildFather).forEach(SpawnGateGameTests::discard);
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+            discard(mother);
+            discard(father);
+        }
+        h.succeed();
+    }
+
+    /** A spawn egg used on the ground counts as a command. */
+    @GameTest(template = EMPTY)
+    public static void spawnEggIsACommand(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        try {
+            ItemStack egg = new ItemStack(Items.SKELETON_SPAWN_EGG);
+            player.setItemInHand(InteractionHand.MAIN_HAND, egg);
+            BlockPos floor = h.absolutePos(new BlockPos(1, -1, 1));
+            egg.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false)));
+        } finally {
+            level.getServer().getPlayerList().remove(player);
+        }
+        Skeleton skeleton = only(h, EntityType.SKELETON);
+        assertOrigin(h, skeleton, Kind.COMMAND, "gate/spawn_egg", null);
+        discard(skeleton);
+        h.succeed();
+    }
+
+    /** A fish let out of a bucket is the player's. */
+    @GameTest(template = EMPTY)
+    public static void bucketedFishIsThePlayers(GameTestHelper h) {
+        ((MobBucketItem) Items.COD_BUCKET).checkExtraContent(null, h.getLevel(), new ItemStack(Items.COD_BUCKET), h.absolutePos(new BlockPos(1, 0, 1)));
+        Cod cod = only(h, EntityType.COD);
+        assertOrigin(h, cod, Kind.PLAYER, "gate/bucket", null);
+        discard(cod);
+        h.succeed();
+    }
+
+    /**
+     * A dispenser firing a spawn egg counts as a command. (A player stands by: the dispenser fires a few ticks later,
+     * and a monster with no player within 128 blocks despawns on its first tick.)
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void dispensedEggIsACommand(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        Vec3 by = h.absoluteVec(new Vec3(2.5, 0, 2.5));
+        player.moveTo(by.x, by.y, by.z);
+        BlockPos dispenser = new BlockPos(0, 1, 1);
+        h.setBlock(dispenser, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        DispenserBlockEntity contents = h.getBlockEntity(dispenser);
+        contents.setItem(0, new ItemStack(Items.SKELETON_SPAWN_EGG));
+        h.setBlock(new BlockPos(0, 2, 1), Blocks.REDSTONE_BLOCK);
+        h.succeedWhen(() -> {
+            Skeleton skeleton = only(h, EntityType.SKELETON);
+            assertOrigin(h, skeleton, Kind.COMMAND, "gate/dispenser", null);
+            discard(skeleton);
+            h.getLevel().getServer().getPlayerList().remove(player);
+        });
+    }
+
+    /**
+     * A mob that joins again as itself (a mount saved with its player, a parrot hopping off a shoulder) keeps its mark
+     * and is not counted again: the gate counts each mob once in its life.
+     */
+    @GameTest(template = EMPTY)
+    public static void mobJoiningAgainIsNotCountedAgain(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Skeleton first = create(h, EntityType.SKELETON);
+        EventHooks.finalizeMobSpawn(first, level, level.getCurrentDifficultyAt(first.blockPosition()), MobSpawnType.COMMAND, null);
+        level.addFreshEntity(first);
+        h.assertTrue(SpawnGate.counted(first), "the gate did not note that it counted the skeleton");
+        CompoundTag saved = new CompoundTag();
+        first.save(saved);
+        first.discard();
+
+        long before = admitted(Kind.COMMAND, "minecraft");
+        Entity again = EntityType.loadEntityRecursive(saved, level, e -> e);
+        // What the player list does with a mount saved in the player's data.
+        h.assertTrue(again != null && level.addWithUUID(again), "the saved skeleton could not join again");
+        assertOrigin(h, again, Kind.COMMAND, "gate/command", null);
+        h.assertTrue(admitted(Kind.COMMAND, "minecraft") == before, "the skeleton was counted again as it joined again");
+        discard(again);
         h.succeed();
     }
 
@@ -326,9 +445,21 @@ public final class SpawnGateGameTests {
     }
 
     static <T extends Entity> T only(GameTestHelper h, EntityType<T> type) {
-        List<T> found = h.getEntities(type).stream().filter(Entity::isAlive).toList();
+        return only(h, type, e -> true);
+    }
+
+    static <T extends Entity> T only(GameTestHelper h, EntityType<T> type, Predicate<? super T> which) {
+        List<T> found = inBox(h, type).stream().filter(which).toList();
         h.assertTrue(found.size() == 1, "expected one " + BuiltInRegistries.ENTITY_TYPE.getKey(type) + ", found " + found.size());
         return found.get(0);
+    }
+
+    /**
+     * The live entities of a type in the test's box. The box ({@code getBounds}) starts at relative y = 1; the layer
+     * below, y = 0, is the air just above the floor where these tests put their mobs, so it is included.
+     */
+    static <T extends Entity> List<T> inBox(GameTestHelper h, EntityType<T> type) {
+        return h.getLevel().getEntities(type, h.getBounds().expandTowards(0, -1, 0), Entity::isAlive);
     }
 
     static void assertOrigin(GameTestHelper h, Entity entity, Kind kind, @Nullable String causePath, @Nullable UUID parent) {
