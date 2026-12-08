@@ -1,3 +1,13 @@
 {
-  "values": []
+  "values": [
+    "apoc_medical:bandage",
+    "apoc_medical:herbal_dressing",
+    "apoc_medical:herbal_tea",
+    "apoc_medical:tourniquet",
+    "apoc_medical:hemostatic_dressing",
+    "apoc_medical:splint",
+    "apoc_medical:burn_dressing",
+    "apoc_medical:field_kit",
+    "apoc_medical:painkiller"
+  ]
 }

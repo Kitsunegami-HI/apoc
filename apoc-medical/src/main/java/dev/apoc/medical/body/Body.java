@@ -1,12 +1,15 @@
 package dev.apoc.medical.body;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.BiPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.INBTSerializable;
@@ -65,6 +68,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private boolean stabilized;
     private boolean fatal;
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
+    /** Drugs taken and still working. */
+    private final List<Dose> drugs = new ArrayList<>();
+    /** The hidden drug load (design: 医疗 药品与用药): added by each use, metabolised away over time. */
+    private float drugLoad;
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
     float expected = Float.NaN;
     /** The part the last hit landed on most, if any; where an injury given without a part goes. Not saved. */
@@ -393,6 +400,19 @@ public final class Body implements INBTSerializable<CompoundTag> {
         doses.merge(dose, amount, Float::sum);
     }
 
+    /** Drugs taken and still working; the drug code changes this list directly. */
+    public List<Dose> drugs() {
+        return drugs;
+    }
+
+    public float drugLoad() {
+        return drugLoad;
+    }
+
+    public void setDrugLoad(float load) {
+        this.drugLoad = Float.isFinite(load) ? Math.max(0, load) : 0;
+    }
+
     public @UnmodifiableView Map<ResourceLocation, Float> doses() {
         return Collections.unmodifiableMap(doses);
     }
@@ -422,6 +442,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.put("heavy", heavyTag);
         tag.put("wounds", woundsTag);
         tag.put("doses", write(doses));
+        ListTag drugList = new ListTag();
+        for (Dose d : drugs) drugList.add(d.save());
+        tag.put("drugs", drugList);
+        tag.putFloat("drug_load", drugLoad);
         return tag;
     }
 
@@ -456,6 +480,13 @@ public final class Body implements INBTSerializable<CompoundTag> {
             if (id != null) addWound(Part.CHEST, id, old.getFloat(key));
         }
         read(tag.getCompound("doses"), doses);
+        drugs.clear();
+        ListTag drugList = tag.getList("drugs", Tag.TAG_COMPOUND);
+        for (int i = 0; i < drugList.size(); i++) {
+            Dose d = Dose.load(drugList.getCompound(i));
+            if (d != null) drugs.add(d);
+        }
+        setDrugLoad(tag.getFloat("drug_load"));
     }
 
     private static CompoundTag write(Map<ResourceLocation, Float> map) {

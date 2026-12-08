@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:splint",
+  "tier": "standard",
+  "use_ticks": 160,
+  "target": "part",
+  "animation": "bandage",
+  "parts": ["chest", "left_arm", "right_arm", "left_leg", "right_leg"],
+  "treats": ["apoc_medical:fracture"]
+}

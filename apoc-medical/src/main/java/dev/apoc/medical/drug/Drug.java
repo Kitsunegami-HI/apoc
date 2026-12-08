@@ -1,0 +1,199 @@
+package dev.apoc.medical.drug;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.body.Part;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.UseAnim;
+
+/**
+ * A drug, as data ({@code data/<namespace>/apoc_medical/drug/<name>.json}; design: 医疗 药品与用药 v0.1). Which item it
+ * is, how long it takes to use, what it is used on, how it comes on and wears off ({@link Curve}), what it does at full
+ * strength ({@link Effect}s, side effects included), which wounds it treats, and how much drug load it adds.
+ *
+ * <pre>{@code
+ * {
+ *   "item": "apoc_medical:painkiller",
+ *   "tier": "standard",
+ *   "use_ticks": 40,
+ *   "target": "self",
+ *   "classes": ["analgesic"],
+ *   "load": 15,
+ *   "curve": {"delay": 100, "rise": 60, "hold": 6000, "fade": 600},
+ *   "effects": [{"type": "apoc_medical:suppress_pain", "level": 2}],
+ *   "side_effects": [{"type": "apoc_medical:drowsy", "level": 1}]
+ * }
+ * }</pre>
+ *
+ * @param useTicks      how long using it takes (times {@code downedUseFactor} while downed)
+ * @param interruptible whether being hurt while using it stops the use
+ * @param target        what it is used on
+ * @param parts         for {@link Target#PART}: the parts it can go on; empty for any
+ * @param treats        wounds it treats, once it reaches full strength: treated if the injury has treated effects (a
+ *                      splinted fracture), otherwise taken off. On a part drug, a part with one of them is chosen first
+ * @param seeks         more wounds that make a part the one to use it on, without treating them (a tourniquet seeks heavy
+ *                      bleeding, which it only holds back)
+ * @param classes       drug classes (analgesic, sedative, stimulant, anticoagulant, arcane), for interactions (M2)
+ * @param load          drug load added by each use
+ */
+public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Target target, Animation animation, List<Part> parts,
+        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<String> classes, float load, Curve curve,
+        List<Effect> effects, List<Effect> sideEffects) {
+    private static final Codec<List<Part>> PARTS = Codec.STRING.comapFlatMap(id -> {
+        Part p = Part.byId(id);
+        return p != null ? DataResult.success(p) : DataResult.error(() -> "No body part " + id);
+    }, Part::id).listOf();
+
+    public static final Codec<Drug> CODEC = RecordCodecBuilder.create(i -> i.group(
+            BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Drug::item),
+            Tier.CODEC.optionalFieldOf("tier", Tier.STANDARD).forGetter(Drug::tier),
+            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("use_ticks", 32).forGetter(Drug::useTicks),
+            Codec.BOOL.optionalFieldOf("interruptible", true).forGetter(Drug::interruptible),
+            Target.CODEC.fieldOf("target").forGetter(Drug::target),
+            Animation.CODEC.optionalFieldOf("animation", Animation.NONE).forGetter(Drug::animation),
+            PARTS.optionalFieldOf("parts", List.of()).forGetter(Drug::parts),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("treats", List.of()).forGetter(Drug::treats),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("seeks", List.of()).forGetter(Drug::seeks),
+            Codec.STRING.listOf().optionalFieldOf("classes", List.of()).forGetter(Drug::classes),
+            Codec.floatRange(0, 1000).optionalFieldOf("load", 0f).forGetter(Drug::load),
+            Curve.CODEC.optionalFieldOf("curve", Curve.INSTANT).forGetter(Drug::curve),
+            Effect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(Drug::effects),
+            Effect.CODEC.listOf().optionalFieldOf("side_effects", List.of()).forGetter(Drug::sideEffects)
+    ).apply(i, Drug::new));
+
+    public boolean allows(Part part) {
+        return parts.isEmpty() || parts.contains(part);
+    }
+
+    /** Every effect it has while active, side effects included. */
+    public Iterable<Effect> allEffects() {
+        return () -> java.util.stream.Stream.concat(effects.stream(), sideEffects.stream()).iterator();
+    }
+
+    /** The four tiers (decision 20): mild (slow, no side effects), standard, potent (fast, costly), lifesaving. */
+    public enum Tier implements StringRepresentable {
+        MILD, STANDARD, POTENT, LIFESAVING;
+
+        static final Codec<Tier> CODEC = StringRepresentable.fromEnum(Tier::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** What a drug is used on: one part, the whole body (its effects spread over every part), or the person (pain, load). */
+    public enum Target implements StringRepresentable {
+        PART, BODY, SELF;
+
+        static final Codec<Target> CODEC = StringRepresentable.fromEnum(Target::values);
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /** How using it looks. */
+    public enum Animation implements StringRepresentable {
+        NONE(UseAnim.NONE), EAT(UseAnim.EAT), DRINK(UseAnim.DRINK), BANDAGE(UseAnim.BRUSH);
+
+        static final Codec<Animation> CODEC = StringRepresentable.fromEnum(Animation::values);
+        final UseAnim anim;
+
+        Animation(UseAnim anim) {
+            this.anim = anim;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name().toLowerCase(Locale.ROOT);
+        }
+    }
+
+    /**
+     * How a drug comes on and wears off, in ticks: nothing for {@code delay}, rising to full over {@code rise}, full for
+     * {@code hold} (-1: until taken off, such as a tourniquet), falling to nothing over {@code fade}.
+     */
+    public record Curve(int delay, int rise, int hold, int fade) {
+        public static final Curve INSTANT = new Curve(0, 0, 0, 0);
+        public static final Codec<Curve> CODEC = RecordCodecBuilder.create(i -> i.group(
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("delay", 0).forGetter(Curve::delay),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("rise", 0).forGetter(Curve::rise),
+                Codec.intRange(-1, Integer.MAX_VALUE).optionalFieldOf("hold", 0).forGetter(Curve::hold),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("fade", 0).forGetter(Curve::fade)
+        ).apply(i, Curve::new));
+
+        /** Until taken off. */
+        public boolean indefinite() {
+            return hold < 0;
+        }
+
+        /** When full strength is first reached. */
+        public int full() {
+            return delay + rise;
+        }
+
+        /** How long it lasts in all; never ends if indefinite. */
+        public int length() {
+            return indefinite() ? Integer.MAX_VALUE : delay + rise + hold + fade;
+        }
+
+        /** Strength {@code t} ticks after use, 0–1. */
+        public float strength(int t) {
+            if (t < delay) return 0;
+            t -= delay;
+            if (t < rise) return (t + 1) / (float) rise;
+            t -= rise;
+            if (indefinite() || t < hold) return 1;
+            t -= hold;
+            if (t < fade) return 1 - (t + 1) / (float) fade;
+            return 0;
+        }
+    }
+
+    /**
+     * One thing a drug does, at its strength: see {@link EffectTypes} for the kinds. Not a potion effect (design doc,
+     * medical, principle 3): milk does not touch it.
+     *
+     * @param level     how strong at full strength (pain suppressed, share of bleeding held back, how drowsy)
+     * @param perSecond for effects over time: part health healed or drained per second at full strength
+     * @param pastCap   for healing: may fill a heavily hurt part past half
+     */
+    public record Effect(ResourceLocation type, float level, float perSecond, boolean pastCap) {
+        public static final Codec<Effect> CODEC = RecordCodecBuilder.<Effect>create(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("type").forGetter(Effect::type),
+                Codec.FLOAT.optionalFieldOf("level", 1f).forGetter(Effect::level),
+                Codec.FLOAT.optionalFieldOf("per_second", 0f).forGetter(Effect::perSecond),
+                Codec.BOOL.optionalFieldOf("past_cap", false).forGetter(Effect::pastCap)
+        ).apply(i, Effect::new)).validate(e -> EffectTypes.ALL.contains(e.type())
+                ? DataResult.success(e) : DataResult.error(() -> "Unknown drug effect " + e.type() + "; known: " + EffectTypes.ALL));
+    }
+
+    /** The effect kinds apoc-medical knows. */
+    public static final class EffectTypes {
+        /** Heals the target part (or the body) {@code per_second}; past half on a heavy part only with {@code past_cap}. */
+        public static final ResourceLocation HEAL = ApocMedical.id("heal");
+        /** Holds back {@code level} (0–1) of the target part's bleeding (the whole body's for a body drug). */
+        public static final ResourceLocation STOP_BLEEDING = ApocMedical.id("stop_bleeding");
+        /** Drains the target part {@code per_second} (a tourniquet starving the limb). */
+        public static final ResourceLocation DRAIN = ApocMedical.id("drain");
+        /** Takes {@code level} off the body's pain. */
+        public static final ResourceLocation SUPPRESS_PAIN = ApocMedical.id("suppress_pain");
+        /** Drowsiness: the edge of sight darkens, {@code level} strong (drawn by the client). */
+        public static final ResourceLocation DROWSY = ApocMedical.id("drowsy");
+
+        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY);
+
+        private EffectTypes() {}
+    }
+}

@@ -13,11 +13,10 @@ import net.minecraft.resources.ResourceLocation;
  * the body allows. Sent to that player only, when it changes ({@link BodySync}); the HUD draws it and the client holds
  * back a sprint it does not allow. The server's body stays the only true record.
  *
- * @param canSprint no disabled leg, not out of breath, not downed
- * @param rescuing   how far along getting someone else up is, 0–1; 0 when not helping anyone
+ * @param feel what the player feels and may do
+ * @param down downed and the lethal wound
  */
-public record BodyState(List<PartState> parts, float pain, boolean canSprint, boolean breathless, DownState down, float rescuing)
-        implements CustomPacketPayload {
+public record BodyState(List<PartState> parts, Feel feel, DownState down) implements CustomPacketPayload {
     public static final Type<BodyState> TYPE = new Type<>(ApocMedical.id("body_state"));
 
     /** One part: its health and maximum, whether it is heavily hurt, and its wounds. */
@@ -53,6 +52,27 @@ public record BodyState(List<PartState> parts, float pain, boolean canSprint, bo
                 DownState::new);
     }
 
+    /**
+     * What the player feels and may do.
+     *
+     * @param pain      pain felt (wounds' pain less what drugs take away)
+     * @param canSprint no disabled leg, not out of breath, not downed
+     * @param rescuing  how far along getting someone else up is, 0–1; 0 when not helping anyone
+     * @param overdose  the drug load's stage (0 none, 1 nausea, 2 vomiting and shaking, 3 the heart faltering, 4 lethal);
+     *                  the load itself stays hidden (design: only symptoms show)
+     * @param drowsy    how drowsy drugs make the player (the edge of sight darkens)
+     */
+    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, int overdose, float drowsy) {
+        static final StreamCodec<RegistryFriendlyByteBuf, Feel> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.FLOAT, Feel::pain,
+                ByteBufCodecs.BOOL, Feel::canSprint,
+                ByteBufCodecs.BOOL, Feel::breathless,
+                ByteBufCodecs.FLOAT, Feel::rescuing,
+                ByteBufCodecs.VAR_INT, Feel::overdose,
+                ByteBufCodecs.FLOAT, Feel::drowsy,
+                Feel::new);
+    }
+
     /** One wound: which injury, how bad, whether treated. */
     public record WoundState(ResourceLocation injury, float severity, boolean treated) {
         static final StreamCodec<RegistryFriendlyByteBuf, WoundState> STREAM_CODEC = StreamCodec.composite(
@@ -64,15 +84,28 @@ public record BodyState(List<PartState> parts, float pain, boolean canSprint, bo
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BodyState> STREAM_CODEC = StreamCodec.composite(
             PartState.STREAM_CODEC.apply(ByteBufCodecs.list()), BodyState::parts,
-            ByteBufCodecs.FLOAT, BodyState::pain,
-            ByteBufCodecs.BOOL, BodyState::canSprint,
-            ByteBufCodecs.BOOL, BodyState::breathless,
+            Feel.STREAM_CODEC, BodyState::feel,
             DownState.STREAM_CODEC, BodyState::down,
-            ByteBufCodecs.FLOAT, BodyState::rescuing,
             BodyState::new);
 
     public boolean downed() {
         return down.downed();
+    }
+
+    public float pain() {
+        return feel.pain();
+    }
+
+    public boolean canSprint() {
+        return feel.canSprint();
+    }
+
+    public boolean breathless() {
+        return feel.breathless();
+    }
+
+    public float rescuing() {
+        return feel.rescuing();
     }
 
     @Override

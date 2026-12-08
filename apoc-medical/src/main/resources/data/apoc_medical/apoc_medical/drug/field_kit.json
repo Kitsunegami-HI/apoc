@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:field_kit",
+  "tier": "standard",
+  "use_ticks": 80,
+  "target": "part",
+  "animation": "bandage",
+  "load": 8,
+  "curve": {"rise": 20, "hold": 160, "fade": 20},
+  "effects": [{"type": "apoc_medical:heal", "per_second": 1.0, "past_cap": true}]
+}
