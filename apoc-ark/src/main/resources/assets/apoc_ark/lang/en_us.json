@@ -1,0 +1,7 @@
+{
+  "apoc_ark.protection.refused": "Only ark builders can change blocks here",
+  "apoc_ark.command.builder.added": "Ark builders now include %s",
+  "apoc_ark.command.builder.removed": "%s may no longer build on the ark",
+  "apoc_ark.command.builder.none": "Nobody may build on the ark",
+  "apoc_ark.command.builder.list": "%s ark builders: %s"
+}
