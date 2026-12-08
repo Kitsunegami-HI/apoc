@@ -228,8 +228,9 @@ public final class RaidConfig {
                 .push("surge");
     }
 
-    static final ModConfigSpec.BooleanValue SURGE_ENABLED = BUILDER
-            .comment("Run the surge clock.")
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.BooleanValue SURGE_ENABLED = BUILDER
+            .comment("Run the surge clock. Off, it stands still where it was and everyone sees the calm; on again, it goes on from there.")
             .define("enabled", SurgeRules.DEFAULT.enabled());
 
     static final ModConfigSpec.DoubleValue SURGE_CALM = BUILDER
@@ -269,7 +270,8 @@ public final class RaidConfig {
             .defineInRange("aftermathMaxMinutes", SurgeRules.DEFAULT.aftermathMaxMinutes(), 0.05, 1000.0);
 
     static final ModConfigSpec.DoubleValue SURGE_CARRY_OVER = BUILDER
-            .comment("The share of withdrawn surge monsters that come back with the next surge's first wave, above the budget.")
+            .comment("The share of withdrawn surge monsters owed to the next surge: its waves bring them above the budget as far as",
+                    "there is room, and what does not come stays owed.")
             .defineInRange("carryOver", SurgeRules.DEFAULT.carryOver(), 0.0, 10.0);
 
     static final ModConfigSpec.DoubleValue SURGE_DEBT_MIASMA = BUILDER

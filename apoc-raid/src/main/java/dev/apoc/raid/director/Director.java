@@ -106,7 +106,7 @@ public final class Director {
         for (ServerLevel level : server.getAllLevels()) {
             if (!settings.dimensions().contains(level.dimension().location())) continue;
             if (now % RECLAIM_EVERY_TICKS == 0) reclaim(level, settings);
-            if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) continue;
+            if (!mobsSpawn(level)) continue;
             tick(level, activePlayers(level), settings, SpawnPools.all(), now, level.getRandom());
         }
     }
@@ -197,7 +197,12 @@ public final class Director {
      * @param serverSpawnsMonsters the server's {@code spawn-monsters}
      */
     public static Veto veto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, EntityType<?> type, BlockPos at) {
-        if (!serverSpawnsMonsters && type.getCategory() == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
+        return veto(serverSpawnsMonsters, settings, level, type.getCategory(), at);
+    }
+
+    /** {@link #veto} for anything of {@code category}: a surge's horde asks it for {@link MobCategory#MONSTER}. */
+    public static Veto veto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category, BlockPos at) {
+        if (!serverSpawnsMonsters && category == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
         if (!settings.enabled()) return Veto.DIRECTOR_OFF;
         if (!settings.dimensions().contains(level.dimension().location())) return Veto.DIMENSION_OFF;
         if (NoSpawnZones.covers(level, at, settings.noSpawnZones())) return Veto.NO_SPAWN_ZONE;
@@ -208,6 +213,11 @@ public final class Director {
     /** What stopped a spawn, highest first; {@link #NONE} if nothing above the spot's own checks did. */
     public enum Veto {
         NONE, SERVER_NO_MONSTERS, DIRECTOR_OFF, DIMENSION_OFF, NO_SPAWN_ZONE, SAFE_ZONE
+    }
+
+    /** Whether natural spawning runs in {@code level} at all: not peaceful, and doMobSpawning on. */
+    public static boolean mobsSpawn(ServerLevel level) {
+        return level.getDifficulty() != Difficulty.PEACEFUL && level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING);
     }
 
     /** Looks at one cluster now: spawns what its budget and the caps allow. */
@@ -223,12 +233,26 @@ public final class Director {
      */
     public static List<Mob> evaluate(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
                                      RandomSource random, int maxSpawns, int extra) {
-        if (cluster.isEmpty() || !settings.enabled() || !settings.dimensions().contains(level.dimension().location())) return List.of();
+        return look(level, cluster, settings, pools, random, maxSpawns, extra).spawned();
+    }
+
+    /**
+     * What one look did: what it spawned, and how many of those came above the budget (out of the {@code extra} it was
+     * given): the budget's room is filled first, so only spawns past it count.
+     */
+    public record Look(List<Mob> spawned, int aboveBudget) {
+        static final Look NONE = new Look(List.of(), 0);
+    }
+
+    /** {@link #evaluate}, telling how much of the {@code extra} it used. */
+    public static Look look(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                            RandomSource random, int maxSpawns, int extra) {
+        if (cluster.isEmpty() || !settings.enabled() || !settings.dimensions().contains(level.dimension().location())) return Look.NONE;
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
         centre = centre.scale(1.0 / cluster.size());
         RegionQuery.Info region = RegionQuery.get().at(level, BlockPos.containing(centre));
-        if (settings.respectSafeZones() && region.safeZone()) return List.of();
+        if (settings.respectSafeZones() && region.safeZone()) return Look.NONE;
 
         boolean night = level.isNight();
         // The server's spawn-monsters=false keeps the director's monsters out too.
@@ -243,7 +267,7 @@ public final class Director {
                 entries.add(e);
             }
         }
-        if (entries.isEmpty()) return List.of();
+        if (entries.isEmpty()) return Look.NONE;
 
         long now = level.getServer().getTickCount();
         double reach = settings.maxDistance() + COUNT_MARGIN;
@@ -258,7 +282,7 @@ public final class Director {
         }
         int total = DirectorIndex.total();
         int room = Math.min(target + Math.max(0, extra) - near, maxSpawns);
-        if (room <= 0) return List.of();
+        if (room <= 0) return Look.NONE;
 
         Vec3 hotspot = NoiseHeat.hottestNear(level.dimension(), centre, settings.clusterRadius() / 2 + reach, now).orElse(null);
         int[] cells = {settings.enclosedCellsPerLook()};
@@ -288,7 +312,8 @@ public final class Director {
             LOG.debug("Director: {} player(s) at {}, budget {}, {} near, spawned {}", cluster.size(), BlockPos.containing(centre).toShortString(),
                     target, near, spawned.size());
         }
-        return spawned;
+        int budgetRoom = Math.max(0, Math.min(target - near, maxSpawns));
+        return new Look(spawned, Math.min(Math.max(0, extra), Math.max(0, spawned.size() - budgetRoom)));
     }
 
     private static double activeWeight(List<? extends Player> cluster, DirectorSettings settings) {
@@ -566,8 +591,15 @@ public final class Director {
      * is true for a passenger); here the rider goes with its mount, so only the mount is asked that.
      */
     private static boolean mayGo(Mob mob, double nearestSqr, boolean root) {
-        return mob.getTarget() == null && !mob.isPersistenceRequired() && !(root && mob.requiresCustomPersistence())
-                && mob.removeWhenFarAway(nearestSqr) && !mob.hasCustomName() && !mob.isLeashed()
+        return mob.getTarget() == null && mob.removeWhenFarAway(nearestSqr) && unclaimed(mob, root);
+    }
+
+    /**
+     * Whether nobody has a claim on a director monster: not made persistent, no name, not on a leash, no owner. The
+     * root of a stack is asked {@code requiresCustomPersistence} too (vanilla says yes for every rider).
+     */
+    public static boolean unclaimed(Mob mob, boolean root) {
+        return !mob.isPersistenceRequired() && !(root && mob.requiresCustomPersistence()) && !mob.hasCustomName() && !mob.isLeashed()
                 && !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
     }
 

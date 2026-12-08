@@ -16,7 +16,7 @@ import net.minecraft.util.RandomSource;
  * @param ebbMinutes          what is left withdraws at its end
  * @param aftermathMinMinutes the aftermath lasts at least...
  * @param aftermathMaxMinutes ...and at most this long
- * @param carryOver           the share of withdrawn surge monsters that come back with the next surge's first wave
+ * @param carryOver           the share of withdrawn surge monsters that come back with the next surge's waves
  * @param miasmaPerWithdrawn  miasma each withdrawn monster leaves in the region it withdrew from
  * @param waveSpawnsPerPlayer monsters each wave adds around each player, on top of the director's own looks
  */

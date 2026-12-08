@@ -16,8 +16,13 @@ import net.minecraft.world.level.saveddata.SavedData;
  */
 public final class SurgeClock extends SavedData {
     public static final String ID = "apoc_raid_surge";
-    /** Most steps one call takes, so a clock far behind catches up over a few ticks rather than all in one. */
+    /** Most steps one call takes (a safety net: the clock never falls behind by more than a tick or so). */
     private static final int MAX_STEPS = 64;
+    /**
+     * A gap longer than this since the clock last ran means nobody ran it (the surge was off): that time is a pause, not
+     * a backlog. Normally the clock runs every tick the world's active time moves.
+     */
+    static final long PAUSE_TICKS = 20;
 
     /** What the clock did: a phase began, or a wave came. */
     public sealed interface Step {
@@ -36,6 +41,8 @@ public final class SurgeClock extends SavedData {
     private int wave;
     private long nextWaveAt;
     private int debt;
+    /** The active tick the clock last ran at; negative until it has (and in saves from before it was kept). */
+    private long lastSeen = -1;
 
     public SurgeClock() {}
 
@@ -56,6 +63,7 @@ public final class SurgeClock extends SavedData {
         c.wave = tag.getInt("wave");
         c.nextWaveAt = tag.getLong("next_wave_at");
         c.debt = tag.getInt("debt");
+        c.lastSeen = tag.contains("last_seen") ? tag.getLong("last_seen") : -1;
         return c;
     }
 
@@ -73,27 +81,31 @@ public final class SurgeClock extends SavedData {
         tag.putInt("wave", wave);
         tag.putLong("next_wave_at", nextWaveAt);
         tag.putInt("debt", debt);
+        tag.putLong("last_seen", lastSeen);
         return tag;
     }
 
     /**
-     * Moves the clock to active tick {@code now}: every phase that ended begins the next one, at the moment the last one
-     * ended, and every wave due comes. A clock that has never run starts a calm at {@code now}.
+     * Moves the clock to active tick {@code now}: a phase that ended begins the next one, at the moment the last one
+     * ended, and a wave due comes. A clock that has never run starts a calm at {@code now}. Time the clock was not run
+     * for ({@link #PAUSE_TICKS} or more: the surge was off) does not count: the clock goes on where it stood, so
+     * nothing piles up to be played back at once. A wave more than an interval late is dropped; only the latest comes.
      */
     public List<Step> advance(long now, SurgeRules rules, RandomSource random) {
         List<Step> steps = new ArrayList<>();
+        resume(now);
         if (phaseEnd < 0) {
             phase = SurgePhase.CALM;
             phaseStart = now;
             phaseEnd = now + rules.length(SurgePhase.CALM, random);
-            setDirty();
         }
         while (steps.size() < MAX_STEPS) {
             if (phase == SurgePhase.WAVE && nextWaveAt <= now && nextWaveAt < phaseEnd) {
+                long interval = rules.waveIntervalTicks();
+                long late = (Math.min(now, phaseEnd - 1) - nextWaveAt) / interval;
+                nextWaveAt += (late + 1) * interval;
                 wave++;
-                nextWaveAt += rules.waveIntervalTicks();
                 steps.add(new Step.Wave(wave));
-                setDirty();
                 continue;
             }
             if (now < phaseEnd) break;
@@ -105,9 +117,26 @@ public final class SurgeClock extends SavedData {
     /** Begins {@code to} at {@code now}, whatever phase the clock is in (an admin's command). */
     public List<Step> force(SurgePhase to, long now, SurgeRules rules, RandomSource random) {
         List<Step> steps = new ArrayList<>();
+        resume(now);
         enter(to, now, rules, random, steps);
         steps.addAll(advance(now, rules, random));
         return steps;
+    }
+
+    /** Shifts the clock past a pause: it was last run longer ago than a tick or so. */
+    private void resume(long now) {
+        if (phaseEnd >= 0) {
+            // A save from before lastSeen was kept: the phase it stood in ends now at the latest.
+            long seen = lastSeen >= 0 ? lastSeen : Math.min(now, phaseEnd);
+            long gap = now - seen;
+            if (gap >= PAUSE_TICKS) {
+                phaseStart += gap;
+                phaseEnd += gap;
+                nextWaveAt += gap;
+            }
+        }
+        lastSeen = now;
+        setDirty(); // lastSeen must be saved with the world's active time, or a restart would read as a pause
     }
 
     private void enter(SurgePhase to, long at, SurgeRules rules, RandomSource random, List<Step> steps) {
@@ -164,11 +193,12 @@ public final class SurgeClock extends SavedData {
         setDirty();
     }
 
-    /** The debt, now paid: it comes with this wave. */
-    public int takeDebt() {
-        int d = debt;
-        debt = 0;
-        if (d != 0) setDirty();
-        return d;
+    /** Pays off up to {@code monsters} of the debt (they came, above the budget); returns how many it paid. */
+    public int payDebt(int monsters) {
+        int paid = Math.max(0, Math.min(monsters, debt));
+        if (paid == 0) return 0;
+        debt -= paid;
+        setDirty();
+        return paid;
     }
 }

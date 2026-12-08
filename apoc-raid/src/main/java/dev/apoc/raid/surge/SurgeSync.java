@@ -31,6 +31,11 @@ public record SurgeSync(SurgePhase phase, long elapsed, long length, List<Resour
 
     /** The fog and sky take this long to clear as the aftermath begins (or all of it, if it is shorter). */
     public static final long CLEAR_TICKS = 3 * 1200;
+    /**
+     * The quickest the fog and sky go from none to full or back, in ticks, whatever the server says: a stop, a skipped
+     * phase or a player joining mid-surge fades rather than jumps (the design doc asks for 6 ticks at least).
+     */
+    public static final int FADE_TICKS = 40;
 
     @Override
     public Type<SurgeSync> type() {
@@ -49,6 +54,12 @@ public record SurgeSync(SurgePhase phase, long elapsed, long length, List<Resour
             case WAVE, EBB -> 1;
             case AFTERMATH -> (float) (1 - smooth(at / Math.max(1, Math.min(length, CLEAR_TICKS))));
         };
+    }
+
+    /** One tick's step from what is drawn, {@code shown}, towards {@code target}: {@code 1 / FADE_TICKS} at most. */
+    public static float approach(float shown, float target) {
+        float step = 1f / FADE_TICKS;
+        return shown < target ? Math.min(target, shown + step) : Math.max(target, shown - step);
     }
 
     private static double smooth(double t) {

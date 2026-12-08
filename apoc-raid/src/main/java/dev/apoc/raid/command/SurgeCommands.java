@@ -23,7 +23,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <li>{@code surge start}: the warning begins now;
  * <li>{@code surge next}: the next phase begins now (from the ebb, what is left withdraws; into the aftermath, epochs
  *     tick over);
- * <li>{@code surge stop}: back to calm now, with a fresh interval, skipping what the ebb and aftermath would do.
+ * <li>{@code surge stop}: back to calm now, with a fresh interval, skipping what the ebb and aftermath would do; also while the
+ *     clock is off (surge.enabled), which otherwise stands still where it was.
  * </ul>
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -58,6 +59,12 @@ public final class SurgeCommands {
 
     private static int force(CommandContext<CommandSourceStack> c, SurgePhase to) {
         if (!RaidConfig.surge().enabled()) {
+            // Off, the clock stands still where it was; stop still puts it back to calm, for when it is switched on again.
+            if (to == SurgePhase.CALM) {
+                Surges.force(c.getSource().getServer(), to);
+                c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.surge.stopped_off"), true);
+                return 1;
+            }
             c.getSource().sendFailure(Component.translatable("commands.apoc_raid.surge.off"));
             return 0;
         }

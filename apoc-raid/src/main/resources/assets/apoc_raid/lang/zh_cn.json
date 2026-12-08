@@ -26,5 +26,6 @@
   "apoc_raid.surge.aftermath": "浊潮过去了。",
   "apoc_raid.surge.no_sleep": "浊潮将至，睡不着",
   "commands.apoc_raid.surge.info": "第 %s 次浊潮：%s，还剩 %s（第 %s 波，结转 %s 只）",
-  "commands.apoc_raid.surge.off": "浊潮时钟关着（见 apoc_raid-server.toml 的 surge.enabled）"
+  "commands.apoc_raid.surge.off": "浊潮时钟关着（见 apoc_raid-server.toml 的 surge.enabled）",
+  "commands.apoc_raid.surge.stopped_off": "浊潮时钟关着；现已回到平静，重新打开后从这里接着走"
 }

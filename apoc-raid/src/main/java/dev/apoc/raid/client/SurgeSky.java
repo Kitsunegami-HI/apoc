@@ -14,12 +14,14 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 
 /**
  * The surge's sky, minimal version: as the warning runs, the fog closes in and takes a murky violet-grey, and the sky
  * fades into it (the sky's own fog is drawn in close too); it stays through the waves and the ebb and clears early in
- * the aftermath ({@link SurgeSync#intensity}). Only in the dimensions the surge reaches, and only in open air (water,
+ * the aftermath ({@link SurgeSync#intensity}). What is drawn follows that at {@link SurgeSync#FADE_TICKS} at the quickest,
+ * so a stop or a skipped phase fades rather than jumps. Only in the dimensions the surge reaches, and only in open air (water,
  * lava and powder snow keep their own fog). Works the same with or without shaders that honour vanilla fog.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
@@ -32,6 +34,8 @@ public final class SurgeSky {
     private static @Nullable SurgeSync state;
     /** The client's game time when {@link #state} arrived; negative until there was a level to read it from. */
     private static long receivedAt = -1;
+    /** How thick the fog is drawn, this tick and the last (drawn in between by the frame's partial tick). */
+    private static float shown, shownBefore;
 
     private SurgeSky() {}
 
@@ -42,15 +46,26 @@ public final class SurgeSky {
         receivedAt = level == null ? -1 : level.getGameTime();
     }
 
-    /** How thick the surge's fog is right now where the player is, 0-1. */
-    static float intensity(float partialTick) {
+    /** How thick the server says the surge's fog is right now where the player is, 0-1. */
+    static float target() {
         SurgeSync s = state;
         ClientLevel level = Minecraft.getInstance().level;
         if (s == null || level == null || s.phase() == SurgePhase.CALM) return 0;
         List<?> dimensions = s.dimensions();
         if (!dimensions.contains(level.dimension().location())) return 0;
         if (receivedAt < 0) receivedAt = level.getGameTime();
-        return s.intensity(level.getGameTime() - receivedAt + partialTick);
+        return s.intensity(level.getGameTime() - receivedAt);
+    }
+
+    /** How thick the fog is drawn this frame, 0-1. */
+    public static float intensity(float partialTick) {
+        return Mth.lerp(partialTick, shownBefore, shown);
+    }
+
+    @SubscribeEvent
+    static void onTick(ClientTickEvent.Post event) {
+        shownBefore = shown;
+        shown = SurgeSync.approach(shown, Minecraft.getInstance().level == null ? 0 : target());
     }
 
     @SubscribeEvent
@@ -79,5 +94,6 @@ public final class SurgeSky {
     static void onLogOut(ClientPlayerNetworkEvent.LoggingOut event) {
         state = null;
         receivedAt = -1;
+        shown = shownBefore = 0;
     }
 }
