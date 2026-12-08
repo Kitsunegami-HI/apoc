@@ -14,13 +14,16 @@ import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.director.SpawnPools;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -29,8 +32,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -245,13 +250,7 @@ public final class DirectorGameTests {
     public static void configuredDirectorSpawnsFromItsPools(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
-        ChunkPos centre = new ChunkPos(player.blockPosition());
-        List<ChunkPos> forced = new ArrayList<>();
-        for (int dx = -5; dx <= 5; dx++) {
-            for (int dz = -5; dz <= 5; dz++) {
-                if (level.setChunkForced(centre.x + dx, centre.z + dz, true)) forced.add(new ChunkPos(centre.x + dx, centre.z + dz));
-            }
-        }
+        List<ChunkPos> forced = forceChunksAround(level, player, 5);
         DirectorSettings s = RaidConfig.director();
         List<SpawnPool> pools = SpawnPools.all();
         List<Mob> spawned = new ArrayList<>();
@@ -267,6 +266,46 @@ public final class DirectorGameTests {
             spawned.forEach(DirectorGameTests::discard);
             forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
             leave(h, player);
+        });
+    }
+
+    /**
+     * The running director, through its server-tick listener: with doMobSpawning turned on for this test, the config's
+     * numbers and the loaded pools, it spawns around a player and stops at that player's budget. Afterwards
+     * doMobSpawning goes back off, and every director monster and every other mob that came in around the arena meanwhile
+     * is removed (the server's other players, left over from the lib's tests, get director monsters too).
+     */
+    @GameTest(template = ARENA, batch = "director_live", timeoutTicks = 300)
+    public static void runsOnTheServerTick(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        h.assertTrue(RaidConfig.directorEnabled(), "the director is off in the config");
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        AABB around = player.getBoundingBox().inflate(96);
+        Set<Mob> before = new HashSet<>(level.getEntitiesOfClass(Mob.class, around));
+        List<ChunkPos> forced = forceChunksAround(level, player, 5);
+        GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        spawning.set(true, server);
+        DirectorSettings s = RaidConfig.director();
+        boolean nightAtStart = level.isNight();
+        h.runAfterDelay(160, () -> {
+            spawning.set(false, server);
+            double reach = s.maxDistance() + 16;
+            List<Mob> ours = DirectorIndex.in(level.dimension()).stream().filter(m -> m.distanceToSqr(player) <= reach * reach).toList();
+            double heat = NoiseHeat.heatNear(level.dimension(), player.position(), s.clusterRadius() / 2 + s.maxDistance(), server.getTickCount());
+            RegionQuery.Info region = RegionQuery.get().at(level, player.blockPosition());
+            int budget = Math.max(Director.budget(s, 1, 1, nightAtStart, region, heat), Director.budget(s, 1, 1, level.isNight(), region, heat));
+            try {
+                h.assertTrue(!ours.isEmpty(), "the director spawned nothing around the player in 160 ticks");
+                // (Not their distance: they have been walking about for 160 ticks. Spawn distances are checked as they spawn.)
+                h.assertTrue(ours.size() <= budget, ours.size() + " director monsters around one player, over the budget of " + budget);
+            } finally {
+                List.copyOf(DirectorIndex.in(level.dimension())).forEach(DirectorGameTests::discard);
+                level.getEntitiesOfClass(Mob.class, around, m -> !before.contains(m)).forEach(DirectorGameTests::discard);
+                forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
+                leave(h, player);
+            }
+            h.succeed();
         });
     }
 
@@ -301,6 +340,18 @@ public final class DirectorGameTests {
         Vec3 at = h.absoluteVec(new Vec3(x, 0, z));
         player.moveTo(at.x, at.y, at.z, yRot, 0);
         return player;
+    }
+
+    /** Force-loads the chunks within {@code radius} chunks of the player; returns those this call forced. */
+    private static List<ChunkPos> forceChunksAround(ServerLevel level, ServerPlayer player, int radius) {
+        ChunkPos centre = new ChunkPos(player.blockPosition());
+        List<ChunkPos> forced = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (level.setChunkForced(centre.x + dx, centre.z + dz, true)) forced.add(new ChunkPos(centre.x + dx, centre.z + dz));
+            }
+        }
+        return forced;
     }
 
     private static void leave(GameTestHelper h, ServerPlayer player) {
