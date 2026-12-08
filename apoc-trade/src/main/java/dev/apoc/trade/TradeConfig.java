@@ -35,13 +35,23 @@ public final class TradeConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("recycler");
+    }
+
+    private static final ModConfigSpec.LongValue RECYCLER_DAILY_CAP = BUILDER
+            .comment("Server: the most money one player gets from recyclers in a day, all recyclers together.",
+                    "A day is a calendar day in the server's time zone. 0: recyclers buy nothing.")
+            .defineInRange("dailyCap", 500L, 0L, Long.MAX_VALUE);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
-    public record Rules(Set<ResourceKey<Level>> accountDimensions) {
-        public static final Rules DEFAULT = new Rules(Set.of());
+    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap) {
+        public static final Rules DEFAULT = new Rules(Set.of(), 500L);
 
         /** Whether a player standing in {@code dimension} can spend from their account. */
         public boolean accountUsableIn(ResourceKey<Level> dimension) {
@@ -49,7 +59,11 @@ public final class TradeConfig {
         }
 
         public Rules withAccountDimensions(Set<ResourceKey<Level>> dimensions) {
-            return new Rules(Set.copyOf(dimensions));
+            return new Rules(Set.copyOf(dimensions), recyclerDailyCap);
+        }
+
+        public Rules withRecyclerDailyCap(long cap) {
+            return new Rules(accountDimensions, cap);
         }
     }
 
@@ -87,7 +101,7 @@ public final class TradeConfig {
         Set<ResourceKey<Level>> dimensions = ACCOUNT_DIMENSIONS.get().stream()
                 .map(id -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))
                 .collect(Collectors.toUnmodifiableSet());
-        loaded = new Rules(dimensions);
+        loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong());
     }
 
     private static boolean isDimensionId(Object o) {

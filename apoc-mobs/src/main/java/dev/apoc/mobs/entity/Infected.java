@@ -62,6 +62,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -81,6 +82,8 @@ public class Infected extends Monster {
     public static final byte EVENT_BITE = 105;
     /** How far off a sprinter breaks into a run at a target it can see. */
     static final double SPRINT_RANGE = 20;
+    /** Vanilla's melee reach: how far past its own box a mob's attack box reaches sideways (private in {@code Mob}). */
+    static final double MELEE_REACH = Math.sqrt(2.04F) - 0.6F;
     /** What each arm that is broken or gone takes off a claw. */
     static final float CLAW_LOSS_PER_ARM = 0.25F;
     /** Crawling speed, of walking. */
@@ -502,6 +505,18 @@ public class Infected extends Monster {
             playSound(MobsSounds.INFECTED_ATTACK.get(), 1.0F, getVoicePitch());
         }
         return hit;
+    }
+
+    /**
+     * With no arms left it can only bite, from much closer (design decision 31): the attack box keeps only
+     * {@code armlessReach} of vanilla's reach past its own box.
+     */
+    @Override
+    protected AABB getAttackBoundingBox() {
+        AABB box = super.getAttackBoundingBox();
+        if (!isArmless()) return box;
+        double cut = MELEE_REACH * (1 - MobsConfig.armlessReach());
+        return box.inflate(-cut, 0, -cut);
     }
 
     /** What a claw keeps of its damage: a quarter off for each arm broken or gone. */
