@@ -9,7 +9,6 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
-import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.Collections;
 import java.util.Map;
@@ -89,9 +88,11 @@ public final class DamagePipeline {
      * <ul>
      *   <li>Damage in {@link MedicalTags#DIRECT_DEATH} (falls, drowning, lava) that empties the chest kills rather than
      *       downs, and kills a player who is already down outright: nobody can be got up from under water or lava.</li>
-     *   <li>A lethally wounded body (down, or got up but not operated on) dies of any new damage that reaches the chest
-     *       ("hurt again, dead"), and of its chest running empty: nobody goes down twice. Bleeding from wounds is not new
-     *       damage: it drains the chest's hidden bar until it runs out.</li>
+     *   <li>A lethally wounded body that has been got up (and not operated on) dies of any new damage that reaches the
+     *       chest ("hurt again, dead", decision 30), and of its chest running empty: nobody goes down twice. Lingering
+     *       conditions ({@link MedicalTags#LINGERING}: bleeding, starving, poison, wither, freezing) are not new damage:
+     *       they drain the chest's hidden bar until it runs out. While down, damage is booked as ever: only the head
+     *       giving out and the direct deaths kill.</li>
      *   <li>Otherwise the chest giving out downs the player, which starts the lethal wound.</li>
      * </ul>
      *
@@ -111,10 +112,10 @@ public final class DamagePipeline {
         if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, perPart, player.getRandom());
         if (body.dead()) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
-        boolean bleeding = source.is(Conditions.BLEEDING);
+        boolean lingering = source.is(MedicalTags.LINGERING);
         if (wasDowned && direct) {
             body.setFatal(true);
-        } else if (body.lethal() && toChest > 0 && !bleeding) {
+        } else if (body.lethal() && !wasDowned && toChest > 0 && !lingering) {
             body.setFatal(true);
         } else if (body.hp(Part.CHEST) <= 0 && !wasDowned) {
             if (direct || body.lethal()) body.setFatal(true);
