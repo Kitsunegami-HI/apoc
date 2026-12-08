@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import java.util.List;
 import java.util.Objects;
@@ -137,6 +138,36 @@ public final class RaidConfig {
     }
 
     static {
+        BUILDER.comment("Noise raid hears for itself (lib NoiseEvent): how far each carries, in blocks; 0 turns it off. Only the players'",
+                "side makes noise (players, their projectiles and TNT, pets, familiars, maids); monsters' own sounds do not count.",
+                "Noise heats the spots the director leans its spawns towards, and raises the region's miasma.").push("noise");
+    }
+
+    static final ModConfigSpec.DoubleValue NOISE_SPRINT = BUILDER
+            .comment("A sprinting player, heard every sprintIntervalTicks.")
+            .defineInRange("sprint", NoiseRules.DEFAULT.sprint(), 0.0, 1024.0);
+
+    static final ModConfigSpec.IntValue NOISE_SPRINT_INTERVAL = BUILDER
+            .comment("How often a sprinting player is heard, in ticks.")
+            .defineInRange("sprintIntervalTicks", NoiseRules.DEFAULT.sprintIntervalTicks(), 1, 1200);
+
+    static final ModConfigSpec.DoubleValue NOISE_BLOCK_BREAK = BUILDER
+            .comment("A block broken by a player.")
+            .defineInRange("blockBreak", NoiseRules.DEFAULT.blockBreak(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_EXPLOSION = BUILDER
+            .comment("An explosion the players' side set off.")
+            .defineInRange("explosion", NoiseRules.DEFAULT.explosion(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_FLARE = BUILDER
+            .comment("A firework rocket (a flare) the players' side sent up; not one boosting an elytra glide.")
+            .defineInRange("flare", NoiseRules.DEFAULT.flare(), 0.0, 1024.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
         BUILDER.comment("Region state: each region (regionSizeChunks in apoc-server.toml) keeps its miasma, depletion and epoch; its",
                 "tier comes from how far it lies from 0,0. Nothing runs for a region: its values are worked out when asked for,",
                 "counting active time only (ticks with at least one player online). Rates are per active hour.").push("regions");
@@ -183,6 +214,13 @@ public final class RaidConfig {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
+
+    /** How loud raid's own noises are; the defaults until the config has loaded. */
+    public static NoiseRules noise() {
+        if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
+        return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble());
+    }
 
     /** The dimensions the pack rule names; empty until the config has loaded. */
     public static List<? extends String> exclusiveDimensions() {
