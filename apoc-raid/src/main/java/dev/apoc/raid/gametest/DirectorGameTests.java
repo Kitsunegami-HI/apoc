@@ -272,8 +272,8 @@ public final class DirectorGameTests {
     /**
      * The running director, through its server-tick listener: with doMobSpawning turned on for this test, the config's
      * numbers and the loaded pools, it spawns around a player and stops at that player's budget. Afterwards
-     * doMobSpawning goes back off, and every director monster and every other mob that came in around the arena meanwhile
-     * is removed (the server's other players, left over from the lib's tests, get director monsters too).
+     * doMobSpawning goes back to what it was, and every director monster and every other mob that came in around the
+     * arena meanwhile is removed (the server's other players, left over from the lib's tests, get director monsters too).
      */
     @GameTest(template = ARENA, batch = "director_live", timeoutTicks = 300)
     public static void runsOnTheServerTick(GameTestHelper h) {
@@ -285,11 +285,12 @@ public final class DirectorGameTests {
         Set<Mob> before = new HashSet<>(level.getEntitiesOfClass(Mob.class, around));
         List<ChunkPos> forced = forceChunksAround(level, player, 5);
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean spawningWas = spawning.get();
         spawning.set(true, server);
         DirectorSettings s = RaidConfig.director();
         boolean nightAtStart = level.isNight();
         h.runAfterDelay(160, () -> {
-            spawning.set(false, server);
+            spawning.set(spawningWas, server);
             double reach = s.maxDistance() + 16;
             List<Mob> ours = DirectorIndex.in(level.dimension()).stream().filter(m -> m.distanceToSqr(player) <= reach * reach).toList();
             double heat = NoiseHeat.heatNear(level.dimension(), player.position(), s.clusterRadius() / 2 + s.maxDistance(), server.getTickCount());
