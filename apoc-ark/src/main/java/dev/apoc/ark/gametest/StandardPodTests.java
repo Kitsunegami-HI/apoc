@@ -7,23 +7,30 @@ import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.landing.PodPayloads;
 import dev.apoc.ark.landing.PodScreens;
+import dev.apoc.ark.protect.FreeBuildZone;
+import dev.apoc.ark.ship.ArkHull;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.lib.event.LandingEvent;
+import dev.apoc.lib.region.RegionPos;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainSummary;
+import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
@@ -110,12 +117,35 @@ public final class StandardPodTests {
         });
     }
 
+    /**
+     * Batch {@value #UNSURVEYED}: the ark hovers over a region about 1.5 million blocks out, where nothing in the test
+     * world is ever generated, so its ground cannot have been surveyed by another test or by apoc-map's passive survey.
+     * The nether stands in for the ark again, with the placeholder hull.
+     */
+    static final String UNSURVEYED = "apoc_ark.pod_unsurveyed";
+    private static final RegionPos FAR_REGION = new RegionPos(3000, -3000);
+
+    @BeforeBatch(batch = UNSURVEYED)
+    public static void overUnsurveyedGround(ServerLevel level) {
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
+        ArkConfig.Ship ship = ArkConfig.Ship.DEFAULT;
+        ArkConfig.overrideShip(new ArkConfig.Ship(Level.NETHER, Level.OVERWORLD, FAR_REGION, ship.hullTemplate(), ship.hullCenter()));
+        if (!ArkHull.place(level.getServer())) throw new IllegalStateException("could not place the hull in the stand-in ark");
+    }
+
+    @AfterBatch(batch = UNSURVEYED)
+    public static void afterUnsurveyed(ServerLevel level) {
+        ArkConfig.overrideShip(null);
+        ArkConfig.override(null);
+    }
+
     /** Ground nobody has surveyed (it does not even exist): the map shows nothing there, and the pod refuses it. */
-    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    @GameTest(template = ROOM, batch = UNSURVEYED)
     public static void standardPodNeedsSurveyedGround(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
-        BlockPos pick = new BlockPos(504, 0, 8);
-        h.assertFalse(TerrainSummary.surveyed(surface(h), new ChunkPos(pick)), "the test's ground was surveyed already");
+        BlockPos pick = FAR_REGION.center(0);
+        h.assertFalse(surface(h).hasChunk(pick.getX() >> 4, pick.getZ() >> 4), "the test's far ground is loaded: something reached it");
+        h.assertFalse(TerrainSummary.surveyed(surface(h), new ChunkPos(pick)), "the test's far ground was surveyed");
         h.assertFalse(PodLaunches.launchStandard(player, pick.getX(), pick.getZ()), "a standard pod launched for unsurveyed ground");
         h.assertFalse(PodLaunches.launching(player), "a refused launch is on its way");
         h.succeed();
