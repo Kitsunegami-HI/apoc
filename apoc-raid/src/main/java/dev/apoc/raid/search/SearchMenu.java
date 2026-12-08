@@ -1,0 +1,262 @@
+package dev.apoc.raid.search;
+
+import dev.apoc.raid.ApocRaid;
+import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.IntStream;
+import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
+import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * The screen of a {@link Searchable}: its slots above, the player's inventory below, laid out as a chest of one to six
+ * rows. Things only come out: nothing can be put into its slots, by hand, shift-click, drag or swap. A slot the player
+ * cannot see yet (see {@link SearchState}) reaches the client as empty and cannot be taken; the client learns which slots
+ * are hidden, which one is being searched and how far, through data slots. The search moves as the server sends the
+ * menu's changes, once each tick while it is open.
+ */
+public final class SearchMenu extends AbstractContainerMenu {
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ApocRaid.MODID);
+    /**
+     * One menu type per row count, {@code apoc_raid:search_9x<rows>}, as vanilla has one per chest size: the open-screen
+     * packet then carries no extra data (which needs a NeoForge channel that GameTest players do not have).
+     */
+    public static final List<Supplier<MenuType<SearchMenu>>> TYPES = IntStream.rangeClosed(1, SearchState.MAX_SLOTS / 9)
+            .mapToObj(SearchMenu::registerType).toList();
+
+    /** Hidden slots as bits, 16 to a data slot (the protocol sends data slots as shorts). */
+    private static final int MASK_WORDS = (SearchState.MAX_SLOTS + 15) / 16;
+
+    private final int rows;
+    private final @Nullable Searchable target;
+    private final @Nullable ServerPlayer player;
+    private final @Nullable View view;
+    private final DataSlot[] hidden = new DataSlot[MASK_WORDS];
+    private final DataSlot cursor = DataSlot.standalone();
+    private final DataSlot progress = DataSlot.standalone();
+
+    public static void register(IEventBus modBus) {
+        MENUS.register(modBus);
+    }
+
+    private static Supplier<MenuType<SearchMenu>> registerType(int rows) {
+        // On the client, from the open-screen packet: the type says how many rows.
+        return MENUS.register("search_9x" + rows,
+                () -> new MenuType<>((id, inventory) -> new SearchMenu(id, inventory, rows, null, null), FeatureFlags.DEFAULT_FLAGS));
+    }
+
+    /** On the server, for {@code player} (the two are null only on the client). Open it with {@link #open}. */
+    private SearchMenu(int id, Inventory inventory, int rows, @Nullable Searchable target, @Nullable ServerPlayer player) {
+        super(TYPES.get(rows - 1).get(), id);
+        this.rows = rows;
+        this.target = target;
+        this.player = player;
+        this.view = target == null || player == null ? null : new View(target, player);
+        Container container = view == null ? new SimpleContainer(this.rows * 9) : view;
+        for (int r = 0; r < this.rows; r++) {
+            for (int c = 0; c < 9; c++) addSlot(new SearchSlot(container, c + r * 9, 8 + c * 18, 18 + r * 18));
+        }
+        int offset = (this.rows - 4) * 18;
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c + r * 9 + 9, 8 + c * 18, 103 + r * 18 + offset));
+        }
+        for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c, 8 + c * 18, 161 + offset));
+        for (int i = 0; i < MASK_WORDS; i++) hidden[i] = addDataSlot(DataSlot.standalone());
+        addDataSlot(cursor);
+        addDataSlot(progress);
+        if (target != null) {
+            target.search().opened(this);
+            updateData();
+        }
+    }
+
+    /** Opens {@code target} for {@code player}, with as many rows as its slots fill. */
+    public static void open(ServerPlayer player, Searchable target, Component title) {
+        int rows = Math.clamp((target.search().size() + 8) / 9, 1, SearchState.MAX_SLOTS / 9);
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new SearchMenu(id, inventory, rows, target, player), title));
+    }
+
+    public int rows() {
+        return rows;
+    }
+
+    /** Whether the player cannot see slot {@code slot} of the container yet. */
+    public boolean isHidden(int slot) {
+        if (slot < 0 || slot >= rows * 9) return false;
+        return ((hidden[slot / 16].get() & 0xFFFF) >> (slot % 16) & 1) != 0;
+    }
+
+    /** The container slot being searched, or -1. */
+    public int searchCursor() {
+        return cursor.get();
+    }
+
+    /** How far the slot being searched is, 0-1. */
+    public float searchProgress() {
+        return Math.clamp(progress.get() / 1000f, 0, 1);
+    }
+
+    /** The player this menu was opened for; server side only. */
+    ServerPlayer player() {
+        if (player == null) throw new IllegalStateException("client-side search menu");
+        return player;
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (target != null && player != null) {
+            SearchState search = target.search();
+            if (search.advance(player.serverLevel().getGameTime(), search.searchers())) target.searchChanged();
+            updateData();
+        }
+        super.broadcastChanges();
+    }
+
+    private void updateData() {
+        SearchState search = target.search();
+        int[] words = new int[MASK_WORDS];
+        for (int i = 0; i < rows * 9; i++) {
+            if (i >= search.size() || !search.visibleTo(i, player)) words[i / 16] |= 1 << (i % 16);
+        }
+        for (int w = 0; w < MASK_WORDS; w++) hidden[w].set((short) words[w]);
+        cursor.set(search.cursor());
+        progress.set(Math.round(search.progress() * 1000));
+    }
+
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (target != null) target.search().closed(this);
+    }
+
+    @Override
+    public boolean stillValid(Player player) {
+        return target == null || target.stillValid(player);
+    }
+
+    @Override
+    public ItemStack quickMoveStack(Player player, int index) {
+        int containerSlots = rows * 9;
+        // Shift-clicking in the player's inventory moves nothing: these containers only give.
+        if (index >= containerSlots) return ItemStack.EMPTY;
+        Slot slot = slots.get(index);
+        if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
+        ItemStack stack = slot.getItem();
+        ItemStack moved = stack.copy();
+        if (!moveItemStackTo(stack, containerSlots, slots.size(), true)) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        return moved;
+    }
+
+    @Override
+    public boolean canDragTo(Slot slot) {
+        return !(slot instanceof SearchSlot);
+    }
+
+    /** A container slot: never takes anything in; gives only what the player can see. */
+    private final class SearchSlot extends Slot {
+        SearchSlot(Container container, int index, int x, int y) {
+            super(container, index, x, y);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public boolean mayPickup(Player player) {
+            return view != null ? view.visible(getContainerSlot()) : !isHidden(getContainerSlot());
+        }
+    }
+
+    /** The searched thing as one player sees it: hidden slots read as empty and cannot be changed. */
+    private static final class View implements Container {
+        private final Searchable target;
+        private final ServerPlayer player;
+
+        View(Searchable target, ServerPlayer player) {
+            this.target = target;
+            this.player = player;
+        }
+
+        private boolean visible(int slot) {
+            SearchState search = target.search();
+            return slot < search.size() && search.visibleTo(slot, player);
+        }
+
+        @Override
+        public int getContainerSize() {
+            return SearchState.MAX_SLOTS;
+        }
+
+        @Override
+        public boolean isEmpty() {
+            for (int i = 0; i < target.search().size(); i++) {
+                if (!getItem(i).isEmpty()) return false;
+            }
+            return true;
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            return visible(slot) ? target.search().item(slot) : ItemStack.EMPTY;
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            if (!visible(slot) || amount <= 0) return ItemStack.EMPTY;
+            ItemStack taken = target.search().item(slot).split(amount);
+            if (!taken.isEmpty()) target.searchChanged();
+            return taken;
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            if (!visible(slot)) return ItemStack.EMPTY;
+            ItemStack taken = target.search().item(slot);
+            target.search().setItem(slot, ItemStack.EMPTY);
+            return taken;
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            if (!visible(slot)) return;
+            target.search().setItem(slot, stack);
+            target.searchChanged();
+        }
+
+        @Override
+        public void setChanged() {
+            target.searchChanged();
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return target.stillValid(player);
+        }
+
+        @Override
+        public boolean canPlaceItem(int slot, ItemStack stack) {
+            return false;
+        }
+
+        @Override
+        public void clearContent() {}
+    }
+}
