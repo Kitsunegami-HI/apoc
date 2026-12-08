@@ -1,0 +1,20 @@
+package dev.apoc.trade;
+
+import dev.apoc.trade.recycler.RecyclerProfile;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+
+/**
+ * apoc-trade's data-pack folders, each read with the lib's {@code CodecJsonLoader} ({@code neoforge:conditions} honoured,
+ * /reload reads them again). The formats are in the design doc, trade chapter.
+ */
+@EventBusSubscriber(modid = ApocTrade.MODID)
+public final class TradeData {
+    private TradeData() {}
+
+    @SubscribeEvent
+    static void addLoaders(AddReloadListenerEvent event) {
+        event.addListener(RecyclerProfile.LOADER);
+    }
+}
