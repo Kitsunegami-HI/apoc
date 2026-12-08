@@ -1,6 +1,6 @@
 # apoc
 
-《苍穹方舟：魔蚀残响》（工作名）的自研 mod 和策划文档。设计以 [docs/design](docs/design/) 里的策划案为准。
+《苍穹方舟：魔蚀残响》（工作名）的自研 mod 和策划文档。设计以 [docs/design](docs/design/) 里的策划案为准；分工、流程和代码规则见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 目录
 
@@ -32,17 +32,6 @@ Minecraft 1.21.1、NeoForge 21.1.267、Java 21（Gradle 会自动下载）、Mod
 ```
 
 拍图时加 `-PfxSeed=<目录>`，会先清空运行目录的 `mods/` 和 `shaderpacks/`，再把目录里的 `mods/`、`shaderpacks/`、`config/` 复制进去，用来在 Sodium、Iris 光影下拍同一组图（`config/iris.properties` 选光影包）。给一个空目录就回到原版。改了 apoc-fx 的通道或着色器，要在原版、只装 Sodium、Iris 关光影、Iris + Complementary、Iris + Photon 各拍一遍；Photon 最容易出问题。
-
-## 规则
-
-摘自策划案“自研 Mod 架构与职责边界”，改规则先改策划案。
-
-- 每个 mod 只强制依赖 NeoForge 和内嵌的库。mod 之间不 import 对方的类，只经 lib 的事件、服务接口、标签和数据包注册表交流；对方缺席时降级，不报错。
-- lib 只放契约，不放物品、方块、实体、玩法数值和状态、逐 tick 逻辑、第三方兼容代码、mixin。同一主版本只能加，不能改。
-- apoc-fx 的规矩（插入点、只读最终画面和自己的深度、光敏、着色器命名）见策划案的 apoc-fx 段。
-- 每个 mod 单独装也要能玩：`runGameTestServer` 就是单装检查，各 mod 的 GameTest 必须在只有内嵌库的环境里通过。
-- GameTest 和开发用的场景放在 `gametest` 包，结构放在 `data/<modid>/structure/gametest/`，都不进玩家下载的 jar。不需要世界的逻辑写 JUnit（`src/test/java`）。
-- 第三方联动写在 `compat/<modid>/`，编译期可选，运行时先检查对方在不在；不 mixin 第三方 mod。
 
 ## 内嵌库的版本
 
