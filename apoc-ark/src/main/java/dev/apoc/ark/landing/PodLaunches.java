@@ -64,9 +64,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   to be had, the launch is called off and the player stays aboard.</li>
  *   <li>The drop: once there is a site and the shot has run at least {@value #MIN_SHOT} ticks, the screen fades to white
  *   (the clouds). When it is full the site is checked again (water may have run onto it) and the launch asked for again
- *   (the player may have been downed meanwhile): a spoilt site sends the search on, a refusal calls the launch off.
- *   Otherwise the player gets a {@link TravelPermit} and goes down. The change of dimension ends the cover (apoc-fx
- *   clears it, #55) and vanilla's terrain screen takes over.</li>
+ *   (the player may have been downed meanwhile), and for the standard pod the pod bay: a spoilt site sends the search
+ *   on, a refusal or a pod bay out of action calls the launch off. Otherwise the player gets a {@link TravelPermit}
+ *   and goes down; the white stays over the change of dimension (apoc-fx #78) and fades out on the ground.</li>
  *   <li>Landed: the lib's {@link LandingEvent}, where apoc-raid starts the sortie.</li>
  * </ol>
  *
@@ -111,6 +111,8 @@ public final class PodLaunches {
         @Nullable BlockPos site;
         /** The site's chunk, which keeps its ticket until the drop. */
         @Nullable ChunkPos siteChunk;
+        /** The standard pod's chunks near its point that apoc-map has surveyed: the only ones it loads or lands in. */
+        final Set<ChunkPos> surveyedNear = new HashSet<>();
         long dropAt = -1;
         long shotUntil;
 
@@ -268,13 +270,23 @@ public final class PodLaunches {
         }
     }
 
-    /** The standard pod: loads the chunks within {@value #NEAR} blocks of the point, then takes the nearest standable column. */
+    /**
+     * The standard pod: loads the surveyed chunks within {@value #NEAR} blocks of the point, then takes the nearest
+     * standable column in them. Landing only on surveyed ground, it never generates a chunk; a chunk not surveyed yet
+     * is left out even if it exists.
+     */
     private static void searchNear(Launch launch, ServerLevel surface, BlockPos pick) {
         if (launch.batches == 0) {
             launch.batches = 1;
+            launch.surveyedNear.clear();
             ChunkPos from = new ChunkPos(pick.offset(-NEAR, 0, -NEAR)), to = new ChunkPos(pick.offset(NEAR, 0, NEAR));
             for (int cx = from.x; cx <= to.x; cx++) {
-                for (int cz = from.z; cz <= to.z; cz++) hold(launch, surface, new ChunkPos(cx, cz));
+                for (int cz = from.z; cz <= to.z; cz++) {
+                    ChunkPos chunk = new ChunkPos(cx, cz);
+                    if (!TerrainSummary.surveyed(surface, chunk)) continue;
+                    launch.surveyedNear.add(chunk);
+                    hold(launch, surface, chunk);
+                }
             }
             return;
         }
@@ -282,7 +294,7 @@ public final class PodLaunches {
             if (surface.getChunkSource().getChunkNow(pos.x, pos.z) == null) return;
         }
         RegionPos region = ArkConfig.ship().region();
-        Optional<BlockPos> site = LandingSites.nearest(surface, pick, NEAR, p -> region.contains(p));
+        Optional<BlockPos> site = LandingSites.nearest(surface, pick, NEAR, p -> region.contains(p) && launch.surveyedNear.contains(new ChunkPos(p)));
         if (site.isPresent()) {
             launch.site = site.get();
             launch.siteChunk = new ChunkPos(site.get());
@@ -305,6 +317,11 @@ public final class PodLaunches {
             if (launch.pick != null) launch.batches = 0;
             launch.dropAt = -1;
             playShot(player, launch);
+            return;
+        }
+        // The pod bay may have been put out of action while the pod sealed (module damage, M3a).
+        if (launch.pod.equals(STANDARD) && !ArkQuery.get().moduleAvailable(player.server, ArkQueryImpl.POD_BAY)) {
+            end(launch, surface, player, Component.translatable("apoc_ark.pod.bay_down"));
             return;
         }
         Component refused = refusal(player);

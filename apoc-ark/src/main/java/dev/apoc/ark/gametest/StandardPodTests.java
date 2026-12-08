@@ -29,6 +29,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -118,18 +119,23 @@ public final class StandardPodTests {
     }
 
     /**
-     * Batch {@value #UNSURVEYED}: the ark hovers over a region about 1.5 million blocks out, where nothing in the test
-     * world is ever generated, so its ground cannot have been surveyed by another test or by apoc-map's passive survey.
+     * Batch {@value #UNSURVEYED}: the ark hovers over a region millions of blocks out, chosen afresh each run (the
+     * GameTest server keeps its world from run to run, and anything a run loads there is surveyed when saved), so its
+     * ground cannot have been surveyed by another test, an earlier run, or apoc-map's passive survey.
      * The nether stands in for the ark again, with the placeholder hull.
      */
     static final String UNSURVEYED = "apoc_ark.pod_unsurveyed";
-    private static final RegionPos FAR_REGION = new RegionPos(3000, -3000);
+    /** Chosen afresh for each run: the GameTest server keeps its world (run/world) from run to run. */
+    static RegionPos farRegion = new RegionPos(3000, -3000);
 
     @BeforeBatch(batch = UNSURVEYED)
     public static void overUnsurveyedGround(ServerLevel level) {
+        RandomSource random = RandomSource.create();
+        farRegion = new RegionPos((random.nextBoolean() ? 1 : -1) * (5_000 + random.nextInt(50_000)),
+                (random.nextBoolean() ? 1 : -1) * (5_000 + random.nextInt(50_000)));
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
         ArkConfig.Ship ship = ArkConfig.Ship.DEFAULT;
-        ArkConfig.overrideShip(new ArkConfig.Ship(Level.NETHER, Level.OVERWORLD, FAR_REGION, ship.hullTemplate(), ship.hullCenter()));
+        ArkConfig.overrideShip(new ArkConfig.Ship(Level.NETHER, Level.OVERWORLD, farRegion, ship.hullTemplate(), ship.hullCenter()));
         if (!ArkHull.place(level.getServer())) throw new IllegalStateException("could not place the hull in the stand-in ark");
     }
 
@@ -143,7 +149,7 @@ public final class StandardPodTests {
     @GameTest(template = ROOM, batch = UNSURVEYED)
     public static void standardPodNeedsSurveyedGround(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
-        BlockPos pick = FAR_REGION.center(0);
+        BlockPos pick = farRegion.center(0);
         h.assertFalse(surface(h).hasChunk(pick.getX() >> 4, pick.getZ() >> 4), "the test's far ground is loaded: something reached it");
         h.assertFalse(TerrainSummary.surveyed(surface(h), new ChunkPos(pick)), "the test's far ground was surveyed");
         h.assertFalse(PodLaunches.launchStandard(player, pick.getX(), pick.getZ()), "a standard pod launched for unsurveyed ground");

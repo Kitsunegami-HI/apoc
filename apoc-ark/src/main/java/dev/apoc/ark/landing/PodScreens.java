@@ -6,8 +6,10 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkQueryImpl;
+import dev.apoc.ark.ship.ArkState;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
+import dev.apoc.map.TerrainAccessEvent;
 import dev.apoc.map.TerrainSummary;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -15,6 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
@@ -27,8 +30,11 @@ import org.slf4j.Logger;
  * as a packet ({@link #choose}), and goes ahead only for a player standing at a landing pod aboard; the launch itself
  * checks the rest ({@link PodLaunches}).
  *
- * <p>When the server starts, the ark's region on the surface is surveyed (apoc-map reads the chunks that exist, and
- * never generates any), so ground generated before apoc-map was there shows on the map too.
+ * <p>The map is for the ark: only players in an ark dimension may download the terrain summary
+ * ({@link TerrainAccessEvent}); players on the surface, on a sortie among them, get nothing (raid may sell maps later).
+ * The first time a world's ark hovers over a region, that region is surveyed (apoc-map reads the chunks that exist, and
+ * never generates any), so ground generated before apoc-map was there shows on the map too; afterwards apoc-map's
+ * passive survey keeps it up to date.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class PodScreens {
@@ -48,11 +54,18 @@ public final class PodScreens {
         PacketDistributor.sendToPlayer(player, new PodPayloads.OpenPodScreen(pod, ArkConfig.ship().surface(), ArkConfig.ship().region(), standard));
     }
 
-    /** The player's choice on the pod screen. Ignored unless they stand at a landing pod aboard. */
+    /**
+     * The player's choice on the pod screen. Ignored unless they stand at a landing pod aboard. The position comes from
+     * the client, so it is checked against where the player is before any block is read: reading a block in a chunk
+     * that is not loaded would load, or even generate, that chunk on the server thread.
+     */
     public static boolean choose(ServerPlayer player, PodPayloads.PodChoice choice) {
         BlockPos pod = choice.pod();
-        if (!player.level().getBlockState(pod).is(ArkBlocks.LANDING_POD.get())
-                || player.distanceToSqr(pod.getCenter()) > REACH * REACH) {
+        Level level = player.level();
+        if (!level.dimension().equals(ArkDimension.key())
+                || !pod.getCenter().closerThan(player.position(), REACH)
+                || !level.isLoaded(pod)
+                || !level.getBlockState(pod).is(ArkBlocks.LANDING_POD.get())) {
             player.displayClientMessage(Component.translatable("apoc_ark.pod.too_far"), true);
             return false;
         }
@@ -61,15 +74,29 @@ public final class PodScreens {
         return false;
     }
 
+    /** Only players in an ark dimension download the terrain summary. */
+    @SubscribeEvent
+    static void onTerrainAccess(TerrainAccessEvent event) {
+        if (!ArkConfig.rules().isArk(event.getPlayer().level().dimension())) event.setCanceled(true);
+    }
+
     @SubscribeEvent
     static void onStarted(ServerStartedEvent event) {
-        MinecraftServer server = event.getServer();
+        surveyRegion(event.getServer());
+    }
+
+    /** Surveys the ark's region, unless this world has done so already. */
+    public static void surveyRegion(MinecraftServer server) {
         ServerLevel surface = PodLaunches.surface(server);
         if (surface == null) return;
         RegionPos region = ArkConfig.ship().region();
+        ArkState state = ArkState.get(server);
+        if (state.regionSurveyed(surface.dimension(), region)) return;
         ChunkPos from = new ChunkPos(region.minBlockX() >> 4, region.minBlockZ() >> 4);
         ChunkPos to = new ChunkPos(from.x + RegionPos.sizeChunks() - 1, from.z + RegionPos.sizeChunks() - 1);
-        TerrainSummary.survey(surface, from, to).thenAccept(report -> LOG.info("Surveyed the ark's region {} on {}: {}",
-                region, surface.dimension().location(), report));
+        TerrainSummary.survey(surface, from, to).thenAccept(report -> {
+            state.markRegionSurveyed(surface.dimension(), region);
+            LOG.info("Surveyed the ark's region {} on {}: {}", region, surface.dimension().location(), report);
+        });
     }
 }

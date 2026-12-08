@@ -76,7 +76,9 @@ public final class PodScreen extends Screen {
     private void pick(MapPick pick) {
         if (!open.standard()) return;
         if (pick.blockX() < minX || pick.blockX() > maxX || pick.blockZ() < minZ || pick.blockZ() > maxZ) {
+            picked = null;
             status = Component.translatable("apoc_ark.pod_screen.outside");
+            updateStandard();
             return;
         }
         if (!pick.surveyed()) {
