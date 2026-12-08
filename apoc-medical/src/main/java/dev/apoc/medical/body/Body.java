@@ -19,10 +19,11 @@ import org.jetbrains.annotations.UnmodifiableView;
  * apoc-medical has decided, such as a fall that empties the chest), the wounds on each part, and doses as recorded
  * through the lib's {@code MedicalApi}.
  *
- * <p>Each part is in one of three states (design doc, medical: three stages of injury). At half its maximum or more it
- * is lightly hurt and fills up again on its own. Once it drops below half it is <em>heavily</em> hurt, and stays so
- * until it is full again: natural recovery and general healing (potions, golden apples, spells) take it no further than
- * half; only treatment does. At zero it is <em>disabled</em>: nothing heals it but surgery. The head at zero is death,
+ * <p>Each part is in one of three states (design doc, medical: three stages of injury; decision 30). Above half its
+ * maximum it is lightly hurt and fills up again on its own. Once it drops below half it is <em>heavily</em> hurt, until
+ * it is above half again: natural recovery (slowly) and general healing (potions, golden apples, spells) take it no
+ * further than half, so only treatment takes it past, after which it fills up on its own. At zero it is
+ * <em>disabled</em>: nothing heals it but surgery. The head at zero is death,
  * the chest at zero is downed.
  *
  * <p>The part maxima are written for the vanilla 20 health and scale with the player's max health; part health stays as
@@ -36,8 +37,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public static final float DOWNED_HEALTH = 1;
     /** Below this share of its maximum a part is heavily hurt; natural recovery and general healing stop here. */
     public static final float HEAVY = 0.5f;
-    /** How close to its maximum a part counts as full again (float rounding). */
-    private static final float FULL_ENOUGH = 1e-4f;
+    /** How far past half a part has to be to count as lightly hurt again: past float rounding, not just at the cap. */
+    private static final float ROUNDING = 1e-4f;
 
     private static final int HEAD = Part.HEAD.ordinal();
     private static final int CHEST = Part.CHEST.ordinal();
@@ -46,7 +47,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private static final float ABDOMEN_SHARE = Part.ABDOMEN.baseMax() / (Part.ABDOMEN.baseMax() + Part.CHEST.baseMax());
 
     private final float[] hp = new float[Part.COUNT];
-    /** Dropped below {@link #HEAVY} and not full again since. */
+    /** Dropped below {@link #HEAVY} and not above it again since. */
     private final boolean[] heavy = new boolean[Part.COUNT];
     @SuppressWarnings("unchecked")
     private final Map<ResourceLocation, Wound>[] wounds = new Map[Part.COUNT];
@@ -94,7 +95,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         settle(i);
     }
 
-    /** Heavily hurt: dropped below half and not full again since. */
+    /** Heavily hurt: dropped below half and not above half again since. */
     public boolean heavy(Part p) {
         return heavy[p.ordinal()];
     }
@@ -113,11 +114,14 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return heavy[p.ordinal()] ? max(p) * HEAVY : max(p);
     }
 
-    /** Marks a part heavily hurt once below half, and lets it go once full. */
+    /**
+     * Marks a part heavily hurt once below half, and lets it go once above half (decision 30). Exactly at half it stays as
+     * it was: natural recovery and general healing fill a heavily hurt part only to half, so only treatment takes it past.
+     */
     private void settle(int i) {
-        float max = Part.ALL[i].baseMax() * maxHealth / BASE_HEALTH;
-        if (hp[i] < max * HEAVY) heavy[i] = true;
-        else if (hp[i] >= max - FULL_ENOUGH) heavy[i] = false;
+        float half = Part.ALL[i].baseMax() * maxHealth / BASE_HEALTH * HEAVY;
+        if (hp[i] < half) heavy[i] = true;
+        else if (hp[i] > half + ROUNDING) heavy[i] = false;
     }
 
     public float total() {
