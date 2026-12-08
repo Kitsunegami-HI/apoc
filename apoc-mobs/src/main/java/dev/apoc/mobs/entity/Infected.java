@@ -58,6 +58,7 @@ import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -242,10 +243,15 @@ public class Infected extends Monster {
      * to it; otherwise lying on the ground playing dead.
      */
     public void fallDormant() {
+        fallDormant(level());
+    }
+
+    /** As {@link #fallDormant()}, reading the walls from {@code blocks}. */
+    public void fallDormant(BlockGetter blocks) {
         for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
             BlockPos wall = blockPosition().relative(d);
-            if (level().getBlockState(wall).isFaceSturdy(level(), wall, d.getOpposite())
-                    && level().getBlockState(wall.above()).isFaceSturdy(level(), wall.above(), d.getOpposite())) {
+            if (blocks.getBlockState(wall).isFaceSturdy(blocks, wall, d.getOpposite())
+                    && blocks.getBlockState(wall.above()).isFaceSturdy(blocks, wall.above(), d.getOpposite())) {
                 float yaw = d.getOpposite().toYRot();
                 setYRot(yaw);
                 setYBodyRot(yaw);
@@ -282,7 +288,8 @@ public class Infected extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
-        if (hurt && !level().isClientSide()) wake();
+        // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
+        if (hurt && !level().isClientSide() && !isDeadOrDying()) wake();
         return hurt;
     }
 
@@ -397,9 +404,12 @@ public class Infected extends Monster {
     public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
                                         @Nullable SpawnGroupData groupData) {
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
-        draw(Threat.at(level.getLevel(), blockPosition()), true);
-        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant.
-        if (spawnType != MobSpawnType.EVENT) fallDormant();
+        // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
+        // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
+        if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
+        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant. Its walls are read from the
+        // level it is being added to (while the world generates, the region being made), never the server level.
+        if (spawnType != MobSpawnType.EVENT) fallDormant(level);
         return groupData;
     }
 
