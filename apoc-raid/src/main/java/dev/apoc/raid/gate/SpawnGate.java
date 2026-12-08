@@ -43,16 +43,18 @@ import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.MobSplitEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import org.slf4j.Logger;
 
 /**
  * The spawn gate (design doc: apoc-raid, spawn director and gate; core guards). Every mob let into a level is marked
- * with where it came from ({@link SpawnOrigin}) and counted in the lib's {@link ViolationLog} under
- * {@code apoc_raid:spawn_gate/admitted/<origin>/<mod>}; with the lib's {@code violationLog} on, each one is logged with
- * the route it took. For now the gate only marks and records: nothing is turned away, and the pack rule
- * ({@code spawnGate.exclusiveDimensions}) is not enforced.
+ * with where it came from ({@link SpawnOrigin}) and counted by origin and mod ({@link #admitted()}); with the lib's
+ * {@code violationLog} on, each one is logged with the route it took, and the counts are summed up as the server stops.
+ * For now the gate only marks and records: nothing is turned away, and the pack rule
+ * ({@code spawnGate.exclusiveDimensions}) is not enforced. The lib's {@link ViolationLog} is for what is refused, so the
+ * gate writes nothing there until it refuses something (under {@link #GUARD}).
  *
  * <p>Where the mark comes from, first to last:
  * <ol>
@@ -71,7 +73,7 @@ import org.slf4j.Logger;
 public final class SpawnGate {
     private static final Logger LOG = LogUtils.getLogger();
 
-    /** The gate's id in the violation log; what it lets in is counted under {@code <this>/admitted/<origin>/<mod>}. */
+    /** The gate's id in the violation log and in its own log lines. */
     public static final ResourceLocation GUARD = ApocRaid.id("spawn_gate");
 
     private static final ResourceLocation SPLIT = cause("split");
@@ -87,7 +89,8 @@ public final class SpawnGate {
         BREEDING = SPAWN_TYPE_CAUSES.get(MobSpawnType.BREEDING);
     }
 
-    private static final Map<String, ResourceLocation> ADMITTED_IDS = new ConcurrentHashMap<>();
+    /** What came in since the server started. */
+    private static final GateCounts ADMITTED = new GateCounts();
 
     /** A conversion that {@code LivingConversionEvent.Pre} let through; vanilla converts in the same tick. */
     private record Conversion(UUID from, EntityType<?> to, long gameTime) {}
@@ -116,10 +119,9 @@ public final class SpawnGate {
         };
     }
 
-    /** The violation-log id that counts mobs of {@code mod} let in as {@code kind}. */
-    public static ResourceLocation admittedId(Kind kind, String mod) {
-        return ADMITTED_IDS.computeIfAbsent(kind.getSerializedName() + "/" + mod,
-                k -> GUARD.withSuffix("/admitted/" + k));
+    /** The mobs let in since the server started, by origin and mod. */
+    public static GateCounts admitted() {
+        return ADMITTED;
     }
 
     /** Whether the gate made this mark itself (rather than the mob's spawner). */
@@ -259,14 +261,17 @@ public final class SpawnGate {
 
     private static void admit(Mob mob, SpawnOrigin origin, ResourceKey<Level> dimension, Vec3 pos) {
         ResourceLocation type = BuiltInRegistries.ENTITY_TYPE.getKey(mob.getType());
-        ResourceLocation id = admittedId(origin.kind(), type.getNamespace());
-        if (!ApocConfig.violationLog()) {
-            ViolationLog.record(id, "");
-            return;
-        }
-        ViolationLog.record(id, "{} came in as {} via {}{} at {} {}", type, origin.kind().getSerializedName(),
+        ADMITTED.add(origin.kind(), type.getNamespace());
+        if (!ApocConfig.violationLog()) return;
+        LOG.info("[{}] {} came in as {} via {}{} at {} {}", GUARD, type, origin.kind().getSerializedName(),
                 origin.cause().map(ResourceLocation::toString).orElse("no mark"),
                 origin.parent().map(p -> " from " + p).orElse(""), dimension.location(), BlockPos.containing(pos).toShortString());
+    }
+
+    /** Before any level loads, so the spawn chunks' mobs count towards this run. */
+    @SubscribeEvent
+    static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        ADMITTED.clear();
     }
 
     @SubscribeEvent
@@ -284,13 +289,8 @@ public final class SpawnGate {
     @SubscribeEvent
     static void onServerStopping(ServerStoppingEvent event) {
         if (!ApocConfig.violationLog()) return;
-        String prefix = GUARD.getPath() + "/admitted/";
         StringBuilder summary = new StringBuilder();
-        ViolationLog.counts().forEach((id, n) -> {
-            if (id.getNamespace().equals(ApocRaid.MODID) && id.getPath().startsWith(prefix)) {
-                summary.append("\n  ").append(id.getPath().substring(prefix.length())).append(": ").append(n);
-            }
-        });
-        if (!summary.isEmpty()) LOG.info("Spawn gate, mobs let in so far by origin/mod:{}", summary);
+        ADMITTED.snapshot().forEach((key, n) -> summary.append("\n  ").append(key).append(": ").append(n));
+        if (!summary.isEmpty()) LOG.info("[{}] Mobs let in since the server started, by origin/mod:{}", GUARD, summary);
     }
 }

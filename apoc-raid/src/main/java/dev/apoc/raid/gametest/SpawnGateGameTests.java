@@ -68,6 +68,9 @@ public final class SpawnGateGameTests {
         level.addFreshEntityWithPassengers(zombie);
         assertOrigin(h, zombie, Kind.NATURAL, "gate/natural", null);
         h.assertTrue(admitted(Kind.NATURAL, "minecraft") > before, "the natural zombie was not counted");
+        // The lib's violation log is for what a guard refuses; letting a mob in is not a violation.
+        h.assertTrue(ViolationLog.counts().keySet().stream().noneMatch(id -> id.toString().startsWith(SpawnGate.GUARD.toString())),
+                "the gate wrote admissions into the violation log: " + ViolationLog.counts().keySet());
         discard(zombie);
         h.succeed();
     }
@@ -337,7 +340,7 @@ public final class SpawnGateGameTests {
     }
 
     static long admitted(Kind kind, String mod) {
-        return ViolationLog.counts().getOrDefault(SpawnGate.admittedId(kind, mod), 0L);
+        return SpawnGate.admitted().get(kind, mod);
     }
 
     /** Removes a mob and whatever it rides or carries (a natural zombie may come as a chicken jockey). */

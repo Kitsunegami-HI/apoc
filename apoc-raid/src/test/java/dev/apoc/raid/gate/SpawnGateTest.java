@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.attach.SpawnOrigin.Kind;
 import dev.apoc.raid.ApocRaid;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.MobSpawnType;
 import org.junit.jupiter.api.Test;
@@ -30,8 +31,15 @@ class SpawnGateTest {
 
     @Test
     void countsAreKeptByOriginAndMod() {
-        assertEquals(ResourceLocation.fromNamespaceAndPath("apoc_raid", "spawn_gate/admitted/summoned/born_in_chaos_v1"),
-                SpawnGate.admittedId(Kind.SUMMONED, "born_in_chaos_v1"));
+        GateCounts counts = new GateCounts();
+        counts.add(Kind.SUMMONED, "born_in_chaos_v1");
+        counts.add(Kind.SUMMONED, "born_in_chaos_v1");
+        counts.add(Kind.NATURAL, "minecraft");
+        assertEquals(2, counts.get(Kind.SUMMONED, "born_in_chaos_v1"));
+        assertEquals(0, counts.get(Kind.NATURAL, "born_in_chaos_v1"));
+        assertEquals(Map.of("natural/minecraft", 1L, "summoned/born_in_chaos_v1", 2L), counts.snapshot());
+        counts.clear();
+        assertEquals(0, counts.get(Kind.NATURAL, "minecraft"));
     }
 
     @Test

@@ -10,8 +10,8 @@ public final class RaidConfig {
 
     static {
         BUILDER.comment("The spawn gate: every mob let into a level is marked with where it came from (apoc:spawn_origin).",
-                "The counts are kept in the lib's violation log under apoc_raid:spawn_gate/admitted/<origin>/<mod>;",
-                "turn on violationLog in apoc-server.toml to log each one.").push("spawnGate");
+                "With violationLog on in apoc-server.toml, each one is logged with the route it took, and the counts by",
+                "origin and mod are summed up as the server stops.").push("spawnGate");
     }
 
     static final ModConfigSpec.ConfigValue<List<? extends String>> EXCLUSIVE_DIMENSIONS = BUILDER
