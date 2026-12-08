@@ -163,7 +163,7 @@ public final class InjuryGameTests {
 
     /**
      * A part below half is heavily hurt: general healing fills it only to half (and every other part fully), and it
-     * stays heavily hurt at half. Treatment can take it past half; once full it is lightly hurt again.
+     * stays heavily hurt at half. Treatment can take it past half, and then it is lightly hurt again (decision 30).
      */
     @GameTest(template = EMPTY)
     public static void heavyPartsHealOnlyToHalf(GameTestHelper h) {
@@ -178,10 +178,12 @@ public final class InjuryGameTests {
         h.assertTrue(body.heavy(Part.HEAD), "a head healed to half is no longer heavily hurt");
         expectAgree(h, player, 10);
         h.assertTrue(body.treat(Part.HEAD, 2, false) == 0, "treatment that keeps to the cap went past half");
-        body.treat(Part.HEAD, 10, true);
+        body.treat(Part.HEAD, 0.5f, true);
         Bodies.apply(player, body);
+        expectPart(h, body, Part.HEAD, 4);
+        h.assertFalse(body.heavy(Part.HEAD), "a head treated past half is still heavily hurt");
+        player.heal(100);
         expectPart(h, body, Part.HEAD, 7);
-        h.assertFalse(body.heavy(Part.HEAD), "a head treated back to full is still heavily hurt");
         leave(player);
         h.succeed();
     }
