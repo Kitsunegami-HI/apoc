@@ -5,7 +5,10 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.BreachGoal;
+import dev.apoc.mobs.ai.DormantGoal;
+import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
+import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.AnatomyState;
@@ -18,6 +21,7 @@ import java.util.EnumSet;
 import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -50,13 +54,11 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
-import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
@@ -97,6 +99,15 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Integer> DATA_LIMBS = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** The share of the core left, 0–1. */
     private static final EntityDataAccessor<Float> DATA_CORE = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.FLOAT);
+    /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}. */
+    private static final EntityDataAccessor<Byte> DATA_DORMANT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BYTE);
+    public static final byte AWAKE = 0;
+    /** Dormant, standing slumped with its back to a wall. */
+    public static final byte LEANING = 1;
+    /** Dormant, lying face down on the ground, playing dead. */
+    public static final byte LYING = 2;
+    /** How near a player wakes a dormant one, and how near one who creeps. */
+    static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
 
     /** Client side: the swipe, started by {@link #EVENT_ATTACK}. */
     public final AnimationState attackAnimation = new AnimationState();
@@ -146,6 +157,7 @@ public class Infected extends Monster {
         super.defineSynchedData(builder);
         builder.define(DATA_LIMBS, 0);
         builder.define(DATA_CORE, 1.0F);
+        builder.define(DATA_DORMANT, AWAKE);
     }
 
     @Override
@@ -164,9 +176,10 @@ public class Infected extends Monster {
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+        targetSelector.addGoal(2, new HuntGoal(this));
+        // Above everything: while dormant no other goal is even asked.
+        goalSelector.addGoal(-1, new DormantGoal(this, false));
+        targetSelector.addGoal(-1, new DormantGoal(this, true));
     }
 
     /**
@@ -203,6 +216,11 @@ public class Infected extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        boolean everyHalfSecond = (tickCount + getId()) % 10 == 0;
+        if (isDormant()) {
+            if (everyHalfSecond && playerNear()) wake();
+            return;
+        }
         // Only on a change: setSprinting swaps the speed modifier, which marks the attributes for syncing every time.
         if (archetype().sprints()) {
             boolean sprint = shouldSprint();
@@ -210,6 +228,69 @@ public class Infected extends Monster {
         }
         if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) dropLead();
         if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
+        // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
+        LivingEntity target = getTarget();
+        if (everyHalfSecond && target != null && Targets.downed(target)) {
+            LivingEntity other = Targets.best(this);
+            if (other != null && other != target && !Targets.downed(other)) setTarget(other);
+        }
+    }
+
+    // --- dormancy
+
+    /**
+     * Falls dormant (design doc: every infected outside a horde is born so): against a wall if one is beside it, its back
+     * to it; otherwise lying on the ground playing dead.
+     */
+    public void fallDormant() {
+        fallDormant(level());
+    }
+
+    /** As {@link #fallDormant()}, reading the walls from {@code blocks}. */
+    public void fallDormant(BlockGetter blocks) {
+        for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
+            BlockPos wall = blockPosition().relative(d);
+            if (blocks.getBlockState(wall).isFaceSturdy(blocks, wall, d.getOpposite())
+                    && blocks.getBlockState(wall.above()).isFaceSturdy(blocks, wall.above(), d.getOpposite())) {
+                float yaw = d.getOpposite().toYRot();
+                setYRot(yaw);
+                setYBodyRot(yaw);
+                setYHeadRot(yaw);
+                entityData.set(DATA_DORMANT, LEANING);
+                return;
+            }
+        }
+        entityData.set(DATA_DORMANT, LYING);
+    }
+
+    /** Wakes, if dormant, with a groan. */
+    public void wake() {
+        if (!isDormant()) return;
+        entityData.set(DATA_DORMANT, AWAKE);
+        playAmbientSound();
+    }
+
+    public boolean isDormant() {
+        return dormancy() != AWAKE;
+    }
+
+    /** {@link #AWAKE}, {@link #LEANING} or {@link #LYING}, as clients and the server both see it. */
+    public byte dormancy() {
+        return entityData.get(DATA_DORMANT);
+    }
+
+    /** A player near enough to wake it: {@link #WAKE_RANGE}, or {@link #SNEAK_WAKE_RANGE} if they creep. */
+    private boolean playerNear() {
+        return level().getNearestPlayer(getX(), getY(), getZ(), WAKE_RANGE, e -> e instanceof Player p && !p.isSpectator()
+                && !p.isCreative() && distanceToSqr(p) <= (p.isShiftKeyDown() ? SNEAK_WAKE_RANGE * SNEAK_WAKE_RANGE : WAKE_RANGE * WAKE_RANGE)) != null;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
+        if (hurt && !level().isClientSide() && !isDeadOrDying()) wake();
+        return hurt;
     }
 
     // --- threat and abilities
@@ -291,6 +372,7 @@ public class Infected extends Monster {
 
     /** It heard something at {@code where} ({@link Ability#HEAR}). */
     public void heard(Vec3 where) {
+        wake();
         follow(where);
     }
 
@@ -325,12 +407,16 @@ public class Infected extends Monster {
         // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
         // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
         if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
+        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant. Its walls are read from the
+        // level it is being added to (while the world generates, the region being made), never the server level.
+        if (spawnType != MobSpawnType.EVENT) fallDormant(level);
         return groupData;
     }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        if (isDormant()) tag.putByte("Dormant", dormancy());
         if (!drawn) return;
         tag.putFloat("Threat", threat);
         ListTag list = new ListTag();
@@ -341,6 +427,8 @@ public class Infected extends Monster {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        byte dormant = tag.getByte("Dormant");
+        entityData.set(DATA_DORMANT, dormant == LEANING || dormant == LYING ? dormant : AWAKE);
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
         drawn = true;
         threat = tag.getFloat("Threat");
@@ -372,7 +460,7 @@ public class Infected extends Monster {
         if (speed == null) return;
         speed.removeModifier(CRAWL_MODIFIER);
         speed.removeModifier(LIMP_MODIFIER);
-        if (isLying()) {
+        if (isCrawling()) {
             speed.addTransientModifier(new AttributeModifier(CRAWL_MODIFIER, CRAWL_SPEED - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         } else {
             int broken = count(Limb.State.CRIPPLED, Limb.RIGHT_LEG, Limb.LEFT_LEG);
@@ -393,8 +481,13 @@ public class Infected extends Monster {
         return entityData.get(DATA_CORE);
     }
 
-    /** Down on the ground: a leg is gone, so it crawls. */
+    /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */
     public boolean isLying() {
+        return dormancy() == LYING || isCrawling();
+    }
+
+    /** A leg is gone, so it crawls. */
+    public boolean isCrawling() {
         return limb(Limb.RIGHT_LEG) == Limb.State.SEVERED || limb(Limb.LEFT_LEG) == Limb.State.SEVERED;
     }
 

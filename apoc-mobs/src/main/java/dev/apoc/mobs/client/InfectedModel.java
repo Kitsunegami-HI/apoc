@@ -84,7 +84,11 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         root.getAllParts().forEach(ModelPart::resetPose);
         // A severed limb is not drawn.
         limbs.forEach((limb, part) -> part.visible = entity.limb(limb) != Limb.State.SEVERED);
-        if (entity.isLying()) {
+        if (entity.dormancy() == Infected.LYING) {
+            play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
+        } else if (entity.dormancy() == Infected.LEANING) {
+            play(InfectedAnimations.SLUMP, 0, 1.0F);
+        } else if (entity.isLying()) {
             // Flat on its belly (the renderer lays it down): head up, pulling itself along with the arms.
             play(InfectedAnimations.LIE, 0, 1.0F);
             animateWalk(InfectedAnimations.CRAWL, limbSwing, limbSwingAmount, 2.0F, 2.5F);
