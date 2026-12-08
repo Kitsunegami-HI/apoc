@@ -306,7 +306,7 @@ public final class Director {
     /**
      * A spot for {@code type} that nothing vetoes ({@link #veto}) and that passes the spot's own checks: between
      * {@code minDistance} and {@code maxDistance} from one of the cluster's players, at least {@code minDistance} from
-     * every player, seen by none, in a ticking chunk inside the world border, not shut in ({@link #enclosed}), and (with
+     * every player, seen by none, in a ticking chunk inside the world border, not in a player's building ({@link #enclosure}), and (with
      * {@code lightRules}) for a monster no brighter in block light than the dimension allows monsters. With a hot spot
      * the direction leans towards it.
      */
@@ -385,7 +385,7 @@ public final class Director {
         // The cluster's players are among everyone in the level.
         for (Player p : everyone) if (p.distanceToSqr(feet) < min2) return false;
         for (Player p : everyone) if (seenBy(p, feet, type.getHeight(), sight)) return false;
-        return !settings.enclosedCheck() || !enclosed(level, at, settings.enclosedMaxCells(), cells);
+        return !settings.enclosedCheck() || !enclosure(level, at, settings.enclosedMaxCells(), cells).playerBuilding(settings.enclosedPlayerShare());
     }
 
     /**
@@ -395,29 +395,65 @@ public final class Director {
      * loads one.
      */
     public static boolean enclosed(ServerLevel level, BlockPos start, int maxCells) {
-        return enclosed(level, start, maxCells, new int[] {Integer.MAX_VALUE});
+        return !enclosure(level, start, maxCells).open();
     }
 
-    /** The same, spending at most {@code cells[0]} cells from a budget shared by one look; out of budget, it says shut in. */
-    static boolean enclosed(ServerLevel level, BlockPos start, int maxCells, int[] cells) {
+    /** The space around {@code start}: open or shut in, and if shut in, how much of what shuts it in players placed. */
+    public static Enclosure enclosure(ServerLevel level, BlockPos start, int maxCells) {
+        return enclosure(level, start, maxCells, new int[] {Integer.MAX_VALUE});
+    }
+
+    /**
+     * What walking the space around a spot found. Shut in, it counts the walls around it (each block with a collision
+     * box next to the space, once) and how many of them players placed ({@link PlacedBlocks}).
+     *
+     * @param open      it reached the sky or {@code maxCells} open cells
+     * @param walls     blocks around the space, when shut in
+     * @param placed    of those, how many players placed
+     * @param outOfBudget the look's shared cell budget ran out before it could tell
+     */
+    public record Enclosure(boolean open, int walls, int placed, boolean outOfBudget) {
+        static final Enclosure OPEN = new Enclosure(true, 0, 0, false);
+        static final Enclosure OUT_OF_BUDGET = new Enclosure(false, 0, 0, true);
+
+        /**
+         * Whether this is a player's building, kept free of spawns: shut in, with at least {@code share} of its walls placed
+         * by players (or the budget ran out, so it could not tell). A ruin a player patched, a cave, a town the world made
+         * are not. A share of 0 counts every shut-in space.
+         */
+        public boolean playerBuilding(double share) {
+            if (open) return false;
+            return outOfBudget || placed >= share * walls;
+        }
+    }
+
+    /** The same, spending at most {@code cells[0]} cells from a budget shared by one look. */
+    static Enclosure enclosure(ServerLevel level, BlockPos start, int maxCells, int[] cells) {
         LongOpenHashSet seen = new LongOpenHashSet();
         ArrayDeque<BlockPos> open = new ArrayDeque<>();
         open.add(start.immutable());
         seen.add(start.asLong());
         int visited = 0;
+        int walls = 0;
+        int placed = 0;
         while (!open.isEmpty()) {
-            if (visited >= maxCells) return false;
-            if (cells[0]-- <= 0) return true;
+            if (visited >= maxCells) return Enclosure.OPEN;
+            if (cells[0]-- <= 0) return Enclosure.OUT_OF_BUDGET;
             BlockPos at = open.poll();
             visited++;
-            if (at.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ())) return false;
+            if (at.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ())) return Enclosure.OPEN;
             for (Direction direction : Direction.values()) {
                 BlockPos next = at.relative(direction);
                 if (level.isOutsideBuildHeight(next) || !seen.add(next.asLong()) || !level.isLoaded(next)) continue;
-                if (level.getBlockState(next).getCollisionShape(level, next).isEmpty()) open.add(next);
+                if (level.getBlockState(next).getCollisionShape(level, next).isEmpty()) {
+                    open.add(next);
+                } else {
+                    walls++;
+                    if (PlacedBlocks.isPlaced(level, next)) placed++;
+                }
             }
         }
-        return true;
+        return new Enclosure(false, walls, placed, false);
     }
 
     /**
