@@ -1,5 +1,6 @@
 package dev.apoc.ark;
 
+import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.lib.service.ApocServices;
@@ -20,6 +21,7 @@ public final class ApocArk {
 
     public ApocArk(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ArkConfig.SPEC);
+        ArkBlocks.register(modBus);
         ArkItems.register(modBus);
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
     }

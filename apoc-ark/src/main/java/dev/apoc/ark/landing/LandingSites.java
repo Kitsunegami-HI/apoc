@@ -1,0 +1,71 @@
+package dev.apoc.ark.landing;
+
+import dev.apoc.ark.ApocArk;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/**
+ * Where a pod may set someone down: on top of a column, on solid ground, not in or on a liquid, not on a roof. A roof
+ * is told by what is under it: two open blocks in a row below the top (a room, a street under a bridge, a cave under an
+ * overhang). Leaves do not count as the top (trees are stood under, not on). In a Lost Cities city this leaves the
+ * streets and open ground.
+ */
+public final class LandingSites {
+    /** Blocks nobody is set down on, though they are solid: {@code #apoc_ark:unsafe_landing} (magma by default). */
+    public static final TagKey<Block> UNSAFE = TagKey.create(Registries.BLOCK, ApocArk.id("unsafe_landing"));
+    /** How far below the top to look for the inside of a building. */
+    static final int ROOF_DEPTH = 16;
+
+    private LandingSites() {}
+
+    /** Whether someone can be set down on {@code top}, the topmost block of its column: standing on it, at its column's top. */
+    public static boolean standable(BlockGetter level, BlockPos top) {
+        BlockState floor = level.getBlockState(top);
+        if (!floor.getFluidState().isEmpty() || floor.is(UNSAFE) || !floor.isFaceSturdy(level, top, Direction.UP)) return false;
+        for (int dy = 1; dy <= 2; dy++) {
+            if (!open(level, top.above(dy))) return false;
+        }
+        int openInARow = 0;
+        for (int dy = 1; dy <= ROOF_DEPTH && top.getY() - dy >= level.getMinBuildHeight(); dy++) {
+            openInARow = open(level, top.below(dy)) ? openInARow + 1 : 0;
+            if (openInARow >= 2) return false;
+        }
+        return true;
+    }
+
+    /** Nothing to bump into and no liquid. */
+    private static boolean open(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        return state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty();
+    }
+
+    /** A place to stand somewhere in {@code chunk}, trying its columns in random order: the block above a standable top. */
+    public static Optional<BlockPos> find(LevelChunk chunk, RandomSource random) {
+        int[] order = new int[256];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        for (int i = order.length - 1; i > 0; i--) {
+            int j = random.nextInt(i + 1);
+            int t = order[i];
+            order[i] = order[j];
+            order[j] = t;
+        }
+        BlockGetter level = chunk.getLevel();
+        for (int i : order) {
+            int lx = i & 15, lz = i >> 4;
+            int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lx, lz);
+            if (top < chunk.getMinBuildHeight()) continue;
+            BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + lx, top, chunk.getPos().getMinBlockZ() + lz);
+            if (standable(level, pos)) return Optional.of(pos.above());
+        }
+        return Optional.empty();
+    }
+}
