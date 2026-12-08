@@ -44,15 +44,16 @@ public class ExtractionMarkerBlock extends BaseEntityBlock {
         super.onPlace(state, level, pos, oldState, movedByPiston);
         // At once, not only when the block entity loads (NeoForge does that on the next tick); it may give its own radius then.
         if (!oldState.is(state.getBlock()) && level instanceof ServerLevel server) {
-            int radius = level.getBlockEntity(pos) instanceof ExtractionMarkerBlockEntity marker ? marker.radius() : RaidConfig.pointRadius();
-            ExtractionPoints.of(server.getServer()).put(GlobalPos.of(level.dimension(), pos.immutable()), radius);
+            ExtractionMarkerBlockEntity marker = level.getBlockEntity(pos) instanceof ExtractionMarkerBlockEntity m ? m : null;
+            ExtractionPoints.of(server.getServer()).putMarker(GlobalPos.of(level.dimension(), pos.immutable()),
+                    marker != null ? marker.radius() : RaidConfig.pointRadius(), marker != null ? marker.requires() : Requirement.NONE);
         }
     }
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel server) {
-            ExtractionPoints.of(server.getServer()).remove(GlobalPos.of(level.dimension(), pos.immutable()));
+            ExtractionPoints.of(server.getServer()).removeMarker(GlobalPos.of(level.dimension(), pos.immutable()));
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
     }

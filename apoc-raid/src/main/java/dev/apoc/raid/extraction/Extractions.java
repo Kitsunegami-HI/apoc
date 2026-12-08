@@ -2,6 +2,7 @@ package dev.apoc.raid.extraction;
 
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.HordeService;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SquadView;
@@ -25,6 +26,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -64,10 +66,13 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * The two M1 ways out of a sortie (design doc: apoc-raid, sortie and extraction).
  * <ul>
- * <li><b>Fixed points</b>: marker blocks ({@link ExtractionPoints}). A sortie's landing opens the two points of its
- *     region farthest from it; any other point opens to a player who carries a key ({@code #apoc_raid:extraction_keys},
- *     one used up) or intel stamped with the sortie (kept). Standing in the circle for {@code fixedSeconds} extracts;
- *     stepping out starts it over. Each point is spent once used, until its region's epoch changes.
+ * <li><b>Fixed points</b> (decided item 28): points scattered over each region of a risk dimension
+ *     ({@link ScatteredPoints}, how many by {@link ExtractionDensity}), marker blocks the pack or an admin placed
+ *     ({@link ExtractionPoints}), and the camp under the ark ({@link Camps}). A point may want a key
+ *     ({@code #apoc_raid:extraction_keys}, one used up) or intel stamped with the sortie (carried, kept); the camp wants
+ *     nothing. Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. A point is spent
+ *     once used, until its region's epoch changes; the camp's never is. A column of light marks each point for players
+ *     on a sortie nearby.
  * <li><b>Signal</b>: a flare fired during a sortie under open sky makes a great noise and calls a wave (a horde from
  *     apoc-mobs' {@link HordeService}, or else a few looks of the director), and after {@code signalSeconds} extracts the
  *     firer, if still within {@code signalRadius} of where they fired it.
@@ -84,12 +89,13 @@ public final class Extractions {
     public static final ResourceLocation SIGNAL = ApocRaid.id("signal");
     public static final ResourceLocation START_EXTRACTION = ApocRaid.id("start_extraction");
     public static final ResourceLocation FIRE_SIGNAL = ApocRaid.id("fire_signal");
-    /** {@code #apoc_raid:extraction_keys}: what opens a fixed point the landing did not open. */
+    /** {@code #apoc_raid:extraction_keys}: what opens a point that wants a key. */
     public static final TagKey<Item> KEYS = TagKey.create(Registries.ITEM, ApocRaid.id("extraction_keys"));
-    /** How many points a landing opens. */
-    public static final int OPEN_POINTS = 2;
     /** Each player is looked at this often (ticks). */
     private static final int TICK_EVERY = 5;
+    /** The light over points is shown this often (ticks), to players on a sortie within {@link #LIGHT_RANGE} blocks. */
+    private static final int LIGHT_EVERY = 40;
+    private static final double LIGHT_RANGE = 160;
     /** Director looks a flare calls when there is no horde service. */
     private static final int DIRECTOR_WAVE_LOOKS = 3;
 
@@ -130,10 +136,30 @@ public final class Extractions {
         }
     }
 
-    /** The fixed points {@code sortie}'s landing opens. */
-    public static List<BlockPos> openPoints(ServerLevel level, Sortie sortie) {
-        List<BlockPos> inRegion = ExtractionPoints.of(level.getServer()).inRegionOf(sortie.landing()).stream().map(p -> p.pos().pos()).toList();
-        return ExtractionPoints.open(inRegion, sortie.landing().pos(), OPEN_POINTS);
+    /** The points of the region {@code pos} lies in: scattered, markers, and the camp if it is there. */
+    public static List<ExtractionPoint> pointsAround(ServerLevel level, BlockPos pos) {
+        RegionPos region = RegionPos.of(pos);
+        List<ExtractionPoint> out = new ArrayList<>(ScatteredPoints.in(level, region));
+        out.addAll(ExtractionPoints.of(level.getServer()).markersIn(level.dimension(), region));
+        Camps.point(level.getServer()).filter(c -> c.id().dimension().equals(level.dimension()) && RegionPos.of(c.id().pos()).equals(region))
+                .ifPresent(out::add);
+        return out;
+    }
+
+    /** The point whose circle {@code player} stands in; the nearest if circles overlap. */
+    public static @Nullable ExtractionPoint pointAt(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        ExtractionPoint best = null;
+        double bestDistance = Double.MAX_VALUE;
+        for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
+            if (!p.holds(level, player.position())) continue;
+            double d = p.centre(level).distanceToSqr(player.position());
+            if (d < bestDistance) {
+                best = p;
+                bestDistance = d;
+            }
+        }
+        return best;
     }
 
     /** Whether {@code player} has a fixed point counting down. */
@@ -160,6 +186,20 @@ public final class Extractions {
         }
         tickFixed(player, now);
         tickSignal(player, now);
+        if (now % LIGHT_EVERY < TICK_EVERY) showLights(player);
+    }
+
+    /** A column of light over each point of the player's region, sent to them alone. */
+    private static void showLights(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
+            Vec3 c = p.centre(level);
+            if (c == null || c.distanceToSqr(player.position()) > LIGHT_RANGE * LIGHT_RANGE) continue;
+            for (int y = 0; y < 24; y += 2) {
+                level.sendParticles(player, p.kind() == ExtractionPoint.Kind.CAMP ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.END_ROD,
+                        true, c.x, c.y + y, c.z, 1, 0.05, 0.2, 0.05, 0);
+            }
+        }
     }
 
     private static void forget(UUID player) {
@@ -173,8 +213,7 @@ public final class Extractions {
 
     private static void tickFixed(ServerPlayer player, long now) {
         ServerLevel level = player.serverLevel();
-        ExtractionPoints points = ExtractionPoints.of(level.getServer());
-        ExtractionPoints.Point at = points.at(GlobalPos.of(level.dimension(), player.blockPosition()), player.position());
+        ExtractionPoint at = pointAt(player);
         Countdown countdown = COUNTDOWNS.get(player.getUUID());
         if (at == null) {
             if (countdown != null) {
@@ -183,7 +222,7 @@ public final class Extractions {
             }
             return;
         }
-        if (countdown == null || !countdown.point().equals(at.pos())) {
+        if (countdown == null || !countdown.point().equals(at.id())) {
             countdown = begin(player, at, now);
             if (countdown == null) {
                 COUNTDOWNS.remove(player.getUUID());
@@ -197,11 +236,11 @@ public final class Extractions {
         }
         COUNTDOWNS.remove(player.getUUID());
         if (countdown.usesKey() && !useKey(player)) {
-            tell(player, "locked");
+            tell(player, "locked." + at.requires().getSerializedName());
             return;
         }
-        points.spend(at.pos(), epoch(level, at.pos().pos()));
-        for (ServerPlayer member : group(player, m -> m.level() == level && at.holds(m.position()))) {
+        if (at.spendable()) ExtractionPoints.of(level.getServer()).spend(at.id(), epoch(level, at.id().pos()));
+        for (ServerPlayer member : group(player, m -> m.level() == level && at.holds(level, m.position()))) {
             forget(member.getUUID());
             Sorties.extract(member, FIXED_POINT);
         }
@@ -212,26 +251,36 @@ public final class Extractions {
     }
 
     /** The countdown {@code player} starts at {@code at}, or null (with a word why) if they cannot. */
-    private static @Nullable Countdown begin(ServerPlayer player, ExtractionPoints.Point at, long now) {
+    private static @Nullable Countdown begin(ServerPlayer player, ExtractionPoint at, long now) {
         ServerLevel level = player.serverLevel();
-        if (at.spentIn(epoch(level, at.pos().pos()))) {
+        if (at.spendable() && ExtractionPoints.of(level.getServer()).spentIn(at.id(), epoch(level, at.id().pos()))) {
             tell(player, "spent");
             return null;
         }
         Sortie sortie = Sorties.current(player);
-        boolean open = at.pos().dimension().equals(sortie.landing().dimension()) && openPoints(level, sortie).contains(at.pos().pos());
-        boolean intel = !open && carriesIntel(player, sortie);
-        boolean key = !open && !intel && player.getInventory().contains(KEYS);
-        if (!open && !intel && !key) {
-            tell(player, "locked");
-            return null;
+        boolean usesKey = false;
+        switch (at.requires()) {
+            case NONE -> {}
+            case INTEL -> {
+                if (!carriesIntel(player, sortie)) {
+                    tell(player, "locked.intel");
+                    return null;
+                }
+            }
+            case KEY -> {
+                if (!player.getInventory().contains(KEYS)) {
+                    tell(player, "locked.key");
+                    return null;
+                }
+                usesKey = true;
+            }
         }
         PlayerActionEvent action = PlayerActionEvent.check(player, START_EXTRACTION);
         if (action.isCanceled()) {
             if (action.reason() != null) player.displayClientMessage(action.reason(), true);
             return null;
         }
-        return new Countdown(at.pos(), now + RaidConfig.fixedSeconds() * 20L, key);
+        return new Countdown(at.id(), now + RaidConfig.fixedSeconds() * 20L, usesKey);
     }
 
     private static boolean carriesIntel(ServerPlayer player, Sortie sortie) {

@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.extraction.Camps;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.director.PlacedBlocks;
@@ -41,7 +42,8 @@ public final class ApocRaid {
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
         RegionType.register(modBus);
         // raid owns regions; the other mods ask through the lib.
-        ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
+        // The camp under the ark is a safe zone over whatever its region says (Camps, campSafeZone).
+        ApocServices.provide(RegionQuery.KEY, (level, pos) -> Camps.withCamp(Regions.info(level, pos), level, pos), MODID);
         PlacedBlocks.register(modBus);
     }
 
