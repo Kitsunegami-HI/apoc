@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.Regions;
@@ -26,6 +27,7 @@ public final class ApocRaid {
         SpawnGate.register(modBus);
         RegionType.register(modBus);
         Surges.register(modBus);
+        DirectorIndex.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
     }

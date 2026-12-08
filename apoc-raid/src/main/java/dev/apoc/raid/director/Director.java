@@ -10,20 +10,24 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
@@ -91,6 +95,11 @@ public final class Director {
     static final double NOISE_LEAN = 0.6;
     /** Director monsters this much beyond {@code maxDistance} from a cluster's players still count against it. */
     static final double COUNT_MARGIN = 16;
+
+    /** How loud an entry's entrance sound is (vanilla's volume; 4 carries about 64 blocks). */
+    static final float ENTRANCE_VOLUME = 4;
+    /** The roles with a cap per region. */
+    private static final List<SpawnPool.Role> CAPPED = List.of(SpawnPool.Role.ELITE, SpawnPool.Role.BOSS);
 
     /** When each player's cluster is next due, in server ticks. */
     private static final Map<UUID, Long> NEXT_LOOK = new HashMap<>();
@@ -223,6 +232,16 @@ public final class Director {
      */
     public static List<Mob> evaluate(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
                                      RandomSource random, int maxSpawns, int extra) {
+        return evaluate(level, cluster, settings, pools, random, maxSpawns, extra, RaidConfig.roles());
+    }
+
+    /**
+     * The look itself, with the roles' shares and caps given ({@link DirectorRoles}): each pick draws a role by its
+     * share among the entries that fit now (time, miasma, surge phase), then an entry of it by weight; the spot must suit
+     * the entry's {@code indoor}; elites and bosses stop at their cap in the spot's region.
+     */
+    public static List<Mob> evaluate(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                                     RandomSource random, int maxSpawns, int extra, DirectorRoles roles) {
         if (cluster.isEmpty() || !settings.enabled() || !settings.dimensions().contains(level.dimension().location())) return List.of();
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
@@ -252,8 +271,11 @@ public final class Director {
 
         int near = 0;
         Map<Long, Integer> perRegion = new HashMap<>();
+        Map<SpawnPool.Role, Map<Long, Integer>> capped = new EnumMap<>(SpawnPool.Role.class);
         for (Mob mob : DirectorIndex.in(level.dimension())) {
-            perRegion.merge(RegionPos.of(mob.blockPosition()).asLong(), 1, Integer::sum);
+            long key = RegionPos.of(mob.blockPosition()).asLong();
+            perRegion.merge(key, 1, Integer::sum);
+            for (SpawnPool.Role role : CAPPED) if (DirectorIndex.is(mob, role)) capped.computeIfAbsent(role, r -> new HashMap<>()).merge(key, 1, Integer::sum);
             if (cluster.stream().anyMatch(p -> p.distanceToSqr(mob) <= reach * reach)) near++;
         }
         int total = DirectorIndex.total();
@@ -264,23 +286,34 @@ public final class Director {
         int[] cells = {settings.enclosedCellsPerLook()};
         List<Mob> spawned = new ArrayList<>();
         for (int pick = 0; pick < room && spawned.size() < room && total < settings.capServer(); pick++) {
-            SpawnPool.Entry entry = pickEntry(entries, random);
+            Optional<SpawnPool.Entry> drawn = roles.pick(entries, region.surge(), random);
+            if (drawn.isEmpty()) break; // no role with a share has an entry that fits
+            SpawnPool.Entry entry = drawn.get();
             EntityType<?> type = entry.type().orElseThrow();
-            Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells);
-            if (first.isEmpty()) break; // nowhere out of sight right now; the next look tries again
+            Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot));
+            Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells, place);
+            if (first.isEmpty()) continue; // nowhere out of sight for this one now; another pick may find a place
+            int roleCap = roles.capPerRegion(entry.role());
+            Map<Long, Integer> ofRole = capped.computeIfAbsent(entry.role(), r -> new HashMap<>());
             int count = Mth.randomBetweenInclusive(random, entry.minCount(), entry.maxCount());
             for (int i = 0; i < count && spawned.size() < room && total < settings.capServer(); i++) {
-                BlockPos at = i == 0 ? first.get() : besides(level, first.get(), type, settings, random, cells);
+                BlockPos at = i == 0 ? first.get() : besides(level, first.get(), type, settings, random, cells, place);
                 if (at == null) continue;
                 long key = RegionPos.of(at).asLong();
+                if (ofRole.getOrDefault(key, 0) >= roleCap) continue;
                 int left = Math.min(room - spawned.size(), Math.min(settings.capServer() - total,
                         settings.capPerRegion() - perRegion.getOrDefault(key, 0)));
                 if (left <= 0) continue;
                 // A jockey comes as several mobs; each counts, and one that would not fit is not let in.
                 List<Mob> stack = spawn(level, type, at, random, left);
                 if (stack.isEmpty()) continue;
+                // The entry's own mob takes its role; whatever came with it (a jockey's mount or rider) is plain.
+                for (Mob m : stack) DirectorIndex.setRole(m, m.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
+                entry.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional)
+                        .ifPresent(sound -> level.playSound(null, at, sound, SoundSource.HOSTILE, ENTRANCE_VOLUME, 1));
                 spawned.addAll(stack);
                 perRegion.merge(key, stack.size(), Integer::sum);
+                ofRole.merge(key, 1, Integer::sum);
                 total += stack.size();
             }
         }
@@ -299,6 +332,11 @@ public final class Director {
             weight += idle ? IDLE_WEIGHT : 1;
         }
         return weight;
+    }
+
+    /** Whether a spot is under a roof: below the highest block in its column that stops movement. */
+    public static boolean indoors(ServerLevel level, BlockPos spot) {
+        return spot.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING, spot.getX(), spot.getZ());
     }
 
     /** One entry by weight. Summed as a long, so no number of heavy entries overflows. */
@@ -327,6 +365,12 @@ public final class Director {
 
     private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                    DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells) {
+        return findSpawnPos(level, cluster, type, settings, random, hotspot, cells, spot -> true);
+    }
+
+    private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
+                                                   DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells,
+                                                   Predicate<BlockPos> place) {
         List<ServerPlayer> everyone = activePlayers(level);
         double sight = sightRange(level);
         for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
@@ -337,19 +381,19 @@ public final class Director {
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
             BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
                     Mth.floor(anchor.getZ() + Math.sin(angle) * distance));
-            if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
+            if (ground != null && place.test(ground) && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
     }
 
     /** A spot next to {@code first} for the next one of a group, or null. */
     private static @Nullable BlockPos besides(ServerLevel level, BlockPos first, EntityType<?> type, DirectorSettings settings,
-                                              RandomSource random, int[] cells) {
+                                              RandomSource random, int[] cells, Predicate<BlockPos> place) {
         List<ServerPlayer> everyone = activePlayers(level);
         double sight = sightRange(level);
         for (int attempt = 0; attempt < 4; attempt++) {
             BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2);
-            if (ground != null && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
+            if (ground != null && place.test(ground) && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
         }
         return null;
     }

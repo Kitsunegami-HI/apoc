@@ -1,10 +1,14 @@
 package dev.apoc.raid;
 
+import dev.apoc.raid.director.DirectorRoles;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.surge.SurgeRules;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
@@ -115,6 +119,26 @@ public final class RaidConfig {
     static final ModConfigSpec.IntValue IDLE_MINUTES = BUILDER
             .comment("A player who has done nothing for this many minutes counts as idle.")
             .defineInRange("idleMinutes", (int) (DirectorSettings.DEFAULT.idleMillis() / 60_000), 1, 120);
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> ROLE_SHARES = BUILDER
+            .comment("Each spawn first draws a role by these shares, among the roles some fitting pool entry has, then an entry of it",
+                    "by weight. \"<role>=<share>\" for main, mixed_in, elite, boss, ambient, scavenger; a role left out or at 0 is never",
+                    "drawn (bosses come from arenas and season ends, not the director).")
+            .defineListAllowEmpty("roleShares", DirectorRoles.DEFAULT.shares().entrySet().stream()
+                            .sorted(Map.Entry.comparingByKey()).map(e -> e.getKey().getSerializedName() + "=" + e.getValue()).toList(),
+                    () -> "main=1.0", o -> o instanceof String s && parseShare(s).isPresent());
+
+    static final ModConfigSpec.DoubleValue SURGE_ELITE_FACTOR = BUILDER
+            .comment("During a surge's waves the elites' share is multiplied by this.")
+            .defineInRange("surgeEliteFactor", DirectorRoles.DEFAULT.surgeEliteFactor(), 0.0, 100.0);
+
+    static final ModConfigSpec.IntValue CAP_ELITES_PER_REGION = BUILDER
+            .comment("Elites in one region at once, at most (the director's, and any mob tagged #apoc:elite among them).")
+            .defineInRange("capElitesPerRegion", DirectorRoles.DEFAULT.elitesPerRegion(), 0, 100);
+
+    static final ModConfigSpec.IntValue CAP_BOSSES_PER_REGION = BUILDER
+            .comment("Bosses in one region at once, at most (likewise, #apoc:boss).")
+            .defineInRange("capBossesPerRegion", DirectorRoles.DEFAULT.bossesPerRegion(), 0, 100);
 
     static {
         BUILDER.pop();
@@ -290,6 +314,30 @@ public final class RaidConfig {
                 PRESENCE_PER_HOUR.getAsDouble(), MIASMA_RECOVERY_PER_HOUR.getAsDouble(), DEPLETION_RECOVERY_PER_HOUR.getAsDouble(),
                 MIASMA_PER_NOISE.getAsDouble(), MIASMA_PER_DEPLETION.getAsDouble(), EMPTY_EPOCH_HOURS.getAsDouble(),
                 TIER_DISTANCES.get().stream().map(Number::intValue).toList());
+    }
+
+    /** "role=share", read. */
+    static Optional<Map.Entry<SpawnPool.Role, Double>> parseShare(String line) {
+        String[] parts = line.split("=", 2);
+        if (parts.length != 2) return Optional.empty();
+        for (SpawnPool.Role role : SpawnPool.Role.values()) {
+            if (!role.getSerializedName().equals(parts[0].trim())) continue;
+            try {
+                double share = Double.parseDouble(parts[1].trim());
+                return share >= 0 && Double.isFinite(share) ? Optional.of(Map.entry(role, share)) : Optional.empty();
+            } catch (NumberFormatException e) {
+                return Optional.empty();
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** How the director shares its spawns among roles, and the caps on elites and bosses; the defaults until loaded. */
+    public static DirectorRoles roles() {
+        if (!SPEC.isLoaded()) return DirectorRoles.DEFAULT;
+        Map<SpawnPool.Role, Double> shares = new EnumMap<>(SpawnPool.Role.class);
+        for (String line : ROLE_SHARES.get()) parseShare(line).ifPresent(e -> shares.put(e.getKey(), e.getValue()));
+        return new DirectorRoles(shares, SURGE_ELITE_FACTOR.getAsDouble(), CAP_ELITES_PER_REGION.getAsInt(), CAP_BOSSES_PER_REGION.getAsInt());
     }
 
     /** The director's numbers from the config, made consistent; the defaults until it has loaded. */
