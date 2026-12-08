@@ -9,6 +9,7 @@ import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.noise.PlayerSide;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
@@ -207,8 +208,10 @@ public final class Regions {
         }
     }
 
+    /** Only the players' side raises miasma with noise: a noise with a source must come from it (as for noise heat). */
     @SubscribeEvent
     static void onNoise(NoiseEvent event) {
+        if (event.source() != null && !PlayerSide.is(event.source())) return;
         double perBlock = RaidConfig.regions().miasmaPerNoise();
         if (perBlock <= 0 || !Float.isFinite(event.loudness()) || event.loudness() <= 0 || !Double.isFinite(event.pos().x)
                 || !Double.isFinite(event.pos().z)) {
