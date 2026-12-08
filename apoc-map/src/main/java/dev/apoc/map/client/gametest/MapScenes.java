@@ -35,6 +35,7 @@ import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,8 +49,10 @@ import org.slf4j.Logger;
  * pack. Runs when the client starts with {@code -Dapoc.map.scenes} set ({@code ./gradlew :apoc-map:runClient
  * -PmapScenes}): it creates a normal world from a fixed seed, generates the 32 × 32 chunks of the shard around spawn
  * (as pre-generation would), lets them unload, surveys them and logs how long that took and how big the result is
- * ("apoc-map bench"), then opens a screen with the map, takes each picture
- * ({@code screenshots/apoc-map-<scene>.png} in the run directory) and quits.
+ * ("apoc-map bench"), then opens a screen with the map and takes each picture
+ * ({@code screenshots/apoc-map-<scene>.png} in the run directory). Then it leaves for a second, empty world (the void
+ * preset: sky all round, as around the ark) and photographs the surveyed shard drawn there as a far mesh
+ * ({@code FarTerrain}) from a few eyes, logging how many quads it drew and how long that took, and quits.
  */
 @EventBusSubscriber(modid = ApocMap.MODID, value = Dist.CLIENT)
 public final class MapScenes {
@@ -65,9 +68,36 @@ public final class MapScenes {
     /** Server time per tick spent generating the shard. */
     private static final long GENERATE_NANOS = 40_000_000L;
 
-    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, DONE }
+    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, LEAVING, VOID_TITLE, VOID_LOADING, VOID_WARMING, FAR, DONE }
 
     private record Scene(String name, Consumer<TerrainMapWidget> setUp) {}
+
+    /**
+     * A picture of the far mesh from the void world: where the eye is, which way it looks, and how the surveyed shard
+     * is drawn (its centre under 0,0 and its heights {@link #FAR_DROP} lower).
+     */
+    private record FarScene(String name, Vec3 eye, float yaw, float pitch, double scale, int lod) {}
+
+    /** Render distance for every picture, in chunks: vanilla's terrain fog ends at 192 blocks. */
+    private static final int RENDER_DISTANCE = 12;
+    /** How much lower the far mesh lies than the terrain it was surveyed from. */
+    private static final int FAR_DROP = 100;
+    /** Ticks in the void world before the first far picture: Iris rebuilds its pipeline on joining. */
+    private static final int FAR_WARM_UP = 100;
+    /** Frames per far picture: shader packs blend frames over time. */
+    private static final int FAR_SETTLE_FRAMES = 60;
+    private static final List<FarScene> FAR_SCENES = List.of(
+            // Looking out over the whole shard from below the clouds: most of it beyond the render distance.
+            new FarScene("far_true", new Vec3(0, 180, -330), 0, 25, 1, 1),
+            // The same, drawn at 0.3 about the eye: the same picture, nearer, inside the fog.
+            new FarScene("far_scaled", new Vec3(0, 180, -330), 0, 25, 0.3, 1),
+            // Close above it, all within the render distance, finest level.
+            new FarScene("far_close", new Vec3(0, 110, -60), 0, 50, 1, 0),
+            // Straight down, as from an ark's deck, drawn at 0.4 about the eye.
+            new FarScene("far_below", new Vec3(0, 180, 0), 0, 90, 0.4, 1));
+    /** The shard's tiles by level of detail, kept from the first world for the far pictures in the second. */
+    private static final java.util.Map<Integer, TerrainTile> captured = new java.util.concurrent.ConcurrentHashMap<>();
+    private static int farIndex = -1;
 
     private static volatile Stage stage = Stage.TITLE;
     private static int ticks, frames, index = -1;
@@ -112,6 +142,9 @@ public final class MapScenes {
                     mc.options.save();
                     mc.setScreen(new TitleScreen());
                 } else if (mc.screen instanceof TitleScreen) {
+                    mc.options.renderDistance().set(RENDER_DISTANCE);
+                    // The window may not have focus while the scenes run; a paused game would stop generating.
+                    mc.options.pauseOnLostFocus = false;
                     createWorld(mc);
                     stage = Stage.LOADING;
                 }
@@ -163,9 +196,77 @@ public final class MapScenes {
                     next();
                 }
             }
-            case SCENES -> ticks++;
+            case SCENES, FAR -> ticks++;
+            case LEAVING -> {
+                // As the pause menu's "Save and Quit to Title" does.
+                mc.level.disconnect();
+                mc.disconnect(new net.minecraft.client.gui.screens.GenericMessageScreen(Component.literal("apoc-map")));
+                mc.setScreen(new TitleScreen());
+                stage = Stage.VOID_TITLE;
+            }
+            case VOID_TITLE -> {
+                if (mc.screen instanceof TitleScreen) {
+                    createVoidWorld(mc);
+                    stage = Stage.VOID_LOADING;
+                }
+            }
+            case VOID_LOADING -> {
+                if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    stage = Stage.VOID_WARMING;
+                    ticks = 0;
+                    server.execute(() -> {
+                        ServerLevel level = server.overworld();
+                        level.setDayTime(6000);
+                        level.setWeatherParameters(6000, 0, false, false);
+                    });
+                    dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView((pos, lod) -> pos.equals(shard) ? captured.get(lod) : null,
+                            shard.minBlockX(), shard.minBlockZ(), shard.minBlockX() + ShardPos.SIZE_BLOCKS - 1, shard.minBlockZ() + ShardPos.SIZE_BLOCKS - 1,
+                            new Vec3(-shard.minBlockX() - 256, -FAR_DROP, -shard.minBlockZ() - 256), 1, 1));
+                    nextFar();
+                }
+            }
+            case VOID_WARMING -> {
+                if (++ticks >= FAR_WARM_UP) {
+                    stage = Stage.FAR;
+                    ticks = 0;
+                    frames = 0;
+                }
+            }
             default -> {}
         }
+    }
+
+    /** Moves the player (flying) to the next far scene's eye and sets the mesh up for it; quits after the last. */
+    private static void nextFar() {
+        Minecraft mc = Minecraft.getInstance();
+        frames = 0;
+        ticks = 0;
+        farIndex++;
+        if (farIndex >= FAR_SCENES.size()) {
+            stage = Stage.DONE;
+            LOG.info("apoc-map scenes done: {} pictures in {}", SCENES.size() + FAR_SCENES.size(), mc.gameDirectory.toPath().resolve("screenshots"));
+            mc.stop();
+            return;
+        }
+        FarScene scene = FAR_SCENES.get(farIndex);
+        LOG.info("apoc-map scene {}", scene.name());
+        var view = dev.apoc.map.client.FarTerrain.shown();
+        dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView(view.tiles(), view.minX(), view.minZ(), view.maxX(), view.maxZ(),
+                view.offset(), scene.scale(), scene.lod()));
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
+                p.getAbilities().flying = true;
+                p.onUpdateAbilities();
+                p.teleportTo(server.overworld(), scene.eye().x, scene.eye().y, scene.eye().z, scene.yaw(), scene.pitch());
+            }
+        });
+    }
+
+    /** Whether the client's player has reached the far scene's eye. */
+    private static boolean atEye(Minecraft mc, FarScene scene) {
+        return mc.player != null && mc.player.position().distanceTo(scene.eye()) < 0.5 && Math.abs(mc.player.getXRot() - scene.pitch()) < 0.5f;
     }
 
     @SubscribeEvent
@@ -200,6 +301,7 @@ public final class MapScenes {
         LOG.info("apoc-map bench: survey of one shard (32 x 32 chunks): {}", r);
         for (int lod = 0; lod < TerrainTile.LEVELS; lod++) {
             TerrainTile tile = TerrainSummary.tile(level, shard, lod);
+            if (tile != null) captured.put(lod, tile);
             if (tile != null) LOG.info("apoc-map bench: level of detail {} ({} x {} samples): {} bytes compressed", lod, tile.side(), tile.side(),
                     dev.apoc.map.TileCodec.encode(tile).length);
         }
@@ -207,6 +309,10 @@ public final class MapScenes {
 
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
+        if (ENABLED && stage == Stage.FAR) {
+            farFrame();
+            return;
+        }
         if (!ENABLED || stage != Stage.SCENES || map == null) return;
         if (!tilesArrived(map) && ticks < TILE_TIMEOUT) return;
         if (++frames < SETTLE_FRAMES) return;
@@ -217,14 +323,26 @@ public final class MapScenes {
         next();
     }
 
+    private static void farFrame() {
+        Minecraft mc = Minecraft.getInstance();
+        FarScene scene = FAR_SCENES.get(farIndex);
+        if (!atEye(mc, scene) && ticks < TILE_TIMEOUT) return;
+        if (++frames < FAR_SETTLE_FRAMES) return;
+        String name = "apoc-map-" + scene.name() + ".png";
+        LOG.info("apoc-map scene {}: {} quads, {} us to draw, render distance {}", name, dev.apoc.map.client.FarTerrain.lastQuads(),
+                dev.apoc.map.client.FarTerrain.lastMicros(), mc.options.getEffectiveRenderDistance());
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
+        nextFar();
+    }
+
     private static void next() {
         frames = 0;
         ticks = 0;
         index++;
         if (index >= SCENES.size()) {
-            stage = Stage.DONE;
-            LOG.info("apoc-map scenes done: {} pictures in {}", SCENES.size(), Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots"));
-            Minecraft.getInstance().stop();
+            // On to the far mesh, in a world of its own with nothing below.
+            mc().setScreen(null);
+            stage = Stage.LEAVING;
             return;
         }
         LOG.info("apoc-map scene {}", SCENES.get(index).name());
@@ -243,6 +361,32 @@ public final class MapScenes {
             }
         }
         return true;
+    }
+
+    private static Minecraft mc() {
+        return Minecraft.getInstance();
+    }
+
+    /** A flat world of nothing but air (vanilla's "The Void" preset), noon, clear: the sky the ark would hang in. */
+    private static void createVoidWorld(Minecraft mc) {
+        Path saves = mc.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, "apoc-map-void", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the void world in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(SEED, false, false), access -> {
+            var flat = access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions();
+            var empty = access.registryOrThrow(Registries.FLAT_LEVEL_GENERATOR_PRESET)
+                    .getHolderOrThrow(net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorPresets.THE_VOID).value().settings();
+            return flat.replaceOverworldGenerator(access, new net.minecraft.world.level.levelgen.FlatLevelSource(empty));
+        }, new TitleScreen());
     }
 
     private static void createWorld(Minecraft mc) {
