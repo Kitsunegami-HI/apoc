@@ -41,6 +41,11 @@ public final class DirectorIndex {
         }
     }
 
+    /** Adds one that joined before it was marked (a jockey's mount, added while its rider was finalized). */
+    static void track(ServerLevel level, Mob mob) {
+        if (!mob.isRemoved()) MOBS.computeIfAbsent(level.dimension(), d -> new LinkedHashSet<>()).add(mob);
+    }
+
     @SubscribeEvent
     static void onLeave(EntityLeaveLevelEvent event) {
         if (event.getLevel() instanceof ServerLevel level && event.getEntity() instanceof Mob mob) {

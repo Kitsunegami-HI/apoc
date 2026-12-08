@@ -2,16 +2,19 @@ package dev.apoc.raid.director;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -70,6 +73,17 @@ class DirectorTest {
         assertFalse(mixed.matches(true, NEUTRAL), "miasma 0 is below 40");
         assertTrue(mixed.matches(true, new RegionQuery.Info(50, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0)));
         assertFalse(mixed.matches(false, new RegionQuery.Info(50, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0)));
+    }
+
+    @Test
+    void heavyWeightsDoNotOverflow() {
+        SpawnPool.Entry heavy = new SpawnPool.Entry(ResourceLocation.withDefaultNamespace("zombie"), SpawnPool.Entry.MAX_WEIGHT,
+                SpawnPool.Role.MAIN, SpawnPool.Time.ANY, 0, 100, 1, 1);
+        List<SpawnPool.Entry> many = Collections.nCopies(5000, heavy); // 5 billion in all, past an int
+        RandomSource random = RandomSource.create(1);
+        for (int i = 0; i < 100; i++) assertSame(heavy, Director.pickEntry(many, random));
+        assertTrue(SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"entries\": [{\"entity\": \"minecraft:zombie\", \"weight\": 2000000}]}")).isError());
     }
 
     @Test

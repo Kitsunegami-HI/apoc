@@ -14,12 +14,12 @@ import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.director.SpawnPools;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -30,12 +30,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -57,8 +60,13 @@ public final class DirectorGameTests {
     private DirectorGameTests() {}
 
     private static DirectorSettings settings(int maxSpawns, int capPerPlayer, int capPerRegion, int capServer, double reclaim) {
+        return settings(maxSpawns, capPerPlayer, capPerRegion, capServer, reclaim, true);
+    }
+
+    private static DirectorSettings settings(int maxSpawns, int capPerPlayer, int capPerRegion, int capServer, double reclaim,
+                                             boolean lightRules) {
         return new DirectorSettings(20, 40, 16, 3, 7, 50, 50, maxSpawns, capPerPlayer, capPerRegion, capServer, reclaim,
-                5 * 60_000L, 64);
+                5 * 60_000L, 64, lightRules);
     }
 
     /** No more director monsters near a cluster than capPerPlayer times its players, however large the budget. */
@@ -185,7 +193,10 @@ public final class DirectorGameTests {
         h.succeed();
     }
 
-    /** Director monsters far from every player are reclaimed, unless they are fighting or were made persistent. */
+    /**
+     * Director monsters far from every player are reclaimed, unless vanilla would keep them too (a target, persistence, a
+     * name, a leash, an owner) or they ride something that is not the director's.
+     */
     @GameTest(template = ARENA, batch = "director_reclaim")
     public static void reclaimsIdleFarMonsters(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -194,19 +205,35 @@ public final class DirectorGameTests {
         Mob far = directorZombie(h, 15, 15);
         Mob fighting = directorZombie(h, 15, 1);
         fighting.setTarget(player);
-        Mob named = directorZombie(h, 1, 15);
-        named.setPersistenceRequired();
+        Mob persistent = directorZombie(h, 1, 15);
+        persistent.setPersistenceRequired();
+        Mob named = directorZombie(h, 3, 15);
+        named.setCustomName(Component.literal("Steve"));
+        Mob leashed = directorZombie(h, 5, 15);
+        leashed.setLeashedTo(player, true);
+        Mob owned = directorMob(h, EntityType.WOLF, 7, 15);
+        ((Wolf) owned).setOwnerUUID(UUID.randomUUID());
+        Mob boating = directorZombie(h, 9, 15);
+        Boat boat = EntityType.BOAT.create(level);
+        boat.moveTo(boating.getX(), boating.getY(), boating.getZ(), 0, 0);
+        level.addFreshEntity(boat);
+        boating.startRiding(boat, true);
         Zombie stranger = h.spawn(EntityType.ZOMBIE, 15, 0, 8);
+        List<Entity> all = List.of(near, far, fighting, persistent, named, leashed, owned, boating, boat, stranger);
         try {
             int removed = Director.reclaim(level, settings(4, 30, 60, 300, 8));
             h.assertTrue(removed >= 1 && far.isRemoved(), "the far idle zombie was not reclaimed");
             h.assertFalse(near.isRemoved(), "a zombie near the player was reclaimed");
             h.assertFalse(fighting.isRemoved(), "a zombie with a target was reclaimed");
-            h.assertFalse(named.isRemoved(), "a persistent zombie was reclaimed");
+            h.assertFalse(persistent.isRemoved(), "a persistent zombie was reclaimed");
+            h.assertFalse(named.isRemoved(), "a named zombie was reclaimed");
+            h.assertFalse(leashed.isRemoved(), "a leashed zombie was reclaimed");
+            h.assertFalse(owned.isRemoved(), "a wolf with an owner was reclaimed");
+            h.assertFalse(boating.isRemoved(), "a zombie in a boat was reclaimed");
             h.assertFalse(stranger.isRemoved(), "a zombie that is not the director's was reclaimed");
         } finally {
             leave(h, player);
-            List.of(near, far, fighting, named, stranger).forEach(DirectorGameTests::discard);
+            all.forEach(DirectorGameTests::discard);
         }
         h.succeed();
     }
@@ -272,8 +299,8 @@ public final class DirectorGameTests {
     /**
      * The running director, through its server-tick listener: with doMobSpawning turned on for this test, the config's
      * numbers and the loaded pools, it spawns around a player and stops at that player's budget. Afterwards
-     * doMobSpawning goes back to what it was, and every director monster and every other mob that came in around the
-     * arena meanwhile is removed (the server's other players, left over from the lib's tests, get director monsters too).
+     * doMobSpawning goes back to what it was, and every mob that joined any level meanwhile is removed (the server's
+     * other players, left over from the lib's tests, get monsters too).
      */
     @GameTest(template = ARENA, batch = "director_live", timeoutTicks = 300)
     public static void runsOnTheServerTick(GameTestHelper h) {
@@ -281,8 +308,7 @@ public final class DirectorGameTests {
         MinecraftServer server = level.getServer();
         h.assertTrue(RaidConfig.directorEnabled(), "the director is off in the config");
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
-        AABB around = player.getBoundingBox().inflate(96);
-        Set<Mob> before = new HashSet<>(level.getEntitiesOfClass(Mob.class, around));
+        DirectorTestHooks.recordJoins();
         List<ChunkPos> forced = forceChunksAround(level, player, 5);
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         boolean spawningWas = spawning.get();
@@ -301,13 +327,114 @@ public final class DirectorGameTests {
                 // (Not their distance: they have been walking about for 160 ticks. Spawn distances are checked as they spawn.)
                 h.assertTrue(ours.size() <= budget, ours.size() + " director monsters around one player, over the budget of " + budget);
             } finally {
-                List.copyOf(DirectorIndex.in(level.dimension())).forEach(DirectorGameTests::discard);
-                level.getEntitiesOfClass(Mob.class, around, m -> !before.contains(m)).forEach(DirectorGameTests::discard);
+                // Every mob that came in anywhere while spawning was on: the director's, and vanilla's natural spawns.
+                DirectorTestHooks.stopRecording().forEach(DirectorGameTests::discard);
                 forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
                 leave(h, player);
             }
             h.succeed();
         });
+    }
+
+    /**
+     * With lightRules on, no monster where block light is above the dimension's limit (0 in the overworld): glowstone set
+     * into the floor lights the whole arena. Animals still find spots, and with the rule off monsters do too.
+     */
+    @GameTest(template = ARENA, batch = "director_light", timeoutTicks = 60)
+    public static void monstersStayOutOfBlockLight(GameTestHelper h) {
+        for (int x = 0; x <= 16; x += 4) for (int z = 0; z <= 16; z += 4) h.setBlock(x, -1, z, Blocks.GLOWSTONE);
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        h.runAfterDelay(10, () -> { // light spreads over a few ticks
+            ServerLevel level = h.getLevel();
+            try {
+                DirectorSettings rules = settings(50, 50, 60, 300, 96, true);
+                for (int i = 0; i < 30; i++) {
+                    h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.ZOMBIE, rules, level.getRandom(), null).isEmpty(),
+                            "a zombie spot in block light");
+                }
+                h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.COW, rules, level.getRandom(), null).isPresent(),
+                        "no spot for a cow, which is not a monster");
+                h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.ZOMBIE, settings(50, 50, 60, 300, 96, false),
+                        level.getRandom(), null).isPresent(), "no zombie spot with lightRules off");
+            } finally {
+                leave(h, player);
+            }
+            h.succeed();
+        });
+    }
+
+    /** Another mod refusing the director's spot (PositionCheck FAIL) keeps its monster out. */
+    @GameTest(template = ARENA, batch = "director_refused")
+    public static void refusedSpotsStayEmpty(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            DirectorTestHooks.refuseDirectorSpots = true;
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), ZOMBIES, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "the director spawned " + spawned.size() + " on refused spots");
+            DirectorTestHooks.refuseDirectorSpots = false;
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), ZOMBIES, level.getRandom()));
+            h.assertTrue(!spawned.isEmpty(), "nothing spawned once the spots were no longer refused");
+        } finally {
+            DirectorTestHooks.refuseDirectorSpots = false;
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A jockey's mount (added while its rider was finalized, as vanilla's chicken is) and its rider are marked, indexed and
+     * counted against the caps; one that would not fit is not let in; far from everyone, the whole stack is reclaimed.
+     */
+    @GameTest(template = ARENA, batch = "director_jockeys")
+    public static void jockeysCountAndGoTogether(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            DirectorTestHooks.makeJockeys = true;
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 7, 60, 300, 96), ZOMBIES, level.getRandom()));
+            DirectorTestHooks.makeJockeys = false;
+            // Each comes as a chicken, a zombie and a skeleton: two fit under a cap of 7, a third would not.
+            h.assertTrue(spawned.size() == 6, "expected two jockeys of three under a cap of 7, spawned " + spawned.size());
+            h.assertTrue(spawned.stream().filter(m -> m.getType() == EntityType.CHICKEN).count() == 2, "expected two chickens: " + spawned);
+            for (Mob mob : spawned) {
+                h.assertTrue(mob.isAddedToLevel() && !mob.isRemoved(), mob + " is not in the level");
+                h.assertTrue(SpawnOrigin.get(mob).equals(Director.ORIGIN), mob + " is marked " + SpawnOrigin.get(mob));
+                h.assertTrue(DirectorIndex.in(level.dimension()).contains(mob), mob + " is missing from the index");
+            }
+            leave(h, player);
+            Director.reclaim(level, settings(4, 30, 60, 300, 8));
+            h.assertTrue(spawned.stream().allMatch(Entity::isRemoved), "a jockey was not reclaimed whole: " + spawned);
+        } finally {
+            DirectorTestHooks.makeJockeys = false;
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /** A mob with no placement rules of its own (as most mods' mobs) is still kept out of water. */
+    @GameTest(template = ARENA, batch = "director_water")
+    public static void noPlacementRulesStillMeansDryLand(GameTestHelper h) {
+        h.assertTrue(SpawnPlacements.getPlacementType(EntityType.VEX) == SpawnPlacementTypes.NO_RESTRICTIONS,
+                "vexes have placement rules now; the test needs a mob without");
+        ServerLevel level = h.getLevel();
+        for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) h.setBlock(x, 0, z, Blocks.WATER);
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        try {
+            for (int i = 0; i < 30; i++) {
+                Optional<BlockPos> at = Director.findSpawnPos(level, List.of(player), EntityType.VEX, settings(50, 50, 60, 300, 96),
+                        level.getRandom(), null);
+                h.assertTrue(at.isEmpty(), "a vex spot over the flooded arena, on " + at.map(p -> level.getBlockState(p.below()).toString()).orElse(""));
+            }
+        } finally {
+            leave(h, player);
+            for (int x = 0; x <= 16; x++) for (int z = 0; z <= 16; z++) h.setBlock(x, 0, z, Blocks.AIR);
+        }
+        h.succeed();
     }
 
     /** The mod's own pool loads, names installed monsters, and applies in the overworld only. */
@@ -360,12 +487,16 @@ public final class DirectorGameTests {
     }
 
     private static Mob directorZombie(GameTestHelper h, double x, double z) {
-        Zombie zombie = EntityType.ZOMBIE.create(h.getLevel());
+        return directorMob(h, EntityType.ZOMBIE, x, z);
+    }
+
+    private static Mob directorMob(GameTestHelper h, EntityType<? extends Mob> type, double x, double z) {
+        Mob mob = type.create(h.getLevel());
         Vec3 at = h.absoluteVec(new Vec3(x + 0.5, 0, z + 0.5));
-        zombie.moveTo(at.x, at.y, at.z, 0, 0);
-        SpawnOrigin.mark(zombie, Director.ORIGIN);
-        h.getLevel().addFreshEntity(zombie);
-        return zombie;
+        mob.moveTo(at.x, at.y, at.z, 0, 0);
+        SpawnOrigin.mark(mob, Director.ORIGIN);
+        h.getLevel().addFreshEntity(mob);
+        return mob;
     }
 
     /** Removes a monster and whatever it rides or carries (a zombie may come as a chicken jockey). */

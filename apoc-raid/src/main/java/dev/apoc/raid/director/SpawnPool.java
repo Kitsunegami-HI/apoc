@@ -44,7 +44,7 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
 
     /**
      * @param entity    the mob, by id
-     * @param weight    its share among the entries that match
+     * @param weight    its share among the entries that match, 1 to {@link Entry#MAX_WEIGHT}
      * @param role      what it is there for (design doc: main, mixed in, elite, boss, ambient, scavenger); M0 records it
      *                  but treats every role alike
      * @param time      when it may come
@@ -55,9 +55,12 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
      */
     public record Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
                         int minCount, int maxCount) {
+        /** The largest weight an entry may have. */
+        public static final int MAX_WEIGHT = 1_000_000;
+
         public static final Codec<Entry> CODEC = RecordCodecBuilder.<Entry>create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("entity").forGetter(Entry::entity),
-                ExtraCodecs.POSITIVE_INT.optionalFieldOf("weight", 1).forGetter(Entry::weight),
+                Codec.intRange(1, MAX_WEIGHT).optionalFieldOf("weight", 1).forGetter(Entry::weight),
                 Role.CODEC.optionalFieldOf("role", Role.MAIN).forGetter(Entry::role),
                 Time.CODEC.optionalFieldOf("time", Time.ANY).forGetter(Entry::time),
                 Codec.floatRange(0, 100).optionalFieldOf("min_miasma", 0f).forGetter(Entry::minMiasma),

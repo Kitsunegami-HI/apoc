@@ -18,11 +18,13 @@ package dev.apoc.raid.director;
  * @param reclaimDistance        idle director monsters farther than this from every player are removed
  * @param idleMillis             a player idle this long counts as 0.3 of a player
  * @param spawnAttempts          spots tried per spawn before giving up until the next look
+ * @param lightRules             monsters only where block light is at most the dimension's limit for monsters
  */
 public record DirectorSettings(int minInterval, int maxInterval, double clusterRadius, double minDistance, double maxDistance,
                                double perPlayerDay, double perPlayerNight, int maxSpawnsPerEvaluation, int capPerPlayer,
-                               int capPerRegion, int capServer, double reclaimDistance, long idleMillis, int spawnAttempts) {
+                               int capPerRegion, int capServer, double reclaimDistance, long idleMillis, int spawnAttempts,
+                               boolean lightRules) {
     /** The design doc's numbers (apoc-raid, spawn director and gate). */
     public static final DirectorSettings DEFAULT = new DirectorSettings(20, 40, 64, 24, 64, 3, 8, 4, 30, 60, 300, 96,
-            5 * 60_000L, 12);
+            5 * 60_000L, 12, true);
 }

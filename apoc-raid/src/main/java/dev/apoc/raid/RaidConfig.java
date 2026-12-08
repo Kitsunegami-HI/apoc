@@ -69,9 +69,14 @@ public final class RaidConfig {
             .defineInRange("capServer", DirectorSettings.DEFAULT.capServer(), 0, 5000);
 
     static final ModConfigSpec.DoubleValue RECLAIM_DISTANCE = BUILDER
-            .comment("A director monster farther than this from every player, with no target and not made persistent (a name",
-                    "tag, picked-up loot), is removed. Kept above maxDistance.")
+            .comment("A director monster farther than this from every player is removed, unless vanilla would keep it too",
+                    "(a target, persistence, a name, a leash, an owner) or it rides something not the director's. Kept above maxDistance.")
             .defineInRange("reclaimDistance", DirectorSettings.DEFAULT.reclaimDistance(), 16.0, 512.0);
+
+    static final ModConfigSpec.BooleanValue LIGHT_RULES = BUILDER
+            .comment("Monsters only where block light is at most the dimension's limit for monster spawns (0 in the overworld),",
+                    "as vanilla's own monster spawning; sky light does not count, so the day's entries still come.")
+            .define("lightRules", DirectorSettings.DEFAULT.lightRules());
 
     static final ModConfigSpec.IntValue IDLE_MINUTES = BUILDER
             .comment("A player who has done nothing for this many minutes counts as idle.")
@@ -126,6 +131,6 @@ public final class RaidConfig {
                 minDistance, maxDistance, PER_PLAYER_DAY.getAsDouble(), PER_PLAYER_NIGHT.getAsDouble(), MAX_SPAWNS.getAsInt(),
                 CAP_PER_PLAYER.getAsInt(), CAP_PER_REGION.getAsInt(), CAP_SERVER.getAsInt(),
                 Math.max(RECLAIM_DISTANCE.getAsDouble(), maxDistance + 16), IDLE_MINUTES.getAsInt() * 60_000L,
-                DirectorSettings.DEFAULT.spawnAttempts());
+                DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean());
     }
 }
