@@ -28,5 +28,9 @@
   "commands.apoc_medical.cure": "Took every wound off %s player(s)",
   "commands.apoc_medical.no_part": "No body part %s",
   "death.attack.apoc_medical.bleeding": "%1$s bled to death",
-  "death.attack.apoc_medical.bleeding.player": "%1$s bled to death after a fight with %2$s"
+  "death.attack.apoc_medical.bleeding.player": "%1$s bled to death after a fight with %2$s",
+  "commands.apoc_medical.body.lethal": " (lethal wound, %ss left)",
+  "commands.apoc_medical.body.lethal.stabilized": " (lethal wound, stabilized)",
+  "commands.apoc_medical.stabilize": "Stopped the lethal wound of %s player(s) draining",
+  "commands.apoc_medical.operate": "Ended the lethal wound of %s player(s)"
 }

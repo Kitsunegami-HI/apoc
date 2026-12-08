@@ -56,7 +56,7 @@ public final class Downed {
     /**
      * Downs the player: the chest at zero, the lethal wound taken (afresh, if they had one: a new clock, any surgery kit's
      * work undone), the mark set and sent to clients, the clock started, whatever they were using dropped (eating,
-     * drawing a bow, raising a shield) and any open container shut, {@link DownedEvent.Down} posted. Nothing if already
+     * drawing a bow, raising a shield), any open container shut and any mount left, {@link DownedEvent.Down} posted. Nothing if already
      * down. Does not write vanilla health; the caller does.
      */
     public static void enter(ServerPlayer player, Body body, DamageSource cause) {
@@ -70,6 +70,7 @@ public final class Downed {
         Bodies.sync(player);
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+        if (player.isPassenger()) player.stopRiding();
         NeoForge.EVENT_BUS.post(new DownedEvent.Down(player, cause));
     }
 

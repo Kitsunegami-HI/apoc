@@ -140,7 +140,7 @@ public final class InjuryGameTests {
     @GameTest(template = EMPTY)
     public static void noBleedingWhileDowned(GameTestHelper h) {
         ServerPlayer player = survivor(h);
-        hurt(player, player.damageSources().drown(), 30);
+        hurt(player, player.damageSources().magic(), 30);
         Body body = Bodies.of(player);
         h.assertTrue(body.downed(), "the player was not downed");
         body.addWound(Part.HEAD, Injuries.HEAVY_BLEED, 1);

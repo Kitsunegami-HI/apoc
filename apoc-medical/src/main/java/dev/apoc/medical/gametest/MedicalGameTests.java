@@ -176,7 +176,7 @@ public final class MedicalGameTests {
     @GameTest(template = EMPTY)
     public static void chestDowns(GameTestHelper h) {
         ServerPlayer player = survivor(h);
-        hurt(player, player.damageSources().drown(), 30);
+        hurt(player, player.damageSources().magic(), 30);
         Body body = Bodies.of(player);
         h.assertTrue(body.downed(), "an empty chest did not down the player: " + body);
         h.assertTrue(MedicalApi.get().isDowned(player), "MedicalApi does not see the player downed");
@@ -255,7 +255,7 @@ public final class MedicalGameTests {
         hurt(player, arrowAt(player, 1.6, 0, null), 6.7f);
         h.assertTrue(player.getHealth() < 1, "expected health under 1, have " + player.getHealth());
         player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 200, 0));
-        hurt(player, player.damageSources().drown(), 30);
+        hurt(player, player.damageSources().magic(), 30);
         h.assertTrue(body.downed(), "the player was not downed: " + body);
         h.assertTrue(player.getHealth() == Body.DOWNED_HEALTH, "a player downed from under 1 has health " + player.getHealth());
         h.assertTrue(player.getAbsorptionAmount() == 0, "absorption should be used up, is " + player.getAbsorptionAmount());
@@ -272,7 +272,7 @@ public final class MedicalGameTests {
     @GameTest(template = EMPTY)
     public static void downedBleedOut(GameTestHelper h) {
         ServerPlayer player = survivor(h);
-        hurt(player, player.damageSources().drown(), 30);
+        hurt(player, player.damageSources().magic(), 30);
         Body body = Bodies.of(player);
         h.assertTrue(body.downedTicks() == MedicalConfig.downedTicks() && MedicalConfig.downedTicks() == 90 * 20,
                 "expected a 90-second clock, have " + body.downedTicks() + " ticks");
@@ -288,17 +288,25 @@ public final class MedicalGameTests {
         });
     }
 
-    /** Drowning while downed kills (design doc: direct deaths); before going down it only books into the body. */
+    /**
+     * Drowning is a direct death (design doc): drowning that empties the chest kills rather than downs, and a downed
+     * player who takes any drowning damage dies. Drowning that leaves the chest alone only books into the body.
+     */
     @GameTest(template = EMPTY)
-    public static void drowningKillsTheDowned(GameTestHelper h) {
+    public static void drowningKills(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         hurt(player, player.damageSources().drown(), 2);
         h.assertFalse(player.isDeadOrDying(), "drowning damage killed a player who was up");
         hurt(player, player.damageSources().drown(), 30);
-        h.assertTrue(Bodies.of(player).downed() && !player.isDeadOrDying(), "the drowning that emptied the chest should down");
-        hurt(player, player.damageSources().drown(), 2);
-        h.assertTrue(player.isDeadOrDying(), "drowning while downed did not kill");
+        h.assertTrue(player.isDeadOrDying(), "drowning that emptied the chest did not kill");
+        h.assertFalse(Bodies.of(player).downed(), "drowning that emptied the chest downed instead of killing");
+        ServerPlayer downed = survivor(h);
+        hurt(downed, downed.damageSources().magic(), 30);
+        h.assertTrue(Bodies.of(downed).downed() && !downed.isDeadOrDying(), "magic that emptied the chest should down");
+        hurt(downed, downed.damageSources().drown(), 0.5f);
+        h.assertTrue(downed.isDeadOrDying(), "drowning while downed did not kill");
         leave(player);
+        leave(downed);
         h.succeed();
     }
 

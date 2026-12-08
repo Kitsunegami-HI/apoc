@@ -1,0 +1,354 @@
+package dev.apoc.medical.gametest;
+
+import static dev.apoc.medical.gametest.TestPlayers.arrowAt;
+import static dev.apoc.medical.gametest.TestPlayers.hurt;
+import static dev.apoc.medical.gametest.TestPlayers.leave;
+import static dev.apoc.medical.gametest.TestPlayers.survivor;
+
+import dev.apoc.lib.log.ViolationLog;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.damage.DamagePipeline;
+import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.downed.Rescue;
+import dev.apoc.medical.injury.Conditions;
+import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.net.BodyState;
+import dev.apoc.medical.net.BodySync;
+import java.util.List;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Downed, rescue and the lethal wound (design doc, medical: downed and lethal wounds; decision 22), the direct deaths,
+ * and deaths another mod overturns (#7). A rescuer "holds the use key" by interacting every four ticks, as a client
+ * does while the key is held on an entity.
+ */
+@GameTestHolder(ApocMedical.MODID)
+@PrefixGameTestTemplate(false)
+public final class RescueGameTests {
+    private static final String EMPTY = "gametest/empty";
+
+    /** A survivor downed by damage that is not a direct death. */
+    private static ServerPlayer downed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        hurt(player, player.damageSources().magic(), 30);
+        return player;
+    }
+
+    /** Has {@code rescuer} hold the use key on {@code downed} for as long as the test runs, or until they are up. */
+    private static void holdUse(GameTestHelper h, ServerPlayer rescuer, ServerPlayer downed) {
+        h.onEachTick(() -> {
+            if (h.getTick() % 4 == 0 && Downed.is(downed)) rescuer.interactOn(downed, InteractionHand.MAIN_HAND);
+        });
+    }
+
+    /** Going down is taking the lethal wound (decision 22). */
+    @GameTest(template = EMPTY)
+    public static void downingIsALethalWound(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        Body body = Bodies.of(player);
+        h.assertTrue(body.downed() && body.lethal() && !body.stabilized(), "going down did not give a lethal wound: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Holding the use key on a downed player for five seconds gets them up; getting up only stands them up: the lethal
+     * wound stays, the chest at a tenth, its clock started afresh.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void rescueTakesFiveSeconds(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer rescuer = survivor(h);
+        long start = h.getTick();
+        holdUse(h, rescuer, player);
+        h.succeedWhen(() -> {
+            Body body = Bodies.of(player);
+            h.assertFalse(body.downed(), "not up yet");
+            long took = h.getTick() - start;
+            h.assertTrue(took >= MedicalConfig.rescueTicks() - 2 && took <= MedicalConfig.rescueTicks() + 8, "the rescue took " + took + " ticks");
+            h.assertTrue(body.lethal(), "getting up ended the lethal wound");
+            h.assertTrue(Math.abs(body.hp(Part.CHEST) - 1.4f) < 0.01f, "the chest should be at a tenth, is " + body.hp(Part.CHEST));
+            h.assertTrue(body.lethalTicks() >= MedicalConfig.lethalWoundTicks() - 10, "the lethal clock did not start afresh: " + body.lethalTicks());
+            h.assertTrue(TestEvents.seen(player).equals(List.of("down", "revive")), "expected Down then Revive, saw " + TestEvents.seen(player));
+            leave(player);
+            leave(rescuer);
+        });
+    }
+
+    /** Two rescuers get a player up twice as fast. */
+    @GameTest(template = EMPTY, timeoutTicks = 120)
+    public static void rescuersAddUp(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer one = survivor(h), two = survivor(h);
+        long start = h.getTick();
+        holdUse(h, one, player);
+        holdUse(h, two, player);
+        h.succeedWhen(() -> {
+            h.assertFalse(Bodies.of(player).downed(), "not up yet");
+            long took = h.getTick() - start;
+            h.assertTrue(took <= MedicalConfig.rescueTicks() / 2 + 8, "two rescuers took " + took + " ticks");
+            leave(player);
+            leave(one);
+            leave(two);
+        });
+    }
+
+    /** The downed clock stands still while someone is at it; letting go loses the progress and the clock runs again. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void rescuePausesTheClock(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer rescuer = survivor(h);
+        Body body = Bodies.of(player);
+        h.onEachTick(() -> {
+            if (h.getTick() <= 40 && h.getTick() % 4 == 0) rescuer.interactOn(player, InteractionHand.MAIN_HAND);
+        });
+        h.runAtTickTime(42, () -> {
+            h.assertTrue(body.downedTicks() >= MedicalConfig.downedTicks() - 3, "the clock ran during the rescue: " + body.downedTicks());
+            h.assertTrue(Rescue.progress(player) > 0.3f, "the rescue made no progress: " + Rescue.progress(player));
+            BodyState state = BodySync.state(player, body);
+            h.assertTrue(state.down().downed() && state.down().rescue() > 0.3f, "the downed player is not told about the rescue: " + state.down());
+            h.assertTrue(BodySync.state(rescuer, Bodies.of(rescuer)).rescuing() > 0.3f, "the rescuer is not told how far along they are");
+        });
+        h.runAtTickTime(70, () -> {
+            h.assertTrue(Rescue.progress(player) == 0, "letting go kept the progress");
+            h.assertTrue(body.downedTicks() < MedicalConfig.downedTicks() - 10, "the clock did not run again after letting go");
+            h.assertTrue(body.downed(), "a half-done rescue got the player up");
+            leave(player);
+            leave(rescuer);
+            h.succeed();
+        });
+    }
+
+    /** Who may help: not a downed player; with rescueSquadOnly, only a squad mate (here: a scoreboard team). */
+    @GameTest(template = EMPTY)
+    public static void whoMayRescue(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer alsoDown = downed(h), stranger = survivor(h), mate = survivor(h);
+        alsoDown.interactOn(player, InteractionHand.MAIN_HAND);
+        h.assertTrue(Rescue.helping(alsoDown) == null, "a downed player started a rescue");
+        h.assertTrue(Rescue.canRescue(stranger, player), "anyone who is up should be able to help by default");
+        Scoreboard scoreboard = h.getLevel().getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam("apoc_medical_gt_" + player.getScoreboardName());
+        try {
+            scoreboard.addPlayerToTeam(player.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(mate.getScoreboardName(), team);
+            MedicalConfig.with(MedicalConfig.RESCUE_SQUAD_ONLY, true, () -> {
+                h.assertFalse(Rescue.canRescue(stranger, player), "a stranger could help with rescueSquadOnly");
+                h.assertTrue(Rescue.canRescue(mate, player), "a team mate could not help with rescueSquadOnly");
+            });
+        } finally {
+            scoreboard.removePlayerTeam(team);
+        }
+        leave(player);
+        leave(alsoDown);
+        leave(stranger);
+        leave(mate);
+        h.succeed();
+    }
+
+    /** Once up, the lethal wound drains the chest a step a second and the player bleeds out when it runs out. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void lethalWoundDrains(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        body.setLethalTicks(41);
+        h.runAtTickTime(25, () -> h.assertTrue(body.hp(Part.CHEST) < 1.4f * 0.6f, "the chest did not drain: " + body.hp(Part.CHEST)));
+        h.succeedWhen(() -> {
+            h.assertTrue(player.isDeadOrDying(), "the lethal wound ran out and the player lives");
+            TestEvents.Death death = TestEvents.death(player);
+            h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.bleed_out"), "expected to bleed out, died of " + death);
+            leave(player);
+        });
+    }
+
+    /** Lethally wounded and up: new damage that reaches the chest kills; damage a limb takes does not. */
+    @GameTest(template = EMPTY)
+    public static void hurtAgainDies(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        Downed.revive(player, null);
+        hurt(player, arrowAt(player, 1.2, -0.5, null), 1);
+        h.assertFalse(player.isDeadOrDying(), "a hit the arm took killed a lethally wounded player");
+        hurt(player, arrowAt(player, 1.2, 0, null), 0.5f);
+        h.assertTrue(player.isDeadOrDying(), "a hit to the chest did not kill a lethally wounded player");
+        h.assertFalse(Bodies.of(player).downed(), "a lethally wounded player went down a second time");
+        leave(player);
+        h.succeed();
+    }
+
+    /** Bleeding from wounds is not new damage: it drains the lethal chest until it runs out. */
+    @GameTest(template = EMPTY)
+    public static void bleedingDrainsTheLethalChest(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        body.addWound(Part.CHEST, Injuries.LIGHT_BLEED, 1);
+        Conditions.bleed(player);
+        h.assertFalse(player.isDeadOrDying(), "a light bleed killed a lethally wounded player outright");
+        h.assertTrue(Math.abs(body.hp(Part.CHEST) - (1.4f - 0.03f)) < 1e-3, "the bleed did not drain the chest: " + body.hp(Part.CHEST));
+        body.set(Part.CHEST, 0.01f);
+        Bodies.apply(player, body);
+        Conditions.bleed(player);
+        h.assertTrue(player.isDeadOrDying(), "a chest bled empty did not kill");
+        h.assertFalse(body.downed(), "a lethally wounded player went down a second time");
+        leave(player);
+        h.succeed();
+    }
+
+    /** The lethal chest is the wound: healing leaves it as it is. The rest heals as usual. */
+    @GameTest(template = EMPTY)
+    public static void lethalChestDoesNotHeal(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        hurt(player, player.damageSources().fall(), 4);
+        h.assertFalse(player.isDeadOrDying(), "a fall the legs took killed a lethally wounded player");
+        player.heal(100);
+        h.assertTrue(Math.abs(body.hp(Part.CHEST) - 1.4f) < 1e-3, "healing filled a lethal chest: " + body.hp(Part.CHEST));
+        h.assertTrue(Math.abs(body.hp(Part.LEFT_LEG) - 10) < 1e-3, "the legs did not heal: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /** A surgery kit stops the drain (the clock stands still); a surgery bed ends the wound, and the chest heals again. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void stabilizeAndOperate(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer player = downed(h);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "apoc_medical stabilize " + player.getScoreboardName());
+        int ticks = body.lethalTicks();
+        h.runAtTickTime(10, () -> {
+            h.assertTrue(body.stabilized() && body.lethalTicks() == ticks, "a stabilized lethal wound kept draining: " + body.lethalTicks());
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), "apoc_medical operate " + player.getScoreboardName());
+            h.assertFalse(body.lethal() || body.stabilized(), "the operation did not end the lethal wound: " + body);
+            player.heal(100);
+            h.assertTrue(Math.abs(body.hp(Part.CHEST) - 7) < 1e-3, "after the operation the chest should heal to half, is " + body.hp(Part.CHEST));
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Direct deaths (design doc): lava that empties the chest kills where fire downs; lava or a fall while down kills
+     * outright.
+     */
+    @GameTest(template = EMPTY)
+    public static void directDeaths(GameTestHelper h) {
+        ServerPlayer burnt = survivor(h), molten = survivor(h);
+        for (ServerPlayer p : new ServerPlayer[] {burnt, molten}) {
+            Body body = Bodies.of(p);
+            body.set(Part.CHEST, 0.5f);
+            Bodies.apply(p, body);
+        }
+        // 4 over the whole body: the chest takes 0.79, the head 0.39.
+        hurt(burnt, burnt.damageSources().inFire(), 4);
+        h.assertTrue(Bodies.of(burnt).downed() && !burnt.isDeadOrDying(), "fire that emptied the chest should down");
+        hurt(molten, molten.damageSources().lava(), 4);
+        h.assertTrue(molten.isDeadOrDying() && !Bodies.of(molten).downed(), "lava that emptied the chest should kill");
+        ServerPlayer inLava = downed(h), fell = downed(h);
+        hurt(inLava, inLava.damageSources().lava(), 0.5f);
+        h.assertTrue(inLava.isDeadOrDying(), "lava did not kill a downed player");
+        hurt(fell, fell.damageSources().fall(), 1);
+        h.assertTrue(fell.isDeadOrDying(), "a fall did not kill a downed player");
+        for (ServerPlayer p : new ServerPlayer[] {burnt, molten, inLava, fell}) leave(p);
+        h.succeed();
+    }
+
+    /** Going down gets the player off their mount, and they cannot mount while down (#8). */
+    @GameTest(template = EMPTY)
+    public static void downedLeaveMounts(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Boat boat = h.spawn(EntityType.BOAT, 1, 1, 1);
+        h.assertTrue(player.startRiding(boat, true), "the player could not get in the boat");
+        hurt(player, player.damageSources().magic(), 30);
+        h.assertFalse(player.isPassenger(), "a downed player is still in the boat");
+        h.assertFalse(player.startRiding(boat), "a downed player got in the boat");
+        leave(player);
+        h.succeed();
+    }
+
+    /** A crawl another mod lets go of is forced again within the tick (TaCZ's crawl clears the forced pose, #8). */
+    @GameTest(template = EMPTY)
+    public static void crawlForcedAgain(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        player.setForcedPose(null);
+        player.setPose(Pose.STANDING);
+        h.runAfterDelay(1, () -> {
+            h.assertTrue(player.getForcedPose() == Pose.SWIMMING && player.getPose() == Pose.SWIMMING, "the crawl was not forced again: " + player.getPose());
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * A death apoc-medical decided that another mod cancels and writes health back to (a mod's own totem): logged, and
+     * taken as a totem's save; the body comes back with the health given.
+     */
+    @GameTest(template = EMPTY)
+    public static void overturnedDeathStands(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        player.addTag(TestEvents.OVERTURN);
+        long logged = count();
+        hurt(player, arrowAt(player, 1.6, 0, null), 10);
+        h.assertFalse(player.isDeadOrDying(), "the stand-in totem did not keep the player alive");
+        Body body = Reconciler.settle(player);
+        h.assertFalse(body.dead(), "the body stayed dead after the save: " + body);
+        h.assertTrue(Math.abs(player.getHealth() - 3) < 1e-3 && Math.abs(body.health() - 3) < 1e-3, "expected 3 health after the save, have " + player.getHealth() + " for " + body);
+        h.assertTrue(count() > logged, "the overturned death was not logged");
+        leave(player);
+        h.succeed();
+    }
+
+    /** With disableTotems the overturned death goes ahead anyway. */
+    @GameTest(template = EMPTY)
+    public static void overturnedDeathRefused(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        player.addTag(TestEvents.OVERTURN);
+        MedicalConfig.withPackRules(true, false, () -> hurt(player, arrowAt(player, 1.6, 0, null), 10));
+        h.assertTrue(player.isDeadOrDying(), "with disableTotems a cancelled death still did not go ahead");
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Kept alive past the death without the death event (a mod that changes vanilla's totem check): the reconciliation
+     * finds a dead body with health left, logs it, and with disableTotems kills.
+     */
+    @GameTest(template = EMPTY)
+    public static void savedPastTheDeathEvent(GameTestHelper h) {
+        ServerPlayer saved = survivor(h), refused = survivor(h);
+        Bodies.of(saved).setFatal(true);
+        long logged = count();
+        Reconciler.settle(saved);
+        h.assertFalse(saved.isDeadOrDying() || Bodies.of(saved).dead(), "a save past the death event was not taken");
+        h.assertTrue(count() > logged, "the save was not logged");
+        Bodies.of(refused).setFatal(true);
+        MedicalConfig.withPackRules(true, false, () -> Reconciler.settle(refused));
+        h.assertTrue(refused.isDeadOrDying(), "with disableTotems a save past the death event stood");
+        leave(saved);
+        leave(refused);
+        h.succeed();
+    }
+
+    private static long count() {
+        return ViolationLog.counts().getOrDefault(DamagePipeline.OVERTURNED, 0L);
+    }
+}
