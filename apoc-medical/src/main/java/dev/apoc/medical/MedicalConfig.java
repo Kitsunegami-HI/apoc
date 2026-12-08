@@ -19,6 +19,10 @@ public final class MedicalConfig {
                     "times this. A first guess, to be tuned in M1 play.")
             .defineInRange("limbOverflow", 0.7, 0.0, 1.0);
 
+    static final ModConfigSpec.IntValue DOWNED_SECONDS = BUILDER
+            .comment("How long a downed player lasts before bleeding out, in seconds (design doc: 90).")
+            .defineInRange("downedSeconds", 90, 1, 3600);
+
     static {
         BUILDER.pop();
         BUILDER.comment("Pack rules: off by default, for a modpack to turn on.").push("pack");
@@ -44,6 +48,11 @@ public final class MedicalConfig {
     /** The share of what an empty limb cannot take that goes on to the abdomen and the chest. */
     public static float limbOverflow() {
         return (float) (SPEC.isLoaded() ? LIMB_OVERFLOW.getAsDouble() : LIMB_OVERFLOW.getDefault());
+    }
+
+    /** How long a downed player lasts before bleeding out, in ticks. */
+    public static int downedTicks() {
+        return 20 * (SPEC.isLoaded() ? DOWNED_SECONDS.getAsInt() : DOWNED_SECONDS.getDefault());
     }
 
     public static boolean totemsDisabled() {

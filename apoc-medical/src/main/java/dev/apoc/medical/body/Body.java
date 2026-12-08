@@ -36,6 +36,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private final float[] hp = new float[Part.COUNT];
     private float maxHealth = BASE_HEALTH;
     private boolean downed;
+    /** Ticks left before a downed player bleeds out. */
+    private int downedTicks;
     private boolean fatal;
     private final Map<ResourceLocation, Float> injuries = new LinkedHashMap<>();
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
@@ -96,6 +98,22 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     public void setDowned(boolean downed) {
         this.downed = downed;
+    }
+
+    /** Ticks left before a downed player bleeds out. */
+    public int downedTicks() {
+        return downedTicks;
+    }
+
+    public void setDownedTicks(int ticks) {
+        this.downedTicks = Math.max(0, ticks);
+    }
+
+    /** Counts down one tick of being downed; whether time is up. Never true for a body that is not downed. */
+    public boolean tickDowned() {
+        if (!downed) return false;
+        if (downedTicks > 0) downedTicks--;
+        return downedTicks == 0;
     }
 
     /** How full a part is, 0–1. */
@@ -202,6 +220,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.put("parts", parts);
         tag.putFloat("max_health", maxHealth);
         tag.putBoolean("downed", downed);
+        tag.putInt("downed_ticks", downedTicks);
         tag.putBoolean("fatal", fatal);
         tag.put("injuries", write(injuries));
         tag.put("doses", write(doses));
@@ -216,6 +235,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
             hp[p.ordinal()] = parts.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(0, Math.min(parts.getFloat(p.id()), max(p))) : max(p);
         }
         downed = tag.getBoolean("downed");
+        downedTicks = Math.max(0, tag.getInt("downed_ticks"));
         fatal = tag.getBoolean("fatal");
         read(tag.getCompound("injuries"), injuries);
         read(tag.getCompound("doses"), doses);

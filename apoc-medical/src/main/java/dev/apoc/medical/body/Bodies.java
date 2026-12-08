@@ -2,7 +2,7 @@ package dev.apoc.medical.body;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
-import dev.apoc.medical.damage.HealthTrace;
+import dev.apoc.medical.damage.HealthWrites;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
@@ -98,7 +98,7 @@ public final class Bodies {
     public static void apply(ServerPlayer player, Body body) {
         float health = body.health();
         body.expected = health;
-        if (player.getHealth() != health) HealthTrace.asMedical(() -> player.setHealth(health));
+        if (player.getHealth() != health) HealthWrites.asMedical(() -> player.setHealth(health));
     }
 
     /** Sends the player's downed mark to their client and to everyone tracking them. */

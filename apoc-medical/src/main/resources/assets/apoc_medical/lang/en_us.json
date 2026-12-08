@@ -11,5 +11,7 @@
   "commands.apoc_medical.body.part": "  %s: %s / %s",
   "commands.apoc_medical.down": "Downed %s player(s)",
   "commands.apoc_medical.revive": "Got %s player(s) back up",
-  "apoc_medical.downed.refused": "You can't do that while downed"
+  "apoc_medical.downed.refused": "You can't do that while downed",
+  "death.attack.apoc_medical.bleed_out": "%1$s bled out",
+  "death.attack.apoc_medical.bleed_out.player": "%1$s bled out after a fight with %2$s"
 }

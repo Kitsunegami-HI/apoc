@@ -6,23 +6,27 @@ import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.downed.Downed;
+import java.util.Arrays;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 /**
  * Health changed past the damage and heal events (a mod calling {@code setHealth}, say) is found by comparing each
- * online player's health with their body's once a tick, at the end of the server tick. The difference is booked into
- * the body as a whole ({@link Body#fitTo}): a drop scales every part down by the same factor, a rise brings every part
- * that is emptier than the new health up to it, so afterwards vanilla health is what the other mod wrote (a downed
- * player's goes back to the downed health). Health set to zero by someone else is a death apoc-medical did not decide,
- * and downs the player.
- * Every reconciliation goes into the lib's {@link ViolationLog}; in development it is also logged with the call stack of
- * the write that caused it (see {@link HealthTrace}).
+ * online player's health with their body's: at the end of the player's own tick, which comes just before the server
+ * sends them their health, and again at the end of the server tick for anything written after. The difference is booked
+ * into the body as a whole ({@link Body#fitTo}): a drop scales every part down by the same factor, a rise brings every
+ * part that is emptier than the new health up to it, so afterwards vanilla health is what the other mod wrote (a downed
+ * player's goes back to the downed health). A write that would have killed is refused as it comes ({@link HealthWrites})
+ * and settled here as a death apoc-medical did not decide: the player is downed. Every reconciliation goes into the
+ * lib's {@link ViolationLog}; in development it is also logged with the call stack of the write that caused it.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Reconciler {
@@ -33,6 +37,13 @@ public final class Reconciler {
 
     private Reconciler() {}
 
+    /** Before the server sends the player their health. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player) settle(player);
+    }
+
+    /** Whatever was written after the players' ticks. */
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) settle(player);
@@ -53,9 +64,23 @@ public final class Reconciler {
      */
     public static Body settle(ServerPlayer player) {
         Body body = Bodies.of(player);
-        Throwable trace = HealthTrace.take(player);
+        Throwable trace = HealthWrites.takeTrace(player);
+        String who = player.getScoreboardName();
+        if (HealthWrites.takeRefusedDeath(player) && !body.dead()) {
+            ViolationLog.record(DamagePipeline.UNEXPLAINED_DEATH, "{}: a write would have set health to zero with the head still holding; downed instead", who);
+            warn(trace, "A write would have set the health of {} to zero outside apoc-medical's damage events; refused, downed instead", who);
+            Downed.enter(player, body, player.damageSources().generic());
+            Bodies.apply(player, body);
+            return body;
+        }
         float expected = body.health(), actual = player.getHealth();
         if (actual == expected) return body;
+        if (!Float.isFinite(actual)) {
+            // Only reachable by writing the synced data past setHealth; the body's own health stands.
+            ViolationLog.record(GUARD, "{}: health was {}; put back to {}", who, actual, expected);
+            Bodies.apply(player, body);
+            return body;
+        }
         if (Math.abs(actual - expected) <= Bodies.EPSILON || player.isRemoved()) {
             Bodies.apply(player, body);
             return body;
@@ -63,13 +88,20 @@ public final class Reconciler {
         if (actual <= 0) Downed.enter(player, body, player.damageSources().generic());
         else body.fitTo(actual);
         Bodies.apply(player, body);
-        String who = player.getScoreboardName();
         ViolationLog.record(GUARD, "{}: health went from {} to {} outside the damage and heal events; booked into the body", who, expected, actual);
-        if (trace != null) {
-            LOG.warn("Health of {} went from {} to {} outside apoc-medical's damage and heal events; the write came from here:", who, expected, actual, trace);
-        } else if (HealthTrace.ENABLED) {
-            LOG.warn("Health of {} went from {} to {} outside apoc-medical's damage and heal events, not through setHealth", who, expected, actual);
-        }
+        warn(trace, "Health of {} went from {} to {} outside apoc-medical's damage and heal events", who, expected, actual);
         return body;
+    }
+
+    /** In development: logs {@code message}, with where the write came from if it was traced. */
+    private static void warn(@Nullable Throwable trace, String message, Object... args) {
+        if (!HealthWrites.TRACING) return;
+        if (trace == null) {
+            LOG.warn(message + " (not through setHealth)", args);
+        } else {
+            Object[] withTrace = Arrays.copyOf(args, args.length + 1);
+            withTrace[args.length] = trace;
+            LOG.warn(message + "; the write came from here:", withTrace);
+        }
     }
 }

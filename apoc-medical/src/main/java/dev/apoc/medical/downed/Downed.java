@@ -1,36 +1,51 @@
 package dev.apoc.medical.downed;
 
 import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The downed mark (M0). A player is downed when their chest gives out, or by a death apoc-medical did not decide; they
- * stay down until they die or are got up. The full downed state (crawling, the 90-second clock, rescue, the lethal wound
- * after) comes in M1 (design doc, medical: downed and lethal wounds).
+ * The downed state (M0). A player is downed when their chest gives out, or by a death apoc-medical did not decide. They
+ * stay down for {@code downedSeconds} (90 by default, design doc: downed and lethal wounds) and then bleed out, unless
+ * they die first or are got up. Rescue, which pauses the clock, and the lethal wound after it come in M1.
  */
+@EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Downed {
     /** What a revived player's chest comes back to at least: a tenth. */
     static final float REVIVED_CHEST = 0.1f;
+    /**
+     * Bleeding out when the downed clock runs out. In {@code #apoc_medical:passthrough}, so it empties the body and kills
+     * as {@code /kill} does, and in the same vanilla bypass tags as {@code /kill}.
+     */
+    public static final ResourceKey<DamageType> BLEED_OUT = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("bleed_out"));
 
     private Downed() {}
 
     /**
-     * Downs the player: the chest at zero, the mark set and sent to clients, whatever they were using dropped (eating,
-     * drawing a bow, raising a shield) and any open container shut, {@link DownedEvent.Down} posted. Nothing if already
-     * down. Does not write vanilla health; the caller does.
+     * Downs the player: the chest at zero, the mark set and sent to clients, the clock started, whatever they were using
+     * dropped (eating, drawing a bow, raising a shield) and any open container shut, {@link DownedEvent.Down} posted.
+     * Nothing if already down. Does not write vanilla health; the caller does.
      */
     public static void enter(ServerPlayer player, Body body, DamageSource cause) {
         if (body.downed()) return;
         body.set(Part.CHEST, 0);
         body.setDowned(true);
+        body.setDownedTicks(MedicalConfig.downedTicks());
         Bodies.sync(player);
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
@@ -47,6 +62,7 @@ public final class Downed {
         Body body = Bodies.of(player);
         if (!body.downed()) return;
         body.setDowned(false);
+        body.setDownedTicks(0);
         body.set(Part.CHEST, Math.max(body.hp(Part.CHEST), body.max(Part.CHEST) * REVIVED_CHEST));
         Bodies.apply(player, body);
         Bodies.sync(player);
@@ -57,5 +73,19 @@ public final class Downed {
     public static boolean is(Player player) {
         Body body = Bodies.peek(player);
         return body != null && body.downed();
+    }
+
+    /** The downed clock: one tick off for every downed player; whoever runs out bleeds out. */
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            Body body = Bodies.peek(player);
+            if (body != null && !player.isDeadOrDying() && body.tickDowned()) bleedOut(player);
+        }
+    }
+
+    /** Kills the player with {@link #BLEED_OUT}: the final death of a downed player who was not got up in time. */
+    public static void bleedOut(ServerPlayer player) {
+        player.hurt(new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_OUT)), Float.MAX_VALUE);
     }
 }
