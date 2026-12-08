@@ -1,0 +1,4 @@
+plugins {
+    // Applied by each mod under apoc-*/; declared once here so they all build with the same version.
+    id 'net.neoforged.moddev' version '2.0.148' apply false
+}

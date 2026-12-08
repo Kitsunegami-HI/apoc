@@ -1,0 +1,113 @@
+// The build every apoc mod shares. A mod's build.gradle applies java-library and net.neoforged.moddev, its
+// gradle.properties gives mod_id, mod_name, mod_version, mod_license and mod_description, and then it applies this file.
+
+boolean isLib = project.name == 'apoc-lib'
+// A gameplay mod's runs and jar need the lib's source set and version, so the lib is configured first.
+if (!isLib) evaluationDependsOn(':apoc-lib')
+Project lib = isLib ? project : project(':apoc-lib')
+String libId = lib.property('mod_id')
+
+version = mod_version
+group = mod_group_id
+
+base {
+    archivesName = project.name
+}
+
+// Mojang ships Java 21 to players on 1.21.1.
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+// GameTests run the namespaces listed here: the mod's own, and for a gameplay mod the lib's too.
+String testNamespaces = isLib ? mod_id : "${libId},${mod_id}"
+
+neoForge {
+    version = neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', testNamespaces
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', testNamespaces
+        }
+        // A server with NeoForge, the lib and this mod alone: it runs every GameTest and exits. This is the standalone
+        // check each mod must pass (design rule 1: no other apoc mod is ever required).
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', testNamespaces
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        if (!isLib) {
+            create(libId) { sourceSet(lib.sourceSets.main) }
+        }
+        create(mod_id) { sourceSet(sourceSets.main) }
+    }
+}
+
+if (!isLib) {
+    // Each gameplay mod embeds the lib (Jar-in-Jar) and accepts lib_range. It is asked for as a module rather than as
+    // the project so that the range, not just "this version or later", lands in the jar's Jar-in-Jar metadata; inside
+    // this build the module is the apoc-lib project.
+    String libModule = "${mod_group_id}:${lib.name}"
+    configurations.configureEach {
+        resolutionStrategy.dependencySubstitution {
+            substitute module(libModule) using project(':apoc-lib')
+        }
+    }
+    dependencies {
+        jarJar(implementation(libModule)) {
+            version {
+                strictly lib_range
+                prefer lib.version.toString()
+            }
+        }
+    }
+}
+
+// neoforge.mods.toml, from the template all the mods share. A gameplay mod's file also requires the lib in lib_range.
+String libDependency = isLib ? '' : """
+[[dependencies.${mod_id}]]
+    modId="${libId}"
+    type="required"
+    versionRange="${lib_range}"
+    ordering="AFTER"
+    side="BOTH"
+"""
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            lib_dependency         : libDependency,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from rootProject.file('gradle/templates')
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+// GameTests and their structures stay out of what players download. Dev runs use the compiled classes and resources,
+// so they still have them; nothing outside a gametest package may refer to them.
+tasks.named('jar', Jar) {
+    exclude '**/gametest/**'
+    includeEmptyDirs = false
+}
