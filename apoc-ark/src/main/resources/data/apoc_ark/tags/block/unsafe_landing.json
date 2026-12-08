@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:magma_block",
+    "minecraft:bedrock",
+    "minecraft:powder_snow",
+    "minecraft:cobweb",
+    "minecraft:sweet_berry_bush",
+    "minecraft:wither_rose",
+    "#minecraft:fire"
+  ]
+}

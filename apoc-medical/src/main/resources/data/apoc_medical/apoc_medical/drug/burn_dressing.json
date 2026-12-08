@@ -1,0 +1,8 @@
+{
+  "item": "apoc_medical:burn_dressing",
+  "tier": "standard",
+  "use_ticks": 100,
+  "target": "part",
+  "animation": "bandage",
+  "treats": ["apoc_medical:burn"]
+}

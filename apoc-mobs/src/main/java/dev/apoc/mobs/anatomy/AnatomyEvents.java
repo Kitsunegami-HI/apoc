@@ -75,14 +75,19 @@ public final class AnatomyEvents {
                     state.setShattered();
                     shattered = true;
                 }
+                Feedback.core(target, anatomy, shattered);
             }
             case LIMB -> {
                 Limb limb = hit.limb();
                 float left = state.limbHealth(anatomy, limb) - damage * anatomy.limbFactors().of(hit.category());
                 state.setLimbHealth(limb, left);
                 if (left <= 0) {
-                    if (hit.category() == DamageCategory.SLASHING) state.setLimb(limb, Limb.State.SEVERED);
-                    else if (state.limb(limb) == Limb.State.INTACT) state.setLimb(limb, Limb.State.CRIPPLED);
+                    if (hit.category() == DamageCategory.SLASHING) {
+                        state.setLimb(limb, Limb.State.SEVERED);
+                        Feedback.severed(target, limb);
+                    } else if (state.limb(limb) == Limb.State.INTACT) {
+                        state.setLimb(limb, Limb.State.CRIPPLED);
+                    }
                 }
             }
             default -> {

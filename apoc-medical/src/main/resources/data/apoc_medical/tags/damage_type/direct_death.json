@@ -1,0 +1,7 @@
+{
+  "values": [
+    "#minecraft:is_fall",
+    "#minecraft:is_drowning",
+    "minecraft:lava"
+  ]
+}

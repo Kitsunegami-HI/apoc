@@ -79,8 +79,7 @@ class DirectorTest {
 
     @Test
     void heavyWeightsDoNotOverflow() {
-        SpawnPool.Entry heavy = new SpawnPool.Entry(ResourceLocation.withDefaultNamespace("zombie"), SpawnPool.Entry.MAX_WEIGHT,
-                SpawnPool.Role.MAIN, SpawnPool.Time.ANY, 0, 100, 1, 1);
+        SpawnPool.Entry heavy = SpawnPool.Entry.of(ResourceLocation.withDefaultNamespace("zombie"), SpawnPool.Entry.MAX_WEIGHT);
         List<SpawnPool.Entry> many = Collections.nCopies(5000, heavy); // 5 billion in all, past an int
         RandomSource random = RandomSource.create(1);
         for (int i = 0; i < 100; i++) assertSame(heavy, Director.pickEntry(many, random));

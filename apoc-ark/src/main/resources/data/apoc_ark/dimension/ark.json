@@ -1,0 +1,13 @@
+{
+  "type": "apoc_ark:ark",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "apoc_ark:sky",
+      "layers": [],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

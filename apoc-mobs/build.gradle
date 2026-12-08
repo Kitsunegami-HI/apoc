@@ -14,3 +14,20 @@ neoForge {
         }
     }
 }
+
+// -PmobsSeed=<dir>: as apoc-fx's -PfxSeed (README): makes run/mods and run/shaderpacks match <dir>/mods and
+// <dir>/shaderpacks and copies <dir>/config over run/config, to photograph the scenes over Sodium and Iris with a shader
+// pack. An empty <dir> takes the extra mods out again.
+if (project.hasProperty('mobsSeed')) {
+    def seed = file(project.property('mobsSeed'))
+    // A Sync would skip itself for an empty seed and leave the last mods behind, so clear first, then copy.
+    def clearRun = tasks.register('clearSeededClientRun', Delete) {
+        delete fileTree('run') { include 'mods/**', 'shaderpacks/**' }
+    }
+    def seedRun = tasks.register('seedClientRun', Copy) {
+        dependsOn clearRun
+        from(seed) { include 'mods/**', 'shaderpacks/**', 'config/**' }
+        into file('run')
+    }
+    tasks.named('runClient') { dependsOn seedRun }
+}

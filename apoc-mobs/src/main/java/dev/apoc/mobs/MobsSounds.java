@@ -18,6 +18,12 @@ public final class MobsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_DEATH = sound("entity.infected.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_STEP = sound("entity.infected.step");
     public static final DeferredHolder<SoundEvent, SoundEvent> INFECTED_ATTACK = sound("entity.infected.attack");
+    /** A hit on the core: it rings. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORE_HIT = sound("entity.infected.core_hit");
+    /** The core breaking. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> CORE_SHATTER = sound("entity.infected.core_shatter");
+    /** A limb cut off: crystal snapping. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> SEVER = sound("entity.infected.sever");
 
     private MobsSounds() {}
 

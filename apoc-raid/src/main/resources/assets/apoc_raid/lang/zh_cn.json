@@ -14,11 +14,18 @@
   "apoc_raid.container_type.apoc_raid.weapon_crate": "武器箱",
   "apoc_raid.container_type.apoc_raid.safe": "保险柜",
   "apoc_raid.container_type.apoc_raid.wreckage": "残骸",
-  "commands.apoc_raid.region.info": "区域 %s, %s：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",
   "commands.apoc_raid.region.info": "区域 %s, %s（档案 %s）：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",
   "commands.apoc_raid.region.no_type": "无",
   "commands.apoc_raid.region.untracked": "%s 没有划分区域（见 apoc_raid-server.toml 的 regions.dimensions）",
   "commands.apoc_raid.region.unknown_profile": "没有名为 %s 的区域档案",
   "region_type.apoc_raid.wilds": "荒野",
-  "region_type.apoc_raid.frozen": "严寒区"
+  "region_type.apoc_raid.frozen": "严寒区",
+  "apoc_raid.surge.warning": "空气变得浑浊而凝滞……浊潮要来了。",
+  "apoc_raid.surge.wave": "浊潮来了。",
+  "apoc_raid.surge.ebb": "浊潮在退去。",
+  "apoc_raid.surge.aftermath": "浊潮过去了。",
+  "apoc_raid.surge.no_sleep": "浊潮将至，睡不着",
+  "commands.apoc_raid.surge.info": "第 %s 次浊潮：%s，还剩 %s（第 %s 波，结转 %s 只）",
+  "commands.apoc_raid.surge.off": "浊潮时钟关着（见 apoc_raid-server.toml 的 surge.enabled）",
+  "commands.apoc_raid.surge.stopped_off": "浊潮时钟关着；现已回到平静，重新打开后从这里接着走"
 }
