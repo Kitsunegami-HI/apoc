@@ -188,6 +188,7 @@ public final class CorpseGameTests {
             h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Looted l && l.byOwner()), "no Looted event by the owner: " + events);
             h.assertTrue(corpse.isRemoved(), "the emptied corpse stayed");
         } finally {
+            RaidTestPlayers.leave(dead);
             RaidTestPlayers.leave(owner);
         }
         h.succeed();
