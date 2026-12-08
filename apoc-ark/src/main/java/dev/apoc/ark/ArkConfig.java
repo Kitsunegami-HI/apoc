@@ -183,14 +183,34 @@ public final class ArkConfig {
     }
 
     private static void reload() {
-        ResourceKey<Level> hull = dimension(DIMENSION.get());
-        Set<ResourceKey<Level>> dimensions = arkDimensions(ARK_DIMENSIONS.get(), hull);
-        List<FreeBuildZone> zones = FREE_BUILD_ZONES.get().stream()
-                .flatMap(z -> FreeBuildZone.parse(z).stream())
-                .toList();
-        loaded = new Rules(dimensions, PERMIT_ONLY_TRAVEL.getAsBoolean(), PROTECT_BLOCKS.getAsBoolean(), zones);
-        loadedShip = new Ship(hull, dimension(SURFACE.get()), parseRegion(REGION.get()).orElse(Ship.DEFAULT.region()),
-                ResourceLocation.parse(HULL_TEMPLATE.get()), parseBlockPos(HULL_CENTER.get()).orElse(Ship.DEFAULT.hullCenter()));
+        loaded = rulesFrom(ARK_DIMENSIONS.get(), DIMENSION.get(), PERMIT_ONLY_TRAVEL.get(), PROTECT_BLOCKS.get(), FREE_BUILD_ZONES.get());
+        loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), REGION.get(), HULL_TEMPLATE.get(), HULL_CENTER.get());
+    }
+
+    /**
+     * The rules a freshly written config gives: what a server gets that has no {@code apoc_ark-server.toml} yet. One that
+     * has a file keeps what the file says; NeoForge fills in only keys the file is missing, so a file from before a
+     * default changed (an M0 server's empty {@code freeBuildZones}) keeps the old value.
+     */
+    public static Rules defaultRules() {
+        return rulesFrom(ARK_DIMENSIONS.getDefault(), DIMENSION.getDefault(), PERMIT_ONLY_TRAVEL.getDefault(), PROTECT_BLOCKS.getDefault(),
+                FREE_BUILD_ZONES.getDefault());
+    }
+
+    /** The ship a freshly written config gives (see {@link #defaultRules}). */
+    public static Ship defaultShip() {
+        return shipFrom(DIMENSION.getDefault(), SURFACE.getDefault(), REGION.getDefault(), HULL_TEMPLATE.getDefault(), HULL_CENTER.getDefault());
+    }
+
+    private static Rules rulesFrom(List<? extends String> arkDimensions, String hullDimension, boolean permitOnly, boolean protect,
+                                   List<? extends String> zones) {
+        List<FreeBuildZone> parsed = zones.stream().flatMap(z -> FreeBuildZone.parse(z).stream()).toList();
+        return new Rules(arkDimensions(arkDimensions, dimension(hullDimension)), permitOnly, protect, parsed);
+    }
+
+    private static Ship shipFrom(String hullDimension, String surface, String region, String template, String center) {
+        return new Ship(dimension(hullDimension), dimension(surface), parseRegion(region).orElse(Ship.DEFAULT.region()),
+                ResourceLocation.parse(template), parseBlockPos(center).orElse(Ship.DEFAULT.hullCenter()));
     }
 
     /**

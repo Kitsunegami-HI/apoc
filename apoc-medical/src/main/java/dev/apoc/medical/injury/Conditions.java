@@ -1,0 +1,232 @@
+package dev.apoc.medical.injury;
+
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.damage.DamagePipeline;
+import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.net.BodySync;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodData;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.ModConfigSpec;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * What a hurt body does to its player, tick by tick, on the server (design doc, medical: parts and injuries, three
+ * stages of injury). In order, for each player every server tick:
+ *
+ * <ul>
+ *   <li>Wounds age; those that last only so long go.</li>
+ *   <li><b>Bleeding</b>: once a second, each part loses what its wounds bleed, booked like a hit (an empty limb passes
+ *       it on to the trunk; an emptied chest downs; an emptied head kills, by {@link #BLEEDING}). Not while downed: then
+ *       the downed clock is the bleeding.</li>
+ *   <li><b>Natural recovery</b> (replacing vanilla's for players): on vanilla's clock and food cost, while fed. Lightly
+ *       hurt parts fill up; heavily hurt ones recover at {@code heavyRegenRate} and only to half; disabled ones not.</li>
+ *   <li><b>Breath</b>: with the chest heavily hurt, sprinting too long leaves the player out of breath for a while.</li>
+ *   <li><b>Debuffs</b>: hurt arms slow attacks, hurt legs slow walking; a disabled leg or being out of breath stops
+ *       sprinting (the client is told, and holds the sprint back itself). The abdomen's hunger is applied where food is
+ *       spent ({@link #hungerFactor}) and eaten ({@link #eaten}).</li>
+ * </ul>
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class Conditions {
+    /** Bleeding: what a wound's bleeding deals, and the death when it empties the head. */
+    public static final ResourceKey<DamageType> BLEEDING = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("bleeding"));
+    public static final ResourceLocation ARM_DEBUFF = ApocMedical.id("injured_arms");
+    public static final ResourceLocation LEG_DEBUFF = ApocMedical.id("injured_legs");
+    /** How often bleeding is booked, in ticks. */
+    static final int BLEED_INTERVAL = 20;
+
+    /** Per player, not saved: clocks and what eating started from. */
+    private static final class State {
+        int regenTimer;
+        int sprintTicks;
+        int breathless;
+        int foodBefore = -1;
+        float saturationBefore;
+    }
+
+    private static final Map<ServerPlayer, State> STATES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private Conditions() {}
+
+    /** Every player, once per server tick (from the server tick rather than the player's, which GameTest players lack). */
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) tick(player, event.getServer().getTickCount());
+    }
+
+    private static void tick(ServerPlayer player, int now) {
+        if (player.isDeadOrDying()) return;
+        Body body = Bodies.peek(player);
+        if (body == null) return;
+        State state = state(player);
+        Injuries.age(body);
+        if (now % BLEED_INTERVAL == 0) bleed(player);
+        if (player.isDeadOrDying()) return;
+        regen(player, state);
+        breath(player, body, state);
+        applyDebuffs(player);
+        if (now % BodySync.INTERVAL == 0) BodySync.send(player, false);
+    }
+
+    /** Books one interval of bleeding. Public for GameTests, which bleed on their own clock. */
+    public static void bleed(ServerPlayer player) {
+        Body body = Bodies.peek(player);
+        if (body == null || body.downed() || player.getAbilities().invulnerable) return;
+        float[] shares = new float[Part.COUNT];
+        float total = 0;
+        for (Part p : Part.ALL) {
+            shares[p.ordinal()] = Injuries.bleed(body, p) * BLEED_INTERVAL / 20f;
+            total += shares[p.ordinal()];
+        }
+        if (!(total > 0)) return;
+        for (int i = 0; i < Part.COUNT; i++) shares[i] /= total;
+        DamagePipeline.hurtDirectly(player, Reconciler.settle(player), source(player, BLEEDING), shares, total);
+    }
+
+    /** Vanilla's natural regeneration clock and costs, filling the body by its own rules. */
+    private static void regen(ServerPlayer player, State state) {
+        Body body = Bodies.peek(player);
+        FoodData food = player.getFoodData();
+        boolean fast = food.getSaturationLevel() > 0 && food.getFoodLevel() >= 20;
+        if (!MedicalConfig.naturalRegeneration() || body == null || body.downed() || !body.canRegen() || !fast && food.getFoodLevel() < 18) {
+            state.regenTimer = 0;
+            return;
+        }
+        if (++state.regenTimer < (fast ? 10 : 80)) return;
+        state.regenTimer = 0;
+        float exhaustion = fast ? Math.min(food.getSaturationLevel(), 6) : 6;
+        body = Reconciler.settle(player);
+        // Vanilla heals exhaustion / 6 health; a point of health is the body's total over max health in part points.
+        float points = exhaustion / 6 * body.totalMax() / body.maxHealth();
+        float gained = body.regen(points, MedicalConfig.heavyRegenRate());
+        if (gained <= 0) return;
+        Bodies.apply(player, body);
+        player.causeFoodExhaustion(exhaustion * Math.min(1, gained / points));
+    }
+
+    private static void breath(ServerPlayer player, Body body, State state) {
+        if (state.breathless > 0) {
+            state.breathless--;
+        } else if (player.isSprinting() && (body.heavy(Part.CHEST) || Injuries.debuff(body, Part.CHEST) > 0)) {
+            if (++state.sprintTicks >= 20 * MedicalConfig.value(MedicalConfig.BREATHLESS_AFTER)) {
+                state.sprintTicks = 0;
+                state.breathless = 20 * MedicalConfig.value(MedicalConfig.BREATHLESS_FOR);
+            }
+        } else if (state.sprintTicks > 0) {
+            state.sprintTicks--;
+        }
+        if (player.isSprinting() && !canSprint(player)) player.setSprinting(false);
+    }
+
+    /** Whether the player may sprint as far as the body goes: no disabled leg, not out of breath. */
+    public static boolean canSprint(ServerPlayer player) {
+        Body body = Bodies.peek(player);
+        if (body == null) return true;
+        if (body.disabled(Part.LEFT_LEG) || body.disabled(Part.RIGHT_LEG)) return false;
+        State state = STATES.get(player);
+        return state == null || state.breathless <= 0;
+    }
+
+    /** Whether the player is out of breath now. */
+    public static boolean breathless(ServerPlayer player) {
+        State state = STATES.get(player);
+        return state != null && state.breathless > 0;
+    }
+
+    /** Puts the arm and leg debuffs on the player as the body now stands. */
+    public static void applyDebuffs(ServerPlayer player) {
+        Body body = Bodies.peek(player);
+        if (body == null) return;
+        float arms = penalty(body, Part.LEFT_ARM, MedicalConfig.ARM_HEAVY, MedicalConfig.ARM_DISABLED)
+                + penalty(body, Part.RIGHT_ARM, MedicalConfig.ARM_HEAVY, MedicalConfig.ARM_DISABLED);
+        float legs = penalty(body, Part.LEFT_LEG, MedicalConfig.LEG_HEAVY, MedicalConfig.LEG_DISABLED)
+                + penalty(body, Part.RIGHT_LEG, MedicalConfig.LEG_HEAVY, MedicalConfig.LEG_DISABLED);
+        hold(player.getAttribute(Attributes.ATTACK_SPEED), ARM_DEBUFF, -Math.min(0.9f, arms));
+        hold(player.getAttribute(Attributes.MOVEMENT_SPEED), LEG_DEBUFF, -Math.min(0.9f, legs));
+    }
+
+    /**
+     * What one part takes off: the disabled share at zero, else the heavy share if it is heavily hurt or has a wound
+     * with a debuff of its own; times the worst such wound's multiplier (a fracture doubles it).
+     */
+    static float penalty(Body body, Part part, ModConfigSpec.DoubleValue heavy, ModConfigSpec.DoubleValue disabled) {
+        float m = Injuries.debuff(body, part);
+        double base = body.disabled(part) ? MedicalConfig.value(disabled) : body.heavy(part) || m > 0 ? MedicalConfig.value(heavy) : 0;
+        return (float) (base * Math.max(1, m));
+    }
+
+    private static void hold(@Nullable AttributeInstance attribute, ResourceLocation id, float amount) {
+        if (attribute == null) return;
+        AttributeModifier current = attribute.getModifier(id);
+        if (amount == 0) {
+            if (current != null) attribute.removeModifier(id);
+        } else if (current == null || current.amount() != amount) {
+            attribute.addOrUpdateTransientModifier(new AttributeModifier(id, amount, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+        }
+    }
+
+    /** What the player's food exhaustion is multiplied by: the abdomen's hunger. 1 for a body with a sound abdomen. */
+    public static float hungerFactor(Player player) {
+        Body body = Bodies.peek(player);
+        if (body == null || player.level().isClientSide) return 1;
+        float m = Injuries.debuff(body, Part.ABDOMEN);
+        double factor = body.disabled(Part.ABDOMEN) ? MedicalConfig.value(MedicalConfig.ABDOMEN_DISABLED_HUNGER)
+                : body.heavy(Part.ABDOMEN) || m > 0 ? MedicalConfig.value(MedicalConfig.ABDOMEN_HEAVY_HUNGER) : 1;
+        return (float) (1 + (factor - 1) * Math.max(1, m));
+    }
+
+    /** The last tick of eating, just before the food lands: what the player had. */
+    @SubscribeEvent
+    static void eating(LivingEntityUseItemEvent.Tick event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || event.getItem().getFoodProperties(player) == null) return;
+        State state = state(player);
+        state.foodBefore = player.getFoodData().getFoodLevel();
+        state.saturationBefore = player.getFoodData().getSaturationLevel();
+    }
+
+    /** With the abdomen disabled, eating gives only part of what it would (design doc: half). */
+    @SubscribeEvent
+    static void eaten(LivingEntityUseItemEvent.Finish event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        State state = STATES.get(player);
+        if (state == null || state.foodBefore < 0) return;
+        int before = state.foodBefore;
+        state.foodBefore = -1;
+        Body body = Bodies.peek(player);
+        if (body == null || !body.disabled(Part.ABDOMEN)) return;
+        float share = (float) (double) MedicalConfig.value(MedicalConfig.ABDOMEN_DISABLED_FOOD);
+        FoodData food = player.getFoodData();
+        int gained = food.getFoodLevel() - before;
+        float saturationGained = food.getSaturationLevel() - state.saturationBefore;
+        if (gained > 0) food.setFoodLevel(before + Math.round(gained * share));
+        if (saturationGained > 0) food.setSaturation(state.saturationBefore + saturationGained * share);
+    }
+
+    private static State state(ServerPlayer player) {
+        return STATES.computeIfAbsent(player, p -> new State());
+    }
+
+    static DamageSource source(ServerPlayer player, ResourceKey<DamageType> type) {
+        return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
+    }
+}
