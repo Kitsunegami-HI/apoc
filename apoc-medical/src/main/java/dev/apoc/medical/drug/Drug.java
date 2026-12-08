@@ -74,6 +74,12 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         return parts.isEmpty() || parts.contains(part);
     }
 
+    /** Whether it has an effect of {@code type}. */
+    public boolean has(ResourceLocation type) {
+        for (Effect e : allEffects()) if (e.type().equals(type)) return true;
+        return false;
+    }
+
     /** Every effect it has while active, side effects included. */
     public Iterable<Effect> allEffects() {
         return () -> java.util.stream.Stream.concat(effects.stream(), sideEffects.stream()).iterator();
@@ -192,7 +198,10 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         /** Drowsiness: the edge of sight darkens, {@code level} strong (drawn by the client). */
         public static final ResourceLocation DROWSY = ApocMedical.id("drowsy");
 
-        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY);
+        /** Stops the lethal wound draining once at full strength (a surgery kit); a drug with it is only for a lethal wound. */
+        public static final ResourceLocation STABILIZE = ApocMedical.id("stabilize");
+
+        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, STABILIZE);
 
         private EffectTypes() {}
     }

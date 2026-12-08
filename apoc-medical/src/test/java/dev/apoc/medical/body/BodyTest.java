@@ -196,19 +196,30 @@ class BodyTest {
     }
 
     @Test
-    void belowHalfIsHeavyUntilFullAgain() {
+    void belowHalfIsHeavyUntilAboveHalfAgain() {
         Body body = new Body();
         body.hit(HitLocation.only(Part.LEFT_ARM), 4, RATIO);
         assertFalse(body.heavy(Part.LEFT_ARM));
         body.hit(HitLocation.only(Part.LEFT_ARM), 1, RATIO);
         assertTrue(body.heavy(Part.LEFT_ARM));
         assertEquals(4.5f, body.cap(Part.LEFT_ARM), EPS);
+        // General healing and natural recovery stop at half, and at half it is still heavily hurt.
         body.heal(100);
+        body.regen(100, 1);
         assertEquals(4.5f, body.hp(Part.LEFT_ARM), EPS);
         assertTrue(body.heavy(Part.LEFT_ARM));
-        body.treat(Part.LEFT_ARM, 100, true);
-        assertEquals(9, body.hp(Part.LEFT_ARM), EPS);
+        // Treatment past half makes it lightly hurt; from there it recovers fully on its own.
+        body.treat(Part.LEFT_ARM, 0.5f, true);
         assertFalse(body.heavy(Part.LEFT_ARM));
+        body.regen(100, 1);
+        assertEquals(9, body.hp(Part.LEFT_ARM), EPS);
+    }
+
+    @Test
+    void aLightPartHurtToExactlyHalfIsNotHeavy() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.LEFT_LEG), 5, RATIO);
+        assertFalse(body.heavy(Part.LEFT_LEG));
     }
 
     @Test

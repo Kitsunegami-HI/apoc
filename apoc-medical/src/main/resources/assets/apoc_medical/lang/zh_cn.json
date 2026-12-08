@@ -68,5 +68,10 @@
   "apoc_medical.hud.downed.hint": "需要队友对你按住使用键",
   "apoc_medical.hud.being_rescued": "正在被扶起",
   "apoc_medical.hud.rescuing": "正在扶起",
-  "apoc_medical.hud.ally": "%s  %s 米  %s 秒"
+  "apoc_medical.hud.ally": "%s  %s 米  %s 秒",
+  "item.apoc_medical.surgery_kit": "手术包",
+  "block.apoc_medical.surgery_bed": "手术床",
+  "apoc_medical.drug.no_lethal_wound": "没有需要止住的致命伤",
+  "apoc_medical.surgery_bed.nothing": "没有需要手术的致命伤",
+  "apoc_medical.surgery_bed.done": "致命伤已解除"
 }

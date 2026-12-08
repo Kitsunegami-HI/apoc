@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "apoc_medical:block/surgery_bed"
+    }
+  }
+}

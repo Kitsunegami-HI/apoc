@@ -68,5 +68,10 @@
   "apoc_medical.hud.downed.hint": "Someone has to hold Use on you",
   "apoc_medical.hud.being_rescued": "Being got up",
   "apoc_medical.hud.rescuing": "Getting them up",
-  "apoc_medical.hud.ally": "%s  %sm  %ss"
+  "apoc_medical.hud.ally": "%s  %sm  %ss",
+  "item.apoc_medical.surgery_kit": "Surgery Kit",
+  "block.apoc_medical.surgery_bed": "Surgery Bed",
+  "apoc_medical.drug.no_lethal_wound": "No lethal wound to stop",
+  "apoc_medical.surgery_bed.nothing": "No lethal wound to operate on",
+  "apoc_medical.surgery_bed.done": "The lethal wound is closed"
 }
