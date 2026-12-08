@@ -213,6 +213,16 @@ public final class Director {
     /** Looks at one cluster now: spawns what its budget and the caps allow. */
     public static List<Mob> evaluate(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
                                      RandomSource random) {
+        return evaluate(level, cluster, settings, pools, random, settings.maxSpawnsPerEvaluation(), 0);
+    }
+
+    /**
+     * Looks at one cluster now, as the plain {@code evaluate}
+     * does, but spawning up to {@code maxSpawns} in this look and allowing {@code extra} above the budget: a surge's wave,
+     * with what the last surge left over. The caps per region and on the server still hold.
+     */
+    public static List<Mob> evaluate(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                                     RandomSource random, int maxSpawns, int extra) {
         if (cluster.isEmpty() || !settings.enabled() || !settings.dimensions().contains(level.dimension().location())) return List.of();
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
@@ -247,7 +257,7 @@ public final class Director {
             if (cluster.stream().anyMatch(p -> p.distanceToSqr(mob) <= reach * reach)) near++;
         }
         int total = DirectorIndex.total();
-        int room = Math.min(target - near, settings.maxSpawnsPerEvaluation());
+        int room = Math.min(target + Math.max(0, extra) - near, maxSpawns);
         if (room <= 0) return List.of();
 
         Vec3 hotspot = NoiseHeat.hottestNear(level.dimension(), centre, settings.clusterRadius() / 2 + reach, now).orElse(null);

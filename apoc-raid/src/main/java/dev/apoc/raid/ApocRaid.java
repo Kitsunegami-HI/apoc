@@ -5,6 +5,7 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.Regions;
+import dev.apoc.raid.surge.Surges;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -24,6 +25,7 @@ public final class ApocRaid {
         container.registerConfig(ModConfig.Type.SERVER, RaidConfig.SPEC);
         SpawnGate.register(modBus);
         RegionType.register(modBus);
+        Surges.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
     }
