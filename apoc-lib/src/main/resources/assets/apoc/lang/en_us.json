@@ -1,0 +1,7 @@
+{
+  "apoc.cost.items": "%s × %s",
+  "apoc.cost.experience_levels": "%s levels",
+  "apoc.cost.money": "%s coins",
+  "apoc.cost.and": " + ",
+  "apoc.cost.or": " or "
+}

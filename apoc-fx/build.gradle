@@ -1,0 +1,32 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PfxScenes: the client photographs each effect and quits (see dev.apoc.fx.client.gametest.FxScenes).
+// -PfxSeed=<dir>: makes the client's run/mods and run/shaderpacks match <dir>/mods and <dir>/shaderpacks, and copies
+// <dir>/config over run/config, to photograph the same scenes over Sodium and Iris with a shader pack
+// (config/iris.properties picks the pack). An empty <dir> takes the extra mods out again.
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('fxScenes')) systemProperty 'apoc.fx.scenes', 'all'
+        }
+    }
+}
+if (project.hasProperty('fxSeed')) {
+    def seed = file(project.property('fxSeed'))
+    // A Sync would skip itself for an empty seed and leave the last mods behind, so clear first, then copy.
+    def clearRun = tasks.register('clearSeededClientRun', Delete) {
+        delete fileTree('run') { include 'mods/**', 'shaderpacks/**' }
+    }
+    def seedRun = tasks.register('seedClientRun', Copy) {
+        dependsOn clearRun
+        from(seed) { include 'mods/**', 'shaderpacks/**', 'config/**' }
+        into file('run')
+    }
+    tasks.named('runClient') { dependsOn seedRun }
+}

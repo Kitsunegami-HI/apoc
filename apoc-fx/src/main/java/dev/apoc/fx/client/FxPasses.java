@@ -1,0 +1,200 @@
+package dev.apoc.fx.client;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.CameraShot;
+import dev.apoc.fx.ScreenBlur;
+import dev.apoc.fx.ScreenFocus;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
+/**
+ * The full-screen passes. All run at one point, after the world, the hand, vanilla's post effect and any shader pack's
+ * final image, and before the HUD and screens ({@code GameRendererMixin}). They read only the finished picture and
+ * their own copy of the depth, never Iris's or Sodium's classes or a shader pack's buffers, so vanilla, Sodium and Iris
+ * take the same path. In order, each working on what the one before left:
+ * <ol>
+ *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
+ *     <li>blur ({@link ScreenBlur});</li>
+ *     <li>the film grade of a camera shot ({@link CameraShot#cinema()}).</li>
+ * </ol>
+ * A new pass goes in by what it should work on: dimming and colour changes before glowing effects, stylising after
+ * bloom. When nothing is showing, no pass runs and nothing is copied.
+ *
+ * <p>Every framebuffer bind goes through {@link GlStateManager} or {@link RenderTarget}: Iris tracks those. Targets are
+ * made and resized before the world draws ({@link RenderFrameEvent.Pre}), never during it.
+ */
+@EventBusSubscriber(modid = ApocFx.MODID, value = Dist.CLIENT)
+public final class FxPasses {
+    /** A blur of strength 1 reaches this share of the screen height. */
+    static final float MAX_BLUR = 0.02f;
+
+    private static @Nullable TextureTarget copy, halfA, halfB, depth;
+    private static final Matrix4f INV_VIEW_PROJ = new Matrix4f();
+    private static boolean wantDepth, depthValid;
+
+    private FxPasses() {}
+
+    /** Before the frame: decide what is needed and make the targets fit the screen. */
+    @SubscribeEvent
+    static void framePre(RenderFrameEvent.Pre event) {
+        depthValid = false;
+        wantDepth = ScreenState.focus() != null;
+        if (!anyActive()) return;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        copy = fit(copy, main.width, main.height, false, false);
+        halfA = fit(halfA, Math.max(1, main.width / 2), Math.max(1, main.height / 2), false, false);
+        halfB = fit(halfB, halfA.width, halfA.height, false, false);
+        halfA.setFilterMode(GL11.GL_LINEAR);
+        halfB.setFilterMode(GL11.GL_LINEAR);
+        if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
+        main.bindWrite(true);
+    }
+
+    private static boolean anyActive() {
+        return ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+    }
+
+    private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
+        if (t != null && withDepth && t.isStencilEnabled() != stencil) {
+            t.destroyBuffers();
+            t = null;
+        }
+        if (t == null) {
+            t = new TextureTarget(width, height, withDepth, Minecraft.ON_OSX);
+            // A depth blit needs the same depth format on both sides: with stencil it is depth32f + stencil8.
+            if (stencil) t.enableStencil();
+        } else if (t.width != width || t.height != height) {
+            t.resize(width, height, Minecraft.ON_OSX);
+        }
+        return t;
+    }
+
+    /**
+     * Copies the world's depth: called inside the level render, just before translucent terrain, so it holds terrain,
+     * every entity and block entity, but no water or glass. Under Iris the pack draws into this same depth texture.
+     * The framebuffer bound before (vanilla's main, or the pack's own) is bound again exactly.
+     */
+    public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
+        if (!wantDepth || depth == null) return;
+        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        if (depth.width != main.width || depth.height != main.height) return;
+        int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        int draw = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        depth.copyDepthFrom(main);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        // Vanilla puts view bobbing in the projection, Iris (with a pack) in the model-view: the product is right either way.
+        new Matrix4f(projection).mul(modelView).invert(INV_VIEW_PROJ);
+        depthValid = true;
+    }
+
+    /** Draws the passes over the main target. Called with the main target bound and its viewport set. */
+    public static void draw() {
+        if (!anyActive() || copy == null || halfA == null || halfB == null) return;
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget main = mc.getMainRenderTarget();
+        if (copy.width != main.width || copy.height != main.height) return;
+
+        Timed<ScreenFocus> focus = ScreenState.focus();
+        if (focus != null && depthValid && depth != null && FxShaders.focus != null) {
+            float w = focus.weight();
+            Vec3 at = focus.effect().focus().resolve(mc.level, mc.getTimer().getGameTimeDeltaPartialTick(false));
+            if (w > 0 && at != null) {
+                blurHalf(main, focus.effect().strength() * MAX_BLUR * main.height);
+                blit(main, copy, GL11.GL_NEAREST);
+                ShaderInstance sh = FxShaders.focus;
+                sh.setSampler("DiffuseSampler", copy.getColorTextureId());
+                sh.setSampler("BlurSampler", halfA.getColorTextureId());
+                sh.setSampler("DepthSampler", depth.getDepthTextureId());
+                sh.safeGetUniform("InvViewProjMat").set(INV_VIEW_PROJ);
+                sh.safeGetUniform("FocusDistance").set((float) at.distanceTo(mc.gameRenderer.getMainCamera().getPosition()));
+                sh.safeGetUniform("SharpDepth").set(focus.effect().depth());
+                sh.safeGetUniform("Amount").set(w);
+                quad(sh, main);
+            }
+        }
+
+        Timed<ScreenBlur> blur = ScreenState.blur();
+        if (blur != null && FxShaders.composite != null) {
+            float w = blur.weight();
+            if (w > 0) {
+                blurHalf(main, blur.effect().strength() * MAX_BLUR * main.height);
+                blit(main, copy, GL11.GL_NEAREST);
+                ShaderInstance sh = FxShaders.composite;
+                sh.setSampler("DiffuseSampler", copy.getColorTextureId());
+                sh.setSampler("BlurSampler", halfA.getColorTextureId());
+                sh.safeGetUniform("Amount").set(w);
+                quad(sh, main);
+            }
+        }
+
+        float grade = CameraDirector.has(CameraShot.CINEMA) ? CameraDirector.weight() : 0;
+        if (grade > 0 && FxShaders.grade != null) {
+            blit(main, copy, GL11.GL_NEAREST);
+            ShaderInstance sh = FxShaders.grade;
+            sh.setSampler("DiffuseSampler", copy.getColorTextureId());
+            sh.safeGetUniform("Amount").set(grade);
+            quad(sh, main);
+        }
+
+        // As vanilla leaves things after its own post effect: the next call clears depth, which obeys the depth mask.
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthMask(true);
+        main.bindWrite(true);
+    }
+
+    /** Leaves {@code from} blurred by {@code radius} (in full-size pixels) in {@link #halfA}, worked at half size. */
+    private static void blurHalf(RenderTarget from, float radius) {
+        ShaderInstance sh = FxShaders.blur;
+        if (sh == null) return;
+        blit(from, halfA, GL11.GL_LINEAR);
+        sh.safeGetUniform("Radius").set(radius / 2);
+        sh.safeGetUniform("OutSize").set((float) halfA.width, (float) halfA.height);
+        sh.safeGetUniform("BlurDir").set(1f, 0f);
+        sh.setSampler("DiffuseSampler", halfA.getColorTextureId());
+        quad(sh, halfB);
+        sh.safeGetUniform("BlurDir").set(0f, 1f);
+        sh.setSampler("DiffuseSampler", halfB.getColorTextureId());
+        quad(sh, halfA);
+    }
+
+    private static void blit(RenderTarget from, RenderTarget to, int filter) {
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, GL11.GL_COLOR_BUFFER_BIT, filter);
+    }
+
+    /** One quad over {@code into} with {@code sh}: no blending, no depth. */
+    private static void quad(ShaderInstance sh, RenderTarget into) {
+        into.bindWrite(true);
+        RenderSystem.disableBlend();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.colorMask(true, true, true, false);
+        sh.apply();
+        BufferBuilder bb = RenderSystem.renderThreadTesselator().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        bb.addVertex(0f, 0f, 0f);
+        bb.addVertex(1f, 0f, 0f);
+        bb.addVertex(1f, 1f, 0f);
+        bb.addVertex(0f, 1f, 0f);
+        BufferUploader.draw(bb.buildOrThrow());
+        sh.clear();
+    }
+}

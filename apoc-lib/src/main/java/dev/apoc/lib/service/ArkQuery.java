@@ -1,0 +1,77 @@
+package dev.apoc.lib.service;
+
+import com.mojang.serialization.Codec;
+import dev.apoc.lib.ApocLib;
+import dev.apoc.lib.region.RegionPos;
+import java.util.Optional;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * Where the ark is and where people come back to. Provided by apoc-ark. Without it there is no ark: no landing pods,
+ * and players who extract go back to their bed or the world spawn, which the caller arranges itself.
+ */
+public interface ArkQuery {
+    /** The surface region the ark hovers over, if there is an ark. */
+    Optional<RegionPos> arkRegion(MinecraftServer server);
+
+    /** Where on the surface the ark is anchored: drops near it land around this point. */
+    Optional<GlobalPos> anchorage(MinecraftServer server);
+
+    /** Where a player who comes back for {@code reason} lands aboard. */
+    Optional<GlobalPos> returnPoint(ServerPlayer player, Return reason);
+
+    /** Whether an ark module (a key apoc-ark knows, such as its pod bay) is built and working. */
+    boolean moduleAvailable(MinecraftServer server, ResourceLocation module);
+
+    enum Return implements StringRepresentable {
+        /** A normal extraction: the arrivals hall. */
+        EXTRACTED("extracted"),
+        /** Carrying an infection: the quarantine deck. */
+        INFECTED("infected"),
+        /** Evacuated as a casualty: the infirmary. */
+        CASUALTY("casualty");
+
+        public static final Codec<Return> CODEC = StringRepresentable.fromEnum(Return::values);
+        private final String name;
+
+        Return(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    ArkQuery ABSENT = new ArkQuery() {
+        @Override
+        public Optional<RegionPos> arkRegion(MinecraftServer server) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<GlobalPos> anchorage(MinecraftServer server) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Optional<GlobalPos> returnPoint(ServerPlayer player, Return reason) {
+            return Optional.empty();
+        }
+
+        @Override
+        public boolean moduleAvailable(MinecraftServer server, ResourceLocation module) {
+            return false;
+        }
+    };
+    ServiceKey<ArkQuery> KEY = new ServiceKey<>(ApocLib.id("ark"), ArkQuery.class, ABSENT);
+
+    static ArkQuery get() {
+        return ApocServices.get(KEY);
+    }
+}

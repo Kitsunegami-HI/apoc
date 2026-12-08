@@ -10,6 +10,11 @@ plugins {
 
 rootProject.name = 'apoc'
 
-// The library every mod embeds, then the six gameplay mods. Each builds into its own jar and runs on its own.
-include 'apoc-lib'
+// The libraries the mods embed (apoc-lib: contracts; apoc-fx: camera shots and full-screen effects), then the six
+// gameplay mods. Each builds into its own jar and runs on its own.
+include 'apoc-lib', 'apoc-fx'
 include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apoc-anomaly'
+
+// Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
+include 'apoc-jijtest'
+project(':apoc-jijtest').projectDir = file('testmods/jijtest')

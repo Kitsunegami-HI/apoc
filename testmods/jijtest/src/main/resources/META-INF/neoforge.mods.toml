@@ -1,0 +1,11 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+
+[[mods]]
+modId="apoc_jijcheck"
+version="1.0.0"
+displayName="apoc Jar-in-Jar check"
+description='''
+Test only: checks which embedded apoc-lib NeoForge loads.
+'''

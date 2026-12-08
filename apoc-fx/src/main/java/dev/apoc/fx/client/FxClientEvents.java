@@ -1,0 +1,119 @@
+package dev.apoc.fx.client;
+
+import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.CameraShot;
+import dev.apoc.fx.ScreenCover;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.CalculatePlayerTurnEvent;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderGuiEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+
+/** The client's game-bus side of apoc-fx: the clock, ending effects, the control lock, the HUD and the GUI layers. */
+@EventBusSubscriber(modid = ApocFx.MODID, value = Dist.CLIENT)
+public final class FxClientEvents {
+    /** Each letterbox bar at full height, as a share of the screen height. */
+    private static final float LETTERBOX = 0.11f;
+    /** The mouse sensitivity at which vanilla's turn formula (s * 0.6 + 0.2, cubed) gives exactly zero. */
+    private static final double NO_TURN = -(double) 0.2F / (double) 0.6F;
+    /** In front of every HUD layer, within the GUI's depth range. */
+    private static final float COVER_Z = 9000;
+
+    private static boolean locked;
+
+    private FxClientEvents() {}
+
+    @SubscribeEvent
+    static void tickStart(ClientTickEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean lock = CameraDirector.active() && !CameraDirector.has(CameraShot.KEEP_CONTROL) && mc.screen == null;
+        // As when a screen opens: every key reads as released for the tick, so nothing is walked, attacked or used.
+        if (lock) KeyMapping.releaseAll();
+        else if (locked) KeyMapping.setAll();
+        locked = lock;
+    }
+
+    @SubscribeEvent
+    static void tickEnd(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        FxClock.tick(mc);
+        ScreenState.tick();
+        if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
+    }
+
+    /** Mouse look does not go through key mappings: zero the turn instead. */
+    @SubscribeEvent
+    static void turn(CalculatePlayerTurnEvent event) {
+        if (locked) {
+            event.setMouseSensitivity(NO_TURN);
+            event.setCinematicCameraEnabled(false);
+        }
+    }
+
+    /** Neither does the scroll wheel (the hotbar). */
+    @SubscribeEvent
+    static void scroll(InputEvent.MouseScrollingEvent event) {
+        if (locked) event.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        FxClient.reset();
+        CameraView.restore();
+    }
+
+    /** A new player object: respawning, or a change of dimension. */
+    @SubscribeEvent
+    static void clone(ClientPlayerNetworkEvent.Clone event) {
+        FxClient.reset();
+        CameraView.restore();
+    }
+
+    /** While a shot hides the HUD, every layer stays off; the letterbox and the cover are drawn around them. */
+    @SubscribeEvent
+    static void hideLayers(RenderGuiLayerEvent.Pre event) {
+        if (CameraDirector.active() && !CameraDirector.has(CameraShot.KEEP_HUD)) event.setCanceled(true);
+        else if (coverFull()) event.setCanceled(true);
+    }
+
+    /** The letterbox, under every layer (so a kept HUD sits on it), and there with the HUD hidden (F1) too. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void letterbox(RenderGuiEvent.Pre event) {
+        if (!CameraDirector.has(CameraShot.LETTERBOX)) return;
+        GuiGraphics g = event.getGuiGraphics();
+        int bar = Mth.ceil(g.guiHeight() * LETTERBOX * CameraDirector.weight());
+        if (bar <= 0) return;
+        g.fill(0, 0, g.guiWidth(), bar, 0xFF000000);
+        g.fill(0, g.guiHeight() - bar, g.guiWidth(), g.guiHeight(), 0xFF000000);
+    }
+
+    /** The cover, over everything the GUI draws. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void cover(RenderGuiEvent.Post event) {
+        Timed<ScreenCover> cover = ScreenState.cover();
+        if (cover == null) return;
+        float w = cover.weight();
+        if (w <= 0) return;
+        GuiGraphics g = event.getGuiGraphics();
+        int alpha = Mth.clamp(Math.round(w * 255), 0, 255);
+        // The HUD's layers stack towards the viewer (each a step further along z): go in front of all of them.
+        g.pose().pushPose();
+        g.pose().translate(0, 0, COVER_Z);
+        g.fill(0, 0, g.guiWidth(), g.guiHeight(), alpha << 24 | (cover.effect().rgb() & 0xFFFFFF));
+        g.pose().popPose();
+    }
+
+    private static boolean coverFull() {
+        Timed<ScreenCover> cover = ScreenState.cover();
+        return cover != null && cover.weight() >= 1;
+    }
+}

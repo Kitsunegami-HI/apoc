@@ -24,4 +24,4 @@ ${mod_description}
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
-${lib_dependency}
+${extra_metadata}

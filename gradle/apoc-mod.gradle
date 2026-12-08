@@ -1,11 +1,21 @@
 // The build every apoc mod shares. A mod's build.gradle applies java-library and net.neoforged.moddev, its
 // gradle.properties gives mod_id, mod_name, mod_version, mod_license and mod_description, and then it applies this file.
 
-boolean isLib = project.name == 'apoc-lib'
-// A gameplay mod's runs and jar need the lib's source set and version, so the lib is configured first.
-if (!isLib) evaluationDependsOn(':apoc-lib')
-Project lib = isLib ? project : project(':apoc-lib')
-String libId = lib.property('mod_id')
+// The libraries: embedded (Jar-in-Jar) in the mods that use them, never embedding anything themselves. Each has the
+// root property that holds the (exclusive) upper bound of the versions its users accept; see gradle.properties.
+Map<String, String> LIBRARIES = ['apoc-lib': 'lib_below', 'apoc-fx': 'fx_below']
+// The range a mod accepts: from the library version it is built against, up to that bound.
+def acceptedRange = { Project l -> "[${l.version},${project.property(LIBRARIES[l.name])})".toString() }
+
+// What this mod embeds: its `embeds` property (comma-separated project names); a gameplay mod embeds apoc-lib by default.
+boolean isLibrary = LIBRARIES.containsKey(project.name)
+List<String> embeds = isLibrary ? [] : (project.findProperty('embeds') ?: 'apoc-lib').toString().split(',')*.trim().findAll { it }
+embeds.each { String name ->
+    if (!LIBRARIES.containsKey(name)) throw new GradleException("${project.name} embeds ${name}, which is not one of the libraries ${LIBRARIES.keySet()}")
+    // Its runs and jar need the library's source set and version, so the library is configured first.
+    evaluationDependsOn(":${name}")
+}
+List<Project> embedded = embeds.collect { project(":${it}") }
 
 version = mod_version
 group = mod_group_id
@@ -21,8 +31,8 @@ tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// GameTests run the namespaces listed here: the mod's own, and for a gameplay mod the lib's too.
-String testNamespaces = isLib ? mod_id : "${libId},${mod_id}"
+// GameTests run the namespaces listed here: the mod's own and those of the libraries it embeds.
+String testNamespaces = (embedded.collect { it.property('mod_id') } + [mod_id]).join(',')
 
 neoForge {
     version = neo_version
@@ -37,8 +47,8 @@ neoForge {
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', testNamespaces
         }
-        // A server with NeoForge, the lib and this mod alone: it runs every GameTest and exits. This is the standalone
-        // check each mod must pass (design rule 1: no other apoc mod is ever required).
+        // A server with NeoForge, the embedded libraries and this mod alone: it runs every GameTest and exits. This is
+        // the standalone check each mod must pass (design rule 1: no other apoc mod is ever required).
         gameTestServer {
             type = 'gameTestServer'
             systemProperty 'neoforge.enabledGameTestNamespaces', testNamespaces
@@ -49,42 +59,48 @@ neoForge {
     }
 
     mods {
-        if (!isLib) {
-            create(libId) { sourceSet(lib.sourceSets.main) }
+        embedded.each { Project l ->
+            create(l.property('mod_id').toString()) { sourceSet(l.sourceSets.main) }
         }
         create(mod_id) { sourceSet(sourceSets.main) }
     }
 }
 
-if (!isLib) {
-    // Each gameplay mod embeds the lib (Jar-in-Jar) and accepts lib_range. It is asked for as a module rather than as
-    // the project so that the range, not just "this version or later", lands in the jar's Jar-in-Jar metadata; inside
-    // this build the module is the apoc-lib project.
-    String libModule = "${mod_group_id}:${lib.name}"
+// Each embedded library is asked for as a module rather than as the project, so that its accepted range, not just "this
+// version or later", lands in the jar's Jar-in-Jar metadata; inside this build the module is the library's project.
+embedded.each { Project l ->
+    String coordinates = "${mod_group_id}:${l.name}"
     configurations.configureEach {
         resolutionStrategy.dependencySubstitution {
-            substitute module(libModule) using project(':apoc-lib')
+            substitute module(coordinates) using project(":${l.name}")
         }
     }
     dependencies {
-        jarJar(implementation(libModule)) {
+        jarJar(implementation(coordinates)) {
             version {
-                strictly lib_range
-                prefer lib.version.toString()
+                strictly acceptedRange(l)
+                prefer l.version.toString()
             }
         }
     }
 }
 
-// neoforge.mods.toml, from the template all the mods share. A gameplay mod's file also requires the lib in lib_range.
-String libDependency = isLib ? '' : """
+// neoforge.mods.toml, from the template all the mods share: plus a required dependency on each embedded library in its
+// range, and the mixin config if the mod has one (src/main/resources/<mod_id>.mixins.json).
+String extraMetadata = embedded.collect { Project l -> """
 [[dependencies.${mod_id}]]
-    modId="${libId}"
+    modId="${l.property('mod_id')}"
     type="required"
-    versionRange="${lib_range}"
+    versionRange="${acceptedRange(l)}"
     ordering="AFTER"
     side="BOTH"
+""" }.join('')
+if (file("src/main/resources/${mod_id}.mixins.json").exists()) {
+    extraMetadata += """
+[[mixins]]
+config="${mod_id}.mixins.json"
 """
+}
 var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
     var replaceProperties = [
             minecraft_version_range: minecraft_version_range,
@@ -95,7 +111,7 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
             mod_version            : mod_version,
             mod_authors            : mod_authors,
             mod_description        : mod_description,
-            lib_dependency         : libDependency,
+            extra_metadata         : extraMetadata,
     ]
     inputs.properties replaceProperties
     expand replaceProperties
@@ -104,6 +120,24 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
 }
 sourceSets.main.resources.srcDir generateModMetadata
 neoForge.ideSyncTask generateModMetadata
+
+// JUnit (src/test/java) for logic that needs no world; everything else is a GameTest. NeoForge's unit-test support puts
+// Minecraft on the test classpath and loads the mods (the embedded libraries and this one) before the tests run.
+neoForge {
+    unitTest {
+        enable()
+        testedMod = mods.getByName(mod_id)
+    }
+}
+dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    // Tests that read the mod's source files (such as shader checks) find them here; the tests run in the game directory.
+    systemProperty 'apoc.resources', file('src/main/resources').absolutePath
+}
 
 // GameTests and their structures stay out of what players download. Dev runs use the compiled classes and resources,
 // so they still have them; nothing outside a gametest package may refer to them.

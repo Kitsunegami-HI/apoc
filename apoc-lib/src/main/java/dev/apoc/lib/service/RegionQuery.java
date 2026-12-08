@@ -1,0 +1,48 @@
+package dev.apoc.lib.service;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.ApocLib;
+import dev.apoc.lib.region.SurgePhase;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+
+/**
+ * The state of the region a position is in. Provided by apoc-raid, which owns regions; without it every place is
+ * neutral ({@link Info#NEUTRAL}).
+ */
+public interface RegionQuery {
+    Info at(ServerLevel level, BlockPos pos);
+
+    /**
+     * @param miasma     0–100: drives the spawn budget, elite odds and fog (浊气浓度 standalone, 瘴气 in the pack)
+     * @param depletion  0–100: how picked over the region is; fewer and plainer finds
+     * @param tier       1–5: loot tier and monster strength
+     * @param regionType the region type (a key of the {@code apoc:region_type} registry), if the region has one
+     * @param surge      where the surge clock stands
+     * @param safeZone   inside a safe zone: no spawns, no combat
+     * @param epoch      bumps when a surge ends or the region stands empty long enough; containers and extraction points reset by it
+     */
+    record Info(float miasma, float depletion, int tier, Optional<ResourceLocation> regionType, SurgePhase surge,
+                boolean safeZone, long epoch) {
+        public static final Info NEUTRAL = new Info(0, 0, 1, Optional.empty(), SurgePhase.CALM, false, 0);
+        public static final Codec<Info> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.FLOAT.fieldOf("miasma").forGetter(Info::miasma),
+                Codec.FLOAT.fieldOf("depletion").forGetter(Info::depletion),
+                Codec.INT.fieldOf("tier").forGetter(Info::tier),
+                ResourceLocation.CODEC.optionalFieldOf("region_type").forGetter(Info::regionType),
+                SurgePhase.CODEC.fieldOf("surge").forGetter(Info::surge),
+                Codec.BOOL.fieldOf("safe_zone").forGetter(Info::safeZone),
+                Codec.LONG.fieldOf("epoch").forGetter(Info::epoch)
+        ).apply(i, Info::new));
+    }
+
+    RegionQuery ABSENT = (level, pos) -> Info.NEUTRAL;
+    ServiceKey<RegionQuery> KEY = new ServiceKey<>(ApocLib.id("region_query"), RegionQuery.class, ABSENT);
+
+    static RegionQuery get() {
+        return ApocServices.get(KEY);
+    }
+}

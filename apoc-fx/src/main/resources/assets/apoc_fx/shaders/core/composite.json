@@ -1,0 +1,8 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:composite",
+  "samplers": [{ "name": "DiffuseSampler" }, { "name": "BlurSampler" }],
+  "uniforms": [
+    { "name": "Amount", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}

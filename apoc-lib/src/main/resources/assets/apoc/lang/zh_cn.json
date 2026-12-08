@@ -1,0 +1,7 @@
+{
+  "apoc.cost.items": "%s × %s",
+  "apoc.cost.experience_levels": "%s 级经验",
+  "apoc.cost.money": "%s 币",
+  "apoc.cost.and": " + ",
+  "apoc.cost.or": " 或 "
+}

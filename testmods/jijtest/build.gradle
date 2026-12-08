@@ -1,0 +1,107 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev'
+}
+
+// M0 check: how NeoForge picks between copies of apoc-lib that different mods embed. Two probe mods are built as real
+// jars, apoc_probe_a embedding the lib as 0.1.0 and apoc_probe_b as 0.1.1, each accepting from the version it embeds, as
+// the real mods do (gradle.properties: NeoForge 1.21.1 loads some copy inside the intersection of the ranges, not
+// necessarily the newest, so the lower bounds are what make it the newest). They are dropped into run/mods; the checker
+// mod (this project's main source set, with GameTests) then asserts that 0.1.1 loaded once and served both probes, and
+// that a service one probe provides reaches the others while the rest answer with their absent implementations.
+// Run with ./gradlew :apoc-jijtest:runGameTestServer (also part of ./gradlew runGameTestServer).
+
+evaluationDependsOn(':apoc-lib')
+Project lib = project(':apoc-lib')
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+sourceSets {
+    probes {
+        compileClasspath += sourceSets.main.compileClasspath
+    }
+}
+
+dependencies {
+    // At run time the lib comes only from the probes' embedded copies, never from this build's classes.
+    compileOnly project(':apoc-lib')
+    probesCompileOnly project(':apoc-lib')
+}
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo(sourceSets.probes)
+    runs {
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_jijcheck'
+        }
+    }
+    mods {
+        apoc_jijcheck { sourceSet(sourceSets.main) }
+    }
+}
+
+// The lib's own jar with its version rewritten, as if built at another version.
+def libAt = { String v ->
+    tasks.register("libJar_${v.replace('.', '_')}", Jar) {
+        archiveFileName = "apoc-lib-${v}.jar"
+        destinationDirectory = layout.buildDirectory.dir('probe-libs')
+        from(lib.tasks.named('jar').map { zipTree(it.archiveFile) }) {
+            filesMatching('META-INF/neoforge.mods.toml') { filter { String line -> line.startsWith('version=') ? "version=\"${v}\"" : line } }
+        }
+    }
+}
+def libLow = libAt('0.1.0')
+def libHigh = libAt('0.1.1')
+
+def probe = { String id, String pkg, TaskProvider<Jar> libJar, String libVersion ->
+    def meta = tasks.register("${id}Meta") {
+        def out = layout.buildDirectory.dir("probe-meta/${id}")
+        inputs.property('libVersion', libVersion)
+        inputs.property('format', 2)
+        outputs.dir out
+        doLast {
+            def dir = out.get().asFile
+            new File(dir, 'META-INF/jarjar').mkdirs()
+            new File(dir, 'META-INF/neoforge.mods.toml').text = """modLoader="javafml"
+loaderVersion="[4,)"
+license="MIT"
+[[mods]]
+modId="${id}"
+version="1.0.0"
+displayName="${id}"
+[[dependencies.${id}]]
+    modId="apoc"
+    type="required"
+    versionRange="[${libVersion},1.0.0)"
+    ordering="AFTER"
+    side="BOTH"
+"""
+            new File(dir, 'META-INF/jarjar/metadata.json').text = """{"jars": [{
+  "identifier": {"group": "dev.apoc", "artifact": "apoc-lib"},
+  "version": {"range": "[${libVersion},1.0.0)", "artifactVersion": "${libVersion}"},
+  "path": "META-INF/jarjar/apoc-lib-${libVersion}.jar",
+  "isObfuscated": false
+}]}
+"""
+        }
+    }
+    tasks.register("${id}Jar", Jar) {
+        archiveFileName = "${id}.jar"
+        destinationDirectory = layout.buildDirectory.dir('probe-mods')
+        from(sourceSets.probes.output) { include "dev/apoc/jijtest/${pkg}/**" }
+        from(meta)
+        from(libJar) { into 'META-INF/jarjar' }
+    }
+}
+def probeA = probe('apoc_probe_a', 'a', libLow, '0.1.0')
+def probeB = probe('apoc_probe_b', 'b', libHigh, '0.1.1')
+
+def installProbes = tasks.register('installProbes', Sync) {
+    from(probeA)
+    from(probeB)
+    into file('run/mods')
+}
+tasks.named('runGameTestServer') { dependsOn installProbes }

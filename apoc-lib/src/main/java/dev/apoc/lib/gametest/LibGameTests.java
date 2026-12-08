@@ -1,19 +1,179 @@
 package dev.apoc.lib.gametest;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.ApocLib;
+import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.data.Condition;
+import dev.apoc.lib.data.Cost;
+import dev.apoc.lib.data.Costs;
+import dev.apoc.lib.data.Reward;
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.hook.FunctionHooks;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.Wallet;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Run with {@code ./gradlew :apoc-lib:runGameTestServer}, or {@code /test runall} in a dev client. */
+/**
+ * The lib's own tests. They also run beside each gameplay mod (its GameTest server enables the lib's namespace), so a
+ * test of an absent implementation checks first that nobody provides the service.
+ * Run with {@code ./gradlew :apoc-lib:runGameTestServer}, or {@code /test runall} in a dev client.
+ */
 @GameTestHolder(ApocLib.MODID)
 @PrefixGameTestTemplate(false)
 public final class LibGameTests {
-    @GameTest(template = "gametest/empty")
+    private static final String EMPTY = "gametest/empty";
+
+    @GameTest(template = EMPTY)
     public static void loads(GameTestHelper h) {
         h.assertTrue(ModList.get().isLoaded(ApocLib.MODID), "apoc-lib is not loaded");
         h.succeed();
+    }
+
+    /** Without apoc-raid every place is a neutral region. */
+    @GameTest(template = EMPTY)
+    public static void regionNeutralWhenAbsent(GameTestHelper h) {
+        if (!ApocServices.present(RegionQuery.KEY)) {
+            RegionQuery.Info info = RegionQuery.get().at(h.getLevel(), h.absolutePos(BlockPos.ZERO));
+            h.assertTrue(info.equals(RegionQuery.Info.NEUTRAL), "expected a neutral region, got " + info);
+        }
+        h.succeed();
+    }
+
+    /** A money price written as apoc:fallback becomes its item price without a wallet, and paying takes the items. */
+    @GameTest(template = EMPTY)
+    public static void priceFallsBackToItems(GameTestHelper h) {
+        Cost price = parse(h, Cost.CODEC, """
+                {"type": "apoc:fallback",
+                 "primary": {"type": "apoc:money", "amount": 120},
+                 "fallback": {"type": "apoc:items", "ingredient": {"item": "minecraft:diamond"}, "count": 3}}""");
+        if (Wallet.present()) {
+            h.succeed();
+            return;
+        }
+        h.assertTrue(((Costs.Fallback) price).chosen() instanceof Costs.Items, "without a wallet the item price should be chosen");
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.getInventory().add(new ItemStack(Items.DIAMOND, 5));
+        h.assertTrue(price.canPay(player), "5 diamonds should cover 3");
+        h.assertTrue(price.pay(player), "paying 3 of 5 diamonds failed");
+        h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 2, "expected 2 diamonds left, have " + player.getInventory().countItem(Items.DIAMOND));
+        h.assertFalse(parse(h, Cost.CODEC, "{\"type\": \"apoc:items\", \"ingredient\": {\"item\": \"minecraft:diamond\"}, \"count\": 3}").canPay(player),
+                "2 diamonds should not cover 3");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void rewardsGrant(GameTestHelper h) {
+        Reward reward = parse(h, Reward.CODEC, """
+                {"type": "apoc:all", "rewards": [
+                  {"type": "apoc:item", "item": {"id": "minecraft:emerald", "count": 2}},
+                  {"type": "apoc:experience", "points": 7}]}""");
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        reward.grant(player);
+        h.assertTrue(player.getInventory().countItem(Items.EMERALD) == 2, "expected 2 emeralds");
+        h.assertTrue(player.totalExperience == 7, "expected 7 experience points, have " + player.totalExperience);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void conditionsCompose(GameTestHelper h) {
+        Condition fresh = parse(h, Condition.CODEC, """
+                {"type": "apoc:all_of", "conditions": [
+                  {"type": "apoc:not", "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/mine_diamond"}},
+                  {"type": "apoc:region", "max_tier": 5}]}""");
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        h.assertTrue(fresh.test(player), "a fresh player has not mined diamonds and stands in some region");
+        Condition never = parse(h, Condition.CODEC, "{\"type\": \"apoc:region\", \"types\": [\"apoc:no_such_region\"]}");
+        h.assertFalse(never.test(player), "no region has the type apoc:no_such_region");
+        h.succeed();
+    }
+
+    /** The mark stays with an entity through a save, and an unmarked entity saves nothing for it. */
+    @GameTest(template = EMPTY)
+    public static void spawnOriginSurvivesSave(GameTestHelper h) {
+        Zombie marked = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        SpawnOrigin origin = SpawnOrigin.of(SpawnOrigin.Kind.DIRECTOR, ApocLib.id("gametest"));
+        SpawnOrigin.mark(marked, origin);
+        CompoundTag saved = marked.saveWithoutId(new CompoundTag());
+        Zombie copy = EntityType.ZOMBIE.create(h.getLevel());
+        copy.load(saved);
+        h.assertTrue(SpawnOrigin.get(copy).equals(origin), "the origin did not survive a save: " + SpawnOrigin.get(copy));
+
+        Zombie plain = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        CompoundTag plainSaved = plain.saveWithoutId(new CompoundTag());
+        h.assertFalse(plainSaved.getCompound("neoforge:attachments").contains(ApocLib.id("spawn_origin").toString()),
+                "an unmarked entity should save no origin");
+        h.assertFalse(SpawnOrigin.marked(plain), "an unmarked entity reads as marked");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void travelPermitsAreSpentAndExpire(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        TravelPermit.grant(player, Level.NETHER, 100, ApocLib.id("gametest"));
+        h.assertTrue(TravelPermit.holds(player, Level.NETHER), "a fresh permit does not hold");
+        h.assertFalse(TravelPermit.holds(player, Level.END), "a permit to the nether lets the player into the end");
+        h.assertTrue(TravelPermit.consume(player, Level.NETHER).isPresent(), "a held permit could not be spent");
+        h.assertFalse(TravelPermit.consume(player, Level.NETHER).isPresent(), "a permit was spent twice");
+        TravelPermit.grant(player, Level.END, 1, ApocLib.id("gametest"));
+        h.runAfterDelay(3, () -> {
+            h.assertFalse(TravelPermit.holds(player, Level.END), "a permit outlived its deadline");
+            h.assertFalse(TravelPermit.consume(player, Level.END).isPresent(), "an expired permit was spent");
+            h.succeed();
+        });
+    }
+
+    /** {@code #apoc:hooks/gametest/probe} holds one function, which tags its {@code @s}. */
+    @GameTest(template = EMPTY)
+    public static void functionHooksRun(GameTestHelper h) {
+        ArmorStand stand = h.spawn(EntityType.ARMOR_STAND, 1, 1, 1);
+        int ran = FunctionHooks.run("gametest/probe", stand);
+        h.assertTrue(ran == 1, "expected one hooked function, ran " + ran);
+        h.assertTrue(stand.getTags().contains("apoc_gametest_probe"), "the hooked function did not run as the entity");
+        h.assertTrue(FunctionHooks.run(h.getLevel().getServer(), "gametest/no_such_hook") == 0, "an empty hook ran something");
+        h.succeed();
+    }
+
+    /** data/apoc/gametest/samples holds a plain file, one for a mod that is not installed, and one that does not parse. */
+    @GameTest(template = EMPTY)
+    public static void conditionalDataSkipsMissingMods(GameTestHelper h) {
+        var entries = TestListeners.SAMPLES.entries();
+        h.assertTrue(entries.containsKey(ApocLib.id("present")), "the plain sample did not load: " + entries.keySet());
+        h.assertFalse(entries.containsKey(ApocLib.id("absent")), "a sample for a missing mod loaded");
+        h.assertFalse(entries.containsKey(ApocLib.id("broken")), "a sample that does not parse loaded");
+        h.assertTrue(entries.get(ApocLib.id("present")).name().equals("present"), "the plain sample's content is wrong");
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void playerActionsCanBeRefused(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        PlayerActionEvent refused = PlayerActionEvent.check(player, TestListeners.DENIED);
+        h.assertTrue(refused.isCanceled(), "a refused action went through");
+        h.assertTrue(refused.reason() != null, "a refusal came without its reason");
+        h.assertTrue(PlayerActionEvent.allowed(player, ApocLib.id("gametest/allowed")), "an action nobody refuses was refused");
+        h.succeed();
+    }
+
+    private static <T> T parse(GameTestHelper h, Codec<T> codec, String json) {
+        return codec.parse(RegistryOps.create(JsonOps.INSTANCE, h.getLevel().registryAccess()), JsonParser.parseString(json))
+                .getOrThrow(message -> new IllegalStateException("could not parse " + json + ": " + message));
     }
 }
