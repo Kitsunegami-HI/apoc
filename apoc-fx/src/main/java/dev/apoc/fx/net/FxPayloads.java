@@ -2,11 +2,13 @@ package dev.apoc.fx.net;
 
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
+import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -81,6 +83,22 @@ public final class FxPayloads {
         }
     }
 
+    /** An entity starts dissolving now, on this client's clock. */
+    public record DissolveEntity(int entity, DissolveShape shape, int ticks, int color) implements CustomPacketPayload {
+        public static final Type<DissolveEntity> TYPE = new Type<>(ApocFx.id("dissolve_entity"));
+        public static final StreamCodec<ByteBuf, DissolveEntity> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, DissolveEntity::entity,
+                DissolveShape.STREAM_CODEC, DissolveEntity::shape,
+                ByteBufCodecs.VAR_INT, DissolveEntity::ticks,
+                ByteBufCodecs.INT, DissolveEntity::color,
+                DissolveEntity::new);
+
+        @Override
+        public Type<DissolveEntity> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Registers the payloads. The handlers run only on a client; they reach the client classes inside lambdas, so a
      * dedicated server never loads them.
@@ -93,5 +111,7 @@ public final class FxPayloads {
         r.playToClient(Blur.TYPE, Blur.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.blur(p.blur())));
         r.playToClient(Focus.TYPE, Focus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.focus(p.focus())));
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));
+        r.playToClient(DissolveEntity.TYPE, DissolveEntity.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color())));
     }
 }

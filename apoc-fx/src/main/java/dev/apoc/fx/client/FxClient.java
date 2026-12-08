@@ -1,9 +1,12 @@
 package dev.apoc.fx.client;
 
 import dev.apoc.fx.CameraShot;
+import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.client.dissolve.Dissolves;
+import net.minecraft.world.entity.Entity;
 
 /**
  * Where the server's payloads land on the client (on the main thread). Also the client-side way in: a client feature
@@ -36,7 +39,25 @@ public final class FxClient {
         ScreenState.clear();
     }
 
-    /** Ends everything at once: leaving the world, changing dimension. */
+    /** Dissolves the entity with this id over {@code ticks}, if this client has it (see {@link dev.apoc.fx.Dissolving}). */
+    public static void dissolveEntity(int id, DissolveShape shape, int ticks, int color) {
+        Dissolves.entity(id, shape, ticks, color);
+    }
+
+    /**
+     * Dissolves an entity on this client only: it is hidden at the end, but nothing takes it away. For a client-side
+     * effect; to make something vanish for everyone use {@link dev.apoc.fx.Dissolving#entity} on the server.
+     */
+    public static void dissolveEntity(Entity entity, DissolveShape shape, int ticks, int color) {
+        Dissolves.entity(entity, shape, ticks, color);
+    }
+
+    /** Ends every dissolve now: whatever was dissolving shows whole again. */
+    public static void clearDissolves() {
+        Dissolves.clear();
+    }
+
+    /** Ends the camera and screen effects at once: leaving the world, changing dimension. Dissolves end with the level. */
     public static void reset() {
         ScreenState.clear();
         CameraDirector.reset();

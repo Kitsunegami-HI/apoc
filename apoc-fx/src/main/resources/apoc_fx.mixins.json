@@ -6,8 +6,13 @@
   "mixins": [],
   "client": [
     "CameraMixin",
+    "CompositeRenderTypeAccess",
+    "CompositeStateAccess",
+    "EntityRenderDispatcherMixin",
     "GameRendererMixin",
-    "LevelRendererMixin"
+    "LevelRendererMixin",
+    "LivingEntityMixin",
+    "TextureStateAccess"
   ],
   "injectors": {
     "defaultRequire": 1
