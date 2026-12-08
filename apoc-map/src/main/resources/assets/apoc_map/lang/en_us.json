@@ -1,0 +1,9 @@
+{
+  "apoc_map.map": "Terrain map",
+  "apoc_map.map.at": "%s, %s",
+  "apoc_map.map.at_height": "%s, %s · surface %s",
+  "apoc_map.map.unsurveyed": "Not surveyed",
+  "commands.apoc_map.survey.started": "Surveying %s chunks in %s…",
+  "commands.apoc_map.survey.done": "Survey done: %s chunks surveyed (%s loaded, %s from disk), %s never generated, %s unfinished or unreadable; %s ms; %s shards, %s KB",
+  "commands.apoc_map.survey.too_large": "That is %s chunks; at most %s at a time"
+}
