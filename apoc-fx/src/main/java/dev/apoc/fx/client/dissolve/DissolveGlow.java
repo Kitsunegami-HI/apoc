@@ -23,6 +23,12 @@ final class DissolveGlow {
 
     private DissolveGlow() {}
 
+    /** Nothing dissolves any more: let a large array go. */
+    static void trim() {
+        size = 0;
+        if (data.length > STRIDE * 4 * 1024) data = new float[STRIDE * 4 * 1024];
+    }
+
     static void clear() {
         size = 0;
     }

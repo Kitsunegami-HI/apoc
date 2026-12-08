@@ -23,6 +23,8 @@ public final class Dissolve {
     final int ticks, color;
     /** How big the target is next to a mob (1): small things throw fewer, smaller sparks. */
     float scale = 1;
+    /** The server takes the target away at the end: keep it hidden until then, not just a little while. */
+    boolean awaitRemoval;
     private float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, minZ = Float.MAX_VALUE;
     private float maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE, maxZ = -Float.MAX_VALUE;
     private float originX, originY, originZ, reach = 1, from, span = 1;

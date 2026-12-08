@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -82,10 +83,17 @@ public final class FxScenes {
     private static final Vec3 FALLEN = new Vec3(1.5, -60, 6.5);
     private static final int FALLEN_TICKS = 60;
 
-    /** A scene: what starts it, and how many game ticks to let pass (as well as the settle frames) before the picture. */
-    private record Scene(String name, Runnable start, int waitTicks) {
+    /**
+     * A scene: what starts it, how many game ticks to let pass (as well as the settle frames) before the picture, and
+     * what to do on each of those ticks.
+     */
+    private record Scene(String name, Runnable start, int waitTicks, IntConsumer onTick) {
         Scene(String name, Runnable start) {
-            this(name, start, 0);
+            this(name, start, 0, t -> {});
+        }
+
+        Scene(String name, Runnable start, int waitTicks) {
+            this(name, start, waitTicks, t -> {});
         }
     }
 
@@ -103,12 +111,17 @@ public final class FxScenes {
         SCENES.add(new Scene("shot_cinema", () -> hold(30, () -> FxClient.play(CameraShot.of(
                 CameraPoint.world(new Vec3(-6, -55, 6)), CameraPoint.world(MIDDLE)).timing(20, 200, 20).letterbox().cinema()))));
         SCENES.add(new Scene("cover_half", () -> hold(10, () -> FxClient.cover(ScreenCover.white(20, 10, 20)))));
-        // The armour stand (armour, sword, shield), the sheep (wool over its body) and the dropped items, part gone.
-        SCENES.add(new Scene("dissolve_noise", () -> hold(DISSOLVE_TICKS * 0.45f, () -> dissolveSubjects(DissolveShape.noise()))));
+        // The armour stand (armour, sword, shield), the sheep (wool over its body) and the dropped items, half gone. The
+        // sweep is started on this client alone; the noise goes through the server, which freezes the stand and the
+        // sheep, takes the items away at once (the client draws what is left of them) and the rest at the end, so it
+        // comes after the sweep. The clock is held; the noise waits for the server's message to arrive.
         SCENES.add(new Scene("dissolve_sweep", () -> hold(DISSOLVE_TICKS * 0.5f, () -> dissolveSubjects(DissolveShape.sweep(0, -1, 0)))));
-        // Through the server, in real time: a pig starts dissolving and is killed. Vanilla removes it 20 ticks later;
-        // the client keeps drawing it as it fell, half gone, with no puff of smoke.
+        SCENES.add(new Scene("dissolve_noise", () -> hold(DISSOLVE_TICKS * 0.45f + 1, FxScenes::dissolveSubjectsOnServer), 4));
+        // Through the server, in real time: a pig starts dissolving and is killed. It falls on the clients and stays
+        // frozen on the server (vanilla does not remove it after 20 ticks); the picture is taken halfway.
         SCENES.add(new Scene("dissolve_fallen", FxScenes::dissolveFallenPig, FALLEN_TICKS / 2 + 5));
+        // Twenty villagers at once through the server, frame times measured (logged).
+        SCENES.add(new Scene("dissolve_mobs_timed", () -> {}, MobScenes.END + 4, MobScenes::tick));
     }
 
     private static void dissolveFallenPig() {
@@ -125,12 +138,26 @@ public final class FxScenes {
         });
     }
 
+    private static boolean subject(Entity e) {
+        return e instanceof ArmorStand || e instanceof Sheep || e instanceof ItemEntity;
+    }
+
     private static void dissolveSubjects(DissolveShape shape) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (e instanceof ArmorStand || e instanceof Sheep || e instanceof ItemEntity) FxClient.dissolveEntity(e, shape, DISSOLVE_TICKS, Dissolving.EMBER);
+            if (subject(e)) FxClient.dissolveEntity(e, shape, DISSOLVE_TICKS, Dissolving.EMBER);
         }
+    }
+
+    private static void dissolveSubjectsOnServer() {
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            List<Entity> subjects = new ArrayList<>();
+            for (Entity e : server.overworld().getAllEntities()) if (subject(e)) subjects.add(e);
+            for (Entity e : subjects) Dissolving.entity(e, DissolveShape.noise(), DISSOLVE_TICKS, Dissolving.EMBER);
+        });
     }
 
     private FxScenes() {}
@@ -163,6 +190,8 @@ public final class FxScenes {
                 if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
                     // No tutorial hints: they are toasts, which no GUI layer or cover reaches.
                     mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+                    // Another window taking the focus would open the pause menu and stop the effect clock mid-scene.
+                    mc.options.pauseOnLostFocus = false;
                     MinecraftServer server = mc.getSingleplayerServer();
                     server.execute(() -> buildScene(server));
                     stage = Stage.BUILDING;
@@ -182,7 +211,7 @@ public final class FxScenes {
                     next();
                 }
             }
-            case SCENES -> sceneTicks++;
+            case SCENES -> SCENES.get(index).onTick().accept(++sceneTicks);
             default -> {}
         }
     }
@@ -190,6 +219,7 @@ public final class FxScenes {
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED || stage != Stage.SCENES) return;
+        if ("dissolve_mobs_timed".equals(SCENES.get(index).name())) MobScenes.frame(sceneTicks);
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-fx-" + SCENES.get(index).name() + ".png";
