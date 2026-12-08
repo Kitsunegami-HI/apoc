@@ -2,6 +2,8 @@ package dev.apoc.raid;
 
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.noise.NoiseRules;
+import dev.apoc.raid.region.RegionRules;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -97,10 +99,17 @@ public final class RaidConfig {
             .define("respectSafeZones", DirectorSettings.DEFAULT.respectSafeZones());
 
     static final ModConfigSpec.BooleanValue ENCLOSED_CHECK = BUILDER
-            .comment("No spawns in shut-in spaces such as a player's house: from each spot it would use, the director walks the",
-                    "open cells around it; if it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in.",
-                    "This also keeps spawns out of small rooms in ruins and small caves.")
+            .comment("No spawns in players' buildings: from each spot it would use, the director walks the open cells around it; if",
+                    "it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in, and if players placed at least",
+                    "enclosedPlayerShare of the blocks around it, it is a player's building. Ruins, caves and towns the world made still",
+                    "get spawns, even where a player patched a few blocks.")
             .define("enclosedCheck", DirectorSettings.DEFAULT.enclosedCheck());
+
+    static final ModConfigSpec.DoubleValue ENCLOSED_PLAYER_SHARE = BUILDER
+            .comment("The share (0-1) of the blocks around a shut-in space players must have placed for it to be their building.",
+                    "Structural blocks count when a player places them: full blocks, and the tag apoc_raid:building_blocks (doors,",
+                    "trapdoors, panes, fences, walls, slabs, stairs); torches, ladders and rails do not. 0 keeps every shut-in space empty.")
+            .defineInRange("enclosedPlayerShare", DirectorSettings.DEFAULT.enclosedPlayerShare(), 0.0, 1.0);
 
     static final ModConfigSpec.IntValue ENCLOSED_MAX_CELLS = BUILDER
             .comment("A space with this many open cells counts as open even without sky.")
@@ -135,9 +144,120 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Noise raid hears for itself (lib NoiseEvent): how far each carries, in blocks; 0 turns it off. Only the players'",
+                "side makes noise (players, their projectiles and TNT, pets, familiars, maids); monsters' own sounds do not count.",
+                "Noise heats the spots the director leans its spawns towards, and raises the region's miasma.").push("noise");
+    }
+
+    static final ModConfigSpec.DoubleValue NOISE_SPRINT = BUILDER
+            .comment("A sprinting player, heard every sprintIntervalTicks.")
+            .defineInRange("sprint", NoiseRules.DEFAULT.sprint(), 0.0, 1024.0);
+
+    static final ModConfigSpec.IntValue NOISE_SPRINT_INTERVAL = BUILDER
+            .comment("How often a sprinting player is heard, in ticks.")
+            .defineInRange("sprintIntervalTicks", NoiseRules.DEFAULT.sprintIntervalTicks(), 1, 1200);
+
+    static final ModConfigSpec.DoubleValue NOISE_BLOCK_BREAK = BUILDER
+            .comment("A block broken by a player.")
+            .defineInRange("blockBreak", NoiseRules.DEFAULT.blockBreak(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_EXPLOSION = BUILDER
+            .comment("An explosion the players' side set off.")
+            .defineInRange("explosion", NoiseRules.DEFAULT.explosion(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_FLARE = BUILDER
+            .comment("A firework rocket (a flare) the players' side sent up; not one boosting an elytra glide.")
+            .defineInRange("flare", NoiseRules.DEFAULT.flare(), 0.0, 1024.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Region state: each region (regionSizeChunks in apoc-server.toml) keeps its miasma, depletion and epoch; its",
+                "tier comes from how far it lies from 0,0. Nothing runs for a region: its values are worked out when asked for,",
+                "counting active time only (ticks with at least one player online). Rates are per active hour.").push("regions");
+    }
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> REGION_DIMENSIONS = BUILDER
+            .comment("The dimensions cut into regions. Everywhere else is neutral: no miasma, no depletion, tier 1.")
+            .defineListAllowEmpty("dimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    static final ModConfigSpec.DoubleValue PRESENCE_PER_HOUR = BUILDER
+            .comment("Miasma a region gains per active hour while anyone is in it.")
+            .defineInRange("presencePerHour", RegionRules.DEFAULT.presencePerHour(), 0.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_RECOVERY_PER_HOUR = BUILDER
+            .comment("Miasma an empty region loses per active hour, back down to its base.")
+            .defineInRange("miasmaRecoveryPerHour", RegionRules.DEFAULT.miasmaRecoveryPerHour(), 0.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue DEPLETION_RECOVERY_PER_HOUR = BUILDER
+            .comment("Depletion an empty region loses per active hour, down to 0. None while the ark is anchored over it.")
+            .defineInRange("depletionRecoveryPerHour", RegionRules.DEFAULT.depletionRecoveryPerHour(), 0.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_PER_NOISE = BUILDER
+            .comment("Miasma per block of loudness of each player-side noise made in a region (a block broken carries 12).")
+            .defineInRange("miasmaPerNoise", RegionRules.DEFAULT.miasmaPerNoise(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_PER_DEPLETION = BUILDER
+            .comment("Miasma per point of depletion added to a region (opened containers, region impacts).")
+            .defineInRange("miasmaPerDepletion", RegionRules.DEFAULT.miasmaPerDepletion(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue EMPTY_EPOCH_HOURS = BUILDER
+            .comment("Active hours a region must stand empty for its epoch to tick over (containers and extraction points reset).")
+            .defineInRange("emptyEpochHours", RegionRules.DEFAULT.emptyEpochHours(), 0.1, 10_000.0);
+
+    static final ModConfigSpec.ConfigValue<List<? extends Number>> TIER_DISTANCES = BUILDER
+            .comment("How far from 0,0 (in blocks, to the region's centre) tiers 2, 3, 4 and 5 begin. Region profiles add to it.")
+            .defineList("tierDistances", RegionRules.DEFAULT.tierDistances(), () -> 1024,
+                    o -> o instanceof Number n && n.longValue() >= 0 && n.longValue() <= 30_000_000);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Loot containers: rolled when opened (and again once the region's epoch has changed), searched slot by slot",
+                "while open, 0.5 to 5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
+    }
+
+    static final ModConfigSpec.DoubleValue SEARCH_SPEED = BUILDER
+            .comment("How fast searching goes: 2 halves every slot's time.")
+            .defineInRange("searchSpeed", 1.0, 0.1, 10.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.DoubleValue DEPLETION_LOSS = BUILDER
+            .comment("The share of a roll's items left out in a fully depleted region (depletion 100); less depleted regions lose",
+                    "proportionally less. Loot tables gate rare entries on depletion themselves (apoc_raid:region max_depletion).")
+            .defineInRange("depletionLoss", 0.5, 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue DEPLETION_PER_VALUE = BUILDER
+            .comment("Depletion a roll adds to its region per point of value it gave (a common stack is worth 1, uncommon 2, rare 4,",
+                    "epic 8, legendary 16).")
+            .defineInRange("depletionPerValue", 0.05, 0.0, 10.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.DoubleValue EXPLOSION_DROP_CHANCE = BUILDER
+            .comment("A loot container cannot be mined in survival, but explosions break it: each stack inside, searched or not,",
+                    "comes out with this chance; the rest is lost.")
+            .defineInRange("explosionDropChance", 0.1, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
+
+    /** How loud raid's own noises are; the defaults until the config has loaded. */
+    public static NoiseRules noise() {
+        if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
+        return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble());
+    }
 
     /** The dimensions the pack rule names; empty until the config has loaded. */
     public static List<? extends String> exclusiveDimensions() {
@@ -153,6 +273,22 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? DIRECTOR_DIMENSIONS.get() : List.of();
     }
 
+    public static double searchSpeed() {
+        return SPEC.isLoaded() ? SEARCH_SPEED.getAsDouble() : SEARCH_SPEED.getDefault();
+    }
+
+    public static double depletionLoss() {
+        return SPEC.isLoaded() ? DEPLETION_LOSS.getAsDouble() : DEPLETION_LOSS.getDefault();
+    }
+
+    public static double explosionDropChance() {
+        return SPEC.isLoaded() ? EXPLOSION_DROP_CHANCE.getAsDouble() : EXPLOSION_DROP_CHANCE.getDefault();
+    }
+
+    public static double depletionPerValue() {
+        return SPEC.isLoaded() ? DEPLETION_PER_VALUE.getAsDouble() : DEPLETION_PER_VALUE.getDefault();
+    }
+
     private static List<? extends String> zonesRead = List.of();
     private static List<NoSpawnZone> zonesParsed = List.of();
 
@@ -164,6 +300,15 @@ public final class RaidConfig {
             zonesRead = List.copyOf(raw);
         }
         return zonesParsed;
+    }
+
+    /** Region state's numbers from the config; the defaults until it has loaded. */
+    public static RegionRules regions() {
+        if (!SPEC.isLoaded()) return RegionRules.DEFAULT;
+        return new RegionRules(REGION_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
+                PRESENCE_PER_HOUR.getAsDouble(), MIASMA_RECOVERY_PER_HOUR.getAsDouble(), DEPLETION_RECOVERY_PER_HOUR.getAsDouble(),
+                MIASMA_PER_NOISE.getAsDouble(), MIASMA_PER_DEPLETION.getAsDouble(), EMPTY_EPOCH_HOURS.getAsDouble(),
+                TIER_DISTANCES.get().stream().map(Number::intValue).toList());
     }
 
     /** The director's numbers from the config, made consistent; the defaults until it has loaded. */
@@ -179,6 +324,6 @@ public final class RaidConfig {
                 DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean(), DIRECTOR_ENABLED.getAsBoolean(),
                 DIRECTOR_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
                 noSpawnZones(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
-                ENCLOSED_CELLS_PER_LOOK.getAsInt());
+                ENCLOSED_CELLS_PER_LOOK.getAsInt(), ENCLOSED_PLAYER_SHARE.getAsDouble());
     }
 }

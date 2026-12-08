@@ -1,0 +1,208 @@
+package dev.apoc.mobs.client.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.entity.InfectedTypes;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.slf4j.Logger;
+
+/**
+ * Development only (not in the jar): photographs the infected in set poses, so a change to the model, animations or
+ * layers can be checked by eye. Runs when the client starts with {@code -Dapoc.mobs.scenes} set
+ * ({@code ./gradlew :apoc-mobs:runClient -PmobsScenes}): it creates a superflat world at noon, sets each scene up on
+ * the integrated server, lets it run for the scene's ticks, saves {@code screenshots/apoc-mobs-<scene>.png} in the run
+ * directory, and quits.
+ */
+@EventBusSubscriber(modid = ApocMobs.MODID, value = Dist.CLIENT)
+public final class MobsScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = System.getProperty("apoc.mobs.scenes") != null;
+    /** Ticks for the world's chunks to load and draw before the first scene. */
+    private static final int WARM_UP_TICKS = 80;
+    /** The ground of the superflat world: the top of its grass is at y = -61. */
+    static final double GROUND = -60;
+    /** Where the scene's entities stand; cleared between scenes. */
+    private static final AABB STAGE = new AABB(-16, -64, -16, 16, -40, 32);
+
+    /**
+     * @param name   the picture's name
+     * @param ticks  how long the scene runs before the picture
+     * @param camera where the player stands (feet)
+     * @param yaw    the player's yaw (0 faces south, +z)
+     * @param pitch  the player's pitch (positive looks down)
+     * @param setup  puts the scene's entities in the level
+     */
+    record Scene(String name, int ticks, Vec3 camera, float yaw, float pitch, Consumer<ServerLevel> setup) {}
+
+    private enum Stage { TITLE, LOADING, WARMING, RUNNING, SHOOT, DONE }
+
+    private static Stage stage = Stage.TITLE;
+    private static int ticks, index = -1;
+    private static final List<Scene> SCENES = new ArrayList<>();
+
+    static {
+        Vec3 front = new Vec3(0.5, GROUND, 0.5);
+        SCENES.add(new Scene("idle_front", 20, front, 0, 12, level -> {
+            still(level, InfectedTypes.SHAMBLER.get(), -0.5, 3.5, 180);
+            still(level, InfectedTypes.RUNNER.get(), 1.5, 3.5, 180);
+        }));
+        SCENES.add(new Scene("idle_side", 20, new Vec3(4.5, GROUND, 3.5), 90, 12, level -> {
+            still(level, InfectedTypes.SHAMBLER.get(), 0.5, 2.5, 180);
+            still(level, InfectedTypes.RUNNER.get(), 0.5, 5.5, 180);
+        }));
+        SCENES.add(new Scene("shamble", 50, new Vec3(5.5, GROUND, 4.5), 90, 12, level -> {
+            Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 10.5, 180);
+            s.setNoAi(false);
+            Villager lure = still(level, EntityType.VILLAGER, 0.5, -8.5, 0);
+            s.setTarget(lure);
+        }));
+        SCENES.add(new Scene("run", 38, new Vec3(6.5, GROUND, 17.5), 90, 8, level -> {
+            Infected r = still(level, InfectedTypes.RUNNER.get(), 0.5, 22.5, 180);
+            Villager prey = still(level, EntityType.VILLAGER, 0.5, -10.5, 0);
+            r.setNoAi(false);
+            r.setTarget(prey);
+        }));
+        SCENES.add(new Scene("attack", 4, new Vec3(3.5, GROUND, 4.5), 90, 12, level -> {
+            Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 4.5, 180);
+            level.broadcastEntityEvent(s, Infected.EVENT_ATTACK);
+        }));
+    }
+
+    private MobsScenes() {}
+
+    /** A mob with no AI at {@code x, z} on the ground, turned to {@code yaw}. */
+    static <T extends Mob> T still(ServerLevel level, EntityType<T> type, double x, double z, float yaw) {
+        T mob = type.create(level);
+        if (mob == null) throw new IllegalStateException("cannot create " + type);
+        mob.moveTo(x, GROUND, z, yaw, 0);
+        mob.setYHeadRot(yaw);
+        mob.yBodyRot = yaw;
+        mob.setNoAi(true);
+        mob.setPersistenceRequired();
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
+        Minecraft mc = Minecraft.getInstance();
+        switch (stage) {
+            case TITLE -> {
+                if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+                    mc.options.onboardAccessibility = false;
+                    mc.options.save();
+                    mc.setScreen(new TitleScreen());
+                } else if (mc.screen instanceof TitleScreen) {
+                    createWorld(mc);
+                    stage = Stage.LOADING;
+                }
+            }
+            case LOADING -> {
+                if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
+                    mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+                    mc.options.hideGui = true;
+                    // The window is usually not in front while the scenes run; a paused server would freeze them.
+                    mc.options.pauseOnLostFocus = false;
+                    stage = Stage.WARMING;
+                    ticks = 0;
+                }
+            }
+            case WARMING -> {
+                if (++ticks >= WARM_UP_TICKS) next(mc);
+            }
+            case RUNNING -> {
+                if (++ticks >= SCENES.get(index).ticks()) {
+                    stage = Stage.SHOOT;
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> server.overworld().getEntities((Entity) null, STAGE, e -> e instanceof Mob)
+                            .forEach(e -> LOG.info("apoc-mobs scene {}: {} at {}", SCENES.get(index).name(), e.getType().toShortString(), e.position())));
+                }
+            }
+            default -> {}
+        }
+    }
+
+    @SubscribeEvent
+    static void frame(RenderFrameEvent.Post event) {
+        if (!ENABLED || stage != Stage.SHOOT) return;
+        Minecraft mc = Minecraft.getInstance();
+        String name = "apoc-mobs-" + SCENES.get(index).name() + ".png";
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-mobs scene {}: {}", name, m.getString()));
+        next(mc);
+    }
+
+    private static void next(Minecraft mc) {
+        index++;
+        ticks = 0;
+        if (index >= SCENES.size()) {
+            stage = Stage.DONE;
+            LOG.info("apoc-mobs scenes done: {} pictures in {}", SCENES.size(), mc.gameDirectory.toPath().resolve("screenshots"));
+            mc.stop();
+            return;
+        }
+        Scene scene = SCENES.get(index);
+        LOG.info("apoc-mobs scene {}", scene.name());
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            ServerLevel level = server.overworld();
+            level.setDayTime(6000);
+            level.getEntities((Entity) null, STAGE, e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
+            scene.setup().accept(level);
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                p.teleportTo(level, scene.camera().x, scene.camera().y, scene.camera().z, scene.yaw(), scene.pitch());
+            }
+        });
+        stage = Stage.RUNNING;
+    }
+
+    private static void createWorld(Minecraft mc) {
+        Path saves = mc.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, "apoc-mobs-scenes", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the scene world in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        // Not peaceful: that would take the monsters away. The player is in creative, so nothing hunts it.
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}

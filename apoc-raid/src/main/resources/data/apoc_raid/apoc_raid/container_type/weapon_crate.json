@@ -1,0 +1,5 @@
+{
+  "loot_table": "apoc_raid:container/weapon_crate",
+  "rows": 2,
+  "search_time": 1.0
+}
