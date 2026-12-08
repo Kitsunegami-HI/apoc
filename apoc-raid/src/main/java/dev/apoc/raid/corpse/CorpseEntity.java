@@ -6,18 +6,14 @@ import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import dev.apoc.raid.search.Searchable;
+import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.squad.Squadmates;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.NbtUtils;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -40,9 +36,11 @@ import net.neoforged.neoforge.common.NeoForge;
  * A player's corpse (design doc: apoc-raid, corpses). It holds what they carried, each item in the slot it was in
  * (inventory 0-35, armour 36-39, off hand 40; what else dropped after 41), all of it placed by the owner, so the owner and
  * their squad see it at once and anyone else searches it (decided item 21). For {@code privateMinutes} of active time only
- * the owner, their squad and those who were in it at the death may open it; it is gone after {@code lifetimeMinutes},
- * with whatever is left. The owner, sneaking, puts everything back on in one go. Its look, a player in the dead
- * player's skin lying down, is the client's.
+ * the owner and their squad (as it stands when someone looks, decided item 27) may open it; it is gone after
+ * {@code lifetimeMinutes}, with whatever is left ({@link CorpseEvent.Expired}, also when anything else destroys it
+ * before it is emptied: the void, {@code /kill}). The owner, sneaking, puts everything back on in one go. A corpse with
+ * no owner (summoned, copied without one) is dropped at once. Its look, a player in the dead player's skin lying down,
+ * is the client's.
  */
 public class CorpseEntity extends Entity implements Searchable {
     /** The slots that mirror the owner's inventory; past them, what else dropped. */
@@ -51,8 +49,9 @@ public class CorpseEntity extends Entity implements Searchable {
     private static final EntityDataAccessor<String> OWNER_NAME = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
 
     private final SearchState search = new SearchState();
-    private List<UUID> squadAtDeath = List.of();
     private long diedAt;
+    /** It has gone the ordinary way (emptied, expired, ownerless): no word of it being lost as it is removed. */
+    private boolean ended;
     /** Whether {@link Corpses} has put it in the level (it waits for the death's drops until it has something). */
     boolean spawned;
     /** Who took something while it was open, so each looter is told of once per opening. */
@@ -64,12 +63,11 @@ public class CorpseEntity extends Entity implements Searchable {
     }
 
     /** A corpse for {@code player}, where they died, with nothing on it yet. */
-    static CorpseEntity of(ServerPlayer player, List<UUID> squad, long diedAt) {
+    static CorpseEntity of(ServerPlayer player, long diedAt) {
         CorpseEntity corpse = new CorpseEntity(Corpses.TYPE.get(), player.level());
         corpse.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0);
         corpse.entityData.set(OWNER, Optional.of(player.getUUID()));
         corpse.entityData.set(OWNER_NAME, player.getGameProfile().getName());
-        corpse.squadAtDeath = List.copyOf(squad);
         corpse.diedAt = diedAt;
         return corpse;
     }
@@ -125,21 +123,28 @@ public class CorpseEntity extends Entity implements Searchable {
 
     @Override
     public void taken(ServerPlayer by, ItemStack stack) {
-        if (lootedThisOpening.add(by.getUUID())) {
-            NeoForge.EVENT_BUS.post(new CorpseEvent.Looted((ServerLevel) level(), blockPosition(), getUUID(), owner().orElseThrow(), by));
+        UUID owner = owner().orElse(null);
+        if (owner != null && lootedThisOpening.add(by.getUUID())) {
+            NeoForge.EVENT_BUS.post(new CorpseEvent.Looted((ServerLevel) level(), blockPosition(), getUUID(), owner, by));
         }
     }
 
     @Override
     public void closedBy(ServerPlayer by) {
         lootedThisOpening.remove(by.getUUID());
-        if (search.isEmpty()) discard();
+        if (search.isEmpty()) end();
+    }
+
+    /** Gone the ordinary way. */
+    private void end() {
+        ended = true;
+        discard();
     }
 
     /** Whether {@code player} may open it now: the owner and squad always, anyone once it is no longer private. */
     public boolean mayOpen(ServerPlayer player) {
         UUID owner = owner().orElse(null);
-        if (owner == null || player.getUUID().equals(owner) || squadAtDeath.contains(player.getUUID()) || Squadmates.knows(player, owner)) return true;
+        if (owner == null || Squadmates.knows(player, owner)) return true;
         return age(player.server) >= RaidConfig.corpsePrivateMinutes() * 60L * 20L;
     }
 
@@ -191,12 +196,18 @@ public class CorpseEntity extends Entity implements Searchable {
         }
         if (took) taken(player, ItemStack.EMPTY);
         lootedThisOpening.remove(player.getUUID());
-        if (search.isEmpty()) discard();
+        // As closing a container would: intel of the sortie they died in takes their stamp again.
+        Intel.stampInventory(player);
+        if (search.isEmpty()) end();
     }
 
     @Override
     public void tick() {
         super.tick();
+        if (!level().isClientSide && owner().isEmpty()) {
+            end();
+            return;
+        }
         if (!isNoGravity()) setDeltaMovement(getDeltaMovement().add(0, -0.04, 0));
         move(MoverType.SELF, getDeltaMovement());
         setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
@@ -210,8 +221,21 @@ public class CorpseEntity extends Entity implements Searchable {
     /** Its time is up: gone, with what was left on it. */
     void expire() {
         if (!(level() instanceof ServerLevel server) || isRemoved()) return;
-        NeoForge.EVENT_BUS.post(new CorpseEvent.Expired(server, blockPosition(), getUUID(), owner().orElseThrow()));
-        discard();
+        owner().ifPresent(o -> NeoForge.EVENT_BUS.post(new CorpseEvent.Expired(server, blockPosition(), getUUID(), o)));
+        end();
+    }
+
+    /**
+     * Destroyed some other way (the void, {@code /kill}) with things still on it: they are gone as if it had expired,
+     * and insurance and quests hear so ({@link CorpseEvent.Expired}). Unloading with its chunk is not that.
+     */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!ended && reason.shouldDestroy() && level() instanceof ServerLevel server && !search.isEmpty()) {
+            ended = true;
+            owner().ifPresent(o -> NeoForge.EVENT_BUS.post(new CorpseEvent.Expired(server, blockPosition(), getUUID(), o)));
+        }
+        super.remove(reason);
     }
 
     @Override
@@ -239,9 +263,6 @@ public class CorpseEntity extends Entity implements Searchable {
         if (tag.hasUUID("owner")) entityData.set(OWNER, Optional.of(tag.getUUID("owner")));
         entityData.set(OWNER_NAME, tag.getString("owner_name"));
         diedAt = tag.getLong("died_at");
-        List<UUID> squad = new ArrayList<>();
-        for (Tag t : tag.getList("squad", Tag.TAG_INT_ARRAY)) squad.add(NbtUtils.loadUUID(t));
-        squadAtDeath = List.copyOf(squad);
         if (tag.contains("search")) search.load(tag.getCompound("search"), registryAccess());
     }
 
@@ -250,9 +271,6 @@ public class CorpseEntity extends Entity implements Searchable {
         owner().ifPresent(o -> tag.putUUID("owner", o));
         tag.putString("owner_name", ownerName());
         tag.putLong("died_at", diedAt);
-        ListTag squad = new ListTag();
-        for (UUID member : squadAtDeath) squad.add(NbtUtils.createUUID(member));
-        tag.put("squad", squad);
         CompoundTag items = new CompoundTag();
         search.save(items, registryAccess());
         tag.put("search", items);

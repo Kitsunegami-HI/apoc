@@ -5,8 +5,14 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.squad.Squads;
+import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.sortie.Intel;
+import dev.apoc.raid.sortie.Sortie;
+import dev.apoc.raid.sortie.Sorties;
 import java.util.List;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -103,6 +109,8 @@ public final class CorpseGameTests {
     @GameTest(template = EMPTY)
     public static void noCorpseWithoutAFinalDeath(GameTestHelper h) {
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        // A death cancelled leaves its player at no health, where a second kill() does nothing: a fresh one for keepInventory.
+        ServerPlayer keeper = RaidTestPlayers.at(h, 1.5, 1, 1.5);
         ServerPlayer naked = RaidTestPlayers.at(h, 1.5, 1, 1.5);
         ServerLevel level = h.getLevel();
         GameRules.BooleanValue keep = level.getGameRules().getRule(GameRules.RULE_KEEPINVENTORY);
@@ -115,16 +123,19 @@ public final class CorpseGameTests {
             } finally {
                 CorpseTestHooks.cancelDeaths = false;
             }
+            keeper.getInventory().setItem(0, new ItemStack(Items.STONE));
             keep.set(true, level.getServer());
             try {
-                h.assertTrue(die(player) == null, "keepInventory left a corpse");
-                h.assertTrue(player.getInventory().getItem(0).is(Items.STONE), "keepInventory did not keep the stone");
+                h.assertTrue(die(keeper) == null, "keepInventory left a corpse");
+                h.assertTrue(keeper.isDeadOrDying(), "the keepInventory player did not die");
+                h.assertTrue(keeper.getInventory().getItem(0).is(Items.STONE), "keepInventory did not keep the stone");
             } finally {
                 keep.set(wasKeep, level.getServer());
             }
             h.assertTrue(die(naked) == null, "a player with nothing left a corpse");
         } finally {
             RaidTestPlayers.leave(player);
+            RaidTestPlayers.leave(keeper);
             RaidTestPlayers.leave(naked);
         }
         h.succeed();
@@ -152,6 +163,8 @@ public final class CorpseGameTests {
             h.assertTrue(stranger.containerMenu == stranger.inventoryMenu, "a stranger opened the private corpse");
             h.assertTrue(corpse.search().visibleTo(0, mate), "the squadmate does not see the owner's things at once");
             h.assertFalse(corpse.search().visibleTo(0, stranger), "a stranger sees the owner's things without searching");
+            squads.leave(mate.getUUID());
+            h.assertFalse(corpse.mayOpen(mate), "a player who left the squad still opens it (squads count as someone looks)");
             corpse.backdate(RaidConfig.corpsePrivateMinutes() * 60L * 20L);
             h.assertTrue(corpse.mayOpen(stranger), "a stranger still may not open it after " + RaidConfig.corpsePrivateMinutes() + " active minutes");
         } finally {
@@ -187,6 +200,81 @@ public final class CorpseGameTests {
             h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Looted l && l.byOwner()), "no Looted event by the owner: " + events);
             h.assertTrue(corpse.isRemoved(), "the emptied corpse stayed");
         } finally {
+            RaidTestPlayers.leave(dead);
+            RaidTestPlayers.leave(owner);
+        }
+        h.succeed();
+    }
+
+    /** A corpse with no owner (summoned, copied without one) is dropped at once, without taking the server down. */
+    @GameTest(template = EMPTY, timeoutTicks = 60)
+    public static void ownerlessCorpseIsDropped(GameTestHelper h) {
+        CorpseEntity stray = new CorpseEntity(Corpses.TYPE.get(), h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
+        stray.moveTo(at.x, at.y, at.z);
+        stray.backdate(RaidConfig.corpseLifetimeMinutes() * 60L * 20L * 2);
+        h.getLevel().addFreshEntity(stray);
+        h.succeedWhen(() -> h.assertTrue(stray.isRemoved(), "the ownerless corpse is still there"));
+    }
+
+    /** Destroyed with things on it (the void, /kill), a corpse tells of it as expired; emptied the ordinary way, it does not. */
+    @GameTest(template = EMPTY)
+    public static void lostCorpseTellsOfIt(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            player.getInventory().setItem(0, new ItemStack(Items.STONE));
+            CorpseEntity corpse = die(player);
+            h.assertTrue(corpse != null, "no corpse");
+            CorpseTestHooks.record();
+            corpse.kill();
+            List<CorpseEvent> events = CorpseTestHooks.stop();
+            h.assertTrue(events.stream().anyMatch(e -> e instanceof CorpseEvent.Expired x && x.corpseId().equals(corpse.getUUID())),
+                    "a corpse killed with things on it went without a word: " + events);
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Dead in the void, the corpse lies where the player last stood on the ground. */
+    @GameTest(template = EMPTY)
+    public static void voidDeathLeavesTheCorpseOnTheGround(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            BlockPos ground = player.blockPosition();
+            player.setOnGround(true);
+            Corpses.rememberGround(player);
+            ServerLevel level = h.getLevel();
+            player.moveTo(player.getX(), level.getMinBuildHeight() - 20, player.getZ());
+            player.getInventory().setItem(0, new ItemStack(Items.STONE));
+            CorpseEntity corpse = die(player);
+            h.assertTrue(corpse != null, "no corpse");
+            h.assertTrue(corpse.blockPosition().equals(ground), "the corpse lies at " + corpse.blockPosition() + ", not on the ground at " + ground);
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Taking their things back, the owner's intel of the sortie they died in takes their new sortie's stamp. */
+    @GameTest(template = EMPTY)
+    public static void puttingBackOnRestampsIntel(GameTestHelper h) {
+        ServerPlayer dead = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer owner = dead;
+        try {
+            Sorties.start(dead, dead.blockPosition());
+            ItemStack notes = new ItemStack(Intel.FIELD_NOTES.get());
+            Intel.stampWith(h.getLevel().getServer(), notes, Sorties.current(dead).id());
+            dead.getInventory().setItem(0, notes);
+            CorpseEntity corpse = die(dead);
+            h.assertTrue(corpse != null, "no corpse");
+            owner = dead.server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED);
+            Sortie next = Sorties.start(owner, owner.blockPosition());
+            owner.setShiftKeyDown(true);
+            corpse.interact(owner, InteractionHand.MAIN_HAND);
+            h.assertTrue(Intel.stampedWith(owner.getInventory().getItem(0), next.id()), "the recovered intel did not take the new sortie's stamp");
+        } finally {
+            Sorties.abandon(owner);
             RaidTestPlayers.leave(dead);
             RaidTestPlayers.leave(owner);
         }

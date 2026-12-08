@@ -4,13 +4,12 @@ import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.region.Regions;
-import dev.apoc.raid.squad.Squads;
 import java.util.HashMap;
 import java.util.Iterator;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +28,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -61,8 +62,14 @@ public final class Corpses {
         if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()) return;
         ServerLevel level = player.serverLevel();
         if (!RaidConfig.corpsesEnabled() || level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
-        List<UUID> squad = Squads.of(level.getServer()).squadOf(player.getUUID()).map(Squads.Squad::members).orElse(List.of());
-        CorpseEntity corpse = CorpseEntity.of(player, squad, Regions.now(level.getServer()));
+        CorpseEntity corpse = CorpseEntity.of(player, Regions.now(level.getServer()));
+        // Fallen into the void: the corpse lies where they last stood on the ground instead (else it would be lost at once).
+        if (player.getY() < level.getMinBuildHeight()) {
+            GlobalPos ground = LAST_GROUND.get(player.getUUID());
+            if (ground != null && ground.dimension().equals(level.dimension())) {
+                corpse.moveTo(ground.pos().getX() + 0.5, ground.pos().getY(), ground.pos().getZ() + 0.5, player.getYRot(), 0);
+            }
+        }
         Inventory inventory = player.getInventory();
         for (int i = 0; i < Math.min(inventory.getContainerSize(), CorpseEntity.INVENTORY_SLOTS); i++) {
             ItemStack stack = inventory.removeItemNoUpdate(i);
@@ -88,6 +95,24 @@ public final class Corpses {
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
         PENDING.clear();
+    }
+
+    /** Where each player last stood on the ground, looked at once a second: for a corpse of someone who fell into the void. */
+    private static final Map<UUID, GlobalPos> LAST_GROUND = new HashMap<>();
+
+    @SubscribeEvent
+    static void onPlayerTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % 20 == 0) rememberGround(player);
+    }
+
+    /** Notes where {@code player} stands, if on the ground. */
+    public static void rememberGround(ServerPlayer player) {
+        if (player.onGround()) LAST_GROUND.put(player.getUUID(), GlobalPos.of(player.level().dimension(), player.blockPosition()));
+    }
+
+    @SubscribeEvent
+    static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        LAST_GROUND.remove(event.getEntity().getUUID());
     }
 
     private static void spawn(ServerLevel level, CorpseEntity corpse) {
