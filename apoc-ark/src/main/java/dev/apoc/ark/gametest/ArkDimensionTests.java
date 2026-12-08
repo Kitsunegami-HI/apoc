@@ -101,14 +101,14 @@ public final class ArkDimensionTests {
 
     // ---- apoc_ark:ark itself, as data and default config.
 
+    /**
+     * Whatever the server config says (a run directory keeps its file from run to run, an M0 one with an empty
+     * {@code arkDimensions}), the hull's dimension is an ark dimension. The defaults themselves are a unit test
+     * ({@code ArkConfigTest}): this server may not be using them.
+     */
     @GameTest(template = ROOM)
-    public static void defaultConfigUsesTheArkDimension(GameTestHelper h) {
-        h.assertTrue(ArkConfig.ship().dimension() == ArkDimension.ARK, "the hull does not go in apoc_ark:ark by default");
-        h.assertTrue(ArkConfig.rules().isArk(ArkDimension.ARK), "apoc_ark:ark is not in the default arkDimensions");
-        h.assertTrue(ArkConfig.rules().inFreeBuildZone(ArkDimension.ARK, ArkConfig.ship().hullCenter().above()),
-                "the middle of the default hull is not a free-build zone");
-        h.assertFalse(ArkConfig.rules().inFreeBuildZone(ArkDimension.ARK, ArkConfig.ship().hullCenter().offset(24, 1, 0)),
-                "the default hull's ring is a free-build zone");
+    public static void hullDimensionIsAlwaysTheArk(GameTestHelper h) {
+        h.assertTrue(ArkConfig.rules().isArk(ArkConfig.ship().dimension()), "the hull's dimension is not an ark dimension");
         h.succeed();
     }
 

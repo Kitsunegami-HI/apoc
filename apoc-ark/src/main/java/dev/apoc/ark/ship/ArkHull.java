@@ -45,6 +45,22 @@ public final class ArkHull {
     static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         if (!ArkState.get(server).placedIn(ArkDimension.key()) && ArkDimension.level(server) != null) place(server);
+        warnIfNoFreeBuildZone();
+    }
+
+    /**
+     * A server config written before apoc-ark had a default free-build zone keeps its old, empty list (NeoForge fills in
+     * only missing keys), and then the whole ark is hull: only builders may build in the middle. Says so in the log.
+     */
+    static void warnIfNoFreeBuildZone() {
+        ArkConfig.Rules rules = ArkConfig.rules();
+        ArkConfig.Ship ship = ArkConfig.ship();
+        BlockPos middle = ship.hullCenter().above();
+        if (!rules.protectBlocks() || rules.inFreeBuildZone(ship.dimension(), middle)) return;
+        LOG.warn("The middle of the ark's hull ({} in {}) is in no free-build zone, so only builders may build there. A server"
+                + " config written before apoc-ark had a default zone keeps its empty [blockProtection] freeBuildZones; the"
+                + " placeholder hull's grass is \"{} {} {} 20\".", middle, ship.dimension().location(),
+                ship.dimension().location(), ship.hullCenter().getX(), ship.hullCenter().getZ());
     }
 
     /** Places the configured hull (over whatever is there) and records its points. False if it could not. */
