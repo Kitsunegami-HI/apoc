@@ -6,6 +6,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 /**
  * apoc-mobs (working name). It needs nothing but NeoForge and the embedded apoc-lib, and reaches the other apoc mods only
@@ -16,6 +17,7 @@ public final class ApocMobs {
     public static final String MODID = "apoc_mobs";
 
     public ApocMobs(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, MobsConfig.SPEC);
         InfectedTypes.register(modBus);
         MobsSounds.register(modBus);
         Anatomies.register(modBus);

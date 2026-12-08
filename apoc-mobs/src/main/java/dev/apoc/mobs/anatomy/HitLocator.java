@@ -1,13 +1,16 @@
 package dev.apoc.mobs.anatomy;
 
+import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -19,6 +22,13 @@ import net.minecraft.world.phys.Vec3;
 public final class HitLocator {
     /** How far a projectile's hit box reaches past the target's (vanilla's projectiles test against it inflated so). */
     static final double PROJECTILE_MARGIN = 0.3;
+    /**
+     * How far into the body's box the core may still be struck: it sits proud of the forehead, so from the front the
+     * line meets it first; from behind or the side it would have to pass through the head.
+     */
+    static final double CORE_DEPTH = 0.1;
+    /** Plain melee: the damage types placed by the attacker's line of sight. */
+    public static final TagKey<DamageType> MELEE = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("melee"));
     /** Above this share of the box's height is the head: the trunk, unless it is the core. */
     static final double HEAD_FROM = 0.75;
     /**
@@ -31,16 +41,20 @@ public final class HitLocator {
 
     public static Hit locate(LivingEntity target, Anatomy anatomy, AnatomyState state, DamageSource source) {
         DamageCategory category = DamageCategory.of(source);
+        // Blasts have no line to follow, even when a fireball or a firework is what went off.
+        if (source.is(DamageTypeTags.IS_EXPLOSION)) return new Hit(source, Hit.Where.UNAIMED, null, category);
         Entity direct = source.getDirectEntity();
-        Entity cause = source.getEntity();
-        if (direct != null && direct != cause && (direct instanceof Projectile || source.is(DamageTypeTags.IS_PROJECTILE))) {
-            // The step it took this tick, from a little behind to well past where it struck.
+        if (direct != null && source.is(DamageTypeTags.IS_PROJECTILE)) {
+            // The step it took this tick, from a little behind to well past where it struck. A dispenser's arrow has no
+            // owner (it is its own cause); it is placed all the same.
             Vec3 at = direct.position();
             Vec3 step = direct.getDeltaMovement();
             if (step.lengthSqr() < 1e-4) step = target.getBoundingBox().getCenter().subtract(at);
             return onLine(target, anatomy, state, source, category, at.subtract(step), at.add(step.scale(2)), true, true);
         }
-        if (direct instanceof LivingEntity attacker && direct == cause) {
+        // Plain melee only (#apoc_mobs:melee): thorns, sonic booms, beams and the like come from a living thing too, but
+        // not along its line of sight.
+        if (source.is(MELEE) && direct instanceof LivingEntity attacker) {
             Vec3 eye = attacker.getEyePosition();
             Vec3 look = attacker.getViewVector(1.0F);
             double reach = attacker.distanceTo(target) + 3;
@@ -52,15 +66,19 @@ public final class HitLocator {
         return new Hit(source, Hit.Where.UNAIMED, null, category);
     }
 
-    /** The part the line from {@code from} to {@code to} strikes first; the core only if it may. */
+    /**
+     * The part the line from {@code from} to {@code to} strikes. The core only if it may, and only where it shows: the
+     * line must reach the core before it has gone {@link #CORE_DEPTH} into the body, so a blow or a shot through the
+     * back or the side of the head does not count (design doc: the core is in the forehead). Otherwise the limb where the
+     * line meets the body, or the trunk.
+     */
     static Hit onLine(LivingEntity target, Anatomy anatomy, AnatomyState state, DamageSource source, DamageCategory category,
                       Vec3 from, Vec3 to, boolean coreAllowed, boolean nearestIfMissed) {
-        if (coreAllowed) {
-            AABB core = coreBox(target, anatomy.core());
-            if (core.contains(from) || core.clip(from, to).isPresent()) return new Hit(source, Hit.Where.CORE, null, category);
+        AABB box = target.getBoundingBox();
+        if (coreAllowed && reachesCore(coreBox(target, anatomy.core()), box, from, to)) {
+            return new Hit(source, Hit.Where.CORE, null, category);
         }
         if (anatomy.limbs().isEmpty() || lying(target)) return new Hit(source, Hit.Where.TRUNK, null, category);
-        AABB box = target.getBoundingBox();
         Vec3 point = box.inflate(PROJECTILE_MARGIN).clip(from, to).orElse(null);
         if (point == null) {
             if (!nearestIfMissed) return new Hit(source, Hit.Where.TRUNK, null, category);
@@ -69,6 +87,14 @@ public final class HitLocator {
         Limb limb = limbAt(target, anatomy.limbs().get(), point);
         if (limb == null || state.limb(limb) == Limb.State.SEVERED) return new Hit(source, Hit.Where.TRUNK, null, category);
         return new Hit(source, Hit.Where.LIMB, limb, category);
+    }
+
+    /** Whether the line meets the core before it is {@link #CORE_DEPTH} into the body's box (or meets it outside the box). */
+    static boolean reachesCore(AABB core, AABB body, Vec3 from, Vec3 to) {
+        Vec3 coreIn = core.contains(from) ? from : core.clip(from, to).orElse(null);
+        if (coreIn == null) return false;
+        Vec3 bodyIn = body.clip(from, to).orElse(null);
+        return bodyIn == null || from.distanceTo(coreIn) <= from.distanceTo(bodyIn) + CORE_DEPTH;
     }
 
     /** The limb at {@code point}, by height on the box and by side; null for the trunk and the head. */
@@ -92,13 +118,13 @@ public final class HitLocator {
     /** The core's box, where it is now. */
     public static AABB coreBox(LivingEntity target, Anatomy.Core core) {
         Vec3 c = coreCentre(target, core);
-        double r = core.size() * target.getScale() / 2;
+        double r = core.size() * target.getAgeScale() * target.getScale() / 2;
         return new AABB(c.x - r, c.y - r, c.z - r, c.x + r, c.y + r, c.z + r);
     }
 
     /** The core's centre: the neck along the body's facing, then the offset along the head's (turned and nodded). */
     public static Vec3 coreCentre(LivingEntity target, Anatomy.Core core) {
-        float scale = target.getScale();
+        float scale = target.getAgeScale() * target.getScale();
         Vec3 neck = lying(target) ? LYING_NECK : core.neck();
         Vec3 pivot = target.position().add(alongBody(target.yBodyRot, neck).scale(scale));
         return pivot.add(alongHead(target.getYHeadRot(), target.getXRot(), core.offset()).scale(scale));

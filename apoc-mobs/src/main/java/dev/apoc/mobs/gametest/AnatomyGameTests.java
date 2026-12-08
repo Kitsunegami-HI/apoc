@@ -11,6 +11,7 @@ import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedDamage;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.function.Function;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -19,10 +20,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -67,10 +70,11 @@ public final class AnatomyGameTests {
         Infected t = target(h, Archetype.SHAMBLER);
         ServerPlayer p = TestPlayers.fighter(h, PLAYER);
         shoot(h, p, core(t));
+        // Off the list once the arrow is home, whatever the outcome (and TestPlayers sweeps up after a failure).
+        h.runAfterDelay(5, () -> TestPlayers.leave(p));
         h.succeedWhen(() -> {
             h.assertTrue(t.isDeadOrDying(), "the arrow has not killed (yet)");
             h.assertTrue(state(t).shattered(), "it died without the core shattering");
-            TestPlayers.leave(p);
         });
     }
 
@@ -165,13 +169,13 @@ public final class AnatomyGameTests {
         Infected t = target(h, Archetype.SHAMBLER);
         ServerPlayer p = TestPlayers.fighter(h, PLAYER);
         shoot(h, p, onBody(t, 0.12, 0.4, 0));
+        h.runAfterDelay(5, () -> TestPlayers.leave(p));
         h.succeedWhen(() -> {
             float leg = state(t).limbHealth(anatomy(t), Limb.RIGHT_LEG);
             h.assertTrue(leg < 8, "the arrow has not struck the right leg (yet)");
             h.assertTrue(leg >= 3 && leg <= 5, "an arrow should take 6–10 × 0.5 off the leg, left " + leg);
             h.assertTrue(state(t).core(anatomy(t)) == 16, "an arrow at the legs reached the core");
             h.assertTrue(state(t).limb(Limb.RIGHT_LEG) == Limb.State.INTACT, "one arrow broke the leg");
-            TestPlayers.leave(p);
         });
     }
 
@@ -229,6 +233,93 @@ public final class AnatomyGameTests {
         });
     }
 
+    /**
+     * The core is where the data and the model put it, worked out here by hand rather than by the code under test:
+     * facing north, 1.49 + 0.33 up and 0.1 + 0.2 ahead; with the head turned west, 0.2 to the west of a neck 0.1 north;
+     * nodding 30° down, lower and further out.
+     */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void theCoreIsInTheForehead(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        Vec3 feet = t.position();
+        near(h, core(t), feet.add(0, 1.82, -0.3), "facing north");
+        t.setYHeadRot(90);
+        near(h, core(t), feet.add(-0.2, 1.82, -0.1), "head turned west");
+        t.setYHeadRot(180);
+        t.setXRot(30);
+        // 1.49 + 0.33 cos 30° - 0.2 sin 30°; 0.1 + 0.33 sin 30° + 0.2 cos 30°
+        near(h, core(t), feet.add(0, 1.6758, -0.4382), "nodding 30° down");
+        h.succeed();
+    }
+
+    /** Fully charged blows aimed through the core from behind or from the side strike the head, not the core. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void blowsFromBehindOrTheSideMissTheCore(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        ServerPlayer behind = TestPlayers.fighter(h, new Vec3(8.5, 1, 10.5));
+        ServerPlayer side = TestPlayers.fighter(h, new Vec3(11.5, 1, 7.5));
+        try {
+            TestPlayers.wield(behind, new ItemStack(Items.IRON_SWORD));
+            strike(h, behind, t, AnatomyGameTests::core, true);
+            h.assertTrue(t.getHealth() == 24, "a sword blow from behind should take a plain 6, left " + t.getHealth());
+            h.assertTrue(state(t).core(anatomy(t)) == 16, "a blow from behind reached the core");
+            TestPlayers.wield(side, new ItemStack(Items.IRON_SWORD));
+            // At the core, a little behind its middle: inside the head's box.
+            strike(h, side, t, e -> core(e).add(0, 0, 0.1), true);
+            h.assertTrue(t.getHealth() == 18, "a sword blow from the side should take a plain 6, left " + t.getHealth());
+            h.assertTrue(state(t).core(anatomy(t)) == 16, "a blow from the side reached the core");
+        } finally {
+            TestPlayers.leave(behind);
+            TestPlayers.leave(side);
+        }
+        h.succeed();
+    }
+
+    /** An arrow through the back of the head does not reach the core either. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void arrowsFromBehindMissTheCore(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 1, 10.5));
+        shoot(h, p, core(t));
+        h.runAfterDelay(5, () -> TestPlayers.leave(p));
+        h.succeedWhen(() -> {
+            h.assertTrue(t.getHealth() < 30, "the arrow has not struck (yet)");
+            h.assertTrue(state(t).core(anatomy(t)) == 16, "an arrow from behind reached the core");
+            h.assertTrue(t.isAlive(), "an arrow from behind killed");
+        });
+    }
+
+    /** An explosion hurts the body but strikes no part: nothing booked to the core or the limbs, not even for its cause. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void explosionsStrikeNoPart(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        Zombie bomber = h.spawn(EntityType.ZOMBIE, new Vec3(8.5, 1, 4.5));
+        bomber.setNoAi(true);
+        bomber.lookAt(EntityAnchorArgument.Anchor.EYES, core(t));
+        Vec3 at = h.absoluteVec(new Vec3(8.5, 1.5, 6.5));
+        h.getLevel().explode(bomber, at.x, at.y, at.z, 2.0F, Level.ExplosionInteraction.NONE);
+        h.assertTrue(t.getHealth() < 30, "the blast did not hurt it");
+        h.assertTrue(state(t).core(anatomy(t)) == 16, "a blast reached the core");
+        for (Limb l : Limb.ALL) {
+            h.assertTrue(state(t).limbHealth(anatomy(t), l) == 8, "a blast was booked to the " + l);
+        }
+        h.succeed();
+    }
+
+    /** An arrow with no one behind it (a dispenser's: it is its own cause) is placed by its flight all the same. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void ownerlessArrowsArePlaced(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        Vec3 from = h.absoluteVec(new Vec3(8.5, 1.4, 4.5));
+        Vec3 to = onBody(t, 0.12, 0.4, 0);
+        Arrow arrow = new Arrow(EntityType.ARROW, h.getLevel());
+        arrow.setPos(from.x, from.y, from.z);
+        Vec3 d = to.subtract(from);
+        arrow.shoot(d.x, d.y, d.z, 3.0F, 0);
+        h.getLevel().addFreshEntity(arrow);
+        h.succeedWhen(() -> h.assertTrue(state(t).limbHealth(anatomy(t), Limb.RIGHT_LEG) < 8, "the ownerless arrow was not placed on the leg (yet)"));
+    }
+
     // --- helpers
 
     /** A still {@code archetype} at {@link #TARGET}, facing the player (north). */
@@ -271,6 +362,10 @@ public final class AnatomyGameTests {
     /** A point on {@code t}'s body: {@code right} to its right, {@code up} above its feet, {@code forward} ahead of its middle. */
     static Vec3 onBody(Infected t, double right, double up, double forward) {
         return t.position().add(HitLocator.alongBody(t.yBodyRot, new Vec3(right, up, forward)));
+    }
+
+    static void near(GameTestHelper h, Vec3 actual, Vec3 expected, String when) {
+        h.assertTrue(actual.distanceTo(expected) < 1e-3, "the core is at " + actual + ", not " + expected + " (" + when + ")");
     }
 
     static Vec3 core(Infected t) {
