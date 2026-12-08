@@ -12,6 +12,7 @@ import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.core.registries.Registries;
@@ -26,6 +27,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * The three ways into a player's health, all apoc-medical's (design doc, medical, principle 2): damage, healing and
@@ -40,9 +42,6 @@ public final class DamagePipeline {
 
     /** A death apoc-medical decided, overturned by another mod (see {@link #overturned}). */
     public static final ResourceLocation OVERTURNED = ApocMedical.id("death_overturned");
-    /** Players apoc-medical is killing right now. */
-    private static final Set<ServerPlayer> KILLING = Collections.newSetFromMap(new WeakHashMap<>());
-
     /** Players whose damage this time raises their health (downed from under the downed health): written in Post. */
     private static final Set<ServerPlayer> RISING = Collections.newSetFromMap(new WeakHashMap<>());
 
@@ -125,8 +124,7 @@ public final class DamagePipeline {
 
     /**
      * Damage apoc-medical deals itself, past vanilla's hurt (bleeding): booked like any hit, then vanilla health is
-     * written to match. When it kills, the player dies by {@code source} through vanilla's hurt, so the death goes the
-     * usual way (death message, drops, the death event).
+     * written to match. When it kills, the player dies by {@code source} through {@link #kill}.
      */
     public static void hurtDirectly(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
         if (!(amount > 0) || player.isDeadOrDying()) return;
@@ -138,24 +136,52 @@ public final class DamagePipeline {
         Bodies.apply(player, body);
     }
 
+    /** Players whose death apoc-medical has decided and is carrying out, with the damage it is killing them by. */
+    private static final Map<ServerPlayer, DamageSource> KILLING = Collections.synchronizedMap(new WeakHashMap<>());
+
     /**
-     * Kills a player whose body apoc-medical has decided is dead, through vanilla's hurt so the death goes the usual way.
-     * While it runs, the reconciliation knows the killing blow is on its way and leaves the body alone.
+     * Kills a player whose body apoc-medical has decided is dead, through vanilla's hurt so the death goes the usual way
+     * (death message, drops, the death event). A blow vanilla refuses (the invulnerability after joining) is tried again
+     * every tick until it lands, the player is gone, or the body is alive again (a totem); meanwhile the reconciliation
+     * leaves the body alone ({@link #killing}).
      */
     public static void kill(ServerPlayer player, DamageSource source) {
-        Bodies.of(player).setFatal(true);
-        KILLING.add(player);
-        try {
-            player.invulnerableTime = 0;
-            player.hurt(source, Float.MAX_VALUE);
-        } finally {
-            KILLING.remove(player);
-        }
+        killLater(player, source);
+        strike(player);
     }
 
-    /** Whether apoc-medical is killing the player right now ({@link #kill}). */
-    static boolean killing(ServerPlayer player) {
-        return KILLING.contains(player);
+    /** As {@link #kill}, from the next tick on (for a player still joining a level). */
+    static void killLater(ServerPlayer player, DamageSource source) {
+        Bodies.of(player).setFatal(true);
+        KILLING.put(player, source);
+    }
+
+    /** Whether apoc-medical is killing the player ({@link #kill}). */
+    public static boolean killing(ServerPlayer player) {
+        return KILLING.containsKey(player);
+    }
+
+    private static void strike(ServerPlayer player) {
+        DamageSource source = KILLING.get(player);
+        if (source == null) return;
+        Body body = Bodies.peek(player);
+        if (player.isRemoved() || player.isDeadOrDying() || body == null || !body.dead()) {
+            KILLING.remove(player);
+            return;
+        }
+        player.invulnerableTime = 0;
+        player.hurt(source, Float.MAX_VALUE);
+        if (player.isDeadOrDying()) KILLING.remove(player);
+    }
+
+    /** Blows that were refused, tried again. */
+    @SubscribeEvent
+    static void strikeAgain(ServerTickEvent.Post event) {
+        ServerPlayer[] pending;
+        synchronized (KILLING) {
+            pending = KILLING.keySet().toArray(ServerPlayer[]::new);
+        }
+        for (ServerPlayer player : pending) strike(player);
     }
 
     /**
@@ -163,7 +189,7 @@ public final class DamagePipeline {
      * overturned: something cancelled the death and gave the player health back (a mod's own totem), or kept vanilla from
      * dying past the totem event. Logged as {@link #OVERTURNED}. With the pack rule {@code disableTotems} the death goes
      * ahead anyway; otherwise it stands as a totem's would, the head and chest back to at least a point each and the body
-     * fitted to the health the player was left with. Called from the reconciliation, which finds such a player.
+     * fitted to the health the player was left with, no part past its cap. Called from the reconciliation, which finds such a player.
      */
     static void overturned(ServerPlayer player, Body body) {
         ViolationLog.record(OVERTURNED, "{} was given back {} health after apoc-medical decided they were dead", player.getScoreboardName(), player.getHealth());
@@ -173,7 +199,7 @@ public final class DamagePipeline {
         }
         float health = player.getHealth();
         for (Part p : new Part[] {Part.HEAD, Part.CHEST}) body.set(p, Math.max(body.hp(p), 1));
-        body.fitTo(health);
+        body.fitWithin(health);
         Bodies.apply(player, body);
     }
 

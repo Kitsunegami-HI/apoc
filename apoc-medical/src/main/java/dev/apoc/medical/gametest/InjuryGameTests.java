@@ -53,7 +53,10 @@ public final class InjuryGameTests {
         var types = h.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
         h.assertTrue(types.getHolderOrThrow(DamageTypes.FALLING_ANVIL).is(ApocTags.DamageTypes.BLUNT), "#apoc:blunt did not load");
         h.assertTrue(types.getHolderOrThrow(DamageTypes.ARROW).is(ApocTags.DamageTypes.PIERCING), "#apoc:piercing did not load");
-        h.assertTrue(types.getHolderOrThrow(DamageTypes.MOB_ATTACK).is(ApocTags.DamageTypes.SLASHING), "#apoc:slashing did not load");
+        // Vanilla's melee damage types stay out of the shared kind tags: melee goes by the weapon (HitKinds).
+        h.assertFalse(types.getHolderOrThrow(DamageTypes.MOB_ATTACK).is(ApocTags.DamageTypes.SLASHING), "mob_attack is in #apoc:slashing");
+        h.assertFalse(types.getHolderOrThrow(DamageTypes.PLAYER_ATTACK).is(ApocTags.DamageTypes.SLASHING), "player_attack is in #apoc:slashing");
+        h.assertTrue(new ItemStack(Items.IRON_SWORD).is(ApocTags.Items.SLASHING), "the item tag #apoc:slashing did not load");
         h.succeed();
     }
 

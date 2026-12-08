@@ -8,7 +8,9 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.downed.Downed;
 import java.util.Arrays;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -22,9 +24,10 @@ import org.slf4j.Logger;
  * Health changed past the damage and heal events (a mod calling {@code setHealth}, say) is found by comparing each
  * online player's health with their body's: at the end of the player's own tick, which comes just before the server
  * sends them their health, and again at the end of the server tick for anything written after. The difference is booked
- * into the body as a whole ({@link Body#fitTo}): a drop scales every part down by the same factor, a rise brings every
- * part that is emptier than the new health up to it, so afterwards vanilla health is what the other mod wrote (a downed
- * player's goes back to the downed health). A write that would have killed is refused as it comes ({@link HealthWrites})
+ * into the body as a whole ({@link Body#fitWithin}): a drop scales every part down by the same factor, a rise brings
+ * every part that is emptier than the new health up to it but no part past its cap (disabled parts stay disabled,
+ * heavily hurt ones stop at half). Vanilla health is then written back to what the body shows: what the other mod wrote,
+ * unless the caps held it lower (a downed player's goes back to the downed health). A write that would have killed is refused as it comes ({@link HealthWrites})
  * and settled here as a death apoc-medical did not decide: the player is downed. Every reconciliation goes into the
  * lib's {@link ViolationLog}; in development it is also logged with the call stack of the write that caused it.
  */
@@ -55,7 +58,11 @@ public final class Reconciler {
      */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) Bodies.of(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // A body saved dead (the player left while the killing blow was being refused) is killed as soon as it can be.
+        if (Bodies.of(player).dead() && player.getHealth() > 0) {
+            DamagePipeline.killLater(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Downed.BLEED_OUT)));
+        }
     }
 
     /**
@@ -76,8 +83,9 @@ public final class Reconciler {
         float expected = body.health(), actual = player.getHealth();
         if (actual == expected) return body;
         if (body.dead() && actual > 0 && !player.isRemoved()) {
-            // apoc-medical decided this death. Either the killing blow is on its way (nothing was written past the
-            // body), or another mod kept the player alive past it.
+            // apoc-medical decided this death. Either it is killing the player (DamagePipeline#kill, which retries a blow
+            // that was refused, such as during the invulnerability after joining) and nothing was written past the
+            // body, or another mod kept the player alive past it.
             if (!DamagePipeline.killing(player)) DamagePipeline.overturned(player, body);
             return body;
         }
@@ -92,7 +100,7 @@ public final class Reconciler {
             return body;
         }
         if (actual <= 0) Downed.enter(player, body, player.damageSources().generic());
-        else body.fitTo(actual);
+        else body.fitWithin(actual);
         Bodies.apply(player, body);
         ViolationLog.record(GUARD, "{}: health went from {} to {} outside the damage and heal events; booked into the body", who, expected, actual);
         warn(trace, "Health of {} went from {} to {} outside apoc-medical's damage and heal events", who, expected, actual);
