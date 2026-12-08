@@ -4,6 +4,7 @@
   "causes": [
     {"damage": "#apoc:slashing", "min_damage": 1, "chance": 0.15, "per_damage": 0.05},
     {"damage": "#apoc:piercing", "min_damage": 1, "chance": 0.15, "per_damage": 0.05},
+    {"damage": "#apoc:bite", "min_damage": 1, "chance": 0.2, "per_damage": 0.05},
     {"damage": "#minecraft:is_explosion", "min_damage": 0.5, "chance": 0.1, "per_damage": 0.1}
   ]
 }

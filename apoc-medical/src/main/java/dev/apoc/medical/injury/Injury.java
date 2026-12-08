@@ -7,6 +7,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.medical.body.Part;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -88,10 +89,17 @@ public record Injury(Effects effects, Optional<Effects> treated, List<Cause> cau
                 Codec.FLOAT.optionalFieldOf("per_damage", 0f).forGetter(Cause::perDamage)
         ).apply(i, Cause::new));
 
-        public boolean matches(DamageSource source) {
-            return damage.tag()
-                    ? source.is(TagKey.create(Registries.DAMAGE_TYPE, damage.id()))
-                    : source.is(ResourceKey.create(Registries.DAMAGE_TYPE, damage.id()));
+        /**
+         * Whether a hit of {@code source}, of the given {@link HitKinds kinds}, is this cause. A lib damage kind tag
+         * ({@code #apoc:slashing}, {@code #apoc:piercing}, {@code #apoc:blunt}, {@code #apoc:bite}) matches by the hit's
+         * kind, which for melee looks at the weapon and the attacker; anything else by the damage type.
+         */
+        public boolean matches(DamageSource source, Set<HitKinds.Kind> kinds) {
+            if (damage.tag()) {
+                HitKinds.Kind kind = HitKinds.Kind.byTag(damage.id());
+                return kind != null ? kinds.contains(kind) : source.is(TagKey.create(Registries.DAMAGE_TYPE, damage.id()));
+            }
+            return source.is(ResourceKey.create(Registries.DAMAGE_TYPE, damage.id()));
         }
 
         /** The chance that a part that took {@code amount} gets the injury. */
