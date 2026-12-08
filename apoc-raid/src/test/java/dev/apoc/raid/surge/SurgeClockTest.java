@@ -57,9 +57,9 @@ class SurgeClockTest {
         RandomSource random = RandomSource.create(2);
         clock.force(SurgePhase.WAVE, 1000, R, random);
         assertEquals(1, clock.wave());
-        assertTrue(clock.advance(1000 + 899, R, random).isEmpty());
+        assertTrue(run(clock, 1001, 1000 + 899, random).isEmpty());
         assertEquals(List.of(new SurgeClock.Step.Wave(2)), clock.advance(1000 + 900, R, random));
-        assertEquals(List.of(new SurgeClock.Step.Wave(3)), clock.advance(1000 + 1800, R, random));
+        assertEquals(List.of(new SurgeClock.Step.Wave(3)), run(clock, 1000 + 901, 1000 + 1800, random));
     }
 
     @Test
@@ -73,23 +73,52 @@ class SurgeClockTest {
         assertEquals(900, R.waveIntervalTicks());
     }
 
+    /** The surge switched off for twenty active hours: switched on again, the clock goes on where it stood, nothing played back. */
     @Test
-    void aClockFarBehindCatchesUpAStepAtATime() {
+    void timeTheClockWasNotRunIsAPause() {
         SurgeClock clock = new SurgeClock();
         RandomSource random = RandomSource.create(4);
         clock.advance(0, R, random);
-        long far = 100 * 60 * MINUTE;
-        int calls = 0;
-        List<SurgeClock.Step> all = new ArrayList<>();
-        List<SurgeClock.Step> steps;
-        do {
-            steps = clock.advance(far, R, random);
-            all.addAll(steps);
-            assertTrue(steps.size() <= 64);
-        } while (!steps.isEmpty() && ++calls < 1000);
-        assertTrue(clock.surge() >= 40, "after 100 hours only " + clock.surge() + " surges");
-        assertTrue(clock.left(far) > 0);
-        assertTrue(all.stream().anyMatch(s -> s instanceof SurgeClock.Step.Wave));
+        clock.force(SurgePhase.WAVE, 10, R, random);
+        run(clock, 11, 1000, random);
+        long left = clock.left(1000);
+        int surge = clock.surge(), wave = clock.wave();
+        long back = 1000 + 20 * 60 * MINUTE;
+        assertTrue(clock.advance(back, R, random).isEmpty(), "the clock played back what it missed");
+        assertEquals(SurgePhase.WAVE, clock.phase());
+        assertEquals(left, clock.left(back), "the waves did not go on where they stood");
+        assertEquals(surge, clock.surge());
+        assertEquals(wave, clock.wave());
+        // And on from there, a tick at a time, as before.
+        List<SurgeClock.Step> steps = run(clock, back + 1, back + R.waveIntervalTicks(), random);
+        assertEquals(List.of(new SurgeClock.Step.Wave(wave + 1)), steps);
+    }
+
+    /** Waves due more than an interval ago are dropped: one late call brings the latest only. */
+    @Test
+    void aWaveMoreThanAnIntervalLateIsDropped() {
+        SurgeRules quick = new SurgeRules(true, 100, 15, 5, 10, 0.25, 2, 10, 15, 0.5, 0.5, 4);
+        SurgeClock clock = new SurgeClock();
+        RandomSource random = RandomSource.create(7);
+        clock.force(SurgePhase.WAVE, 1000, quick, random);
+        assertEquals(1, clock.wave());
+        // Waves 2, 3 and 4 were due at 1005, 1010 and 1015; a gap under PAUSE_TICKS is no pause.
+        assertEquals(List.of(new SurgeClock.Step.Wave(2)), clock.advance(1000 + SurgeClock.PAUSE_TICKS - 1, quick, random));
+        assertEquals(List.of(new SurgeClock.Step.Wave(3)), clock.advance(1000 + SurgeClock.PAUSE_TICKS, quick, random), "the next was due at 1020");
+    }
+
+    /** A clock saved before it kept the tick it last ran at goes on from the end of the phase it stood in. */
+    @Test
+    void anOldSaveResumesAtTheEndOfItsPhase() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("phase", "warning");
+        tag.putLong("phase_start", 0);
+        tag.putLong("phase_end", 6000);
+        tag.putInt("surge", 3);
+        SurgeClock clock = SurgeClock.load(tag, null);
+        List<SurgeClock.Step> steps = clock.advance(500_000, R, RandomSource.create(8));
+        assertEquals(List.of(new SurgeClock.Step.Phase(SurgePhase.WARNING, SurgePhase.WAVE, 3), new SurgeClock.Step.Wave(1)), steps);
+        assertEquals(10 * MINUTE, clock.left(500_000));
     }
 
     @Test
@@ -118,8 +147,11 @@ class SurgeClockTest {
         assertEquals(clock.left(60), back.left(60));
         assertEquals(1, back.surge());
         assertEquals(1, back.wave());
-        assertEquals(7, back.takeDebt());
+        assertEquals(7, back.debt());
+        assertEquals(5, back.payDebt(5));
+        assertEquals(2, back.payDebt(9), "paid off more than was owed");
         assertEquals(0, back.debt());
+        assertTrue(back.advance(60, R, random).isEmpty() && back.left(60) == clock.left(60), "a reload read as a pause");
     }
 
     @Test
@@ -139,6 +171,23 @@ class SurgeClockTest {
         assertEquals(0, new SurgeSync(SurgePhase.CALM, 0, 100, dims).intensity(50), 1e-6);
         // Never a jump: one tick moves it by a tiny step at most.
         for (int t = 0; t < 6000; t++) assertTrue(Math.abs(warning.intensity(t + 1) - warning.intensity(t)) < 0.001);
+    }
+
+    /** A stop mid-wave says "none" at once; what is drawn fades out over FADE_TICKS, never faster than the 6 ticks asked for. */
+    @Test
+    void theDrawnFogFadesWhateverTheServerSays() {
+        float shown = 1;
+        int ticks = 0;
+        while (shown > 0) {
+            float next = SurgeSync.approach(shown, 0);
+            assertTrue(shown - next <= 1f / SurgeSync.FADE_TICKS + 1e-6, "one tick moved the fog by " + (shown - next));
+            shown = next;
+            ticks++;
+        }
+        assertTrue(ticks >= SurgeSync.FADE_TICKS && ticks <= SurgeSync.FADE_TICKS + 1, "faded out in " + ticks + " ticks"); // float steps
+        assertTrue(ticks >= 6);
+        assertEquals(1f / SurgeSync.FADE_TICKS, SurgeSync.approach(0, 1), 1e-6);
+        assertEquals(0.5f, SurgeSync.approach(0.5f - 0.001f, 0.5f), 1e-6, "it overshot its target");
     }
 
     @Test

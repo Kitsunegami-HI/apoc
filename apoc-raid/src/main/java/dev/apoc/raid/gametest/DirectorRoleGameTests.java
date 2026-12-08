@@ -165,7 +165,8 @@ public final class DirectorRoleGameTests {
     private static DirectorSettings settings() {
         DirectorSettings d = DirectorSettings.DEFAULT;
         return new DirectorSettings(20, 40, 16, 3, 7, 50, 50, 4, 30, 60, 300, 96, 5 * 60_000L, 64, d.lightRules(), d.enabled(),
-                d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(), d.enclosedMaxCells(), 1_000_000);
+                d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(), d.enclosedMaxCells(), 1_000_000,
+                d.enclosedPlayerShare());
     }
 
     @SuppressWarnings("removal")

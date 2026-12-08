@@ -17,14 +17,18 @@ import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.director.SpawnPools;
 import dev.apoc.raid.region.Regions;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -32,11 +36,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -58,21 +62,28 @@ import org.slf4j.Logger;
 /**
  * The surge, v1 (design doc: corpses and surges; 浊潮 standalone, 瘴潮 in the pack). One clock for the server
  * ({@link SurgeClock}) runs calm, warning, waves, ebb and aftermath in active time and posts the lib's
- * {@link SurgeEvent}s (the lib runs the {@code #apoc:hooks/surge/*} function tags on them). What raid does with it:
+ * {@link SurgeEvent}s (the lib runs the {@code #apoc:hooks/surge/*} function tags on them) after raid has done its own
+ * part. What raid does with it:
  * <ul>
  * <li>warning: a message and a horn for everyone in the dimensions cut into regions; sleepers wake, and nobody sleeps
  *     there until the aftermath; clients fade in the fog and sky;
- * <li>waves, every 45 seconds: a horde from apoc-mobs ({@link HordeService}) for each cluster of players, or without it
- *     a burst from the director; the director's budget is tripled meanwhile (it reads the phase from {@link RegionQuery});
- * <li>end of the ebb: surge monsters not fighting withdraw; half of them come back with the next surge's first wave,
- *     and each leaves miasma in its region;
+ * <li>waves, every 45 seconds: each cluster of players gets a visit, a few clusters a tick: a horde from apoc-mobs
+ *     ({@link HordeService}), or without it bursts from the director; both only where the director's vetoes allow. The
+ *     director's budget is tripled meanwhile (it reads the phase from {@link RegionQuery});
+ * <li>end of the ebb: surge monsters not fighting and not anyone's withdraw; half of them are owed to the next surge's
+ *     waves, which bring them above the budget as far as there is room (what does not come stays owed), and each leaves
+ *     miasma in its region;
  * <li>aftermath: every region's epoch ticks over; the director's budget is halved; the fog clears.
  * </ul>
+ * Switched off in the config, the clock stands still and the clients see the calm; switched on again, it goes on
+ * where it stood.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Surges {
     private static final Logger LOG = LogUtils.getLogger();
     public static final ResourceLocation CAUSE = ApocRaid.id("surge");
+    /** Clusters a wave visits per tick at most; the rest wait their turn. */
+    static final int VISITS_PER_TICK = 2;
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocRaid.MODID);
 
@@ -81,6 +92,19 @@ public final class Surges {
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT, n -> n != 0).build());
 
     private static volatile @Nullable SurgeClock clock;
+    /** The clusters this wave has still to visit, in turn. */
+    private static final Deque<Visit> VISITS = new ArrayDeque<>();
+    /** Whether the clients were last told the clock is on; null before the first tick. */
+    private static @Nullable Boolean syncedOn;
+
+    /**
+     * One cluster's part of a wave, still to come.
+     *
+     * @param wanted monsters still to bring
+     * @param share  how many of them may come above the budget in all (its part of what earlier surges carried over)
+     * @param paid   how many of those came already (they count among the monsters near the cluster now)
+     */
+    record Visit(ResourceKey<Level> dimension, List<UUID> players, int wanted, int share, int paid) {}
 
     private Surges() {}
 
@@ -120,12 +144,21 @@ public final class Surges {
 
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
-        SurgeRules rules = RaidConfig.surge();
-        if (!rules.enabled()) return;
         MinecraftServer server = event.getServer();
+        SurgeRules rules = RaidConfig.surge();
+        if (!Objects.equals(syncedOn, rules.enabled())) {
+            // Switched off, the clients see the calm; on again, the phase the clock stood in.
+            syncedOn = rules.enabled();
+            sync(server, null);
+        }
+        if (!rules.enabled()) {
+            VISITS.clear();
+            return; // the clock stands still; SurgeClock.advance takes the gap as a pause
+        }
         SurgeClock c = clock(server);
         if (c == null) return;
         apply(server, c.advance(Regions.now(server), rules, server.overworld().getRandom()));
+        visit(server, VISITS_PER_TICK, RaidConfig.director());
     }
 
     /** Begins {@code to} now, whatever the phase (an admin's command); returns what happened. */
@@ -137,7 +170,7 @@ public final class Surges {
         return steps;
     }
 
-    /** Does what each step means, then tells everyone: listeners see the epoch and the withdrawal already done. */
+    /** Does what each step means, then tells everyone: listeners see the epoch, the withdrawal and the wave already done. */
     static void apply(MinecraftServer server, List<SurgeClock.Step> steps) {
         for (SurgeClock.Step step : steps) {
             if (step instanceof SurgeClock.Step.Phase p) {
@@ -146,14 +179,15 @@ public final class Surges {
                 sync(server, null);
                 LOG.info("Surge {}: {} -> {}", p.surge(), p.from().getSerializedName(), p.to().getSerializedName());
             } else if (step instanceof SurgeClock.Step.Wave w) {
+                wave(server, RaidConfig.director());
                 NeoForge.EVENT_BUS.post(new SurgeEvent.Wave(server, w.index()));
-                wave(server, w.index());
             }
         }
     }
 
     private static void enter(MinecraftServer server, SurgeClock.Step.Phase p) {
         SurgeRules rules = RaidConfig.surge();
+        if (p.to() != SurgePhase.WAVE) VISITS.clear(); // the waves are over: what they had not brought yet does not come
         switch (p.to()) {
             case WARNING -> {
                 for (ServerPlayer player : surfacePlayers(server)) {
@@ -178,56 +212,103 @@ public final class Surges {
     }
 
     /**
-     * One wave: for each cluster of players in the dimensions cut into regions, a horde from apoc-mobs or, without it,
-     * a burst from the director: {@code waveSpawnsPerPlayer} per player at most, above the budget by what the last surge
-     * carried over (on the first wave). Follows doMobSpawning, peaceful and the director's switches as the director does.
+     * One wave: each cluster of players in the dimensions cut into regions where natural spawning runs gets a visit of
+     * {@code waveSpawnsPerPlayer} per player, plus a share of what earlier surges carried over. The first
+     * {@link #VISITS_PER_TICK} come now, the rest over the next ticks; what the last wave had not brought yet gives way.
      */
-    static void wave(MinecraftServer server, int index) {
-        SurgeRules rules = RaidConfig.surge();
+    public static void wave(MinecraftServer server, DirectorSettings settings) {
+        VISITS.clear();
         SurgeClock c = clock(server);
-        int debt = index == 1 && c != null ? c.takeDebt() : 0;
-        DirectorSettings settings = RaidConfig.director();
+        int debt = c == null ? 0 : c.debt();
+        double radius = settings.clusterRadius();
+        int perPlayer = RaidConfig.surge().waveSpawnsPerPlayer();
+        List<Visit> visits = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
-            if (!Regions.tracks(level) || level.getDifficulty() == Difficulty.PEACEFUL
-                    || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) {
-                continue;
+            if (!Regions.tracks(level) || !Director.mobsSpawn(level)) continue;
+            for (List<ServerPlayer> cluster : Director.clusters(surfacePlayers(level), Entity::position, radius)) {
+                visits.add(new Visit(level.dimension(), cluster.stream().map(Entity::getUUID).toList(), perPlayer * cluster.size(), 0, 0));
             }
-            List<ServerPlayer> players = surfacePlayers(level);
-            if (players.isEmpty()) continue;
-            List<List<ServerPlayer>> clusters = Director.clusters(players, Entity::position, settings.clusterRadius());
-            for (int i = 0; i < clusters.size(); i++) {
-                int share = debt / clusters.size() + (i < debt % clusters.size() ? 1 : 0);
-                burst(level, clusters.get(i), settings, SpawnPools.all(), level.getRandom(), rules.waveSpawnsPerPlayer(), share);
+        }
+        for (int i = 0; i < visits.size(); i++) {
+            int share = debt / visits.size() + (i < debt % visits.size() ? 1 : 0);
+            Visit v = visits.get(i);
+            VISITS.add(new Visit(v.dimension(), v.players(), v.wanted() + share, share, 0));
+        }
+        visit(server, VISITS_PER_TICK, settings);
+    }
+
+    /** How many visits of this wave are still waiting their turn. */
+    public static int waiting() {
+        return VISITS.size();
+    }
+
+    /**
+     * Makes up to {@code count} of the waiting visits. The carry-over is paid off by what came above the budget only; a
+     * visit that brought something and wants more goes to the back of the queue, one that brought nothing is done.
+     */
+    public static void visit(MinecraftServer server, int count, DirectorSettings settings) {
+        SurgeClock c = clock(server);
+        for (int i = 0; i < count && !VISITS.isEmpty(); i++) {
+            Visit v = VISITS.poll();
+            ServerLevel level = server.getLevel(v.dimension());
+            if (level == null || !Director.mobsSpawn(level)) continue; // turned peaceful, or doMobSpawning off, since the wave began
+            List<ServerPlayer> cluster = new ArrayList<>();
+            for (UUID id : v.players()) {
+                ServerPlayer p = server.getPlayerList().getPlayer(id);
+                if (p != null && p.level() == level && p.isAlive() && !p.isSpectator()) cluster.add(p);
             }
-            debt = 0; // the first level with players takes it all
+            // What this visit brought above the budget is near the cluster now, so the allowance counts it again.
+            int extra = Math.min(v.share(), v.paid() + (c == null ? 0 : c.debt()));
+            Burst b = burst(level, cluster, settings, SpawnPools.all(), level.getRandom(), v.wanted(), extra);
+            int paid = Math.min(b.aboveBudget(), v.share() - v.paid());
+            if (c != null) c.payDebt(paid);
+            int wanted = v.wanted() - b.spawned().size();
+            if (!b.horde() && !b.spawned().isEmpty() && wanted > 0) {
+                VISITS.add(new Visit(v.dimension(), v.players(), wanted, v.share(), v.paid() + paid));
+            }
         }
     }
 
     /**
-     * One wave around one cluster: a horde if apoc-mobs takes the request, else the director spawns up to
-     * {@code perPlayer} per player plus {@code extra}, {@code extra} of them above its budget.
+     * What one look of a wave brought: a horde (apoc-mobs took the request, for all of it), or the director's monsters.
      *
-     * @return what the director spawned (nothing when a horde came instead)
+     * @param aboveBudget how many of the {@code extra} it was allowed came (all of them, for a horde)
      */
-    public static List<Mob> burst(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
-                                  RandomSource random, int perPlayer, int extra) {
-        int size = perPlayer * cluster.size() + extra;
-        if (size <= 0 || cluster.isEmpty()) return List.of();
+    public record Burst(boolean horde, List<Mob> spawned, int aboveBudget) {
+        static final Burst NONE = new Burst(false, List.of(), 0);
+    }
+
+    /**
+     * One look of a wave around one cluster (the wave has already left out levels where natural spawning is off). Nothing
+     * comes where the director's vetoes say no at the cluster's centre ({@link Director#veto}, in its order: spawn-monsters,
+     * the director's switch and dimensions, no-spawn zones, safe zones). Else a horde for all of {@code wanted} if
+     * apoc-mobs takes the request, or the director spawns up to {@code wanted} ({@code maxSpawnsPerEvaluation} in this
+     * look at most), {@code extra} of them allowed above its budget.
+     */
+    public static Burst burst(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                              RandomSource random, int wanted, int extra) {
+        if (wanted <= 0 || cluster.isEmpty()) return Burst.NONE;
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
-        centre = centre.scale(1.0 / cluster.size());
-        BlockPos target = BlockPos.containing(centre);
+        BlockPos target = BlockPos.containing(centre.scale(1.0 / cluster.size()));
+        if (Director.veto(level.getServer().isSpawningMonsters(), settings, level, MobCategory.MONSTER, target) != Director.Veto.NONE) {
+            return Burst.NONE;
+        }
         if (ApocServices.present(HordeService.KEY)) {
             int tier = RegionQuery.get().at(level, target).tier();
-            Optional<UUID> horde = HordeService.get().request(level, new HordeService.Request(target, size, tier, Optional.empty(), CAUSE));
-            if (horde.isPresent()) return List.of();
+            Optional<UUID> horde = HordeService.get().request(level, new HordeService.Request(target, wanted, tier, Optional.empty(), CAUSE));
+            if (horde.isPresent()) return new Burst(true, List.of(), Math.max(0, extra));
         }
-        return Director.evaluate(level, cluster, settings, pools, random, size, extra);
+        int max = Math.min(wanted, settings.maxSpawnsPerEvaluation());
+        Director.Look look = Director.look(level, cluster, settings, pools, random, max, Math.max(0, extra));
+        return new Burst(false, look.spawned(), look.aboveBudget());
     }
 
     /**
-     * The surge monsters still in the world that are not fighting withdraw: each leaves miasma in its region, and
-     * {@code carryOver} of them come back with the next surge. Those fighting stay, no longer counted as the surge's.
+     * The surge monsters still in the world withdraw, each with what rides it, unless one of them is fighting or the
+     * stack is someone's (named, on a leash, made persistent, owned, or carrying something that is not the director's:
+     * a player, say); those stay, no longer the surge's. Each that withdraws leaves miasma in its region, and
+     * {@code carryOver} of them are owed to the next surge.
      *
      * @return how many withdrew
      */
@@ -236,11 +317,12 @@ public final class Surges {
         for (ServerLevel level : server.getAllLevels()) {
             for (Mob mob : List.copyOf(DirectorIndex.in(level.dimension()))) {
                 if (mob.isRemoved() || mob.isPassenger() || !mob.hasData(SURGE) || mob.getData(SURGE) == 0) continue;
-                if (mob.getTarget() != null) {
-                    mob.removeData(SURGE);
+                List<Entity> stack = mob.getSelfAndPassengers().toList();
+                boolean fighting = stack.stream().anyMatch(e -> e instanceof Mob m && m.getTarget() != null);
+                if (fighting || !stack.stream().allMatch(e -> e instanceof Mob m && DirectorIndex.isDirectors(m) && Director.unclaimed(m, m == mob))) {
+                    stack.forEach(e -> e.removeData(SURGE));
                     continue;
                 }
-                List<Entity> stack = mob.getSelfAndPassengers().toList();
                 Regions.add(level, RegionPos.of(mob.blockPosition()), (float) (rules.miasmaPerWithdrawn() * stack.size()), 0);
                 stack.forEach(Entity::discard);
                 withdrawn += stack.size();
@@ -258,7 +340,7 @@ public final class Surges {
         if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level) || !(event.getEntity() instanceof Mob mob)) return;
         if (!DirectorIndex.isDirectors(mob) || mob.hasData(SURGE)) return;
         SurgeClock c = clock(level.getServer());
-        if (c != null && c.phase() == SurgePhase.WAVE) mob.setData(SURGE, Math.max(1, c.surge()));
+        if (c != null && phase(level.getServer()) == SurgePhase.WAVE) mob.setData(SURGE, Math.max(1, c.surge()));
     }
 
     /** No sleeping in the dimensions cut into regions from the warning to the aftermath. */
@@ -279,13 +361,14 @@ public final class Surges {
         if (event.getEntity() instanceof ServerPlayer player) sync(player.server, player);
     }
 
-    /** Tells one player's client, or every client, where the clock stands. */
+    /** Tells one player's client, or every client, where the clock stands (the calm, while it is off). */
     static void sync(MinecraftServer server, @Nullable ServerPlayer only) {
         SurgeClock c = clock(server);
         if (c == null) return;
         long now = Regions.now(server);
         boolean on = RaidConfig.surge().enabled();
-        SurgeSync payload = new SurgeSync(on ? c.phase() : SurgePhase.CALM, c.elapsed(now), c.length(), RaidConfig.regions().dimensions());
+        SurgeSync payload = on ? new SurgeSync(c.phase(), c.elapsed(now), c.length(), RaidConfig.regions().dimensions())
+                : new SurgeSync(SurgePhase.CALM, 0, 1, RaidConfig.regions().dimensions());
         // Only to clients that have apoc-raid: the payload is optional, so others joined without it.
         for (ServerPlayer player : only != null ? List.of(only) : server.getPlayerList().getPlayers()) {
             if (player.connection != null && player.connection.hasChannel(SurgeSync.TYPE)) PacketDistributor.sendToPlayer(player, payload);
@@ -312,5 +395,7 @@ public final class Surges {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         clock = null;
+        VISITS.clear();
+        syncedOn = null;
     }
 }
