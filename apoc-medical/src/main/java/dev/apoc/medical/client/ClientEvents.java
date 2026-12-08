@@ -1,6 +1,7 @@
 package dev.apoc.medical.client;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.drug.DrugSync;
 import dev.apoc.medical.net.ClientBody;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,9 +13,10 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 public final class ClientEvents {
     private ClientEvents() {}
 
-    /** The body state belongs to the world just left. */
+    /** The body state and the drugs belong to the world just left. */
     @SubscribeEvent
     static void loggedOut(ClientPlayerNetworkEvent.LoggingOut event) {
         ClientBody.clear();
+        DrugSync.clearClient();
     }
 }

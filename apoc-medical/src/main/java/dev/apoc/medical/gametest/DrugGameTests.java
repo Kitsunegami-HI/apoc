@@ -102,7 +102,7 @@ public final class DrugGameTests {
 
     /**
      * A tourniquet holds back all of a limb's bleeding while it is on, and starves the limb slowly; used again with no
-     * other limb to go on, it comes off (and is kept).
+     * other limb to go on, it comes off and goes back to the player (the one in hand is not spent).
      */
     @GameTest(template = EMPTY, timeoutTicks = 60)
     public static void tourniquet(GameTestHelper h) {
@@ -120,9 +120,49 @@ public final class DrugGameTests {
             tourniquets.finishUsingItem(h.getLevel(), player);
             h.assertTrue(body.drugs().isEmpty(), "using it again did not take the tourniquet off: " + body.drugs());
             h.assertTrue(tourniquets.getCount() == 1, "taking a tourniquet off spent one");
+            h.assertTrue(player.getInventory().countItem(MedicalItems.TOURNIQUET.get()) == 1, "the tourniquet taken off was not given back");
             leave(player);
             h.succeed();
         });
+    }
+
+    /**
+     * With only one tourniquet: once the bleed it holds back is treated (a hemostatic dressing), it comes off by itself and
+     * goes back to the player, so the limb is not starved for good.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 20)
+    public static void tourniquetComesOffOnceTreated(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED, 1);
+        ItemStack tourniquet = new ItemStack(MedicalItems.TOURNIQUET.get());
+        tourniquet.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(tourniquet.isEmpty() && body.drugs().size() == 1, "the tourniquet did not go on");
+        new ItemStack(MedicalItems.HEMOSTATIC_DRESSING.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED) == null, "the dressing did not treat the bleed");
+        h.succeedWhen(() -> {
+            h.assertTrue(body.drugs().isEmpty(), "the tourniquet stayed on with nothing to hold back");
+            h.assertTrue(player.getInventory().countItem(MedicalItems.TOURNIQUET.get()) == 1, "the tourniquet was not given back");
+            leave(player);
+        });
+    }
+
+    /** A field kit never goes on a lethally wounded chest: only surgery fills that. */
+    @GameTest(template = EMPTY)
+    public static void fieldKitLeavesTheLethalChest(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        hurt(player, player.damageSources().magic(), 30);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        ItemStack kit = new ItemStack(MedicalItems.FIELD_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kit.getDamageValue() == 0 && body.drugs().isEmpty(), "a field kit was used on a lethal chest: " + body.drugs());
+        h.assertTrue(body.treat(Part.CHEST, 5, true) == 0, "treatment filled a lethal chest");
+        hurt(player, player.damageSources().fall(), 4);
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.drugs().size() == 1 && body.drugs().getFirst().part() != Part.CHEST, "the field kit did not go on a leg: " + body.drugs());
+        leave(player);
+        h.succeed();
     }
 
     /** A splint treats a fracture: still broken, its debuff once instead of twice. Wounds it does not treat stay. */

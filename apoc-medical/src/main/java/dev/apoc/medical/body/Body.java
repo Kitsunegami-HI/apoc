@@ -300,11 +300,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     /**
      * Treatment: {@code amount} into one part. Past the half-way cap of a heavily hurt part when {@code pastCap} (a field
-     * kit); never into a disabled one. Returns what went in.
+     * kit); never into a disabled one or a lethally wounded chest. Returns what went in.
      */
     public float treat(Part p, float amount, boolean pastCap) {
         int i = p.ordinal();
-        if (!(amount > 0) || disabled(p)) return 0;
+        // A lethally wounded chest is the wound itself: no treatment fills it either (only surgery ends it).
+        if (!(amount > 0) || disabled(p) || p == Part.CHEST && lethal) return 0;
         float top = pastCap ? max(p) : cap(p);
         float gained = Math.max(0, Math.min(amount, top - hp[i]));
         hp[i] += gained;
