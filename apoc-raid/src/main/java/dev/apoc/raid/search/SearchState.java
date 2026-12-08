@@ -34,8 +34,8 @@ import net.minecraft.world.item.ItemStack;
  *     like world loot.
  * </ul>
  * Several searchers share one search: it moves one step per game tick however many have it open, and skips slots
- * every one of them can already see. The search position itself is not saved: a slot half searched when the last
- * searcher leaves starts over.
+ * every one of them can already see. A slot half searched when the last searcher leaves (or when a tick passes with
+ * nobody searching) starts over; the search position is not saved either.
  */
 public final class SearchState {
     /** Ticks to search an empty slot. */
@@ -128,6 +128,8 @@ public final class SearchState {
      */
     public boolean advance(long now, Collection<? extends Player> searchers) {
         if (now == lastAdvance) return false;
+        // A tick without a step means nobody was searching: the slot under way starts over.
+        if (now != lastAdvance + 1) resetSearch();
         lastAdvance = now;
         int next = nextToSearch(searchers);
         if (next < 0) {
@@ -178,6 +180,7 @@ public final class SearchState {
 
     void closed(SearchMenu menu) {
         open.remove(menu);
+        if (open.isEmpty()) resetSearch();
     }
 
     /** The players who have this open now. */
