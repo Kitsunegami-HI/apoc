@@ -6,6 +6,9 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -13,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -25,9 +29,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The downed state (M0). A player is downed when their chest gives out, or by a death apoc-medical did not decide. They
  * stay down for {@code downedSeconds} (90 by default, design doc: downed and lethal wounds) and then bleed out, unless
- * they die first or are got up. While down they crawl: no sprinting, no jumping, three tenths of the walking speed
- * (held on the server every tick; the client holds back sprinting too). Rescue, which pauses the clock, the crawling
- * pose and the lethal wound after it come in M1.
+ * they die first or are got up. While down they lie prone and crawl: vanilla's one-block crawling pose, forced on land
+ * as well, on the server and on every client ({@link #crawl}). Rescue, which pauses the clock, and the lethal wound
+ * after it come in M1.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Downed {
@@ -38,10 +42,11 @@ public final class Downed {
      * as {@code /kill} does, and in the same vanilla bypass tags as {@code /kill}.
      */
     public static final ResourceKey<DamageType> BLEED_OUT = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("bleed_out"));
-    /** Crawling: the walking speed times 0.3. */
-    static final AttributeModifier CRAWL = new AttributeModifier(ApocMedical.id("downed_crawl"), -0.7, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
-    /** No jumping. */
+    /** No jumping: the crawling pose alone does not stop a jump in the open (in vanilla only a low ceiling does). */
     static final AttributeModifier NO_JUMP = new AttributeModifier(ApocMedical.id("downed_no_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+
+    /** Players whose crawl apoc-medical forced, so that only that forced pose is ever let go. Server and client alike. */
+    private static final Set<Player> CRAWLING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Downed() {}
 
@@ -100,11 +105,26 @@ public final class Downed {
         }
     }
 
-    /** Puts on or takes off the crawl: the two attribute modifiers, and no sprinting while down. */
-    static void crawl(ServerPlayer player, boolean downed) {
-        if (downed && player.isSprinting()) player.setSprinting(false);
-        hold(player.getAttribute(Attributes.MOVEMENT_SPEED), CRAWL, downed);
-        hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, downed);
+    /**
+     * Puts the crawl on or takes it off, on either side. On: the forced crawling pose ({@link Pose#SWIMMING}, which on
+     * land is vanilla's one-block crawl: the client slows the player to sneaking speed, too slow to start a sprint by key
+     * or double tap), and as a fallback any sprint stopped; on the server, no jumping. Off (got up or dead): the forced
+     * pose let go, and the player's own tick picks their pose again. The server's pose reaches every client; each client
+     * forces it too, as a player's own tick would otherwise stand them back up.
+     */
+    public static void crawl(Player player, boolean downed) {
+        if (downed) {
+            if (player.getForcedPose() != Pose.SWIMMING) {
+                player.setForcedPose(Pose.SWIMMING);
+                CRAWLING.add(player);
+            }
+            if (!player.hasPose(Pose.SWIMMING)) player.setPose(Pose.SWIMMING);
+            if (player.isSprinting()) player.setSprinting(false);
+        } else if (CRAWLING.remove(player)) {
+            player.setForcedPose(null);
+            if (player.hasPose(Pose.SWIMMING)) player.setPose(Pose.STANDING);
+        }
+        if (!player.level().isClientSide) hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, downed);
     }
 
     private static void hold(@Nullable AttributeInstance attribute, AttributeModifier modifier, boolean on) {

@@ -21,7 +21,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.MushroomCow;
@@ -103,22 +103,32 @@ public final class DownedGameTests {
         h.succeed();
     }
 
-    /** Crawling: no sprinting, no jumping, slow; all of it gone once the player is up again. */
+    /**
+     * Crawling: the forced crawling pose (a one-block-tall body), no jumping, any sprint stopped; the walking speed is left
+     * to the pose (the client slows a crawling player itself). All of it is let go on getting up, and on dying.
+     */
     @GameTest(template = EMPTY)
     public static void downedCrawl(GameTestHelper h) {
         ServerPlayer player = survivor(h);
-        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
-        double walking = speed.getValue();
+        double walking = player.getAttributeValue(Attributes.MOVEMENT_SPEED);
         Downed.enter(player, Bodies.of(player), player.damageSources().generic());
-        h.assertTrue(Math.abs(speed.getValue() - walking * 0.3) < 1e-6, "expected crawling at 0.3 of " + walking + ", have " + speed.getValue());
+        h.assertTrue(player.getPose() == Pose.SWIMMING && player.getForcedPose() == Pose.SWIMMING, "a downed player is not lying down: " + player.getPose());
+        h.assertTrue(player.getBbHeight() < 1, "a crawling player is " + player.getBbHeight() + " tall");
         h.assertTrue(player.getAttributeValue(Attributes.JUMP_STRENGTH) == 0, "a downed player can still jump: " + player.getAttributeValue(Attributes.JUMP_STRENGTH));
+        h.assertTrue(player.getAttributeValue(Attributes.MOVEMENT_SPEED) == walking, "the walking speed was changed on top of the crawl");
         player.setSprinting(true);
+        ServerPlayer dying = survivor(h);
+        Downed.enter(dying, Bodies.of(dying), dying.damageSources().generic());
         h.runAfterDelay(1, () -> {
             h.assertFalse(player.isSprinting(), "a downed player kept sprinting");
+            h.assertTrue(player.getPose() == Pose.SWIMMING, "the crawl did not last the tick: " + player.getPose());
             Downed.revive(player, null);
-            h.assertTrue(speed.getValue() == walking, "the crawl outlived the revive: speed " + speed.getValue());
+            h.assertTrue(player.getForcedPose() == null && player.getPose() == Pose.STANDING, "a revived player is still lying down: " + player.getPose());
             h.assertTrue(player.getAttributeValue(Attributes.JUMP_STRENGTH) > 0, "a revived player still cannot jump");
+            dying.kill();
+            h.assertTrue(dying.getForcedPose() == null, "a dead player is still held lying down");
             leave(player);
+            leave(dying);
             h.succeed();
         });
     }

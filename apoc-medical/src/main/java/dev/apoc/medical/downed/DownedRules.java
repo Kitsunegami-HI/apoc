@@ -3,7 +3,6 @@ package dev.apoc.medical.downed;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
-import dev.apoc.medical.downed.pending.PendingTags;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -12,6 +11,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -124,13 +124,26 @@ public final class DownedRules {
     }
 
     /**
-     * No sprinting while down, on both sides: the server holds it every tick ({@link Downed}), and this ends one a client
-     * started from a double tap before it carries the player anywhere.
+     * The crawl, on both sides and for every player a client can see, before the player's tick picks their pose: forced
+     * while downed, let go once up or dead.
      */
+    @SubscribeEvent
+    static void holdCrawl(PlayerTickEvent.Pre event) {
+        Player player = event.getEntity();
+        Downed.crawl(player, Downed.is(player) && player.isAlive());
+    }
+
+    /** No sprinting while down, as a fallback after the player's tick: the crawl already keeps one from starting. */
     @SubscribeEvent
     static void noSprint(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
         if (player.isSprinting() && Downed.is(player)) player.setSprinting(false);
+    }
+
+    /** A final death lets go of the crawl before vanilla lays the player down to die. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void died(LivingDeathEvent event) {
+        if (event.getEntity() instanceof Player player) Downed.crawl(player, false);
     }
 
     /** Server side only: clients do not have the action whitelist, so a client-side post is left to the server. */
@@ -142,6 +155,6 @@ public final class DownedRules {
     }
 
     private static boolean refusesEntity(Player player, Entity target) {
-        return Downed.is(player) && !target.getType().is(PendingTags.ENTITY_INTERACTABLE_WHILE_DOWNED);
+        return Downed.is(player) && !target.getType().is(ApocTags.Entities.INTERACTABLE_WHILE_DOWNED);
     }
 }
