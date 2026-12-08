@@ -5,5 +5,8 @@
   "commands.apoc_raid.nospawn.unknown": "There is no no-spawn zone called %s",
   "commands.apoc_raid.nospawn.none": "There are no no-spawn zones set in game (the config may name more)",
   "commands.apoc_raid.nospawn.list": "%s no-spawn zone(s) set in game (the config may name more):",
-  "commands.apoc_raid.nospawn.entry": "  %s: %s"
+  "commands.apoc_raid.nospawn.entry": "  %s: %s",
+  "commands.apoc_raid.region.info": "Region %s, %s: miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
+  "commands.apoc_raid.region.no_type": "none",
+  "commands.apoc_raid.region.untracked": "%s is not cut into regions (regions.dimensions in apoc_raid-server.toml)"
 }
