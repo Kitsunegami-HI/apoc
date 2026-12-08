@@ -28,7 +28,9 @@ public final class TradePoints extends SavedData {
 
     public enum Kind implements StringRepresentable {
         /** Buys what players bring for scrap prices; {@link Point#id()} names a recycler profile. */
-        RECYCLER("recycler");
+        RECYCLER("recycler"),
+        /** Sells a shelf's offers; {@link Point#id()} names the shelf. */
+        SHELF("shelf");
 
         private final String name;
 

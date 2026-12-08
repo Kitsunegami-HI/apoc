@@ -26,7 +26,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code balance add|remove <players> <amount>}: pays in or takes out, as the reason {@code apoc_trade:admin}.
  *   Works for players who are offline (through their mailbox) and wherever the player stands. Taking out more than a
  *   player has takes nothing from them.</li>
- *   <li>{@code recycler ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
+ *   <li>{@code recycler ...}, {@code shelf ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocTrade.MODID)
@@ -58,6 +58,7 @@ public final class TradeCommands {
                                         .executes(c -> change(c.getSource(), GameProfileArgument.getGameProfiles(c, "players"),
                                                 -LongArgumentType.getLong(c, "amount")))))));
         root.then(PointCommands.recycler());
+        root.then(PointCommands.shelf());
         root.then(PointCommands.points());
         dispatcher.register(root);
     }
