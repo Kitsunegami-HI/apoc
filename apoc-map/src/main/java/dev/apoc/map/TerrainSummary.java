@@ -18,6 +18,9 @@ import net.minecraft.world.level.Level;
  * there or in a dimension not tracked passively. Clients get the summary by asking (the map widget does it for them).
  */
 public final class TerrainSummary {
+    /** The most chunks one {@link #survey} may cover: 256 × 256. */
+    public static final int MAX_SURVEY_CHUNKS = 65_536;
+
     private TerrainSummary() {}
 
     /** Adds a dimension to the summarised ones, on top of the config, for as long as the game runs. Any thread. */
@@ -37,14 +40,18 @@ public final class TerrainSummary {
      * level's dimension {@linkplain #track tracked}, so clients may ask for what was surveyed.
      *
      * @return completes on the server thread once every chunk is done; cancelled if the server stops first
+     * @throws IllegalArgumentException if the area holds more than {@link #MAX_SURVEY_CHUNKS} chunks
      */
     public static CompletableFuture<SurveyReport> survey(ServerLevel level, ChunkPos from, ChunkPos to) {
+        long chunks = (long) (Math.abs(from.x - to.x) + 1) * (Math.abs(from.z - to.z) + 1);
+        if (chunks > MAX_SURVEY_CHUNKS) throw new IllegalArgumentException(chunks + " chunks; at most " + MAX_SURVEY_CHUNKS + " at a time");
         track(level.dimension());
         return TerrainServer.survey(level).survey(from, to);
     }
 
     /** Whether a chunk has been surveyed (a landing may only pick surveyed ground). */
     public static boolean surveyed(ServerLevel level, ChunkPos chunk) {
+        if (!TerrainServer.survey(level).store().has(ShardPos.of(chunk))) return false;
         TerrainShard shard = TerrainServer.shard(level, ShardPos.of(chunk));
         return shard != null && shard.surveyed(chunk.x, chunk.z);
     }

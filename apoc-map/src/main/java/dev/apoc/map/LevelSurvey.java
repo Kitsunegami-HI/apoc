@@ -1,8 +1,11 @@
 package dev.apoc.map;
 
 import com.mojang.logging.LogUtils;
+import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,12 +26,21 @@ import org.slf4j.Logger;
  * Surveying one dimension: a queue of chunks to read, worked through on the main thread within a time budget per tick.
  * A chunk that is loaded is read there and then; one that is not is read from its saved data (the chunk storage's own
  * IO thread) and decoded on a background thread, and its sample comes back to the main thread to be written in. A
- * chunk that was never generated, or is still part-way, is left alone: the survey never generates anything.
+ * chunk that was never generated, or is still part-way, is left alone: the survey never generates anything (nor makes
+ * an empty region file by asking for one: a chunk whose region file does not exist is not read).
+ *
+ * <p>What is still queued when the level saves or the server stops is kept ({@link ShardStore#savePending}) and queued
+ * again when the level next opens, so a change saved during shutdown is not lost.
  */
 final class LevelSurvey {
     private static final Logger LOG = LogUtils.getLogger();
     /** Saved chunks being read at once, per dimension. */
     private static final int MAX_IN_FLIGHT = 32;
+    /**
+     * A chunk saved just now may not be in its region file yet (the storage writes on its own thread); if the region
+     * file is missing, such a chunk is tried once more this many ticks later.
+     */
+    private static final int RETRY_TICKS = 40;
     private static final AtomicInteger THREADS = new AtomicInteger();
     private static final ExecutorService DECODER = Executors.newFixedThreadPool(
             Math.max(1, Math.min(2, Runtime.getRuntime().availableProcessors() / 4)), task -> {
@@ -48,12 +60,20 @@ final class LevelSurvey {
     private final LongOpenHashSet inFlight = new LongOpenHashSet();
     private final ConcurrentLinkedQueue<Done> done = new ConcurrentLinkedQueue<>();
     private final List<Job> jobs = new ArrayList<>();
+    /** Chunks queued because they were saved, until first tried. */
+    private final LongOpenHashSet justSaved = new LongOpenHashSet();
+    /** Chunks to queue again at a later tick (chunk → tick). */
+    private final Long2LongOpenHashMap later = new Long2LongOpenHashMap();
+    private final Path regions;
+    private long ticks;
     private volatile boolean closed;
 
     LevelSurvey(ServerLevel level) {
         this.level = level;
-        this.store = new ShardStore(DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT))
-                .resolve("data").resolve(ApocMap.MODID).resolve("terrain"));
+        Path folder = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT));
+        this.store = new ShardStore(folder.resolve("data").resolve(ApocMap.MODID).resolve("terrain"));
+        this.regions = folder.resolve("region");
+        for (long chunk : store.takePending()) queue.add(chunk);
     }
 
     ServerLevel level() {
@@ -68,8 +88,22 @@ final class LevelSurvey {
         queue.add(chunk.toLong());
     }
 
+    /** A chunk that was just saved (it may not have reached its region file yet). */
+    void enqueueSaved(ChunkPos chunk) {
+        queue.add(chunk.toLong());
+        justSaved.add(chunk.toLong());
+    }
+
     int pending() {
-        return queue.size() + inFlight.size();
+        return queue.size() + inFlight.size() + later.size();
+    }
+
+    /** Keeps what is still to be surveyed (level save, server stop). */
+    void savePending() {
+        LongOpenHashSet all = new LongOpenHashSet(queue);
+        all.addAll(inFlight);
+        all.addAll(later.keySet());
+        store.savePending(all);
     }
 
     CompletableFuture<SurveyReport> survey(ChunkPos from, ChunkPos to) {
@@ -90,6 +124,16 @@ final class LevelSurvey {
 
     /** One tick's share of the work. */
     void tick(long deadline) {
+        ticks++;
+        if (!later.isEmpty()) {
+            for (var it = later.long2LongEntrySet().iterator(); it.hasNext(); ) {
+                var e = it.next();
+                if (e.getLongValue() <= ticks) {
+                    queue.add(e.getLongKey());
+                    it.remove();
+                }
+            }
+        }
         for (Done d; (d = done.poll()) != null; ) {
             inFlight.remove(d.chunk);
             finish(d.chunk, d.outcome, d.sample);
@@ -100,13 +144,21 @@ final class LevelSurvey {
             LevelChunk loaded = level.getChunkSource().getChunkNow(x, z);
             if (loaded != null) {
                 queue.removeFirstLong();
-                ChunkSample sample = ChunkSampler.sample(ChunkColumns.of(loaded), level);
-                finish(key, Outcome.LOADED, sample);
+                justSaved.remove(key);
+                // The chunk alone, not the level: a neighbour outside it must never be loaded for a map colour.
+                ChunkColumns columns = ChunkColumns.of(loaded);
+                finish(key, Outcome.LOADED, ChunkSampler.sample(columns, ChunkColumns.getter(columns)));
             } else if (inFlight.contains(key)) {
                 // Already being read: its result answers this request too.
                 queue.removeFirstLong();
+            } else if (!Files.exists(regions.resolve("r." + (x >> 5) + "." + (z >> 5) + ".mca"))) {
+                // Asking the storage for it would make an empty region file.
+                queue.removeFirstLong();
+                if (justSaved.remove(key)) later.put(key, ticks + RETRY_TICKS);
+                else finish(key, Outcome.NOT_GENERATED, null);
             } else if (inFlight.size() < MAX_IN_FLIGHT) {
                 queue.removeFirstLong();
+                justSaved.remove(key);
                 inFlight.add(key);
                 readSaved(key, x, z);
             } else {
@@ -147,7 +199,7 @@ final class LevelSurvey {
     }
 
     private void finish(long key, Outcome outcome, ChunkSample sample) {
-        if (sample != null) store.get(ShardPos.ofChunk(sample.chunkX(), sample.chunkZ()), true).apply(sample);
+        if (sample != null) store.apply(sample);
         for (Job job : jobs) {
             if (job.remaining.remove(key)) job.count(outcome);
         }
@@ -156,16 +208,30 @@ final class LevelSurvey {
     private void completeJobs() {
         jobs.removeIf(job -> {
             if (!job.remaining.isEmpty()) return false;
+            long nanos = System.nanoTime() - job.start;
             int shards = 0;
-            long bytes = 0;
+            long known = 0;
+            List<TerrainTile> toEncode = new ArrayList<>();
             for (long s : job.shards) {
-                TerrainShard shard = store.get(ShardPos.fromLong(s), false);
-                if (shard == null) continue;
+                ShardPos pos = ShardPos.fromLong(s);
+                if (!store.has(pos)) continue;
                 shards++;
-                bytes += shard.encoded(0).length;
+                int size = store.storedSize(pos);
+                if (size > 0) known += size;
+                else {
+                    TerrainShard shard = store.get(pos, false);
+                    if (shard != null) toEncode.add(shard.tile(0));
+                }
             }
-            job.future.complete(new SurveyReport(job.chunks, job.counts[0], job.counts[1], job.counts[2], job.counts[3],
-                    job.counts[4], job.counts[5], System.nanoTime() - job.start, shards, bytes));
+            // Encoding every changed shard here would stall the tick: the tiles are immutable, so it happens off it.
+            int counted = shards;
+            long base = known;
+            CompletableFuture.supplyAsync(() -> {
+                long bytes = base;
+                for (TerrainTile tile : toEncode) bytes += TileCodec.encode(tile).length;
+                return bytes;
+            }, DECODER).thenAcceptAsync(bytes -> job.future.complete(new SurveyReport(job.chunks, job.counts[0], job.counts[1],
+                    job.counts[2], job.counts[3], job.counts[4], job.counts[5], nanos, counted, bytes)), level.getServer());
             return true;
         });
     }
@@ -174,6 +240,7 @@ final class LevelSurvey {
     void close() {
         closed = true;
         store.saveAll();
+        savePending();
         for (Job job : jobs) job.future.cancel(false);
         jobs.clear();
         queue.clear();

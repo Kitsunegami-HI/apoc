@@ -45,8 +45,13 @@ public final class TerrainClient {
     private static final Logger LOG = LogUtils.getLogger();
     /** How long a tile counts as current before the next use asks the server again. */
     public static final long RECHECK_MILLIS = 30_000;
-    /** An unanswered ask is given up after this long and may be made again. */
-    static final long ASK_TIMEOUT_MILLIS = 15_000;
+    /**
+     * An unanswered ask is given up after this long and may be made again. The server drops asks it will not answer
+     * now (too many, or too busy) without a reply, so this is also how long a dropped ask takes to be made again.
+     */
+    static final long ASK_TIMEOUT_MILLIS = 10_000;
+    /** Asks this client may have unanswered at once; past it, {@link #tile} waits for answers before asking more. */
+    static final int MAX_ASKING = 192;
     /** Memory the cached tiles may take. */
     static final long MAX_BYTES = 48L << 20;
 
@@ -82,6 +87,7 @@ public final class TerrainClient {
     private static final Map<ResourceKey<Level>, LinkedHashSet<Key>> TO_ASK = new HashMap<>();
     private static final List<Consumer<Key>> LISTENERS = new CopyOnWriteArrayList<>();
     private static long bytes;
+    private static int asking;
 
     private TerrainClient() {}
 
@@ -91,8 +97,8 @@ public final class TerrainClient {
         Key key = new Key(dimension, pos, lod);
         Entry e = entry(key);
         long now = Util.getMillis();
-        if (e.asking && now - e.askedAt > ASK_TIMEOUT_MILLIS) e.asking = false;
-        if (!e.asking && now - e.checkedAt > RECHECK_MILLIS) ask(key, e, now);
+        if (e.asking && now - e.askedAt > ASK_TIMEOUT_MILLIS) stopAsking(e);
+        if (!e.asking && now - e.checkedAt > RECHECK_MILLIS && asking < MAX_ASKING) ask(key, e, now);
         return e.tile;
     }
 
@@ -125,7 +131,15 @@ public final class TerrainClient {
         LISTENERS.remove(listener);
     }
 
+    private static void stopAsking(Entry e) {
+        if (e.asking) {
+            e.asking = false;
+            asking--;
+        }
+    }
+
     private static void ask(Key key, Entry e, long now) {
+        asking++;
         e.asking = true;
         e.askedAt = now;
         if (e.status == Status.UNKNOWN) e.status = Status.WAITING;
@@ -160,7 +174,7 @@ public final class TerrainClient {
         Key key = new Key(reply.dimension(), reply.pos(), reply.lod());
         Entry e = entry(key);
         bytes -= e.bytes();
-        e.asking = false;
+        stopAsking(e);
         e.checkedAt = Util.getMillis();
         switch (reply.reply()) {
             case DATA -> {
@@ -217,6 +231,7 @@ public final class TerrainClient {
         ENTRIES.clear();
         TO_ASK.clear();
         bytes = 0;
+        asking = 0;
         TileTextures.clear();
     }
 

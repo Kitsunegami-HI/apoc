@@ -12,7 +12,8 @@ package dev.apoc.map;
  * @param unreadable   saved data that does not read as a chunk
  * @param nanos        from the call until the last chunk was done
  * @param shards       shards the area touches that hold anything
- * @param bytes        those shards' finest level of detail, compressed as stored and sent
+ * @param bytes        those shards' finest level of detail, compressed as stored and sent (worked out off the main
+ *                     thread before the report completes)
  */
 public record SurveyReport(int chunks, int fromLoaded, int fromSaved, int notGenerated, int notFull, int otherVersion,
                            int unreadable, long nanos, int shards, long bytes) {

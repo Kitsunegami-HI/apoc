@@ -12,10 +12,15 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The 2D map's textures: one per tile, shaded by {@link MapShading}, made again when the tile's version changes, at
- * most {@link #MAX} at a time (least recently drawn go first). Render thread only.
+ * most {@link #MAX} at a time (least recently drawn go first): more than a map can show at once, so drawing every frame
+ * never pushes out a texture the same frame needs. Render thread only.
  */
 final class TileTextures {
-    static final int MAX = 192;
+    /** At least as many as {@link TerrainMapWidget} draws at most (21 × 21 shards). */
+    static final int MAX = 512;
+
+    /** A texture ready to draw, and the side of the tile it shows. */
+    record Ready(ResourceLocation id, int side) {}
 
     private static final class Held {
         final ResourceLocation id;
@@ -34,13 +39,29 @@ final class TileTextures {
 
     private TileTextures() {}
 
-    /** The texture of a tile, made or remade if needed. */
-    static ResourceLocation get(TerrainClient.Key key, TerrainTile tile) {
+    /** The texture of a tile if it is made and current, without making it. */
+    @javax.annotation.Nullable
+    static Ready ready(TerrainClient.Key key, TerrainTile tile) {
         Held held = HELD.get(key);
         if (held != null && held.version == tile.version() && held.texture.getPixels() != null
                 && held.texture.getPixels().getWidth() == tile.side()) {
-            return held.id;
+            return new Ready(held.id, tile.side());
         }
+        return null;
+    }
+
+    /** Whatever texture there is for a tile, current or not (to stand in while another is made). */
+    @javax.annotation.Nullable
+    static Ready any(TerrainClient.Key key) {
+        Held held = HELD.get(key);
+        return held == null || held.texture.getPixels() == null ? null : new Ready(held.id, held.texture.getPixels().getWidth());
+    }
+
+    /** The texture of a tile, made or remade if needed. */
+    static ResourceLocation get(TerrainClient.Key key, TerrainTile tile) {
+        Ready ready = ready(key, tile);
+        if (ready != null) return ready.id();
+        Held held = HELD.get(key);
         NativeImage image = paint(tile);
         if (held != null && held.texture.getPixels() != null && held.texture.getPixels().getWidth() == tile.side()) {
             held.texture.setPixels(image);

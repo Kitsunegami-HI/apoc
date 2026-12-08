@@ -144,20 +144,34 @@ class TerrainDataTest {
         ShardStore store = new ShardStore(dir);
         ShardPos pos = new ShardPos(-2, 7);
         assertNull(store.get(pos, false));
-        TerrainShard shard = store.get(pos, true);
-        shard.apply(chunk(pos.minChunkX() + 3, pos.minChunkZ() + 4, 80));
+        assertFalse(store.has(pos));
+        assertTrue(store.apply(chunk(pos.minChunkX() + 3, pos.minChunkZ() + 4, 80)));
+        TerrainShard shard = store.get(pos, false);
+        assertEquals(shard.version(), store.version(pos).getAsLong(), "the index follows a change at once");
         store.saveAll();
         assertFalse(shard.dirty());
         assertTrue(Files.isRegularFile(store.file(pos)));
 
-        TerrainShard read = new ShardStore(dir).get(pos, false);
+        // Opened again: the index knows the shard and its version from the file's header, without loading it.
+        ShardStore reopened = new ShardStore(dir);
+        assertTrue(reopened.has(pos));
+        assertEquals(shard.version(), reopened.version(pos).getAsLong());
+        assertTrue(reopened.resident().isEmpty(), "opening loaded a shard");
+        assertFalse(reopened.has(new ShardPos(0, 0)));
+        assertTrue(reopened.near(new ShardPos(0, 7), 2) && !reopened.near(new ShardPos(30, 7), 2));
+        // Each level reads from the file on its own, as it was encoded.
+        for (int lod = 0; lod < TerrainTile.LEVELS; lod++) assertArrayEquals(shard.encoded(lod), reopened.encoded(pos, lod), "level " + lod);
+        assertTrue(reopened.resident().isEmpty(), "reading a level loaded the shard");
+        TerrainShard read = reopened.get(pos, false);
         assertNotNull(read);
         assertEquals(shard.version(), read.version());
         assertEquals(shard.tile(0), read.tile(0));
 
         // A broken file is set aside, and the shard counts as never surveyed.
         Files.write(store.file(pos), new byte[] {1, 2, 3});
-        assertNull(new ShardStore(dir).get(pos, false));
+        ShardStore broken = new ShardStore(dir);
+        assertFalse(broken.has(pos));
+        assertNull(broken.get(pos, false));
         assertTrue(Files.isRegularFile(dir.resolve(store.file(pos).getFileName() + ".broken")));
     }
 
@@ -165,7 +179,7 @@ class TerrainDataTest {
     void theStoreKeepsLittleInMemory(@TempDir Path dir) {
         ShardStore store = new ShardStore(dir);
         ShardPos first = new ShardPos(0, 0);
-        store.get(first, true).apply(chunk(0, 0, 64));
+        store.apply(chunk(0, 0, 64));
         for (int i = 1; i <= ShardStore.MAX_RESIDENT; i++) store.get(new ShardPos(i, 0), true);
         assertEquals(ShardStore.MAX_RESIDENT, store.resident().size());
         assertTrue(Files.isRegularFile(store.file(first)), "a changed shard is written before it leaves memory");
@@ -173,17 +187,48 @@ class TerrainDataTest {
     }
 
     @Test
-    void repliesSendOnlyWhatChanged() throws IOException {
+    void repliesSendOnlyWhatChanged(@TempDir Path dir) throws IOException {
         var dim = Level.OVERWORLD;
         ShardPos pos = new ShardPos(1, 1);
-        assertEquals(Reply.EMPTY, TerrainServer.answer(dim, pos, 0, null, 0).reply());
-        TerrainShard shard = surveyedShard(pos, 20, 2);
-        TileReply data = TerrainServer.answer(dim, pos, 2, shard, 0);
+        ShardStore store = new ShardStore(dir);
+        assertEquals(Reply.EMPTY, TerrainServer.answer(dim, store, pos, 0, 0).reply());
+        for (int i = 0; i < 20; i++) store.apply(chunk(pos.minChunkX() + i, pos.minChunkZ() + i, 70));
+        store.saveAll();
+        ShardStore reopened = new ShardStore(dir);
+        TerrainShard shard = store.get(pos, false);
+        TileReply data = TerrainServer.answer(dim, reopened, pos, 2, 0);
         assertEquals(Reply.DATA, data.reply());
         assertEquals(shard.tile(2), TileCodec.decode(pos, data.data()));
-        TileReply same = TerrainServer.answer(dim, pos, 2, shard, shard.version());
+        TileReply same = TerrainServer.answer(dim, reopened, pos, 2, shard.version());
         assertEquals(Reply.UNCHANGED, same.reply());
         assertEquals(0, same.data().length);
+        assertTrue(reopened.resident().isEmpty(), "answering loaded the shard");
+    }
+
+    @Test
+    void aFullOutboxDropsTheOldestAsk() {
+        java.util.LinkedHashMap<Integer, Long> box = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < TerrainServer.MAX_WAITING; i++) TerrainServer.enqueue(box, i, 0);
+        TerrainServer.enqueue(box, 0, 5);
+        assertEquals(TerrainServer.MAX_WAITING, box.size());
+        assertEquals(1, box.keySet().iterator().next(), "asking again moves an ask to the back");
+        TerrainServer.enqueue(box, -1, 0);
+        assertEquals(TerrainServer.MAX_WAITING, box.size());
+        assertFalse(box.containsKey(1), "the oldest ask was not dropped");
+        assertTrue(box.containsKey(-1) && box.get(0) == 5);
+    }
+
+    @Test
+    void chunksWaitingToBeSurveyedSurviveARestart(@TempDir Path dir) {
+        ShardStore store = new ShardStore(dir);
+        assertEquals(0, store.takePending().length);
+        store.savePending(new it.unimi.dsi.fastutil.longs.LongArrayList(new long[] {7L, -3L, 1L << 40}));
+        long[] back = new ShardStore(dir).takePending();
+        Arrays.sort(back);
+        assertArrayEquals(new long[] {-3L, 7L, 1L << 40}, back);
+        assertEquals(0, store.takePending().length, "taken once");
+        store.savePending(new it.unimi.dsi.fastutil.longs.LongArrayList());
+        assertFalse(Files.exists(dir.resolve("pending.bin")));
     }
 
     @Test

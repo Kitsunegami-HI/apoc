@@ -4,10 +4,13 @@ import dev.apoc.map.MapPayloads.Reply;
 import dev.apoc.map.MapPayloads.RequestTiles;
 import dev.apoc.map.MapPayloads.TileReply;
 import dev.apoc.map.MapPayloads.Want;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -33,7 +36,13 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The server's side of apoc-map: one {@link LevelSurvey} per summarised dimension, the passive survey (chunks as they
- * load and are saved), saving, and answering clients within a byte budget per player and tick. Server thread only.
+ * first load and whenever they are saved), saving, and answering clients. Server thread only.
+ *
+ * <p>Answering is bounded on every side, since a modified client can ask for anything: a player's asks per tick
+ * ({@link #MAX_ASKS_PER_TICK}, the rest dropped) and waiting at once ({@link #MAX_WAITING}, the oldest dropped); asks
+ * outside the world border or far from anything surveyed are dropped; "nothing there" and "unchanged" come from the
+ * store's index without loading a shard; and sending stops each tick at a time budget and a byte budget for the whole
+ * server, taking players in turn. A dropped ask gets no reply: the client asks again after its time-out.
  */
 @EventBusSubscriber(modid = ApocMap.MODID)
 final class TerrainServer {
@@ -45,8 +54,18 @@ final class TerrainServer {
 
     private record Asked(ResourceKey<Level> dimension, ShardPos pos, int lod) {}
 
-    /** Asks a player may have waiting at once; more are refused until some are sent. */
+    /** Asks a player may have waiting at once; past it, the oldest is dropped. */
     static final int MAX_WAITING = 512;
+    /** Asks a player may make in one tick (a map shows at most about 441 shards, and asks at most once a tick). */
+    static final int MAX_ASKS_PER_TICK = 128;
+    /** How far, in shards, from the area holding every surveyed shard an ask is still answered. */
+    static final int NEAR_SHARDS = 16;
+    /** Main-thread time all answering may take per tick. */
+    static final long SEND_NANOS = 2_000_000L;
+    /** Bytes all players together may be sent per tick. */
+    static final int SEND_BYTES_ALL = 512 * 1024;
+    private static final Map<UUID, Integer> ASKED_THIS_TICK = new HashMap<>();
+    private static int turn;
 
     private TerrainServer() {}
 
@@ -80,6 +99,7 @@ final class TerrainServer {
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
+        ASKED_THIS_TICK.clear();
         long deadline = System.nanoTime() + MapConfig.surveyBudgetNanos();
         for (LevelSurvey survey : SURVEYS.values()) survey.tick(deadline);
         send(event.getServer());
@@ -88,10 +108,16 @@ final class TerrainServer {
     @SubscribeEvent
     static void chunkLoaded(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) return;
-        if (!MapConfig.passive() || !tracked(level.dimension())) return;
+        // A new chunk is unsaved, so it is surveyed when it is first saved; surveying it now as well would be twice.
+        if (event.isNewChunk() || !MapConfig.passive() || !tracked(level.dimension())) return;
         // Only chunks it has not seen: changes to known ones come through saving.
         LevelSurvey survey = survey(level);
-        TerrainShard shard = survey.store().get(ShardPos.of(chunk.getPos()), false);
+        ShardPos pos = ShardPos.of(chunk.getPos());
+        if (!survey.store().has(pos)) {
+            survey.enqueue(chunk.getPos());
+            return;
+        }
+        TerrainShard shard = survey.store().get(pos, false);
         if (shard == null || !shard.surveyed(chunk.getPos().x, chunk.getPos().z)) survey.enqueue(chunk.getPos());
     }
 
@@ -102,14 +128,17 @@ final class TerrainServer {
         ChunkAccess chunk = event.getChunk();
         if (chunk.getPersistedStatus() != ChunkStatus.FULL) return;
         if (!MapConfig.passive() || !tracked(level.dimension())) return;
-        survey(level).enqueue(chunk.getPos());
+        survey(level).enqueueSaved(chunk.getPos());
     }
 
     @SubscribeEvent
     static void levelSaved(LevelEvent.Save event) {
         if (event.getLevel() instanceof ServerLevel level) {
             LevelSurvey survey = SURVEYS.get(level.dimension());
-            if (survey != null && survey.level() == level) survey.store().saveAll();
+            if (survey != null && survey.level() == level) {
+                survey.store().saveAll();
+                survey.savePending();
+            }
         }
     }
 
@@ -118,6 +147,7 @@ final class TerrainServer {
         SURVEYS.values().forEach(LevelSurvey::close);
         SURVEYS.clear();
         OUTBOX.clear();
+        ASKED_THIS_TICK.clear();
     }
 
     @SubscribeEvent
@@ -129,53 +159,87 @@ final class TerrainServer {
     static void request(ServerPlayer player, RequestTiles request) {
         ServerLevel level = player.server.getLevel(request.dimension());
         boolean known = level != null && tracked(request.dimension());
+        int asked = ASKED_THIS_TICK.getOrDefault(player.getUUID(), 0);
         LinkedHashMap<Asked, Long> box = OUTBOX.computeIfAbsent(player.getUUID(), u -> new LinkedHashMap<>());
         for (Want want : request.wants()) {
-            boolean allowed = known && box.size() < MAX_WAITING
-                    && !NeoForge.EVENT_BUS.post(new TerrainAccessEvent(player, request.dimension(), want.pos(), want.lod())).isCanceled();
-            if (!allowed) {
+            if (asked >= MAX_ASKS_PER_TICK) break;
+            asked++;
+            if (!known) {
                 PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), Reply.DENIED, 0));
                 continue;
             }
-            Asked asked = new Asked(request.dimension(), want.pos(), want.lod());
-            box.remove(asked);
-            box.put(asked, want.known());
+            if (!worthAnswering(level, want.pos())) continue;
+            if (NeoForge.EVENT_BUS.post(new TerrainAccessEvent(player, request.dimension(), want.pos(), want.lod())).isCanceled()) {
+                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), Reply.DENIED, 0));
+                continue;
+            }
+            enqueue(box, new Asked(request.dimension(), want.pos(), want.lod()), want.known());
         }
+        ASKED_THIS_TICK.put(player.getUUID(), asked);
+        if (box.isEmpty()) OUTBOX.remove(player.getUUID());
+    }
+
+    /** Inside the world border and near something surveyed; anything else is dropped unanswered. */
+    private static boolean worthAnswering(ServerLevel level, ShardPos pos) {
+        var border = level.getWorldBorder();
+        if (pos.minBlockX() + ShardPos.SIZE_BLOCKS <= border.getMinX() || pos.minBlockX() >= border.getMaxX()
+                || pos.minBlockZ() + ShardPos.SIZE_BLOCKS <= border.getMinZ() || pos.minBlockZ() >= border.getMaxZ()) {
+            return false;
+        }
+        return survey(level).store().near(pos, NEAR_SHARDS);
+    }
+
+    /** Asking again for the same tile replaces the older ask; past {@link #MAX_WAITING} the oldest goes, unanswered. */
+    static <K> void enqueue(LinkedHashMap<K, Long> box, K asked, long known) {
+        box.remove(asked);
+        while (box.size() >= MAX_WAITING) box.remove(box.keySet().iterator().next());
+        box.put(asked, known);
     }
 
     private static void send(MinecraftServer server) {
-        int budget = MapConfig.sendBudgetBytes();
-        for (Iterator<Map.Entry<UUID, LinkedHashMap<Asked, Long>>> players = OUTBOX.entrySet().iterator(); players.hasNext(); ) {
-            Map.Entry<UUID, LinkedHashMap<Asked, Long>> entry = players.next();
-            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+        if (OUTBOX.isEmpty()) return;
+        long deadline = System.nanoTime() + SEND_NANOS;
+        int perPlayer = MapConfig.sendBudgetBytes(), all = SEND_BYTES_ALL;
+        List<UUID> players = new ArrayList<>(OUTBOX.keySet());
+        // Players take turns at going first, so one player's big map cannot starve the others.
+        int start = Math.floorMod(turn++, players.size());
+        for (int n = 0; n < players.size() && all > 0 && System.nanoTime() < deadline; n++) {
+            UUID id = players.get((start + n) % players.size());
+            LinkedHashMap<Asked, Long> box = OUTBOX.get(id);
+            ServerPlayer player = server.getPlayerList().getPlayer(id);
             if (player == null) {
-                players.remove();
+                OUTBOX.remove(id);
                 continue;
             }
             int sent = 0;
-            for (Iterator<Map.Entry<Asked, Long>> it = entry.getValue().entrySet().iterator(); it.hasNext() && sent < budget; ) {
+            for (Iterator<Map.Entry<Asked, Long>> it = box.entrySet().iterator(); it.hasNext() && sent < perPlayer && sent < all; ) {
+                if (System.nanoTime() >= deadline) break;
                 Map.Entry<Asked, Long> ask = it.next();
                 TileReply reply = answer(server, ask.getKey(), ask.getValue());
-                // One large tile may go over the budget, but only as the first thing sent this tick.
-                if (sent > 0 && sent + reply.data().length > budget) break;
+                // One large tile may go over a budget, but only as the first thing sent.
+                if (sent > 0 && sent + reply.data().length > Math.min(perPlayer, all)) break;
                 it.remove();
                 sent += 32 + reply.data().length;
                 PacketDistributor.sendToPlayer(player, reply);
             }
-            if (entry.getValue().isEmpty()) players.remove();
+            all -= sent;
+            if (box.isEmpty()) OUTBOX.remove(id);
         }
     }
 
     private static TileReply answer(MinecraftServer server, Asked asked, long known) {
         ServerLevel level = server.getLevel(asked.dimension());
         if (level == null) return TileReply.without(asked.dimension(), asked.pos(), asked.lod(), Reply.DENIED, 0);
-        return answer(asked.dimension(), asked.pos(), asked.lod(), shard(level, asked.pos()), known);
+        return answer(asked.dimension(), survey(level).store(), asked.pos(), asked.lod(), known);
     }
 
-    /** The reply for one shard, given what the server holds of it and the version the client has. */
-    static TileReply answer(ResourceKey<Level> dimension, ShardPos pos, int lod, @Nullable TerrainShard shard, long known) {
-        if (shard == null) return TileReply.without(dimension, pos, lod, Reply.EMPTY, 0);
-        if (shard.version() == known) return TileReply.without(dimension, pos, lod, Reply.UNCHANGED, known);
-        return new TileReply(dimension, pos, lod, Reply.DATA, shard.version(), shard.encoded(lod));
+    /** The reply for one shard from a store and the version the client has (also what the tests check). */
+    static TileReply answer(ResourceKey<Level> dimension, ShardStore store, ShardPos pos, int lod, long known) {
+        OptionalLong version = store.version(pos);
+        if (version.isEmpty()) return TileReply.without(dimension, pos, lod, Reply.EMPTY, 0);
+        if (version.getAsLong() == known) return TileReply.without(dimension, pos, lod, Reply.UNCHANGED, known);
+        byte[] bytes = store.encoded(pos, lod);
+        if (bytes == null) return TileReply.without(dimension, pos, lod, Reply.EMPTY, 0);
+        return new TileReply(dimension, pos, lod, Reply.DATA, version.getAsLong(), bytes);
     }
 }

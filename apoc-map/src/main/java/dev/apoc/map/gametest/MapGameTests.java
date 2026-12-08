@@ -1,11 +1,14 @@
 package dev.apoc.map.gametest;
 
 import dev.apoc.map.ApocMap;
+import dev.apoc.map.MapConfig;
 import dev.apoc.map.ShardPos;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainSample;
 import dev.apoc.map.TerrainSummary;
 import dev.apoc.map.TerrainTile;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
@@ -19,6 +22,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -121,6 +126,8 @@ public final class MapGameTests {
         CompoundTag partial = tag.copy();
         partial.putString("Status", "minecraft:features");
         level.getChunkSource().chunkMap.write(unfinished, partial);
+        // Onto the disk: the storage would otherwise answer from the copies it has yet to write.
+        level.getChunkSource().chunkMap.flushWorker();
         int bx = gold.getX() + shift * 16, bz = gold.getZ() + shift * 16;
         whenSurveyed(h, TerrainSummary.survey(level, copy, unfinished), r -> {
             h.assertTrue(r.fromSaved() == 1 && r.notFull() == 1 && r.fromLoaded() == 0, "expected one saved and one unfinished chunk: " + r);
@@ -138,10 +145,12 @@ public final class MapGameTests {
         ChunkPos from = new ChunkPos(-shift, -shift), to = new ChunkPos(-shift + 1, -shift + 1);
         whenSurveyed(h, TerrainSummary.survey(level, from, to), r -> {
             h.assertTrue(r.notGenerated() == 4 && r.surveyed() == 0, "expected four chunks that were never generated: " + r);
+            // No region file: nothing was saved there, and asking the storage did not make an empty one either.
+            Path regions = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
+            h.assertFalse(Files.exists(regions.resolve("r." + (from.x >> 5) + "." + (from.z >> 5) + ".mca")), "a region file was made");
             for (int z = from.z; z <= to.z; z++) {
                 for (int x = from.x; x <= to.x; x++) {
                     h.assertTrue(level.getChunkSource().getChunkNow(x, z) == null, "chunk " + x + "," + z + " was loaded");
-                    h.assertTrue(level.getChunkSource().chunkMap.read(new ChunkPos(x, z)).join().isEmpty(), "chunk " + x + "," + z + " was saved");
                 }
             }
             h.assertTrue(TerrainSummary.coverage(level, from, to) == 0f, "coverage where nothing was surveyed is not 0");
@@ -153,7 +162,6 @@ public final class MapGameTests {
     @GameTest(template = FIELD, timeoutTicks = 200)
     public static void followsChanges(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        h.assertTrue(TerrainSummary.tracked(level.dimension()), "the overworld is not tracked by default");
         BlockPos gold = buildCells(h);
         ChunkPos chunk = new ChunkPos(gold);
         CompletableFuture<SurveyReport> first = TerrainSummary.survey(level, chunk, chunk);
@@ -170,6 +178,34 @@ public final class MapGameTests {
             }
             h.assertTrue(second[0].isDone(), "the second survey has not finished");
             assertSample(h, TerrainSummary.sampleAt(level, gold.getX(), gold.getZ()), gold.getY() + 5, MapColor.DIAMOND, 0, "raised platform");
+        });
+    }
+
+    /**
+     * The passive survey: a tracked dimension (the overworld, by the config's default) surveys a changed chunk when it
+     * is saved. Saved with flushing: an ordinary save skips a chunk saved in the last 10 seconds, which the GameTest
+     * server, running ticks without waiting, never reaches.
+     */
+    @GameTest(template = FIELD, timeoutTicks = 200)
+    public static void followsSavedChanges(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        h.assertTrue(MapConfig.dimensions().contains("minecraft:overworld"), "the config does not track the overworld by default");
+        BlockPos gold = buildCells(h);
+        ChunkPos chunk = new ChunkPos(gold);
+        CompletableFuture<SurveyReport> first = TerrainSummary.survey(level, chunk, chunk);
+        boolean[] raised = {false};
+        h.succeedWhen(() -> {
+            h.assertTrue(first.isDone(), "the first survey has not finished");
+            if (!raised[0]) {
+                raised[0] = true;
+                for (int dz = 0; dz < 4; dz++) {
+                    for (int dx = 0; dx < 4; dx++) {
+                        for (int dy = 3; dy < 6; dy++) level.setBlock(gold.offset(dx, dy, dz), Blocks.EMERALD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+                level.getChunkSource().save(true);
+            }
+            assertSample(h, TerrainSummary.sampleAt(level, gold.getX(), gold.getZ()), gold.getY() + 6, MapColor.EMERALD, 0, "platform raised and saved");
         });
     }
 }

@@ -22,8 +22,6 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 @EventBusSubscriber(modid = ApocMap.MODID)
 final class MapCommands {
-    /** 256 × 256 chunks. */
-    static final int MAX_CHUNKS = 65_536;
     private static final Dynamic2CommandExceptionType TOO_LARGE = new Dynamic2CommandExceptionType(
             (asked, most) -> Component.translatable("commands.apoc_map.survey.too_large", asked, most));
 
@@ -49,7 +47,7 @@ final class MapCommands {
         ColumnPos from = ColumnPosArgument.getColumnPos(c, "from"), to = ColumnPosArgument.getColumnPos(c, "to");
         ChunkPos a = new ChunkPos(from.x() >> 4, from.z() >> 4), b = new ChunkPos(to.x() >> 4, to.z() >> 4);
         long chunks = (long) (Math.abs(a.x - b.x) + 1) * (Math.abs(a.z - b.z) + 1);
-        if (chunks > MAX_CHUNKS) throw TOO_LARGE.create(chunks, MAX_CHUNKS);
+        if (chunks > TerrainSummary.MAX_SURVEY_CHUNKS) throw TOO_LARGE.create(chunks, TerrainSummary.MAX_SURVEY_CHUNKS);
         CommandSourceStack source = c.getSource();
         source.sendSuccess(() -> Component.translatable("commands.apoc_map.survey.started", chunks, level.dimension().location().toString()), true);
         TerrainSummary.survey(level, a, b).thenAccept(r -> source.sendSuccess(() -> Component.translatable("commands.apoc_map.survey.done",

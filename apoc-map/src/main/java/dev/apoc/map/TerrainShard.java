@@ -32,8 +32,8 @@ final class TerrainShard {
         version = ThreadLocalRandom.current().nextLong() & ~0xFFFFFFFFL;
     }
 
-    /** A shard read back from its finest tile. */
-    TerrainShard(TerrainTile finest) {
+    /** A shard read back from its finest tile, with the encoded bytes of every level as stored (or nulls). */
+    TerrainShard(TerrainTile finest, byte[][] stored) {
         if (finest.lod() != 0) throw new IllegalArgumentException("a shard keeps level of detail 0, not " + finest.lod());
         pos = finest.pos();
         heights = finest.rawHeights().clone();
@@ -42,6 +42,7 @@ final class TerrainShard {
         surveyed = finest.rawSurveyed().clone();
         version = finest.version();
         tiles[0] = finest;
+        for (int lod = 0; lod < TerrainTile.LEVELS && lod < stored.length; lod++) encoded[lod] = stored[lod];
     }
 
     ShardPos pos() {
@@ -116,6 +117,12 @@ final class TerrainShard {
                     : tile(lod - 1).coarser();
         }
         return tiles[lod];
+    }
+
+    /** The tile's bytes if already worked out, without working them out. */
+    @Nullable
+    byte[] encodedIfKnown(int lod) {
+        return encoded[lod];
     }
 
     /** The tile's bytes in {@link TileCodec}'s format, kept until the shard changes. */

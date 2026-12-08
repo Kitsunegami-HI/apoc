@@ -43,6 +43,8 @@ public class TerrainMapWidget extends AbstractWidget implements MapView {
     static final int GRID = 0x70FFFFFF;
     /** More than this many shards in view and the map draws only the nearest ones to the centre. */
     static final int MAX_SHARDS = 400;
+    /** Textures made (or remade) per frame at most; the rest show another level of detail, or nothing, until then. */
+    static final int NEW_TEXTURES_PER_FRAME = 8;
     /** A press that moves less than this (GUI pixels) is a click, not a drag. */
     private static final double CLICK_SLOP = 3;
 
@@ -209,22 +211,42 @@ public class TerrainMapWidget extends AbstractWidget implements MapView {
         double size = ShardPos.SIZE_BLOCKS / viewport.blocksPerPixel();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
+        int newTextures = NEW_TEXTURES_PER_FRAME;
         for (int sz = Math.max(from.z(), middle.z() - reach); sz <= Math.min(to.z(), middle.z() + reach); sz++) {
             for (int sx = Math.max(from.x(), middle.x() - reach); sx <= Math.min(to.x(), middle.x() + reach); sx++) {
                 ShardPos pos = new ShardPos(sx, sz);
                 TerrainTile tile = TerrainClient.tile(dimension, pos, lod);
                 if (tile == null) tile = standIn(pos, lod);
-                if (tile == null) continue;
-                var texture = TileTextures.get(new TerrainClient.Key(dimension, pos, tile.lod()), tile);
-                int side = tile.side();
+                TileTextures.Ready texture = null;
+                if (tile != null) {
+                    TerrainClient.Key key = new TerrainClient.Key(dimension, pos, tile.lod());
+                    texture = TileTextures.ready(key, tile);
+                    if (texture == null && newTextures > 0) {
+                        newTextures--;
+                        texture = new TileTextures.Ready(TileTextures.get(key, tile), tile.side());
+                    }
+                }
+                if (texture == null) texture = standInTexture(pos);
+                if (texture == null) continue;
+                int side = texture.side();
                 g.pose().pushPose();
                 g.pose().translate(viewport.toScreenX(pos.minBlockX()), viewport.toScreenY(pos.minBlockZ()), 0);
                 g.pose().scale((float) (size / side), (float) (size / side), 1);
-                g.blit(texture, 0, 0, side, side, 0, 0, side, side, side, side);
+                g.blit(texture.id(), 0, 0, side, side, 0, 0, side, side, side, side);
                 g.pose().popPose();
             }
         }
         RenderSystem.disableBlend();
+    }
+
+    /** Any texture already made for a shard, at whatever level and version, coarser first. */
+    @Nullable
+    private TileTextures.Ready standInTexture(ShardPos pos) {
+        for (int l = TerrainTile.LEVELS - 1; l >= 0; l--) {
+            TileTextures.Ready ready = TileTextures.any(new TerrainClient.Key(dimension, pos, l));
+            if (ready != null) return ready;
+        }
+        return null;
     }
 
     /** While a tile is on its way: the same shard at another level of detail already here, coarser first. */

@@ -32,7 +32,8 @@ public final class MapConfig {
 
     private MapConfig() {}
 
-    static List<? extends String> dimensions() {
+    /** The config's dimensions (ids), the default list until a world's config has loaded. */
+    public static List<? extends String> dimensions() {
         return SPEC.isLoaded() ? DIMENSIONS.get() : DIMENSIONS.getDefault();
     }
 
