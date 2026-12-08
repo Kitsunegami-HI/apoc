@@ -24,6 +24,8 @@ public final class ApocTags {
         public static final TagKey<EntityType<?>> BOSS = tag("boss");
         /** Companions: on the player's side, downed rather than killed. */
         public static final TagKey<EntityType<?>> COMPANION = tag("companion");
+        /** What a downed player may still interact with (apoc-medical's whitelist; provisional). */
+        public static final TagKey<EntityType<?>> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
 
         private Entities() {}
 
