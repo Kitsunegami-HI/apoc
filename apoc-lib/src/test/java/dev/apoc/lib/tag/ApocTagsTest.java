@@ -14,4 +14,13 @@ class ApocTagsTest {
         assertEquals(Registries.ENTITY_TYPE, ApocTags.Entities.INTERACTABLE_WHILE_DOWNED.registry());
         assertEquals("apoc:usable_while_downed", ApocTags.Items.USABLE_WHILE_DOWNED.location().toString());
     }
+
+    /** The weapon tags share their paths with the damage type tags, in the item registry. */
+    @Test
+    void weaponTagsMirrorDamageTypes() {
+        assertEquals(ApocTags.DamageTypes.SLASHING.location(), ApocTags.Items.SLASHING.location());
+        assertEquals(ApocTags.DamageTypes.PIERCING.location(), ApocTags.Items.PIERCING.location());
+        assertEquals(ApocTags.DamageTypes.BLUNT.location(), ApocTags.Items.BLUNT.location());
+        assertEquals(Registries.ITEM, ApocTags.Items.BLUNT.registry());
+    }
 }
