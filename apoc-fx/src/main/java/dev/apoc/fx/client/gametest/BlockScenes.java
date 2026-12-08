@@ -102,7 +102,7 @@ final class BlockScenes {
             TIMER.begin();
         } else if (t == START) {
             onServer(() -> Dissolving.blocks(overworld(), big(), DissolveShape.noise(), MANY_TICKS, Dissolving.EMBER));
-        } else if (t == START + 2) {
+        } else if (t == START + FrameTimer.STARTING) {
             ghostsAtStart = Dissolves.ghostBlocks();
         } else if (t == MID) {
             Screenshot.grab(mc.gameDirectory, "apoc-fx-dissolve_blocks_many.png", mc.getMainRenderTarget(),
@@ -113,6 +113,6 @@ final class BlockScenes {
     }
 
     static void manyFrame(int t) {
-        TIMER.frame(t >= BASE_FROM && t < START, t >= START + 2 && t < END);
+        TIMER.frame(t, BASE_FROM, START, END);
     }
 }

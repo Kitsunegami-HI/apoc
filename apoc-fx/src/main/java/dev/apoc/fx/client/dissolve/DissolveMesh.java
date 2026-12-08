@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.SpriteContents;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -60,6 +61,11 @@ final class DissolveMesh {
     /** Fine cells take memory: drop them once nothing is dissolving, and with every resource reload. */
     static void clear() {
         CACHE.clear();
+    }
+
+    /** Drops every cut face not in {@code used}: when a group ends, what only it used goes. */
+    static void retain(Set<BakedQuad> used) {
+        CACHE.keySet().retainAll(used);
     }
 
     /** {@code quad} cut at {@code detail}: {@link #STRIDE} floats a cell, in the block's model space. */

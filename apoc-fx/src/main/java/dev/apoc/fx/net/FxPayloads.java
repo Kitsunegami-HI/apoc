@@ -143,7 +143,7 @@ public final class FxPayloads {
         private static DissolveBlocks read(ByteBuf buf) {
             BlockPos min = BlockPos.STREAM_CODEC.decode(buf), max = BlockPos.STREAM_CODEC.decode(buf);
             int n = VarInt.read(buf);
-            if (n < 0 || n > Dissolving.BLOCKS_PER_PAYLOAD) throw new DecoderException("too many blocks: " + n);
+            if (n < 0 || n > Dissolving.MAX_BLOCKS) throw new DecoderException("too many blocks: " + n);
             List<BlockPos> positions = new ArrayList<>(n);
             List<Integer> states = new ArrayList<>(n);
             for (int i = 0; i < n; i++) {

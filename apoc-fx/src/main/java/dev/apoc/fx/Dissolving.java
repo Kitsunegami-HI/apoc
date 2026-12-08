@@ -1,6 +1,8 @@
 package dev.apoc.fx;
 
 import dev.apoc.fx.net.FxPayloads;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.IdentityHashMap;
@@ -11,7 +13,9 @@ import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ChunkTrackingView;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Clearable;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -87,13 +91,17 @@ public final class Dissolving {
         return true;
     }
 
-    /** Most blocks one payload carries; a larger call goes out in parts that share the group's extent. */
-    public static final int BLOCKS_PER_PAYLOAD = 4096;
+    /** Most blocks one call may dissolve: split larger areas into several groups. */
+    public static final int MAX_BLOCKS = 4096;
 
     /**
      * Dissolves these blocks as one target: a sphere or sweep crosses the whole group and the noise runs on from block
-     * to block. The blocks leave the world at once (as {@code setBlock} to air: a chest's contents are not dropped);
-     * what dissolves is a ghost left on the clients. Air is skipped. Returns how many blocks went.
+     * to block. The blocks leave the world at once and what dissolves is a ghost left on the clients. A container's
+     * contents are cleared first, not dropped (as {@code /setblock} does): move them out before calling if they should
+     * survive. Air, positions in chunks that are not loaded, and repeated positions are skipped. Returns how many
+     * blocks went.
+     *
+     * @throws IllegalArgumentException for more than {@link #MAX_BLOCKS} positions
      */
     public static int blocks(ServerLevel level, Collection<BlockPos> positions, DissolveShape shape, int ticks, int color) {
         return dissolve(level, new ArrayList<>(positions), null, shape, ticks, color);
@@ -101,8 +109,11 @@ public final class Dissolving {
 
     /**
      * Turns these blocks into {@code replacements} (same order and length): the new blocks are put in at once, and the
-     * ghost of the old ones dissolves just outside them, like a skin peeling off. Air, and a block that would not
-     * change, are skipped. Returns how many blocks changed.
+     * ghost of the old ones dissolves just outside them, like a skin peeling off. A container's contents are cleared,
+     * not dropped, as in {@link #blocks}. Air, a block that would not change, positions in chunks that are not loaded and
+     * repeated positions are skipped. Returns how many blocks changed.
+     *
+     * @throws IllegalArgumentException for lists of different lengths, or more than {@link #MAX_BLOCKS} positions
      */
     public static int replace(ServerLevel level, List<BlockPos> positions, List<BlockState> replacements, DissolveShape shape, int ticks, int color) {
         if (positions.size() != replacements.size()) {
@@ -112,11 +123,15 @@ public final class Dissolving {
     }
 
     private static int dissolve(ServerLevel level, List<BlockPos> positions, @Nullable List<BlockState> next, DissolveShape shape, int ticks, int color) {
+        if (positions.size() > MAX_BLOCKS) throw new IllegalArgumentException(positions.size() + " blocks, at most " + MAX_BLOCKS + " in one call");
         List<BlockPos> kept = new ArrayList<>();
         List<Integer> states = new ArrayList<>();
         List<BlockState> after = new ArrayList<>();
+        LongSet seen = new LongOpenHashSet(positions.size());
         for (int i = 0; i < positions.size(); i++) {
             BlockPos pos = positions.get(i);
+            // Never load or generate a chunk on the server thread for this, and never ghost a block twice.
+            if (!level.isLoaded(pos) || !seen.add(pos.asLong())) continue;
             BlockState state = level.getBlockState(pos);
             BlockState to = next == null ? Blocks.AIR.defaultBlockState() : next.get(i);
             if (state.isAir() || state == to) continue;
@@ -133,19 +148,33 @@ public final class Dissolving {
             maxX = Math.max(maxX, p.getX()); maxY = Math.max(maxY, p.getY()); maxZ = Math.max(maxZ, p.getZ());
             chunks.add(new ChunkPos(p));
         }
-        BlockPos min = new BlockPos(minX, minY, minZ), max = new BlockPos(maxX, maxY, maxZ);
         int duration = Math.clamp(ticks, 1, MAX_TICKS);
         // The ghosts go first, or the blocks would vanish for a moment before they start dissolving.
-        Set<ServerPlayer> players = new LinkedHashSet<>();
-        for (ChunkPos c : chunks) players.addAll(level.getChunkSource().chunkMap.getPlayers(c, false));
-        for (int from = 0; from < kept.size(); from += BLOCKS_PER_PAYLOAD) {
-            int to = Math.min(kept.size(), from + BLOCKS_PER_PAYLOAD);
-            FxPayloads.DissolveBlocks payload = new FxPayloads.DissolveBlocks(min, max, List.copyOf(kept.subList(from, to)),
-                    List.copyOf(states.subList(from, to)), shape, duration, color & 0xFFFFFF, next != null);
-            FxPayloads.sendTo(players, payload);
+        FxPayloads.sendTo(recipients(level, chunks), new FxPayloads.DissolveBlocks(new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ),
+                kept, states, shape, duration, color & 0xFFFFFF, next != null));
+        for (int i = 0; i < kept.size(); i++) {
+            // Emptied first: a container's onRemove would otherwise drop what it holds.
+            Clearable.tryClear(level.getBlockEntity(kept.get(i)));
+            level.setBlock(kept.get(i), after.get(i), Block.UPDATE_ALL);
         }
-        for (int i = 0; i < kept.size(); i++) level.setBlock(kept.get(i), after.get(i), Block.UPDATE_ALL);
         return kept.size();
+    }
+
+    /** The players in {@code level} within view distance of any of {@code chunks}: those whose clients have them. */
+    public static List<ServerPlayer> recipients(ServerLevel level, Collection<ChunkPos> chunks) {
+        int serverView = level.getServer().getPlayerList().getViewDistance();
+        List<ServerPlayer> out = new ArrayList<>();
+        for (ServerPlayer player : level.players()) {
+            ChunkPos at = player.chunkPosition();
+            int view = Math.clamp(player.requestedViewDistance(), 2, Math.max(2, serverView));
+            for (ChunkPos c : chunks) {
+                if (ChunkTrackingView.isWithinDistance(at.x, at.z, view, c.x, c.z, true)) {
+                    out.add(player);
+                    break;
+                }
+            }
+        }
+        return out;
     }
 
     /** Whether the entity is dissolving on the server now. */

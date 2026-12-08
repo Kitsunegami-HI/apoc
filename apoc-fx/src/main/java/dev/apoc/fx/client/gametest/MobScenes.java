@@ -52,7 +52,7 @@ final class MobScenes {
     }
 
     static void frame(int t) {
-        TIMER.frame(t >= BASE_FROM && t < START, t >= START + 2 && t < END);
+        TIMER.frame(t, BASE_FROM, START, END);
     }
 
     /** Five by four, 3 to 12 blocks away; still, so they stay in rows until they dissolve. */

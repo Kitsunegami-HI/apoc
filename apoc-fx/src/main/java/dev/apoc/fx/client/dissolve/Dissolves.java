@@ -232,7 +232,7 @@ public final class Dissolves {
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack pose = event.getPoseStack();
-        GhostBlocks.render(buffers, camera, frame);
+        GhostBlocks.render(buffers, camera, event.getFrustum(), frame);
         for (Entity ghost : GHOSTS.values()) {
             if (!dispatcher.shouldRender(ghost, event.getFrustum(), camera.x, camera.y, camera.z)) continue;
             // A partial tick of 1: the ghost is no longer ticked, so it stays exactly as it was last.
