@@ -129,7 +129,7 @@ public final class ExtractionGameTests {
             if (point.requires() == Requirement.KEY) player.getInventory().setItem(0, new ItemStack(Extractions.EXTRACTION_KEY.get()));
             if (point.requires() == Requirement.INTEL) {
                 ItemStack intel = new ItemStack(Intel.FIELD_NOTES.get());
-                Intel.stampWith(intel, Sorties.current(player).id());
+                Intel.stampWith(h.getLevel().getServer(), intel, Sorties.current(player).id());
                 player.getInventory().setItem(0, intel);
             }
             BlockPos column = point.id().pos();
@@ -231,7 +231,7 @@ public final class ExtractionGameTests {
             Extractions.tick(withIntel, 10_000);
             h.assertFalse(Extractions.countingDown(withIntel), "a key opened a point that wants intel");
             ItemStack intel = new ItemStack(Intel.FIELD_NOTES.get());
-            Intel.stampWith(intel, Sorties.current(withIntel).id());
+            Intel.stampWith(h.getLevel().getServer(), intel, Sorties.current(withIntel).id());
             withIntel.getInventory().setItem(1, intel);
             Extractions.tick(withIntel, 10_005);
             h.assertTrue(Extractions.countingDown(withIntel), "intel from the sortie did not open the point");
