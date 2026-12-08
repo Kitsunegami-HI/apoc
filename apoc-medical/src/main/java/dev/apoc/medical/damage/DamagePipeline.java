@@ -7,7 +7,6 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.MedicalTags;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
-import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import java.util.Collections;
@@ -64,7 +63,7 @@ public final class DamagePipeline {
             body.fitTo(before - toBody);
         } else {
             boolean wasDowned = body.downed();
-            float toChest = body.hit(HitLocation.of(player, source), toBody, MedicalConfig.limbOverflow());
+            float toChest = body.hit(Hits.of(player, event.getContainer()), toBody, MedicalConfig.limbOverflow());
             if (wasDowned && source.is(DamageTypeTags.IS_DROWNING)) {
                 // Drowning while down is a death (design doc: direct deaths), or the player lies under water for good.
                 body.setFatal(true);

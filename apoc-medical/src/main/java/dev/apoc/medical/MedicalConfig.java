@@ -25,6 +25,18 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Armour by body part: a hit is reduced only by the pieces covering where it lands (helmet: head;",
+                "chestplate: chest, abdomen, arms; leggings and boots: legs). Armour from anything else covers every part.").push("armor");
+    }
+
+    public static final ModConfigSpec.BooleanValue FULL_SET_EQUIVALENT = BUILDER
+            .comment("Each part is protected as if the pieces covering it were the whole set (their armour divided by the share",
+                    "of a set those slots carry, 3/8/6/3 of 20; their toughness by the share of the four slots), so a full set",
+                    "protects every part as in vanilla and a missing piece leaves its parts bare. Off: the covering pieces count as they are.")
+            .define("fullSetEquivalent", true);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Pack rules: off by default, for a modpack to turn on.").push("pack");
     }
 
@@ -53,6 +65,25 @@ public final class MedicalConfig {
     /** How long a downed player lasts before bleeding out, in ticks. */
     public static int downedTicks() {
         return 20 * (SPEC.isLoaded() ? DOWNED_SECONDS.getAsInt() : DOWNED_SECONDS.getDefault());
+    }
+
+    /** Whether each part is protected as if its covering pieces were a full set. */
+    public static boolean fullSetEquivalent() {
+        return SPEC.isLoaded() ? FULL_SET_EQUIVALENT.getAsBoolean() : FULL_SET_EQUIVALENT.getDefault();
+    }
+
+    /**
+     * For GameTests: sets {@code key} to {@code value}, runs {@code body}, and puts it back. Only while the test body is
+     * synchronous (GameTests run on the server thread).
+     */
+    public static <T> void with(ModConfigSpec.ConfigValue<T> key, T value, Runnable body) {
+        T was = key.get();
+        key.set(value);
+        try {
+            body.run();
+        } finally {
+            key.set(was);
+        }
     }
 
     public static boolean totemsDisabled() {
