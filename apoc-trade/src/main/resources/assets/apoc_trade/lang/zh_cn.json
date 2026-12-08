@@ -52,5 +52,7 @@
   "apoc_trade.shelf.outcome.sold_out": "补货前你已经买到上限了",
   "apoc_trade.shelf.outcome.unavailable": "这里付不了这个价",
   "apoc_trade.shelf.outcome.cant_afford": "你付不起",
-  "apoc_trade.shelf.outcome.failed": "购买失败，什么也没扣"
+  "apoc_trade.shelf.outcome.failed": "购买失败，什么也没扣",
+  "apoc_trade.shelf.changed": "货架变了，请再看一眼再买",
+  "apoc_trade.shelf.outcome.no_such_offer": "货架上已经没有这件商品了"
 }

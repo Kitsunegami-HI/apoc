@@ -44,7 +44,9 @@ public final class ShelfTrade {
         /** The player cannot pay the price. */
         CANT_AFFORD,
         /** Paying or giving failed part way; everything was put back. */
-        FAILED
+        FAILED,
+        /** The shelf has no such offer (it changed since the screen was drawn). */
+        NO_SUCH_OFFER
     }
 
     public record Result(Outcome outcome, Optional<Component> reason) {
@@ -55,6 +57,7 @@ public final class ShelfTrade {
 
     /** How many more times {@code player} may buy offer {@code index} before the shelf restocks; empty if unlimited. */
     public static Optional<Integer> left(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
+        if (index < 0 || index >= shelf.offers().size()) return Optional.empty();
         Shelf.Offer offer = shelf.offers().get(index);
         if (offer.limit().isEmpty()) return Optional.empty();
         long period = TradeClock.period(shelf.restockMillis());
@@ -65,6 +68,7 @@ public final class ShelfTrade {
     public static Result buy(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
         if (check.isCanceled()) return new Result(Outcome.REFUSED, Optional.ofNullable(check.reason()));
+        if (index < 0 || index >= shelf.offers().size()) return Result.of(Outcome.NO_SUCH_OFFER);
         Shelf.Offer offer = shelf.offers().get(index);
         if (!offer.shownTo(player)) return Result.of(Outcome.HIDDEN);
         long period = TradeClock.period(shelf.restockMillis());

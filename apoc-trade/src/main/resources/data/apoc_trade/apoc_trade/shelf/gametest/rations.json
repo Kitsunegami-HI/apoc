@@ -27,12 +27,17 @@
       "id": "buyback",
       "icon": {"id": "minecraft:rotten_flesh", "count": 8},
       "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:rotten_flesh"}, "count": 8}],
-      "reward": {"type": "apoc_trade:money", "amount": 4}
+      "reward": {"type": "apoc_trade:money", "amount": 4},
+      "limit": 3
     },
     {
       "id": "secret",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond"}},
       "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/mine_diamond"}
+    },
+    {
+      "id": "free_money",
+      "reward": {"type": "apoc:all", "rewards": [{"type": "apoc_trade:money", "amount": 1}]}
     }
   ]
 }

@@ -14,6 +14,7 @@ import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.shelf.ShelfLedger;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
+import dev.apoc.trade.wallet.TradeRewards;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -44,7 +45,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Shelves: offers from data, limits per restock, conditions, the screen, and that a purchase pays and gives or does
  * neither. The shelf used is {@code data/apoc_trade/apoc_trade/shelf/gametest/rations.json}; its offers are, in order,
  * bread (20 money or an emerald, 2 per hour), a kit (50 money and 2 iron ingots), a buy-back (8 rotten flesh for 4
- * money) and a diamond only for players who have mined one.
+ * money, 3 per hour) and a diamond only for players who have mined one. A fifth offer pays money with no limit and is
+ * left out when the shelf loads.
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
@@ -74,7 +76,30 @@ public final class ShelfTests {
         h.assertTrue(shelf.offers().get(BREAD).iconStack().is(Items.BREAD), "the icon defaults to the reward's item");
         h.assertTrue(shelf.offers().get(KIT).iconStack().is(Items.IRON_SWORD), "the icon defaults to the first item inside apoc:all");
         h.assertTrue(shelf.offers().get(BUYBACK).iconStack().is(Items.ROTTEN_FLESH), "an icon written in the data wins");
+        h.assertTrue(shelf.indexOf("free_money") < 0, "an offer paying money without a limit should be left out");
         h.succeed();
+    }
+
+    /** Offers whose reward pays money must have a limit; the others keep their place in the file as key. */
+    @GameTest(template = EMPTY)
+    public static void moneyRewardNeedsLimit(GameTestHelper h) {
+        Reward money = new TradeRewards.Money(5, REASON);
+        Reward nested = new Rewards.All(List.of(new Rewards.Give(new ItemStack(Items.STICK)), money));
+        Shelf.Offer unlimited = offer(Optional.empty(), List.of(), nested, Optional.empty());
+        Shelf.Offer limited = offer(Optional.empty(), List.of(), money, Optional.of(2));
+        Shelf.Offer items = offer(Optional.empty(), List.of(), new Rewards.Give(new ItemStack(Items.STICK)), Optional.empty());
+        Shelf shelf = Shelf.checked(ApocTrade.id("gametest/money"), new Shelf(Optional.empty(), 60, List.of(unlimited, limited, items)))
+                .orElseThrow(() -> new IllegalStateException("two good offers should keep the shelf"));
+        h.assertTrue(shelf.offers().size() == 2, "the unlimited money offer should be left out, have " + shelf.offers().size());
+        h.assertTrue(shelf.indexOf("#0") < 0 && shelf.indexOf("#1") == 0 && shelf.indexOf("#2") == 1,
+                "the kept offers should keep their place in the file as key");
+        h.assertTrue(Shelf.checked(ApocTrade.id("gametest/money"), new Shelf(Optional.empty(), 60, List.of(unlimited))).isEmpty(),
+                "a shelf with no offer left should be left out");
+        h.succeed();
+    }
+
+    private static Shelf.Offer offer(Optional<String> id, List<Cost> price, Reward reward, Optional<Integer> limit) {
+        return new Shelf.Offer(id, Optional.empty(), price, reward, limit, Optional.empty());
     }
 
     /** Each player buys an offer at most its limit per restock; the next restock starts the count again. */
@@ -111,9 +136,9 @@ public final class ShelfTests {
         h.succeed();
     }
 
-    /** A price of money and items is paid whole or not at all. */
+    /** A price of money and items is checked whole before anything is taken. */
     @GameTest(template = EMPTY)
-    public static void compositePriceAllOrNothing(GameTestHelper h) {
+    public static void priceCheckedBeforePaying(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
         try {
             Wallet.get().deposit(player.getUUID(), 50, REASON);
@@ -127,6 +152,29 @@ public final class ShelfTests {
             h.assertTrue(ShelfTrade.buy(player, RATIONS, rations(), KIT).outcome() == ShelfTrade.Outcome.BOUGHT, "50 and 3 ingots cover the kit");
             h.assertTrue(balance(player) == 0 && player.getInventory().countItem(Items.IRON_INGOT) == 1, "the whole price should be paid");
             h.assertTrue(player.getInventory().countItem(Items.IRON_SWORD) == 1 && player.totalExperience == 5, "the whole reward should be given");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Two item costs that each fit on their own but not together (2 iron and 2 iron, from 3): both pass canPay, the
+     * second refuses once the first has paid, and the first is put back.
+     */
+    @GameTest(template = EMPTY)
+    public static void overlappingItemPricesRollBack(GameTestHelper h) {
+        Cost twoIron = new Costs.Items(Ingredient.of(Items.IRON_INGOT), 2);
+        Shelf shelf = new Shelf(Optional.empty(), Shelf.DAY_MINUTES, List.of(
+                offer(Optional.of("double"), List.of(twoIron, twoIron), new Rewards.Give(new ItemStack(Items.GOLDEN_APPLE)), Optional.empty())));
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
+            ShelfTrade.Result r = ShelfTrade.buy(player, ApocTrade.id("gametest/double"), shelf, 0);
+            h.assertTrue(r.outcome() == ShelfTrade.Outcome.FAILED, "3 iron cannot pay 2 and 2: " + r);
+            h.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 3, "the first 2 iron should be put back, have "
+                    + player.getInventory().countItem(Items.IRON_INGOT));
+            h.assertTrue(player.getInventory().countItem(Items.GOLDEN_APPLE) == 0, "nothing should be given");
         } finally {
             TestPlayers.leave(player);
         }
@@ -294,8 +342,8 @@ public final class ShelfTests {
             player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             h.assertTrue(player.containerMenu instanceof ShelfMenu, "using the block should open the shelf, not " + player.containerMenu);
             ShelfMenu menu = (ShelfMenu) player.containerMenu;
-            h.assertTrue(menu.slotOf(SECRET) < 0, "the hidden offer should not be on the screen");
-            int bread = menu.slotOf(BREAD);
+            h.assertTrue(menu.slotOf("secret") < 0, "the hidden offer should not be on the screen");
+            int bread = menu.slotOf("bread");
             h.assertTrue(bread >= 0, "the bread should be on the screen");
 
             menu.clicked(bread, 0, ClickType.PICKUP, player);
@@ -307,6 +355,53 @@ public final class ShelfTests {
             menu.clicked(bread, 0, ClickType.QUICK_MOVE, player);
             h.assertTrue(balance(player) == 10, "10 should not buy a second bread at 20");
         } finally {
+            TradePoints.get(player.server).remove(at);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A /reload while the screen is open: a click on what the screen showed buys nothing (not the offer now at that place,
+     * nor one that is gone), and the screen is redrawn from the new shelf.
+     */
+    @GameTest(template = EMPTY)
+    public static void staleScreenBuysNothing(GameTestHelper h) {
+        BlockPos rel = new BlockPos(1, 1, 1);
+        h.setBlock(rel, Blocks.STONE);
+        BlockPos pos = h.absolutePos(rel);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), pos);
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.SHELF, RATIONS));
+            Wallet.get().deposit(player.getUUID(), 100, REASON);
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+            player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            ShelfMenu menu = (ShelfMenu) player.containerMenu;
+            int oldBread = menu.slotOf("bread");
+
+            Shelf.Offer gem = offer(Optional.of("gem"), List.of(new Costs.Money(1)), new Rewards.Give(new ItemStack(Items.DIAMOND)), Optional.empty());
+            Shelf.Offer bread = offer(Optional.of("bread"), List.of(new Costs.Money(20)),
+                    new Rewards.Give(new ItemStack(Items.BREAD, 3)), Optional.empty());
+            // Reloaded: the gem now stands where the bread was shown.
+            Shelf.LOADER.replace(RATIONS, new Shelf(Optional.empty(), 60, List.of(gem, bread)));
+            menu.clicked(oldBread, 0, ClickType.PICKUP, player);
+            h.assertTrue(balance(player) == 100 && player.getInventory().countItem(Items.DIAMOND) == 0
+                    && player.getInventory().countItem(Items.BREAD) == 0, "a click on a stale screen bought something");
+            int oldGem = menu.slotOf("gem");
+            h.assertTrue(oldGem >= 0, "the screen should be redrawn from the new shelf");
+
+            // Reloaded again without the gem: the offer clicked is gone.
+            Shelf.LOADER.replace(RATIONS, new Shelf(Optional.empty(), 60, List.of(bread)));
+            menu.clicked(oldGem, 0, ClickType.PICKUP, player);
+            h.assertTrue(balance(player) == 100 && player.getInventory().countItem(Items.DIAMOND) == 0, "an offer no longer on the shelf was sold");
+
+            menu.clicked(menu.slotOf("bread"), 0, ClickType.PICKUP, player);
+            h.assertTrue(balance(player) == 80 && player.getInventory().countItem(Items.BREAD) == 3, "the redrawn bread should sell at 20");
+            h.assertTrue(ShelfTrade.buy(player, RATIONS, Shelf.LOADER.get(RATIONS).orElseThrow(), 99).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER,
+                    "an index past the end should be refused, not throw");
+        } finally {
+            Shelf.LOADER.replace(RATIONS, null);
             TradePoints.get(player.server).remove(at);
             TestPlayers.leave(player);
         }

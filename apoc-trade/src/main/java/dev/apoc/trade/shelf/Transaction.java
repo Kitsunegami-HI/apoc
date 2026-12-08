@@ -70,9 +70,15 @@ public final class Transaction implements AutoCloseable {
         if (active == this) active = null;
     }
 
+    /**
+     * In single player the integrated server and the client share this class, so only the server's own joins in the
+     * buyer's level, on the server thread, count.
+     */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
+        if (event.getLevel().isClientSide()) return;
         Transaction tx = active;
-        if (tx != null && !event.loadedFromDisk() && event.getEntity() instanceof ItemEntity) tx.spawned.add(event.getEntity());
+        if (tx == null || !tx.player.server.isSameThread() || event.getLevel() != tx.player.level()) return;
+        if (!event.loadedFromDisk() && event.getEntity() instanceof ItemEntity) tx.spawned.add(event.getEntity());
     }
 }

@@ -52,5 +52,7 @@
   "apoc_trade.shelf.outcome.sold_out": "You bought all you may until the restock",
   "apoc_trade.shelf.outcome.unavailable": "That cannot be paid for here",
   "apoc_trade.shelf.outcome.cant_afford": "You cannot pay that",
-  "apoc_trade.shelf.outcome.failed": "The purchase failed; nothing was taken"
+  "apoc_trade.shelf.outcome.failed": "The purchase failed; nothing was taken",
+  "apoc_trade.shelf.changed": "The shelf changed; look again before buying",
+  "apoc_trade.shelf.outcome.no_such_offer": "That offer is no longer on the shelf"
 }
