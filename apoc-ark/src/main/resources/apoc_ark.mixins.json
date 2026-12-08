@@ -4,7 +4,11 @@
   "package": "dev.apoc.ark.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "DispenserBlockMixin",
+    "FlowingFluidMixin",
     "LevelMixin",
+    "PistonBaseBlockMixin",
+    "PlayerMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerLevelMixin"
   ],

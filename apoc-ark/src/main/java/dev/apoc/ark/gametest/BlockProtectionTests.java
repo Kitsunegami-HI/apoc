@@ -21,6 +21,7 @@ import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
@@ -32,10 +33,16 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.piston.PistonHeadBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.block.state.properties.PistonType;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -368,6 +375,132 @@ public final class BlockProtectionTests {
         h.succeed();
     }
 
+    // ---- Free-build zones: what a non-builder sets going inside must not reach across the edge.
+
+    /** A sticky piston in the zone may not pull a hull block in; inside, it pulls as usual. */
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneStickyPistonCannotPullTheHull(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        // Extended and unpowered: each retracts as soon as it is placed.
+        extendedStickyPiston(h, new BlockPos(4, 2, 3), Direction.EAST);
+        h.setBlock(new BlockPos(6, 2, 3), Blocks.STONE);
+        extendedStickyPiston(h, new BlockPos(3, 4, 1), Direction.SOUTH);
+        h.setBlock(new BlockPos(3, 4, 3), Blocks.STONE);
+        h.runAfterDelay(10, () -> {
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(6, 2, 3));
+            h.assertBlockNotPresent(Blocks.STONE, new BlockPos(5, 2, 3));
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(3, 4, 2));
+            h.assertBlockNotPresent(Blocks.STONE, new BlockPos(3, 4, 3));
+            drop(zone);
+            h.succeed();
+        });
+    }
+
+    /** A piston in the zone may not push a block onto the hull, nor its own head; inside, it pushes as usual. */
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zonePistonCannotPushOntoTheHull(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        h.setBlock(new BlockPos(4, 2, 3), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        h.setBlock(INSIDE_EDGE.above(), Blocks.STONE);
+        h.setBlock(new BlockPos(3, 2, 5), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.SOUTH));
+        h.setBlock(new BlockPos(1, 4, 3), Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        h.setBlock(new BlockPos(2, 4, 3), Blocks.STONE);
+        h.setBlock(new BlockPos(4, 3, 3), Blocks.REDSTONE_BLOCK);
+        h.setBlock(new BlockPos(3, 3, 5), Blocks.REDSTONE_BLOCK);
+        h.setBlock(new BlockPos(1, 5, 3), Blocks.REDSTONE_BLOCK);
+        h.runAfterDelay(10, () -> {
+            h.assertBlockPresent(Blocks.STONE, INSIDE_EDGE.above());
+            h.assertBlockNotPresent(Blocks.STONE, new BlockPos(6, 2, 3));
+            h.assertBlockNotPresent(Blocks.PISTON_HEAD, new BlockPos(3, 2, 6));
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(3, 4, 3));
+            h.assertBlockPresent(Blocks.PISTON_HEAD, new BlockPos(2, 4, 3));
+            drop(zone);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Water on the zone's edge, in a closed channel with one arm into the zone (west) and one onto the hull (south).
+     * Neither arm has a drop in reach, so vanilla would spread both ways; only the hull arm stays dry.
+     */
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneFluidsStopAtTheEdge(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        BlockPos source = INSIDE_EDGE.above();
+        BlockPos intoZone = source.west();
+        BlockPos ontoHull = source.south();
+        for (BlockPos floor : new BlockPos[] {source, intoZone, ontoHull}) h.setBlock(floor.below(), Blocks.STONE);
+        for (BlockPos wall : new BlockPos[] {source.north(), source.east(), intoZone.west(), intoZone.north(), intoZone.south(),
+                ontoHull.south(), ontoHull.east()}) {
+            h.setBlock(wall, Blocks.STONE);
+        }
+        h.setBlock(source, Blocks.WATER);
+        h.runAfterDelay(20, () -> {
+            h.assertTrue(h.getBlockState(intoZone).getFluidState().is(FluidTags.WATER), "water did not flow inside the zone");
+            h.assertTrue(h.getBlockState(ontoHull).getFluidState().isEmpty(), "water flowed out of the zone onto the hull");
+            drop(zone);
+            h.succeed();
+        });
+    }
+
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneDispensersStopAtTheEdge(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        BlockPos atEdge = INSIDE_EDGE.above();
+        BlockPos inside = new BlockPos(1, 2, 3);
+        loadedDispenser(h, atEdge, Direction.EAST, new ItemStack(Items.SHULKER_BOX));
+        loadedDispenser(h, inside, Direction.EAST, new ItemStack(Items.SHULKER_BOX));
+        h.setBlock(atEdge.above(), Blocks.REDSTONE_BLOCK);
+        h.setBlock(inside.above(), Blocks.REDSTONE_BLOCK);
+        h.runAfterDelay(10, () -> {
+            h.assertBlockNotPresent(Blocks.SHULKER_BOX, atEdge.east());
+            h.assertBlockPresent(Blocks.SHULKER_BOX, inside.east());
+            drop(zone);
+            h.succeed();
+        });
+    }
+
+    /** Poured against the outer face of an edge block, a bucket would fill the hull block beyond it. */
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneBucketCannotPourOverTheEdge(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        BlockPos edge = INSIDE_EDGE.above();
+        BlockPos inner = new BlockPos(2, 2, 3);
+        h.setBlock(edge, Blocks.STONE);
+        h.setBlock(inner, Blocks.STONE);
+        ServerPlayer player = player(h, false);
+        h.assertFalse(player.mayUseItemAt(h.absolutePos(edge.east()), Direction.EAST, ItemStack.EMPTY), "mayUseItemAt let a non-builder use an item on the hull");
+        h.assertTrue(player.mayUseItemAt(h.absolutePos(inner.east()), Direction.EAST, ItemStack.EMPTY), "mayUseItemAt refused a non-builder in the zone");
+        // Standing east of each block, looking west and down at its east face.
+        pour(h, player, edge.east());
+        h.assertTrue(h.getBlockState(edge.east()).getFluidState().isEmpty(), "a bucket poured onto the hull over the zone's edge");
+        pour(h, player, inner.east());
+        h.assertTrue(h.getBlockState(inner.east()).getFluidState().is(Fluids.WATER), "a bucket could not be poured in the zone");
+        drop(zone);
+        h.succeed();
+    }
+
+    /** A bed with its foot on the zone's edge and its head on the hull is refused whole. */
+    @GameTest(template = ROOM, batch = ZONES)
+    public static void zoneBedCannotReachOverTheEdge(GameTestHelper h) {
+        FreeBuildZone zone = zoneAround(h);
+        BlockPos west = new BlockPos(1, 1, 3);
+        h.setBlock(INSIDE_EDGE, Blocks.STONE);
+        h.setBlock(west, Blocks.STONE);
+        ServerPlayer player = player(h, false);
+        Vec3 at = player.position();
+        player.moveTo(at.x, at.y, at.z, -90, 0); // facing east: the head goes east of the foot
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.RED_BED));
+        click(h, player, INSIDE_EDGE, Direction.UP);
+        h.assertBlockNotPresent(Blocks.RED_BED, INSIDE_EDGE.above());
+        h.assertBlockNotPresent(Blocks.RED_BED, INSIDE_EDGE.above().east());
+        click(h, player, west, Direction.UP);
+        h.assertBlockPresent(Blocks.RED_BED, west.above());
+        h.assertBlockPresent(Blocks.RED_BED, west.above().east());
+        drop(zone);
+        h.succeed();
+    }
+
     // ---- Outside the ark nothing changes.
 
     @GameTest(template = ROOM)
@@ -397,6 +530,30 @@ public final class BlockProtectionTests {
         command(h, "execute as " + player.getStringUUID() + " at @s run apoc_ark builder remove @p");
         h.assertFalse(ArkBuilders.isBuilder(player), "/apoc_ark builder remove did not remove the player");
         h.succeed();
+    }
+
+    /** An extended sticky piston with its head, unpowered, so that it retracts. */
+    private static void extendedStickyPiston(GameTestHelper h, BlockPos base, Direction facing) {
+        h.setBlock(base.relative(facing), Blocks.PISTON_HEAD.defaultBlockState()
+                .setValue(PistonHeadBlock.FACING, facing).setValue(PistonHeadBlock.TYPE, PistonType.STICKY));
+        h.setBlock(base, Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, facing).setValue(PistonBaseBlock.EXTENDED, true));
+    }
+
+    private static void loadedDispenser(GameTestHelper h, BlockPos pos, Direction facing, ItemStack load) {
+        h.setBlock(pos, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, facing));
+        ((DispenserBlockEntity) h.getBlockEntity(pos)).setItem(0, load);
+    }
+
+    /**
+     * Has {@code player} pour a water bucket from inside block {@code standing}, looking west and steeply down, so that
+     * it strikes the east face of the block west of it and the water goes where the player stands.
+     */
+    private static void pour(GameTestHelper h, ServerPlayer player, BlockPos standing) {
+        Vec3 at = h.absoluteVec(Vec3.atBottomCenterOf(standing));
+        player.moveTo(at.x, at.y, at.z, 90, 60);
+        ItemStack water = new ItemStack(Items.WATER_BUCKET);
+        player.setItemInHand(InteractionHand.MAIN_HAND, water);
+        player.gameMode.useItem(player, h.getLevel(), water, InteractionHand.MAIN_HAND);
     }
 
     /** A free-build zone of radius 2 round the middle of the room, added to what the batch goes by. */

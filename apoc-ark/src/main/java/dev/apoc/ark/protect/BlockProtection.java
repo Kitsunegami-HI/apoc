@@ -5,6 +5,7 @@ import dev.apoc.ark.ArkConfig;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
@@ -16,8 +17,10 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.piston.PistonStructureResolver;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityMobGriefingEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
@@ -33,9 +36,11 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  * changes a hull block on its own: mob griefing is off there and explosions break no hull block. With no zone
  * configured, the ark's dimensions are hull throughout.
  *
- * <p>The events cover players, mobs and explosions. Two mixins into vanilla catch what changes blocks without them:
- * {@code ServerLevel#mayInteract} (spawn protection's check: breaking, buckets, projectiles, and Logos's player casts)
- * and {@code Level#destroyBlock} when an entity is named as the breaker (withers, ravagers, Logos's non-player casters).
+ * <p>The events cover players, mobs and explosions. Mixins into vanilla catch what changes blocks without them:
+ * {@code ServerLevel#mayInteract} and {@code Player#mayUseItemAt} (spawn protection's checks: breaking, buckets,
+ * projectiles, item frames, and Logos's player casts); {@code Level#destroyBlock} when an entity is named as the
+ * breaker (withers, ravagers, Logos's non-player casters). And since a free-build zone borders the hull, what a
+ * non-builder sets going there must not reach across: pistons, fluids and dispensers outside the hull may not change it.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class BlockProtection {
@@ -93,15 +98,63 @@ public final class BlockProtection {
         return protects(level, pos) && !level.getBlockState(pos).is(BlockTags.FIRE) && !mayEdit(breaker, level, pos);
     }
 
+    /**
+     * A piston outside the hull moving a hull block, moving a block onto the hull, breaking a hull block, or pushing its
+     * head onto the hull, as the mixin answers it from the resolver vanilla moves by. A piston on the hull is the
+     * builders' own and moves what it likes.
+     */
+    public static boolean refusesPistonMove(Level level, BlockPos piston, Direction facing, boolean extending, PistonStructureResolver moves) {
+        if (!mayGuard(level) || protects(level, piston)) return false;
+        if (extending && protects(level, piston.relative(facing))) return true;
+        Direction motion = extending ? facing : facing.getOpposite();
+        for (BlockPos pos : moves.getToPush()) {
+            if (protects(level, pos) || protects(level, pos.relative(motion))) return true;
+        }
+        for (BlockPos pos : moves.getToDestroy()) {
+            if (protects(level, pos)) return true;
+        }
+        return false;
+    }
+
+    /** Fluid from outside the hull spreading onto it, as the mixin answers it. On the fluid tick path: cheap when off. */
+    public static boolean refusesFlow(Level level, BlockPos from, BlockPos to) {
+        return mayGuard(level) && protects(level, to) && !protects(level, from);
+    }
+
+    /** A dispenser outside the hull acting on the hull block in front of it (placing, pouring, lighting, shearing). */
+    public static boolean refusesDispense(Level level, BlockPos dispenser, Direction facing) {
+        return mayGuard(level) && protects(level, dispenser.relative(facing)) && !protects(level, dispenser);
+    }
+
+    /** Whether {@code level} could hold a protected block at all: the quick test before anything per block. */
+    private static boolean mayGuard(Level level) {
+        if (level.isClientSide()) return false;
+        ArkConfig.Rules rules = ArkConfig.rules();
+        return rules.protectBlocks() && !rules.arkDimensions().isEmpty() && rules.isArk(level.dimension());
+    }
+
     @SubscribeEvent
     static void onBreak(BlockEvent.BreakEvent event) {
         if (!mayEdit(event.getPlayer(), event.getLevel(), event.getPos())) event.setCanceled(true);
     }
 
+    /** A bed or door is placed whole or not at all: any block of it on the hull refuses the lot. */
     @SubscribeEvent
     static void onPlace(BlockEvent.EntityPlaceEvent event) {
-        // No entity: a dispenser, a growing plant. Those belong to whoever built them.
-        if (event.getEntity() != null && !mayEdit(event.getEntity(), event.getLevel(), event.getPos())) event.setCanceled(true);
+        // No entity: a dispenser, a growing plant. Those belong to whoever built them (dispensers aimed at the hull are
+        // refused before they act).
+        Entity entity = event.getEntity();
+        if (entity == null) return;
+        if (event instanceof BlockEvent.EntityMultiPlaceEvent multi) {
+            for (BlockSnapshot block : multi.getReplacedBlockSnapshots()) {
+                if (!mayEdit(entity, event.getLevel(), block.getPos())) {
+                    event.setCanceled(true);
+                    return;
+                }
+            }
+        } else if (!mayEdit(entity, event.getLevel(), event.getPos())) {
+            event.setCanceled(true);
+        }
     }
 
     @SubscribeEvent
