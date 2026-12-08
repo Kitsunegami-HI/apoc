@@ -30,6 +30,7 @@
   "apoc_trade.recycler.failed": "Your account cannot take that much more",
   "apoc_trade.recycler.missing": "This recycler is not set up (%s)",
   "apoc_trade.recycler.sold": "Sold %s items for %s",
+  "apoc_trade.recycler.changed": "The offer changed; check the button again",
   "apoc_trade.command.points.unknown": "There is no %s %s",
   "apoc_trade.command.points.placed": "Placed %s %s at %s",
   "apoc_trade.command.points.removed": "Removed the trade point at %s",
