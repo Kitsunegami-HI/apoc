@@ -1,0 +1,18 @@
+{
+  "apoc_trade.money": "%s coins",
+  "apoc_trade.money.in": "+%s coins",
+  "apoc_trade.money.out": "-%s coins",
+  "apoc_trade.mail.header": "While you were away:",
+  "apoc_trade.mail.earlier": "(%s earlier entries)",
+  "apoc_trade.mail.entry": "  %s  %s",
+  "apoc_trade.mail.balance": "Balance: %s",
+  "apoc_trade.reason.apoc_trade.admin": "operator",
+  "apoc_trade.reason.apoc_trade.reward": "reward",
+  "apoc_trade.reason.apoc_trade.unknown": "unknown",
+  "apoc_trade.reason.apoc.cost": "payment",
+  "apoc_trade.command.balance.get": "%s: %s",
+  "apoc_trade.command.balance.get_pending": "%s: %s, and %s waiting in the mailbox (%s entries) until they log in",
+  "apoc_trade.command.balance.changed": "%s: %s, now %s",
+  "apoc_trade.command.balance.too_little": "%s has only %s; nothing taken",
+  "apoc_trade.command.balance.too_much": "%s has %s; that much more would not fit"
+}

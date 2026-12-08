@@ -1,0 +1,18 @@
+{
+  "apoc_trade.money": "%s 币",
+  "apoc_trade.money.in": "+%s 币",
+  "apoc_trade.money.out": "-%s 币",
+  "apoc_trade.mail.header": "你离开期间：",
+  "apoc_trade.mail.earlier": "（更早的 %s 条略去）",
+  "apoc_trade.mail.entry": "  %s  %s",
+  "apoc_trade.mail.balance": "余额：%s",
+  "apoc_trade.reason.apoc_trade.admin": "管理员",
+  "apoc_trade.reason.apoc_trade.reward": "奖励",
+  "apoc_trade.reason.apoc_trade.unknown": "未知",
+  "apoc_trade.reason.apoc.cost": "付款",
+  "apoc_trade.command.balance.get": "%s：%s",
+  "apoc_trade.command.balance.get_pending": "%s：%s，另有 %s 在信箱里（%s 条），登录时结算",
+  "apoc_trade.command.balance.changed": "%s：%s，现有 %s",
+  "apoc_trade.command.balance.too_little": "%s 只有 %s，没有扣款",
+  "apoc_trade.command.balance.too_much": "%s 已有 %s，再加就超出上限"
+}

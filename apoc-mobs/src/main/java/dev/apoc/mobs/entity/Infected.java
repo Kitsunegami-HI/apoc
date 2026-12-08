@@ -80,8 +80,6 @@ public class Infected extends Monster {
     public static final byte EVENT_BITE = 105;
     /** How far off a sprinter breaks into a run at a target it can see. */
     static final double SPRINT_RANGE = 20;
-    /** How often one with an arm to claw with bites instead. */
-    static final float BITE_CHANCE = 0.25F;
     /** What each arm that is broken or gone takes off a claw. */
     static final float CLAW_LOSS_PER_ARM = 0.25F;
     /** Crawling speed, of walking. */
@@ -122,8 +120,6 @@ public class Infected extends Monster {
 
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
-    /** Whether the synced body has been read from the saved booking since this entity was loaded. */
-    private boolean bodyRead;
     /** The threat level it spawned at, and whether its abilities have been drawn. Saved. */
     private float threat;
     private boolean drawn;
@@ -177,21 +173,35 @@ public class Infected extends Monster {
         targetSelector.addGoal(-1, new DormantGoal(this, true));
     }
 
+    /**
+     * Joining the level (spawned, or loaded with its chunk): the saved booking is back, but not the synced copy, the
+     * speed modifiers or the pose. Done here rather than on the first tick, because an entity in a chunk that is in view
+     * but outside the simulation distance never ticks, and a crawler there would be drawn standing on both legs.
+     */
+    @Override
+    public void onAddedToLevel() {
+        super.onAddedToLevel();
+        if (level().isClientSide()) return;
+        Anatomy anatomy = Anatomies.of(getType());
+        if (anatomy != null && hasData(Anatomies.STATE)) applyBody(anatomy, Anatomies.state(this));
+        updatePose();
+    }
+
     @Override
     public void tick() {
         if (!level().isClientSide()) {
-            if (!bodyRead) {
-                // After loading: the saved booking is back, the synced copy and the modifiers are not.
-                bodyRead = true;
-                Anatomy anatomy = Anatomies.of(getType());
-                if (anatomy != null && hasData(Anatomies.STATE)) applyBody(anatomy, Anatomies.state(this));
-                // Added without spawning rules (a test, a mod's addFreshEntity): draw now, at the threat here.
-                if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), false);
-            }
-            Pose pose = isLying() ? Pose.SWIMMING : Pose.STANDING;
-            if (getPose() != pose && !isDeadOrDying()) setPose(pose);
+            // Added without spawning rules (a test, a mod's addFreshEntity): draw now, at the threat here. On the first
+            // tick rather than on joining, which may be while its chunk is still loading.
+            if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), false);
+            updatePose();
         }
         super.tick();
+    }
+
+    /** Lying down while it lies, standing otherwise. */
+    private void updatePose() {
+        Pose pose = isLying() ? Pose.SWIMMING : Pose.STANDING;
+        if (getPose() != pose && !isDeadOrDying()) setPose(pose);
     }
 
     @Override
@@ -202,7 +212,11 @@ public class Infected extends Monster {
             if (everyHalfSecond && playerNear()) wake();
             return;
         }
-        if (archetype().sprints()) setSprinting(shouldSprint());
+        // Only on a change: setSprinting swaps the speed modifier, which marks the attributes for syncing every time.
+        if (archetype().sprints()) {
+            boolean sprint = shouldSprint();
+            if (sprint != isSprinting()) setSprinting(sprint);
+        }
         if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) lead = null;
         if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
@@ -401,6 +415,7 @@ public class Infected extends Monster {
     /** Called when a hit was booked against its core or a limb: the body catches up. */
     public void anatomyChanged(Anatomy anatomy, AnatomyState state, Hit hit) {
         applyBody(anatomy, state);
+        updatePose();
     }
 
     /** Syncs the core and limbs to clients and sets the speed they leave it. */
@@ -464,7 +479,7 @@ public class Infected extends Monster {
      */
     @Override
     public boolean doHurtTarget(Entity target) {
-        boolean bite = isArmless() || random.nextFloat() < BITE_CHANCE;
+        boolean bite = isArmless() || random.nextFloat() < MobsConfig.biteChance();
         float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
         if (!bite) damage *= clawShare();
         DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this);

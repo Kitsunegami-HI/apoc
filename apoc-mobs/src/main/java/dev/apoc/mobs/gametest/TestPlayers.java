@@ -1,6 +1,10 @@
 package dev.apoc.mobs.gametest;
 
 import com.mojang.authlib.GameProfile;
+import dev.apoc.mobs.ApocMobs;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
@@ -17,13 +21,23 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * Players for the GameTests that strike things: in survival, on the player list, holding a weapon whose attributes
  * apply (a mock player never ticks, so vanilla would not put them on), with the swing charged or not, aimed at a point.
+ * Tests take their players off when done; any still on the list {@link #LIFETIME} ticks after joining (a test that
+ * failed or timed out first) is taken off here, so no later test's infected hunt it.
  */
-final class TestPlayers {
+@EventBusSubscriber(modid = ApocMobs.MODID)
+public final class TestPlayers {
+    /** Longer than any test that uses one runs. */
+    static final int LIFETIME = 600;
+    private static final Map<ServerPlayer, Integer> JOINED = new HashMap<>();
+
     private TestPlayers() {}
 
     /** A survival player at {@code at} (relative to the test), on the player list. Take it off with {@link #leave}. */
@@ -37,13 +51,23 @@ final class TestPlayers {
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
+        JOINED.put(player, server.getTickCount());
         Vec3 world = h.absoluteVec(at);
         player.moveTo(world.x, world.y, world.z, 0, 0);
         return player;
     }
 
     static void leave(ServerPlayer player) {
-        player.server.getPlayerList().remove(player);
+        JOINED.remove(player);
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) player.server.getPlayerList().remove(player);
+    }
+
+    @SubscribeEvent
+    static void sweep(ServerTickEvent.Post event) {
+        if (JOINED.isEmpty()) return;
+        int now = event.getServer().getTickCount();
+        List<ServerPlayer> stale = JOINED.entrySet().stream().filter(e -> now - e.getValue() > LIFETIME).map(Map.Entry::getKey).toList();
+        stale.forEach(TestPlayers::leave);
     }
 
     /** Puts {@code weapon} in the main hand, with its attack damage and speed applied as vanilla would on the next tick. */
