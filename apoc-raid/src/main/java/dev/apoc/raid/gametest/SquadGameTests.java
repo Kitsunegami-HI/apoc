@@ -1,5 +1,8 @@
 package dev.apoc.raid.gametest;
 
+import com.mojang.brigadier.tree.CommandNode;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.search.SearchState;
@@ -86,6 +89,32 @@ public final class SquadGameTests {
         } finally {
             RaidTestPlayers.removeTeam(team, a.server);
             leaveAll(squads, a, b, c);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Admin commands want permission 2 each: the /apoc_raid root has no requirement (Brigadier keeps the first
+     * registration's for a node registered twice), so a player at level 0 has squad and nothing else.
+     */
+    @GameTest(template = EMPTY)
+    public static void adminCommandsNeedPermission(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            CommandSourceStack plain = player.createCommandSourceStack().withPermission(0);
+            CommandSourceStack admin = player.createCommandSourceStack().withPermission(2);
+            CommandNode<CommandSourceStack> root = server.getCommands().getDispatcher().getRoot().getChild(ApocRaid.MODID);
+            h.assertTrue(root != null && root.canUse(plain), "/apoc_raid is closed to players");
+            for (CommandNode<CommandSourceStack> child : root.getChildren()) {
+                boolean forEveryone = child.getName().equals("squad");
+                h.assertTrue(child.canUse(plain) == forEveryone, "/apoc_raid " + child.getName() + " open to level 0: " + child.canUse(plain));
+                h.assertTrue(child.canUse(admin), "/apoc_raid " + child.getName() + " closed to admins");
+            }
+            h.assertTrue(server.getCommands().getDispatcher().parse("apoc_raid region add miasma 100", plain).getReader().canRead(),
+                    "a level-0 player's region add parsed");
+        } finally {
+            RaidTestPlayers.leave(player);
         }
         h.succeed();
     }

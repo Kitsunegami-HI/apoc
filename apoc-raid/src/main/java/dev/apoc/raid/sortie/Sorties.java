@@ -7,6 +7,7 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.squad.Squads;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -74,6 +75,13 @@ public final class Sorties {
         else player.removeData(SORTIE);
     }
 
+    /** Ends the player's sortie: off the player, into the ledger, the squad no longer out on their account. */
+    private static void end(ServerPlayer player, Sortie sortie, SortieLedger.Ending ending) {
+        set(player, Sortie.NONE);
+        SortieLedger.of(player.server).ended(sortie.id(), ending);
+        Squads.of(player.server).setOut(player.getUUID(), false);
+    }
+
     /** Starts a sortie for {@code player} at {@code landing}, unless one runs already; returns the one that runs. */
     public static Sortie start(ServerPlayer player, BlockPos landing) {
         Sortie running = current(player);
@@ -81,8 +89,8 @@ public final class Sorties {
         Sortie sortie = new Sortie(UUID.randomUUID(), player.server.overworld().getGameTime(),
                 GlobalPos.of(player.level().dimension(), landing.immutable()), 0);
         set(player, sortie);
+        Squads.of(player.server).setOut(player.getUUID(), true);
         NeoForge.EVENT_BUS.post(new SortieEvent.Start(player, sortie.id(), landing.immutable()));
-        Intel.stampInventory(player);
         return sortie;
     }
 
@@ -100,7 +108,7 @@ public final class Sorties {
         Sortie sortie = current(player);
         if (!sortie.active()) return;
         Intel.voidAll(player, sortie.id());
-        set(player, Sortie.NONE);
+        end(player, sortie, SortieLedger.Ending.ABANDONED);
         NeoForge.EVENT_BUS.post(new SortieEvent.Fail(player, sortie.id(), SortieEvent.Reason.ABANDONED));
     }
 
@@ -115,7 +123,7 @@ public final class Sorties {
         Sortie sortie = current(player);
         if (!sortie.active()) return Optional.empty();
         SortieSummary summary = Settlement.settle(player, sortie, method);
-        set(player, Sortie.NONE);
+        end(player, sortie, SortieLedger.Ending.EXTRACTED);
         NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
         sendHome(player);
         summary.sendTo(player);
@@ -196,7 +204,7 @@ public final class Sorties {
     public static void died(ServerPlayer player) {
         Sortie sortie = current(player);
         if (!sortie.active()) return;
-        set(player, Sortie.NONE);
+        end(player, sortie, SortieLedger.Ending.DIED);
         NeoForge.EVENT_BUS.post(new SortieEvent.Fail(player, sortie.id(), SortieEvent.Reason.DIED));
     }
 }

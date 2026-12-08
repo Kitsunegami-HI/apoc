@@ -18,6 +18,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -37,11 +38,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * sortie's id ({@link #STAMP}); only intel stamped with the sortie a player extracts from is settled, through the
  * {@link Definition} the data packs give for it ({@code data/<namespace>/apoc_raid/intel/<name>.json}: which items, and
  * the lib {@link Reward} each one is worth). Settled intel with a definition is used up; intel without one stays, its
- * stamp cleared. Giving a sortie up voids the intel stamped with it: void intel is never stamped or settled again.
+ * stamp cleared. Giving a sortie up voids the intel stamped with it, wherever it lies ({@link SortieLedger}): void
+ * intel is never stamped or settled again. Only intel of a sortie that ended in death takes a new stamp.
  *
  * <p>Stamping happens as intel is picked up from the ground, and whenever the player closes a container (a loot
- * container, a corpse, any other): every intel item in their inventory not yet stamped with their sortie is stamped
- * then. Intel from a teammate's corpse so becomes the looter's.
+ * container, a corpse, any other): the intel in their inventory that may take their stamp ({@link #stampWith}) takes it
+ * then. Intel from a dead teammate's corpse so becomes the looter's.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Intel {
@@ -96,11 +98,24 @@ public final class Intel {
         return stamp != null && !stamp.voided() && stamp.sortie().equals(sortie) && isIntel(stack);
     }
 
-    /** Stamps {@code stack} with {@code sortie} if it is intel and not void; returns whether it changed. */
-    public static boolean stampWith(ItemStack stack, UUID sortie) {
+    /**
+     * Stamps {@code stack} with {@code sortie} if it is intel nobody else's sortie still holds: unstamped, or stamped
+     * with a sortie that ended in death (decided item 27: stamped as it is picked up). Intel of an abandoned sortie is
+     * void wherever it turns up, and is marked so here; intel of a sortie still out, or one that extracted, keeps its
+     * stamp. Returns whether it was stamped.
+     */
+    public static boolean stampWith(MinecraftServer server, ItemStack stack, UUID sortie) {
         if (!isIntel(stack)) return false;
         Stamp stamp = stack.get(STAMP.get());
-        if (stamp != null && (stamp.voided() || stamp.sortie().equals(sortie))) return false;
+        if (stamp != null) {
+            if (stamp.voided() || stamp.sortie().equals(sortie)) return false;
+            Optional<SortieLedger.Ending> ending = SortieLedger.of(server).ending(stamp.sortie());
+            if (ending.isEmpty() || ending.get() == SortieLedger.Ending.EXTRACTED) return false;
+            if (ending.get() == SortieLedger.Ending.ABANDONED) {
+                stack.set(STAMP.get(), new Stamp(stamp.sortie(), true));
+                return false;
+            }
+        }
         stack.set(STAMP.get(), new Stamp(sortie, false));
         return true;
     }
@@ -110,7 +125,7 @@ public final class Intel {
         Sortie sortie = Sorties.current(player);
         if (!sortie.active()) return;
         Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) stampWith(inventory.getItem(i), sortie.id());
+        for (int i = 0; i < inventory.getContainerSize(); i++) stampWith(player.server, inventory.getItem(i), sortie.id());
     }
 
     /** Voids the intel in the player's inventory that was stamped with {@code sortie}. */
@@ -135,7 +150,7 @@ public final class Intel {
     static void onPickup(ItemEntityPickupEvent.Pre event) {
         if (!(event.getPlayer() instanceof ServerPlayer player)) return;
         Sortie sortie = Sorties.current(player);
-        if (sortie.active()) stampWith(event.getItemEntity().getItem(), sortie.id());
+        if (sortie.active()) stampWith(player.server, event.getItemEntity().getItem(), sortie.id());
     }
 
     @SubscribeEvent

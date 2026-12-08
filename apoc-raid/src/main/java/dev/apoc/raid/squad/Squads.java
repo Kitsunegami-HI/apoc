@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.UUIDUtil;
@@ -66,6 +68,8 @@ public final class Squads extends SavedData {
     private final Map<UUID, Squad> squads = new LinkedHashMap<>();
     private final Map<UUID, UUID> squadOf = new HashMap<>();
     private final Map<UUID, Invite> invites = new HashMap<>();
+    /** Players out on a sortie, online or not (decided item 27: their squad takes no one in meanwhile). */
+    private final Set<UUID> out = new HashSet<>();
 
     private Squads() {}
 
@@ -78,12 +82,14 @@ public final class Squads extends SavedData {
         Squad.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("squads"))
                 .resultOrPartial(e -> LOG.error("Some squads could not be read: {}", e))
                 .ifPresent(list -> list.forEach(data::put));
+        UUIDUtil.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get("out")).result().ifPresent(data.out::addAll);
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         Squad.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(squads.values())).ifSuccess(t -> tag.put("squads", t));
+        UUIDUtil.CODEC.listOf().encodeStart(NbtOps.INSTANCE, List.copyOf(out)).ifSuccess(t -> tag.put("out", t));
         return tag;
     }
 
@@ -98,6 +104,18 @@ public final class Squads extends SavedData {
         squads.remove(squad.id());
         squad.members().forEach(squadOf::remove);
         setDirty();
+    }
+
+    /** Marks {@code player} as out on a sortie, or back. */
+    public void setOut(UUID player, boolean isOut) {
+        if (isOut ? out.add(player) : out.remove(player)) setDirty();
+    }
+
+    /** Whether {@code player}, or anyone in their squad, online or not, is out on a sortie. */
+    public boolean squadOut(UUID player) {
+        if (out.contains(player)) return true;
+        Squad squad = squadOf(player).orElse(null);
+        return squad != null && squad.members().stream().anyMatch(out::contains);
     }
 
     public Optional<Squad> squadOf(UUID player) {
