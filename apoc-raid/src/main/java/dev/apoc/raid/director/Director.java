@@ -1,0 +1,556 @@
+package dev.apoc.raid.director;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import javax.annotation.Nullable;
+import net.minecraft.Util;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.OwnableEntity;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.event.entity.living.MobSpawnEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * The spawn director, M0 prototype (design doc: apoc-raid, spawn director and gate). Players near each other form a
+ * cluster. Each cluster is looked at every 20-40 ticks (each draws its own interval, so clusters fall on different
+ * ticks): its budget follows the number of active players, day or night, and the region's miasma and surge phase (from
+ * {@link RegionQuery}; neutral until raid provides region state in M1) and the noise heat around it. Monsters from the
+ * matching spawn pools appear 24-64 blocks away where no player sees them (monsters, by default, only where block light
+ * allows monster spawns; other mods can refuse a spot), leaning towards the hottest noise, within
+ * the caps per cluster, region and server. Director monsters far from every player and doing nothing are reclaimed.
+ *
+ * <p>Nothing scans the world: players are read each tick only to see whose cluster is due, the director's own monsters
+ * are kept in {@link DirectorIndex}, and spawn spots are probed a few blocks at a time.
+ */
+@EventBusSubscriber(modid = ApocRaid.MODID)
+public final class Director {
+    private static final Logger LOG = LogUtils.getLogger();
+
+    public static final ResourceLocation CAUSE = ApocRaid.id("director");
+    public static final SpawnOrigin ORIGIN = SpawnOrigin.of(SpawnOrigin.Kind.DIRECTOR, CAUSE);
+
+    /** A spot this far off a player's line of sight (degrees) is out of view whatever stands between. */
+    static final double VIEW_HALF_ANGLE = 70;
+    private static final double VIEW_COS = Math.cos(Math.toRadians(VIEW_HALF_ANGLE));
+    /** Players farther than this do not count as seeing a spawn. */
+    static final double SIGHT_RANGE = 128;
+    /** How far above and below the player a spawn spot is looked for. */
+    static final int VERTICAL_REACH = 12;
+    /** How often idle director monsters far from everyone are reclaimed. */
+    static final int RECLAIM_EVERY_TICKS = 40;
+    /** An idle player counts as this much of a player. */
+    static final double IDLE_WEIGHT = 0.3;
+    /** How often a spawn leans towards the hottest noise near the cluster, when there is one. */
+    static final double NOISE_LEAN = 0.6;
+    /** Director monsters this much beyond {@code maxDistance} from a cluster's players still count against it. */
+    static final double COUNT_MARGIN = 16;
+
+    /** When each player's cluster is next due, in server ticks. */
+    private static final Map<UUID, Long> NEXT_LOOK = new HashMap<>();
+
+    private Director() {}
+
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        DirectorSettings settings = RaidConfig.director();
+        if (!settings.enabled()) return;
+        long now = server.getTickCount();
+        for (ServerLevel level : server.getAllLevels()) {
+            if (!settings.dimensions().contains(level.dimension().location())) continue;
+            if (now % RECLAIM_EVERY_TICKS == 0) reclaim(level, settings);
+            if (level.getDifficulty() == Difficulty.PEACEFUL || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBSPAWNING)) continue;
+            tick(level, activePlayers(level), settings, SpawnPools.all(), now, level.getRandom());
+        }
+    }
+
+    /**
+     * Looks at the clusters of {@code players} that are due at server tick {@code now}, and schedules the next look.
+     * A player seen for the first time is scheduled within one interval.
+     */
+    public static Looks tick(ServerLevel level, List<ServerPlayer> players, DirectorSettings settings, List<SpawnPool> pools,
+                             long now, RandomSource random) {
+        boolean anyDue = false;
+        for (ServerPlayer player : players) {
+            Long next = NEXT_LOOK.get(player.getUUID());
+            if (next == null) NEXT_LOOK.put(player.getUUID(), now + random.nextInt(settings.maxInterval() + 1));
+            else if (next <= now) anyDue = true;
+        }
+        if (!anyDue) return Looks.NONE;
+        int looked = 0;
+        List<Mob> spawned = new ArrayList<>();
+        for (List<ServerPlayer> cluster : clusters(players, Entity::position, settings.clusterRadius())) {
+            if (cluster.stream().noneMatch(p -> NEXT_LOOK.getOrDefault(p.getUUID(), Long.MAX_VALUE) <= now)) continue;
+            looked++;
+            spawned.addAll(evaluate(level, cluster, settings, pools, random));
+            long next = now + Mth.randomBetweenInclusive(random, settings.minInterval(), settings.maxInterval());
+            for (ServerPlayer p : cluster) NEXT_LOOK.put(p.getUUID(), next);
+        }
+        return new Looks(looked, spawned);
+    }
+
+    /** What one tick did: how many clusters it looked at, and what those looks spawned (a look may spawn nothing). */
+    public record Looks(int clusters, List<Mob> spawned) {
+        static final Looks NONE = new Looks(0, List.of());
+    }
+
+    /** Groups points whose chain of neighbours lies within {@code radius} of each other. */
+    public static <T> List<List<T>> clusters(List<T> items, Function<T, Vec3> position, double radius) {
+        double r2 = radius * radius;
+        List<T> left = new ArrayList<>(items);
+        List<List<T>> clusters = new ArrayList<>();
+        while (!left.isEmpty()) {
+            List<T> cluster = new ArrayList<>();
+            Deque<T> open = new ArrayDeque<>();
+            open.add(left.remove(0));
+            while (!open.isEmpty()) {
+                T at = open.poll();
+                cluster.add(at);
+                Vec3 p = position.apply(at);
+                for (int i = left.size() - 1; i >= 0; i--) {
+                    if (position.apply(left.get(i)).distanceToSqr(p) <= r2) open.add(left.remove(i));
+                }
+            }
+            clusters.add(cluster);
+        }
+        return clusters;
+    }
+
+    /**
+     * How many director monsters a cluster should have around it.
+     *
+     * @param players       players in the cluster
+     * @param activePlayers the same, with idle players counting {@link #IDLE_WEIGHT}
+     * @param heat          noise heat around the cluster
+     */
+    public static int budget(DirectorSettings settings, int players, double activePlayers, boolean night, RegionQuery.Info region,
+                             double heat) {
+        double perPlayer = night ? settings.perPlayerNight() : settings.perPlayerDay();
+        double miasma = 1 + Mth.clamp(region.miasma(), 0, 100) / 100.0;
+        double surge = switch (region.surge()) {
+            case WAVE -> 3;
+            case AFTERMATH -> 0.5;
+            default -> 1;
+        };
+        double noise = 1 + Math.min(heat / 64.0, 1);
+        long wanted = Math.round(perPlayer * activePlayers * miasma * surge * noise);
+        return (int) Math.min(wanted, (long) settings.capPerPlayer() * players);
+    }
+
+    /**
+     * Why the director may not spawn {@code type} at {@code at}, by the first of these that says no (each alone is enough):
+     * <ol>
+     * <li>the server's {@code spawn-monsters} (monsters only);
+     * <li>the director's switches: {@code enabled}, then {@code dimensions};
+     * <li>no-spawn zones: the config's and the admins' ({@link NoSpawnZones}), then the safe zones regions report;
+     * <li>the spot itself, checked by {@link #findSpawnPos} afterwards (ground, distance, sight, light, shut-in spaces,
+     *     other mods' {@code PositionCheck}).
+     * </ol>
+     *
+     * @param serverSpawnsMonsters the server's {@code spawn-monsters}
+     */
+    public static Veto veto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, EntityType<?> type, BlockPos at) {
+        if (!serverSpawnsMonsters && type.getCategory() == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
+        if (!settings.enabled()) return Veto.DIRECTOR_OFF;
+        if (!settings.dimensions().contains(level.dimension().location())) return Veto.DIMENSION_OFF;
+        if (NoSpawnZones.covers(level, at, settings.noSpawnZones())) return Veto.NO_SPAWN_ZONE;
+        if (settings.respectSafeZones() && RegionQuery.get().at(level, at).safeZone()) return Veto.SAFE_ZONE;
+        return Veto.NONE;
+    }
+
+    /** What stopped a spawn, highest first; {@link #NONE} if nothing above the spot's own checks did. */
+    public enum Veto {
+        NONE, SERVER_NO_MONSTERS, DIRECTOR_OFF, DIMENSION_OFF, NO_SPAWN_ZONE, SAFE_ZONE
+    }
+
+    /** Looks at one cluster now: spawns what its budget and the caps allow. */
+    public static List<Mob> evaluate(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                                     RandomSource random) {
+        if (cluster.isEmpty() || !settings.enabled() || !settings.dimensions().contains(level.dimension().location())) return List.of();
+        Vec3 centre = Vec3.ZERO;
+        for (Player p : cluster) centre = centre.add(p.position());
+        centre = centre.scale(1.0 / cluster.size());
+        RegionQuery.Info region = RegionQuery.get().at(level, BlockPos.containing(centre));
+        if (settings.respectSafeZones() && region.safeZone()) return List.of();
+
+        boolean night = level.isNight();
+        // The server's spawn-monsters=false keeps the director's monsters out too.
+        boolean monsters = level.getServer().isSpawningMonsters();
+        List<SpawnPool.Entry> entries = new ArrayList<>();
+        for (SpawnPool pool : pools) {
+            if (!pool.appliesIn(level.dimension(), region)) continue;
+            for (SpawnPool.Entry e : pool.entries()) {
+                Optional<EntityType<?>> type = e.type();
+                if (type.isEmpty() || !e.matches(night, region)) continue;
+                if (!monsters && type.get().getCategory() == MobCategory.MONSTER) continue;
+                entries.add(e);
+            }
+        }
+        if (entries.isEmpty()) return List.of();
+
+        long now = level.getServer().getTickCount();
+        double reach = settings.maxDistance() + COUNT_MARGIN;
+        double heat = NoiseHeat.heatNear(level.dimension(), centre, settings.clusterRadius() / 2 + settings.maxDistance(), now);
+        int target = budget(settings, cluster.size(), activeWeight(cluster, settings), night, region, heat);
+
+        int near = 0;
+        Map<Long, Integer> perRegion = new HashMap<>();
+        for (Mob mob : DirectorIndex.in(level.dimension())) {
+            perRegion.merge(RegionPos.of(mob.blockPosition()).asLong(), 1, Integer::sum);
+            if (cluster.stream().anyMatch(p -> p.distanceToSqr(mob) <= reach * reach)) near++;
+        }
+        int total = DirectorIndex.total();
+        int room = Math.min(target - near, settings.maxSpawnsPerEvaluation());
+        if (room <= 0) return List.of();
+
+        Vec3 hotspot = NoiseHeat.hottestNear(level.dimension(), centre, settings.clusterRadius() / 2 + reach, now).orElse(null);
+        int[] cells = {settings.enclosedCellsPerLook()};
+        List<Mob> spawned = new ArrayList<>();
+        for (int pick = 0; pick < room && spawned.size() < room && total < settings.capServer(); pick++) {
+            SpawnPool.Entry entry = pickEntry(entries, random);
+            EntityType<?> type = entry.type().orElseThrow();
+            Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells);
+            if (first.isEmpty()) break; // nowhere out of sight right now; the next look tries again
+            int count = Mth.randomBetweenInclusive(random, entry.minCount(), entry.maxCount());
+            for (int i = 0; i < count && spawned.size() < room && total < settings.capServer(); i++) {
+                BlockPos at = i == 0 ? first.get() : besides(level, first.get(), type, settings, random, cells);
+                if (at == null) continue;
+                long key = RegionPos.of(at).asLong();
+                int left = Math.min(room - spawned.size(), Math.min(settings.capServer() - total,
+                        settings.capPerRegion() - perRegion.getOrDefault(key, 0)));
+                if (left <= 0) continue;
+                // A jockey comes as several mobs; each counts, and one that would not fit is not let in.
+                List<Mob> stack = spawn(level, type, at, random, left);
+                if (stack.isEmpty()) continue;
+                spawned.addAll(stack);
+                perRegion.merge(key, stack.size(), Integer::sum);
+                total += stack.size();
+            }
+        }
+        if (!spawned.isEmpty()) {
+            LOG.debug("Director: {} player(s) at {}, budget {}, {} near, spawned {}", cluster.size(), BlockPos.containing(centre).toShortString(),
+                    target, near, spawned.size());
+        }
+        return spawned;
+    }
+
+    private static double activeWeight(List<? extends Player> cluster, DirectorSettings settings) {
+        long now = Util.getMillis();
+        double weight = 0;
+        for (Player p : cluster) {
+            boolean idle = p instanceof ServerPlayer sp && now - sp.getLastActionTime() > settings.idleMillis();
+            weight += idle ? IDLE_WEIGHT : 1;
+        }
+        return weight;
+    }
+
+    /** One entry by weight. Summed as a long, so no number of heavy entries overflows. */
+    static SpawnPool.Entry pickEntry(List<SpawnPool.Entry> entries, RandomSource random) {
+        long sum = 0;
+        for (SpawnPool.Entry e : entries) sum += e.weight();
+        long roll = (long) (random.nextDouble() * sum);
+        for (SpawnPool.Entry e : entries) {
+            roll -= e.weight();
+            if (roll < 0) return e;
+        }
+        return entries.get(entries.size() - 1);
+    }
+
+    /**
+     * A spot for {@code type} that nothing vetoes ({@link #veto}) and that passes the spot's own checks: between
+     * {@code minDistance} and {@code maxDistance} from one of the cluster's players, at least {@code minDistance} from
+     * every player, seen by none, in a ticking chunk inside the world border, not shut in ({@link #enclosed}), and (with
+     * {@code lightRules}) for a monster no brighter in block light than the dimension allows monsters. With a hot spot
+     * the direction leans towards it.
+     */
+    public static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
+                                                  DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot) {
+        return findSpawnPos(level, cluster, type, settings, random, hotspot, new int[] {settings.enclosedCellsPerLook()});
+    }
+
+    private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
+                                                   DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells) {
+        List<ServerPlayer> everyone = activePlayers(level);
+        double sight = sightRange(level);
+        for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
+            Player anchor = cluster.get(random.nextInt(cluster.size()));
+            double angle = hotspot != null && random.nextDouble() < NOISE_LEAN
+                    ? Math.atan2(hotspot.z - anchor.getZ(), hotspot.x - anchor.getX()) + (random.nextDouble() - 0.5) * Math.PI / 2
+                    : random.nextDouble() * Math.PI * 2;
+            double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
+            BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
+                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance));
+            if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
+        }
+        return Optional.empty();
+    }
+
+    /** A spot next to {@code first} for the next one of a group, or null. */
+    private static @Nullable BlockPos besides(ServerLevel level, BlockPos first, EntityType<?> type, DirectorSettings settings,
+                                              RandomSource random, int[] cells) {
+        List<ServerPlayer> everyone = activePlayers(level);
+        double sight = sightRange(level);
+        for (int attempt = 0; attempt < 4; attempt++) {
+            BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2);
+            if (ground != null && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
+        }
+        return null;
+    }
+
+    /** The highest spot within {@link #VERTICAL_REACH} of {@code y} in this column where {@code type} can stand, or null. */
+    private static @Nullable BlockPos groundNear(ServerLevel level, EntityType<?> type, int x, int y, int z) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, y, z);
+        if (!level.isPositionEntityTicking(at)) return null; // never load or spawn into chunks that are not running
+        boolean anyPlacement = SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.NO_RESTRICTIONS;
+        int top = Math.min(y + VERTICAL_REACH, level.getMaxBuildHeight() - 2);
+        int bottom = Math.max(y - VERTICAL_REACH, level.getMinBuildHeight() + 1);
+        for (int ay = top; ay >= bottom; ay--) {
+            at.setY(ay);
+            if (!SpawnPlacements.isSpawnPositionOk(type, level, at)) continue;
+            if (anyPlacement) {
+                // No placement rules of its own (most mods' mobs): ground vanilla would spawn on (not a barrier, not
+                // bedrock), and feet and head out of fluids and walls.
+                BlockPos below = at.below();
+                BlockPos head = at.above();
+                if (!level.getBlockState(below).isValidSpawn(level, below, type)) continue;
+                if (!NaturalSpawner.isValidEmptySpawnBlock(level, at, level.getBlockState(at), level.getFluidState(at), type)) continue;
+                if (!NaturalSpawner.isValidEmptySpawnBlock(level, head, level.getBlockState(head), level.getFluidState(head), type)) continue;
+            }
+            if (!level.noCollision(type.getSpawnAABB(x + 0.5, ay, z + 0.5))) continue;
+            return at.immutable();
+        }
+        return null;
+    }
+
+    private static boolean fits(ServerLevel level, EntityType<?> type, BlockPos at, List<? extends Player> cluster,
+                                List<ServerPlayer> everyone, DirectorSettings settings, double sight, int[] cells) {
+        if (veto(level.getServer().isSpawningMonsters(), settings, level, type, at) != Veto.NONE) return false;
+        // The spot's own checks, cheapest first; the walk through a shut-in space comes last.
+        if (!level.getWorldBorder().isWithinBounds(at)) return false;
+        if (settings.lightRules() && type.getCategory() == MobCategory.MONSTER
+                && level.getBrightness(LightLayer.BLOCK, at) > level.dimensionType().monsterSpawnBlockLightLimit()) {
+            return false;
+        }
+        Vec3 feet = Vec3.atBottomCenterOf(at);
+        double min2 = settings.minDistance() * settings.minDistance();
+        double max2 = settings.maxDistance() * settings.maxDistance();
+        if (!cluster.isEmpty() && cluster.stream().noneMatch(p -> p.distanceToSqr(feet) <= max2)) return false;
+        // The cluster's players are among everyone in the level.
+        for (Player p : everyone) if (p.distanceToSqr(feet) < min2) return false;
+        for (Player p : everyone) if (seenBy(p, feet, type.getHeight(), sight)) return false;
+        return !settings.enclosedCheck() || !enclosed(level, at, settings.enclosedMaxCells(), cells);
+    }
+
+    /**
+     * Whether the space around {@code start} is shut in, as a house or a small room or cave is: walking the open cells
+     * (those without a collision box, so closed doors and glass are walls and open doors are not) six ways from it, it
+     * reaches neither a cell open to the sky nor {@code maxCells} open cells. Unloaded chunks count as walls, so it never
+     * loads one.
+     */
+    public static boolean enclosed(ServerLevel level, BlockPos start, int maxCells) {
+        return enclosed(level, start, maxCells, new int[] {Integer.MAX_VALUE});
+    }
+
+    /** The same, spending at most {@code cells[0]} cells from a budget shared by one look; out of budget, it says shut in. */
+    static boolean enclosed(ServerLevel level, BlockPos start, int maxCells, int[] cells) {
+        LongOpenHashSet seen = new LongOpenHashSet();
+        ArrayDeque<BlockPos> open = new ArrayDeque<>();
+        open.add(start.immutable());
+        seen.add(start.asLong());
+        int visited = 0;
+        while (!open.isEmpty()) {
+            if (visited >= maxCells) return false;
+            if (cells[0]-- <= 0) return true;
+            BlockPos at = open.poll();
+            visited++;
+            if (at.getY() >= level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ())) return false;
+            for (Direction direction : Direction.values()) {
+                BlockPos next = at.relative(direction);
+                if (level.isOutsideBuildHeight(next) || !seen.add(next.asLong()) || !level.isLoaded(next)) continue;
+                if (level.getBlockState(next).getCollisionShape(level, next).isEmpty()) open.add(next);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * How far players are taken to see: {@link #SIGHT_RANGE}, or the server's view distance if that is shorter. (A server
+     * that has not set one, as the GameTest server, reports 0.)
+     */
+    static double sightRange(ServerLevel level) {
+        int chunks = level.getServer().getPlayerList().getViewDistance();
+        return chunks <= 0 ? SIGHT_RANGE : Math.min(SIGHT_RANGE, chunks * 16.0);
+    }
+
+    /**
+     * Whether {@code player} would see something {@code height} tall standing at {@code feet}: within
+     * {@link #sightRange}, within {@link #VIEW_HALF_ANGLE} of where they look, with a clear line to its feet or head.
+     */
+    public static boolean seenBy(Player player, Vec3 feet, double height) {
+        return seenBy(player, feet, height, player.level() instanceof ServerLevel level ? sightRange(level) : SIGHT_RANGE);
+    }
+
+    static boolean seenBy(Player player, Vec3 feet, double height, double range) {
+        Vec3 eye = player.getEyePosition();
+        Vec3 to = feet.add(0, height / 2, 0).subtract(eye);
+        double distance = to.length();
+        if (distance > range) return false;
+        if (distance > 1e-3 && player.getViewVector(1).dot(to) / distance < VIEW_COS) return false;
+        return clear(player, eye, feet.add(0, 0.2, 0)) || clear(player, eye, feet.add(0, Math.max(height - 0.1, 0.2), 0));
+    }
+
+    /** Whether no block stands between; a chunk that is not loaded counts as in the way, so looking never loads one. */
+    private static boolean clear(Player player, Vec3 from, Vec3 to) {
+        Level level = player.level();
+        ClipContext context = new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, player);
+        return BlockGetter.traverseBlocks(from, to, context, (c, pos) -> {
+            if (!level.isLoaded(pos)) return Boolean.FALSE;
+            BlockState state = level.getBlockState(pos);
+            BlockHitResult hit = level.clipWithInteractionOverride(from, to, pos, c.getBlockShape(state, level, pos), state);
+            return hit == null ? null : Boolean.FALSE;
+        }, c -> Boolean.TRUE);
+    }
+
+    /**
+     * Creates, checks, marks, finalizes and adds one director monster, with whatever finalizing put on it or under it (a
+     * jockey). Returns them all, all marked; nothing if another mod refuses the spot or the spawn, the mob would be
+     * stuck, or they come to more than {@code limit}.
+     */
+    static List<Mob> spawn(ServerLevel level, EntityType<?> type, BlockPos at, RandomSource random, int limit) {
+        if (!(type.create(level) instanceof Mob mob)) return List.of();
+        mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360, 0);
+        // Marked before anything sees it, so the spawn gate and every other listener knows it is the director's.
+        SpawnOrigin.mark(mob, ORIGIN);
+        // Other mods may refuse the spot. DEFAULT keeps the director's own rules: it does not bring in vanilla's light
+        // and biome checks, which would keep out the day's husks and spiders.
+        MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.NATURAL, null);
+        NeoForge.EVENT_BUS.post(check);
+        if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL || !mob.checkSpawnObstruction(level)) return List.of();
+        // Finalized as a natural spawn: the director stands in for natural spawning (equipment, variants, jockeys).
+        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
+        // A jockey's rider is not in the level yet; its mount may be (vanilla adds a chicken while finalizing).
+        List<Mob> stack = new ArrayList<>();
+        mob.getRootVehicle().getSelfAndPassengers().forEach(e -> {
+            if (e instanceof Mob m) stack.add(m);
+        });
+        for (Mob m : stack) SpawnOrigin.mark(m, ORIGIN);
+        if (stack.size() > limit || mob.isSpawnCancelled() || !level.tryAddFreshEntityWithPassengers(mob)) {
+            for (Mob m : stack) if (m.isAddedToLevel()) m.discard();
+            return List.of();
+        }
+        for (Mob m : stack) DirectorIndex.track(level, m); // a mount added while finalizing joined unmarked
+        return stack;
+    }
+
+    /**
+     * Removes the director's monsters in {@code level} that are farther than {@code reclaimDistance} from every player and
+     * that vanilla would let despawn too: no target, not persistent, no name, not on a leash, no owner. A rider goes with
+     * its mount, and only if every mob on it is the director's and may go; one riding something that is not the
+     * director's stays.
+     *
+     * @return how many were removed
+     */
+    public static int reclaim(ServerLevel level, DirectorSettings settings) {
+        List<ServerPlayer> players = activePlayers(level);
+        double far2 = settings.reclaimDistance() * settings.reclaimDistance();
+        int removed = 0;
+        for (Mob mob : List.copyOf(DirectorIndex.in(level.dimension()))) {
+            if (mob.isRemoved() || mob.isPassenger()) continue;
+            double nearest = Double.MAX_VALUE;
+            for (Player p : players) nearest = Math.min(nearest, p.distanceToSqr(mob));
+            if (nearest < far2) continue;
+            List<Entity> stack = mob.getSelfAndPassengers().toList();
+            double d2 = nearest;
+            if (!stack.stream().allMatch(e -> e instanceof Mob m && DirectorIndex.isDirectors(m) && mayGo(m, d2, m == mob))) continue;
+            stack.forEach(Entity::discard);
+            removed += stack.size();
+        }
+        return removed;
+    }
+
+    /**
+     * What keeps vanilla from despawning a mob, and a fight. Vanilla keeps every rider ({@code requiresCustomPersistence}
+     * is true for a passenger); here the rider goes with its mount, so only the mount is asked that.
+     */
+    private static boolean mayGo(Mob mob, double nearestSqr, boolean root) {
+        return mob.getTarget() == null && !mob.isPersistenceRequired() && !(root && mob.requiresCustomPersistence())
+                && mob.removeWhenFarAway(nearestSqr) && !mob.hasCustomName() && !mob.isLeashed()
+                && !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
+    }
+
+    private static List<ServerPlayer> activePlayers(ServerLevel level) {
+        List<ServerPlayer> players = new ArrayList<>();
+        for (ServerPlayer p : level.players()) if (p.isAlive() && !p.isSpectator()) players.add(p);
+        return players;
+    }
+
+    @SubscribeEvent
+    static void onLogOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        NEXT_LOOK.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onServerAboutToStart(ServerAboutToStartEvent event) {
+        NEXT_LOOK.clear();
+        NoiseHeat.clear();
+        DirectorIndex.clear();
+    }
+
+    @SubscribeEvent
+    static void onServerStarted(ServerStartedEvent event) {
+        if (!RaidConfig.directorEnabled()) {
+            LOG.info("Spawn director is off (director.enabled in apoc_raid-server.toml)");
+            return;
+        }
+        List<SpawnPool> pools = SpawnPools.all();
+        LOG.info("Spawn director on in {} with {} spawn pool(s), {} entries", RaidConfig.directorDimensions(), pools.size(),
+                pools.stream().mapToInt(p -> p.entries().size()).sum());
+    }
+}
