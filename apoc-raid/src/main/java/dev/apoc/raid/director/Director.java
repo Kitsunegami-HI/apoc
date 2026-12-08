@@ -9,12 +9,15 @@ import dev.apoc.raid.RaidConfig;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Deque;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -100,6 +103,8 @@ public final class Director {
     static final float ENTRANCE_VOLUME = 4;
     /** The roles with a cap per region. */
     private static final List<SpawnPool.Role> CAPPED = List.of(SpawnPool.Role.ELITE, SpawnPool.Role.BOSS);
+    /** Picks in a row that find no spot before a look gives up. */
+    static final int MAX_MISSES = 3;
 
     /** When each player's cluster is next due, in server ticks. */
     private static final Map<UUID, Long> NEXT_LOOK = new HashMap<>();
@@ -315,24 +320,38 @@ public final class Director {
         if (room <= 0) return Look.NONE;
 
         Vec3 hotspot = NoiseHeat.hottestNear(level.dimension(), centre, settings.clusterRadius() / 2 + reach, now).orElse(null);
+        long home = RegionPos.of(BlockPos.containing(centre)).asLong();
+        Map<SpawnPool.Entry, List<SpawnPool.Role>> capsOf = new IdentityHashMap<>();
+        for (SpawnPool.Entry e : entries) capsOf.put(e, caps(e));
+        // Entries that found no spot in this look sit out the rest of it.
+        Set<SpawnPool.Entry> placeless = Collections.newSetFromMap(new IdentityHashMap<>());
         int[] cells = {settings.enclosedCellsPerLook()};
+        int misses = 0;
         List<Mob> spawned = new ArrayList<>();
         for (int pick = 0; pick < room && spawned.size() < room && total < settings.capServer(); pick++) {
-            Optional<SpawnPool.Entry> drawn = roles.pick(entries, region.surge(), random);
+            // A role full in the cluster's region sits out the draw, its share going to the others.
+            List<SpawnPool.Entry> open = new ArrayList<>(entries.size());
+            for (SpawnPool.Entry e : entries) if (!placeless.contains(e) && !full(capsOf.get(e), home, capped, roles)) open.add(e);
+            Optional<SpawnPool.Entry> drawn = roles.pick(open, region.surge(), random);
             if (drawn.isEmpty()) break; // no role with a share has an entry that fits
             SpawnPool.Entry entry = drawn.get();
             EntityType<?> type = entry.type().orElseThrow();
             Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot));
             Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells, place);
-            if (first.isEmpty()) continue; // nowhere out of sight for this one now; another pick may find a place
-            int roleCap = roles.capPerRegion(entry.role());
-            Map<Long, Integer> ofRole = capped.computeIfAbsent(entry.role(), r -> new HashMap<>());
+            if (first.isEmpty()) {
+                // Out of the shut-in walk's budget every spot reads as shut in; and a few misses in a row mean no room now.
+                if (settings.enclosedCheck() && cells[0] <= 0 || ++misses >= MAX_MISSES) break;
+                placeless.add(entry);
+                continue; // another entry may find a place (an indoors one where outdoors ones cannot)
+            }
+            misses = 0;
+            List<SpawnPool.Role> caps = capsOf.get(entry);
             int count = Mth.randomBetweenInclusive(random, entry.minCount(), entry.maxCount());
             for (int i = 0; i < count && spawned.size() < room && total < settings.capServer(); i++) {
                 BlockPos at = i == 0 ? first.get() : besides(level, first.get(), type, settings, random, cells, place);
                 if (at == null) continue;
                 long key = RegionPos.of(at).asLong();
-                if (ofRole.getOrDefault(key, 0) >= roleCap) continue;
+                if (full(caps, key, capped, roles)) continue;
                 int left = Math.min(room - spawned.size(), Math.min(settings.capServer() - total,
                         settings.capPerRegion() - perRegion.getOrDefault(key, 0)));
                 if (left <= 0) continue;
@@ -345,7 +364,10 @@ public final class Director {
                         .ifPresent(sound -> level.playSound(null, at, sound, SoundSource.HOSTILE, ENTRANCE_VOLUME, 1));
                 spawned.addAll(stack);
                 perRegion.merge(key, stack.size(), Integer::sum);
-                ofRole.merge(key, 1, Integer::sum);
+                // Counted as the census above counts what is already there: by role and by type tag, each of the stack.
+                for (Mob m : stack) {
+                    for (SpawnPool.Role role : CAPPED) if (DirectorIndex.is(m, role)) capped.computeIfAbsent(role, r -> new HashMap<>()).merge(key, 1, Integer::sum);
+                }
                 total += stack.size();
             }
         }
@@ -355,6 +377,22 @@ public final class Director {
         }
         int budgetRoom = Math.max(0, Math.min(target - near, maxSpawns));
         return new Look(spawned, Math.min(Math.max(0, extra), Math.max(0, spawned.size() - budgetRoom)));
+    }
+
+    /** The capped roles a spawn of {@code entry} counts towards: its own role, and those its type's tags give it. */
+    static List<SpawnPool.Role> caps(SpawnPool.Entry entry) {
+        EntityType<?> type = entry.type().orElse(null);
+        List<SpawnPool.Role> caps = new ArrayList<>(CAPPED.size());
+        for (SpawnPool.Role role : CAPPED) if (entry.role() == role || type != null && DirectorIndex.typeIs(type, role)) caps.add(role);
+        return caps;
+    }
+
+    /** Whether any of {@code caps} is full in the region {@code key}. */
+    private static boolean full(List<SpawnPool.Role> caps, long key, Map<SpawnPool.Role, Map<Long, Integer>> capped, DirectorRoles roles) {
+        for (SpawnPool.Role role : caps) {
+            if (capped.getOrDefault(role, Map.of()).getOrDefault(key, 0) >= roles.capPerRegion(role)) return true;
+        }
+        return false;
     }
 
     private static double activeWeight(List<? extends Player> cluster, DirectorSettings settings) {
@@ -413,8 +451,8 @@ public final class Director {
                     : random.nextDouble() * Math.PI * 2;
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
             BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
-                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance));
-            if (ground != null && place.test(ground) && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
+                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place);
+            if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
     }
@@ -425,14 +463,18 @@ public final class Director {
         List<ServerPlayer> everyone = activePlayers(level);
         double sight = sightRange(level);
         for (int attempt = 0; attempt < 4; attempt++) {
-            BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2);
-            if (ground != null && place.test(ground) && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
+            BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2, place);
+            if (ground != null && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
         }
         return null;
     }
 
-    /** The highest spot within {@link #VERTICAL_REACH} of {@code y} in this column where {@code type} can stand, or null. */
-    private static @Nullable BlockPos groundNear(ServerLevel level, EntityType<?> type, int x, int y, int z) {
+    /**
+     * The highest spot within {@link #VERTICAL_REACH} of {@code y} in this column where {@code type} can stand and that
+     * {@code place} allows, or null. A spot {@code place} turns down does not end the search: under a roof, the floor
+     * below the roof's top is tried too.
+     */
+    private static @Nullable BlockPos groundNear(ServerLevel level, EntityType<?> type, int x, int y, int z, Predicate<BlockPos> place) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, y, z);
         if (!level.isPositionEntityTicking(at)) return null; // never load or spawn into chunks that are not running
         boolean anyPlacement = SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.NO_RESTRICTIONS;
@@ -440,6 +482,7 @@ public final class Director {
         int bottom = Math.max(y - VERTICAL_REACH, level.getMinBuildHeight() + 1);
         for (int ay = top; ay >= bottom; ay--) {
             at.setY(ay);
+            if (!place.test(at)) continue;
             if (!SpawnPlacements.isSpawnPositionOk(type, level, at)) continue;
             if (anyPlacement) {
                 // No placement rules of its own (most mods' mobs): ground vanilla would spawn on (not a barrier, not

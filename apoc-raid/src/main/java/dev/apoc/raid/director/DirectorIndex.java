@@ -13,6 +13,7 @@ import java.util.function.Supplier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
@@ -59,10 +60,14 @@ public final class DirectorIndex {
      * {@code #apoc:elite} or {@code #apoc:boss}.
      */
     public static boolean is(Mob mob, SpawnPool.Role role) {
-        if (mob.hasData(ROLE) && mob.getData(ROLE) == role) return true;
+        return mob.hasData(ROLE) && mob.getData(ROLE) == role || typeIs(mob.getType(), role);
+    }
+
+    /** Whether every mob of {@code type} is of {@code role} by its tags: {@code #apoc:elite} for elites, {@code #apoc:boss} for bosses. */
+    public static boolean typeIs(EntityType<?> type, SpawnPool.Role role) {
         return switch (role) {
-            case ELITE -> mob.getType().is(ApocTags.Entities.ELITE);
-            case BOSS -> mob.getType().is(ApocTags.Entities.BOSS);
+            case ELITE -> type.is(ApocTags.Entities.ELITE);
+            case BOSS -> type.is(ApocTags.Entities.BOSS);
             default -> false;
         };
     }
