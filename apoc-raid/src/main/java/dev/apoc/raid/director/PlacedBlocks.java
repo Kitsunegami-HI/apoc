@@ -16,7 +16,6 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -27,15 +26,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * Which blocks players built with, so the director can tell a player's building from a ruin or a cave the world made
- * (decision 17, #31). A player placing a structural block ({@link #isStructural}) sets a bit for it in its chunk; breaking
- * it, or anything an explosion takes, clears it. Bits live in a chunk attachment ({@code apoc_raid:player_placed}), one
- * bitmap per 16-block section that has any, saved with the chunk.
+ * (decision 17, #31). A player placing a structural block ({@link #isStructural}) sets a bit for it in its chunk. The bit
+ * goes once the block is really gone, however it went (broken, blown up, burnt, a zombie breaking a door, sand falling,
+ * a piston, {@code /setblock}): any change there that leaves something not structural clears it. An explosion that
+ * destroys nothing (a creeper with mobGriefing off, a wind charge) leaves it. Bits live in a chunk attachment
+ * ({@code apoc_raid:player_placed}), one bitmap per 16-block section that has any, saved with the chunk.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class PlacedBlocks {
@@ -62,8 +62,19 @@ public final class PlacedBlocks {
         return !state.isAir() && (state.is(BUILDING_BLOCKS) || state.isCollisionShapeFullBlock(level, pos));
     }
 
-    /** Whether a player placed the block at {@code pos}. False in chunks that are not loaded. */
+    /**
+     * Whether a player placed the block at {@code pos}: its bit is set and what stands there now is structural (a bit
+     * left behind by a change nobody announced does not count for whatever stands there after). False in chunks that are
+     * not loaded.
+     */
     public static boolean isPlaced(Level level, BlockPos pos) {
+        if (!level.isLoaded(pos)) return false;
+        LevelChunk chunk = level.getChunkAt(pos);
+        return chunk.hasData(PLACED) && chunk.getData(PLACED).get(pos) && isStructural(chunk.getBlockState(pos), level, pos);
+    }
+
+    /** Whether the bit for {@code pos} is set, whatever stands there now (for tests and audits). */
+    public static boolean marked(Level level, BlockPos pos) {
         if (!level.isLoaded(pos)) return false;
         LevelChunk chunk = level.getChunkAt(pos);
         return chunk.hasData(PLACED) && chunk.getData(PLACED).get(pos);
@@ -89,18 +100,20 @@ public final class PlacedBlocks {
         }
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    static void onBreak(BlockEvent.BreakEvent event) {
-        clear(event.getLevel(), event.getPos());
-    }
-
-    @SubscribeEvent
-    static void onExplosion(ExplosionEvent.Detonate event) {
-        for (BlockPos pos : event.getAffectedBlocks()) clear(event.getLevel(), pos);
-    }
-
-    private static void clear(LevelAccessor accessor, BlockPos pos) {
-        if (accessor instanceof Level level && !level.isClientSide()) mark(level, pos, false);
+    /**
+     * A block changed and told its neighbours (every change made with block updates: breaking, explosions, fire, falling
+     * blocks, pistons, {@code /setblock}). If what stands there now is not structural, a player's block is gone: its bit
+     * goes. Cheap for the many changes in chunks with no bits. Heard even if another listener cancelled the
+     * notification, since the block changed all the same.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
+    static void onChange(BlockEvent.NeighborNotifyEvent event) {
+        if (!(event.getLevel() instanceof Level level) || level.isClientSide()) return;
+        BlockPos pos = event.getPos();
+        if (!level.isLoaded(pos)) return;
+        LevelChunk chunk = level.getChunkAt(pos);
+        if (!chunk.hasData(PLACED) || !chunk.getData(PLACED).get(pos)) return;
+        if (!isStructural(event.getState(), level, pos)) mark(level, pos, false);
     }
 
     /** One chunk's bits: for each section (by section y) that has any, 4096 bits as 64 longs. */
