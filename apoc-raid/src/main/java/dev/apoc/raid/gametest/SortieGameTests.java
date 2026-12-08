@@ -150,9 +150,9 @@ public final class SortieGameTests {
             Sortie sortie = Sorties.current(player);
             Inventory inventory = player.getInventory();
             ItemStack mine = notes(2);
-            Intel.stampWith(mine, sortie.id());
+            Intel.stampWith(h.getLevel().getServer(), mine, sortie.id());
             ItemStack other = notes(1);
-            Intel.stampWith(other, UUID.randomUUID());
+            Intel.stampWith(h.getLevel().getServer(), other, UUID.randomUUID());
             ItemStack dirt = new ItemStack(Items.DIRT, 5);
             inventory.setItem(0, mine);
             inventory.setItem(1, other);
@@ -189,7 +189,7 @@ public final class SortieGameTests {
             Sorties.check(player);
             UUID sortie = Sorties.current(player).id();
             ItemStack stamped = notes(1);
-            Intel.stampWith(stamped, sortie);
+            Intel.stampWith(h.getLevel().getServer(), stamped, sortie);
             player.getInventory().setItem(0, stamped);
             ServerLevel nether = h.getLevel().getServer().getLevel(Level.NETHER);
             player.teleportTo(nether, 0.5, 100, 0.5, 0, 0);
@@ -198,7 +198,7 @@ public final class SortieGameTests {
             h.assertFalse(Sorties.current(player).active(), "the sortie still runs outside the risk zone");
             ItemStack after = player.getInventory().getItem(0);
             h.assertTrue(Intel.stamp(after).map(Intel.Stamp::voided).orElse(false), "the intel was not voided: " + after.getComponents());
-            h.assertFalse(Intel.stampWith(after, UUID.randomUUID()), "void intel took a new stamp");
+            h.assertFalse(Intel.stampWith(h.getLevel().getServer(), after, UUID.randomUUID()), "void intel took a new stamp");
         } finally {
             SortieTestHooks.stop();
             RaidTestPlayers.leave(player);
@@ -267,6 +267,77 @@ public final class SortieGameTests {
             for (ServerPlayer p : List.of(a, b, c)) squads.leave(p.getUUID());
             RaidTestPlayers.leave(a);
             RaidTestPlayers.leave(b);
+            RaidTestPlayers.leave(c);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Intel of an abandoned sortie is void wherever it was (here: not on the player as they gave up, as if in an ender
+     * chest), and never takes a new sortie's stamp; intel of a sortie that ended in death does.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void abandonedIntelCannotBeLaundered(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer other = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            UUID first = Sorties.current(player).id();
+            ItemStack stashed = notes(1);
+            Intel.stampWith(server, stashed, first);
+            Sorties.abandon(player);
+            Sorties.start(player, player.blockPosition());
+            UUID second = Sorties.current(player).id();
+            player.getInventory().setItem(0, stashed);
+            player.closeContainer();
+            Intel.stampInventory(player);
+            ItemStack after = player.getInventory().getItem(0);
+            h.assertFalse(Intel.stampedWith(after, second), "intel of the abandoned sortie took the new sortie's stamp");
+            h.assertTrue(Intel.stamp(after).map(Intel.Stamp::voided).orElse(false), "intel of the abandoned sortie is not marked void");
+
+            UUID died = Sorties.current(other).id();
+            ItemStack dropped = notes(1);
+            Intel.stampWith(server, dropped, died);
+            other.kill();
+            player.getInventory().setItem(1, dropped);
+            Intel.stampInventory(player);
+            h.assertTrue(Intel.stampedWith(player.getInventory().getItem(1), second), "intel of a sortie that ended in death did not take the looter's stamp");
+
+            ItemStack live = notes(1);
+            Intel.stampWith(server, live, UUID.randomUUID());
+            h.assertFalse(Intel.stampWith(server, live, second), "intel of another sortie still out took a new stamp");
+        } finally {
+            RaidTestPlayers.leave(player);
+            RaidTestPlayers.leave(other);
+        }
+        h.succeed();
+    }
+
+    /** Decided item 27 with a squadmate out on a sortie and logged off: the squad still takes no one in. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void squadStaysClosedWhileAMemberIsOutOffline(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        MinecraftServer server = h.getLevel().getServer();
+        Squads squads = Squads.of(server);
+        java.util.function.BiConsumer<ServerPlayer, String> run = (p, command) ->
+                server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "apoc_raid squad " + command);
+        try {
+            for (ServerPlayer p : List.of(a, b, c)) Sorties.abandon(p);
+            run.accept(a, "invite " + b.getScoreboardName());
+            run.accept(b, "accept");
+            h.assertTrue(squads.sameSquad(a.getUUID(), b.getUUID()), "the squad did not form");
+            Sorties.start(b, b.blockPosition());
+            RaidTestPlayers.leave(b);
+            run.accept(a, "invite " + c.getScoreboardName());
+            h.assertTrue(squads.inviterOf(c.getUUID(), server.overworld().getGameTime()).isEmpty(), "invited while an offline squadmate is out");
+        } finally {
+            for (ServerPlayer p : List.of(a, b, c)) {
+                squads.leave(p.getUUID());
+                squads.setOut(p.getUUID(), false);
+            }
+            RaidTestPlayers.leave(a);
             RaidTestPlayers.leave(c);
         }
         h.succeed();

@@ -64,17 +64,13 @@ public final class SortieCommands {
     }
 
     /**
-     * Decided item 27: a squad takes no one in while it is out. True if any of {@code players}, or any online member of
-     * {@code squadOf}'s squad, is on a sortie. Leaving is always allowed.
+     * Decided item 27: a squad takes no one in while it is out. True if any of {@code players}, or any member of
+     * {@code squadOf}'s squad, online or not, is out on a sortie. Leaving is always allowed.
      */
     static boolean outOnSortie(MinecraftServer server, UUID squadOf, ServerPlayer... players) {
-        for (ServerPlayer p : players) if (Sorties.current(p).active()) return true;
-        List<UUID> members = Squads.of(server).squadOf(squadOf).map(Squads.Squad::members).orElse(List.of(squadOf));
-        for (UUID member : members) {
-            ServerPlayer online = server.getPlayerList().getPlayer(member);
-            if (online != null && Sorties.current(online).active()) return true;
-        }
-        return false;
+        Squads squads = Squads.of(server);
+        for (ServerPlayer p : players) if (squads.squadOut(p.getUUID())) return true;
+        return squads.squadOut(squadOf);
     }
 
     private static int invite(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
