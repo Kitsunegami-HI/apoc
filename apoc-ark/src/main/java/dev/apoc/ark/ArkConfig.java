@@ -30,6 +30,16 @@ public final class ArkConfig {
             .defineListAllowEmpty("arkDimensions", List.of(), () -> "minecraft:the_end", ArkConfig::isDimensionId);
 
     static {
+        BUILDER.push("travelGate");
+    }
+
+    private static final ModConfigSpec.BooleanValue PERMIT_ONLY_TRAVEL = BUILDER
+            .comment("Server, a pack rule: every change of dimension needs a travel permit, nether and end portals included.",
+                    "Off (the default): only entering the ark does.")
+            .define("permitOnly", false);
+
+    static {
+        BUILDER.pop();
         BUILDER.push("blockProtection");
     }
 
@@ -53,8 +63,9 @@ public final class ArkConfig {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** What the guards go by: the config as loaded, or what a GameTest put in its place. */
-    public record Rules(Set<ResourceKey<Level>> arkDimensions, boolean protectBlocks, List<FreeBuildZone> freeBuildZones) {
-        public static final Rules DEFAULT = new Rules(Set.of(), true, List.of());
+    public record Rules(Set<ResourceKey<Level>> arkDimensions, boolean permitOnlyTravel, boolean protectBlocks,
+                        List<FreeBuildZone> freeBuildZones) {
+        public static final Rules DEFAULT = new Rules(Set.of(), false, true, List.of());
 
         public boolean isArk(ResourceKey<Level> dimension) {
             return arkDimensions.contains(dimension);
@@ -65,6 +76,10 @@ public final class ArkConfig {
                 if (zone.contains(dimension, pos)) return true;
             }
             return false;
+        }
+
+        public Rules withFreeBuildZones(List<FreeBuildZone> zones) {
+            return new Rules(arkDimensions, permitOnlyTravel, protectBlocks, List.copyOf(zones));
         }
     }
 
@@ -105,7 +120,7 @@ public final class ArkConfig {
         List<FreeBuildZone> zones = FREE_BUILD_ZONES.get().stream()
                 .flatMap(z -> FreeBuildZone.parse(z).stream())
                 .toList();
-        loaded = new Rules(dimensions, PROTECT_BLOCKS.getAsBoolean(), zones);
+        loaded = new Rules(dimensions, PERMIT_ONLY_TRAVEL.getAsBoolean(), PROTECT_BLOCKS.getAsBoolean(), zones);
     }
 
     private static boolean isZone(Object o) {

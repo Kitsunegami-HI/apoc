@@ -78,7 +78,7 @@ public final class BlockProtectionTests {
 
     @BeforeBatch(batch = ARK)
     public static void overworldIsTheArk(ServerLevel level) {
-        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), true, List.of()));
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), false, true, List.of()));
     }
 
     @AfterBatch(batch = ARK)
@@ -88,7 +88,7 @@ public final class BlockProtectionTests {
 
     @BeforeBatch(batch = ZONES)
     public static void overworldIsTheArkWithZones(ServerLevel level) {
-        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), true, List.of()));
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), false, true, List.of()));
     }
 
     @AfterBatch(batch = ZONES)
@@ -563,7 +563,7 @@ public final class BlockProtectionTests {
         ArkConfig.Rules rules = ArkConfig.rules();
         List<FreeBuildZone> zones = new ArrayList<>(rules.freeBuildZones());
         zones.add(zone);
-        ArkConfig.override(new ArkConfig.Rules(rules.arkDimensions(), rules.protectBlocks(), List.copyOf(zones)));
+        ArkConfig.override(rules.withFreeBuildZones(zones));
         return zone;
     }
 
@@ -571,7 +571,7 @@ public final class BlockProtectionTests {
         ArkConfig.Rules rules = ArkConfig.rules();
         List<FreeBuildZone> zones = new ArrayList<>(rules.freeBuildZones());
         zones.remove(zone);
-        ArkConfig.override(new ArkConfig.Rules(rules.arkDimensions(), rules.protectBlocks(), List.copyOf(zones)));
+        ArkConfig.override(rules.withFreeBuildZones(zones));
     }
 
     /** A left click on {@code pos}, as the server handles the start of breaking. */

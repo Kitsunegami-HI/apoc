@@ -5,12 +5,16 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "DispenserBlockMixin",
+    "EndPortalBlockMixin",
+    "EntityMixin",
     "FlowingFluidMixin",
     "LevelMixin",
+    "NetherPortalBlockMixin",
     "PistonBaseBlockMixin",
     "PlayerMixin",
     "ServerGamePacketListenerImplMixin",
-    "ServerLevelMixin"
+    "ServerLevelMixin",
+    "ServerPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
