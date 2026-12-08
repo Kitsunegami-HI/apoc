@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import java.util.List;
 import java.util.Objects;
@@ -98,10 +99,17 @@ public final class RaidConfig {
             .define("respectSafeZones", DirectorSettings.DEFAULT.respectSafeZones());
 
     static final ModConfigSpec.BooleanValue ENCLOSED_CHECK = BUILDER
-            .comment("No spawns in shut-in spaces such as a player's house: from each spot it would use, the director walks the",
-                    "open cells around it; if it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in.",
-                    "This also keeps spawns out of small rooms in ruins and small caves.")
+            .comment("No spawns in players' buildings: from each spot it would use, the director walks the open cells around it; if",
+                    "it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in, and if players placed at least",
+                    "enclosedPlayerShare of the blocks around it, it is a player's building. Ruins, caves and towns the world made still",
+                    "get spawns, even where a player patched a few blocks.")
             .define("enclosedCheck", DirectorSettings.DEFAULT.enclosedCheck());
+
+    static final ModConfigSpec.DoubleValue ENCLOSED_PLAYER_SHARE = BUILDER
+            .comment("The share (0-1) of the blocks around a shut-in space players must have placed for it to be their building.",
+                    "Structural blocks count when a player places them: full blocks, and the tag apoc_raid:building_blocks (doors,",
+                    "trapdoors, panes, fences, walls, slabs, stairs); torches, ladders and rails do not. 0 keeps every shut-in space empty.")
+            .defineInRange("enclosedPlayerShare", DirectorSettings.DEFAULT.enclosedPlayerShare(), 0.0, 1.0);
 
     static final ModConfigSpec.IntValue ENCLOSED_MAX_CELLS = BUILDER
             .comment("A space with this many open cells counts as open even without sky.")
@@ -131,6 +139,36 @@ public final class RaidConfig {
                     "conversions to the monster they came from. Not enforced yet: this version only marks and records. Empty = off.")
             .defineListAllowEmpty("exclusiveDimensions", List.of(), () -> "minecraft:overworld",
                     o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Noise raid hears for itself (lib NoiseEvent): how far each carries, in blocks; 0 turns it off. Only the players'",
+                "side makes noise (players, their projectiles and TNT, pets, familiars, maids); monsters' own sounds do not count.",
+                "Noise heats the spots the director leans its spawns towards, and raises the region's miasma.").push("noise");
+    }
+
+    static final ModConfigSpec.DoubleValue NOISE_SPRINT = BUILDER
+            .comment("A sprinting player, heard every sprintIntervalTicks.")
+            .defineInRange("sprint", NoiseRules.DEFAULT.sprint(), 0.0, 1024.0);
+
+    static final ModConfigSpec.IntValue NOISE_SPRINT_INTERVAL = BUILDER
+            .comment("How often a sprinting player is heard, in ticks.")
+            .defineInRange("sprintIntervalTicks", NoiseRules.DEFAULT.sprintIntervalTicks(), 1, 1200);
+
+    static final ModConfigSpec.DoubleValue NOISE_BLOCK_BREAK = BUILDER
+            .comment("A block broken by a player.")
+            .defineInRange("blockBreak", NoiseRules.DEFAULT.blockBreak(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_EXPLOSION = BUILDER
+            .comment("An explosion the players' side set off.")
+            .defineInRange("explosion", NoiseRules.DEFAULT.explosion(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_FLARE = BUILDER
+            .comment("A firework rocket (a flare) the players' side sent up; not one boosting an elytra glide.")
+            .defineInRange("flare", NoiseRules.DEFAULT.flare(), 0.0, 1024.0);
 
     static {
         BUILDER.pop();
@@ -214,6 +252,13 @@ public final class RaidConfig {
 
     private RaidConfig() {}
 
+    /** How loud raid's own noises are; the defaults until the config has loaded. */
+    public static NoiseRules noise() {
+        if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
+        return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble());
+    }
+
     /** The dimensions the pack rule names; empty until the config has loaded. */
     public static List<? extends String> exclusiveDimensions() {
         return SPEC.isLoaded() ? EXCLUSIVE_DIMENSIONS.get() : List.of();
@@ -279,6 +324,6 @@ public final class RaidConfig {
                 DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean(), DIRECTOR_ENABLED.getAsBoolean(),
                 DIRECTOR_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
                 noSpawnZones(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
-                ENCLOSED_CELLS_PER_LOOK.getAsInt());
+                ENCLOSED_CELLS_PER_LOOK.getAsInt(), ENCLOSED_PLAYER_SHARE.getAsDouble());
     }
 }

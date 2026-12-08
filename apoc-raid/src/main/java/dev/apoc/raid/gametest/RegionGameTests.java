@@ -9,19 +9,26 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.region.RegionProfile;
+import dev.apoc.raid.region.RegionProfiles;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.region.RegionState;
 import dev.apoc.raid.region.RegionStore;
 import dev.apoc.raid.region.Regions;
+import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -60,7 +67,15 @@ public final class RegionGameTests {
         h.assertTrue(Math.abs(info.miasma() - miasma) < 0.01, "miasma " + info.miasma() + ", expected " + miasma);
         h.assertTrue(Math.abs(info.depletion() - 30) < 0.01, "depletion " + info.depletion() + ", expected 30");
         h.assertTrue(info.tier() == 5, "a region " + region.center(0).toShortString() + " away from 0,0 is tier " + info.tier());
-        h.assertTrue(info.surge() == SurgePhase.CALM && !info.safeZone() && info.regionType().isEmpty(), "unexpected " + info);
+        h.assertTrue(info.surge() == SurgePhase.CALM && !info.safeZone(), "unexpected " + info);
+        // Worked out here from the profiles and the biome, not through the code under test.
+        Optional<ResourceLocation> expected = RegionProfiles.match(RegionProfiles.order(RegionProfiles.LOADER.entries()), level.dimension(),
+                RegionProfiles.biomeAt(level, region));
+        h.assertTrue(expected.isPresent() && RegionProfiles.idOf(level, region).equals(expected),
+                "the region's profile is " + RegionProfiles.idOf(level, region) + ", its biome matches " + expected);
+        h.assertTrue(info.regionType().equals(expected.flatMap(RegionProfiles.LOADER::get).map(RegionProfile::regionType)),
+                "the region type is not its profile's: " + info);
+        h.assertFalse(RegionProfiles.biomeAt(level, region).is(Tags.Biomes.IS_CAVE), "a region was sampled in a cave biome");
         RegionState stored = Regions.store(level).get(region);
         h.assertTrue(stored != null && info.epoch() == Regions.epoch(level.getServer(), stored.at(Regions.now(level.getServer()),
                 rules, 0)), "epoch " + info.epoch() + " is not the region's");
@@ -125,6 +140,27 @@ public final class RegionGameTests {
             h.assertTrue(Regions.now(level.getServer()) > started, "active time stood still with a player online");
             level.getServer().getPlayerList().remove(player);
         });
+    }
+
+    /** Only the players' side raises miasma with noise: a zombie's noise does not, a player's does. */
+    @GameTest(template = EMPTY)
+    public static void monstersNoiseLeavesMiasmaAlone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        RegionPos region = farRegion(6);
+        clear(level, region);
+        Zombie zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        try {
+            Vec3 at = Vec3.atCenterOf(region.center(64));
+            NoiseEvent.post(level, at, 1000, ApocRaid.id("gametest"), zombie);
+            h.assertTrue(RegionQuery.get().at(level, region.center(64)).miasma() == 0, "a zombie's noise raised miasma");
+            NoiseEvent.post(level, at, 1000, ApocRaid.id("gametest"), player);
+            h.assertTrue(RegionQuery.get().at(level, region.center(64)).miasma() > 0, "a player's noise did not raise miasma");
+        } finally {
+            zombie.discard();
+            level.getServer().getPlayerList().remove(player);
+        }
+        h.succeed();
     }
 
     /** A noise or an impact that is not a finite number changes nothing, and the dimension's states still save. */

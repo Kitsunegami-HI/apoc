@@ -15,6 +15,10 @@
   "apoc_raid.container_type.apoc_raid.safe": "Safe",
   "apoc_raid.container_type.apoc_raid.wreckage": "Wreckage",
   "commands.apoc_raid.region.info": "Region %s, %s: miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
+  "commands.apoc_raid.region.info": "Region %s, %s (profile %s): miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
   "commands.apoc_raid.region.no_type": "none",
-  "commands.apoc_raid.region.untracked": "%s is not cut into regions (regions.dimensions in apoc_raid-server.toml)"
+  "commands.apoc_raid.region.untracked": "%s is not cut into regions (regions.dimensions in apoc_raid-server.toml)",
+  "commands.apoc_raid.region.unknown_profile": "There is no region profile called %s",
+  "region_type.apoc_raid.wilds": "Wilds",
+  "region_type.apoc_raid.frozen": "Frozen Zone"
 }

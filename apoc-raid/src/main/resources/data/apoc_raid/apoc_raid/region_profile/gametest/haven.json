@@ -1,0 +1,9 @@
+{
+  "region_type": "apoc_raid:gametest/haven",
+  "dimensions": ["minecraft:overworld"],
+  "biomes": ["minecraft:the_void"],
+  "priority": 50,
+  "tier_bonus": -2,
+  "base_miasma": 30,
+  "safe_zone": true
+}

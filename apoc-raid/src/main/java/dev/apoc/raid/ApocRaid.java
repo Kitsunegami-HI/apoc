@@ -2,8 +2,10 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import net.minecraft.resources.ResourceLocation;
@@ -26,8 +28,10 @@ public final class ApocRaid {
         SpawnGate.register(modBus);
         SearchMenu.register(modBus);
         Loot.register(modBus);
+        RegionType.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
+        PlacedBlocks.register(modBus);
     }
 
     public static ResourceLocation id(String path) {
