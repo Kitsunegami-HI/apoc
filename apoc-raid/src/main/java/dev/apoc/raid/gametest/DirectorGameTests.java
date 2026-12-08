@@ -1,5 +1,6 @@
 package dev.apoc.raid.gametest;
 
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
@@ -9,6 +10,8 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.director.NoSpawnZones;
 import dev.apoc.raid.director.NoiseHeat;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.director.SpawnPools;
@@ -54,19 +57,21 @@ public final class DirectorGameTests {
     private static final String ARENA = "gametest/arena";
     private static final String EMPTY = "gametest/empty";
     private static final double CENTRE = 8.5;
-    private static final List<SpawnPool> ZOMBIES = List.of(new SpawnPool(List.of(), List.of(), 1, 5,
-            List.of(SpawnPool.Entry.of(ResourceLocation.withDefaultNamespace("zombie"), 1))));
+    /**
+     * What the tests spawn: skeletons, which finalize without vanilla's chicken jockeys (a baby zombie now and then comes
+     * on a chicken, two mobs where the test counted one). Jockeys have their own test.
+     */
+    private static final List<SpawnPool> MONSTERS = List.of(new SpawnPool(List.of(), List.of(), 1, 5,
+            List.of(SpawnPool.Entry.of(ResourceLocation.withDefaultNamespace("skeleton"), 1))));
 
     private DirectorGameTests() {}
 
+    /** The defaults' switches and checks (light rules off, shut-in check on), with the test's distances and caps. */
     private static DirectorSettings settings(int maxSpawns, int capPerPlayer, int capPerRegion, int capServer, double reclaim) {
-        return settings(maxSpawns, capPerPlayer, capPerRegion, capServer, reclaim, true);
-    }
-
-    private static DirectorSettings settings(int maxSpawns, int capPerPlayer, int capPerRegion, int capServer, double reclaim,
-                                             boolean lightRules) {
+        DirectorSettings d = DirectorSettings.DEFAULT;
         return new DirectorSettings(20, 40, 16, 3, 7, 50, 50, maxSpawns, capPerPlayer, capPerRegion, capServer, reclaim,
-                5 * 60_000L, 64, lightRules);
+                5 * 60_000L, 64, d.lightRules(), d.enabled(), d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(),
+                d.enclosedMaxCells(), 1_000_000);
     }
 
     /** No more director monsters near a cluster than capPerPlayer times its players, however large the budget. */
@@ -77,20 +82,21 @@ public final class DirectorGameTests {
         List<Mob> spawned = new ArrayList<>();
         try {
             DirectorSettings s = settings(50, 4, 60, 300, 96);
-            spawned.addAll(Director.evaluate(level, List.of(player), s, ZOMBIES, level.getRandom()));
-            h.assertTrue(spawned.size() == 4, "expected 4 under a cap of 4, spawned " + spawned.size());
-            List<Mob> more = Director.evaluate(level, List.of(player), s, ZOMBIES, level.getRandom());
-            spawned.addAll(more);
-            h.assertTrue(more.isEmpty(), "spawned " + more.size() + " more past the cap");
+            // A look may come up short (no spot found, or a spot another mob stands on); later looks fill up.
+            for (int look = 0; look < 6; look++) {
+                spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
+                h.assertTrue(spawned.size() <= 4, "spawned " + spawned.size() + " under a cap of 4");
+            }
+            h.assertTrue(spawned.size() == 4, "expected 4 under a cap of 4 after six looks, spawned " + spawned.size());
             for (Mob mob : spawned) {
-                h.assertTrue(SpawnOrigin.get(mob).equals(Director.ORIGIN), "a director zombie is marked " + SpawnOrigin.get(mob));
-                h.assertTrue(DirectorIndex.in(level.dimension()).contains(mob), "a director zombie is missing from the index");
+                h.assertTrue(SpawnOrigin.get(mob).equals(Director.ORIGIN), "a director monster is marked " + SpawnOrigin.get(mob));
+                h.assertTrue(DirectorIndex.in(level.dimension()).contains(mob), "a director monster is missing from the index");
             }
         } finally {
             leave(h, player);
             spawned.forEach(DirectorGameTests::discard);
         }
-        for (Mob mob : spawned) h.assertFalse(DirectorIndex.in(level.dimension()).contains(mob), "a removed zombie stayed in the index");
+        for (Mob mob : spawned) h.assertFalse(DirectorIndex.in(level.dimension()).contains(mob), "a removed monster stayed in the index");
         h.succeed();
     }
 
@@ -101,7 +107,7 @@ public final class DirectorGameTests {
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
         List<Mob> spawned = new ArrayList<>();
         try {
-            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 50, 3, 300, 96), ZOMBIES, level.getRandom()));
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 50, 3, 300, 96), MONSTERS, level.getRandom()));
             Map<RegionPos, Integer> byRegion = new HashMap<>();
             for (Mob mob : spawned) byRegion.merge(RegionPos.of(mob.blockPosition()), 1, Integer::sum);
             h.assertTrue(!byRegion.isEmpty() && byRegion.values().stream().allMatch(n -> n <= 3), "over 3 in a region: " + byRegion);
@@ -121,7 +127,7 @@ public final class DirectorGameTests {
         List<Mob> spawned = new ArrayList<>();
         try {
             int cap = DirectorIndex.total() + 2;
-            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 50, 60, cap, 96), ZOMBIES, level.getRandom()));
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 50, 60, cap, 96), MONSTERS, level.getRandom()));
             h.assertTrue(spawned.size() == 2, "expected 2 up to a server cap of " + cap + ", spawned " + spawned.size());
             h.assertTrue(DirectorIndex.total() == cap, "the server holds " + DirectorIndex.total() + " director monsters, cap " + cap);
         } finally {
@@ -250,10 +256,10 @@ public final class DirectorGameTests {
         try {
             long start = 1_000_000;
             for (long t = start; t <= start + 200; t++) {
-                List<Mob> now = Director.tick(level, List.of(a, b), s, ZOMBIES, t, level.getRandom());
-                h.assertTrue(now.size() <= 1, "two players of one cluster were looked at separately at " + t);
-                if (!now.isEmpty()) looks.add(t);
-                spawned.addAll(now);
+                Director.Looks now = Director.tick(level, List.of(a, b), s, MONSTERS, t, level.getRandom());
+                h.assertTrue(now.clusters() <= 1, "two players of one cluster were looked at separately at " + t);
+                if (now.clusters() > 0) looks.add(t);
+                spawned.addAll(now.spawned());
             }
             h.assertTrue(!looks.isEmpty() && looks.get(0) <= start + 40, "the first look came at " + looks);
             for (int i = 1; i < looks.size(); i++) {
@@ -337,30 +343,144 @@ public final class DirectorGameTests {
     }
 
     /**
-     * With lightRules on, no monster where block light is above the dimension's limit (0 in the overworld): glowstone set
-     * into the floor lights the whole arena. Animals still find spots, and with the rule off monsters do too.
+     * Light keeps nothing away by default (torches do not stop the apocalypse): in an arena lit by glowstone set into the
+     * floor, zombies still find spots. Turned on, lightRules keeps monsters out of block light above the dimension's
+     * limit (0 in the overworld); animals still come.
      */
     @GameTest(template = ARENA, batch = "director_light", timeoutTicks = 60)
-    public static void monstersStayOutOfBlockLight(GameTestHelper h) {
+    public static void lightKeepsNothingAwayUnlessConfigured(GameTestHelper h) {
         for (int x = 0; x <= 16; x += 4) for (int z = 0; z <= 16; z += 4) h.setBlock(x, -1, z, Blocks.GLOWSTONE);
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
         h.runAfterDelay(10, () -> { // light spreads over a few ticks
             ServerLevel level = h.getLevel();
             try {
-                DirectorSettings rules = settings(50, 50, 60, 300, 96, true);
+                h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.ZOMBIE, settings(50, 50, 60, 300, 96),
+                        level.getRandom(), null).isPresent(), "by default, no zombie spot in a lit arena");
+                DirectorSettings rules = settings(50, 50, 60, 300, 96).withLightRules(true);
                 for (int i = 0; i < 30; i++) {
                     h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.ZOMBIE, rules, level.getRandom(), null).isEmpty(),
                             "a zombie spot in block light");
                 }
                 h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.COW, rules, level.getRandom(), null).isPresent(),
-                        "no spot for a cow, which is not a monster");
-                h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.ZOMBIE, settings(50, 50, 60, 300, 96, false),
-                        level.getRandom(), null).isPresent(), "no zombie spot with lightRules off");
+                        "with lightRules on, no spot for a cow, which is not a monster");
             } finally {
                 leave(h, player);
             }
             h.succeed();
         });
+    }
+
+    /**
+     * What stops a spawn, first to last, each alone enough: the server's spawn-monsters (monsters only), the director's
+     * switches (on, then dimensions), the no-spawn zones (the config's and the admins'), then the spot. The safe zones of
+     * RegionQuery come after the zones; no mod reports any until raid provides region state (M1).
+     */
+    @GameTest(template = EMPTY)
+    public static void vetoesComeInOrder(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(1, 0, 1));
+        ResourceLocation overworld = Level.OVERWORLD.location();
+        DirectorSettings all = settings(4, 30, 60, 300, 96);
+        DirectorSettings zoned = all.withNoSpawnZones(List.of(NoSpawnZone.column("test", Level.OVERWORLD, at, 4)));
+        DirectorSettings off = zoned.withSwitches(false, List.of());
+        DirectorSettings elsewhere = zoned.withSwitches(true, List.of(Level.NETHER.location()));
+        assertVeto(h, Director.Veto.SERVER_NO_MONSTERS, Director.veto(false, off, level, EntityType.ZOMBIE, at));
+        assertVeto(h, Director.Veto.DIRECTOR_OFF, Director.veto(false, off, level, EntityType.COW, at)); // not a monster
+        assertVeto(h, Director.Veto.DIRECTOR_OFF, Director.veto(true, off, level, EntityType.ZOMBIE, at));
+        assertVeto(h, Director.Veto.DIMENSION_OFF, Director.veto(true, elsewhere, level, EntityType.ZOMBIE, at));
+        assertVeto(h, Director.Veto.NO_SPAWN_ZONE, Director.veto(true, zoned, level, EntityType.ZOMBIE, at));
+        assertVeto(h, Director.Veto.NONE, Director.veto(true, all, level, EntityType.ZOMBIE, at));
+        assertVeto(h, Director.Veto.NONE, Director.veto(true, zoned, level, EntityType.ZOMBIE, at.offset(10, 0, 0)));
+        // The admins' zones, kept with the world, count as the config's do.
+        NoSpawnZones.of(level.getServer()).put(NoSpawnZone.box("gametest_veto", Level.OVERWORLD, at, at.offset(2, 2, 2)));
+        try {
+            assertVeto(h, Director.Veto.NO_SPAWN_ZONE, Director.veto(true, all, level, EntityType.ZOMBIE, at.offset(1, 1, 1)));
+            assertVeto(h, Director.Veto.NONE, Director.veto(true, all.withSwitches(true, List.of(overworld)), level, EntityType.ZOMBIE, at.offset(3, 0, 0)));
+        } finally {
+            NoSpawnZones.of(level.getServer()).remove("gametest_veto");
+        }
+        h.succeed();
+    }
+
+    /**
+     * Each layer alone stops the director around a player who would otherwise get monsters: its switch, its dimensions,
+     * a zone from the config, a zone an admin sets with /apoc_raid nospawn. Removing the admin's zone lets it spawn again.
+     */
+    @GameTest(template = ARENA, batch = "director_vetoes")
+    public static void eachLayerStopsTheDirector(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        DirectorSettings s = settings(4, 30, 60, 300, 96);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            spawned.addAll(Director.evaluate(level, List.of(player), s.withSwitches(false, s.dimensions()), MONSTERS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "the director spawned while switched off");
+            spawned.addAll(Director.evaluate(level, List.of(player), s.withSwitches(true, List.of(Level.NETHER.location())), MONSTERS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "the director spawned in a dimension it is not on in");
+            spawned.addAll(Director.evaluate(level, List.of(player),
+                    s.withNoSpawnZones(List.of(NoSpawnZone.column("config", Level.OVERWORLD, player.blockPosition(), 32))), MONSTERS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "the director spawned in a zone from the config");
+
+            BlockPos p = player.blockPosition();
+            var source = level.getServer().createCommandSourceStack().withLevel(level).withPermission(2).withSuppressedOutput();
+            int added = level.getServer().getCommands().getDispatcher().execute(
+                    "apoc_raid nospawn add gametest_base radius " + p.getX() + " " + p.getY() + " " + p.getZ() + " 32", source);
+            h.assertTrue(added == 1, "/apoc_raid nospawn add did not add the zone");
+            spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "the director spawned in a zone an admin set");
+            h.assertTrue(level.getServer().getCommands().getDispatcher().execute("apoc_raid nospawn list", source) >= 1,
+                    "/apoc_raid nospawn list does not show the zone");
+            h.assertTrue(level.getServer().getCommands().getDispatcher().execute("apoc_raid nospawn remove gametest_base", source) == 1,
+                    "/apoc_raid nospawn remove did not remove the zone");
+            spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
+            h.assertTrue(!spawned.isEmpty(), "with the zone gone, the director still spawned nothing");
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        } finally {
+            NoSpawnZones.of(level.getServer()).remove("gametest_base");
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+        }
+        h.succeed();
+    }
+
+    /**
+     * No spawns in a shut-in space: a sealed stone room, 13 blocks a side and 13 high, around the player (big enough that
+     * every spot looked at is inside it). Without its roof the same room opens to the sky and gets monsters.
+     */
+    @GameTest(template = ARENA, batch = "director_enclosed", skyAccess = true)
+    public static void shutInSpacesStayEmpty(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        int top = 13;
+        for (int y = 0; y <= top; y++) {
+            for (int i = 1; i <= 15; i++) {
+                h.setBlock(i, y, 1, Blocks.STONE);
+                h.setBlock(i, y, 15, Blocks.STONE);
+                h.setBlock(1, y, i, Blocks.STONE);
+                h.setBlock(15, y, i, Blocks.STONE);
+            }
+        }
+        for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, top, z, Blocks.STONE);
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
+        DirectorSettings s = settings(4, 30, 60, 300, 96).withEnclosedCheck(true, 4096, 1_000_000);
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            BlockPos inside = h.absolutePos(new BlockPos(4, 0, 4));
+            h.assertTrue(Director.enclosed(level, inside, 4096), "the sealed room does not count as shut in");
+            h.assertFalse(Director.enclosed(level, inside, 256), "a space past the cell cap still counts as shut in");
+            spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "the director spawned " + spawned.size() + " in a sealed room");
+
+            for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, top, z, Blocks.AIR);
+            h.assertFalse(Director.enclosed(level, inside, 4096), "the room open to the sky still counts as shut in");
+            spawned.addAll(Director.evaluate(level, List.of(player), s, MONSTERS, level.getRandom()));
+            h.assertTrue(!spawned.isEmpty(), "the director spawned nothing in the room open to the sky");
+        } finally {
+            leave(h, player);
+            spawned.forEach(DirectorGameTests::discard);
+            for (int y = 0; y <= top; y++) for (int x = 1; x <= 15; x++) for (int z = 1; z <= 15; z++) h.setBlock(x, y, z, Blocks.AIR);
+        }
+        h.succeed();
     }
 
     /** Another mod refusing the director's spot (PositionCheck FAIL) keeps its monster out. */
@@ -371,10 +491,10 @@ public final class DirectorGameTests {
         List<Mob> spawned = new ArrayList<>();
         try {
             DirectorTestHooks.refuseDirectorSpots = true;
-            spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), ZOMBIES, level.getRandom()));
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), MONSTERS, level.getRandom()));
             h.assertTrue(spawned.isEmpty(), "the director spawned " + spawned.size() + " on refused spots");
             DirectorTestHooks.refuseDirectorSpots = false;
-            spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), ZOMBIES, level.getRandom()));
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(4, 30, 60, 300, 96), MONSTERS, level.getRandom()));
             h.assertTrue(!spawned.isEmpty(), "nothing spawned once the spots were no longer refused");
         } finally {
             DirectorTestHooks.refuseDirectorSpots = false;
@@ -395,7 +515,7 @@ public final class DirectorGameTests {
         List<Mob> spawned = new ArrayList<>();
         try {
             DirectorTestHooks.makeJockeys = true;
-            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 7, 60, 300, 96), ZOMBIES, level.getRandom()));
+            spawned.addAll(Director.evaluate(level, List.of(player), settings(50, 7, 60, 300, 96), MONSTERS, level.getRandom()));
             DirectorTestHooks.makeJockeys = false;
             // Each comes as a chicken, a zombie and a skeleton: two fit under a cap of 7, a third would not.
             h.assertTrue(spawned.size() == 6, "expected two jockeys of three under a cap of 7, spawned " + spawned.size());
@@ -449,6 +569,10 @@ public final class DirectorGameTests {
         h.assertTrue(pool.appliesIn(Level.OVERWORLD, RegionQuery.Info.NEUTRAL), "the default pool does not apply in the overworld");
         h.assertFalse(pool.appliesIn(Level.NETHER, RegionQuery.Info.NEUTRAL), "the default pool applies in the nether");
         h.succeed();
+    }
+
+    private static void assertVeto(GameTestHelper h, Director.Veto expected, Director.Veto got) {
+        h.assertTrue(got == expected, "expected the veto " + expected + ", got " + got);
     }
 
     private static Vec3 spot(GameTestHelper h, ServerPlayer player, DirectorSettings s, Vec3 hotspot) {

@@ -1,0 +1,9 @@
+{
+  "commands.apoc_raid.nospawn.added": "已添加禁刷区 %s：%s",
+  "commands.apoc_raid.nospawn.replaced": "已替换禁刷区 %s：%s",
+  "commands.apoc_raid.nospawn.removed": "已删除禁刷区 %s",
+  "commands.apoc_raid.nospawn.unknown": "没有名为 %s 的禁刷区",
+  "commands.apoc_raid.nospawn.none": "游戏内没有设置禁刷区（配置文件里可能还有）",
+  "commands.apoc_raid.nospawn.list": "游戏内设置了 %s 个禁刷区（配置文件里可能还有）：",
+  "commands.apoc_raid.nospawn.entry": "  %s：%s"
+}

@@ -13,8 +13,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.Test;
 
@@ -84,6 +86,27 @@ class DirectorTest {
         for (int i = 0; i < 100; i++) assertSame(heavy, Director.pickEntry(many, random));
         assertTrue(SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"entries\": [{\"entity\": \"minecraft:zombie\", \"weight\": 2000000}]}")).isError());
+    }
+
+    @Test
+    void noSpawnZonesParseAndCover() {
+        NoSpawnZone column = NoSpawnZone.parse("minecraft:overworld radius 100 64 -100 16").orElseThrow();
+        assertEquals(Level.OVERWORLD, column.dimension());
+        assertTrue(column.covers(Level.OVERWORLD, new BlockPos(110, -50, -100)), "a column covers every height");
+        assertTrue(column.covers(Level.OVERWORLD, new BlockPos(100, 300, -116)));
+        assertFalse(column.covers(Level.OVERWORLD, new BlockPos(112, 64, -112)), "17 blocks out is outside a radius of 16");
+        assertFalse(column.covers(Level.NETHER, new BlockPos(100, 64, -100)), "a zone holds in its own dimension only");
+
+        NoSpawnZone box = NoSpawnZone.parse(" minecraft:the_nether  box 10 0 10 -10 20 -10 ").orElseThrow();
+        assertTrue(box.covers(Level.NETHER, new BlockPos(-10, 0, 10)), "corners are in, in either order");
+        assertFalse(box.covers(Level.NETHER, new BlockPos(0, 21, 0)));
+        assertEquals("minecraft:the_nether box -10 0 -10 10 20 10", box.describe());
+
+        for (String bad : List.of("", "minecraft:overworld", "minecraft:overworld radius 1 2 3", "minecraft:overworld radius 0 0 0 0",
+                "minecraft:overworld box 1 2 3 4 5", "minecraft:overworld sphere 0 0 0 5", "Not A Dimension radius 0 0 0 5",
+                "minecraft:overworld radius x 0 0 5")) {
+            assertTrue(NoSpawnZone.parse(bad).isEmpty(), "parsed: " + bad);
+        }
     }
 
     @Test
