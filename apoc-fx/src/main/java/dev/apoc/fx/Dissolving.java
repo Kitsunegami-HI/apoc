@@ -2,7 +2,12 @@ package dev.apoc.fx;
 
 import dev.apoc.fx.net.FxPayloads;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -11,6 +16,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -63,6 +71,69 @@ public final class Dissolving {
         entity.addTag(TAG);
         DUE.add(new Due(level.getServer().getTickCount() + duration, entity));
         return true;
+    }
+
+    /** Most blocks one payload carries; a larger call goes out in parts that share the group's extent. */
+    public static final int BLOCKS_PER_PAYLOAD = 4096;
+
+    /**
+     * Dissolves these blocks as one target: a sphere or sweep crosses the whole group and the noise runs on from block
+     * to block. The blocks leave the world at once (as {@code setBlock} to air: a chest's contents are not dropped);
+     * what dissolves is a ghost left on the clients. Air is skipped. Returns how many blocks went.
+     */
+    public static int blocks(ServerLevel level, Collection<BlockPos> positions, DissolveShape shape, int ticks, int color) {
+        return dissolve(level, new ArrayList<>(positions), null, shape, ticks, color);
+    }
+
+    /**
+     * Turns these blocks into {@code replacements} (same order and length): the new blocks are put in at once, and the
+     * ghost of the old ones dissolves just outside them, like a skin peeling off. Air, and a block that would not
+     * change, are skipped. Returns how many blocks changed.
+     */
+    public static int replace(ServerLevel level, List<BlockPos> positions, List<BlockState> replacements, DissolveShape shape, int ticks, int color) {
+        if (positions.size() != replacements.size()) {
+            throw new IllegalArgumentException(positions.size() + " positions but " + replacements.size() + " replacements");
+        }
+        return dissolve(level, positions, replacements, shape, ticks, color);
+    }
+
+    private static int dissolve(ServerLevel level, List<BlockPos> positions, @Nullable List<BlockState> next, DissolveShape shape, int ticks, int color) {
+        List<BlockPos> kept = new ArrayList<>();
+        List<Integer> states = new ArrayList<>();
+        List<BlockState> after = new ArrayList<>();
+        for (int i = 0; i < positions.size(); i++) {
+            BlockPos pos = positions.get(i);
+            BlockState state = level.getBlockState(pos);
+            BlockState to = next == null ? Blocks.AIR.defaultBlockState() : next.get(i);
+            if (state.isAir() || state == to) continue;
+            kept.add(pos.immutable());
+            states.add(Block.getId(state));
+            after.add(to);
+        }
+        if (kept.isEmpty()) return 0;
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+        Set<ChunkPos> chunks = new LinkedHashSet<>();
+        for (BlockPos p : kept) {
+            minX = Math.min(minX, p.getX()); minY = Math.min(minY, p.getY()); minZ = Math.min(minZ, p.getZ());
+            maxX = Math.max(maxX, p.getX()); maxY = Math.max(maxY, p.getY()); maxZ = Math.max(maxZ, p.getZ());
+            chunks.add(new ChunkPos(p));
+        }
+        BlockPos min = new BlockPos(minX, minY, minZ), max = new BlockPos(maxX, maxY, maxZ);
+        int duration = Math.clamp(ticks, 1, MAX_TICKS);
+        // The ghosts go first, or the blocks would vanish for a moment before they start dissolving.
+        Set<ServerPlayer> players = new LinkedHashSet<>();
+        for (ChunkPos c : chunks) players.addAll(level.getChunkSource().chunkMap.getPlayers(c, false));
+        for (int from = 0; from < kept.size(); from += BLOCKS_PER_PAYLOAD) {
+            int to = Math.min(kept.size(), from + BLOCKS_PER_PAYLOAD);
+            FxPayloads.DissolveBlocks payload = new FxPayloads.DissolveBlocks(min, max, List.copyOf(kept.subList(from, to)),
+                    List.copyOf(states.subList(from, to)), shape, duration, color & 0xFFFFFF, next != null);
+            for (ServerPlayer player : players) {
+                if (player.connection.hasChannel(payload)) PacketDistributor.sendToPlayer(player, payload);
+            }
+        }
+        for (int i = 0; i < kept.size(); i++) level.setBlock(kept.get(i), after.get(i), Block.UPDATE_ALL);
+        return kept.size();
     }
 
     /**

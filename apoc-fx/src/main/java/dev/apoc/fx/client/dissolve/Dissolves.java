@@ -14,10 +14,13 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -78,14 +81,36 @@ public final class Dissolves {
         GHOSTS.remove(entity.getId());
     }
 
-    /** Whether anything is dissolving or sparking: the overlay and the depth copy are needed this frame. */
-    public static boolean active() {
-        return !ENTITIES.isEmpty() || !MOTES.isEmpty();
+    /**
+     * Ghosts of blocks the server has just taken out of the world (or replaced: {@code covering}); one group, or part
+     * of one whose whole extent is {@code min}–{@code max}. A point in the world is made relative to {@code min}.
+     */
+    public static void blocks(BlockPos min, BlockPos max, List<BlockPos> positions, List<Integer> states, DissolveShape shape, int ticks,
+                              int color, boolean covering) {
+        Level level = Minecraft.getInstance().level;
+        if (level == null) return;
+        List<BlockState> blockStates = new ArrayList<>(states.size());
+        for (int id : states) blockStates.add(Block.stateById(id));
+        GhostBlocks.start(level, min, max, positions, blockStates, shape, ticks, color, covering);
     }
 
-    /** Things dissolving, and sparks in the air (for development scenes). */
+    /** Whether anything is dissolving or sparking: the overlay and the depth copy are needed this frame. */
+    public static boolean active() {
+        return !ENTITIES.isEmpty() || !MOTES.isEmpty() || GhostBlocks.active();
+    }
+
+    /** Entities dissolving (for development scenes). */
     public static int count() {
         return ENTITIES.size();
+    }
+
+    /** Ghost blocks dissolving, and the cells they drew last frame (for development scenes). */
+    public static int ghostBlocks() {
+        return GhostBlocks.ghosts();
+    }
+
+    public static int ghostCellsLastFrame() {
+        return GhostBlocks.cellsLastFrame();
     }
 
     public static int motes() {
@@ -101,6 +126,8 @@ public final class Dissolves {
         ENTITIES.clear();
         GHOSTS.clear();
         MOTES.clear();
+        GhostBlocks.clear();
+        DissolveMesh.clear();
         DissolveGlow.clear();
     }
 
@@ -160,15 +187,20 @@ public final class Dissolves {
         DissolveGlow.clear();
     }
 
-    /** Entities removed before their dissolve ended, drawn where they were, after the others. */
+    /**
+     * After the other entities: entities removed before their dissolve ended, drawn where they were, and the ghosts of
+     * dissolving blocks. Both go into the same buffers as the entities, so a shader pack lights them like entities.
+     */
     @SubscribeEvent
     static void afterEntities(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || GHOSTS.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        if (GHOSTS.isEmpty() && !GhostBlocks.active()) return;
         Minecraft mc = Minecraft.getInstance();
         Vec3 camera = event.getCamera().getPosition();
         EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         PoseStack pose = event.getPoseStack();
+        GhostBlocks.render(buffers, camera, frame);
         for (Entity ghost : GHOSTS.values()) {
             if (!dispatcher.shouldRender(ghost, event.getFrustum(), camera.x, camera.y, camera.z)) continue;
             // A partial tick of 1: the ghost is no longer ticked, so it stays exactly as it was last.
@@ -206,7 +238,18 @@ public final class Dissolves {
         for (Dissolve d : ENTITIES.values()) {
             if (!d.gone(now) && d.visible(now)) spray(d);
         }
+        GhostBlocks.tick(now);
         MOTES.removeIf(m -> !m.tick());
+    }
+
+    /** A block too many to draw as a ghost: a few sparks where it was, so the wave still reads as one. */
+    static void puff(BlockPos pos, int color) {
+        Vec3 at = pos.getCenter();
+        for (int i = 0; i < 3 && MOTES.size() < MAX_MOTES; i++) {
+            Vec3 v = new Vec3((RANDOM.nextFloat() - 0.5f) * 0.03f, 0.02f + RANDOM.nextFloat() * 0.03f, (RANDOM.nextFloat() - 0.5f) * 0.03f);
+            MOTES.add(new Mote(at.add((RANDOM.nextFloat() - 0.5f) * 0.8f, 0.3f, (RANDOM.nextFloat() - 0.5f) * 0.8f), v, i == 0, color,
+                    i == 0 ? 6 + RANDOM.nextInt(4) : 14 + RANDOM.nextInt(16), i == 0 ? 0.12f : 0.03f));
+        }
     }
 
     static Collection<Mote> motesInAir() {
@@ -217,7 +260,7 @@ public final class Dissolves {
      * Sparks from the glowing band, as a dissolve's two emitters: soft glows stuck to the edge (most of the look of
      * burning) and sparks drifting off on curling paths.
      */
-    private static void spray(Dissolve d) {
+    static void spray(Dissolve d) {
         if (MOTES.size() >= MAX_MOTES) return;
         int halos = Math.round(Math.min(4 + d.sampled / 12, 36) * d.scale * d.scale);
         int sparks = Math.max(1, Math.round(Math.min(1 + d.sampled / 40, 12) * d.scale));

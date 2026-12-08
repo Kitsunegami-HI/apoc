@@ -67,7 +67,10 @@ abstract sealed class DissolveSkin {
 
         @SubscribeEvent
         static void register(RegisterClientReloadListenersEvent event) {
-            event.registerReloadListener((ResourceManagerReloadListener) manager -> clear());
+            event.registerReloadListener((ResourceManagerReloadListener) manager -> {
+                clear();
+                DissolveMesh.clear();
+            });
         }
     }
 

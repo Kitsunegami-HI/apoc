@@ -3,11 +3,17 @@ package dev.apoc.fx.net;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.DissolveShape;
+import dev.apoc.fx.Dissolving;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import io.netty.buffer.ByteBuf;
+import io.netty.handler.codec.DecoderException;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -100,6 +106,52 @@ public final class FxPayloads {
     }
 
     /**
+     * Blocks start dissolving now, on this client's clock: one group (or part of one) with the extent of the whole
+     * group, their states before they went, and whether new blocks stand in their place ({@code covering}).
+     */
+    public record DissolveBlocks(BlockPos min, BlockPos max, List<BlockPos> positions, List<Integer> states, DissolveShape shape, int ticks,
+                                 int color, boolean covering) implements CustomPacketPayload {
+        public static final Type<DissolveBlocks> TYPE = new Type<>(ApocFx.id("dissolve_blocks"));
+        public static final StreamCodec<ByteBuf, DissolveBlocks> STREAM_CODEC = StreamCodec.of(DissolveBlocks::write, DissolveBlocks::read);
+
+        public DissolveBlocks {
+            if (positions.size() != states.size()) throw new IllegalArgumentException("one state per position");
+        }
+
+        private static void write(ByteBuf buf, DissolveBlocks p) {
+            BlockPos.STREAM_CODEC.encode(buf, p.min);
+            BlockPos.STREAM_CODEC.encode(buf, p.max);
+            VarInt.write(buf, p.positions.size());
+            for (int i = 0; i < p.positions.size(); i++) {
+                buf.writeLong(p.positions.get(i).asLong());
+                VarInt.write(buf, p.states.get(i));
+            }
+            DissolveShape.STREAM_CODEC.encode(buf, p.shape);
+            VarInt.write(buf, p.ticks);
+            buf.writeInt(p.color);
+            buf.writeBoolean(p.covering);
+        }
+
+        private static DissolveBlocks read(ByteBuf buf) {
+            BlockPos min = BlockPos.STREAM_CODEC.decode(buf), max = BlockPos.STREAM_CODEC.decode(buf);
+            int n = VarInt.read(buf);
+            if (n < 0 || n > Dissolving.BLOCKS_PER_PAYLOAD) throw new DecoderException("too many blocks: " + n);
+            List<BlockPos> positions = new ArrayList<>(n);
+            List<Integer> states = new ArrayList<>(n);
+            for (int i = 0; i < n; i++) {
+                positions.add(BlockPos.of(buf.readLong()));
+                states.add(VarInt.read(buf));
+            }
+            return new DissolveBlocks(min, max, positions, states, DissolveShape.STREAM_CODEC.decode(buf), VarInt.read(buf), buf.readInt(), buf.readBoolean());
+        }
+
+        @Override
+        public Type<DissolveBlocks> type() {
+            return TYPE;
+        }
+    }
+
+    /**
      * Registers the payloads. The handlers run only on a client; they reach the client classes inside lambdas, so a
      * dedicated server never loads them.
      */
@@ -113,5 +165,7 @@ public final class FxPayloads {
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));
         r.playToClient(DissolveEntity.TYPE, DissolveEntity.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color())));
+        r.playToClient(DissolveBlocks.TYPE, DissolveBlocks.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
+                () -> FxClient.dissolveBlocks(p.min(), p.max(), p.positions(), p.states(), p.shape(), p.ticks(), p.color(), p.covering())));
     }
 }

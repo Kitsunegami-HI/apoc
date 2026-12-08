@@ -6,6 +6,8 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -50,6 +52,15 @@ public final class FxClient {
      */
     public static void dissolveEntity(Entity entity, DissolveShape shape, int ticks, int color) {
         Dissolves.entity(entity, shape, ticks, color);
+    }
+
+    /**
+     * Ghosts of blocks the server has just taken out (or replaced, {@code covering}) start dissolving: one group, or a
+     * part of one whose whole extent is {@code min}–{@code max}. {@code states} are the blocks' state ids before.
+     */
+    public static void dissolveBlocks(BlockPos min, BlockPos max, List<BlockPos> positions, List<Integer> states, DissolveShape shape,
+                                      int ticks, int color, boolean covering) {
+        Dissolves.blocks(min, max, positions, states, shape, ticks, color, covering);
     }
 
     /** Ends every dissolve now: whatever was dissolving shows whole again. */

@@ -16,6 +16,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -82,10 +83,17 @@ public final class FxScenes {
     private static final Vec3 FALLEN = new Vec3(1.5, -60, 6.5);
     private static final int FALLEN_TICKS = 60;
 
-    /** A scene: what starts it, and how many game ticks to let pass (as well as the settle frames) before the picture. */
-    private record Scene(String name, Runnable start, int waitTicks) {
+    /**
+     * A scene: what starts it, how many game ticks to let pass (as well as the settle frames) before the picture, and
+     * what to do on each of those ticks.
+     */
+    private record Scene(String name, Runnable start, int waitTicks, IntConsumer onTick) {
         Scene(String name, Runnable start) {
-            this(name, start, 0);
+            this(name, start, 0, t -> {});
+        }
+
+        Scene(String name, Runnable start, int waitTicks) {
+            this(name, start, waitTicks, t -> {});
         }
     }
 
@@ -109,6 +117,18 @@ public final class FxScenes {
         // Through the server, in real time: a pig starts dissolving and is killed. Vanilla removes it 20 ticks later;
         // the client keeps drawing it as it fell, half gone, with no puff of smoke.
         SCENES.add(new Scene("dissolve_fallen", FxScenes::dissolveFallenPig, FALLEN_TICKS / 2 + 5));
+        // Blocks, north of the player, through the server: the blocks go at once and their ghosts dissolve. The clock is
+        // held halfway; the ticks waited let the ghosts arrive and the chunk be redrawn without the blocks.
+        SCENES.add(new Scene("dissolve_blocks", () -> hold(BlockScenes.TICKS / 2f + 1, () -> {
+            BlockScenes.faceNorth();
+            BlockScenes.dissolveCube();
+        }), 6));
+        SCENES.add(new Scene("dissolve_replace", () -> hold(BlockScenes.TICKS / 2f + 1, () -> {
+            BlockScenes.faceNorth();
+            BlockScenes.replaceWall();
+        }), 6));
+        // In real time: 1024 blocks dissolve while the frame times are measured (logged), a picture halfway and at the end.
+        SCENES.add(new Scene("dissolve_blocks_timed", () -> {}, BlockScenes.END + 4, BlockScenes::manyTick));
     }
 
     private static void dissolveFallenPig() {
@@ -163,6 +183,8 @@ public final class FxScenes {
                 if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
                     // No tutorial hints: they are toasts, which no GUI layer or cover reaches.
                     mc.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE);
+                    // Another window taking the focus would open the pause menu and stop the effect clock mid-scene.
+                    mc.options.pauseOnLostFocus = false;
                     MinecraftServer server = mc.getSingleplayerServer();
                     server.execute(() -> buildScene(server));
                     stage = Stage.BUILDING;
@@ -182,7 +204,7 @@ public final class FxScenes {
                     next();
                 }
             }
-            case SCENES -> sceneTicks++;
+            case SCENES -> SCENES.get(index).onTick().accept(++sceneTicks);
             default -> {}
         }
     }
@@ -190,6 +212,7 @@ public final class FxScenes {
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED || stage != Stage.SCENES) return;
+        if ("dissolve_blocks_timed".equals(SCENES.get(index).name())) BlockScenes.manyFrame(sceneTicks);
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-fx-" + SCENES.get(index).name() + ".png";
@@ -249,6 +272,7 @@ public final class FxScenes {
             p.teleportTo(level, EYE_BLOCK.getX() + 0.5, EYE_BLOCK.getY(), EYE_BLOCK.getZ() + 0.5, 0, 0);
         }
         addSubjects(level);
+        BlockScenes.build(level);
     }
 
     /** Things to dissolve, to the left of the pillars: no AI, so they stay put and face the camera. */

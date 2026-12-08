@@ -10,6 +10,8 @@ import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.net.FxPayloads;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
 class DissolveTest {
@@ -31,6 +33,30 @@ class DissolveTest {
         FxPayloads.DissolveEntity.STREAM_CODEC.encode(buf, sent);
         assertEquals(sent, FxPayloads.DissolveEntity.STREAM_CODEC.decode(buf));
         assertEquals(0, buf.readableBytes());
+    }
+
+    @Test
+    void blocksSurviveTheWire() {
+        FxPayloads.DissolveBlocks sent = new FxPayloads.DissolveBlocks(new BlockPos(-3, 60, 7), new BlockPos(40, 70, 9),
+                List.of(new BlockPos(-3, 60, 7), new BlockPos(40, 70, 9)), List.of(1, 4242), DissolveShape.sweep(0, -1, 0), 40, 0xFF5A28, true);
+        ByteBuf buf = Unpooled.buffer();
+        FxPayloads.DissolveBlocks.STREAM_CODEC.encode(buf, sent);
+        assertEquals(sent, FxPayloads.DissolveBlocks.STREAM_CODEC.decode(buf));
+        assertEquals(0, buf.readableBytes());
+    }
+
+    /** Detail follows how many blocks dissolve at once on the client, coarser as there are more. */
+    @Test
+    void moreBlocksAreCutCoarser() {
+        assertEquals(DissolveMesh.Detail.FINE, DissolveMesh.Detail.forBlocks(1));
+        assertEquals(DissolveMesh.Detail.FINE, DissolveMesh.Detail.forBlocks(16));
+        assertEquals(DissolveMesh.Detail.TEXEL, DissolveMesh.Detail.forBlocks(17));
+        assertEquals(DissolveMesh.Detail.COARSE, DissolveMesh.Detail.forBlocks(100));
+        assertEquals(DissolveMesh.Detail.CHUNKY, DissolveMesh.Detail.forBlocks(1000));
+        assertEquals(DissolveMesh.Detail.CHUNKY, DissolveMesh.Detail.CHUNKY.coarser());
+        // A whole block at the finest is 6144 cells: the budget holds 16 of them, and about 1000 at the coarsest.
+        assertEquals(16, GhostBlocks.CELL_BUDGET / (6 * 32 * 32));
+        assertTrue(GhostBlocks.CELL_BUDGET / (6 * 4 * 4) >= 1000);
     }
 
     /** At the start nothing is gone and nothing glows yet; at the end everything is gone. */

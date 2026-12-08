@@ -14,6 +14,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -95,6 +96,48 @@ public final class DissolveGameTests {
             h.assertTrue(slimes.size() >= 2 && slimes.size() <= 4, "expected one split (2 to 4 small slimes), found " + slimes.size());
             h.succeed();
         });
+    }
+
+    /** Blocks leave the world at once (their ghosts dissolve on the clients); air is skipped and not counted. */
+    @GameTest(template = EMPTY)
+    public static void blocksGoAtOnce(GameTestHelper h) {
+        BlockPos a = new BlockPos(0, 1, 0), b = new BlockPos(1, 1, 0), air = new BlockPos(2, 1, 0);
+        h.setBlock(a, Blocks.STONE);
+        h.setBlock(b, Blocks.OAK_PLANKS);
+        // A mock player near by has no apoc-fx channel: it must not be sent the ghosts (that would throw).
+        h.makeMockServerPlayerInLevel();
+        int n = Dissolving.blocks(h.getLevel(), List.of(h.absolutePos(a), h.absolutePos(b), h.absolutePos(air)), DissolveShape.noise(), 20,
+                Dissolving.EMBER);
+        h.assertTrue(n == 2, "expected 2 blocks to go, got " + n);
+        h.assertBlockPresent(Blocks.AIR, a);
+        h.assertBlockPresent(Blocks.AIR, b);
+        h.succeed();
+    }
+
+    /** Replaced blocks are swapped at once; one that would not change is skipped. */
+    @GameTest(template = EMPTY)
+    public static void replaceSwapsAtOnce(GameTestHelper h) {
+        BlockPos a = new BlockPos(0, 1, 0), same = new BlockPos(1, 1, 0);
+        h.setBlock(a, Blocks.COBBLESTONE);
+        h.setBlock(same, Blocks.MOSSY_COBBLESTONE);
+        int n = Dissolving.replace(h.getLevel(), List.of(h.absolutePos(a), h.absolutePos(same)),
+                List.of(Blocks.MOSSY_COBBLESTONE.defaultBlockState(), Blocks.MOSSY_COBBLESTONE.defaultBlockState()),
+                DissolveShape.sweep(1, 0, 0), 20, Dissolving.EMBER);
+        h.assertTrue(n == 1, "expected 1 block to change, got " + n);
+        h.assertBlockPresent(Blocks.MOSSY_COBBLESTONE, a);
+        h.assertBlockPresent(Blocks.MOSSY_COBBLESTONE, same);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void replaceNeedsOneStatePerBlock(GameTestHelper h) {
+        try {
+            Dissolving.replace(h.getLevel(), List.of(h.absolutePos(BlockPos.ZERO)), List.of(), DissolveShape.noise(), 20, Dissolving.EMBER);
+        } catch (IllegalArgumentException expected) {
+            h.succeed();
+            return;
+        }
+        h.fail("lists of different lengths were accepted");
     }
 
     /** An entity that was dissolving is not added back (its chunk loading again, or a copy into another dimension). */
