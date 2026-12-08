@@ -1,5 +1,9 @@
 package dev.apoc.mobs;
 
+import dev.apoc.mobs.entity.InfectedTypes;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 
 /**
@@ -9,4 +13,13 @@ import net.neoforged.fml.common.Mod;
 @Mod(ApocMobs.MODID)
 public final class ApocMobs {
     public static final String MODID = "apoc_mobs";
+
+    public ApocMobs(IEventBus modBus, ModContainer container) {
+        InfectedTypes.register(modBus);
+        MobsSounds.register(modBus);
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MODID, path);
+    }
 }
