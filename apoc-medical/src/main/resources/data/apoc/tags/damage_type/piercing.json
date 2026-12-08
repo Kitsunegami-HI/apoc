@@ -8,6 +8,8 @@
     "minecraft:cactus",
     "minecraft:sweet_berry_bush",
     "minecraft:stalagmite",
-    "minecraft:falling_stalactite"
+    "minecraft:falling_stalactite",
+    {"id": "#tacz:bullets", "required": false},
+    {"id": "born_in_chaos_v1:piercing", "required": false}
   ]
 }

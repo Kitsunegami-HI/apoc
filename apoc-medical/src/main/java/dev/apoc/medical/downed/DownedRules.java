@@ -11,6 +11,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
@@ -33,6 +34,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *   <li>Right-clicking an entity: only entity types in {@code #apoc:interactable_while_downed}.</li>
  *   <li>Attacking (melee), hitting or breaking a block, placing a block, swapping hands: never.</li>
  *   <li>Containers: shut as they open (and when the player goes down).</li>
+ *   <li>Mounts: got off when going down, and no mounting while down (a mount the rider steers, such as a dragon or a
+ *       broom, would carry them about).</li>
  *   <li>Dropping items: allowed.</li>
  *   <li>A mod's own action ({@link PlayerActionEvent}): only ids in the {@link DownedActions} data.</li>
  * </ul>
@@ -133,11 +136,24 @@ public final class DownedRules {
         Downed.crawl(player, Downed.is(player) && player.isAlive());
     }
 
-    /** No sprinting while down, as a fallback after the player's tick: the crawl already keeps one from starting. */
+    /**
+     * After the player's tick, on both sides: the crawl forced again (another mod's own crawl, such as TaCZ's, lets go of
+     * a forced crawling pose when it stops), no sprinting (a fallback: the crawl already keeps one from starting), and
+     * off any mount (one the rider steers would carry them about).
+     */
     @SubscribeEvent
-    static void noSprint(PlayerTickEvent.Post event) {
+    static void afterTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (player.isSprinting() && Downed.is(player)) player.setSprinting(false);
+        if (!Downed.is(player) || !player.isAlive()) return;
+        Downed.crawl(player, true);
+        if (player.isSprinting()) player.setSprinting(false);
+        if (player.isPassenger()) player.stopRiding();
+    }
+
+    /** No mounting while downed, on either side. Getting off is always allowed. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void mount(EntityMountEvent event) {
+        if (event.isMounting() && event.getEntityMounting() instanceof Player player && Downed.is(player)) event.setCanceled(true);
     }
 
     /** A final death lets go of the crawl before vanilla lays the player down to die. */

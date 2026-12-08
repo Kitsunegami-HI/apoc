@@ -1,0 +1,77 @@
+package dev.apoc.medical.client;
+
+import dev.apoc.medical.net.BodyState;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+
+/** The body HUD's arithmetic, kept apart from the drawing so it can be tested without a client. */
+public final class HudMath {
+    private HudMath() {}
+
+    /**
+     * Where something at ({@code dx}, {@code dz}) from the player is, in degrees from straight ahead: 0 ahead, positive
+     * to the right, ±180 behind. {@code yaw} is the player's (vanilla: 0 faces south, and it grows turning right).
+     */
+    public static float bearing(double dx, double dz, float yaw) {
+        float toward = (float) (Mth.atan2(-dx, dz) * Mth.RAD_TO_DEG);
+        return Mth.wrapDegrees(toward - yaw);
+    }
+
+    /**
+     * A part's colour, ARGB: dark grey when disabled, dark red for a lethally wounded chest, red to orange to yellow by
+     * how full it is while heavily hurt, green fading to yellow-green while lightly hurt.
+     */
+    public static int partColor(BodyState.PartState part, boolean lethalChest) {
+        if (lethalChest) return 0xFF7A1010;
+        if (part.disabled()) return 0xFF303030;
+        float f = Mth.clamp(part.hp() / Math.max(part.max(), 1e-3f), 0, 1);
+        if (part.heavy()) return lerp(0xFFC02020, 0xFFE0A020, Math.min(1, f / 0.5f));
+        return lerp(0xFFC8C830, 0xFF40B040, Mth.clamp((f - 0.5f) / 0.5f, 0, 1));
+    }
+
+    /** How bad the pain feels, in words: 0 none, 1 mild (from 1), 2 moderate (from 3), 3 severe (from 6). */
+    public static int painLevel(float pain) {
+        if (pain >= 6) return 3;
+        if (pain >= 3) return 2;
+        if (pain >= 1) return 1;
+        return 0;
+    }
+
+    /**
+     * How dark the edge of sight is, 0–1: the strongest of a heavily hurt head, drowsiness, a faltering heart and being
+     * down. Steady, never flashing (photosensitivity rules, design doc: apoc-fx).
+     */
+    public static float vignette(BodyState state) {
+        BodyState.PartState head = state.parts().getFirst();
+        float v = head.heavy() ? 0.45f : 0;
+        v = Math.max(v, Math.min(1, state.feel().drowsy()) * 0.5f);
+        if (state.feel().overdose() >= 3) v = Math.max(v, 0.6f);
+        if (state.downed()) v = Math.max(v, 0.7f);
+        return Mth.clamp(v, 0, 1);
+    }
+
+    /** Seconds as m:ss. */
+    public static String clock(int seconds) {
+        seconds = Math.max(0, seconds);
+        return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
+    }
+
+    /** An injury's colour on the HUD, ARGB, by id; grey for one it does not know. */
+    public static int injuryColor(ResourceLocation injury) {
+        return switch (injury.getPath()) {
+            case "light_bleed" -> 0xFFE05050;
+            case "heavy_bleed" -> 0xFFA00000;
+            case "fracture" -> 0xFFF0F0E0;
+            case "burn" -> 0xFFF08020;
+            case "pain" -> 0xFFB070E0;
+            default -> 0xFFA0A0A0;
+        };
+    }
+
+    static int lerp(int a, int b, float t) {
+        int r = (int) Mth.lerp(t, (a >> 16) & 0xFF, (b >> 16) & 0xFF);
+        int g = (int) Mth.lerp(t, (a >> 8) & 0xFF, (b >> 8) & 0xFF);
+        int bl = (int) Mth.lerp(t, a & 0xFF, b & 0xFF);
+        return 0xFF000000 | r << 16 | g << 8 | bl;
+    }
+}

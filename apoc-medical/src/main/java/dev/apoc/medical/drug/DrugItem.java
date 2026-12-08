@@ -1,0 +1,83 @@
+package dev.apoc.medical.drug;
+
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.downed.Downed;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.UseAnim;
+import net.minecraft.world.level.Level;
+
+/**
+ * A medical item: what it does is its drug data ({@link Drug}), found by the item. Used on oneself by holding the use key
+ * for the drug's use time (longer while downed); the server then picks the part it goes on ({@link Drugs#choose}). If
+ * there is nothing to use it on, the use does not start and the item is kept. An item that has uses (a field kit) loses
+ * one per use instead of going.
+ */
+public class DrugItem extends Item {
+    public DrugItem(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+        DrugSync.Info info = DrugSync.info(this);
+        if (info == null) return InteractionResultHolder.pass(stack);
+        if (player instanceof ServerPlayer server) {
+            ResourceLocation id = Drugs.idOf(this);
+            Drug drug = id == null ? null : Drugs.get(id);
+            if (drug == null) return InteractionResultHolder.pass(stack);
+            if (Drugs.choose(Bodies.of(server), id, drug) instanceof Drugs.Nothing nothing) {
+                server.displayClientMessage(nothing.reason(), true);
+                return InteractionResultHolder.fail(stack);
+            }
+        }
+        player.startUsingItem(hand);
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack, LivingEntity entity) {
+        DrugSync.Info info = DrugSync.info(this);
+        if (info == null) return 0;
+        return Drugs.useTicks(Math.max(1, info.useTicks()), entity instanceof Player p && Downed.is(p));
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        DrugSync.Info info = DrugSync.info(this);
+        return info == null ? UseAnim.NONE : info.animation().anim;
+    }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+        if (!(entity instanceof ServerPlayer player)) return stack;
+        ResourceLocation id = Drugs.idOf(this);
+        if (id == null) return stack;
+        if (Drugs.administer(player, id) == Drugs.Result.USED && !player.getAbilities().instabuild) {
+            if (stack.isDamageableItem()) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(player.getUsedItemHand()));
+            else stack.shrink(1);
+        }
+        return stack;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        DrugSync.Info info = DrugSync.info(this);
+        if (info == null) return;
+        tooltip.add(Component.translatable("apoc_medical.drug.tier." + info.tier().getSerializedName()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("apoc_medical.drug.target." + info.target().getSerializedName()).withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable("apoc_medical.drug.use_time", String.format(java.util.Locale.ROOT, "%.1f", info.useTicks() / 20f))
+                .withStyle(ChatFormatting.DARK_GRAY));
+    }
+}
