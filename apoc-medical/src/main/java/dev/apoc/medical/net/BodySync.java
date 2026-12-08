@@ -41,7 +41,8 @@ public final class BodySync {
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(ApocMedical.MODID).versioned("1")
                 .playToClient(BodyState.TYPE, BodyState.STREAM_CODEC, (state, context) -> ClientBody.set(state))
-                .playToClient(DrugSync.Payload.TYPE, DrugSync.Payload.STREAM_CODEC, (payload, context) -> DrugSync.received(payload));
+                .playToClient(DrugSync.Payload.TYPE, DrugSync.Payload.STREAM_CODEC, (payload, context) -> DrugSync.received(payload))
+                .playToClient(DownedAllies.TYPE, DownedAllies.STREAM_CODEC, (payload, context) -> ClientBody.setAllies(payload));
     }
 
     /** Sends the player their state now if it changed (or always, if {@code force}); returns what it is. */

@@ -9,6 +9,7 @@ import javax.annotation.Nullable;
  */
 public final class ClientBody {
     private static volatile @Nullable BodyState state;
+    private static volatile DownedAllies allies = new DownedAllies(java.util.List.of());
 
     private ClientBody() {}
 
@@ -20,9 +21,19 @@ public final class ClientBody {
         ClientBody.state = state;
     }
 
+    /** The local player's downed squad mates, as the server last sent them. */
+    public static DownedAllies allies() {
+        return allies;
+    }
+
+    static void setAllies(DownedAllies allies) {
+        ClientBody.allies = allies;
+    }
+
     /** Forgets the state (leaving a world). */
     public static void clear() {
         state = null;
+        allies = new DownedAllies(java.util.List.of());
     }
 
     /** Whether the body lets the local player sprint. */
