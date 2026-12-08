@@ -74,9 +74,13 @@ public record RegionState(float miasma, float depletion, long settledAt, boolean
 
     /**
      * Settled at {@code now}, then with miasma and depletion added (negative takes away), each kept within 0-100. Added
-     * depletion also adds {@code miasmaPerDepletion} miasma per point: a picked-over region draws the miasma in.
+     * depletion also adds {@code miasmaPerDepletion} miasma per point: a picked-over region draws the miasma in. An amount
+     * that is not a finite number adds nothing.
      */
     public RegionState plus(float addMiasma, float addDepletion, long now, RegionRules rules, float baseMiasma) {
+        // Not a number, or endless: nothing is added (NaN would pass every bound and could not be saved).
+        if (!Float.isFinite(addMiasma)) addMiasma = 0;
+        if (!Float.isFinite(addDepletion)) addDepletion = 0;
         RegionState s = at(now, rules, baseMiasma);
         float fromDepletion = addDepletion > 0 ? (float) (addDepletion * rules.miasmaPerDepletion()) : 0;
         return new RegionState(clamp(s.miasma + addMiasma + fromDepletion), clamp(s.depletion + addDepletion), s.settledAt, s.occupied,
