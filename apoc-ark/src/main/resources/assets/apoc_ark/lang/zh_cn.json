@@ -1,0 +1,4 @@
+{
+  "apoc_ark.travel_gate.refused": "你没有前往 %s 的许可",
+  "apoc_ark.command.permit.granted": "已给 %s 前往 %s 的许可，%s 秒内有效"
+}

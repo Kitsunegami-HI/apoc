@@ -1,0 +1,4 @@
+{
+  "apoc_ark.travel_gate.refused": "You have no permit to go to %s",
+  "apoc_ark.command.permit.granted": "Granted %s a permit to %s for %s seconds"
+}
