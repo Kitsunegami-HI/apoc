@@ -170,6 +170,32 @@ class BodyTest {
     }
 
     @Test
+    void savesFromBeforeM1MarkHeavyParts() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.LEFT_LEG), 7, RATIO);
+        CompoundTag tag = body.serializeNBT(null);
+        tag.remove("heavy");
+        Body loaded = new Body();
+        loaded.deserializeNBT(null, tag);
+        assertTrue(loaded.heavy(Part.LEFT_LEG));
+        assertFalse(loaded.heavy(Part.RIGHT_LEG));
+    }
+
+    @Test
+    void fitWithinKeepsTheCaps() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.RIGHT_ARM), 9, RATIO);
+        body.hit(HitLocation.only(Part.HEAD), 5, RATIO);
+        body.fitWithin(20);
+        assertEquals(0, body.hp(Part.RIGHT_ARM), EPS);
+        assertEquals(3.5f, body.hp(Part.HEAD), EPS);
+        assertEquals(10, body.health(), EPS);
+        body.setFatal(true);
+        body.fitWithin(5);
+        assertFalse(body.dead());
+    }
+
+    @Test
     void belowHalfIsHeavyUntilFullAgain() {
         Body body = new Body();
         body.hit(HitLocation.only(Part.LEFT_ARM), 4, RATIO);

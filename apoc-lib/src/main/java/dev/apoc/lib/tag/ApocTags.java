@@ -56,6 +56,16 @@ public final class ApocTags {
         public static final TagKey<Item> INTEL = tag("intel");
         /** What a downed player may still use (apoc-medical's whitelist). */
         public static final TagKey<Item> USABLE_WHILE_DOWNED = tag("usable_while_downed");
+        /**
+         * Melee weapons by the kind of wound they deal, for hits whose damage type says nothing (every melee hit is
+         * {@code minecraft:player_attack} or {@code mob_attack}): read the weapon from the damage source. Same paths as
+         * the damage type tags in {@link DamageTypes}, which still cover projectiles and other typed damage. Since 1.1.0.
+         */
+        public static final TagKey<Item> SLASHING = tag("slashing");
+        /** See {@link #SLASHING}: stabbing weapons. Since 1.1.0. */
+        public static final TagKey<Item> PIERCING = tag("piercing");
+        /** See {@link #SLASHING}: blunt weapons. Since 1.1.0. */
+        public static final TagKey<Item> BLUNT = tag("blunt");
 
         private Items() {}
 
