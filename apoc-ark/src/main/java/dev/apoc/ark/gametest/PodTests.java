@@ -4,11 +4,11 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
-import dev.apoc.ark.pending.PodLandingEvent;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.ArkQuery;
 import java.util.Optional;
@@ -50,8 +50,8 @@ public final class PodTests {
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = LANDING_TIMEOUT)
     public static void emergencyPodLandsInTheArkRegion(GameTestHelper h) {
         ServerPlayer player = aboard(h, ArkPoint.POD_BAY);
-        AtomicReference<PodLandingEvent> landed = new AtomicReference<>();
-        Consumer<PodLandingEvent> listener = e -> {
+        AtomicReference<LandingEvent> landed = new AtomicReference<>();
+        Consumer<LandingEvent> listener = e -> {
             if (e.player() == player) landed.set(e);
         };
         NeoForge.EVENT_BUS.addListener(listener);

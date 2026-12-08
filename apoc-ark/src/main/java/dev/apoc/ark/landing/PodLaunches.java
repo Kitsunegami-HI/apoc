@@ -2,7 +2,6 @@ package dev.apoc.ark.landing;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.pending.PodLandingEvent;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShot;
@@ -10,6 +9,7 @@ import dev.apoc.fx.CameraShots;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.region.RegionPos;
 import java.util.ArrayList;
@@ -55,7 +55,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   (the player may have been downed meanwhile): a spoilt site sends the search on, a refusal calls the launch off.
  *   Otherwise the player gets a {@link TravelPermit} and goes down. The change of dimension ends the cover (apoc-fx
  *   clears it, #55) and vanilla's terrain screen takes over.</li>
- *   <li>Landed: {@link PodLandingEvent} (the stand-in for the lib's event, #53).</li>
+ *   <li>Landed: the lib's {@link LandingEvent}, where apoc-raid starts the sortie.</li>
  * </ol>
  *
  * Only the emergency pod exists in M1: a random site anywhere in the ark's region, always available. Followers come
@@ -249,7 +249,7 @@ public final class PodLaunches {
             return;
         }
         player.resetFallDistance();
-        NeoForge.EVENT_BUS.post(new PodLandingEvent(player, site, launch.pod));
+        NeoForge.EVENT_BUS.post(new LandingEvent(player, site, launch.pod));
     }
 
     /** Calls a launch off: the camera comes back and the player is told why. */
