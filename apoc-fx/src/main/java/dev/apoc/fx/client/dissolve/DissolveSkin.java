@@ -56,6 +56,11 @@ abstract sealed class DissolveSkin {
     /** Whether the texel at {@code u v} (0 to 1 across the whole texture) is there. */
     abstract boolean solid(float u, float v);
 
+    /** The dissolve noise at {@code u v}: sticks to the texture, so holes move with the skin. */
+    float noise(float u, float v) {
+        return DissolveNoise.uv(u, v, width, height);
+    }
+
     static void clear() {
         SKINS.clear();
     }
@@ -188,16 +193,33 @@ abstract sealed class DissolveSkin {
             return Mth.clamp((int) (uv * GRID), 0, GRID - 1);
         }
 
+        private @Nullable TextureAtlasSprite sprite(float u, float v) {
+            for (TextureAtlasSprite s : buckets.get(bucket(v) * GRID + bucket(u))) {
+                if (u >= s.getU0() && u < s.getU1() && v >= s.getV0() && v < s.getV1()) return s;
+            }
+            return null;
+        }
+
         @Override
         boolean solid(float u, float v) {
-            for (TextureAtlasSprite s : buckets.get(bucket(v) * GRID + bucket(u))) {
-                if (u < s.getU0() || u >= s.getU1() || v < s.getV0() || v >= s.getV1()) continue;
-                int w = s.contents().width(), h = s.contents().height();
-                int x = Mth.clamp((int) ((u - s.getU0()) / (s.getU1() - s.getU0()) * w), 0, w - 1);
-                int y = Mth.clamp((int) ((v - s.getV0()) / (s.getV1() - s.getV0()) * h), 0, h - 1);
-                return !s.contents().isTransparent(0, x, y);
-            }
-            return true;
+            TextureAtlasSprite s = sprite(u, v);
+            if (s == null) return true;
+            int w = s.contents().width(), h = s.contents().height();
+            int x = Mth.clamp((int) ((u - s.getU0()) / (s.getU1() - s.getU0()) * w), 0, w - 1);
+            int y = Mth.clamp((int) ((v - s.getV0()) / (s.getV1() - s.getV0()) * h), 0, h - 1);
+            return !s.contents().isTransparent(0, x, y);
+        }
+
+        /**
+         * By the point's place within its sprite: a layer laid over another from another sprite of the same layout (an
+         * armour trim, a banner pattern, a second item layer) gets the same holes as the layer under it.
+         */
+        @Override
+        float noise(float u, float v) {
+            TextureAtlasSprite s = sprite(u, v);
+            if (s == null) return DissolveNoise.uv(u, v, width, height);
+            return DissolveNoise.uv((u - s.getU0()) / (s.getU1() - s.getU0()), (v - s.getV0()) / (s.getV1() - s.getV0()),
+                    s.contents().width(), s.contents().height());
         }
     }
 }

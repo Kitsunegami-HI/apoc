@@ -14,22 +14,37 @@ import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
 
 /**
- * What a dissolving entity's renderer draws into. Textured, lit faces (the model, armour, held items, block models) are
- * caught per render type and cut afterwards; everything else (name tags, leashes, lines) goes straight through. The
- * enchantment glint is dropped: it is drawn over its item with an equal-depth test, which cut faces do not meet
- * exactly.
+ * What a dissolving entity's renderer draws into. Textured, lit faces in the vertex layouts of entities and blocks (the
+ * model, armour, held items, block models) are caught per render type and cut afterwards; everything else (name tags,
+ * leashes, lines, and any render type with vertex data of its own that a cut face could not carry) goes straight
+ * through. The enchantment glint is dropped: it is drawn over its item with an equal-depth test, which cut faces do
+ * not meet exactly.
+ *
+ * <p>Instances, captures and their arrays are kept and reused: a few mobs send hundreds of megabytes of vertices a
+ * second. They are let go once nothing dissolves ({@link #trim()}).
  */
 final class DissolveBuffers implements MultiBufferSource {
-    /** Captures in reuse: a few mobs send hundreds of megabytes of vertices a second, so the arrays are kept. */
-    private static final List<DissolveCapture> FREE = new ArrayList<>();
+    /** The vertex elements a capture keeps; a format with anything else is not cut. */
+    private static final Set<VertexFormatElement> KEPT = Set.of(VertexFormatElement.POSITION, VertexFormatElement.COLOR, VertexFormatElement.UV0,
+            VertexFormatElement.UV1, VertexFormatElement.UV2, VertexFormatElement.NORMAL);
+    private static final List<DissolveCapture> FREE_CAPTURES = new ArrayList<>();
+    private static final List<DissolveBuffers> FREE = new ArrayList<>();
+    private static final Map<VertexFormat, Boolean> CUTTABLE = new IdentityHashMap<>();
     private static @Nullable Set<RenderType> glints;
 
-    private final MultiBufferSource real;
+    private @Nullable MultiBufferSource real;
     private final Map<RenderType, DissolveCapture> captures = new IdentityHashMap<>();
     private final List<RenderType> order = new ArrayList<>(4);
+    /** For the caller's own use while these buffers are out: the pattern matrix. */
+    final Matrix4f toPattern = new Matrix4f();
 
-    DissolveBuffers(MultiBufferSource real) {
-        this.real = real;
+    private DissolveBuffers() {}
+
+    /** Buffers over {@code real}; give them back with {@link #flush} or {@link #release()}. */
+    static DissolveBuffers take(MultiBufferSource real) {
+        DissolveBuffers b = FREE.isEmpty() ? new DissolveBuffers() : FREE.removeLast();
+        b.real = real;
+        return b;
     }
 
     @Override
@@ -38,17 +53,21 @@ final class DissolveBuffers implements MultiBufferSource {
         if (!cut(type)) return real.getBuffer(type);
         DissolveCapture capture = captures.get(type);
         if (capture == null) {
-            capture = FREE.isEmpty() ? new DissolveCapture() : FREE.removeLast();
+            capture = FREE_CAPTURES.isEmpty() ? new DissolveCapture() : FREE_CAPTURES.removeLast();
             captures.put(type, capture);
             order.add(type);
         }
         return capture;
     }
 
-    /** Textured, lit quads: the faces of a model. */
+    /**
+     * Textured, lit quads made only of position, colour, uv, overlay, light and normal: the layouts of entities and
+     * blocks. Another mod's render type with more in its vertices is left alone, since a cut face would lack it.
+     */
     private static boolean cut(RenderType type) {
-        VertexFormat format = type.format();
-        return type.mode() == VertexFormat.Mode.QUADS && format.contains(VertexFormatElement.UV0) && format.contains(VertexFormatElement.NORMAL);
+        if (type.mode() != VertexFormat.Mode.QUADS) return false;
+        return CUTTABLE.computeIfAbsent(type.format(), f -> f.contains(VertexFormatElement.UV0) && f.contains(VertexFormatElement.NORMAL)
+                && KEPT.containsAll(f.getElements()));
     }
 
     private static Set<RenderType> glints() {
@@ -59,27 +78,38 @@ final class DissolveBuffers implements MultiBufferSource {
         return glints;
     }
 
-    /** Cuts everything caught and passes on what is left, in the order the render types were first asked for. */
-    void flush(Dissolve dissolve, Matrix4f toPattern, float now, boolean fine, @Nullable DissolveCapture.Glow glow) {
+    /** Cuts everything caught, passes on what is left in the order the render types were first asked for, and gives these back. */
+    void flush(Dissolve dissolve, float now, float density, boolean main, double cameraX, double cameraY, double cameraZ, long frame, long tick) {
         try {
             for (RenderType type : order) {
                 DissolveCapture capture = captures.get(type);
-                if (!capture.empty()) capture.cut(dissolve, DissolveSkin.of(type), toPattern, now, real.getBuffer(type), fine, glow);
+                if (!capture.empty()) {
+                    capture.cut(dissolve, DissolveSkin.of(type), toPattern, now, real.getBuffer(type), density, main, cameraX, cameraY, cameraZ,
+                            frame, tick);
+                }
             }
         } finally {
             release();
         }
     }
 
-    /** Gives the captures back, dropping whatever was not drawn. */
+    /** Gives these back, dropping whatever was not drawn. */
     void release() {
         for (RenderType type : order) {
             DissolveCapture capture = captures.get(type);
             capture.reset();
-            FREE.add(capture);
+            FREE_CAPTURES.add(capture);
         }
         captures.clear();
         order.clear();
+        real = null;
+        FREE.add(this);
+    }
+
+    /** Nothing dissolves any more: let the kept arrays go. */
+    static void trim() {
+        FREE_CAPTURES.clear();
+        FREE.clear();
     }
 
     /** Swallows what is drawn into it. */

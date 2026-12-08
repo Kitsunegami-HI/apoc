@@ -17,6 +17,8 @@ import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -89,14 +91,20 @@ public final class FxPayloads {
         }
     }
 
-    /** An entity starts dissolving now, on this client's clock. */
-    public record DissolveEntity(int entity, DissolveShape shape, int ticks, int color) implements CustomPacketPayload {
+    /**
+     * An entity is dissolving, {@code elapsed} ticks in already (0 when it starts; more for a player who comes into
+     * range later). {@code takenAway}: the server takes it away at the end, so the client keeps it hidden until then.
+     */
+    public record DissolveEntity(int entity, DissolveShape shape, int ticks, int color, int elapsed, boolean takenAway)
+            implements CustomPacketPayload {
         public static final Type<DissolveEntity> TYPE = new Type<>(ApocFx.id("dissolve_entity"));
         public static final StreamCodec<ByteBuf, DissolveEntity> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, DissolveEntity::entity,
                 DissolveShape.STREAM_CODEC, DissolveEntity::shape,
                 ByteBufCodecs.VAR_INT, DissolveEntity::ticks,
                 ByteBufCodecs.INT, DissolveEntity::color,
+                ByteBufCodecs.VAR_INT, DissolveEntity::elapsed,
+                ByteBufCodecs.BOOL, DissolveEntity::takenAway,
                 DissolveEntity::new);
 
         @Override
@@ -152,6 +160,20 @@ public final class FxPayloads {
     }
 
     /**
+     * Sends {@code payload} to those of {@code players} whose client has the channel; returns how many. A connection
+     * without it (a vanilla client, a test's mock player) must not be sent the payload at all: that throws.
+     */
+    public static int sendTo(Iterable<ServerPlayer> players, CustomPacketPayload payload) {
+        int sent = 0;
+        for (ServerPlayer player : players) {
+            if (player.connection == null || !player.connection.hasChannel(payload)) continue;
+            PacketDistributor.sendToPlayer(player, payload);
+            sent++;
+        }
+        return sent;
+    }
+
+    /**
      * Registers the payloads. The handlers run only on a client; they reach the client classes inside lambdas, so a
      * dedicated server never loads them.
      */
@@ -164,7 +186,7 @@ public final class FxPayloads {
         r.playToClient(Focus.TYPE, Focus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.focus(p.focus())));
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));
         r.playToClient(DissolveEntity.TYPE, DissolveEntity.STREAM_CODEC,
-                (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color())));
+                (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color(), p.elapsed(), p.takenAway())));
         r.playToClient(DissolveBlocks.TYPE, DissolveBlocks.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
                 () -> FxClient.dissolveBlocks(p.min(), p.max(), p.positions(), p.states(), p.shape(), p.ticks(), p.color(), p.covering())));
     }

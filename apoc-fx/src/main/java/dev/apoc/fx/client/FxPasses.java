@@ -99,6 +99,8 @@ public final class FxPasses {
      */
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
+        // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
+        if (ScreenState.focus() == null && !Dissolves.overlayNeeded()) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (depth.width != main.width || depth.height != main.height) return;
         int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);

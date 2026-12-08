@@ -77,7 +77,7 @@ public final class DissolveOverlay {
     /** A spark or glow facing the camera; its corners carry -1 to 1, which the shader rounds off. */
     private static void sprite(BufferBuilder bb, Dissolves.Mote m, Vec3 eye, Vector3f left, Vector3f up, float pt) {
         float k = (m.age + pt) / m.life;
-        Vec3 at = m.last.lerp(m.pos, pt).subtract(eye);
+        float x = (float) (Mth.lerp(pt, m.lastX, m.x) - eye.x), y = (float) (Mth.lerp(pt, m.lastY, m.y) - eye.y), z = (float) (Mth.lerp(pt, m.lastZ, m.z) - eye.z);
         float size;
         int argb;
         float spin;
@@ -95,7 +95,6 @@ public final class DissolveOverlay {
         // The two axes of the sprite: left and up, turned by spin.
         float ax = left.x() * c + up.x() * s, ay = left.y() * c + up.y() * s, az = left.z() * c + up.z() * s;
         float bx = up.x() * c - left.x() * s, by = up.y() * c - left.y() * s, bz = up.z() * c - left.z() * s;
-        float x = (float) at.x, y = (float) at.y, z = (float) at.z;
         bb.addVertex(x - ax - bx, y - ay - by, z - az - bz).setUv(-1, -1).setColor(argb);
         bb.addVertex(x + ax - bx, y + ay - by, z + az - bz).setUv(1, -1).setColor(argb);
         bb.addVertex(x + ax + bx, y + ay + by, z + az + bz).setUv(1, 1).setColor(argb);

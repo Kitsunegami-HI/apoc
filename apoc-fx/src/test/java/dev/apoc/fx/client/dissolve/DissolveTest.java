@@ -29,7 +29,7 @@ class DissolveTest {
     void survivesTheWire() {
         DissolveShape shape = DissolveShape.point(1.5, 2, -3).reversed().rough(0.6f);
         ByteBuf buf = Unpooled.buffer();
-        FxPayloads.DissolveEntity sent = new FxPayloads.DissolveEntity(42, shape, 60, 0xFF5A28);
+        FxPayloads.DissolveEntity sent = new FxPayloads.DissolveEntity(42, shape, 60, 0xFF5A28, 17, true);
         FxPayloads.DissolveEntity.STREAM_CODEC.encode(buf, sent);
         assertEquals(sent, FxPayloads.DissolveEntity.STREAM_CODEC.decode(buf));
         assertEquals(0, buf.readableBytes());

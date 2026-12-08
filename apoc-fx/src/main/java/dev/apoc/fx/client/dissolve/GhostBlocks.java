@@ -125,12 +125,12 @@ final class GhostBlocks {
         Level level = Minecraft.getInstance().level;
         if (level == null) return;
         float now = FxClock.now();
-        DissolveCapture.Glow glow = new DissolveCapture.Glow(camera.x, camera.y, camera.z, frame, FxClock.tick());
-        for (Group g : GROUPS) g.render(level, buffers, camera, now, glow);
+        long tick = FxClock.tick();
+        for (Group g : GROUPS) g.render(level, buffers, camera, now, frame, tick);
     }
 
     private record Group(Dissolve dissolve, List<Ghost> ghosts, boolean covering) {
-        void render(Level level, MultiBufferSource buffers, Vec3 camera, float now, DissolveCapture.Glow glow) {
+        void render(Level level, MultiBufferSource buffers, Vec3 camera, float now, long frame, long tick) {
             if (dissolve.gone(now)) return;
             float threshold = dissolve.threshold(now);
             float scale = covering ? 1 + 2 * OUTSET : 1;
@@ -160,7 +160,7 @@ final class GhostBlocks {
                                 ox + grow(c[i + 15], scale), oy + grow(c[i + 16], scale), oz + grow(c[i + 17], scale),
                                 nx, ny, nz, DissolveGlow.argb(dissolve.color, heat));
                         dissolve.sample(ghost.pos.getX() + c[i + 20], ghost.pos.getY() + c[i + 21], ghost.pos.getZ() + c[i + 22], nx, ny, nz,
-                                glow.frame(), glow.tick());
+                                frame, tick);
                     }
                 }
             }

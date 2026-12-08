@@ -41,9 +41,12 @@ public final class FxClient {
         ScreenState.clear();
     }
 
-    /** Dissolves the entity with this id over {@code ticks}, if this client has it (see {@link dev.apoc.fx.Dissolving}). */
-    public static void dissolveEntity(int id, DissolveShape shape, int ticks, int color) {
-        Dissolves.entity(id, shape, ticks, color);
+    /**
+     * From the server: the entity with this id, if this client has it, {@code elapsed} ticks into a dissolve of
+     * {@code ticks}; {@code takenAway}: the server removes it at the end (see {@link dev.apoc.fx.Dissolving}).
+     */
+    public static void dissolveEntity(int id, DissolveShape shape, int ticks, int color, int elapsed, boolean takenAway) {
+        Dissolves.entity(id, shape, ticks, color, elapsed, takenAway);
     }
 
     /**
