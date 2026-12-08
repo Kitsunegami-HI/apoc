@@ -54,6 +54,15 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private boolean downed;
     /** Ticks left before a downed player bleeds out. */
     private int downedTicks;
+    /**
+     * The lethal wound (design doc, medical: downed and lethal wounds; decision 22): from going down until surgery.
+     * Once up again the chest is a small hidden bar that drains away over {@link #lethalTicks}.
+     */
+    private boolean lethal;
+    /** Ticks left before a lethally wounded player who is up bleeds out. */
+    private int lethalTicks;
+    /** The lethal wound's bleeding stopped (a surgery kit): the clock no longer runs. */
+    private boolean stabilized;
     private boolean fatal;
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
@@ -110,6 +119,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
      */
     public float cap(Part p) {
         if (disabled(p)) return 0;
+        // A lethally wounded chest is the wound itself: nothing fills it but surgery.
+        if (p == Part.CHEST && lethal) return hp[p.ordinal()];
         return heavy[p.ordinal()] ? max(p) * HEAVY : max(p);
     }
 
@@ -155,6 +166,37 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     public void setDownedTicks(int ticks) {
         this.downedTicks = Math.max(0, ticks);
+    }
+
+    /** Lethally wounded: from going down until surgery (a surgery bed). */
+    public boolean lethal() {
+        return lethal;
+    }
+
+    public void setLethal(boolean lethal) {
+        this.lethal = lethal;
+        if (!lethal) {
+            lethalTicks = 0;
+            stabilized = false;
+        }
+    }
+
+    /** Ticks left before a lethally wounded player who is up bleeds out. */
+    public int lethalTicks() {
+        return lethalTicks;
+    }
+
+    public void setLethalTicks(int ticks) {
+        this.lethalTicks = Math.max(0, ticks);
+    }
+
+    /** Whether the lethal wound's bleeding has been stopped (a surgery kit): its clock stands still. */
+    public boolean stabilized() {
+        return stabilized;
+    }
+
+    public void setStabilized(boolean stabilized) {
+        this.stabilized = stabilized;
     }
 
     /** Counts down one tick of being downed; whether time is up. Never true for a body that is not downed. */
@@ -365,6 +407,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.putBoolean("downed", downed);
         tag.putInt("downed_ticks", downedTicks);
         tag.putBoolean("fatal", fatal);
+        tag.putBoolean("lethal", lethal);
+        tag.putInt("lethal_ticks", lethalTicks);
+        tag.putBoolean("stabilized", stabilized);
         CompoundTag heavyTag = new CompoundTag();
         CompoundTag woundsTag = new CompoundTag();
         for (Part p : Part.ALL) {
@@ -390,6 +435,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
         downed = tag.getBoolean("downed");
         downedTicks = Math.max(0, tag.getInt("downed_ticks"));
         fatal = tag.getBoolean("fatal");
+        lethal = tag.getBoolean("lethal");
+        lethalTicks = Math.max(0, tag.getInt("lethal_ticks"));
+        stabilized = tag.getBoolean("stabilized");
         CompoundTag heavyTag = tag.getCompound("heavy"), woundsTag = tag.getCompound("wounds");
         for (Part p : Part.ALL) {
             int i = p.ordinal();
@@ -434,6 +482,6 @@ public final class Body implements INBTSerializable<CompoundTag> {
             if (!wounds[i].isEmpty()) s.append(wounds[i]);
             s.append(' ');
         }
-        return s.append("downed=").append(downed).append(" fatal=").append(fatal).append(']').toString();
+        return s.append("downed=").append(downed).append(" lethal=").append(lethal).append(" fatal=").append(fatal).append(']').toString();
     }
 }
