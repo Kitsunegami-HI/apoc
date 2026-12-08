@@ -1,0 +1,13 @@
+{
+  "item": "apoc_medical:herbal_dressing",
+  "tier": "mild",
+  "use_ticks": 60,
+  "target": "part",
+  "animation": "bandage",
+  "treats": ["apoc_medical:light_bleed"],
+  "curve": {"rise": 600, "hold": 600},
+  "effects": [
+    {"type": "apoc_medical:stop_bleeding", "level": 1},
+    {"type": "apoc_medical:heal", "per_second": 0.05}
+  ]
+}

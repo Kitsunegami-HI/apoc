@@ -1,0 +1,8 @@
+{
+  "item": "apoc_medical:hemostatic_dressing",
+  "tier": "standard",
+  "use_ticks": 120,
+  "target": "part",
+  "animation": "bandage",
+  "treats": ["apoc_medical:heavy_bleed"]
+}

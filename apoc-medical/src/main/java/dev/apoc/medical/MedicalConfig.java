@@ -23,6 +23,21 @@ public final class MedicalConfig {
             .comment("How long a downed player lasts before bleeding out, in seconds (design doc: 90).")
             .defineInRange("downedSeconds", 90, 1, 3600);
 
+    public static final ModConfigSpec.IntValue RESCUE_SECONDS = BUILDER
+            .comment("How long one rescuer holds the use key on a downed player to get them up, in seconds (design doc: 5).",
+                    "Several rescuers add up; the downed clock stands still while anyone is at it.")
+            .defineInRange("rescueSeconds", 5, 1, 600);
+
+    public static final ModConfigSpec.BooleanValue RESCUE_SQUAD_ONLY = BUILDER
+            .comment("Only squad mates can get a downed player up (apoc-raid's squads; without it, scoreboard teams).",
+                    "Off: anyone who is up can.")
+            .define("rescueSquadOnly", false);
+
+    public static final ModConfigSpec.IntValue LETHAL_WOUND_SECONDS = BUILDER
+            .comment("Once got up, a lethally wounded player's chest (a tenth, hidden) drains away over this many seconds and",
+                    "they die, unless a surgery kit stops it (design doc: about 10 minutes, half a game day).")
+            .defineInRange("lethalWoundSeconds", 600, 1, 36000);
+
     public static final ModConfigSpec.BooleanValue NATURAL_REGENERATION = BUILDER
             .comment("Parts recover by themselves while the player is fed, on vanilla's clock and food cost (food 18 or more:",
                     "a heart's worth every 4 seconds; full and saturated: faster). Lightly hurt parts fill up; heavily hurt ones",
@@ -67,6 +82,33 @@ public final class MedicalConfig {
     public static final ModConfigSpec.IntValue BREATHLESS_FOR = BUILDER
             .comment("How long out of breath lasts, in seconds: no sprinting.")
             .defineInRange("breathlessSeconds", 3, 0, 600);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Drugs (design: 医疗 药品与用药 v0.1). Every number a first guess, to be tuned in M1 play.").push("drugs");
+    }
+
+    public static final ModConfigSpec.DoubleValue DOWNED_USE_FACTOR = BUILDER
+            .comment("Using a medical item while downed takes this many times as long.")
+            .defineInRange("downedUseFactor", 1.5, 1.0, 10.0);
+    public static final ModConfigSpec.IntValue LOAD_HALF_LIFE = BUILDER
+            .comment("Drug load halves every this many seconds (resting and eating do not speed it up).")
+            .defineInRange("loadHalfLifeSeconds", 600, 1, 36000);
+    public static final ModConfigSpec.DoubleValue LOAD_MILD = BUILDER
+            .comment("Drug load from which the player is nauseous (sight sways, eating gives half).")
+            .defineInRange("loadMild", 40.0, 0.0, 10000.0);
+    public static final ModConfigSpec.DoubleValue LOAD_MODERATE = BUILDER
+            .comment("Drug load from which the player vomits now and then (food lost, the abdomen hurt) and their hands shake.")
+            .defineInRange("loadModerate", 70.0, 0.0, 10000.0);
+    public static final ModConfigSpec.DoubleValue LOAD_SEVERE = BUILDER
+            .comment("Drug load from which the heart falters: the chest is hurt now and then, sight darkens, the player may go down.")
+            .defineInRange("loadSevere", 100.0, 0.0, 10000.0);
+    public static final ModConfigSpec.DoubleValue LOAD_LETHAL = BUILDER
+            .comment("Drug load that kills outright (an overdose).")
+            .defineInRange("loadLethal", 130.0, 0.0, 10000.0);
+    public static final ModConfigSpec.BooleanValue OVERDOSE_KILLS = BUILDER
+            .comment("Whether reaching the lethal load kills. Off: it stays at the severe symptoms (the casual preset).")
+            .define("overdoseKills", true);
 
     static {
         BUILDER.pop();
@@ -142,6 +184,14 @@ public final class MedicalConfig {
         } finally {
             key.set(was);
         }
+    }
+
+    public static int rescueTicks() {
+        return 20 * value(RESCUE_SECONDS);
+    }
+
+    public static int lethalWoundTicks() {
+        return 20 * value(LETHAL_WOUND_SECONDS);
     }
 
     public static boolean totemsDisabled() {

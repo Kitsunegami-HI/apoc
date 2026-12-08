@@ -3,12 +3,16 @@ package dev.apoc.medical;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.client.BodyHud;
+import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.net.BodySync;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * apoc-medical (working name). It needs nothing but NeoForge and the embedded apoc-lib, and reaches the other apoc mods only
@@ -22,7 +26,9 @@ public final class ApocMedical {
         container.registerConfig(ModConfig.Type.SERVER, MedicalConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, MedicalClientConfig.SPEC);
         Bodies.register(modBus);
+        MedicalItems.register(modBus);
         modBus.addListener(BodySync::register);
+        if (FMLEnvironment.dist == Dist.CLIENT) modBus.addListener(BodyHud::register);
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
 
