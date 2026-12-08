@@ -49,7 +49,8 @@ public final class FxClientEvents {
     static void tickEnd(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         FxClock.tick(mc);
-        ScreenState.tick();
+        // Only on ticks the clock counted, or holding the cover would run its timeline backwards.
+        ScreenState.tick(mc.screen instanceof ReceivingLevelScreen && mc.level != null && !mc.isPaused());
         Dissolves.tick();
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
     }
@@ -77,13 +78,34 @@ public final class FxClientEvents {
     }
 
     /**
-     * A new player object: respawning, or a change of dimension. The camera shot ends (its points are in the old
-     * world); a cover runs on, so a move to another dimension can happen while it is full.
+     * Logging in starts clean: a server reconfiguring the client (a proxy moving it to another server) clears the level
+     * without logging out, which would otherwise leave a cover frozen over the next login's loading screen.
+     */
+    @SubscribeEvent
+    static void loggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
+        FxClient.reset();
+        CameraView.restore();
+    }
+
+    /**
+     * A new player object: a change of dimension, or a respawn. Changing dimension, the camera shot ends (its points are
+     * in the old world) and a cover runs on, so a move to another dimension can happen while it is full. Respawning
+     * after a death, everything ends: a long blur or cover is not carried into the next life.
      */
     @SubscribeEvent
     static void clone(ClientPlayerNetworkEvent.Clone event) {
-        FxClient.changeLevel();
+        if (respawn || event.getOldPlayer().isDeadOrDying()) FxClient.reset();
+        else FxClient.changeLevel();
+        respawn = false;
         CameraView.restore();
+    }
+
+    /** Whether the next new player object is a respawn (not a change of dimension): told by the respawn packet. */
+    private static boolean respawn;
+
+    /** Called with each respawn packet, before the Clone event it leads to (from a mixin). */
+    public static void respawning(boolean isRespawn) {
+        respawn = isRespawn;
     }
 
     /**

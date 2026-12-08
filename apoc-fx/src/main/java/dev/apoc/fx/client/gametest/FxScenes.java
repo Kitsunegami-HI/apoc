@@ -129,6 +129,8 @@ public final class FxScenes {
         SCENES.add(new Scene("dissolve_fallen", FxScenes::dissolveFallenPig, FALLEN_TICKS / 2 + 5));
         // Twenty villagers at once through the server, frame times measured (logged).
         SCENES.add(new Scene("dissolve_mobs_timed", () -> {}, MobScenes.END + 4, MobScenes::tick));
+        // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
+        SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
         // A white cover over a move to the Nether (#55). Keep it last: it leaves the player in the Nether.
         SCENES.add(new Scene("cover_dimension", CrossingScene::start, CrossingScene.MIN_WAIT, CrossingScene::tick));
     }
@@ -242,6 +244,7 @@ public final class FxScenes {
         boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
         if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
+        if ("blur_after_death".equals(SCENES.get(index).name())) RespawnScene.report();
         if (crossing) {
             if (!CrossingScene.ready()) return;
             CrossingScene.report();
