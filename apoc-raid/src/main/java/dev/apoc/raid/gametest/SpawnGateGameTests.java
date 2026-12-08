@@ -30,6 +30,7 @@ import net.minecraft.world.entity.animal.Pig;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Drowned;
 import net.minecraft.world.entity.monster.Evoker;
+import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.monster.Slime;
 import net.minecraft.world.entity.monster.Vex;
 import net.minecraft.world.entity.monster.Zombie;
@@ -49,7 +50,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * The spawn gate: one case per origin, each marked and counted once; mobs read from a save or arriving from another
  * dimension are neither marked nor counted again. Where vanilla's own path needs a player far away or the dark (natural
- * spawning, evoker spells), the test makes the same calls that path makes.
+ * spawning, evoker spells), the test makes the same calls that path makes. Tests that look a mob up in their box use
+ * skeletons: a zombie that finalizes as a baby may climb onto a chicken up to 5 blocks away, out of the box.
  */
 @GameTestHolder(ApocRaid.MODID)
 @PrefixGameTestTemplate(false)
@@ -79,13 +81,13 @@ public final class SpawnGateGameTests {
     @GameTest(template = EMPTY)
     public static void structureMobIsStructure(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        Zombie original = h.spawn(EntityType.ZOMBIE, 1, 0, 1);
+        Skeleton original = h.spawn(EntityType.SKELETON, 1, 0, 1);
         StructureTemplate template = new StructureTemplate();
         BlockPos corner = h.absolutePos(BlockPos.ZERO);
         template.fillFromWorld(level, corner, new Vec3i(3, 3, 3), true, Blocks.STRUCTURE_VOID);
         original.discard();
         template.placeInWorld(level, corner, corner, new StructurePlaceSettings().setFinalizeEntities(true), level.getRandom(), Block.UPDATE_CLIENTS);
-        Zombie placed = only(h, EntityType.ZOMBIE);
+        Skeleton placed = only(h, EntityType.SKELETON);
         assertOrigin(h, placed, Kind.STRUCTURE, "gate/structure", null);
         discard(placed);
         h.succeed();
@@ -101,7 +103,7 @@ public final class SpawnGateGameTests {
         Vec3 at = h.absoluteVec(new Vec3(1.5, 0, 1.5));
         spawner.getSpawner().load(level, h.absolutePos(relative), snbt("""
                 {Delay: 0s, SpawnCount: 1s, RequiredPlayerRange: 16s, MaxNearbyEntities: 6s, MinSpawnDelay: 200s, MaxSpawnDelay: 400s,
-                 SpawnData: {entity: {id: "minecraft:zombie", Pos: [%sd, %sd, %sd]}, custom_spawn_rules: {}}}"""
+                 SpawnData: {entity: {id: "minecraft:skeleton", Pos: [%sd, %sd, %sd]}, custom_spawn_rules: {}}}"""
                 .formatted(at.x, at.y, at.z)));
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         player.moveTo(at.x + 1, at.y, at.z);
@@ -111,9 +113,9 @@ public final class SpawnGateGameTests {
             level.getServer().getPlayerList().remove(player);
             h.setBlock(relative, Blocks.AIR);
         }
-        Zombie zombie = only(h, EntityType.ZOMBIE);
-        assertOrigin(h, zombie, Kind.SPAWNER, "gate/spawner", null);
-        discard(zombie);
+        Skeleton skeleton = only(h, EntityType.SKELETON);
+        assertOrigin(h, skeleton, Kind.SPAWNER, "gate/spawner", null);
+        discard(skeleton);
         h.succeed();
     }
 
@@ -227,10 +229,10 @@ public final class SpawnGateGameTests {
         ServerLevel level = h.getLevel();
         Vec3 at = h.absoluteVec(new Vec3(1.5, 0, 1.5));
         var source = level.getServer().createCommandSourceStack().withLevel(level).withPosition(at).withPermission(4).withSuppressedOutput();
-        level.getServer().getCommands().performPrefixedCommand(source, "summon minecraft:zombie ~ ~ ~");
-        Zombie zombie = only(h, EntityType.ZOMBIE);
-        assertOrigin(h, zombie, Kind.COMMAND, "gate/command", null);
-        discard(zombie);
+        level.getServer().getCommands().performPrefixedCommand(source, "summon minecraft:skeleton ~ ~ ~");
+        Skeleton skeleton = only(h, EntityType.SKELETON);
+        assertOrigin(h, skeleton, Kind.COMMAND, "gate/command", null);
+        discard(skeleton);
 
         long unknownBefore = admitted(Kind.UNKNOWN, "minecraft");
         level.getServer().getCommands().performPrefixedCommand(source, "summon minecraft:husk ~ ~ ~ {NoAI: 1b}");
