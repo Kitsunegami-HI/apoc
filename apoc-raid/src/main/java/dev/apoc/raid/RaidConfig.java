@@ -3,6 +3,7 @@ package dev.apoc.raid;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
 import dev.apoc.raid.noise.NoiseRules;
+import dev.apoc.raid.region.RegionRules;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -166,6 +167,50 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Region state: each region (regionSizeChunks in apoc-server.toml) keeps its miasma, depletion and epoch; its",
+                "tier comes from how far it lies from 0,0. Nothing runs for a region: its values are worked out when asked for,",
+                "counting active time only (ticks with at least one player online). Rates are per active hour.").push("regions");
+    }
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> REGION_DIMENSIONS = BUILDER
+            .comment("The dimensions cut into regions. Everywhere else is neutral: no miasma, no depletion, tier 1.")
+            .defineListAllowEmpty("dimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    static final ModConfigSpec.DoubleValue PRESENCE_PER_HOUR = BUILDER
+            .comment("Miasma a region gains per active hour while anyone is in it.")
+            .defineInRange("presencePerHour", RegionRules.DEFAULT.presencePerHour(), 0.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_RECOVERY_PER_HOUR = BUILDER
+            .comment("Miasma an empty region loses per active hour, back down to its base.")
+            .defineInRange("miasmaRecoveryPerHour", RegionRules.DEFAULT.miasmaRecoveryPerHour(), 0.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue DEPLETION_RECOVERY_PER_HOUR = BUILDER
+            .comment("Depletion an empty region loses per active hour, down to 0. None while the ark is anchored over it.")
+            .defineInRange("depletionRecoveryPerHour", RegionRules.DEFAULT.depletionRecoveryPerHour(), 0.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_PER_NOISE = BUILDER
+            .comment("Miasma per block of loudness of each player-side noise made in a region (a block broken carries 12).")
+            .defineInRange("miasmaPerNoise", RegionRules.DEFAULT.miasmaPerNoise(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_PER_DEPLETION = BUILDER
+            .comment("Miasma per point of depletion added to a region (opened containers, region impacts).")
+            .defineInRange("miasmaPerDepletion", RegionRules.DEFAULT.miasmaPerDepletion(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue EMPTY_EPOCH_HOURS = BUILDER
+            .comment("Active hours a region must stand empty for its epoch to tick over (containers and extraction points reset).")
+            .defineInRange("emptyEpochHours", RegionRules.DEFAULT.emptyEpochHours(), 0.1, 10_000.0);
+
+    static final ModConfigSpec.ConfigValue<List<? extends Number>> TIER_DISTANCES = BUILDER
+            .comment("How far from 0,0 (in blocks, to the region's centre) tiers 2, 3, 4 and 5 begin. Region profiles add to it.")
+            .defineList("tierDistances", RegionRules.DEFAULT.tierDistances(), () -> 1024,
+                    o -> o instanceof Number n && n.longValue() >= 0 && n.longValue() <= 30_000_000);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -202,6 +247,15 @@ public final class RaidConfig {
             zonesRead = List.copyOf(raw);
         }
         return zonesParsed;
+    }
+
+    /** Region state's numbers from the config; the defaults until it has loaded. */
+    public static RegionRules regions() {
+        if (!SPEC.isLoaded()) return RegionRules.DEFAULT;
+        return new RegionRules(REGION_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
+                PRESENCE_PER_HOUR.getAsDouble(), MIASMA_RECOVERY_PER_HOUR.getAsDouble(), DEPLETION_RECOVERY_PER_HOUR.getAsDouble(),
+                MIASMA_PER_NOISE.getAsDouble(), MIASMA_PER_DEPLETION.getAsDouble(), EMPTY_EPOCH_HOURS.getAsDouble(),
+                TIER_DISTANCES.get().stream().map(Number::intValue).toList());
     }
 
     /** The director's numbers from the config, made consistent; the defaults until it has loaded. */
