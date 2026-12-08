@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:herbal_tea",
+  "tier": "mild",
+  "use_ticks": 100,
+  "target": "body",
+  "animation": "drink",
+  "load": 2,
+  "curve": {"rise": 100, "hold": 1000, "fade": 100},
+  "effects": [{"type": "apoc_medical:heal", "per_second": 0.3}]
+}

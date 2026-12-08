@@ -7,6 +7,8 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.net.BodySync;
 import java.util.Collections;
 import java.util.Map;
@@ -95,7 +97,7 @@ public final class Conditions {
         float[] shares = new float[Part.COUNT];
         float total = 0;
         for (Part p : Part.ALL) {
-            shares[p.ordinal()] = Injuries.bleed(body, p) * BLEED_INTERVAL / 20f;
+            shares[p.ordinal()] = Injuries.bleed(body, p) * Drugs.bleedFactor(body, p) * BLEED_INTERVAL / 20f;
             total += shares[p.ordinal()];
         }
         if (!(total > 0)) return;
@@ -136,6 +138,11 @@ public final class Conditions {
             state.sprintTicks--;
         }
         if (player.isSprinting() && !canSprint(player)) player.setSprinting(false);
+    }
+
+    /** The pain the player feels: their wounds' pain less what drugs take away. */
+    public static float pain(Body body) {
+        return Math.max(0, Injuries.pain(body) - Drugs.painRelief(body));
     }
 
     /** Whether the player may sprint as far as the body goes: no disabled leg, not out of breath. */
@@ -204,7 +211,7 @@ public final class Conditions {
         state.saturationBefore = player.getFoodData().getSaturationLevel();
     }
 
-    /** With the abdomen disabled, eating gives only part of what it would (design doc: half). */
+    /** With the abdomen disabled, or nauseous from drug load, eating gives only part of what it would (half). */
     @SubscribeEvent
     static void eaten(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -213,8 +220,10 @@ public final class Conditions {
         int before = state.foodBefore;
         state.foodBefore = -1;
         Body body = Bodies.peek(player);
-        if (body == null || !body.disabled(Part.ABDOMEN)) return;
-        float share = (float) (double) MedicalConfig.value(MedicalConfig.ABDOMEN_DISABLED_FOOD);
+        if (body == null) return;
+        float share = (body.disabled(Part.ABDOMEN) ? (float) (double) MedicalConfig.value(MedicalConfig.ABDOMEN_DISABLED_FOOD) : 1)
+                * Overdose.foodShare(body.drugLoad());
+        if (share >= 1) return;
         FoodData food = player.getFoodData();
         int gained = food.getFoodLevel() - before;
         float saturationGained = food.getSaturationLevel() - state.saturationBefore;

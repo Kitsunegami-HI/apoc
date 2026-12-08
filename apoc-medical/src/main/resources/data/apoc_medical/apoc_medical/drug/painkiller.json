@@ -1,0 +1,13 @@
+{
+  "item": "apoc_medical:painkiller",
+  "tier": "standard",
+  "use_ticks": 40,
+  "target": "self",
+  "animation": "eat",
+  "classes": ["analgesic"],
+  "load": 15,
+  "addiction": {"class": "analgesic", "amount": 4},
+  "curve": {"delay": 100, "rise": 60, "hold": 6000, "fade": 600},
+  "effects": [{"type": "apoc_medical:suppress_pain", "level": 2}],
+  "side_effects": [{"type": "apoc_medical:drowsy", "level": 1}]
+}

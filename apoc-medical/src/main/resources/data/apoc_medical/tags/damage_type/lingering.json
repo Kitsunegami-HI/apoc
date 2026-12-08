@@ -1,0 +1,9 @@
+{
+  "values": [
+    "apoc_medical:bleeding",
+    "minecraft:starve",
+    "minecraft:magic",
+    "minecraft:wither",
+    "minecraft:freeze"
+  ]
+}
