@@ -1,6 +1,8 @@
 package dev.apoc.ark.item;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.block.ArkBlocks;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
@@ -15,6 +17,7 @@ public final class ArkItems {
 
     public static final DeferredItem<ArkBeaconItem> ARK_BEACON = ITEMS.register("ark_beacon",
             () -> new ArkBeaconItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final DeferredItem<BlockItem> LANDING_POD = ITEMS.registerSimpleBlockItem(ArkBlocks.LANDING_POD);
 
     private ArkItems() {}
 
@@ -24,7 +27,10 @@ public final class ArkItems {
     }
 
     private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
-        // A testing tool: in the operator items tab, not the survival ones.
-        if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) event.accept(ARK_BEACON);
+        // A testing tool and a hull fixture for builders: in the operator items tab, not the survival ones.
+        if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
+            event.accept(ARK_BEACON);
+            event.accept(LANDING_POD);
+        }
     }
 }

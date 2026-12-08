@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.ark.ship.ArkHull;
 import dev.apoc.ark.ship.ArkPoint;
@@ -38,6 +39,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
  *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
+ *   <li>{@code pod emergency [players]}: launches their emergency pods, as using a pod does; they must be aboard.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
  *   <li>{@code builder list}</li>
@@ -70,6 +72,11 @@ public final class ArkCommands {
                         .executes(c -> enter(c.getSource(), List.of(c.getSource().getPlayerOrException())))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> enter(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
+                .then(Commands.literal("pod")
+                        .then(Commands.literal("emergency")
+                                .executes(c -> launch(c.getSource(), List.of(c.getSource().getPlayerOrException())))
+                                .then(Commands.argument("targets", EntityArgument.players())
+                                        .executes(c -> launch(c.getSource(), EntityArgument.getPlayers(c, "targets"))))))
                 .then(Commands.literal("hull")
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource()))))
@@ -107,6 +114,16 @@ public final class ArkCommands {
         int count = moved;
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.enter", count), true);
         return moved;
+    }
+
+    private static int launch(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        int launched = 0;
+        for (ServerPlayer player : targets) {
+            if (PodLaunches.launch(player, PodLaunches.EMERGENCY)) launched++;
+        }
+        int count = launched;
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.pod.launched", count), true);
+        return launched;
     }
 
     private static int placeHull(CommandSourceStack source) {
