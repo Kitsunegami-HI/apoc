@@ -32,6 +32,8 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.HopperBlock;
@@ -563,13 +565,24 @@ public final class LootGameTests {
         h.succeed();
     }
 
-    /** A fixture: no breaking it in survival, no blowing it up. */
+    /** Decided item 29: no mining it in survival, but an explosion breaks it and lets out its contents by explosionDropChance. */
     @GameTest(template = EMPTY)
-    public static void cannotBeBrokenInSurvival(GameTestHelper h) {
-        container(h, FIXED);
+    public static void minedNeverBlownUpSometimes(GameTestHelper h) {
+        LootContainerBlockEntity container = container(h, FIXED);
         BlockState state = h.getBlockState(AT);
-        h.assertTrue(state.getDestroySpeed(h.getLevel(), h.absolutePos(AT)) < 0, "it can be broken: hardness " + state.getDestroySpeed(h.getLevel(), h.absolutePos(AT)));
-        h.assertTrue(state.getBlock().getExplosionResistance() >= 3_600_000f, "it can be blown up: resistance " + state.getBlock().getExplosionResistance());
+        h.assertTrue(state.getDestroySpeed(h.getLevel(), h.absolutePos(AT)) < 0, "it can be mined: hardness " + state.getDestroySpeed(h.getLevel(), h.absolutePos(AT)));
+        h.assertTrue(state.getBlock().getExplosionResistance() < 10, "it resists explosions: " + state.getBlock().getExplosionResistance());
+        container.prepare(region(1, 0, 0), null);
+        double chance = RaidConfig.EXPLOSION_DROP_CHANCE.get();
+        try {
+            RaidConfig.EXPLOSION_DROP_CHANCE.set(1.0);
+            Vec3 at = h.absoluteVec(Vec3.atCenterOf(AT));
+            h.getLevel().explode(null, at.x, at.y, at.z, 2f, Level.ExplosionInteraction.TNT);
+        } finally {
+            RaidConfig.EXPLOSION_DROP_CHANCE.set(chance);
+        }
+        h.assertBlockNotPresent(Loot.BLOCK.get(), AT);
+        h.assertItemEntityCountIs(Items.STONE, AT, 3, 3);
         h.succeed();
     }
 

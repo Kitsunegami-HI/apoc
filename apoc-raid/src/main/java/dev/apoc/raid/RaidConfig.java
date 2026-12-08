@@ -200,6 +200,12 @@ public final class RaidConfig {
                     "epic 8, legendary 16).")
             .defineInRange("depletionPerValue", 0.05, 0.0, 10.0);
 
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.DoubleValue EXPLOSION_DROP_CHANCE = BUILDER
+            .comment("A loot container cannot be mined in survival, but explosions break it: each stack inside, searched or not,",
+                    "comes out with this chance; the rest is lost.")
+            .defineInRange("explosionDropChance", 0.1, 0.0, 1.0);
+
     static {
         BUILDER.pop();
     }
@@ -228,6 +234,10 @@ public final class RaidConfig {
 
     public static double depletionLoss() {
         return SPEC.isLoaded() ? DEPLETION_LOSS.getAsDouble() : DEPLETION_LOSS.getDefault();
+    }
+
+    public static double explosionDropChance() {
+        return SPEC.isLoaded() ? EXPLOSION_DROP_CHANCE.getAsDouble() : EXPLOSION_DROP_CHANCE.getDefault();
     }
 
     public static double depletionPerValue() {

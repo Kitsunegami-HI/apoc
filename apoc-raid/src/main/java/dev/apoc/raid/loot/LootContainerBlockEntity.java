@@ -23,6 +23,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -45,9 +46,9 @@ import org.slf4j.Logger;
  * ({@link RegionImpactEvent}) by the value of what it gave.
  *
  * <p>Things only come out. As a {@link Container}, for hoppers, comparators and anything else that reads containers,
- * it holds only what has been searched: the rest reads as empty, and nothing can be put in. It cannot be broken in
- * survival; removed by an admin, it drops only the searched items and the rest is lost. The client learns its kind
- * alone, never its contents.
+ * it holds only what has been searched: the rest reads as empty, and nothing can be put in. It cannot be mined in
+ * survival; an explosion breaks it, and each stack inside comes out only by a small chance; removed by an admin, it
+ * drops only the searched items. The client learns its kind alone, never its contents.
  */
 public class LootContainerBlockEntity extends BlockEntity implements Container, Searchable {
     private static final Logger LOG = LogUtils.getLogger();
@@ -138,6 +139,17 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         rolledEpoch = region.epoch();
         searchChanged();
         return true;
+    }
+
+    /** Blown up: each stack inside, searched or not, drops by {@code explosionDropChance}; the rest is gone. */
+    void blowUp(RandomSource random) {
+        double chance = RaidConfig.explosionDropChance();
+        for (int i = 0; i < search.size(); i++) {
+            ItemStack stack = search.item(i);
+            if (!stack.isEmpty() && random.nextDouble() < chance) Block.popResource(level, worldPosition, stack.copy());
+        }
+        search.clear();
+        searchChanged();
     }
 
     /** What the client gets: the kind alone (for the name, and creative pick-block); never the contents. */
