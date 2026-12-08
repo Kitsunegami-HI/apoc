@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.search.SearchMenu;
@@ -31,6 +32,7 @@ public final class ApocRaid {
         Loot.register(modBus);
         Sorties.register(modBus);
         Intel.register(modBus);
+        Extractions.register(modBus);
         modBus.addListener(SortieSummary::register);
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
     }

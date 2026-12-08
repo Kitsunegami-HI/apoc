@@ -45,5 +45,21 @@
   "commands.apoc_raid.sortie.none": "%s 不在出击中",
   "commands.apoc_raid.sortie.status": "%s 正在出击 %s：%s 秒，击杀 %s，落点 %s",
   "commands.apoc_raid.sortie.extracted": "已让 %s 撤离（结算情报 %s 件）",
-  "commands.apoc_raid.sortie.abandoned": "%s 放弃了本局出击"
+  "commands.apoc_raid.sortie.abandoned": "%s 放弃了本局出击",
+  "block.apoc_raid.extraction_marker": "撤离点标记",
+  "item.apoc_raid.signal_flare": "信号弹",
+  "item.apoc_raid.extraction_key": "撤离钥匙",
+  "apoc_raid.extraction.apoc_raid.fixed_point": "固定撤离点",
+  "apoc_raid.extraction.apoc_raid.signal": "信号撤离",
+  "apoc_raid.extraction.counting": "%s 秒后撤离：留在圈里",
+  "apoc_raid.extraction.left": "离开了撤离点",
+  "apoc_raid.extraction.locked": "这个撤离点没开：需要钥匙或本局的情报",
+  "apoc_raid.extraction.spent": "这个撤离点已经用过了",
+  "apoc_raid.extraction.signal.no_sortie": "信号弹只在出击中才能叫来接应",
+  "apoc_raid.extraction.signal.already": "你的信号已经打出去了",
+  "apoc_raid.extraction.signal.no_sky": "要在头顶露天的地方打",
+  "apoc_raid.extraction.signal.fired": "信号已发出：在这里 %2$s 格内坚持 %1$s 秒。它们也听见了。",
+  "apoc_raid.extraction.signal.counting": "%s 秒后接应",
+  "apoc_raid.extraction.signal.far": "%s 秒后接应：回到信号附近",
+  "apoc_raid.extraction.signal.lost": "接应走了，没等到你"
 }

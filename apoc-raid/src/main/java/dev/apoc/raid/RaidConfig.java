@@ -194,6 +194,42 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("The ways out of a sortie. Fixed points: extraction marker blocks; a landing opens the two of its region farthest",
+                "from it, the others want a key (#apoc_raid:extraction_keys, one used) or intel from the sortie (kept); stand in the",
+                "circle to extract. Each point is spent once used, until its region's epoch changes. Signal: a flare fired under open",
+                "sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed near it. Either way the",
+                "squadmates in the circle, or near the flare, go along, downed or not.").push("extraction");
+    }
+
+    static final ModConfigSpec.IntValue FIXED_SECONDS = BUILDER
+            .comment("Seconds to stand in a fixed point's circle.")
+            .defineInRange("fixedSeconds", 10, 1, 600);
+
+    static final ModConfigSpec.IntValue POINT_RADIUS = BUILDER
+            .comment("The circle's radius in blocks, for markers that do not set their own (block entity data \"radius\").")
+            .defineInRange("pointRadius", 3, 1, 32);
+
+    static final ModConfigSpec.IntValue SIGNAL_SECONDS = BUILDER
+            .comment("Seconds from firing a signal flare to the pickup.")
+            .defineInRange("signalSeconds", 75, 1, 1200);
+
+    static final ModConfigSpec.IntValue SIGNAL_RADIUS = BUILDER
+            .comment("At the pickup, the firer and the squadmates who go along must be within this many blocks of where it was fired.")
+            .defineInRange("signalRadius", 16, 1, 256);
+
+    static final ModConfigSpec.DoubleValue SIGNAL_LOUDNESS = BUILDER
+            .comment("How loud the flare is (a noise event, in blocks): it draws the director's spawns.")
+            .defineInRange("signalLoudness", 96.0, 0.0, 512.0);
+
+    static final ModConfigSpec.IntValue SIGNAL_WAVE_SIZE = BUILDER
+            .comment("The horde a flare asks apoc-mobs for. Without apoc-mobs the director takes three looks around the firer instead.")
+            .defineInRange("signalWaveSize", 12, 0, 300);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -243,6 +279,30 @@ public final class RaidConfig {
 
     public static int maxSquadSize() {
         return SPEC.isLoaded() ? MAX_SQUAD_SIZE.getAsInt() : MAX_SQUAD_SIZE.getDefault();
+    }
+
+    public static int fixedSeconds() {
+        return SPEC.isLoaded() ? FIXED_SECONDS.getAsInt() : FIXED_SECONDS.getDefault();
+    }
+
+    public static int pointRadius() {
+        return SPEC.isLoaded() ? POINT_RADIUS.getAsInt() : POINT_RADIUS.getDefault();
+    }
+
+    public static int signalSeconds() {
+        return SPEC.isLoaded() ? SIGNAL_SECONDS.getAsInt() : SIGNAL_SECONDS.getDefault();
+    }
+
+    public static int signalRadius() {
+        return SPEC.isLoaded() ? SIGNAL_RADIUS.getAsInt() : SIGNAL_RADIUS.getDefault();
+    }
+
+    public static double signalLoudness() {
+        return SPEC.isLoaded() ? SIGNAL_LOUDNESS.getAsDouble() : SIGNAL_LOUDNESS.getDefault();
+    }
+
+    public static int signalWaveSize() {
+        return SPEC.isLoaded() ? SIGNAL_WAVE_SIZE.getAsInt() : SIGNAL_WAVE_SIZE.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();
