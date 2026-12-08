@@ -61,6 +61,7 @@ public final class ExtractionGameTests {
 
     @AfterBatch(batch = BATCH)
     public static void layerOff(ServerLevel level) {
+        RaidTestPlayers.leaveAll();
         RaidConfig.SORTIE_ENABLED.set(wasEnabled);
         RaidConfig.RISK_DIMENSIONS.set(wasDimensions);
         RaidConfig.RISK_MIN_DISTANCE.set(wasDistance);
