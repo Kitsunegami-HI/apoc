@@ -60,9 +60,22 @@ public final class FxClient {
         Dissolves.clear();
     }
 
-    /** Ends the camera and screen effects at once: leaving the world, changing dimension. Dissolves end with the level. */
+    /**
+     * Ends the camera and screen effects at once: leaving the world, logging in, respawning after death. Dissolves end
+     * with the level.
+     */
     public static void reset() {
         ScreenState.clear();
+        CameraDirector.reset();
+    }
+
+    /**
+     * A change of dimension (a new level and player object, not after a death). What points into the old world ends
+     * (the camera shot, depth of field); what only lies over the screen (the cover, the blur) runs on to its end, so a
+     * cover can hide a move to another dimension and fade out on the far side.
+     */
+    public static void changeLevel() {
+        ScreenState.changeLevel();
         CameraDirector.reset();
     }
 }
