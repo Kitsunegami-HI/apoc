@@ -6,10 +6,12 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Dose;
+import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Injury;
 import dev.apoc.medical.net.BodySync;
@@ -31,6 +33,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -69,6 +72,13 @@ public final class Drugs {
         event.addListener(LOADER);
     }
 
+    /** The tables belong to the server that loaded them: a single player client keeps running after it stops. */
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        byId = Map.of();
+        byItem = Map.of();
+    }
+
     /** Clients get the drugs on joining and on every reload. */
     @SubscribeEvent
     static void sync(OnDatapackSyncEvent event) {
@@ -102,7 +112,8 @@ public final class Drugs {
      * Where a use goes. A body or self drug goes on the person. A part drug goes on the part that needs it most: one with
      * a wound it treats or seeks (in the order the data lists them, then the worse wound, then the emptier part), and not
      * already under the same drug; without wounds to look for (a field kit), the emptiest part it can fill. A drug that
-     * stays on until taken off (a tourniquet) comes off a part it is on when there is no other part for it.
+     * stays on until taken off (a tourniquet) comes off a part it is on when there is no other part for it, and goes back
+     * to the player; it also comes off by itself, and goes back, once the wound it is there for is treated.
      */
     public static Choice choose(Body body, ResourceLocation id, Drug drug) {
         if (drug.has(Drug.EffectTypes.STABILIZE) && (!body.lethal() || body.stabilized())) {
@@ -119,7 +130,7 @@ public final class Drugs {
                 score = woundScore(body, drug, part);
                 if (score == Float.NEGATIVE_INFINITY) continue;
             } else {
-                if (body.disabled(part) || body.hp(part) >= body.max(part) - 1e-3f) continue;
+                if (body.disabled(part) || part == Part.CHEST && body.lethal() || body.hp(part) >= body.max(part) - 1e-3f) continue;
                 score = -body.fraction(part);
             }
             if (score > bestScore) {
@@ -177,6 +188,7 @@ public final class Drugs {
         if (!(choice instanceof On on)) return Result.NOTHING;
         if (on.takeOff()) {
             body.drugs().removeIf(d -> d.same(id, on.part()));
+            giveBack(player, drug);
             return Result.TAKEN_OFF;
         }
         body.setDrugLoad(body.drugLoad() + drug.load());
@@ -215,6 +227,7 @@ public final class Drugs {
      */
     static void work(ServerPlayer player, Body body) {
         boolean changed = false;
+        java.util.List<Drain> drains = new java.util.ArrayList<>();
         for (Iterator<Dose> it = body.drugs().iterator(); it.hasNext(); ) {
             Dose dose = it.next();
             Drug drug = byId.get(dose.drug());
@@ -229,6 +242,13 @@ public final class Drugs {
             }
             float strength = drug.curve().strength(dose.age());
             if (dose.age() >= drug.curve().length()) it.remove();
+            else if (drug.curve().indefinite() && dose.part() != null && !needed(body, drug, dose.part())) {
+                // A drug that stays on until taken off (a tourniquet) comes off once the wound it is there for is
+                // treated, and goes back to the player.
+                it.remove();
+                giveBack(player, drug);
+                continue;
+            }
             if (strength <= 0) continue;
             for (Drug.Effect e : drug.allEffects()) {
                 if (e.perSecond() <= 0) continue;
@@ -236,16 +256,36 @@ public final class Drugs {
                 if (e.type().equals(Drug.EffectTypes.HEAL)) {
                     changed |= dose.part() != null ? body.treat(dose.part(), amount, e.pastCap()) > 0 : healBody(body, amount, e.pastCap());
                 } else if (e.type().equals(Drug.EffectTypes.DRAIN) && dose.part() != null && !body.downed()) {
-                    float before = body.hp(dose.part());
-                    body.set(dose.part(), before - amount);
-                    changed |= body.hp(dose.part()) != before;
+                    drains.add(new Drain(dose.part(), amount));
                 }
             }
         }
-        if (changed && !player.isDeadOrDying()) {
-            if (body.dead()) DamagePipeline.kill(player, source(player, OVERDOSE));
-            else Bodies.apply(player, body);
+        if (changed && !player.isDeadOrDying() && !body.dead()) Bodies.apply(player, body);
+        // Draining goes through the damage pipeline as bleeding, so an emptied chest downs and an emptied head kills.
+        for (Drain d : drains) {
+            if (player.isDeadOrDying() || body.dead() || body.downed()) break;
+            DamagePipeline.hurtDirectly(player, body, source(player, Conditions.BLEEDING), HitLocation.only(d.part()), d.amount());
         }
+    }
+
+    private record Drain(Part part, float amount) {}
+
+    /** Whether a drug that stays on is still needed on a part: one of the wounds it treats or seeks is there, untreated. */
+    private static boolean needed(Body body, Drug drug, Part part) {
+        if (drug.treats().isEmpty() && drug.seeks().isEmpty()) return true;
+        for (Iterable<ResourceLocation> list : java.util.List.of(drug.treats(), drug.seeks())) {
+            for (ResourceLocation injury : list) {
+                Wound wound = body.wound(part, injury);
+                if (wound != null && !wound.treated()) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Hands a drug that came off back to the player (dropped at their feet if there is no room). */
+    private static void giveBack(ServerPlayer player, Drug drug) {
+        ItemStack back = new ItemStack(drug.item());
+        if (!player.getInventory().add(back)) player.drop(back, false);
     }
 
     /** Treats the drug's wounds on the part (or everywhere, for a body drug); whether any changed. */

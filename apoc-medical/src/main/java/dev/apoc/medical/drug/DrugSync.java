@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * What a client needs to know of the drugs to use them: per item, how long using it takes, how it looks, whether it can
@@ -67,9 +68,17 @@ public final class DrugSync {
      * player game), else what the server sent (a client in multiplayer). Both are the same data.
      */
     public static @Nullable Info info(Item item) {
-        ResourceLocation id = Drugs.idOf(item);
-        Drug drug = id == null ? null : Drugs.get(id);
-        if (drug != null) return Info.of(drug);
+        // A client that left a single player world still holds that server's tables: only a running server's count.
+        if (ServerLifecycleHooks.getCurrentServer() != null) {
+            ResourceLocation id = Drugs.idOf(item);
+            Drug drug = id == null ? null : Drugs.get(id);
+            if (drug != null) return Info.of(drug);
+        }
         return client.get(BuiltInRegistries.ITEM.getKey(item));
+    }
+
+    /** Forgets what the last server sent (leaving a world). */
+    public static void clearClient() {
+        client = Map.of();
     }
 }
