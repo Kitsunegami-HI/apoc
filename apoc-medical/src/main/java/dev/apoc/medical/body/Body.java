@@ -13,8 +13,9 @@ import org.jetbrains.annotations.UnmodifiableView;
 
 /**
  * One player's body: the health of each part, which is the only true record of how hurt they are (design doc,
- * medical, principle 1), and the vanilla health worked out from it. Plus the downed mark, and injuries and doses as
- * recorded through the lib's {@code MedicalApi} (they do nothing yet).
+ * medical, principle 1), and the vanilla health worked out from it. Plus the downed mark, the fatal mark (a death
+ * apoc-medical has decided, such as a fall that empties the chest), and injuries and doses as recorded through the
+ * lib's {@code MedicalApi} (they do nothing yet).
  *
  * <p>The part maxima are written for the vanilla 20 health and scale with the player's max health; part health stays as
  * it is when the max changes, as vanilla health does. Pure bookkeeping: what to book where is decided by the damage
@@ -23,13 +24,19 @@ import org.jetbrains.annotations.UnmodifiableView;
 public final class Body implements INBTSerializable<CompoundTag> {
     /** The max health the part maxima are written for: the vanilla player's. */
     public static final float BASE_HEALTH = 20;
+    /** The vanilla health of a downed player: still alive to vanilla, and plainly close to death to anyone reading it. */
+    public static final float DOWNED_HEALTH = 1;
 
     private static final int HEAD = Part.HEAD.ordinal();
     private static final int CHEST = Part.CHEST.ordinal();
+    private static final int ABDOMEN = Part.ABDOMEN.ordinal();
+    /** How what overflows from a limb is split between the abdomen and the chest: by their size. */
+    private static final float ABDOMEN_SHARE = Part.ABDOMEN.baseMax() / (Part.ABDOMEN.baseMax() + Part.CHEST.baseMax());
 
     private final float[] hp = new float[Part.COUNT];
     private float maxHealth = BASE_HEALTH;
     private boolean downed;
+    private boolean fatal;
     private final Map<ResourceLocation, Float> injuries = new LinkedHashMap<>();
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
@@ -73,9 +80,14 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return Part.BASE_TOTAL * maxHealth / BASE_HEALTH;
     }
 
-    /** With the head at zero the body is dead, whatever else is left. */
+    /** Dead: the head is at zero, or apoc-medical has decided this damage kills (a fall that empties the chest). */
     public boolean dead() {
-        return hp[HEAD] <= 0;
+        return fatal || hp[HEAD] <= 0;
+    }
+
+    /** Marks the body dead whatever is left in it; health-giving {@link #fitTo} clears it (a totem). */
+    public void setFatal(boolean fatal) {
+        this.fatal = fatal;
     }
 
     public boolean downed() {
@@ -86,49 +98,50 @@ public final class Body implements INBTSerializable<CompoundTag> {
         this.downed = downed;
     }
 
+    /** How full a part is, 0–1. */
+    public float fraction(Part p) {
+        return hp[p.ordinal()] / max(p);
+    }
+
     /**
-     * The vanilla health this body shows as: zero once the head is at zero, otherwise the max health times the share of
-     * part health left.
+     * The vanilla health this body shows as: zero when dead; {@link #DOWNED_HEALTH} when downed; otherwise the max health
+     * times whichever of the head and the chest is emptier, as those two decide death and downed.
      */
     public float health() {
         if (dead()) return 0;
-        float total = total(), max = totalMax();
-        return total >= max ? maxHealth : maxHealth * total / max;
+        if (downed) return Math.min(DOWNED_HEALTH, maxHealth);
+        float f = Math.min(fraction(Part.HEAD), fraction(Part.CHEST));
+        return f >= 1 ? maxHealth : maxHealth * f;
     }
 
     /**
-     * Books {@code amount} of damage split by {@code shares} (one per part, by ordinal, summing to 1). What a limb or the
+     * Books {@code amount} of damage split by {@code shares} (one per part, by ordinal, summing to 1). What an empty arm
+     * or leg cannot take goes on to the abdomen and the chest (split by their size) times {@code limbOverflow}; what the
      * abdomen cannot take goes on to the chest; what the head or the chest cannot take is lost.
+     *
+     * @return the damage that came to the chest, including what it could not take
      */
-    public void hit(float[] shares, float amount) {
-        if (!(amount > 0)) return;
-        float toChest = 0;
+    public float hit(float[] shares, float amount, float limbOverflow) {
+        if (!(amount > 0)) return 0;
+        float toTrunk = 0;
         for (Part p : Part.ALL) {
             int i = p.ordinal();
-            if (i == CHEST) continue;
-            float d = amount * shares[i];
-            if (!(d > 0)) continue;
-            float take = Math.min(hp[i], d);
-            hp[i] -= take;
-            if (p.overflow() == Part.CHEST) toChest += d - take;
+            if (i == CHEST || i == ABDOMEN) continue;
+            float rest = take(i, amount * shares[i]);
+            if (p.limb()) toTrunk += rest * limbOverflow;
         }
-        float d = amount * shares[CHEST] + toChest;
-        if (d > 0) hp[CHEST] = Math.max(0, hp[CHEST] - d);
+        float toChest = take(ABDOMEN, amount * shares[ABDOMEN] + toTrunk * ABDOMEN_SHARE);
+        float d = amount * shares[CHEST] + toTrunk * (1 - ABDOMEN_SHARE) + toChest;
+        take(CHEST, d);
+        return d;
     }
 
-    /**
-     * Takes {@code amount} from the whole body in proportion to what each part has left, so no part runs out before the
-     * others: all of it empties every part.
-     */
-    public void drain(float amount) {
-        float total = total();
-        if (!(amount > 0) || total <= 0) return;
-        if (amount >= total) {
-            Arrays.fill(hp, 0);
-            return;
-        }
-        float keep = 1 - amount / total;
-        for (int i = 0; i < hp.length; i++) hp[i] *= keep;
+    /** Takes up to {@code d} from part {@code i}; returns what it could not take. */
+    private float take(int i, float d) {
+        if (!(d > 0)) return 0;
+        float taken = Math.min(hp[i], d);
+        hp[i] -= taken;
+        return d - taken;
     }
 
     /** Adds {@code amount} in proportion to what each part is missing. */
@@ -143,19 +156,25 @@ public final class Body implements INBTSerializable<CompoundTag> {
     }
 
     /**
-     * Drains or heals the whole body until {@link #health()} comes out at {@code health}. Zero or less empties every
-     * part; a dead body asked to live gets one point of head first.
+     * Changes the whole body until {@link #health()} comes out at {@code health} (for a downed body, which always shows
+     * {@link #DOWNED_HEALTH}, it changes the parts in the same way). A drop scales every part down by the same factor, so
+     * none runs out before the others; a rise brings every part that is emptier than the new health up to it. Zero or
+     * less empties every part. Asked to live, a dead body is no longer fatal.
      */
     public void fitTo(float health) {
         if (health <= 0) {
             Arrays.fill(hp, 0);
             return;
         }
-        if (dead()) hp[HEAD] = Math.min(1, max(Part.HEAD));
-        float total = total();
-        float target = health >= maxHealth ? totalMax() : health / maxHealth * totalMax();
-        if (target < total) drain(total - target);
-        else heal(target - total);
+        fatal = false;
+        float current = health();
+        if (health < current) {
+            float k = health / current;
+            for (int i = 0; i < hp.length; i++) hp[i] *= k;
+            return;
+        }
+        float f = Math.min(1, health / maxHealth);
+        for (Part p : Part.ALL) hp[p.ordinal()] = Math.max(hp[p.ordinal()], f * max(p));
     }
 
     /** Keeps the worse severity, 0–1, of each injury. */
@@ -183,6 +202,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.put("parts", parts);
         tag.putFloat("max_health", maxHealth);
         tag.putBoolean("downed", downed);
+        tag.putBoolean("fatal", fatal);
         tag.put("injuries", write(injuries));
         tag.put("doses", write(doses));
         return tag;
@@ -196,6 +216,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
             hp[p.ordinal()] = parts.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(0, Math.min(parts.getFloat(p.id()), max(p))) : max(p);
         }
         downed = tag.getBoolean("downed");
+        fatal = tag.getBoolean("fatal");
         read(tag.getCompound("injuries"), injuries);
         read(tag.getCompound("doses"), doses);
     }
@@ -218,6 +239,6 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public String toString() {
         StringBuilder s = new StringBuilder("Body[");
         for (Part p : Part.ALL) s.append(p.id()).append('=').append(hp[p.ordinal()]).append(' ');
-        return s.append("downed=").append(downed).append(']').toString();
+        return s.append("downed=").append(downed).append(" fatal=").append(fatal).append(']').toString();
     }
 }

@@ -3,13 +3,24 @@ package dev.apoc.medical;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * apoc-medical's server config ({@code serverconfig/apoc_medical-server.toml}). Its pack rules are off by default: the
- * mod on its own plays as plain survival, and the modpack turns them on (design doc, core guardrails).
+ * apoc-medical's server config ({@code serverconfig/apoc_medical-server.toml}): numbers for the body, and pack rules,
+ * which are off by default: the mod on its own plays as plain survival, and the modpack turns them on (design doc, core
+ * guardrails).
  */
 public final class MedicalConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     static {
+        BUILDER.comment("The body.").push("body");
+    }
+
+    static final ModConfigSpec.DoubleValue LIMB_OVERFLOW = BUILDER
+            .comment("Damage an empty arm or leg cannot take, now or from later hits, goes on to the abdomen and the chest",
+                    "times this. A first guess, to be tuned in M1 play.")
+            .defineInRange("limbOverflow", 0.7, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Pack rules: off by default, for a modpack to turn on.").push("pack");
     }
 
@@ -29,6 +40,11 @@ public final class MedicalConfig {
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MedicalConfig() {}
+
+    /** The share of what an empty limb cannot take that goes on to the abdomen and the chest. */
+    public static float limbOverflow() {
+        return (float) (SPEC.isLoaded() ? LIMB_OVERFLOW.getAsDouble() : LIMB_OVERFLOW.getDefault());
+    }
 
     public static boolean totemsDisabled() {
         return SPEC.isLoaded() && DISABLE_TOTEMS.getAsBoolean();

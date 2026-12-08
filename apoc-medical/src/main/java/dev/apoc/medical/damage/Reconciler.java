@@ -17,8 +17,10 @@ import org.slf4j.Logger;
 /**
  * Health changed past the damage and heal events (a mod calling {@code setHealth}, say) is found by comparing each
  * online player's health with their body's once a tick, at the end of the server tick. The difference is booked into
- * the body as a whole: a drop drains every part in proportion to what it has left, a rise heals each in proportion to
- * what it is missing. Health set to zero by someone else is a death apoc-medical did not decide, and downs the player.
+ * the body as a whole ({@link Body#fitTo}): a drop scales every part down by the same factor, a rise brings every part
+ * that is emptier than the new health up to it, so afterwards vanilla health is what the other mod wrote (a downed
+ * player's goes back to the downed health). Health set to zero by someone else is a death apoc-medical did not decide,
+ * and downs the player.
  * Every reconciliation goes into the lib's {@link ViolationLog}; in development it is also logged with the call stack of
  * the write that caused it (see {@link HealthTrace}).
  */

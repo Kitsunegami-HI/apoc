@@ -5,7 +5,7 @@ import javax.annotation.Nullable;
 /**
  * The seven body parts and their maxima for a player with the vanilla 20 health (design doc, medical: parts and
  * injuries). Damage is booked in the same points as vanilla damage: an arrow that would take 3 health takes 3 from a
- * part.
+ * part (kept for M0; to be tuned in M1 play).
  */
 public enum Part {
     HEAD("head", 7),
@@ -46,11 +46,12 @@ public enum Part {
     }
 
     /**
-     * Where damage this part cannot take goes. Limbs and the abdomen pass it to the chest ("overflow to the trunk");
-     * what the head or the chest cannot take is lost.
+     * Arms and legs. Once one is empty, what it cannot take (now and from later hits) goes on to the abdomen and the
+     * chest, scaled by the limb overflow ratio; what the abdomen cannot take goes on to the chest; what the head or the
+     * chest cannot take is lost.
      */
-    public @Nullable Part overflow() {
-        return this == HEAD || this == CHEST ? null : CHEST;
+    public boolean limb() {
+        return this == LEFT_ARM || this == RIGHT_ARM || this == LEFT_LEG || this == RIGHT_LEG;
     }
 
     public static @Nullable Part byId(String id) {
