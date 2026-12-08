@@ -5,5 +5,20 @@
   "commands.apoc_raid.nospawn.unknown": "没有名为 %s 的禁刷区",
   "commands.apoc_raid.nospawn.none": "游戏内没有设置禁刷区（配置文件里可能还有）",
   "commands.apoc_raid.nospawn.list": "游戏内设置了 %s 个禁刷区（配置文件里可能还有）：",
-  "commands.apoc_raid.nospawn.entry": "  %s：%s"
+  "commands.apoc_raid.nospawn.entry": "  %s：%s",
+  "block.apoc_raid.loot_container": "搜刮箱",
+  "apoc_raid.container_type.apoc_raid.junk": "杂物箱",
+  "apoc_raid.container_type.apoc_raid.locker": "储物柜",
+  "apoc_raid.container_type.apoc_raid.file_cabinet": "文件柜",
+  "apoc_raid.container_type.apoc_raid.medical_cabinet": "医疗柜",
+  "apoc_raid.container_type.apoc_raid.weapon_crate": "武器箱",
+  "apoc_raid.container_type.apoc_raid.safe": "保险柜",
+  "apoc_raid.container_type.apoc_raid.wreckage": "残骸",
+  "commands.apoc_raid.region.info": "区域 %s, %s：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",
+  "commands.apoc_raid.region.info": "区域 %s, %s（档案 %s）：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",
+  "commands.apoc_raid.region.no_type": "无",
+  "commands.apoc_raid.region.untracked": "%s 没有划分区域（见 apoc_raid-server.toml 的 regions.dimensions）",
+  "commands.apoc_raid.region.unknown_profile": "没有名为 %s 的区域档案",
+  "region_type.apoc_raid.wilds": "荒野",
+  "region_type.apoc_raid.frozen": "严寒区"
 }

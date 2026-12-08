@@ -1,0 +1,110 @@
+package dev.apoc.mobs.client;
+
+import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.entity.Archetype;
+import dev.apoc.mobs.entity.Infected;
+import java.util.EnumMap;
+import java.util.Map;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimations;
+import net.minecraft.client.model.HierarchicalModel;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.util.Mth;
+import org.joml.Vector3f;
+
+/**
+ * The infected's model, built in code from vanilla model parts (design doc, art: no GeckoLib, so ETF and EMF can redraw
+ * it). A humanoid whose trunk hinges at the hips, so a lean, a lunge or lying down moves head and arms with it:
+ *
+ * <pre>
+ * root ─ body (hips) ─ head ─ core
+ *      │             ├ right_arm
+ *      │             └ left_arm
+ *      ├ right_leg
+ *      └ left_leg
+ * </pre>
+ *
+ * The part names are what the keyframe animations ({@link InfectedAnimations}) and resource packs address. The texture
+ * is a 64×64 humanoid sheet; the core, a crystal on the forehead, sits at 0,32.
+ */
+public class InfectedModel extends HierarchicalModel<Infected> {
+    public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocMobs.id("infected"), "main");
+
+    private final ModelPart root;
+    private final ModelPart head;
+    private final Map<Limb, ModelPart> limbs = new EnumMap<>(Limb.class);
+    private final Vector3f scratch = new Vector3f();
+
+    public InfectedModel(ModelPart root) {
+        this.root = root;
+        ModelPart body = root.getChild("body");
+        this.head = body.getChild("head");
+        limbs.put(Limb.RIGHT_ARM, body.getChild("right_arm"));
+        limbs.put(Limb.LEFT_ARM, body.getChild("left_arm"));
+        limbs.put(Limb.RIGHT_LEG, root.getChild("right_leg"));
+        limbs.put(Limb.LEFT_LEG, root.getChild("left_leg"));
+    }
+
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition root = mesh.getRoot();
+        // Pixel units, y down, the ground at y = 24. The body pivots at the hips (12 px up).
+        PartDefinition body = root.addOrReplaceChild("body",
+                CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4), PartPose.offset(0, 12, 0));
+        PartDefinition head = body.addOrReplaceChild("head",
+                CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8), PartPose.offset(0, -12, 0));
+        // The core: a crystal set in the forehead, standing a little proud of the face.
+        head.addOrReplaceChild("core",
+                CubeListBuilder.create().texOffs(0, 32).addBox(-2, -7, -4.6F, 4, 3, 1), PartPose.ZERO);
+        body.addOrReplaceChild("right_arm",
+                CubeListBuilder.create().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4), PartPose.offset(-5, -10, 0));
+        body.addOrReplaceChild("left_arm",
+                CubeListBuilder.create().texOffs(32, 48).addBox(-1, -2, -2, 4, 12, 4), PartPose.offset(5, -10, 0));
+        root.addOrReplaceChild("right_leg",
+                CubeListBuilder.create().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4), PartPose.offset(-1.9F, 12, 0));
+        root.addOrReplaceChild("left_leg",
+                CubeListBuilder.create().texOffs(16, 48).addBox(-2, 0, -2, 4, 12, 4), PartPose.offset(1.9F, 12, 0));
+        return LayerDefinition.create(mesh, 64, 64);
+    }
+
+    @Override
+    public ModelPart root() {
+        return root;
+    }
+
+    @Override
+    public void setupAnim(Infected entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        // A severed limb is not drawn.
+        limbs.forEach((limb, part) -> part.visible = entity.limb(limb) != Limb.State.SEVERED);
+        if (entity.isLying()) {
+            // Flat on its belly (the renderer lays it down): head up, pulling itself along with the arms.
+            play(InfectedAnimations.LIE, 0, 1.0F);
+            animateWalk(InfectedAnimations.CRAWL, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+            // Its back faces up now, so looking about is a turn about the body's z.
+            head.zRot -= Mth.clamp(netHeadYaw, -50, 50) * Mth.DEG_TO_RAD;
+        } else {
+            // Always a little sway; walking and running on top, scaled by how fast it goes.
+            play(InfectedAnimations.IDLE, (long) (ageInTicks * 50), 1.0F);
+            AnimationDefinition gait = entity.archetype() == Archetype.RUNNER && entity.isSprinting()
+                    ? InfectedAnimations.RUN : InfectedAnimations.SHAMBLE;
+            animateWalk(gait, limbSwing, limbSwingAmount, 2.0F, 2.5F);
+            // The head turns as the entity looks, less the lean of the trunk it rides on.
+            head.yRot += Mth.clamp(netHeadYaw, -60, 60) * Mth.DEG_TO_RAD;
+            head.xRot += Mth.clamp(headPitch, -40, 50) * Mth.DEG_TO_RAD;
+        }
+        animate(entity.attackAnimation, InfectedAnimations.ATTACK, ageInTicks);
+        animate(entity.biteAnimation, InfectedAnimations.BITE, ageInTicks);
+    }
+
+    private void play(AnimationDefinition animation, long millis, float scale) {
+        KeyframeAnimations.animate(this, animation, millis, scale, scratch);
+    }
+}
