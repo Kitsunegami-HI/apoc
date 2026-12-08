@@ -11,5 +11,11 @@
   "subtitles.apoc_mobs.entity.infected.hurt": "Infected hurts",
   "subtitles.apoc_mobs.entity.infected.death": "Infected dies",
   "subtitles.apoc_mobs.entity.infected.step": "Infected shuffles",
-  "subtitles.apoc_mobs.entity.infected.attack": "Infected claws"
+  "subtitles.apoc_mobs.entity.infected.attack": "Infected claws",
+  "subtitles.apoc_mobs.entity.infected.core_hit": "Core rings",
+  "subtitles.apoc_mobs.entity.infected.core_shatter": "Core shatters",
+  "subtitles.apoc_mobs.entity.infected.sever": "Limb snaps off",
+  "commands.apoc_mobs.threat": "Threat level here: %s (%s)",
+  "commands.apoc_mobs.threat.region": "the region's miasma",
+  "commands.apoc_mobs.threat.local": "the world's age and time spent in this chunk"
 }

@@ -34,8 +34,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The dimension gate. There is no ark dimension yet, so batch {@value #ARK} stands the nether in for it (the mod's own
- * rule: only entering the ark needs a permit), and batch {@value #PACK} turns on the pack rule (every change of
+ * The dimension gate. The GameTest server has no apoc_ark:ark (see ArkDimensionTests), so batch {@value #ARK} stands
+ * the nether in for it (the mod's own rule: only entering the ark needs a permit), and batch {@value #PACK} turns on the pack rule (every change of
  * dimension needs one). Each covers the three ways across: a portal, a command, and a move within one dimension.
  */
 @GameTestHolder(ApocArk.MODID)
