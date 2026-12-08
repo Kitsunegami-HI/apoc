@@ -54,8 +54,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Ark block protection, one kind of change at a time: a player placing, breaking and using blocks, an explosion, and
- * things that are not players changing blocks. There is no ark dimension yet, so batch {@value #ARK} makes the
- * overworld (where GameTests run) the ark. Each refusal is paired with the same change by a builder, or outside the
+ * things that are not players changing blocks. The GameTest server has no apoc_ark:ark (see ArkDimensionTests), so
+ * batch {@value #ARK} makes the overworld (where GameTests run) the ark. Each refusal is paired with the same change by a builder, or outside the
  * ark, going through, so that a refusal cannot pass by the action never happening. Batch {@value #ZONES} checks the
  * free-build zones: everything goes inside, the hull stays protected right up to the zone's edge.
  */

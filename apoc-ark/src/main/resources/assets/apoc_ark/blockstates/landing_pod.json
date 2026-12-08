@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "apoc_ark:block/landing_pod" }
+  }
+}
