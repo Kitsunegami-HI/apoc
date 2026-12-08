@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -137,18 +138,102 @@ class BodyTest {
 
     @Test
     void savesAndLoads() {
+        ResourceLocation bleed = ResourceLocation.fromNamespaceAndPath("apoc_medical", "bleed");
         Body body = new Body();
-        body.hit(HitLocation.only(Part.RIGHT_LEG), 3, RATIO);
+        body.hit(HitLocation.only(Part.RIGHT_LEG), 6, RATIO);
         body.setDowned(true);
         body.setFatal(true);
-        body.addInjury(ResourceLocation.fromNamespaceAndPath("apoc_medical", "bleed"), 0.5f);
+        body.addWound(Part.RIGHT_LEG, bleed, 0.5f);
+        body.wound(Part.RIGHT_LEG, bleed).setTreated(true);
         body.addDose(ResourceLocation.fromNamespaceAndPath("apoc_medical", "miasma"), 2);
         Body copy = new Body();
         copy.deserializeNBT(null, body.serializeNBT(null));
-        assertEquals(7, copy.hp(Part.RIGHT_LEG), EPS);
+        assertEquals(4, copy.hp(Part.RIGHT_LEG), EPS);
+        assertTrue(copy.heavy(Part.RIGHT_LEG));
         assertTrue(copy.downed());
         assertTrue(copy.dead());
-        assertEquals(body.injuries(), copy.injuries());
+        Wound wound = copy.wound(Part.RIGHT_LEG, bleed);
+        assertEquals(0.5f, wound.severity(), EPS);
+        assertTrue(wound.treated());
         assertEquals(body.doses(), copy.doses());
+    }
+
+    @Test
+    void injuriesSavedBeforeM1GoOnTheChest() {
+        CompoundTag tag = new Body().serializeNBT(null);
+        CompoundTag old = new CompoundTag();
+        old.putFloat("apoc_medical:bleed", 0.4f);
+        tag.put("injuries", old);
+        Body body = new Body();
+        body.deserializeNBT(null, tag);
+        assertEquals(0.4f, body.wound(Part.CHEST, ResourceLocation.fromNamespaceAndPath("apoc_medical", "bleed")).severity(), EPS);
+    }
+
+    @Test
+    void belowHalfIsHeavyUntilFullAgain() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.LEFT_ARM), 4, RATIO);
+        assertFalse(body.heavy(Part.LEFT_ARM));
+        body.hit(HitLocation.only(Part.LEFT_ARM), 1, RATIO);
+        assertTrue(body.heavy(Part.LEFT_ARM));
+        assertEquals(4.5f, body.cap(Part.LEFT_ARM), EPS);
+        body.heal(100);
+        assertEquals(4.5f, body.hp(Part.LEFT_ARM), EPS);
+        assertTrue(body.heavy(Part.LEFT_ARM));
+        body.treat(Part.LEFT_ARM, 100, true);
+        assertEquals(9, body.hp(Part.LEFT_ARM), EPS);
+        assertFalse(body.heavy(Part.LEFT_ARM));
+    }
+
+    @Test
+    void maxHealthGrowingDoesNotMakePartsHeavy() {
+        Body body = new Body();
+        body.sizeFor(60);
+        assertFalse(body.heavy(Part.HEAD));
+        body.heal(1000);
+        assertEquals(21, body.hp(Part.HEAD), EPS);
+    }
+
+    @Test
+    void disabledPartsHealByNothingButSurgery() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.RIGHT_LEG), 10, RATIO);
+        assertTrue(body.disabled(Part.RIGHT_LEG));
+        assertEquals(0, body.cap(Part.RIGHT_LEG));
+        body.heal(100);
+        assertEquals(0, body.regen(100, 1), EPS);
+        assertEquals(0, body.treat(Part.RIGHT_LEG, 5, true), EPS);
+        assertEquals(0, body.hp(Part.RIGHT_LEG));
+        // A dead head is not "disabled": it is dead.
+        assertFalse(body.disabled(Part.HEAD));
+    }
+
+    @Test
+    void regenFillsLightPartsAndCreepsHeavyOnesToHalf() {
+        Body body = new Body();
+        body.hit(HitLocation.only(Part.LEFT_LEG), 2, RATIO);
+        body.hit(HitLocation.only(Part.RIGHT_ARM), 7, RATIO);
+        float gained = body.regen(1, 0.25f);
+        assertEquals(9, body.hp(Part.LEFT_LEG), EPS);
+        assertEquals(2.25f, body.hp(Part.RIGHT_ARM), EPS);
+        assertEquals(1.25f, gained, EPS);
+        for (int i = 0; i < 100; i++) body.regen(1, 0.25f);
+        assertEquals(10, body.hp(Part.LEFT_LEG), EPS);
+        assertEquals(4.5f, body.hp(Part.RIGHT_ARM), EPS);
+        assertFalse(body.canRegen());
+    }
+
+    @Test
+    void woundsWorsenAndComeOff() {
+        ResourceLocation fracture = ResourceLocation.fromNamespaceAndPath("apoc_medical", "fracture");
+        Body body = new Body();
+        body.addWound(Part.LEFT_LEG, fracture, 0.5f);
+        body.wound(Part.LEFT_LEG, fracture).setTreated(true);
+        body.addWound(Part.LEFT_LEG, fracture, 0.3f);
+        Wound wound = body.wound(Part.LEFT_LEG, fracture);
+        assertEquals(0.5f, wound.severity(), EPS);
+        assertFalse(wound.treated());
+        assertTrue(body.removeWound(Part.LEFT_LEG, fracture));
+        assertFalse(body.wounded());
     }
 }

@@ -4,18 +4,26 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.util.INBTSerializable;
+import javax.annotation.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 
 /**
  * One player's body: the health of each part, which is the only true record of how hurt they are (design doc,
  * medical, principle 1), and the vanilla health worked out from it. Plus the downed mark, the fatal mark (a death
- * apoc-medical has decided, such as a fall that empties the chest), and injuries and doses as recorded through the
- * lib's {@code MedicalApi} (they do nothing yet).
+ * apoc-medical has decided, such as a fall that empties the chest), the wounds on each part, and doses as recorded
+ * through the lib's {@code MedicalApi}.
+ *
+ * <p>Each part is in one of three states (design doc, medical: three stages of injury). At half its maximum or more it
+ * is lightly hurt and fills up again on its own. Once it drops below half it is <em>heavily</em> hurt, and stays so
+ * until it is full again: natural recovery and general healing (potions, golden apples, spells) take it no further than
+ * half; only treatment does. At zero it is <em>disabled</em>: nothing heals it but surgery. The head at zero is death,
+ * the chest at zero is downed.
  *
  * <p>The part maxima are written for the vanilla 20 health and scale with the player's max health; part health stays as
  * it is when the max changes, as vanilla health does. Pure bookkeeping: what to book where is decided by the damage
@@ -26,6 +34,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public static final float BASE_HEALTH = 20;
     /** The vanilla health of a downed player: still alive to vanilla, and plainly close to death to anyone reading it. */
     public static final float DOWNED_HEALTH = 1;
+    /** Below this share of its maximum a part is heavily hurt; natural recovery and general healing stop here. */
+    public static final float HEAVY = 0.5f;
+    /** How close to its maximum a part counts as full again (float rounding). */
+    private static final float FULL_ENOUGH = 1e-4f;
 
     private static final int HEAD = Part.HEAD.ordinal();
     private static final int CHEST = Part.CHEST.ordinal();
@@ -34,18 +46,26 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private static final float ABDOMEN_SHARE = Part.ABDOMEN.baseMax() / (Part.ABDOMEN.baseMax() + Part.CHEST.baseMax());
 
     private final float[] hp = new float[Part.COUNT];
+    /** Dropped below {@link #HEAVY} and not full again since. */
+    private final boolean[] heavy = new boolean[Part.COUNT];
+    @SuppressWarnings("unchecked")
+    private final Map<ResourceLocation, Wound>[] wounds = new Map[Part.COUNT];
     private float maxHealth = BASE_HEALTH;
     private boolean downed;
     /** Ticks left before a downed player bleeds out. */
     private int downedTicks;
     private boolean fatal;
-    private final Map<ResourceLocation, Float> injuries = new LinkedHashMap<>();
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
     float expected = Float.NaN;
+    /** The part the last hit landed on most, if any; where an injury given without a part goes. Not saved. */
+    private Part lastHit;
 
     public Body() {
-        for (Part p : Part.ALL) hp[p.ordinal()] = p.baseMax();
+        for (Part p : Part.ALL) {
+            hp[p.ordinal()] = p.baseMax();
+            wounds[p.ordinal()] = new LinkedHashMap<>();
+        }
     }
 
     /** The max health the parts are sized for. */
@@ -69,7 +89,35 @@ public final class Body implements INBTSerializable<CompoundTag> {
     }
 
     public void set(Part p, float value) {
-        hp[p.ordinal()] = Math.max(0, Math.min(value, max(p)));
+        int i = p.ordinal();
+        hp[i] = Math.max(0, Math.min(value, max(p)));
+        settle(i);
+    }
+
+    /** Heavily hurt: dropped below half and not full again since. */
+    public boolean heavy(Part p) {
+        return heavy[p.ordinal()];
+    }
+
+    /** Disabled: an arm, a leg, the abdomen or the chest at zero. Only surgery brings it back. */
+    public boolean disabled(Part p) {
+        return p != Part.HEAD && hp[p.ordinal()] <= 0;
+    }
+
+    /**
+     * How far natural recovery and general healing may fill the part: nothing for a disabled one, half for a heavily
+     * hurt one, otherwise all of it.
+     */
+    public float cap(Part p) {
+        if (disabled(p)) return 0;
+        return heavy[p.ordinal()] ? max(p) * HEAVY : max(p);
+    }
+
+    /** Marks a part heavily hurt once below half, and lets it go once full. */
+    private void settle(int i) {
+        float max = Part.ALL[i].baseMax() * maxHealth / BASE_HEALTH;
+        if (hp[i] < max * HEAVY) heavy[i] = true;
+        else if (hp[i] >= max - FULL_ENOUGH) heavy[i] = false;
     }
 
     public float total() {
@@ -159,18 +207,70 @@ public final class Body implements INBTSerializable<CompoundTag> {
         if (!(d > 0)) return 0;
         float taken = Math.min(hp[i], d);
         hp[i] -= taken;
+        settle(i);
         return d - taken;
     }
 
-    /** Adds {@code amount} in proportion to what each part is missing. */
+    /**
+     * General healing (a potion, a golden apple, a spell): {@code amount} in proportion to what each part is missing up
+     * to its {@link #cap}. It brings no part past half once heavily hurt, and nothing to a disabled one; what the caps
+     * leave over is lost.
+     */
     public void heal(float amount) {
-        float missing = totalMax() - total();
-        if (!(amount > 0) || missing <= 0) return;
-        boolean all = amount >= missing;
+        if (!(amount > 0)) return;
+        float[] room = new float[Part.COUNT];
+        for (Part p : Part.ALL) room[p.ordinal()] = Math.max(0, cap(p) - hp[p.ordinal()]);
+        fill(room, amount);
+    }
+
+    /**
+     * Natural recovery of {@code amount}: lightly hurt parts fill up to full, in proportion to what each is missing;
+     * heavily hurt ones get {@code heavyRate} of as much, and no further than half. Returns what was regained.
+     */
+    public float regen(float amount, float heavyRate) {
+        if (!(amount > 0)) return 0;
+        float[] light = new float[Part.COUNT], heavyRoom = new float[Part.COUNT];
         for (Part p : Part.ALL) {
             int i = p.ordinal();
-            hp[i] = all ? max(p) : Math.min(max(p), hp[i] + amount * (max(p) - hp[i]) / missing);
+            float room = Math.max(0, cap(p) - hp[i]);
+            if (heavy[i]) heavyRoom[i] = room;
+            else light[i] = room;
         }
+        return fill(light, amount) + fill(heavyRoom, amount * heavyRate);
+    }
+
+    /** Whether natural recovery has anything to do. */
+    public boolean canRegen() {
+        for (Part p : Part.ALL) if (cap(p) - hp[p.ordinal()] > 0) return true;
+        return false;
+    }
+
+    /**
+     * Treatment: {@code amount} into one part. Past the half-way cap of a heavily hurt part when {@code pastCap} (a field
+     * kit); never into a disabled one. Returns what went in.
+     */
+    public float treat(Part p, float amount, boolean pastCap) {
+        int i = p.ordinal();
+        if (!(amount > 0) || disabled(p)) return 0;
+        float top = pastCap ? max(p) : cap(p);
+        float gained = Math.max(0, Math.min(amount, top - hp[i]));
+        hp[i] += gained;
+        settle(i);
+        return gained;
+    }
+
+    /** Adds {@code amount} over the parts in proportion to {@code room}, none past its room; returns what was added. */
+    private float fill(float[] room, float amount) {
+        float total = 0;
+        for (float r : room) total += r;
+        if (!(amount > 0) || total <= 0) return 0;
+        float k = Math.min(1, amount / total);
+        for (int i = 0; i < Part.COUNT; i++) {
+            if (room[i] <= 0) continue;
+            hp[i] += room[i] * k;
+            settle(i);
+        }
+        return total * k;
     }
 
     /**
@@ -188,20 +288,63 @@ public final class Body implements INBTSerializable<CompoundTag> {
         float current = health();
         if (health < current) {
             float k = health / current;
-            for (int i = 0; i < hp.length; i++) hp[i] *= k;
+            for (int i = 0; i < hp.length; i++) {
+                hp[i] *= k;
+                settle(i);
+            }
             return;
         }
         float f = Math.min(1, health / maxHealth);
-        for (Part p : Part.ALL) hp[p.ordinal()] = Math.max(hp[p.ordinal()], f * max(p));
+        for (Part p : Part.ALL) {
+            hp[p.ordinal()] = Math.max(hp[p.ordinal()], f * max(p));
+            settle(p.ordinal());
+        }
     }
 
-    /** Keeps the worse severity, 0–1, of each injury. */
-    public void addInjury(ResourceLocation injury, float severity) {
-        injuries.merge(injury, Math.max(0, Math.min(1, severity)), Math::max);
+    /** The wounds on a part, by injury id. */
+    public @UnmodifiableView Map<ResourceLocation, Wound> wounds(Part p) {
+        return Collections.unmodifiableMap(wounds[p.ordinal()]);
     }
 
-    public @UnmodifiableView Map<ResourceLocation, Float> injuries() {
-        return Collections.unmodifiableMap(injuries);
+    public @Nullable Wound wound(Part p, ResourceLocation injury) {
+        return wounds[p.ordinal()].get(injury);
+    }
+
+    /** Adds an injury to a part, or makes the one there worse (the worse severity, untreated again). */
+    public void addWound(Part p, ResourceLocation injury, float severity) {
+        Wound wound = wounds[p.ordinal()].get(injury);
+        if (wound == null) wounds[p.ordinal()].put(injury, new Wound(severity));
+        else wound.worsen(severity);
+    }
+
+    /** Takes an injury off a part; whether it was there. */
+    public boolean removeWound(Part p, ResourceLocation injury) {
+        return wounds[p.ordinal()].remove(injury) != null;
+    }
+
+    /** Every wound gets a tick older. */
+    public void ageWounds() {
+        for (Map<ResourceLocation, Wound> part : wounds) for (Wound w : part.values()) w.tick();
+    }
+
+    /** Takes off every wound {@code test} picks. */
+    public void removeWoundsIf(BiPredicate<ResourceLocation, Wound> test) {
+        for (Map<ResourceLocation, Wound> part : wounds) part.entrySet().removeIf(e -> test.test(e.getKey(), e.getValue()));
+    }
+
+    /** Whether there is any wound at all. */
+    public boolean wounded() {
+        for (Map<ResourceLocation, Wound> part : wounds) if (!part.isEmpty()) return true;
+        return false;
+    }
+
+    /** The part the last hit landed on most; null before the first. */
+    public @Nullable Part lastHit() {
+        return lastHit;
+    }
+
+    public void setLastHit(@Nullable Part part) {
+        this.lastHit = part;
     }
 
     public void addDose(ResourceLocation dose, float amount) {
@@ -222,7 +365,17 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.putBoolean("downed", downed);
         tag.putInt("downed_ticks", downedTicks);
         tag.putBoolean("fatal", fatal);
-        tag.put("injuries", write(injuries));
+        CompoundTag heavyTag = new CompoundTag();
+        CompoundTag woundsTag = new CompoundTag();
+        for (Part p : Part.ALL) {
+            if (heavy[p.ordinal()]) heavyTag.putBoolean(p.id(), true);
+            if (wounds[p.ordinal()].isEmpty()) continue;
+            CompoundTag partTag = new CompoundTag();
+            wounds[p.ordinal()].forEach((id, w) -> partTag.put(id.toString(), w.save()));
+            woundsTag.put(p.id(), partTag);
+        }
+        tag.put("heavy", heavyTag);
+        tag.put("wounds", woundsTag);
         tag.put("doses", write(doses));
         return tag;
     }
@@ -237,7 +390,23 @@ public final class Body implements INBTSerializable<CompoundTag> {
         downed = tag.getBoolean("downed");
         downedTicks = Math.max(0, tag.getInt("downed_ticks"));
         fatal = tag.getBoolean("fatal");
-        read(tag.getCompound("injuries"), injuries);
+        CompoundTag heavyTag = tag.getCompound("heavy"), woundsTag = tag.getCompound("wounds");
+        for (Part p : Part.ALL) {
+            int i = p.ordinal();
+            heavy[i] = heavyTag.getBoolean(p.id());
+            wounds[i].clear();
+            CompoundTag partTag = woundsTag.getCompound(p.id());
+            for (String key : partTag.getAllKeys()) {
+                ResourceLocation id = ResourceLocation.tryParse(key);
+                if (id != null) wounds[i].put(id, Wound.load(partTag.getCompound(key)));
+            }
+        }
+        // Before M1, injuries had no part (and nothing gave any but MedicalApi): they go on the chest.
+        CompoundTag old = tag.getCompound("injuries");
+        for (String key : old.getAllKeys()) {
+            ResourceLocation id = ResourceLocation.tryParse(key);
+            if (id != null) addWound(Part.CHEST, id, old.getFloat(key));
+        }
         read(tag.getCompound("doses"), doses);
     }
 
@@ -258,7 +427,13 @@ public final class Body implements INBTSerializable<CompoundTag> {
     @Override
     public String toString() {
         StringBuilder s = new StringBuilder("Body[");
-        for (Part p : Part.ALL) s.append(p.id()).append('=').append(hp[p.ordinal()]).append(' ');
+        for (Part p : Part.ALL) {
+            int i = p.ordinal();
+            s.append(p.id()).append('=').append(hp[i]);
+            if (heavy[i]) s.append('!');
+            if (!wounds[i].isEmpty()) s.append(wounds[i]);
+            s.append(' ');
+        }
         return s.append("downed=").append(downed).append(" fatal=").append(fatal).append(']').toString();
     }
 }

@@ -75,6 +75,9 @@ public final class Reconciler {
         }
         float expected = body.health(), actual = player.getHealth();
         if (actual == expected) return body;
+        // apoc-medical has decided this death and the killing hurt is on its way (DamagePipeline#hurtDirectly): nothing
+        // was written past the body.
+        if (body.dead() && actual > 0 && !player.isRemoved()) return body;
         if (!Float.isFinite(actual)) {
             // Only reachable by writing the synced data past setHealth; the body's own health stands.
             ViolationLog.record(GUARD, "{}: health was {}; put back to {}", who, actual, expected);

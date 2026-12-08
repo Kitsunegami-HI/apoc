@@ -1,0 +1,8 @@
+{
+  "bleed": 0.15,
+  "pain": 1,
+  "causes": [
+    {"damage": "#apoc:slashing", "min_damage": 5, "chance": 0.05, "per_damage": 0.03},
+    {"damage": "#apoc:piercing", "min_damage": 5, "chance": 0.05, "per_damage": 0.03}
+  ]
+}

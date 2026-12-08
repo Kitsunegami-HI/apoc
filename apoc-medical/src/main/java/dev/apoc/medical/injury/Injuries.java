@@ -1,0 +1,127 @@
+package dev.apoc.medical.injury;
+
+import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+
+/**
+ * The injuries apoc-medical knows: every file in {@code data/<namespace>/apoc_medical/injury/} ({@link Injury}), read
+ * again on {@code /reload}. Its own are light and heavy bleeding, fractures, burns, and pain given directly (through
+ * {@code MedicalApi}); which damage gives which goes by the lib's damage kind tags ({@code #apoc:slashing},
+ * {@code #apoc:piercing}, {@code #apoc:blunt}) and vanilla's ({@code #minecraft:is_fall}, {@code #minecraft:is_fire},
+ * {@code #minecraft:is_explosion}). A wound whose injury is not (or no longer) in the data stays on the body and does
+ * nothing. Server side.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class Injuries {
+    public static final ResourceLocation LIGHT_BLEED = ApocMedical.id("light_bleed");
+    public static final ResourceLocation HEAVY_BLEED = ApocMedical.id("heavy_bleed");
+    public static final ResourceLocation FRACTURE = ApocMedical.id("fracture");
+    public static final ResourceLocation BURN = ApocMedical.id("burn");
+    public static final ResourceLocation PAIN = ApocMedical.id("pain");
+
+    private static volatile Map<ResourceLocation, Injury> byId = Map.of();
+
+    static final CodecJsonLoader<Injury> LOADER = new CodecJsonLoader<>("apoc_medical/injury", Injury.CODEC) {
+        @Override
+        protected void onLoaded(Map<ResourceLocation, Injury> entries) {
+            byId = entries;
+        }
+    };
+
+    private Injuries() {}
+
+    @SubscribeEvent
+    static void addLoader(AddReloadListenerEvent event) {
+        event.addListener(LOADER);
+    }
+
+    public static @Nullable Injury get(ResourceLocation id) {
+        return byId.get(id);
+    }
+
+    public static Map<ResourceLocation, Injury> all() {
+        return byId;
+    }
+
+    /**
+     * Rolls the injuries a hit gives: for each part it landed on ({@code perPart}: the damage each part took, by
+     * ordinal, before anything overflowed), each injury once, with the best chance among its causes that match.
+     */
+    public static void inflict(Body body, DamageSource source, float[] perPart, RandomSource random) {
+        for (Map.Entry<ResourceLocation, Injury> e : byId.entrySet()) {
+            Injury injury = e.getValue();
+            for (Part part : Part.ALL) {
+                float amount = perPart[part.ordinal()];
+                if (!(amount > 0) || !injury.allows(part)) continue;
+                float chance = 0;
+                for (Injury.Cause cause : injury.causes()) if (cause.matches(source)) chance = Math.max(chance, cause.chance(amount));
+                if (chance > 0 && random.nextFloat() < chance) body.addWound(part, e.getKey(), 1);
+            }
+        }
+    }
+
+    /** The translation key of an injury's name: {@code <namespace>.injury.<path>}. */
+    public static String nameKey(ResourceLocation id) {
+        return id.getNamespace() + ".injury." + id.getPath().replace('/', '.');
+    }
+
+    /** What a wound does now. */
+    public static Injury.Effects effects(ResourceLocation id, Wound wound) {
+        Injury injury = byId.get(id);
+        return injury == null ? Injury.Effects.NONE : injury.effects(wound.treated());
+    }
+
+    /** The part's health lost per second to its wounds. */
+    public static float bleed(Body body, Part part) {
+        float sum = 0;
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) sum += effects(e.getKey(), e.getValue()).bleed() * e.getValue().severity();
+        return sum;
+    }
+
+    /** The body's pain from all its wounds. */
+    public static float pain(Body body) {
+        float sum = 0;
+        for (Part part : Part.ALL) {
+            for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) sum += effects(e.getKey(), e.getValue()).pain() * e.getValue().severity();
+        }
+        return Math.max(0, sum);
+    }
+
+    /** The worst debuff multiplier among the part's wounds; 0 when none has one. */
+    public static float debuff(Body body, Part part) {
+        float worst = 0;
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) worst = Math.max(worst, effects(e.getKey(), e.getValue()).debuff());
+        return worst;
+    }
+
+    /** Ages every wound a tick and takes off those whose injury lasts only so long. */
+    public static void age(Body body) {
+        body.ageWounds();
+        body.removeWoundsIf((id, wound) -> {
+            Injury injury = byId.get(id);
+            return injury != null && injury.duration() > 0 && wound.age() >= injury.duration();
+        });
+    }
+
+    /**
+     * Where an injury given without a part goes (through {@code MedicalApi}): the part the last hit landed on, else the
+     * chest; if the injury cannot be there, the first part it can be on.
+     */
+    public static Part partFor(Body body, ResourceLocation id) {
+        Part part = body.lastHit() != null ? body.lastHit() : Part.CHEST;
+        Injury injury = byId.get(id);
+        if (injury == null || injury.allows(part)) return part;
+        return injury.parts().getFirst();
+    }
+}

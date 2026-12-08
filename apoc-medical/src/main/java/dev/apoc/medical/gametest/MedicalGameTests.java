@@ -13,6 +13,7 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.HealthWrites;
 import dev.apoc.medical.damage.Reconciler;
@@ -76,7 +77,9 @@ public final class MedicalGameTests {
         ResourceLocation bleed = ApocMedical.id("gametest/bleed");
         h.assertFalse(api.isDowned(player), "a fresh player is downed");
         api.injure(player, bleed, 0.4f, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
-        h.assertTrue(Float.valueOf(0.4f).equals(Bodies.of(player).injuries().get(bleed)), "the injury was not kept: " + Bodies.of(player).injuries());
+        // Nothing has hit this player yet, so an injury without a part goes on the chest.
+        Wound wound = Bodies.of(player).wound(Part.CHEST, bleed);
+        h.assertTrue(wound != null && wound.severity() == 0.4f, "the injury was not kept on the chest: " + Bodies.of(player));
         h.assertFalse(player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the fallback was applied with apoc-medical installed");
         Zombie zombie = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
         api.injure(zombie, bleed, 0.4f, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
