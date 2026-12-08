@@ -4,6 +4,7 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseFireBlock;
@@ -38,12 +39,14 @@ public final class ArkRules {
     }
 
     /**
-     * Nothing spawns on the ark: its biome lists no mobs, but a thunderstorm still makes skeleton trap horses (the
-     * horsemen), which do not ask the biome. Whether lightning itself should strike the ark is still open.
+     * Nothing spawns on the ark and no lightning strikes it (decision 33). Its biome lists no mobs, and thunder never
+     * builds there (ServerLevelWeatherMixin), which already keeps thunderstorms' lightning and skeleton trap horses (the
+     * horsemen) away; these are refused here too, whoever makes them: a trident's channeling, a command, another mod.
      */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
-        if (!event.loadedFromDisk() && event.getEntity() instanceof SkeletonHorse horse && horse.isTrap() && ArkDimension.isArk(event.getLevel())) {
+        if (event.loadedFromDisk() || !ArkDimension.isArk(event.getLevel())) return;
+        if (event.getEntity() instanceof LightningBolt || (event.getEntity() instanceof SkeletonHorse horse && horse.isTrap())) {
             event.setCanceled(true);
         }
     }

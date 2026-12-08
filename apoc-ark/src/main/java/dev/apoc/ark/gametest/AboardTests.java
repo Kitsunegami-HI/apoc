@@ -20,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -127,6 +128,57 @@ public final class AboardTests {
         ServerLevel nether = aboard.getServer().getLevel(Level.NETHER);
         h.assertTrue(addHorse(nether, new BlockPos(0, 200, 0), true), "a skeleton trap horse was refused off the ark");
         h.succeed();
+    }
+
+    /** A thunderstorm over the ark: it rains, but thunder never builds (decision 33). */
+    @GameTest(template = ROOM, batch = OVERWORLD_ARK, timeoutTicks = 300)
+    public static void rainButNoThunderAboard(GameTestHelper h) {
+        ServerLevel aboard = h.getLevel();
+        aboard.setWeatherParameters(0, 6000, true, true);
+        h.runAfterDelay(STORM_TICKS, () -> {
+            float rain = aboard.getRainLevel(1), thunder = aboard.getThunderLevel(1);
+            boolean thundering = aboard.isThundering();
+            aboard.setWeatherParameters(6000, 0, false, false);
+            h.assertTrue(rain > 0.9F, "it does not rain on the ark in a storm (rain level " + rain + ")");
+            h.assertTrue(thunder == 0 && !thundering, "thunder built on the ark (thunder level " + thunder + ")");
+            h.succeed();
+        });
+    }
+
+    /** Lightning, from anywhere (a trident's channeling, a command), does not strike the ark; elsewhere it does. */
+    @GameTest(template = ROOM, batch = OVERWORLD_ARK)
+    public static void noLightningAboard(GameTestHelper h) {
+        BlockPos deck = ArkConfig.ship().hullCenter().offset(24, 1, 0);
+        h.assertFalse(addLightning(h.getLevel(), deck), "lightning struck the ark");
+        ServerLevel nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        h.assertTrue(addLightning(nether, new BlockPos(0, 200, 0)), "lightning was refused off the ark");
+        h.succeed();
+    }
+
+    /** The same storm with the overworld not the ark: thunder builds, so the test above would see it. */
+    @GameTest(template = ROOM, timeoutTicks = 300)
+    public static void thunderBuildsOffTheArk(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        level.setWeatherParameters(0, 6000, true, true);
+        h.runAfterDelay(STORM_TICKS, () -> {
+            boolean thundering = level.isThundering();
+            level.setWeatherParameters(6000, 0, false, false);
+            h.assertTrue(thundering, "thunder did not build in the overworld");
+            h.succeed();
+        });
+    }
+
+    /** Rain and thunder levels move 0.01 a tick: long enough for both to be full. */
+    private static final int STORM_TICKS = 120;
+
+    private static boolean addLightning(ServerLevel level, BlockPos pos) {
+        LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(level);
+        if (bolt == null) throw new IllegalStateException("no lightning bolt");
+        bolt.setVisualOnly(true);
+        bolt.moveTo(Vec3.atBottomCenterOf(pos));
+        boolean added = level.addFreshEntity(bolt);
+        bolt.discard();
+        return added;
     }
 
     /** Adds a skeleton horse at {@code pos} and takes it away again; whether it was let in. */
