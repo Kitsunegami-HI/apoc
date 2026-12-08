@@ -343,6 +343,26 @@ public final class Body implements INBTSerializable<CompoundTag> {
         }
     }
 
+    /**
+     * Like {@link #fitTo}, for health another mod wrote: a drop scales every part down alike, but a rise brings no part
+     * past its {@link #cap} (a disabled part stays at zero, a heavily hurt one stops at half, a lethal chest stays), so a
+     * direct health write is no way round surgery. The body may then show less than asked; the caller writes it back.
+     * A dead body asked to live is no longer fatal, its head brought up like any heavily hurt part.
+     */
+    public void fitWithin(float health) {
+        if (health <= 0 || health < health()) {
+            fitTo(health);
+            return;
+        }
+        fatal = false;
+        float f = Math.min(1, health / maxHealth);
+        for (Part p : Part.ALL) {
+            int i = p.ordinal();
+            hp[i] = Math.max(hp[i], Math.min(cap(p), f * max(p)));
+            settle(i);
+        }
+    }
+
     /** The wounds on a part, by injury id. */
     public @UnmodifiableView Map<ResourceLocation, Wound> wounds(Part p) {
         return Collections.unmodifiableMap(wounds[p.ordinal()]);
@@ -439,9 +459,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
         lethalTicks = Math.max(0, tag.getInt("lethal_ticks"));
         stabilized = tag.getBoolean("stabilized");
         CompoundTag heavyTag = tag.getCompound("heavy"), woundsTag = tag.getCompound("wounds");
+        // Saved before M1 there is no heavy mark: a part below half then is heavily hurt.
+        boolean oldSave = !tag.contains("heavy", Tag.TAG_COMPOUND);
         for (Part p : Part.ALL) {
             int i = p.ordinal();
             heavy[i] = heavyTag.getBoolean(p.id());
+            if (oldSave) settle(i);
             wounds[i].clear();
             CompoundTag partTag = woundsTag.getCompound(p.id());
             for (String key : partTag.getAllKeys()) {

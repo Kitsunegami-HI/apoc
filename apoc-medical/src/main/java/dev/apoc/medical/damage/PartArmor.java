@@ -19,6 +19,8 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Armour by body part (design doc, medical: principle 2, and parts and injuries): a hit is reduced only by the armour
@@ -28,10 +30,12 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
  *
  * <p>Vanilla's numbers are made for a whole set, so a part covered by one piece alone would be poorly protected. With
  * the server config {@code [armor] fullSetEquivalent} (on by default) each part is protected as if the pieces covering
- * it were the whole set: their armour divided by the share of a set those slots carry (a vanilla diamond set: helmet 3,
- * chestplate 8, leggings 6, boots 3 of 20), their toughness by the share of the four slots they are. A full set then
- * protects every part as vanilla protects the player, and every missing piece leaves its parts bare. Off, each part
- * counts the covering pieces' armour as it is.
+ * it were the whole set: their armour divided by the share of a set those slots carry, their toughness by the share of
+ * the four slots they are. A slot's share is that of the piece worn in it, by its own material (iron: helmet 2 of 15;
+ * gold: 2 of 11); for an empty slot or a piece that is not vanilla armour, a diamond set's (helmet 3, chestplate 8,
+ * leggings 6, boots 3 of 20). A full set of any material then protects every part as vanilla protects the player, and
+ * every missing piece leaves its parts bare. The result is held to the attributes' own limits (armour 30, toughness 20),
+ * past which vanilla's formula would heal. Off, each part counts the covering pieces' armour as it is.
  *
  * <p>Only the armour reduction changes. Enchantments (Protection) and effects (Resistance) reduce the whole hit as in
  * vanilla, and every armour piece still wears as in vanilla.
@@ -50,16 +54,27 @@ public final class PartArmor {
         };
     }
 
-    /** A full set's armour, and what each slot carries of it: a vanilla diamond set's 3, 8, 6, 3 of 20. */
-    static final int SET_ARMOR = 20;
-
-    static int setPoints(EquipmentSlot slot) {
+    /** What each slot carries of a set when the piece in it says nothing: a vanilla diamond set's 3, 8, 6, 3 of 20. */
+    static double defaultShare(EquipmentSlot slot) {
         return switch (slot) {
-            case HEAD, FEET -> 3;
-            case CHEST -> 8;
-            case LEGS -> 6;
+            case HEAD, FEET -> 3 / 20.0;
+            case CHEST -> 8 / 20.0;
+            case LEGS -> 6 / 20.0;
             default -> 0;
         };
+    }
+
+    private static final ArmorItem.Type[] SET = {ArmorItem.Type.HELMET, ArmorItem.Type.CHESTPLATE, ArmorItem.Type.LEGGINGS, ArmorItem.Type.BOOTS};
+
+    /** The share of a set {@code stack} carries in {@code slot}: by its own material if it is vanilla armour. */
+    static double share(ItemStack stack, EquipmentSlot slot) {
+        if (stack.getItem() instanceof ArmorItem armor) {
+            Map<ArmorItem.Type, Integer> defense = armor.getMaterial().value().defense();
+            int total = 0;
+            for (ArmorItem.Type type : SET) total += defense.getOrDefault(type, 0);
+            if (total > 0) return defense.getOrDefault(armor.getType(), 0) / (double) total;
+        }
+        return defaultShare(slot);
     }
 
     /** Armour and toughness protecting one part. */
@@ -86,12 +101,15 @@ public final class PartArmor {
         Protection[] out = new Protection[Part.COUNT];
         for (Part part : Part.ALL) {
             EquipmentSlot[] slots = covering(part);
-            int points = 0;
-            for (EquipmentSlot slot : slots) points += setPoints(slot);
-            double a = partValue(armorAttribute, armor, slots, scaled ? SET_ARMOR / (double) points : 1);
+            double share = 0;
+            for (EquipmentSlot slot : slots) share += share(entity.getItemBySlot(slot), slot);
+            double a = partValue(armorAttribute, armor, slots, scaled && share > 0 ? 1 / share : 1);
             double t = partValue(toughnessAttribute, toughness, slots, scaled ? ARMOR_SLOTS.length / (double) slots.length : 1);
-            // Vanilla floors the armour value (LivingEntity#getArmorValue); toughness it takes as it is. The scaling can
-            // land a hair under a whole number.
+            // Held to the attributes' limits: past armour 100 vanilla's formula takes off more than the hit. Vanilla floors
+            // the armour value (LivingEntity#getArmorValue); toughness it takes as it is. The scaling can land a hair
+            // under a whole number.
+            if (armorAttribute != null) a = armorAttribute.getAttribute().value().sanitizeValue(a);
+            if (toughnessAttribute != null) t = toughnessAttribute.getAttribute().value().sanitizeValue(t);
             out[part.ordinal()] = new Protection((float) Math.floor(a + 1e-6), (float) t);
         }
         return out;
