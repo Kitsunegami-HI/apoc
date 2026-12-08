@@ -9,12 +9,14 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
 import org.slf4j.Logger;
@@ -38,9 +40,21 @@ public final class RegionStore extends SavedData {
 
     private static final Codec<List<Entry>> LIST = Entry.CODEC.listOf();
 
+    private record Pin(int x, int z, ResourceLocation profile) {
+        static final Codec<Pin> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.INT.fieldOf("x").forGetter(Pin::x),
+                Codec.INT.fieldOf("z").forGetter(Pin::z),
+                ResourceLocation.CODEC.fieldOf("profile").forGetter(Pin::profile)
+        ).apply(i, Pin::new));
+    }
+
+    private static final Codec<List<Pin>> PINS = Pin.CODEC.listOf();
+
     private final Long2ObjectMap<RegionState> states = new Long2ObjectOpenHashMap<>();
     /** The regions marked occupied, for finding those that people left. */
     private final LongSet occupied = new LongOpenHashSet();
+    /** Profiles admins pinned to regions by hand ({@code /apoc_raid region profile}). */
+    private final Long2ObjectMap<ResourceLocation> pins = new Long2ObjectOpenHashMap<>();
 
     public RegionStore() {}
 
@@ -57,6 +71,11 @@ public final class RegionStore extends SavedData {
         LIST.parse(NbtOps.INSTANCE, tag.get("regions"))
                 .resultOrPartial(e -> LOG.error("Some region states could not be read: {}", e))
                 .ifPresent(entries -> entries.forEach(e -> store.putQuietly(new RegionPos(e.x(), e.z()).asLong(), e.state())));
+        if (tag.contains("pins")) {
+            PINS.parse(NbtOps.INSTANCE, tag.get("pins"))
+                    .resultOrPartial(e -> LOG.error("Some pinned region profiles could not be read: {}", e))
+                    .ifPresent(pins -> pins.forEach(p -> store.pins.put(new RegionPos(p.x(), p.z()).asLong(), p.profile())));
+        }
         return store;
     }
 
@@ -72,6 +91,16 @@ public final class RegionStore extends SavedData {
                     .ifPresent(list::add);
         }
         tag.put("regions", list);
+        if (!pins.isEmpty()) {
+            ListTag pinned = new ListTag();
+            for (Long2ObjectMap.Entry<ResourceLocation> e : pins.long2ObjectEntrySet()) {
+                RegionPos pos = RegionPos.fromLong(e.getLongKey());
+                Pin.CODEC.encodeStart(NbtOps.INSTANCE, new Pin(pos.x(), pos.z(), e.getValue()))
+                        .resultOrPartial(error -> LOG.error("The profile pinned to region {} could not be saved: {}", pos, error))
+                        .ifPresent(pinned::add);
+            }
+            tag.put("pins", pinned);
+        }
         return tag;
     }
 
@@ -128,6 +157,18 @@ public final class RegionStore extends SavedData {
     /** The regions currently marked occupied. */
     public synchronized LongSet occupied() {
         return new LongOpenHashSet(occupied);
+    }
+
+    /** The profile pinned to the region by hand, if any. */
+    public synchronized Optional<ResourceLocation> pin(RegionPos region) {
+        return Optional.ofNullable(pins.get(region.asLong()));
+    }
+
+    /** Pins a profile to the region, or with empty takes the pin away; returns the one it had. */
+    public synchronized Optional<ResourceLocation> setPin(RegionPos region, Optional<ResourceLocation> profile) {
+        ResourceLocation was = profile.isPresent() ? pins.put(region.asLong(), profile.get()) : pins.remove(region.asLong());
+        setDirty();
+        return Optional.ofNullable(was);
     }
 
     public synchronized int size() {

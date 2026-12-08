@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:doors",
+    "#minecraft:trapdoors",
+    "#minecraft:fences",
+    "#minecraft:fence_gates",
+    "#minecraft:walls",
+    "#minecraft:slabs",
+    "#minecraft:stairs",
+    "minecraft:iron_bars",
+    "minecraft:glass_pane",
+    { "id": "#c:glass_panes", "required": false }
+  ]
+}

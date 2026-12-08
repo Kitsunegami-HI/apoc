@@ -1,0 +1,6 @@
+{
+  "pain": 1.5,
+  "causes": [
+    {"damage": "#minecraft:is_fire", "per_damage": 0.25}
+  ]
+}
