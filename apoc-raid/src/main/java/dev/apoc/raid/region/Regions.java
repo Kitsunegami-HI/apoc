@@ -9,6 +9,7 @@ import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.noise.PlayerSide;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
@@ -17,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -35,6 +37,9 @@ import org.slf4j.Logger;
  * values are worked out when asked for, from the last settled state and the world's active time ({@link WorldClock}).
  * The only regular work is cheap: once a second, the regions the online players stand in are compared with those
  * marked occupied, and whoever came or went settles that region.
+ *
+ * <p>Each region has a profile ({@link RegionProfiles}: by its biome, or pinned by hand): its type, tier bonus, base
+ * miasma and whether it is a safe zone.
  *
  * <p>What moves a region: someone in it raises miasma; noise in it raises miasma; depletion added to it (an opened
  * container, a {@link RegionImpactEvent}) raises miasma too; standing empty brings miasma back to its base and depletion
@@ -60,9 +65,10 @@ public final class Regions {
         RegionRules rules = RaidConfig.regions();
         if (!tracks(level, rules)) return RegionQuery.Info.NEUTRAL;
         RegionPos region = RegionPos.of(pos);
+        Optional<RegionProfile> profile = RegionProfiles.of(level, region);
         RegionState s = stateAt(level, region, now(level.getServer()), rules);
-        return new RegionQuery.Info(s.miasma(), s.depletion(), tier(region, rules), Optional.empty(), SurgePhase.CALM, false,
-                epoch(level.getServer(), s));
+        return new RegionQuery.Info(s.miasma(), s.depletion(), tier(region, rules, profile), profile.map(RegionProfile::regionType),
+                SurgePhase.CALM, profile.map(RegionProfile::safeZone).orElse(false), epoch(level.getServer(), s));
     }
 
     /** The region at active tick {@code now}, worked out from what it last settled at (its base, if it has no state). */
@@ -77,9 +83,11 @@ public final class Regions {
         return clock(server).surgeEpochs() + state.emptyEpochs();
     }
 
-    public static int tier(RegionPos region, RegionRules rules) {
+    /** The region's tier: by its distance from 0,0, plus its profile's bonus. */
+    public static int tier(RegionPos region, RegionRules rules, Optional<RegionProfile> profile) {
         BlockPos centre = region.center(0);
-        return rules.tierAt(centre.getX(), centre.getZ());
+        int byDistance = rules.tierAt(centre.getX(), centre.getZ());
+        return profile.map(p -> p.tier(byDistance)).orElse(byDistance);
     }
 
     /** Whether {@code level} is cut into regions. */
@@ -112,11 +120,26 @@ public final class Regions {
         return Optional.of(store(level).update(region, now, base, s -> s.plus(miasma, depletion, now, rules, base)));
     }
 
-    /**
-     * The miasma a region drifts back to when empty. 0 for now; region profiles will raise it for some region types.
-     */
+    /** The miasma a region drifts back to when empty, from its profile; 0 without one. */
     static float baseMiasma(ServerLevel level, RegionPos region) {
-        return 0;
+        return RegionProfiles.of(level, region).map(RegionProfile::baseMiasma).orElse(0f);
+    }
+
+    /**
+     * Pins a profile to a region by hand, or with empty takes the pin away, so the region's biome decides again. Kept with
+     * the dimension's region states. Server thread only.
+     *
+     * @return the profile pinned before
+     */
+    public static Optional<ResourceLocation> pin(ServerLevel level, RegionPos region, Optional<ResourceLocation> profile) {
+        long now = now(level.getServer());
+        RegionRules rules = RaidConfig.regions();
+        RegionStore store = store(level);
+        // Settle under the old profile first: its base is what the region drifted towards until now.
+        if (store.get(region) != null) store.update(region, now, baseMiasma(level, region), s -> s.at(now, rules, baseMiasma(level, region)));
+        Optional<ResourceLocation> was = store.setPin(region, profile);
+        RegionProfiles.forget(level, region);
+        return was;
     }
 
     /** The level's region states. */
@@ -185,8 +208,10 @@ public final class Regions {
         }
     }
 
+    /** Only the players' side raises miasma with noise: a noise with a source must come from it (as for noise heat). */
     @SubscribeEvent
     static void onNoise(NoiseEvent event) {
+        if (event.source() != null && !PlayerSide.is(event.source())) return;
         double perBlock = RaidConfig.regions().miasmaPerNoise();
         if (perBlock <= 0 || !Float.isFinite(event.loudness()) || event.loudness() <= 0 || !Double.isFinite(event.pos().x)
                 || !Double.isFinite(event.pos().z)) {

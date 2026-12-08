@@ -13,9 +13,12 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.HealthWrites;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.injury.Conditions;
+import dev.apoc.medical.injury.Injuries;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -34,6 +37,7 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.fml.ModList;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -76,7 +80,9 @@ public final class MedicalGameTests {
         ResourceLocation bleed = ApocMedical.id("gametest/bleed");
         h.assertFalse(api.isDowned(player), "a fresh player is downed");
         api.injure(player, bleed, 0.4f, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
-        h.assertTrue(Float.valueOf(0.4f).equals(Bodies.of(player).injuries().get(bleed)), "the injury was not kept: " + Bodies.of(player).injuries());
+        // Nothing has hit this player yet, so an injury without a part goes on the chest.
+        Wound wound = Bodies.of(player).wound(Part.CHEST, bleed);
+        h.assertTrue(wound != null && wound.severity() == 0.4f, "the injury was not kept on the chest: " + Bodies.of(player));
         h.assertFalse(player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "the fallback was applied with apoc-medical installed");
         Zombie zombie = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
         api.injure(zombie, bleed, 0.4f, new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 100));
@@ -376,14 +382,64 @@ public final class MedicalGameTests {
         player.setHealth(14);
         Reconciler.settle(player);
         expectAgree(h, player, 14);
-        // Up to 14 of 20: every part below seven tenths comes up to it.
+        // Up to 14 of 20: every part below seven tenths comes up to it, but no further than its cap: the legs, halved to
+        // 4 of 10, are heavily hurt and stop at half.
         expectPart(h, body, Part.HEAD, 4.9f);
-        expectPart(h, body, Part.LEFT_LEG, 7);
+        expectPart(h, body, Part.LEFT_LEG, 5);
 
         // The server's own pass, at the end of the tick.
         player.setHealth(12);
         h.runAfterDelay(1, () -> {
             expectAgree(h, player, 12);
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Health written up past the events cannot get round the caps: a disabled arm stays at zero and a heavily hurt head
+     * stops at half, and vanilla health is written back to what the body then shows.
+     */
+    @GameTest(template = EMPTY)
+    public static void reconcileKeepsCaps(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        hurt(player, arrowAt(player, 1.6, 0, null), 4);
+        hurt(player, arrowAt(player, 1.2, -0.5, null), 9);
+        body.removeWoundsIf((id, w) -> true);
+        player.setHealth(20);
+        Reconciler.settle(player);
+        expectPart(h, body, Part.LEFT_ARM, 0);
+        expectPart(h, body, Part.HEAD, 3.5f);
+        expectAgree(h, player, 10);
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * A killing blow vanilla refuses (the three seconds of invulnerability after joining) is tried again until it lands;
+     * meanwhile the reconciliation leaves the dead body alone.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void refusedKillIsRetried(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.set(Part.HEAD, 0.1f);
+        Bodies.apply(player, body);
+        body.addWound(Part.HEAD, Injuries.HEAVY_BLEED, 1);
+        ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 60, "spawnInvulnerableTime");
+        Conditions.bleed(player);
+        h.assertFalse(player.isDeadOrDying(), "the blow landed through the invulnerability after joining");
+        h.assertTrue(body.dead() && DamagePipeline.killing(player), "the refused kill was not kept for another try: " + body);
+        Reconciler.settle(player);
+        h.assertTrue(body.dead(), "the reconciliation brought a body being killed back to life: " + body);
+        h.runAfterDelay(5, () -> {
+            h.assertFalse(player.isDeadOrDying(), "the blow landed through the invulnerability after joining");
+            ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "spawnInvulnerableTime");
+        });
+        h.runAfterDelay(8, () -> {
+            h.assertTrue(player.isDeadOrDying(), "the kill was not tried again once it could land");
+            h.assertFalse(DamagePipeline.killing(player), "a kill that landed is still pending");
             leave(player);
             h.succeed();
         });

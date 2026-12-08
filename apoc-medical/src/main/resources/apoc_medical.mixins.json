@@ -4,10 +4,13 @@
   "package": "dev.apoc.medical.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LivingEntityMixin"
+    "FoodDataMixin",
+    "LivingEntityMixin",
+    "PlayerMixin"
   ],
   "client": [
     "client.KeyMappingMixin",
+    "client.LocalPlayerMixin",
     "client.ToggleKeyMappingMixin"
   ],
   "injectors": {
