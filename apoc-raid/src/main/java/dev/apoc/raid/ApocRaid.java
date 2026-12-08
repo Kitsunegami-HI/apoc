@@ -3,8 +3,12 @@ package dev.apoc.raid;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.extraction.Extractions;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.region.RegionType;
+import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.SortieSummary;
@@ -35,6 +39,10 @@ public final class ApocRaid {
         Extractions.register(modBus);
         modBus.addListener(SortieSummary::register);
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
+        RegionType.register(modBus);
+        // raid owns regions; the other mods ask through the lib.
+        ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
+        PlacedBlocks.register(modBus);
     }
 
     public static ResourceLocation id(String path) {

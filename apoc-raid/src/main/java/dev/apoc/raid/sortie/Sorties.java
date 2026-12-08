@@ -1,7 +1,9 @@
 package dev.apoc.raid.sortie;
 
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.SortieEvent;
+import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -42,8 +44,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * <li>found outside the risk zone without extracting (a teleport; on foot where the zone is a distance from spawn):
  *     the sortie is given up, its intel voided, {@link SortieEvent.Fail} (abandoned).
  * </ul>
- * Until the ark's landing event (contract #53) is in the lib, a landing pod starts a sortie the same way: by bringing
- * the player into the risk zone.
+ * What starts it is {@code startOn}: a landing pod coming down ({@link LandingEvent}, from apoc-ark), or being found in
+ * a risk zone; by default the first when apoc-ark is installed and the second without it.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Sorties {
@@ -89,7 +91,7 @@ public final class Sorties {
         if (player.isSpectator() || !player.isAlive()) return;
         boolean inRisk = RiskZones.contains(player.serverLevel(), player.blockPosition());
         boolean running = current(player).active();
-        if (inRisk && !running) start(player, player.blockPosition());
+        if (inRisk && !running && startsOnEntering()) start(player, player.blockPosition());
         else if (!inRisk && running) abandon(player);
     }
 
@@ -138,6 +140,24 @@ public final class Sorties {
         }
         if (level != player.level()) TravelPermit.grant(player, level.dimension(), 100, PERMIT_ISSUER);
         player.teleportTo(level, to.x, to.y, to.z, yaw, player.getXRot());
+    }
+
+    /** Whether being found in a risk zone starts a sortie ({@code startOn}): zone, or auto without apoc-ark. */
+    static boolean startsOnEntering() {
+        return switch (RaidConfig.sortieStart()) {
+            case ZONE -> true;
+            case LANDING -> false;
+            case AUTO -> !ApocServices.present(ArkQuery.KEY);
+        };
+    }
+
+    /** A landing pod came down (apoc-ark): the sortie starts here, at the landing, unless {@code startOn} is zone. */
+    @SubscribeEvent
+    static void onLanding(LandingEvent event) {
+        if (RaidConfig.sortieStart() == RaidConfig.SortieStart.ZONE) return;
+        ServerPlayer player = event.player();
+        if (current(player).active() || !RiskZones.contains(player.serverLevel(), event.landing())) return;
+        start(player, event.landing());
     }
 
     @SubscribeEvent

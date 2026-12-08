@@ -28,11 +28,11 @@ public final class Loot {
     private static final DeferredRegister<LootItemConditionType> CONDITIONS = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, ApocRaid.MODID);
 
     /**
-     * A fixture that rolls again every epoch: it cannot be broken in survival or blown up (as bedrock), and is in no tag
-     * of what monsters may break.
+     * A fixture that rolls again every epoch (decided item 29): it cannot be mined in survival, but explosions break it as
+     * they break a chest; it is in no tag of what monsters may break.
      */
     public static final DeferredBlock<LootContainerBlock> BLOCK = BLOCKS.register("loot_container",
-            () -> new LootContainerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1f, 3_600_000f).sound(SoundType.WOOD).noLootTable()));
+            () -> new LootContainerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(-1f, 2.5f).sound(SoundType.WOOD).noLootTable()));
     public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK);
     @SuppressWarnings("DataFlowIssue") // the block entity type's data fixer type is null, as for every modded one
     public static final Supplier<BlockEntityType<LootContainerBlockEntity>> BLOCK_ENTITY = BLOCK_ENTITIES.register("loot_container",

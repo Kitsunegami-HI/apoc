@@ -61,5 +61,12 @@
   "apoc_raid.extraction.signal.fired": "信号已发出：在这里 %2$s 格内坚持 %1$s 秒。它们也听见了。",
   "apoc_raid.extraction.signal.counting": "%s 秒后接应",
   "apoc_raid.extraction.signal.far": "%s 秒后接应：回到信号附近",
-  "apoc_raid.extraction.signal.lost": "接应走了，没等到你"
+  "apoc_raid.extraction.signal.lost": "接应走了，没等到你",
+  "commands.apoc_raid.region.info": "区域 %s, %s（档案 %s）：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",
+  "commands.apoc_raid.region.no_type": "无",
+  "commands.apoc_raid.region.untracked": "%s 没有划分区域（见 apoc_raid-server.toml 的 regions.dimensions）",
+  "commands.apoc_raid.region.unknown_profile": "没有名为 %s 的区域档案",
+  "region_type.apoc_raid.wilds": "荒野",
+  "region_type.apoc_raid.frozen": "严寒区",
+  "commands.apoc_raid.squad.in_sortie": "小队出击中不能加人：等所有人都回来再说"
 }

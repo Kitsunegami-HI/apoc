@@ -58,7 +58,7 @@ public final class Squads extends SavedData {
             return new Outcome(true, key);
         }
 
-        static Outcome no(String key) {
+        public static Outcome no(String key) {
             return new Outcome(false, key);
         }
     }
@@ -123,6 +123,12 @@ public final class Squads extends SavedData {
         if (squad != null && squad.members().size() >= maxSize) return Outcome.no("full");
         invites.put(invitee, new Invite(inviter, now + INVITE_TICKS));
         return Outcome.ok("invite.sent");
+    }
+
+    /** Who invited {@code player}, if they hold an invitation still open. */
+    public Optional<UUID> inviterOf(UUID player, long now) {
+        Invite invite = invites.get(player);
+        return invite == null || invite.expiresAt() < now ? Optional.empty() : Optional.of(invite.inviter());
     }
 
     /** {@code player} takes up the invitation they hold, leaving any squad they were in. */

@@ -10,6 +10,8 @@ import dev.apoc.raid.sortie.RiskZones;
 import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
+import dev.apoc.lib.event.LandingEvent;
+import dev.apoc.raid.squad.Squads;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +21,8 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -198,6 +202,72 @@ public final class SortieGameTests {
         } finally {
             SortieTestHooks.stop();
             RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** startOn landing: being in the risk zone starts nothing; a landing pod coming down starts the sortie at its landing. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void landingStartsTheSortie(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        RaidConfig.SortieStart was = RaidConfig.SORTIE_START.get();
+        try {
+            Sorties.abandon(player);
+            RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.LANDING);
+            Sorties.check(player);
+            h.assertFalse(Sorties.current(player).active(), "startOn landing: the risk zone alone started a sortie");
+            BlockPos landing = player.blockPosition().offset(3, 0, 3);
+            SortieTestHooks.record();
+            NeoForge.EVENT_BUS.post(new LandingEvent(player, landing, ResourceLocation.fromNamespaceAndPath("apoc_ark", "emergency")));
+            List<SortieEvent.Start> starts = events(SortieTestHooks.stop(), SortieEvent.Start.class, player);
+            h.assertTrue(Sorties.current(player).active(), "the landing started no sortie");
+            h.assertTrue(starts.size() == 1 && starts.getFirst().landing().equals(landing), "start events: " + starts);
+            h.assertTrue(Sorties.current(player).landing().pos().equals(landing), "the sortie landed at " + Sorties.current(player).landing());
+            RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.ZONE);
+            Sorties.abandon(player);
+            NeoForge.EVENT_BUS.post(new LandingEvent(player, landing, ResourceLocation.fromNamespaceAndPath("apoc_ark", "emergency")));
+            h.assertFalse(Sorties.current(player).active(), "startOn zone: a landing started a sortie");
+        } finally {
+            SortieTestHooks.stop();
+            RaidConfig.SORTIE_START.set(was);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Decided item 27: no one joins a squad while it is out on a sortie (by invitation or by accepting); leaving is fine. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void noJoiningASquadOnSortie(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        MinecraftServer server = h.getLevel().getServer();
+        Squads squads = Squads.of(server);
+        java.util.function.BiConsumer<ServerPlayer, String> run = (p, command) ->
+                server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "apoc_raid squad " + command);
+        try {
+            h.assertTrue(Sorties.current(a).active(), "a is not on a sortie");
+            run.accept(a, "invite " + b.getScoreboardName());
+            h.assertTrue(squads.inviterOf(b.getUUID(), server.overworld().getGameTime()).isEmpty(), "a player on a sortie invited someone");
+            for (ServerPlayer p : List.of(a, b, c)) Sorties.abandon(p);
+            run.accept(a, "invite " + b.getScoreboardName());
+            Sorties.start(a, a.blockPosition());
+            run.accept(b, "accept");
+            h.assertFalse(squads.sameSquad(a.getUUID(), b.getUUID()), "b joined while a was out");
+            Sorties.abandon(a);
+            run.accept(a, "invite " + b.getScoreboardName());
+            run.accept(b, "accept");
+            h.assertTrue(squads.sameSquad(a.getUUID(), b.getUUID()), "b could not join once a was back");
+            Sorties.start(b, b.blockPosition());
+            run.accept(a, "invite " + c.getScoreboardName());
+            h.assertTrue(squads.inviterOf(c.getUUID(), server.overworld().getGameTime()).isEmpty(), "invited while a squadmate is out");
+            run.accept(b, "leave");
+            h.assertFalse(squads.sameSquad(a.getUUID(), b.getUUID()), "b could not leave during a sortie");
+        } finally {
+            for (ServerPlayer p : List.of(a, b, c)) squads.leave(p.getUUID());
+            RaidTestPlayers.leave(a);
+            RaidTestPlayers.leave(b);
+            RaidTestPlayers.leave(c);
         }
         h.succeed();
     }
