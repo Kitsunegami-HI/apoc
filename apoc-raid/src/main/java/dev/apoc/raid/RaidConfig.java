@@ -97,10 +97,17 @@ public final class RaidConfig {
             .define("respectSafeZones", DirectorSettings.DEFAULT.respectSafeZones());
 
     static final ModConfigSpec.BooleanValue ENCLOSED_CHECK = BUILDER
-            .comment("No spawns in shut-in spaces such as a player's house: from each spot it would use, the director walks the",
-                    "open cells around it; if it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in.",
-                    "This also keeps spawns out of small rooms in ruins and small caves.")
+            .comment("No spawns in players' buildings: from each spot it would use, the director walks the open cells around it; if",
+                    "it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in, and if players placed at least",
+                    "enclosedPlayerShare of the blocks around it, it is a player's building. Ruins, caves and towns the world made still",
+                    "get spawns, even where a player patched a few blocks.")
             .define("enclosedCheck", DirectorSettings.DEFAULT.enclosedCheck());
+
+    static final ModConfigSpec.DoubleValue ENCLOSED_PLAYER_SHARE = BUILDER
+            .comment("The share (0-1) of the blocks around a shut-in space players must have placed for it to be their building.",
+                    "Structural blocks count when a player places them: full blocks, and the tag apoc_raid:building_blocks (doors,",
+                    "trapdoors, panes, fences, walls, slabs, stairs); torches, ladders and rails do not. 0 keeps every shut-in space empty.")
+            .defineInRange("enclosedPlayerShare", DirectorSettings.DEFAULT.enclosedPlayerShare(), 0.0, 1.0);
 
     static final ModConfigSpec.IntValue ENCLOSED_MAX_CELLS = BUILDER
             .comment("A space with this many open cells counts as open even without sky.")
@@ -179,6 +186,6 @@ public final class RaidConfig {
                 DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean(), DIRECTOR_ENABLED.getAsBoolean(),
                 DIRECTOR_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
                 noSpawnZones(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
-                ENCLOSED_CELLS_PER_LOOK.getAsInt());
+                ENCLOSED_CELLS_PER_LOOK.getAsInt(), ENCLOSED_PLAYER_SHARE.getAsDouble());
     }
 }
