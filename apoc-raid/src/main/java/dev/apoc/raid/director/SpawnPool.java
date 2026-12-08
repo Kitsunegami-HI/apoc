@@ -3,6 +3,7 @@ package dev.apoc.raid.director;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
 import java.util.List;
 import java.util.Optional;
@@ -45,16 +46,20 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
     /**
      * @param entity    the mob, by id
      * @param weight    its share among the entries that match, 1 to {@link Entry#MAX_WEIGHT}
-     * @param role      what it is there for (design doc: main, mixed in, elite, boss, ambient, scavenger); M0 records it
-     *                  but treats every role alike
+     * @param role      what it is there for (design doc: main, mixed in, elite, boss, ambient, scavenger): the director
+     *                  first draws a role by its share ({@code DirectorRoles}), then an entry of that role by weight
      * @param time      when it may come
      * @param minMiasma lowest region miasma it comes at
      * @param maxMiasma highest region miasma it comes at
      * @param minCount  fewest that come together
      * @param maxCount  most that come together
+     * @param surge     the surge phases it comes in; empty for any
+     * @param indoor    whether it comes only indoors (under a roof: below the highest block that stops movement), only
+     *                  outdoors, or either
+     * @param sound     a sound played where it appears, for all to hear (an elite's entrance), if any
      */
     public record Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
-                        int minCount, int maxCount) {
+                        int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound) {
         /** The largest weight an entry may have. */
         public static final int MAX_WEIGHT = 1_000_000;
 
@@ -66,13 +71,26 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
                 Codec.floatRange(0, 100).optionalFieldOf("min_miasma", 0f).forGetter(Entry::minMiasma),
                 Codec.floatRange(0, 100).optionalFieldOf("max_miasma", 100f).forGetter(Entry::maxMiasma),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("min_count", 1).forGetter(Entry::minCount),
-                ExtraCodecs.POSITIVE_INT.optionalFieldOf("max_count", 1).forGetter(Entry::maxCount)
+                ExtraCodecs.POSITIVE_INT.optionalFieldOf("max_count", 1).forGetter(Entry::maxCount),
+                SurgePhase.CODEC.listOf().optionalFieldOf("surge", List.of()).forGetter(Entry::surge),
+                Indoor.CODEC.optionalFieldOf("indoor", Indoor.ANY).forGetter(Entry::indoor),
+                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Entry::sound)
         ).apply(i, Entry::new)).validate(e -> e.minCount() <= e.maxCount() ? DataResult.success(e)
                 : DataResult.error(() -> e.entity() + ": min_count " + e.minCount() + " is above max_count " + e.maxCount()));
 
         /** A plain entry: one of {@code entity} at a time, at any time, with weight {@code weight}. */
         public static Entry of(ResourceLocation entity, int weight) {
-            return new Entry(entity, weight, Role.MAIN, Time.ANY, 0, 100, 1, 1);
+            return new Entry(entity, weight, Role.MAIN, Time.ANY, 0, 100, 1, 1, List.of(), Indoor.ANY, Optional.empty());
+        }
+
+        /** The same entry with another role. */
+        public Entry withRole(Role to) {
+            return new Entry(entity, weight, to, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound);
+        }
+
+        /** The same entry, only in these surge phases and in this place. */
+        public Entry when(List<SurgePhase> phases, Indoor where) {
+            return new Entry(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, List.copyOf(phases), where, sound);
         }
 
         /** The mob, if it is installed. */
@@ -80,8 +98,10 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
             return BuiltInRegistries.ENTITY_TYPE.getOptional(entity);
         }
 
+        /** Whether it may come now in this region (its place is checked against each spot: {@link #indoor}). */
         public boolean matches(boolean night, RegionQuery.Info region) {
-            return time.allows(night) && region.miasma() >= minMiasma && region.miasma() <= maxMiasma;
+            return time.allows(night) && region.miasma() >= minMiasma && region.miasma() <= maxMiasma
+                    && (surge.isEmpty() || surge.contains(region.surge()));
         }
     }
 
@@ -93,6 +113,27 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
 
         Role(String name) {
             this.name = name;
+        }
+
+        @Override
+        public String getSerializedName() {
+            return name;
+        }
+    }
+
+    /** Where an entry may come: anywhere, only under a roof, or only under the open sky. */
+    public enum Indoor implements StringRepresentable {
+        ANY("any"), INDOORS("indoors"), OUTDOORS("outdoors");
+
+        public static final Codec<Indoor> CODEC = StringRepresentable.fromEnum(Indoor::values);
+        private final String name;
+
+        Indoor(String name) {
+            this.name = name;
+        }
+
+        public boolean allows(boolean indoors) {
+            return this == ANY || (this == INDOORS) == indoors;
         }
 
         @Override
