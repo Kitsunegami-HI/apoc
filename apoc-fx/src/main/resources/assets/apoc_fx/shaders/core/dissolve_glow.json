@@ -1,0 +1,10 @@
+{
+  "vertex": "apoc_fx:dissolve_glow",
+  "fragment": "apoc_fx:dissolve_glow",
+  "samplers": [{ "name": "DepthSampler" }],
+  "uniforms": [
+    { "name": "ViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1.0, 1.0] }
+  ]
+}
