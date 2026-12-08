@@ -21,6 +21,8 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.MushroomCow;
 import net.minecraft.world.entity.decoration.ArmorStand;
@@ -75,6 +77,50 @@ public final class DownedGameTests {
         leave(player);
         leave(up);
         h.succeed();
+    }
+
+    /**
+     * A whitelisted block still works on what is in the hand, so it is refused unless the hand is empty or holds a
+     * whitelisted item: no bucket into a whitelisted cauldron, no opening a whitelisted trapdoor with bread in hand.
+     */
+    @GameTest(template = EMPTY)
+    public static void whitelistedBlockWithItemInHand(GameTestHelper h) {
+        BlockPos cauldron = new BlockPos(0, 1, 0), trapdoor = new BlockPos(2, 1, 0);
+        h.setBlock(cauldron, Blocks.CAULDRON);
+        h.setBlock(trapdoor, Blocks.OAK_TRAPDOOR);
+        ServerPlayer player = downed(h);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+        use(h, player, cauldron);
+        h.assertBlockPresent(Blocks.CAULDRON, cauldron);
+        h.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET), "a downed player emptied a bucket into a whitelisted cauldron");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+        use(h, player, trapdoor);
+        h.assertBlockProperty(trapdoor, BlockStateProperties.OPEN, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        use(h, player, trapdoor);
+        h.assertBlockProperty(trapdoor, BlockStateProperties.OPEN, true);
+        leave(player);
+        h.succeed();
+    }
+
+    /** Crawling: no sprinting, no jumping, slow; all of it gone once the player is up again. */
+    @GameTest(template = EMPTY)
+    public static void downedCrawl(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        AttributeInstance speed = player.getAttribute(Attributes.MOVEMENT_SPEED);
+        double walking = speed.getValue();
+        Downed.enter(player, Bodies.of(player), player.damageSources().generic());
+        h.assertTrue(Math.abs(speed.getValue() - walking * 0.3) < 1e-6, "expected crawling at 0.3 of " + walking + ", have " + speed.getValue());
+        h.assertTrue(player.getAttributeValue(Attributes.JUMP_STRENGTH) == 0, "a downed player can still jump: " + player.getAttributeValue(Attributes.JUMP_STRENGTH));
+        player.setSprinting(true);
+        h.runAfterDelay(1, () -> {
+            h.assertFalse(player.isSprinting(), "a downed player kept sprinting");
+            Downed.revive(player, null);
+            h.assertTrue(speed.getValue() == walking, "the crawl outlived the revive: speed " + speed.getValue());
+            h.assertTrue(player.getAttributeValue(Attributes.JUMP_STRENGTH) > 0, "a revived player still cannot jump");
+            leave(player);
+            h.succeed();
+        });
     }
 
     /** Using an item in the air: only whitelisted items. */

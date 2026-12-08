@@ -13,6 +13,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -22,7 +25,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The downed state (M0). A player is downed when their chest gives out, or by a death apoc-medical did not decide. They
  * stay down for {@code downedSeconds} (90 by default, design doc: downed and lethal wounds) and then bleed out, unless
- * they die first or are got up. Rescue, which pauses the clock, and the lethal wound after it come in M1.
+ * they die first or are got up. While down they crawl: no sprinting, no jumping, three tenths of the walking speed
+ * (held on the server every tick; the client holds back sprinting too). Rescue, which pauses the clock, the crawling
+ * pose and the lethal wound after it come in M1.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Downed {
@@ -33,6 +38,10 @@ public final class Downed {
      * as {@code /kill} does, and in the same vanilla bypass tags as {@code /kill}.
      */
     public static final ResourceKey<DamageType> BLEED_OUT = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("bleed_out"));
+    /** Crawling: the walking speed times 0.3. */
+    static final AttributeModifier CRAWL = new AttributeModifier(ApocMedical.id("downed_crawl"), -0.7, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    /** No jumping. */
+    static final AttributeModifier NO_JUMP = new AttributeModifier(ApocMedical.id("downed_no_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     private Downed() {}
 
@@ -46,6 +55,7 @@ public final class Downed {
         body.set(Part.CHEST, 0);
         body.setDowned(true);
         body.setDownedTicks(MedicalConfig.downedTicks());
+        crawl(player, true);
         Bodies.sync(player);
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
@@ -65,6 +75,7 @@ public final class Downed {
         body.setDownedTicks(0);
         body.set(Part.CHEST, Math.max(body.hp(Part.CHEST), body.max(Part.CHEST) * REVIVED_CHEST));
         Bodies.apply(player, body);
+        crawl(player, false);
         Bodies.sync(player);
         NeoForge.EVENT_BUS.post(new DownedEvent.Revive(player, rescuer));
     }
@@ -75,13 +86,31 @@ public final class Downed {
         return body != null && body.downed();
     }
 
-    /** The downed clock: one tick off for every downed player; whoever runs out bleeds out. */
+    /**
+     * Every tick, for every player: the crawl held (or let go once up again, whatever the way up), and for downed players
+     * one tick off the clock; whoever runs out bleeds out.
+     */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             Body body = Bodies.peek(player);
-            if (body != null && !player.isDeadOrDying() && body.tickDowned()) bleedOut(player);
+            if (body == null || player.isDeadOrDying()) continue;
+            crawl(player, body.downed());
+            if (body.tickDowned()) bleedOut(player);
         }
+    }
+
+    /** Puts on or takes off the crawl: the two attribute modifiers, and no sprinting while down. */
+    static void crawl(ServerPlayer player, boolean downed) {
+        if (downed && player.isSprinting()) player.setSprinting(false);
+        hold(player.getAttribute(Attributes.MOVEMENT_SPEED), CRAWL, downed);
+        hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, downed);
+    }
+
+    private static void hold(@Nullable AttributeInstance attribute, AttributeModifier modifier, boolean on) {
+        if (attribute == null || attribute.hasModifier(modifier.id()) == on) return;
+        if (on) attribute.addTransientModifier(modifier);
+        else attribute.removeModifier(modifier.id());
     }
 
     /** Kills the player with {@link #BLEED_OUT}: the final death of a downed player who was not got up in time. */

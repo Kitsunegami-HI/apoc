@@ -18,14 +18,16 @@ import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * What a downed player may do: apoc-medical's call alone, everything refused but the whitelist (design doc, medical:
  * what a downed player can do). Other mods never check for downed; they only make their actions cancellable.
  *
  * <ul>
- *   <li>Right-clicking a block: the block's own use goes ahead if it is in {@code #apoc:interactable_while_downed}, the
- *       held item's if it is in {@code #apoc:usable_while_downed}; with neither the click is cancelled.</li>
+ *   <li>Right-clicking a block: the held item's use goes ahead if it is in {@code #apoc:usable_while_downed}; the
+ *       block's own use if it is in {@code #apoc:interactable_while_downed} and the hand is empty or holds a
+ *       whitelisted item (a block also acts on what is in the hand); otherwise the click is cancelled.</li>
  *   <li>Using an item (right-click in the air, or starting to eat, draw, block): only items in
  *       {@code #apoc:usable_while_downed}.</li>
  *   <li>Right-clicking an entity: only entity types in {@code #apoc:interactable_while_downed}.</li>
@@ -52,7 +54,9 @@ public final class DownedRules {
         if (!Downed.is(event.getEntity())) return;
         boolean block = event.getLevel().getBlockState(event.getPos()).is(ApocTags.Blocks.INTERACTABLE_WHILE_DOWNED);
         boolean item = event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED);
-        if (!block && !item) {
+        // A whitelisted block still works on whatever is in the hand (a bucket into a cauldron, a disc into a jukebox):
+        // with an item off the whitelist in hand, it is refused too. Empty-handed it is let through.
+        if (!item && (!block || !event.getItemStack().isEmpty())) {
             event.setCanceled(true);
             return;
         }
@@ -117,6 +121,16 @@ public final class DownedRules {
         if (event.getEntity() instanceof ServerPlayer player && Downed.is(player) && player.containerMenu != player.inventoryMenu) {
             player.closeContainer();
         }
+    }
+
+    /**
+     * No sprinting while down, on both sides: the server holds it every tick ({@link Downed}), and this ends one a client
+     * started from a double tap before it carries the player anywhere.
+     */
+    @SubscribeEvent
+    static void noSprint(PlayerTickEvent.Post event) {
+        Player player = event.getEntity();
+        if (player.isSprinting() && Downed.is(player)) player.setSprinting(false);
     }
 
     /** Server side only: clients do not have the action whitelist, so a client-side post is left to the server. */

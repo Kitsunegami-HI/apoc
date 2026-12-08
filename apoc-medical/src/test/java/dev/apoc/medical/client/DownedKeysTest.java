@@ -26,9 +26,11 @@ class DownedKeysTest {
         assertTrue(DownedKeys.allowed("key.playerlist", KeyMapping.CATEGORY_MULTIPLAYER, keys));
         assertTrue(DownedKeys.allowed("key.togglePerspective", KeyMapping.CATEGORY_MISC, keys));
         assertFalse(DownedKeys.allowed("key.attack", KeyMapping.CATEGORY_GAMEPLAY, keys));
-        assertFalse(DownedKeys.allowed("key.use", KeyMapping.CATEGORY_GAMEPLAY, keys));
+        // Using items and picking them from the hotbar: the server decides which may be used.
+        assertTrue(DownedKeys.allowed("key.use", KeyMapping.CATEGORY_GAMEPLAY, keys));
+        for (int slot = 1; slot <= 9; slot++) assertTrue(DownedKeys.allowed("key.hotbar." + slot, KeyMapping.CATEGORY_INVENTORY, keys));
         assertFalse(DownedKeys.allowed("key.inventory", KeyMapping.CATEGORY_INVENTORY, keys));
-        assertFalse(DownedKeys.allowed("key.hotbar.1", KeyMapping.CATEGORY_INVENTORY, keys));
+        assertFalse(DownedKeys.allowed("key.pickItem", KeyMapping.CATEGORY_GAMEPLAY, keys));
         assertFalse(DownedKeys.allowed("key.some_mod.cast", "key.categories.some_mod", keys));
     }
 }

@@ -1,5 +1,6 @@
 package dev.apoc.medical;
 
+import java.util.ArrayList;
 import java.util.List;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
@@ -18,12 +19,15 @@ public final class MedicalClientConfig {
     private MedicalClientConfig() {}
 
     /**
-     * Crawling (the four directions and sneaking, no jumping or sprinting), dropping items, chat and commands, the
-     * player list, screenshots and the camera view (design doc, medical; #2).
+     * Crawling (the four directions and sneaking, no jumping or sprinting), using items and picking them from the hotbar
+     * (the server lets only whitelisted ones through), dropping items, chat and commands, the player list, screenshots
+     * and the camera view (design doc, medical; #2).
      */
     public static List<String> defaultKeys() {
-        return List.of("key.forward", "key.left", "key.back", "key.right", "key.sneak", "key.drop",
-                "key.chat", "key.command", "key.playerlist", "key.screenshot", "key.togglePerspective");
+        List<String> keys = new ArrayList<>(List.of("key.forward", "key.left", "key.back", "key.right", "key.sneak",
+                "key.use", "key.drop", "key.chat", "key.command", "key.playerlist", "key.screenshot", "key.togglePerspective"));
+        for (int slot = 1; slot <= 9; slot++) keys.add("key.hotbar." + slot);
+        return List.copyOf(keys);
     }
 
     public static List<? extends String> keysWhileDowned() {

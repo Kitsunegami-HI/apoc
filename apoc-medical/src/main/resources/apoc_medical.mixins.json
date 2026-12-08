@@ -7,7 +7,9 @@
     "LivingEntityMixin"
   ],
   "client": [
-    "client.KeyMappingMixin"
+    "client.KeyMappingMixin",
+    "client.LocalPlayerMixin",
+    "client.ToggleKeyMappingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
