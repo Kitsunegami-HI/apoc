@@ -23,6 +23,21 @@ public final class MedicalConfig {
             .comment("How long a downed player lasts before bleeding out, in seconds (design doc: 90).")
             .defineInRange("downedSeconds", 90, 1, 3600);
 
+    public static final ModConfigSpec.IntValue RESCUE_SECONDS = BUILDER
+            .comment("How long one rescuer holds the use key on a downed player to get them up, in seconds (design doc: 5).",
+                    "Several rescuers add up; the downed clock stands still while anyone is at it.")
+            .defineInRange("rescueSeconds", 5, 1, 600);
+
+    public static final ModConfigSpec.BooleanValue RESCUE_SQUAD_ONLY = BUILDER
+            .comment("Only squad mates can get a downed player up (apoc-raid's squads; without it, scoreboard teams).",
+                    "Off: anyone who is up can.")
+            .define("rescueSquadOnly", false);
+
+    public static final ModConfigSpec.IntValue LETHAL_WOUND_SECONDS = BUILDER
+            .comment("Once got up, a lethally wounded player's chest (a tenth, hidden) drains away over this many seconds and",
+                    "they die, unless a surgery kit stops it (design doc: about 10 minutes, half a game day).")
+            .defineInRange("lethalWoundSeconds", 600, 1, 36000);
+
     public static final ModConfigSpec.BooleanValue NATURAL_REGENERATION = BUILDER
             .comment("Parts recover by themselves while the player is fed, on vanilla's clock and food cost (food 18 or more:",
                     "a heart's worth every 4 seconds; full and saturated: faster). Lightly hurt parts fill up; heavily hurt ones",
@@ -142,6 +157,14 @@ public final class MedicalConfig {
         } finally {
             key.set(was);
         }
+    }
+
+    public static int rescueTicks() {
+        return 20 * value(RESCUE_SECONDS);
+    }
+
+    public static int lethalWoundTicks() {
+        return 20 * value(LETHAL_WOUND_SECONDS);
     }
 
     public static boolean totemsDisabled() {

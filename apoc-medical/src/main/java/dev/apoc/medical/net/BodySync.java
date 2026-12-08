@@ -5,6 +5,7 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
+import dev.apoc.medical.downed.Rescue;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.ArrayList;
@@ -57,8 +58,15 @@ public final class BodySync {
             }
             parts.add(new BodyState.PartState(round(body.hp(p)), round(body.max(p)), body.heavy(p), List.copyOf(wounds)));
         }
-        return new BodyState(List.copyOf(parts), round(Injuries.pain(body)), body.downed(),
-                !body.downed() && Conditions.canSprint(player), Conditions.breathless(player));
+        BodyState.DownState down = new BodyState.DownState(body.downed(), seconds(body.downed() ? body.downedTicks() : 0), body.lethal(),
+                seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0), body.stabilized(), round(Rescue.progress(player)));
+        ServerPlayer helping = Rescue.helping(player);
+        return new BodyState(List.copyOf(parts), round(Injuries.pain(body)), !body.downed() && Conditions.canSprint(player),
+                Conditions.breathless(player), down, helping == null ? 0 : round(Rescue.progress(helping)));
+    }
+
+    private static int seconds(int ticks) {
+        return (ticks + 19) / 20;
     }
 
     /** Sends {@code payload} if the player's connection took its channel; whether it did. */

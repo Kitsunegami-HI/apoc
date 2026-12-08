@@ -14,8 +14,9 @@ import net.minecraft.resources.ResourceLocation;
  * back a sprint it does not allow. The server's body stays the only true record.
  *
  * @param canSprint no disabled leg, not out of breath, not downed
+ * @param rescuing   how far along getting someone else up is, 0–1; 0 when not helping anyone
  */
-public record BodyState(List<PartState> parts, float pain, boolean downed, boolean canSprint, boolean breathless)
+public record BodyState(List<PartState> parts, float pain, boolean canSprint, boolean breathless, DownState down, float rescuing)
         implements CustomPacketPayload {
     public static final Type<BodyState> TYPE = new Type<>(ApocMedical.id("body_state"));
 
@@ -33,6 +34,25 @@ public record BodyState(List<PartState> parts, float pain, boolean downed, boole
         }
     }
 
+    /**
+     * Downed and the lethal wound. Clocks in whole seconds, so the state changes once a second rather than every tick.
+     *
+     * @param downedSeconds seconds left before bleeding out while down
+     * @param lethalSeconds seconds left before the lethal wound drains away once up (0 while down)
+     * @param rescue        how far along getting this player up is, 0–1
+     */
+    public record DownState(boolean downed, int downedSeconds, boolean lethal, int lethalSeconds, boolean stabilized, float rescue) {
+        public static final DownState NONE = new DownState(false, 0, false, 0, false, 0);
+        static final StreamCodec<RegistryFriendlyByteBuf, DownState> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, DownState::downed,
+                ByteBufCodecs.VAR_INT, DownState::downedSeconds,
+                ByteBufCodecs.BOOL, DownState::lethal,
+                ByteBufCodecs.VAR_INT, DownState::lethalSeconds,
+                ByteBufCodecs.BOOL, DownState::stabilized,
+                ByteBufCodecs.FLOAT, DownState::rescue,
+                DownState::new);
+    }
+
     /** One wound: which injury, how bad, whether treated. */
     public record WoundState(ResourceLocation injury, float severity, boolean treated) {
         static final StreamCodec<RegistryFriendlyByteBuf, WoundState> STREAM_CODEC = StreamCodec.composite(
@@ -45,10 +65,15 @@ public record BodyState(List<PartState> parts, float pain, boolean downed, boole
     public static final StreamCodec<RegistryFriendlyByteBuf, BodyState> STREAM_CODEC = StreamCodec.composite(
             PartState.STREAM_CODEC.apply(ByteBufCodecs.list()), BodyState::parts,
             ByteBufCodecs.FLOAT, BodyState::pain,
-            ByteBufCodecs.BOOL, BodyState::downed,
             ByteBufCodecs.BOOL, BodyState::canSprint,
             ByteBufCodecs.BOOL, BodyState::breathless,
+            DownState.STREAM_CODEC, BodyState::down,
+            ByteBufCodecs.FLOAT, BodyState::rescuing,
             BodyState::new);
+
+    public boolean downed() {
+        return down.downed();
+    }
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
