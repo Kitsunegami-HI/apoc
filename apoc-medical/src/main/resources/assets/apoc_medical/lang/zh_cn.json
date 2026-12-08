@@ -13,5 +13,20 @@
   "commands.apoc_medical.revive": "已扶起 %s 名玩家",
   "apoc_medical.downed.refused": "倒地时不能这样做",
   "death.attack.apoc_medical.bleed_out": "%1$s失血过多而死",
-  "death.attack.apoc_medical.bleed_out.player": "%1$s在与%2$s交战后失血过多而死"
+  "death.attack.apoc_medical.bleed_out.player": "%1$s在与%2$s交战后失血过多而死",
+  "apoc_medical.injury.light_bleed": "轻出血",
+  "apoc_medical.injury.heavy_bleed": "重出血",
+  "apoc_medical.injury.fracture": "骨折",
+  "apoc_medical.injury.burn": "烧伤",
+  "apoc_medical.injury.pain": "疼痛",
+  "commands.apoc_medical.body.heavy": "（重伤）",
+  "commands.apoc_medical.body.disabled": "（失能）",
+  "commands.apoc_medical.body.wound": "[%s %s]",
+  "commands.apoc_medical.body.wound.treated": "[%s %s，已处理]",
+  "commands.apoc_medical.body.pain": "  疼痛：%s",
+  "commands.apoc_medical.injure": "已给 %2$s 名玩家添加%1$s",
+  "commands.apoc_medical.cure": "已清除 %s 名玩家的全部伤势",
+  "commands.apoc_medical.no_part": "没有部位 %s",
+  "death.attack.apoc_medical.bleeding": "%1$s流血而死",
+  "death.attack.apoc_medical.bleeding.player": "%1$s在与%2$s交战后流血而死"
 }

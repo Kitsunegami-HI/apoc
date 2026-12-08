@@ -3,14 +3,34 @@ package dev.apoc.fx.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.apoc.fx.client.FxPasses;
+import dev.apoc.fx.client.dissolve.Dissolves;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    /** Dissolving entities are cut only while the world draws (a shader pack's shadow pass included), not in screens. */
+    @Inject(method = "renderLevel", at = @At("HEAD"))
+    private void apoc_fx$levelStart(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+                                    Matrix4f frustum, Matrix4f projection, CallbackInfo ci) {
+        Dissolves.inLevel(true);
+    }
+
+    @Inject(method = "renderLevel", at = @At("RETURN"))
+    private void apoc_fx$levelEnd(DeltaTracker delta, boolean outline, Camera camera, GameRenderer gameRenderer, LightTexture light,
+                                  Matrix4f frustum, Matrix4f projection, CallbackInfo ci) {
+        Dissolves.inLevel(false);
+    }
+
     /**
      * Copies the world's depth just before translucent terrain: the one point where the depth holds terrain and every
      * entity alike in vanilla, with Sodium, and with Iris (which holds entities back until here). Iris's shadow pass

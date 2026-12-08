@@ -13,5 +13,20 @@
   "commands.apoc_medical.revive": "Got %s player(s) back up",
   "apoc_medical.downed.refused": "You can't do that while downed",
   "death.attack.apoc_medical.bleed_out": "%1$s bled out",
-  "death.attack.apoc_medical.bleed_out.player": "%1$s bled out after a fight with %2$s"
+  "death.attack.apoc_medical.bleed_out.player": "%1$s bled out after a fight with %2$s",
+  "apoc_medical.injury.light_bleed": "Light bleeding",
+  "apoc_medical.injury.heavy_bleed": "Heavy bleeding",
+  "apoc_medical.injury.fracture": "Fracture",
+  "apoc_medical.injury.burn": "Burn",
+  "apoc_medical.injury.pain": "Pain",
+  "commands.apoc_medical.body.heavy": " (heavily hurt)",
+  "commands.apoc_medical.body.disabled": " (disabled)",
+  "commands.apoc_medical.body.wound": "[%s %s]",
+  "commands.apoc_medical.body.wound.treated": "[%s %s, treated]",
+  "commands.apoc_medical.body.pain": "  Pain: %s",
+  "commands.apoc_medical.injure": "Gave %s to %s player(s)",
+  "commands.apoc_medical.cure": "Took every wound off %s player(s)",
+  "commands.apoc_medical.no_part": "No body part %s",
+  "death.attack.apoc_medical.bleeding": "%1$s bled to death",
+  "death.attack.apoc_medical.bleeding.player": "%1$s bled to death after a fight with %2$s"
 }

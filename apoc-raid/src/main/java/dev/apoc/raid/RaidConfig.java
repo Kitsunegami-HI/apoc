@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.surge.SurgeRules;
 import java.util.List;
@@ -99,10 +100,17 @@ public final class RaidConfig {
             .define("respectSafeZones", DirectorSettings.DEFAULT.respectSafeZones());
 
     static final ModConfigSpec.BooleanValue ENCLOSED_CHECK = BUILDER
-            .comment("No spawns in shut-in spaces such as a player's house: from each spot it would use, the director walks the",
-                    "open cells around it; if it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in.",
-                    "This also keeps spawns out of small rooms in ruins and small caves.")
+            .comment("No spawns in players' buildings: from each spot it would use, the director walks the open cells around it; if",
+                    "it neither reaches the open sky nor enclosedMaxCells cells, the spot is shut in, and if players placed at least",
+                    "enclosedPlayerShare of the blocks around it, it is a player's building. Ruins, caves and towns the world made still",
+                    "get spawns, even where a player patched a few blocks.")
             .define("enclosedCheck", DirectorSettings.DEFAULT.enclosedCheck());
+
+    static final ModConfigSpec.DoubleValue ENCLOSED_PLAYER_SHARE = BUILDER
+            .comment("The share (0-1) of the blocks around a shut-in space players must have placed for it to be their building.",
+                    "Structural blocks count when a player places them: full blocks, and the tag apoc_raid:building_blocks (doors,",
+                    "trapdoors, panes, fences, walls, slabs, stairs); torches, ladders and rails do not. 0 keeps every shut-in space empty.")
+            .defineInRange("enclosedPlayerShare", DirectorSettings.DEFAULT.enclosedPlayerShare(), 0.0, 1.0);
 
     static final ModConfigSpec.IntValue ENCLOSED_MAX_CELLS = BUILDER
             .comment("A space with this many open cells counts as open even without sky.")
@@ -132,6 +140,36 @@ public final class RaidConfig {
                     "conversions to the monster they came from. Not enforced yet: this version only marks and records. Empty = off.")
             .defineListAllowEmpty("exclusiveDimensions", List.of(), () -> "minecraft:overworld",
                     o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Noise raid hears for itself (lib NoiseEvent): how far each carries, in blocks; 0 turns it off. Only the players'",
+                "side makes noise (players, their projectiles and TNT, pets, familiars, maids); monsters' own sounds do not count.",
+                "Noise heats the spots the director leans its spawns towards, and raises the region's miasma.").push("noise");
+    }
+
+    static final ModConfigSpec.DoubleValue NOISE_SPRINT = BUILDER
+            .comment("A sprinting player, heard every sprintIntervalTicks.")
+            .defineInRange("sprint", NoiseRules.DEFAULT.sprint(), 0.0, 1024.0);
+
+    static final ModConfigSpec.IntValue NOISE_SPRINT_INTERVAL = BUILDER
+            .comment("How often a sprinting player is heard, in ticks.")
+            .defineInRange("sprintIntervalTicks", NoiseRules.DEFAULT.sprintIntervalTicks(), 1, 1200);
+
+    static final ModConfigSpec.DoubleValue NOISE_BLOCK_BREAK = BUILDER
+            .comment("A block broken by a player.")
+            .defineInRange("blockBreak", NoiseRules.DEFAULT.blockBreak(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_EXPLOSION = BUILDER
+            .comment("An explosion the players' side set off.")
+            .defineInRange("explosion", NoiseRules.DEFAULT.explosion(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_FLARE = BUILDER
+            .comment("A firework rocket (a flare) the players' side sent up; not one boosting an elytra glide.")
+            .defineInRange("flare", NoiseRules.DEFAULT.flare(), 0.0, 1024.0);
 
     static {
         BUILDER.pop();
@@ -242,9 +280,46 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Loot containers: rolled when opened (and again once the region's epoch has changed), searched slot by slot",
+                "while open, 0.5 to 5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
+    }
+
+    static final ModConfigSpec.DoubleValue SEARCH_SPEED = BUILDER
+            .comment("How fast searching goes: 2 halves every slot's time.")
+            .defineInRange("searchSpeed", 1.0, 0.1, 10.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.DoubleValue DEPLETION_LOSS = BUILDER
+            .comment("The share of a roll's items left out in a fully depleted region (depletion 100); less depleted regions lose",
+                    "proportionally less. Loot tables gate rare entries on depletion themselves (apoc_raid:region max_depletion).")
+            .defineInRange("depletionLoss", 0.5, 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue DEPLETION_PER_VALUE = BUILDER
+            .comment("Depletion a roll adds to its region per point of value it gave (a common stack is worth 1, uncommon 2, rare 4,",
+                    "epic 8, legendary 16).")
+            .defineInRange("depletionPerValue", 0.05, 0.0, 10.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.DoubleValue EXPLOSION_DROP_CHANCE = BUILDER
+            .comment("A loot container cannot be mined in survival, but explosions break it: each stack inside, searched or not,",
+                    "comes out with this chance; the rest is lost.")
+            .defineInRange("explosionDropChance", 0.1, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
+
+    /** How loud raid's own noises are; the defaults until the config has loaded. */
+    public static NoiseRules noise() {
+        if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
+        return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble());
+    }
 
     /** The dimensions the pack rule names; empty until the config has loaded. */
     public static List<? extends String> exclusiveDimensions() {
@@ -258,6 +333,22 @@ public final class RaidConfig {
     /** The dimensions the director spawns in; none until the config has loaded. */
     public static List<? extends String> directorDimensions() {
         return SPEC.isLoaded() ? DIRECTOR_DIMENSIONS.get() : List.of();
+    }
+
+    public static double searchSpeed() {
+        return SPEC.isLoaded() ? SEARCH_SPEED.getAsDouble() : SEARCH_SPEED.getDefault();
+    }
+
+    public static double depletionLoss() {
+        return SPEC.isLoaded() ? DEPLETION_LOSS.getAsDouble() : DEPLETION_LOSS.getDefault();
+    }
+
+    public static double explosionDropChance() {
+        return SPEC.isLoaded() ? EXPLOSION_DROP_CHANCE.getAsDouble() : EXPLOSION_DROP_CHANCE.getDefault();
+    }
+
+    public static double depletionPerValue() {
+        return SPEC.isLoaded() ? DEPLETION_PER_VALUE.getAsDouble() : DEPLETION_PER_VALUE.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();
@@ -305,6 +396,6 @@ public final class RaidConfig {
                 DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean(), DIRECTOR_ENABLED.getAsBoolean(),
                 DIRECTOR_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
                 noSpawnZones(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
-                ENCLOSED_CELLS_PER_LOOK.getAsInt());
+                ENCLOSED_CELLS_PER_LOOK.getAsInt(), ENCLOSED_PLAYER_SHARE.getAsDouble());
     }
 }

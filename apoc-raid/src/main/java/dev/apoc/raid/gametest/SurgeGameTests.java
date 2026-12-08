@@ -225,7 +225,8 @@ public final class SurgeGameTests {
     private static DirectorSettings settings(double perPlayer) {
         DirectorSettings d = DirectorSettings.DEFAULT;
         return new DirectorSettings(20, 40, 16, 3, 7, perPlayer, perPlayer, 4, 30, 60, 300, 96, 5 * 60_000L, 64, d.lightRules(),
-                d.enabled(), d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(), d.enclosedMaxCells(), 1_000_000);
+                d.enabled(), d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(), d.enclosedMaxCells(), 1_000_000,
+                d.enclosedPlayerShare());
     }
 
     private static Mob directorMob(GameTestHelper h, double x, double z) {
