@@ -27,16 +27,19 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * The downed state (M0). A player is downed when their chest gives out, or by a death apoc-medical did not decide. They
- * stay down for {@code downedSeconds} (90 by default, design doc: downed and lethal wounds) and then bleed out, unless
- * they die first or are got up. While down they lie prone and crawl: vanilla's one-block crawling pose, forced on land
- * as well, on the server and on every client ({@link #crawl}). Rescue, which pauses the clock, and the lethal wound
- * after it come in M1.
+ * Downed and the lethal wound (design doc, medical: downed and lethal wounds; decision 22). A player is downed when their
+ * chest gives out, or by a death apoc-medical did not decide, and with it takes a lethal wound. Down, they crawl (vanilla's
+ * one-block crawling pose, forced on land as well, on the server and on every client: {@link #crawl}) and bleed out
+ * after {@code downedSeconds} (90 by default) unless got up first: someone holds the use key on them for
+ * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts. Getting up only stands them up: the
+ * lethal wound stays, the chest a hidden tenth that drains away over {@code lethalWoundSeconds} (about ten minutes), and
+ * any new damage that reaches it kills. A surgery kit stops the drain ({@link #stabilize}); a surgery bed ends the
+ * wound ({@link #operate}).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Downed {
-    /** What a revived player's chest comes back to at least: a tenth. */
-    static final float REVIVED_CHEST = 0.1f;
+    /** What a revived player's chest comes back to at least, the lethal wound's hidden bar: a tenth. */
+    public static final float REVIVED_CHEST = 0.1f;
     /**
      * Bleeding out when the downed clock runs out. In {@code #apoc_medical:passthrough}, so it empties the body and kills
      * as {@code /kill} does, and in the same vanilla bypass tags as {@code /kill}.
@@ -51,25 +54,29 @@ public final class Downed {
     private Downed() {}
 
     /**
-     * Downs the player: the chest at zero, the mark set and sent to clients, the clock started, whatever they were using
-     * dropped (eating, drawing a bow, raising a shield) and any open container shut, {@link DownedEvent.Down} posted.
-     * Nothing if already down. Does not write vanilla health; the caller does.
+     * Downs the player: the chest at zero, the lethal wound taken (afresh, if they had one: a new clock, any surgery kit's
+     * work undone), the mark set and sent to clients, the clock started, whatever they were using dropped (eating,
+     * drawing a bow, raising a shield), any open container shut and any mount left, {@link DownedEvent.Down} posted. Nothing if already
+     * down. Does not write vanilla health; the caller does.
      */
     public static void enter(ServerPlayer player, Body body, DamageSource cause) {
         if (body.downed()) return;
         body.set(Part.CHEST, 0);
         body.setDowned(true);
+        body.setLethal(true);
+        body.setStabilized(false);
         body.setDownedTicks(MedicalConfig.downedTicks());
         crawl(player, true);
         Bodies.sync(player);
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+        if (player.isPassenger()) player.stopRiding();
         NeoForge.EVENT_BUS.post(new DownedEvent.Down(player, cause));
     }
 
     /**
-     * Gets the player up, with at least a tenth of the chest back; posts {@link DownedEvent.Revive}. M0 has no rescue
-     * yet: this is for the command and tests.
+     * Gets the player up (a rescue, the command), with at least a tenth of the chest back; posts
+     * {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh.
      *
      * @param rescuer who helped them up; null for on their own
      */
@@ -78,6 +85,8 @@ public final class Downed {
         if (!body.downed()) return;
         body.setDowned(false);
         body.setDownedTicks(0);
+        body.setLethalTicks(MedicalConfig.lethalWoundTicks());
+        Rescue.forget(player);
         body.set(Part.CHEST, Math.max(body.hp(Part.CHEST), body.max(Part.CHEST) * REVIVED_CHEST));
         Bodies.apply(player, body);
         crawl(player, false);
@@ -92,8 +101,29 @@ public final class Downed {
     }
 
     /**
-     * Every tick, for every player: the crawl held (or let go once up again, whatever the way up), and for downed players
-     * one tick off the clock; whoever runs out bleeds out.
+     * The surgery kit's work: the lethal wound no longer drains (design doc: a surgery kit stops the loss). Nothing for a
+     * player without one.
+     */
+    public static void stabilize(ServerPlayer player) {
+        Body body = Bodies.of(player);
+        if (body.lethal()) body.setStabilized(true);
+    }
+
+    /**
+     * The surgery bed's work: the lethal wound is over (a downed player is got up first); the chest is an ordinary
+     * heavily hurt part again.
+     */
+    public static void operate(ServerPlayer player) {
+        revive(player, null);
+        Body body = Bodies.of(player);
+        body.setLethal(false);
+        Bodies.apply(player, body);
+    }
+
+    /**
+     * Every tick, for every player: the crawl held (or let go once up again, whatever the way up); for downed players the
+     * rescue moved on ({@link Rescue}) and, when nobody is at it, one tick off the clock; for lethally wounded players who
+     * are up and not stabilized, the chest drained toward zero, a step each second. Whoever runs out bleeds out.
      */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
@@ -101,7 +131,27 @@ public final class Downed {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             crawl(player, body.downed());
-            if (body.tickDowned()) bleedOut(player);
+            if (body.downed()) {
+                if (Rescue.tick(player)) continue;
+                if (body.tickDowned()) bleedOut(player);
+            } else if (body.lethal() && !body.stabilized()) {
+                drain(player, body);
+            }
+        }
+    }
+
+    /** One tick of the lethal wound's clock; each second the chest comes down to what is left of it. */
+    private static void drain(ServerPlayer player, Body body) {
+        if (body.lethalTicks() > 0) body.setLethalTicks(body.lethalTicks() - 1);
+        if (body.lethalTicks() <= 0) {
+            bleedOut(player);
+            return;
+        }
+        if (body.lethalTicks() % 20 != 0) return;
+        float left = body.max(Part.CHEST) * REVIVED_CHEST * body.lethalTicks() / Math.max(1, MedicalConfig.lethalWoundTicks());
+        if (left < body.hp(Part.CHEST)) {
+            body.set(Part.CHEST, left);
+            Bodies.apply(player, body);
         }
     }
 

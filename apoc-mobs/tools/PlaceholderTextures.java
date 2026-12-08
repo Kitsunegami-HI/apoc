@@ -12,8 +12,8 @@ import javax.imageio.ImageIO;
  * <pre>java apoc-mobs/tools/PlaceholderTextures.java apoc-mobs/src/main/resources/assets/apoc_mobs/textures/entity/infected</pre>
  *
  * The layout is the one {@code InfectedModel} builds: a 64×64 humanoid sheet (head at 0,0; body 16,16; right arm 40,16;
- * left arm 32,48; right leg 0,16; left leg 16,48) and the core, a 4×3×1 box at 0,32. Fixed seeds: running it again
- * writes the same files.
+ * left arm 32,48; right leg 0,16; left leg 16,48) and the core, a 4×3×1 box at 0,32; the glow layer and its white
+ * flash share it. Fixed seeds: running it again writes the same files.
  */
 public final class PlaceholderTextures {
     private static final int SIZE = 64;
@@ -32,6 +32,7 @@ public final class PlaceholderTextures {
         write(skin(new Outfit(0x6B5A45, 0x584A39, 0x3E4A5C, 0x333C4A, true), 11), new File(out, "shambler.png"));
         write(skin(new Outfit(0x3A3D42, 0x2E3135, 0x26282B, 0x1F2023, false), 23), new File(out, "runner.png"));
         write(glow(), new File(out, "glow.png"));
+        write(whiten(glow()), new File(out, "glow_flash.png"));
     }
 
     /** Clothes: shirt and its shade, trousers and their shade, and whether the sleeves stop at the elbow. */
@@ -94,6 +95,14 @@ public final class PlaceholderTextures {
             if (f == Face.FRONT) return (x == 1 || x == 2) && y == 1 ? 0xE6E0FF : 0xA898FF;
             return 0x7060D0;
         });
+        return img;
+    }
+
+    /** The same glow in white: the flash as the core shatters. */
+    static BufferedImage whiten(BufferedImage img) {
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) if (img.getRGB(x, y) != 0) img.setRGB(x, y, 0xFFFFFFFF);
+        }
         return img;
     }
 

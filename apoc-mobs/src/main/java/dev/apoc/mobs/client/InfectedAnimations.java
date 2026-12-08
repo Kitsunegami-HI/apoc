@@ -60,6 +60,23 @@ public final class InfectedAnimations {
             .addAnimation("left_arm", rot(smoothV(0, -170, 0, -8), smoothV(1, -170, 0, -8)))
             .build();
 
+    /** Dormant against a wall: slumped back, chin on the chest, arms hanging dead. */
+    public static final AnimationDefinition SLUMP = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("body", rot(smoothV(0, -6, 0, 3), smoothV(1, -6, 0, 3)))
+            .addAnimation("head", rot(smoothV(0, 45, 0, 14), smoothV(1, 45, 0, 14)))
+            .addAnimation("right_arm", rot(smoothV(0, 4, 0, 4), smoothV(1, 4, 0, 4)))
+            .addAnimation("left_arm", rot(smoothV(0, 4, 0, -4), smoothV(1, 4, 0, -4)))
+            .addAnimation("right_leg", rot(smoothV(0, -4, 0, 3), smoothV(1, -4, 0, 3)))
+            .build();
+
+    /** Dormant on the ground, playing dead (laid flat by the renderer): head half up and lolling, arms flung ahead. */
+    public static final AnimationDefinition PLAY_DEAD = AnimationDefinition.Builder.withLength(1.0F)
+            .addAnimation("head", rot(smoothV(0, -55, 0, 25), smoothV(1, -55, 0, 25)))
+            .addAnimation("right_arm", rot(smoothV(0, -150, 0, 25), smoothV(1, -150, 0, 25)))
+            .addAnimation("left_arm", rot(smoothV(0, -20, 0, -10), smoothV(1, -20, 0, -10)))
+            .addAnimation("left_leg", rot(smoothV(0, 0, 0, -8), smoothV(1, 0, 0, -8)))
+            .build();
+
     /** A bite: the head drops and snaps forward with the trunk behind it. */
     public static final AnimationDefinition BITE = AnimationDefinition.Builder.withLength(0.4F)
             .addAnimation("head", rot(linear(0, 0), linear(0.1F, -25), linear(0.2F, 30), linear(0.4F, 0)))

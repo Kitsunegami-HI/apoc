@@ -5,6 +5,11 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
+import dev.apoc.medical.downed.Rescue;
+import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.DrugSync;
+import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.ArrayList;
@@ -35,7 +40,9 @@ public final class BodySync {
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
         event.registrar(ApocMedical.MODID).versioned("1")
-                .playToClient(BodyState.TYPE, BodyState.STREAM_CODEC, (state, context) -> ClientBody.set(state));
+                .playToClient(BodyState.TYPE, BodyState.STREAM_CODEC, (state, context) -> ClientBody.set(state))
+                .playToClient(DrugSync.Payload.TYPE, DrugSync.Payload.STREAM_CODEC, (payload, context) -> DrugSync.received(payload))
+                .playToClient(DownedAllies.TYPE, DownedAllies.STREAM_CODEC, (payload, context) -> ClientBody.setAllies(payload));
     }
 
     /** Sends the player their state now if it changed (or always, if {@code force}); returns what it is. */
@@ -57,8 +64,17 @@ public final class BodySync {
             }
             parts.add(new BodyState.PartState(round(body.hp(p)), round(body.max(p)), body.heavy(p), List.copyOf(wounds)));
         }
-        return new BodyState(List.copyOf(parts), round(Injuries.pain(body)), body.downed(),
-                !body.downed() && Conditions.canSprint(player), Conditions.breathless(player));
+        BodyState.DownState down = new BodyState.DownState(body.downed(), seconds(body.downed() ? body.downedTicks() : 0), body.lethal(),
+                seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0), body.stabilized(), round(Rescue.progress(player)));
+        ServerPlayer helping = Rescue.helping(player);
+        BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && Conditions.canSprint(player),
+                Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)), Overdose.stage(body.drugLoad()),
+                round(Drugs.level(body, Drug.EffectTypes.DROWSY, null)));
+        return new BodyState(List.copyOf(parts), feel, down);
+    }
+
+    private static int seconds(int ticks) {
+        return (ticks + 19) / 20;
     }
 
     /** Sends {@code payload} if the player's connection took its channel; whether it did. */

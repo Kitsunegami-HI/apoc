@@ -7,6 +7,7 @@ import dev.apoc.fx.client.dissolve.Dissolves;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -18,6 +19,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /** The client's game-bus side of apoc-fx: the clock, ending effects, the control lock, the HUD and the GUI layers. */
 @EventBusSubscriber(modid = ApocFx.MODID, value = Dist.CLIENT)
@@ -47,7 +49,8 @@ public final class FxClientEvents {
     static void tickEnd(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         FxClock.tick(mc);
-        ScreenState.tick();
+        // Only on ticks the clock counted, or holding the cover would run its timeline backwards.
+        ScreenState.tick(mc.screen instanceof ReceivingLevelScreen && mc.level != null && !mc.isPaused());
         Dissolves.tick();
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
     }
@@ -74,11 +77,44 @@ public final class FxClientEvents {
         CameraView.restore();
     }
 
-    /** A new player object: respawning, or a change of dimension. */
+    /**
+     * Logging in starts clean: a server reconfiguring the client (a proxy moving it to another server) clears the level
+     * without logging out, which would otherwise leave a cover frozen over the next login's loading screen.
+     */
     @SubscribeEvent
-    static void clone(ClientPlayerNetworkEvent.Clone event) {
+    static void loggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         FxClient.reset();
         CameraView.restore();
+    }
+
+    /**
+     * A new player object: a change of dimension, or a respawn. Changing dimension, the camera shot ends (its points are
+     * in the old world) and a cover runs on, so a move to another dimension can happen while it is full. Respawning
+     * after a death, everything ends: a long blur or cover is not carried into the next life.
+     */
+    @SubscribeEvent
+    static void clone(ClientPlayerNetworkEvent.Clone event) {
+        if (respawn || event.getOldPlayer().isDeadOrDying()) FxClient.reset();
+        else FxClient.changeLevel();
+        respawn = false;
+        CameraView.restore();
+    }
+
+    /** Whether the next new player object is a respawn (not a change of dimension): told by the respawn packet. */
+    private static boolean respawn;
+
+    /** Called with each respawn packet, before the Clone event it leads to (from a mixin). */
+    public static void respawning(boolean isRespawn) {
+        respawn = isRespawn;
+    }
+
+    /**
+     * The "loading terrain" screen of a change of dimension is drawn over the world and the HUD: the cover goes over
+     * it too, so a cover that is full when the player is moved stays full until the new world shows.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void coverLoadingScreen(ScreenEvent.Render.Post event) {
+        if (event.getScreen() instanceof ReceivingLevelScreen) drawCover(event.getGuiGraphics());
     }
 
     /** While a shot hides the HUD, every layer stays off; the letterbox and the cover are drawn around them. */
@@ -102,11 +138,14 @@ public final class FxClientEvents {
     /** The cover, over everything the GUI draws. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void cover(RenderGuiEvent.Post event) {
+        drawCover(event.getGuiGraphics());
+    }
+
+    private static void drawCover(GuiGraphics g) {
         Timed<ScreenCover> cover = ScreenState.cover();
         if (cover == null) return;
         float w = cover.weight();
         if (w <= 0) return;
-        GuiGraphics g = event.getGuiGraphics();
         int alpha = Mth.clamp(Math.round(w * 255), 0, 255);
         // The HUD's layers stack towards the viewer (each a step further along z): go in front of all of them.
         g.pose().pushPose();

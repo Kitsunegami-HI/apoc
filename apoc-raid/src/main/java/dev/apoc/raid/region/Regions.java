@@ -4,12 +4,12 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.RegionImpactEvent;
 import dev.apoc.lib.region.RegionPos;
-import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.noise.PlayerSide;
+import dev.apoc.raid.surge.Surges;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
@@ -68,7 +68,7 @@ public final class Regions {
         Optional<RegionProfile> profile = RegionProfiles.of(level, region);
         RegionState s = stateAt(level, region, now(level.getServer()), rules);
         return new RegionQuery.Info(s.miasma(), s.depletion(), tier(region, rules, profile), profile.map(RegionProfile::regionType),
-                SurgePhase.CALM, profile.map(RegionProfile::safeZone).orElse(false), epoch(level.getServer(), s));
+                Surges.phase(level.getServer()), profile.map(RegionProfile::safeZone).orElse(false), epoch(level.getServer(), s));
     }
 
     /** The region at active tick {@code now}, worked out from what it last settled at (its base, if it has no state). */
@@ -97,6 +97,11 @@ public final class Regions {
 
     private static boolean tracks(ServerLevel level, RegionRules rules) {
         return rules.dimensions().contains(level.dimension().location());
+    }
+
+    /** A surge has ended: every region's epoch ticks over at once. */
+    public static void endSurge(MinecraftServer server) {
+        clock(server).endSurge();
     }
 
     /** The world's active time, in ticks. */
