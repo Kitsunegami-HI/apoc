@@ -19,17 +19,24 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ComparatorBlock;
 import net.minecraft.world.level.block.HopperBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.entity.ComparatorBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.scores.PlayerTeam;
@@ -49,6 +56,12 @@ public final class LootGameTests {
     private static final BlockPos AT = new BlockPos(1, 1, 1);
 
     private LootGameTests() {}
+
+    /** Batches are global: after the default batch, take off any test player a failed test left on the server. */
+    @AfterBatch(batch = "defaultBatch")
+    public static void leaveLeftovers(ServerLevel level) {
+        RaidTestPlayers.leaveAll();
+    }
 
     private static RegionQuery.Info region(int tier, float depletion, long epoch) {
         return new RegionQuery.Info(0, depletion, tier, Optional.empty(), SurgePhase.CALM, false, epoch);
@@ -192,25 +205,38 @@ public final class LootGameTests {
         });
     }
 
-    /** Before the search a hopper below takes nothing and a comparator reads 0; afterwards both see what was found. */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    /**
+     * The real path: a player with the screen open, the server sending its changes each tick. Until the search reaches
+     * a stone a comparator beside it reads 0 and a hopper below takes nothing; then both see it (the search tells the
+     * block its contents changed). The hopper is put down only once the comparator has spoken, as it would empty the
+     * slot the comparator reads.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
     public static void hoppersAndComparatorsWaitForTheSearch(GameTestHelper h) {
         LootContainerBlockEntity container = container(h, FIXED);
+        BlockPos comparator = AT.east();
+        h.setBlock(comparator.below(), Blocks.STONE);
+        // A comparator reads the block it faces.
+        h.setBlock(comparator, Blocks.COMPARATOR.defaultBlockState().setValue(ComparatorBlock.FACING, Direction.WEST));
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        container.open(player);
+        SearchMenu menu = (SearchMenu) player.containerMenu;
+        SearchState search = container.search();
         BlockPos below = AT.below();
-        h.setBlock(below, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.NORTH));
-        HopperBlockEntity hopper = h.getBlockEntity(below);
-        container.prepare(region(1, 0, 0), null);
-        // World loot needs no server player to search it: any player counts as a searcher.
-        List<Player> searcher = List.of(h.makeMockPlayer(GameType.SURVIVAL));
         h.startSequence()
-                .thenIdle(40)
-                .thenExecute(() -> {
-                    h.assertTrue(hopper.isEmpty(), "the hopper took unsearched loot: " + hopper.getItem(0));
-                    h.assertTrue(signal(h) == 0, "a comparator reads unsearched loot");
-                    searchAll(container.search(), searcher, 0);
-                    h.assertTrue(signal(h) > 0, "a comparator reads nothing after the search");
-                })
+                .thenIdle(10)
+                .thenExecute(() -> h.assertTrue(comparatorOutput(h, comparator) == 0, "the comparator reads unsearched loot"))
                 .thenWaitUntil(() -> {
+                    menu.broadcastChanges();
+                    boolean all = true;
+                    for (int i = 0; i < search.size(); i++) all &= search.revealed(i);
+                    h.assertTrue(all, "the search is not done");
+                })
+                .thenExecute(() -> RaidTestPlayers.leave(player))
+                .thenWaitUntil(() -> h.assertTrue(comparatorOutput(h, comparator) > 0, "the comparator does not see the searched stone"))
+                .thenExecute(() -> h.setBlock(below, Blocks.HOPPER.defaultBlockState().setValue(HopperBlock.FACING, Direction.NORTH)))
+                .thenWaitUntil(() -> {
+                    HopperBlockEntity hopper = h.getBlockEntity(below);
                     boolean took = false;
                     for (int i = 0; i < hopper.getContainerSize(); i++) took |= hopper.getItem(i).is(Items.STONE);
                     h.assertTrue(took, "the hopper has not taken a searched stone");
@@ -218,8 +244,137 @@ public final class LootGameTests {
                 .thenSucceed();
     }
 
-    private static int signal(GameTestHelper h) {
-        return h.getBlockState(AT).getAnalogOutputSignal(h.getLevel(), h.absolutePos(AT));
+    private static int comparatorOutput(GameTestHelper h, BlockPos comparator) {
+        return h.getLevel().getBlockEntity(h.absolutePos(comparator)) instanceof ComparatorBlockEntity c ? c.getOutputSignal() : -1;
+    }
+
+    /** A slot half searched starts over when the last searcher closes the screen, or when a tick passes with nobody searching. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void halfSearchedSlotStartsOver(GameTestHelper h) {
+        LootContainerBlockEntity container = container(h, FIXED);
+        SearchState search = container.search();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        container.open(player);
+        int firstStone = -1;
+        for (int i = 0; i < search.size() && firstStone < 0; i++) if (search.item(i).is(Items.STONE)) firstStone = i;
+        int stone = firstStone;
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    ((SearchMenu) player.containerMenu).broadcastChanges();
+                    h.assertTrue(search.cursor() == stone && search.progress() >= 0.5f, "not halfway into the first stone yet");
+                })
+                .thenExecute(() -> {
+                    player.closeContainer();
+                    h.assertTrue(search.cursor() == -1 && search.progress() == 0, "closing kept the half-done slot: cursor "
+                            + search.cursor() + ", progress " + search.progress());
+                    h.assertFalse(search.revealed(stone), "the half-searched stone was revealed");
+                    container.open(player);
+                })
+                .thenWaitUntil(() -> {
+                    ((SearchMenu) player.containerMenu).broadcastChanges();
+                    h.assertTrue(search.cursor() == stone, "the search has not come back to the stone");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(search.progress() < 0.5f, "reopening went on from " + search.progress() + " of the stone");
+                    // A gap of a tick with nobody searching also starts the slot over.
+                    TestSearchable bare = new TestSearchable();
+                    bare.search().fill(List.of(new ItemStack(Items.STONE)), 1);
+                    List<ServerPlayer> searchers = List.of(player);
+                    bare.search().advance(10, searchers);
+                    bare.search().advance(11, searchers);
+                    bare.search().advance(13, searchers);
+                    h.assertTrue(Math.round(bare.search().progress() * bare.search().ticksToReveal(0)) == 1,
+                            "after a gap the slot is " + bare.search().progress() + " done, not one step");
+                    RaidTestPlayers.leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Two players with it open share one search: one step a tick however often the server sends their screens, and both see what it reveals. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void twoSearchersShareOneSearch(GameTestHelper h) {
+        LootContainerBlockEntity container = container(h, FIXED);
+        SearchState search = container.search();
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 0.5, 1, 1.5);
+        container.open(a);
+        container.open(b);
+        SearchMenu menuA = (SearchMenu) a.containerMenu;
+        SearchMenu menuB = (SearchMenu) b.containerMenu;
+        int firstStone = -1;
+        for (int i = 0; i < search.size() && firstStone < 0; i++) if (search.item(i).is(Items.STONE)) firstStone = i;
+        int stone = firstStone;
+        Runnable both = () -> {
+            menuA.broadcastChanges();
+            menuB.broadcastChanges();
+            menuA.broadcastChanges();
+        };
+        int[] before = {0};
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    both.run();
+                    h.assertTrue(search.cursor() == stone, "the search has not reached the stone");
+                })
+                .thenExecute(() -> before[0] = steps(search))
+                // The next tick (two thenExecute in a row may run in one).
+                .thenExecuteAfter(1, () -> {
+                    both.run();
+                    h.assertTrue(steps(search) == before[0] + 1, "two searchers moved the search " + (steps(search) - before[0]) + " steps in one tick");
+                })
+                .thenWaitUntil(() -> {
+                    both.run();
+                    h.assertTrue(search.revealed(stone), "the stone is not revealed yet");
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(menuA.getSlot(stone).getItem().is(Items.STONE) && menuB.getSlot(stone).getItem().is(Items.STONE),
+                            "one of the two does not see the revealed stone");
+                    RaidTestPlayers.leave(a);
+                    RaidTestPlayers.leave(b);
+                })
+                .thenSucceed();
+    }
+
+    /** Ticks spent on the slot being searched. */
+    private static int steps(SearchState search) {
+        return search.cursor() < 0 ? 0 : Math.round(search.progress() * search.ticksToReveal(search.cursor()));
+    }
+
+    /** Neither a number-key swap nor a drag puts anything in, into a searched empty slot or an unsearched one. */
+    @GameTest(template = EMPTY)
+    public static void swapAndDragPutNothingIn(GameTestHelper h) {
+        LootContainerBlockEntity container = container(h, FIXED);
+        SearchState search = container.search();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            container.open(player);
+            SearchMenu menu = (SearchMenu) player.containerMenu;
+            searchAll(search, List.of(player), 0);
+            int empty = -1;
+            for (int i = 0; i < search.size() && empty < 0; i++) if (search.item(i).isEmpty()) empty = i;
+            player.getInventory().setItem(0, new ItemStack(Items.DIRT, 3));
+            menu.clicked(empty, 0, ClickType.SWAP, player);
+            h.assertTrue(count(search, Items.DIRT) == 0, "a number-key swap put dirt in");
+            h.assertTrue(player.getInventory().getItem(0).getCount() == 3, "the swap took dirt from the hotbar");
+            menu.setCarried(new ItemStack(Items.DIRT, 2));
+            menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(0, 0), ClickType.QUICK_CRAFT, player);
+            menu.clicked(empty, AbstractContainerMenu.getQuickcraftMask(1, 0), ClickType.QUICK_CRAFT, player);
+            menu.clicked(-999, AbstractContainerMenu.getQuickcraftMask(2, 0), ClickType.QUICK_CRAFT, player);
+            h.assertTrue(count(search, Items.DIRT) == 0, "a drag put dirt in");
+            h.assertTrue(menu.getCarried().is(Items.DIRT) && menu.getCarried().getCount() == 2, "the drag used up carried dirt: " + menu.getCarried());
+            menu.setCarried(ItemStack.EMPTY);
+            // A second container, not searched at all, for the unsearched case.
+            h.setBlock(AT.east(), Loot.BLOCK.get());
+            LootContainerBlockEntity other = h.getBlockEntity(AT.east());
+            other.setType(FIXED);
+            other.open(player);
+            SearchMenu hiddenMenu = (SearchMenu) player.containerMenu;
+            hiddenMenu.clicked(0, 0, ClickType.SWAP, player);
+            h.assertTrue(count(other.search(), Items.DIRT) == 0, "a swap into an unsearched slot put dirt in");
+            h.assertTrue(player.getInventory().getItem(0).getCount() == 3, "a swap with an unsearched slot moved the dirt");
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
     }
 
     /** It rolls again only once the region's epoch has changed, and then everything is hidden again. */
@@ -339,6 +494,80 @@ public final class LootGameTests {
             RaidTestPlayers.leave(mate);
             RaidTestPlayers.leave(stranger);
         }
+        h.succeed();
+    }
+
+    /**
+     * Decided item 21 through the screen itself (the view, the hidden mask, what may be taken): what a player put in is
+     * shown and can be taken at once by them and their squad (here a scoreboard team); a stranger sees an unsearched slot.
+     */
+    @GameTest(template = EMPTY)
+    public static void ownItemsThroughTheScreen(GameTestHelper h) {
+        ServerPlayer owner = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer mate = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer stranger = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        PlayerTeam team = RaidTestPlayers.team(owner, mate);
+        try {
+            TestSearchable bag = new TestSearchable();
+            bag.search().fill(Collections.nCopies(9, ItemStack.EMPTY), 1);
+            bag.search().place(0, new ItemStack(Items.STONE), owner.getUUID());
+            bag.search().setItem(1, new ItemStack(Items.DIAMOND));
+            for (ServerPlayer viewer : List.of(owner, mate, stranger)) {
+                SearchMenu.open(viewer, bag, net.minecraft.network.chat.Component.literal("bag"));
+                SearchMenu menu = (SearchMenu) viewer.containerMenu;
+                menu.broadcastChanges();
+                boolean knows = viewer != stranger;
+                h.assertTrue(menu.getSlot(0).getItem().is(Items.STONE) == knows, viewer.getScoreboardName() + " sees slot 0 as " + menu.getSlot(0).getItem());
+                h.assertTrue(menu.isHidden(0) != knows, viewer.getScoreboardName() + ": slot 0 hidden is " + menu.isHidden(0));
+                h.assertTrue(menu.getSlot(0).mayPickup(viewer) == knows, viewer.getScoreboardName() + ": may take slot 0 is " + menu.getSlot(0).mayPickup(viewer));
+                h.assertTrue(menu.getSlot(1).getItem().isEmpty() && menu.isHidden(1), viewer.getScoreboardName() + " sees unsearched world loot");
+                viewer.closeContainer();
+            }
+            SearchMenu.open(mate, bag, net.minecraft.network.chat.Component.literal("bag"));
+            SearchMenu menu = (SearchMenu) mate.containerMenu;
+            menu.clicked(0, 0, ClickType.PICKUP, mate);
+            h.assertTrue(menu.getCarried().is(Items.STONE), "the squadmate could not take the owner's stone");
+            h.assertTrue(bag.search().item(0).isEmpty(), "the stone is still in the bag");
+        } finally {
+            RaidTestPlayers.removeTeam(team, owner.server);
+            RaidTestPlayers.leave(owner);
+            RaidTestPlayers.leave(mate);
+            RaidTestPlayers.leave(stranger);
+        }
+        h.succeed();
+    }
+
+    /** A kind no data pack defines leaves it empty but not rolled: once the kind exists, the next opening rolls. */
+    @GameTest(template = EMPTY)
+    public static void unknownKindRollsLater(GameTestHelper h) {
+        LootContainerBlockEntity container = container(h, ApocRaid.id("gametest/no_such_kind"));
+        h.assertFalse(container.prepare(region(1, 0, 0), null), "an unknown kind rolled");
+        h.assertFalse(container.rolled(), "an unknown kind counts as rolled");
+        h.assertTrue(container.search().isEmpty(), "an unknown kind holds something");
+        container.setType(FIXED);
+        h.assertTrue(container.prepare(region(1, 0, 0), null), "the same epoch did not roll once the kind was right");
+        h.assertTrue(count(container.search(), Items.STONE) == 3, "the late roll gave " + count(container.search(), Items.STONE) + " stone");
+        h.succeed();
+    }
+
+    /** The client is sent the kind alone (for the name and creative pick-block), never what is inside. */
+    @GameTest(template = EMPTY)
+    public static void clientGetsTheKindOnly(GameTestHelper h) {
+        LootContainerBlockEntity container = container(h, ApocRaid.id("safe"));
+        container.prepare(region(1, 0, 0), null);
+        CompoundTag tag = container.getUpdateTag(h.getLevel().registryAccess());
+        h.assertTrue(tag.getString("type").equals("apoc_raid:safe"), "the update tag's kind is " + tag.getString("type"));
+        h.assertTrue(tag.getAllKeys().equals(java.util.Set.of("type")), "the update tag carries more than the kind: " + tag.getAllKeys());
+        h.succeed();
+    }
+
+    /** A fixture: no breaking it in survival, no blowing it up. */
+    @GameTest(template = EMPTY)
+    public static void cannotBeBrokenInSurvival(GameTestHelper h) {
+        container(h, FIXED);
+        BlockState state = h.getBlockState(AT);
+        h.assertTrue(state.getDestroySpeed(h.getLevel(), h.absolutePos(AT)) < 0, "it can be broken: hardness " + state.getDestroySpeed(h.getLevel(), h.absolutePos(AT)));
+        h.assertTrue(state.getBlock().getExplosionResistance() >= 3_600_000f, "it can be blown up: resistance " + state.getBlock().getExplosionResistance());
         h.succeed();
     }
 

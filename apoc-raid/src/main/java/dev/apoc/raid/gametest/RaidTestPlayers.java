@@ -2,6 +2,9 @@ package dev.apoc.raid.gametest;
 
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
@@ -18,7 +21,15 @@ import net.minecraft.world.scores.Scoreboard;
  * scoreboard teams, keyed by name, cannot tell apart). They are on the player list but never ticked.
  */
 final class RaidTestPlayers {
+    /** The players made and not yet taken off: a test that fails half way leaves its players here. */
+    private static final Set<ServerPlayer> LIVE = new HashSet<>();
+
     private RaidTestPlayers() {}
+
+    /** Takes off every test player still on the server, so a failed test's players do not count in later batches. */
+    static void leaveAll() {
+        for (ServerPlayer p : List.copyOf(LIVE)) leave(p);
+    }
 
     /** A player standing at {@code x, y, z} in the test's coordinates. */
     static ServerPlayer at(GameTestHelper h, double x, double y, double z) {
@@ -29,6 +40,7 @@ final class RaidTestPlayers {
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        LIVE.add(player);
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         player.moveTo(at.x, at.y, at.z, 0, 0);
         return player;
@@ -36,6 +48,7 @@ final class RaidTestPlayers {
 
     /** Closes whatever the player has open and takes them off the server. */
     static void leave(ServerPlayer player) {
+        LIVE.remove(player);
         player.closeContainer();
         player.server.getPlayerList().remove(player);
     }

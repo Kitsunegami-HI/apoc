@@ -18,6 +18,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -26,6 +27,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams;
@@ -43,8 +45,9 @@ import org.slf4j.Logger;
  * ({@link RegionImpactEvent}) by the value of what it gave.
  *
  * <p>Things only come out. As a {@link Container}, for hoppers, comparators and anything else that reads containers,
- * it holds only what has been searched: the rest reads as empty, and nothing can be put in. Breaking it drops only the
- * searched items; the rest is lost.
+ * it holds only what has been searched: the rest reads as empty, and nothing can be put in. It cannot be broken in
+ * survival; removed by an admin, it drops only the searched items and the rest is lost. The client learns its kind
+ * alone, never its contents.
  */
 public class LootContainerBlockEntity extends BlockEntity implements Container, Searchable {
     private static final Logger LOG = LogUtils.getLogger();
@@ -68,6 +71,7 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
     public void setType(ResourceLocation type) {
         this.type = type;
         setChanged();
+        if (level != null && !level.isClientSide) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
     }
 
     /** Whether it has been rolled at all. */
@@ -94,16 +98,19 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
      */
     public boolean prepare(RegionQuery.Info region, @Nullable ServerPlayer opener) {
         if (rolled && rolledEpoch == region.epoch()) return false;
-        roll(region, opener);
-        return true;
+        return roll(region, opener);
     }
 
-    private void roll(RegionQuery.Info region, @Nullable ServerPlayer opener) {
-        if (!(level instanceof ServerLevel serverLevel)) return;
+    /** Rolls; false (and empty, not counted as rolled, so the next opening tries again) when its kind is unknown. */
+    private boolean roll(RegionQuery.Info region, @Nullable ServerPlayer opener) {
+        if (!(level instanceof ServerLevel serverLevel)) return false;
         ContainerType kind = ContainerTypes.get(type).orElse(null);
         if (kind == null) {
-            if (WARNED.add(type)) LOG.warn("Loot container at {} is of kind {}, which no data pack defines; it stays empty", worldPosition, type);
+            if (WARNED.add(type)) LOG.warn("Loot container at {} is of kind {}, which no data pack defines; it stays empty until one does", worldPosition, type);
             search.fill(List.of(), 1);
+            rolled = false;
+            searchChanged();
+            return false;
         } else {
             LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(kind.lootTable());
             LootParams.Builder params = new LootParams.Builder(serverLevel).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition));
@@ -130,6 +137,20 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         rolled = true;
         rolledEpoch = region.epoch();
         searchChanged();
+        return true;
+    }
+
+    /** What the client gets: the kind alone (for the name, and creative pick-block); never the contents. */
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        CompoundTag tag = new CompoundTag();
+        tag.putString("type", type.toString());
+        return tag;
+    }
+
+    @Override
+    public ClientboundBlockEntityDataPacket getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
