@@ -1,0 +1,9 @@
+{
+  "commands.apoc_raid.nospawn.added": "No-spawn zone %s added: %s",
+  "commands.apoc_raid.nospawn.replaced": "No-spawn zone %s replaced: %s",
+  "commands.apoc_raid.nospawn.removed": "No-spawn zone %s removed",
+  "commands.apoc_raid.nospawn.unknown": "There is no no-spawn zone called %s",
+  "commands.apoc_raid.nospawn.none": "There are no no-spawn zones set in game (the config may name more)",
+  "commands.apoc_raid.nospawn.list": "%s no-spawn zone(s) set in game (the config may name more):",
+  "commands.apoc_raid.nospawn.entry": "  %s: %s"
+}
