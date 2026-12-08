@@ -30,6 +30,12 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -109,8 +115,11 @@ public final class RescueGameTests {
         });
     }
 
-    /** The downed clock stands still while someone is at it; letting go loses the progress and the clock runs again. */
-    @GameTest(template = EMPTY, timeoutTicks = 100)
+    /**
+     * The downed clock stands still while someone is at it. Letting go does not throw the progress away at once: past a
+     * short grace (a lag spike, a jittery connection) it wears off a tick a tick, and the clock runs again.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 160)
     public static void rescuePausesTheClock(GameTestHelper h) {
         ServerPlayer player = downed(h);
         ServerPlayer rescuer = survivor(h);
@@ -118,6 +127,7 @@ public final class RescueGameTests {
         h.onEachTick(() -> {
             if (h.getTick() <= 40 && h.getTick() % 4 == 0) rescuer.interactOn(player, InteractionHand.MAIN_HAND);
         });
+        float[] atLetGo = new float[1];
         h.runAtTickTime(42, () -> {
             h.assertTrue(body.downedTicks() >= MedicalConfig.downedTicks() - 3, "the clock ran during the rescue: " + body.downedTicks());
             h.assertTrue(Rescue.progress(player) > 0.3f, "the rescue made no progress: " + Rescue.progress(player));
@@ -125,10 +135,53 @@ public final class RescueGameTests {
             h.assertTrue(state.down().downed() && state.down().rescue() > 0.3f, "the downed player is not told about the rescue: " + state.down());
             h.assertTrue(BodySync.state(rescuer, Bodies.of(rescuer)).rescuing() > 0.3f, "the rescuer is not told how far along they are");
         });
-        h.runAtTickTime(70, () -> {
-            h.assertTrue(Rescue.progress(player) == 0, "letting go kept the progress");
+        h.runAtTickTime(50, () -> {
+            // Ten ticks without an interaction: still within the grace, nothing lost.
+            atLetGo[0] = Rescue.progress(player);
+            h.assertTrue(atLetGo[0] > 0.45f, "a short gap lost the progress: " + atLetGo[0]);
+        });
+        h.runAtTickTime(80, () -> {
+            h.assertTrue(Rescue.progress(player) > 0 && Rescue.progress(player) < atLetGo[0], "the progress did not wear off slowly: " + Rescue.progress(player));
             h.assertTrue(body.downedTicks() < MedicalConfig.downedTicks() - 10, "the clock did not run again after letting go");
+            h.assertTrue(BodySync.state(rescuer, Bodies.of(rescuer)).rescuing() == 0, "the rescuer still shows a rescue after letting go");
+        });
+        h.runAtTickTime(150, () -> {
+            h.assertTrue(Rescue.progress(player) == 0, "the progress never wore off");
             h.assertTrue(body.downed(), "a half-done rescue got the player up");
+            leave(player);
+            leave(rescuer);
+            h.succeed();
+        });
+    }
+
+    /** A rescue ends with the downed player: dying or leaving clears it, and the rescuer's progress goes with it. */
+    @GameTest(template = EMPTY)
+    public static void rescueEndsWithTheDowned(GameTestHelper h) {
+        ServerPlayer dies = downed(h), leaves = downed(h), rescuer = survivor(h);
+        rescuer.interactOn(dies, InteractionHand.MAIN_HAND);
+        h.assertTrue(Rescue.helping(rescuer) == dies, "the rescue did not start");
+        dies.kill();
+        h.assertTrue(Rescue.helping(rescuer) == null, "the rescuer is still helping a dead player");
+        rescuer.interactOn(leaves, InteractionHand.MAIN_HAND);
+        h.assertTrue(Rescue.helping(rescuer) == leaves, "the second rescue did not start");
+        leave(leaves);
+        h.assertTrue(Rescue.helping(rescuer) == null, "the rescuer is still helping a player who left");
+        leave(dies);
+        leave(rescuer);
+        h.succeed();
+    }
+
+    /** No rescue through a wall: a rescuer who cannot see the downed player is not at it. */
+    @GameTest(template = EMPTY, timeoutTicks = 40)
+    public static void rescueNeedsSight(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer rescuer = survivor(h);
+        for (int x = 0; x <= 2; x++) for (int y = 1; y <= 3; y++) h.setBlock(new BlockPos(x, y, 3), Blocks.STONE);
+        Vec3 behind = h.absoluteVec(new Vec3(1.5, 1, 4.5));
+        rescuer.moveTo(behind.x, behind.y, behind.z, 180, 0);
+        holdUse(h, rescuer, player);
+        h.runAtTickTime(20, () -> {
+            h.assertTrue(Rescue.progress(player) == 0, "a rescuer behind a wall made progress: " + Rescue.progress(player));
             leave(player);
             leave(rescuer);
             h.succeed();
@@ -142,6 +195,9 @@ public final class RescueGameTests {
         ServerPlayer alsoDown = downed(h), stranger = survivor(h), mate = survivor(h);
         alsoDown.interactOn(player, InteractionHand.MAIN_HAND);
         h.assertTrue(Rescue.helping(alsoDown) == null, "a downed player started a rescue");
+        // The whitelist refuses the click first; Rescue's own rule says no as well.
+        h.assertFalse(Rescue.canRescue(alsoDown, player), "a downed player may help another up");
+        h.assertFalse(Rescue.canRescue(FakePlayerFactory.getMinecraft(h.getLevel()), player), "a fake player (a machine) may help a player up");
         h.assertTrue(Rescue.canRescue(stranger, player), "anyone who is up should be able to help by default");
         Scoreboard scoreboard = h.getLevel().getScoreboard();
         PlayerTeam team = scoreboard.addPlayerTeam("apoc_medical_gt_" + player.getScoreboardName());
@@ -285,17 +341,54 @@ public final class RescueGameTests {
         h.succeed();
     }
 
-    /** A crawl another mod lets go of is forced again within the tick (TaCZ's crawl clears the forced pose, #8). */
+    /**
+     * A crawl another mod lets go of during the player's own tick (TaCZ's crawl clears the forced pose, #8) is forced
+     * again at the end of that tick, before anything else runs.
+     */
     @GameTest(template = EMPTY)
     public static void crawlForcedAgain(GameTestHelper h) {
         ServerPlayer player = downed(h);
         player.setForcedPose(null);
         player.setPose(Pose.STANDING);
-        h.runAfterDelay(1, () -> {
-            h.assertTrue(player.getForcedPose() == Pose.SWIMMING && player.getPose() == Pose.SWIMMING, "the crawl was not forced again: " + player.getPose());
-            leave(player);
-            h.succeed();
-        });
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        h.assertTrue(player.getForcedPose() == Pose.SWIMMING && player.getPose() == Pose.SWIMMING, "the crawl was not forced again: " + player.getPose());
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * While down, damage is booked as ever (decision 30: only after getting up does new damage to the chest kill): a hit
+     * to the empty chest does not kill; the head giving out does.
+     */
+    @GameTest(template = EMPTY)
+    public static void downedHitsAreBooked(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        // Crawling, the player is 0.6 tall: the chest band is at about two thirds of that.
+        double chest = player.getBbHeight() * 0.65;
+        hurt(player, arrowAt(player, chest, 0, null), 3);
+        h.assertTrue(Math.abs(Bodies.of(player).hp(Part.HEAD) - 7) < 1e-3, "the arrow missed the chest: " + Bodies.of(player));
+        hurt(player, player.damageSources().inFire(), 2);
+        h.assertFalse(player.isDeadOrDying(), "a hit to a downed player's chest killed");
+        h.assertTrue(Bodies.of(player).downed(), "the player is no longer down");
+        hurt(player, arrowAt(player, player.getBbHeight() * 0.9, 0, null), 10);
+        h.assertTrue(player.isDeadOrDying(), "the head giving out did not kill a downed player");
+        leave(player);
+        h.succeed();
+    }
+
+    /** Lingering conditions (starving here) drain a lethal chest rather than kill outright, like bleeding. */
+    @GameTest(template = EMPTY)
+    public static void lingeringConditionsDrain(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        Downed.revive(player, null);
+        Body body = Bodies.of(player);
+        hurt(player, player.damageSources().starve(), 0.5f);
+        h.assertFalse(player.isDeadOrDying(), "starving killed a lethally wounded player outright");
+        h.assertTrue(body.hp(Part.CHEST) < 1.4f, "starving did not drain the chest: " + body.hp(Part.CHEST));
+        hurt(player, player.damageSources().starve(), 5);
+        h.assertTrue(player.isDeadOrDying(), "a chest starved empty did not kill");
+        leave(player);
+        h.succeed();
     }
 
     /**
