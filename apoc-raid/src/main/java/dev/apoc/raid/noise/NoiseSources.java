@@ -24,7 +24,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The noises raid hears for itself and posts as lib {@link NoiseEvent}s (design doc: noise and looting), so the
  * director's noise heat has sources with no other mod installed: sprinting (8 blocks), a block broken (12), an
- * explosion or a flare (96). Only the players' side makes noise ({@link PlayerSide}); a creeper going off is not heard.
+ * explosion or a flare (96). A wind charge's burst is not an explosion here. Only the players' side makes noise ({@link PlayerSide}); a creeper going off is not heard.
  * Gunshots are posted by the gun mod's compat, one source by one mod only.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -60,10 +60,12 @@ public final class NoiseSources {
         post(level, Vec3.atCenterOf(event.getPos()), RaidConfig.noise().blockBreak(), BLOCK_BREAK, event.getPlayer());
     }
 
+    /** A burst that only pushes and sets off blocks (a wind charge, a breeze) is not an explosion's noise. */
     @SubscribeEvent
     static void onExplosion(ExplosionEvent.Detonate event) {
         if (!(event.getLevel() instanceof ServerLevel level)) return;
         Explosion explosion = event.getExplosion();
+        if (explosion.getBlockInteraction() == Explosion.BlockInteraction.TRIGGER_BLOCK) return;
         Entity behind = explosion.getIndirectSourceEntity() != null ? explosion.getIndirectSourceEntity() : explosion.getDirectSourceEntity();
         if (!PlayerSide.is(explosion.getDirectSourceEntity()) && !PlayerSide.is(behind)) return;
         post(level, explosion.center(), RaidConfig.noise().explosion(), EXPLOSION, behind);

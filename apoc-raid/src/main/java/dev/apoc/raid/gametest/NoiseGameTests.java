@@ -9,14 +9,17 @@ import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoiseHeat;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.noise.NoiseSources;
+import dev.apoc.raid.noise.PlayerSide;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Wolf;
@@ -30,6 +33,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -118,6 +123,36 @@ public final class NoiseGameTests {
             zombie.discard();
             leave(h, player);
         }
+        h.succeed();
+    }
+
+    /** A wind charge's burst only pushes: the player's is not heard as an explosion. */
+    @GameTest(template = ARENA)
+    public static void windChargesAreNotExplosions(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, new Vec3(1.5, 1, 1.5));
+        try {
+            Vec3 at = h.absoluteVec(new Vec3(8.5, 2, 8.5));
+            level.explode(player, null, null, at.x, at.y, at.z, 1.2f, false, Level.ExplosionInteraction.TRIGGER,
+                    ParticleTypes.GUST_EMITTER_SMALL, ParticleTypes.GUST_EMITTER_LARGE, SoundEvents.WIND_CHARGE_BURST);
+            h.assertTrue(heard(NoiseSources.EXPLOSION, at) == null, "a wind charge was heard as an explosion");
+        } finally {
+            leave(h, player);
+        }
+        h.succeed();
+    }
+
+    /** A fake player (a mod's machine acting as a player) breaking a block is not heard, nor is it the players' side. */
+    @GameTest(template = EMPTY)
+    public static void fakePlayersAreNotHeard(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        FakePlayer machine = FakePlayerFactory.getMinecraft(level);
+        BlockPos stone = h.absolutePos(new BlockPos(1, 1, 1));
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        h.assertFalse(PlayerSide.is(machine), "a fake player counts as the players' side");
+        machine.gameMode.destroyBlock(stone);
+        h.assertTrue(level.getBlockState(stone).isAir(), "the fake player did not break the stone");
+        h.assertTrue(heard(NoiseSources.BLOCK_BREAK, Vec3.atCenterOf(stone)) == null, "a fake player's break was heard");
         h.succeed();
     }
 

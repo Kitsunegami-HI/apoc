@@ -6,10 +6,12 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 /**
  * Who is on the players' side, for noise (design doc: noise and looting): players, and what they own or set off: their
- * projectiles and lit TNT, pets, familiars and maids. Monsters, and whatever monsters own or shoot, are not.
+ * projectiles and lit TNT, pets, familiars and maids. Monsters, and whatever monsters own or shoot, are not; nor are
+ * fake players (mods' machines that act as a player, such as quarries), which would draw the director to empty places.
  */
 public final class PlayerSide {
     /** How far a chain of owners is followed (an arrow from a skeleton a familiar summoned...). */
@@ -22,7 +24,7 @@ public final class PlayerSide {
     }
 
     private static boolean is(@Nullable Entity entity, int depth) {
-        if (entity == null || depth > MAX_DEPTH) return false;
+        if (entity == null || depth > MAX_DEPTH || entity instanceof FakePlayer) return false;
         if (entity instanceof Player player) return !player.isSpectator();
         // Pets and maids: an owner, even one who is offline right now.
         if (entity instanceof OwnableEntity owned && owned.getOwnerUUID() != null) {
