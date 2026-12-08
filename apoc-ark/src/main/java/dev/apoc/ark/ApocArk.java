@@ -1,6 +1,11 @@
 package dev.apoc.ark;
 
+import dev.apoc.ark.item.ArkItems;
+import dev.apoc.ark.ship.ArkQueryImpl;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.ArkQuery;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
@@ -13,8 +18,10 @@ import net.neoforged.fml.config.ModConfig;
 public final class ApocArk {
     public static final String MODID = "apoc_ark";
 
-    public ApocArk(ModContainer container) {
+    public ApocArk(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, ArkConfig.SPEC);
+        ArkItems.register(modBus);
+        ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
     }
 
     public static ResourceLocation id(String path) {

@@ -5,9 +5,17 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.protect.ArkBuilders;
+import dev.apoc.ark.ship.ArkHull;
+import dev.apoc.ark.ship.ArkPoint;
+import dev.apoc.ark.ship.ArkQueryImpl;
+import dev.apoc.ark.ship.ArkState;
+import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.service.ArkQuery;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
@@ -17,6 +25,7 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -28,6 +37,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * <ul>
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
+ *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
+ *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
  *   <li>{@code builder list}</li>
  * </ul>
@@ -55,6 +66,13 @@ public final class ArkCommands {
                                                 .executes(c -> permit(c.getSource(), EntityArgument.getEntities(c, "targets"),
                                                         DimensionArgument.getDimension(c, "dimension"),
                                                         IntegerArgumentType.getInteger(c, "seconds")))))))
+                .then(Commands.literal("enter")
+                        .executes(c -> enter(c.getSource(), List.of(c.getSource().getPlayerOrException())))
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(c -> enter(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
+                .then(Commands.literal("hull")
+                        .then(Commands.literal("place")
+                                .executes(c -> placeHull(c.getSource()))))
                 .then(Commands.literal("builder")
                         .then(Commands.literal("add")
                                 .then(Commands.argument("players", GameProfileArgument.gameProfile())
@@ -74,6 +92,32 @@ public final class ArkCommands {
         Component who = targets.size() == 1 ? targets.iterator().next().getDisplayName() : Component.literal(String.valueOf(targets.size()));
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.permit.granted", who, where, seconds), true);
         return targets.size();
+    }
+
+    private static int enter(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        Optional<ArkState.Spot> arrivals = ArkQueryImpl.spot(source.getServer(), ArkQuery.Return.EXTRACTED);
+        if (arrivals.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.beacon.no_ark"));
+            return 0;
+        }
+        int moved = 0;
+        for (ServerPlayer player : targets) {
+            if (ArkTravel.bringAboard(player, arrivals.get(), ApocArk.id("command"))) moved++;
+        }
+        int count = moved;
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.enter", count), true);
+        return moved;
+    }
+
+    private static int placeHull(CommandSourceStack source) {
+        if (!ArkHull.place(source.getServer())) {
+            source.sendFailure(Component.translatable("apoc_ark.command.hull.failed"));
+            return 0;
+        }
+        ArkState state = ArkState.get(source.getServer());
+        String points = state.points().keySet().stream().map(ArkPoint::serializedName).collect(Collectors.joining(", "));
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.hull.placed", state.hull().map(Object::toString).orElse("?"), points), true);
+        return state.points().size();
     }
 
     private static int addBuilders(CommandSourceStack source, Collection<GameProfile> players) {

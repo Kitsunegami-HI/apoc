@@ -1,7 +1,10 @@
 package dev.apoc.ark;
 
 import dev.apoc.ark.protect.FreeBuildZone;
+import dev.apoc.ark.ship.ArkDimension;
+import dev.apoc.lib.region.RegionPos;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import javax.annotation.Nullable;
@@ -25,11 +28,42 @@ public final class ArkConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ARK_DIMENSIONS = BUILDER
-            .comment("Server: the dimensions that make up the ark. Nothing enters one without a travel permit.",
-                    "The ark's own dimensions are not built yet; until they are, list a dimension here to try the gate.")
-            .defineListAllowEmpty("arkDimensions", List.of(), () -> "minecraft:the_end", ArkConfig::isDimensionId);
+            .comment("Server: the dimensions that make up the ark. Nothing enters one without a travel permit, and on them fire",
+                    "does not spread and only the infirmary's beds set a respawn point. List [ark] dimension here.")
+            .defineListAllowEmpty("arkDimensions", List.of(ArkDimension.ARK.location().toString()), () -> "minecraft:the_end", ArkConfig::isDimensionId);
 
     static {
+        BUILDER.push("ark");
+    }
+
+    private static final ModConfigSpec.ConfigValue<String> DIMENSION = BUILDER
+            .comment("Server: the dimension the hull is placed in and players come aboard to. apoc-ark's own is apoc_ark:ark",
+                    "(open sky, warm: it rains but never snows); a pack may bring its own.")
+            .define("dimension", ArkDimension.ARK.location().toString(), ArkConfig::isDimensionId);
+
+    private static final ModConfigSpec.ConfigValue<String> SURFACE = BUILDER
+            .comment("Server: the dimension the ark flies over, where landing pods drop.")
+            .define("surface", "minecraft:overworld", ArkConfig::isDimensionId);
+
+    private static final ModConfigSpec.ConfigValue<String> REGION = BUILDER
+            .comment("Server: the surface region the ark hovers over, \"<x> <z>\" in regions (apoc's regionSizeChunks, 512 blocks",
+                    "by default; region 0 0 starts at block 0 0). Until the ark can sail, it stays here.")
+            .define("region", "0 0", ArkConfig::isRegion);
+
+    private static final ModConfigSpec.ConfigValue<String> HULL_TEMPLATE = BUILDER
+            .comment("Server: the structure template placed as the ark's hull the first time the server starts with the ark.",
+                    "Data markers in it (structure blocks in data mode) name the points: apoc_ark:arrivals, apoc_ark:pod_bay,",
+                    "apoc_ark:infirmary, apoc_ark:quarantine (each optionally followed by a facing, such as \"apoc_ark:arrivals north\"),",
+                    "and two apoc_ark:infirmary_bounds at opposite corners of the infirmary, where beds set the respawn point.")
+            .define("hullTemplate", ApocArk.id("ark/placeholder_hull").toString(), ArkConfig::isId);
+
+    private static final ModConfigSpec.ConfigValue<String> HULL_CENTER = BUILDER
+            .comment("Server: where the hull goes, \"<x> <y> <z>\": the template is centred on x and z, its bottom at y.",
+                    "Move the free-build zones with it.")
+            .define("hullCenter", "0 200 0", ArkConfig::isBlockPos);
+
+    static {
+        BUILDER.pop();
         BUILDER.push("travelGate");
     }
 
@@ -53,8 +87,8 @@ public final class ArkConfig {
             .comment("Server: the free-build zones, where nothing is protected, as in any other world: the city in the middle of the ark.",
                     "Each is \"<dimension> <centerX> <centerZ> <radius>\", a column of blocks from the bottom of the world to the top:",
                     "a block is inside when (x - centerX)^2 + (z - centerZ)^2 <= radius^2. For example \"apoc_ark:ark 0 0 160\".",
-                    "None: the ark's dimensions are hull throughout.")
-            .defineListAllowEmpty("freeBuildZones", List.of(), () -> "minecraft:overworld 0 0 64", ArkConfig::isZone);
+                    "None: the ark's dimensions are hull throughout. The default is the grass in the middle of the placeholder hull.")
+            .defineListAllowEmpty("freeBuildZones", List.of(ArkDimension.ARK.location() + " 0 0 20"), () -> "minecraft:overworld 0 0 64", ArkConfig::isZone);
 
     static {
         BUILDER.pop();
@@ -83,8 +117,29 @@ public final class ArkConfig {
         }
     }
 
+    /**
+     * Where the ark is and what it is made of.
+     *
+     * @param dimension    the dimension its hull is placed in
+     * @param surface      the dimension it flies over
+     * @param region       the surface region it hovers over
+     * @param hullTemplate the structure template placed as its hull
+     * @param hullCenter   where the template goes: centred on x and z, its bottom at y
+     */
+    public record Ship(ResourceKey<Level> dimension, ResourceKey<Level> surface, RegionPos region, ResourceLocation hullTemplate,
+                       BlockPos hullCenter) {
+        public static final Ship DEFAULT = new Ship(ArkDimension.ARK, Level.OVERWORLD, new RegionPos(0, 0),
+                ApocArk.id("ark/placeholder_hull"), new BlockPos(0, 200, 0));
+
+        public Ship inDimension(ResourceKey<Level> other) {
+            return new Ship(other, surface, region, hullTemplate, hullCenter);
+        }
+    }
+
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
+    private static volatile Ship loadedShip = Ship.DEFAULT;
+    private static volatile @Nullable Ship shipOverride;
 
     private ArkConfig() {}
 
@@ -96,6 +151,16 @@ public final class ArkConfig {
     /** For GameTests: go by {@code rules} instead of the config until called again with null. */
     public static void override(@Nullable Rules rules) {
         override = rules;
+    }
+
+    public static Ship ship() {
+        Ship o = shipOverride;
+        return o != null ? o : loadedShip;
+    }
+
+    /** For GameTests: go by {@code ship} instead of the config until called again with null. */
+    public static void overrideShip(@Nullable Ship ship) {
+        shipOverride = ship;
     }
 
     @SubscribeEvent
@@ -110,17 +175,50 @@ public final class ArkConfig {
 
     @SubscribeEvent
     static void onUnload(ModConfigEvent.Unloading event) {
-        if (event.getConfig().getSpec() == SPEC) loaded = Rules.DEFAULT;
+        if (event.getConfig().getSpec() == SPEC) {
+            loaded = Rules.DEFAULT;
+            loadedShip = Ship.DEFAULT;
+        }
     }
 
     private static void reload() {
         Set<ResourceKey<Level>> dimensions = ARK_DIMENSIONS.get().stream()
-                .map(id -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))
+                .map(ArkConfig::dimension)
                 .collect(Collectors.toUnmodifiableSet());
         List<FreeBuildZone> zones = FREE_BUILD_ZONES.get().stream()
                 .flatMap(z -> FreeBuildZone.parse(z).stream())
                 .toList();
         loaded = new Rules(dimensions, PERMIT_ONLY_TRAVEL.getAsBoolean(), PROTECT_BLOCKS.getAsBoolean(), zones);
+        loadedShip = new Ship(dimension(DIMENSION.get()), dimension(SURFACE.get()), parseRegion(REGION.get()).orElse(Ship.DEFAULT.region()),
+                ResourceLocation.parse(HULL_TEMPLATE.get()), parseBlockPos(HULL_CENTER.get()).orElse(Ship.DEFAULT.hullCenter()));
+    }
+
+    private static ResourceKey<Level> dimension(String id) {
+        return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id));
+    }
+
+    /** {@code "<x> <z>"}, two integers. */
+    static Optional<RegionPos> parseRegion(String s) {
+        int[] v = ints(s, 2);
+        return v == null ? Optional.empty() : Optional.of(new RegionPos(v[0], v[1]));
+    }
+
+    /** {@code "<x> <y> <z>"}, three integers. */
+    static Optional<BlockPos> parseBlockPos(String s) {
+        int[] v = ints(s, 3);
+        return v == null ? Optional.empty() : Optional.of(new BlockPos(v[0], v[1], v[2]));
+    }
+
+    private static @Nullable int[] ints(String s, int count) {
+        String[] parts = s.trim().split("\\s+");
+        if (parts.length != count) return null;
+        int[] v = new int[count];
+        try {
+            for (int i = 0; i < count; i++) v[i] = Integer.parseInt(parts[i]);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return v;
     }
 
     private static boolean isZone(Object o) {
@@ -128,6 +226,18 @@ public final class ArkConfig {
     }
 
     private static boolean isDimensionId(Object o) {
+        return isId(o);
+    }
+
+    private static boolean isId(Object o) {
         return o instanceof String s && ResourceLocation.tryParse(s) != null;
+    }
+
+    private static boolean isRegion(Object o) {
+        return o instanceof String s && parseRegion(s).isPresent();
+    }
+
+    private static boolean isBlockPos(Object o) {
+        return o instanceof String s && parseBlockPos(s).isPresent();
     }
 }
