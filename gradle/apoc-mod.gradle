@@ -3,7 +3,7 @@
 
 // The libraries: embedded (Jar-in-Jar) in the mods that use them, never embedding anything themselves. Each has the
 // root property that holds the (exclusive) upper bound of the versions its users accept; see gradle.properties.
-Map<String, String> LIBRARIES = ['apoc-lib': 'lib_below', 'apoc-fx': 'fx_below']
+Map<String, String> LIBRARIES = ['apoc-lib': 'lib_below', 'apoc-fx': 'fx_below', 'apoc-map': 'map_below']
 // The range a mod accepts: from the library version it is built against, up to that bound.
 def acceptedRange = { Project l -> "[${l.version},${project.property(LIBRARIES[l.name])})".toString() }
 
