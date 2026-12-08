@@ -23,7 +23,7 @@ public class ExtractionMarkerBlockEntity extends BlockEntity {
     }
 
     public int radius() {
-        return radius > 0 ? radius : RaidConfig.pointRadius();
+        return Math.min(radius > 0 ? radius : RaidConfig.pointRadius(), ExtractionPoints.MAX_RADIUS);
     }
 
     public void setRadius(int radius) {
@@ -65,5 +65,7 @@ public class ExtractionMarkerBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         radius = tag.getInt("radius");
         requires = Requirement.CODEC.byName(tag.getString("requires"), Requirement.NONE);
+        // Data merged into a placed marker (/data merge) reaches the index at once, not at the next chunk load.
+        if (level != null) register();
     }
 }

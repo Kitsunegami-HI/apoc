@@ -53,7 +53,6 @@
   "apoc_raid.extraction.apoc_raid.signal": "Signal extraction",
   "apoc_raid.extraction.counting": "Extracting in %s s: stay in the circle",
   "apoc_raid.extraction.left": "Left the extraction point",
-  "apoc_raid.extraction.spent": "This extraction point has been used",
   "apoc_raid.extraction.signal.no_sortie": "A signal flare only calls a pickup during a sortie",
   "apoc_raid.extraction.signal.already": "Your signal is already up",
   "apoc_raid.extraction.signal.no_sky": "Fire it under open sky",

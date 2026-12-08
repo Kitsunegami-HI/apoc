@@ -38,15 +38,18 @@ public record ExtractionDensity(List<ResourceLocation> regionTypes, int points, 
     public static final CodecJsonLoader<ExtractionDensity> LOADER = new CodecJsonLoader<>("apoc_raid/extraction_density", CODEC) {
         @Override
         protected void onLoaded(Map<ResourceLocation, ExtractionDensity> entries) {
+            sorted = entries.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
             ScatteredPoints.forget();
         }
     };
 
+    /** The loaded densities by file id, sorted once per load. */
+    private static volatile List<ExtractionDensity> sorted = List.of();
+
     /** The density for a region of type {@code regionType}. */
     public static ExtractionDensity forRegion(Optional<ResourceLocation> regionType) {
         ExtractionDensity fallback = null;
-        for (Map.Entry<ResourceLocation, ExtractionDensity> e : LOADER.entries().entrySet().stream().sorted(Map.Entry.comparingByKey()).toList()) {
-            ExtractionDensity d = e.getValue();
+        for (ExtractionDensity d : sorted) {
             if (d.regionTypes().isEmpty()) {
                 if (fallback == null) fallback = d;
             } else if (regionType.isPresent() && d.regionTypes().contains(regionType.get())) {

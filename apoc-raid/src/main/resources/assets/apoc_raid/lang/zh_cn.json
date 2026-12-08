@@ -53,7 +53,6 @@
   "apoc_raid.extraction.apoc_raid.signal": "信号撤离",
   "apoc_raid.extraction.counting": "%s 秒后撤离：留在圈里",
   "apoc_raid.extraction.left": "离开了撤离点",
-  "apoc_raid.extraction.spent": "这个撤离点已经用过了",
   "apoc_raid.extraction.signal.no_sortie": "信号弹只在出击中才能叫来接应",
   "apoc_raid.extraction.signal.already": "你的信号已经打出去了",
   "apoc_raid.extraction.signal.no_sky": "要在头顶露天的地方打",

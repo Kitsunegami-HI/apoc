@@ -70,17 +70,18 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  *     ({@link ScatteredPoints}, how many by {@link ExtractionDensity}), marker blocks the pack or an admin placed
  *     ({@link ExtractionPoints}), and the camp under the ark ({@link Camps}). A point may want a key
  *     ({@code #apoc_raid:extraction_keys}, one used up) or intel stamped with the sortie (carried, kept); the camp wants
- *     nothing. Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. A point is spent
- *     once used, until its region's epoch changes; the camp's never is. A column of light marks each point for players
- *     on a sortie nearby.
+ *     nothing. Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. Using a point is
+ *     no one else's loss: each sortie may use each point once, which its ending by extraction makes so. A column of
+ *     light marks each point for players on a sortie nearby.
  * <li><b>Signal</b>: a flare fired during a sortie under open sky makes a great noise and calls a wave (a horde from
  *     apoc-mobs' {@link HordeService}, or else a few looks of the director), and after {@code signalSeconds} extracts the
  *     firer, if still within {@code signalRadius} of where they fired it.
  * </ul>
  * Either way, as the countdown ends the squadmates on a sortie in the circle (or near the flare) go along, the downed
  * ones too ({@link Sorties#extract} for each). Starting a countdown and firing a flare post the lib's
- * {@link PlayerActionEvent} first ({@code apoc_raid:start_extraction}, {@code apoc_raid:fire_signal}): apoc-medical
- * refuses a downed player who is not whitelisted, so the downed are carried out rather than calling it themselves.
+ * {@link PlayerActionEvent} ({@code apoc_raid:start_extraction}, {@code apoc_raid:fire_signal}), and so does the end
+ * of each, for whoever started it: apoc-medical refuses a downed player who is not whitelisted, so the downed are
+ * carried out by squadmates rather than getting out by themselves, even if they went down during the countdown.
  * Countdowns live in memory: a restart or a logout drops them.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -136,13 +137,20 @@ public final class Extractions {
         }
     }
 
-    /** The points of the region {@code pos} lies in: scattered, markers, and the camp if it is there. */
+    /**
+     * The points whose circles may reach {@code pos}: the scattered points of its region (they keep a margin from the
+     * edges), and the markers and the camp of every region within the widest circle's reach of it.
+     */
     public static List<ExtractionPoint> pointsAround(ServerLevel level, BlockPos pos) {
-        RegionPos region = RegionPos.of(pos);
-        List<ExtractionPoint> out = new ArrayList<>(ScatteredPoints.in(level, region));
-        out.addAll(ExtractionPoints.of(level.getServer()).markersIn(level.dimension(), region));
-        Camps.point(level.getServer()).filter(c -> c.id().dimension().equals(level.dimension()) && RegionPos.of(c.id().pos()).equals(region))
-                .ifPresent(out::add);
+        List<ExtractionPoint> out = new ArrayList<>(ScatteredPoints.in(level, RegionPos.of(pos)));
+        int reach = Math.max(ExtractionPoints.MAX_RADIUS, RaidConfig.campRadius());
+        RegionPos low = RegionPos.of(pos.offset(-reach, 0, -reach));
+        RegionPos high = RegionPos.of(pos.offset(reach, 0, reach));
+        ExtractionPoints markers = ExtractionPoints.of(level.getServer());
+        for (int x = low.x(); x <= high.x(); x++) {
+            for (int z = low.z(); z <= high.z(); z++) out.addAll(markers.markersIn(level.dimension(), new RegionPos(x, z)));
+        }
+        Camps.point(level.getServer()).filter(c -> c.id().dimension().equals(level.dimension())).ifPresent(out::add);
         return out;
     }
 
@@ -235,28 +243,21 @@ public final class Extractions {
             return;
         }
         COUNTDOWNS.remove(player.getUUID());
+        // Asked again as it ends: someone downed on the way (apoc-medical) does not get out by themselves.
+        if (refused(player, START_EXTRACTION)) return;
         if (countdown.usesKey() && !useKey(player)) {
             tell(player, "locked." + at.requires().getSerializedName());
             return;
         }
-        if (at.spendable()) ExtractionPoints.of(level.getServer()).spend(at.id(), epoch(level, at.id().pos()));
         for (ServerPlayer member : group(player, m -> m.level() == level && at.holds(level, m.position()))) {
             forget(member.getUUID());
             Sorties.extract(member, FIXED_POINT);
         }
     }
 
-    private static long epoch(ServerLevel level, BlockPos pos) {
-        return RegionQuery.get().at(level, pos).epoch();
-    }
-
     /** The countdown {@code player} starts at {@code at}, or null (with a word why) if they cannot. */
     private static @Nullable Countdown begin(ServerPlayer player, ExtractionPoint at, long now) {
         ServerLevel level = player.serverLevel();
-        if (at.spendable() && ExtractionPoints.of(level.getServer()).spentIn(at.id(), epoch(level, at.id().pos()))) {
-            tell(player, "spent");
-            return null;
-        }
         Sortie sortie = Sorties.current(player);
         boolean usesKey = false;
         switch (at.requires()) {
@@ -275,12 +276,16 @@ public final class Extractions {
                 usesKey = true;
             }
         }
-        PlayerActionEvent action = PlayerActionEvent.check(player, START_EXTRACTION);
-        if (action.isCanceled()) {
-            if (action.reason() != null) player.displayClientMessage(action.reason(), true);
-            return null;
-        }
+        if (refused(player, START_EXTRACTION)) return null;
         return new Countdown(at.id(), now + RaidConfig.fixedSeconds() * 20L, usesKey);
+    }
+
+    /** Posts {@code action} for the player; true (and the reason shown) if a mod refused it. */
+    private static boolean refused(ServerPlayer player, ResourceLocation action) {
+        PlayerActionEvent event = PlayerActionEvent.check(player, action);
+        if (!event.isCanceled()) return false;
+        if (event.reason() != null) player.displayClientMessage(event.reason(), true);
+        return true;
     }
 
     private static boolean carriesIntel(ServerPlayer player, Sortie sortie) {
@@ -384,6 +389,8 @@ public final class Extractions {
             tell(player, "signal.lost");
             return;
         }
+        // Asked again at the pickup: a firer downed meanwhile is carried out by a squadmate, not by their own signal.
+        if (refused(player, FIRE_SIGNAL)) return;
         for (ServerPlayer member : group(player, m -> m.level() == level && near.test(m))) {
             forget(member.getUUID());
             Sorties.extract(member, SIGNAL);

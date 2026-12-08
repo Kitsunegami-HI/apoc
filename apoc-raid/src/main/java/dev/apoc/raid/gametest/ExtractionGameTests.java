@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -116,7 +117,7 @@ public final class ExtractionGameTests {
         h.succeed();
     }
 
-    /** Standing at a scattered point (its surface loaded) for fixedSeconds extracts, and spends it. */
+    /** Standing at a scattered point (its surface loaded) for fixedSeconds extracts. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void scatteredPointExtracts(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -142,15 +143,16 @@ public final class ExtractionGameTests {
             h.assertTrue(Extractions.countingDown(player), "standing at " + point + " started no countdown");
             Extractions.tick(player, now + RaidConfig.fixedSeconds() * 20L);
             h.assertFalse(Sorties.current(player).active(), "not extracted at the scattered point");
-            long epoch = RegionQuery.get().at(level, column).epoch();
-            h.assertTrue(ExtractionPoints.of(level.getServer()).spentIn(point.id(), epoch), "the scattered point was not spent");
         } finally {
             cleanUp(squads, player);
         }
         h.succeed();
     }
 
-    /** Standing in a marker's circle for fixedSeconds extracts the player and the squadmates in it, not a stranger; then it is spent. */
+    /**
+     * Standing in a marker's circle for fixedSeconds extracts the player and the squadmates in it, not a stranger; the
+     * point stays open to the next sortie (each sortie uses a point once, which costs no one else anything).
+     */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void standingInTheCircleExtracts(GameTestHelper h) {
         h.setBlock(MARKER, Extractions.MARKER.get());
@@ -175,11 +177,8 @@ public final class ExtractionGameTests {
             h.assertFalse(Sorties.current(player).active(), "not extracted after " + RaidConfig.fixedSeconds() + " s");
             h.assertFalse(Sorties.current(mate).active(), "the squadmate in the circle did not go along");
             h.assertTrue(Sorties.current(stranger).active(), "a stranger in the circle went along");
-            long epoch = RegionQuery.get().at(h.getLevel(), marker).epoch();
-            h.assertTrue(points.spentIn(point, epoch), "the point was not spent");
             Extractions.tick(late, t + ticks + 5);
-            h.assertFalse(Extractions.countingDown(late), "a spent point started a countdown");
-            h.assertFalse(points.spentIn(point, epoch + 1), "the point is spent in the next epoch too");
+            h.assertTrue(Extractions.countingDown(late), "one sortie's extraction closed the point to another sortie");
         } finally {
             removeMarker(h);
             cleanUp(squads, player, mate, stranger, late);
@@ -281,6 +280,104 @@ public final class ExtractionGameTests {
             RaidConfig.CAMP_SAFE_ZONE.set(wasSafe);
             Camps.setTestAnchorage(null);
             cleanUp(squads, first, second);
+        }
+        h.succeed();
+    }
+
+    /** Downed (here: a mod refusing the action) before the countdown ends, the one who started it does not get out by it. */
+    @GameTest(template = EMPTY, batch = BATCH, skyAccess = true)
+    public static void refusedAtTheEndGetsNoOneOut(GameTestHelper h) {
+        h.setBlock(MARKER, Extractions.MARKER.get());
+        Squads squads = Squads.of(h.getLevel().getServer());
+        ServerPlayer walker = onSortie(h, h.absolutePos(MARKER), 1.5, 1, 1.5);
+        ServerPlayer firer = onSortie(h, h.absolutePos(MARKER), 0.5, 0, 0.5);
+        try {
+            Extractions.tick(walker, 0);
+            h.assertTrue(Extractions.countingDown(walker), "no countdown in the circle");
+            h.assertTrue(Extractions.fireSignal(firer), "the flare did not fire");
+            SortieTestHooks.refuse = Extractions.START_EXTRACTION;
+            Extractions.tick(walker, RaidConfig.fixedSeconds() * 20L);
+            h.assertTrue(Sorties.current(walker).active(), "downed at the end of the countdown, still extracted");
+            h.assertFalse(Extractions.countingDown(walker), "the refused countdown was kept");
+            SortieTestHooks.refuse = Extractions.FIRE_SIGNAL;
+            Extractions.tick(firer, h.getLevel().getGameTime() + RaidConfig.signalSeconds() * 20L);
+            h.assertTrue(Sorties.current(firer).active(), "downed at the pickup, still extracted by their own flare");
+        } finally {
+            SortieTestHooks.refuse = null;
+            removeMarker(h);
+            cleanUp(squads, walker, firer);
+        }
+        h.succeed();
+    }
+
+    /** A circle that crosses into the next region counts there too: the camp near a region's edge. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void circlesReachAcrossRegionEdges(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Squads squads = Squads.of(level.getServer());
+        RegionPos region = RegionPos.of(h.absolutePos(MARKER));
+        BlockPos camp = new BlockPos(region.minBlockX() + 2, 0, h.absolutePos(MARKER).getZ());
+        BlockPos across = camp.offset(-5, 0, 0);
+        ServerPlayer player = onSortie(h, h.absolutePos(MARKER), 1.5, 1, 1.5);
+        try {
+            level.getChunk(camp.getX() >> 4, camp.getZ() >> 4);
+            level.getChunk(across.getX() >> 4, across.getZ() >> 4);
+            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
+            Vec3 centre = Camps.point(level.getServer()).orElseThrow().centre(level);
+            h.assertTrue(centre != null, "the camp's ground is not there");
+            player.moveTo(across.getX() + 0.5, centre.y, centre.z);
+            h.assertFalse(RegionPos.of(player.blockPosition()).equals(RegionPos.of(BlockPos.containing(centre))), "the player is not across the edge");
+            Extractions.tick(player, 0);
+            h.assertTrue(Extractions.countingDown(player), "standing in the camp's circle across a region edge started nothing");
+        } finally {
+            Camps.setTestAnchorage(null);
+            cleanUp(squads, player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A scattered point or the camp stands on dry, solid ground, not on water; and a player counts only standing about
+     * on that ground, not three blocks under it.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, skyAccess = true)
+    public static void pointsStandOnDryGround(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos column = h.absolutePos(MARKER);
+        try {
+            h.setBlock(MARKER, Blocks.WATER);
+            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), column));
+            ExtractionPoint camp = Camps.point(level.getServer()).orElseThrow();
+            Vec3 centre = camp.centre(level);
+            h.assertTrue(centre != null, "no dry ground near the camp");
+            BlockPos under = BlockPos.containing(centre).below();
+            h.assertTrue(level.getBlockState(under).getFluidState().isEmpty(), "the camp stands on " + level.getBlockState(under));
+            h.assertFalse(under.getX() == column.getX() && under.getZ() == column.getZ(), "the camp stayed on its water column");
+            h.assertTrue(camp.holds(level, centre), "standing at the centre is not in the circle");
+            h.assertFalse(camp.holds(level, centre.add(0, -3, 0)), "three blocks under the ground is in the circle");
+            h.assertFalse(camp.holds(level, centre.add(0, 4, 0)), "four blocks over the ground is in the circle");
+        } finally {
+            Camps.setTestAnchorage(null);
+        }
+        h.succeed();
+    }
+
+    /** Data merged into a placed marker reaches the index at once. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void markerDataReachesTheIndex(GameTestHelper h) {
+        h.setBlock(MARKER, Extractions.MARKER.get());
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(MARKER));
+        try {
+            ExtractionMarkerBlockEntity marker = h.getBlockEntity(MARKER);
+            CompoundTag data = marker.saveCustomOnly(h.getLevel().registryAccess());
+            data.putString("requires", "key");
+            data.putInt("radius", 99);
+            marker.loadCustomOnly(data, h.getLevel().registryAccess());
+            ExtractionPoint point = ExtractionPoints.of(h.getLevel().getServer()).marker(at).orElseThrow();
+            h.assertTrue(point.requires() == Requirement.KEY, "the index still has " + point.requires());
+            h.assertTrue(point.radius() == ExtractionPoints.MAX_RADIUS, "a radius of 99 was not capped: " + point.radius());
+        } finally {
+            removeMarker(h);
         }
         h.succeed();
     }
