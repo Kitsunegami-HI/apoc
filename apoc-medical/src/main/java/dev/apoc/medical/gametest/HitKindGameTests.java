@@ -28,15 +28,16 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The kind of a hit (#7): the weapon of a melee hit first, then the attacker, then the damage type, since most melee is
- * vanilla's {@code player_attack} or {@code mob_attack} whatever struck.
+ * The kind of a hit (#7): for melee the weapon first (the lib's item tags), then the attacker, then the damage type,
+ * and blunt when nothing says otherwise, since all melee is vanilla's {@code player_attack} or {@code mob_attack}
+ * whatever struck.
  */
 @GameTestHolder(ApocMedical.MODID)
 @PrefixGameTestTemplate(false)
 public final class HitKindGameTests {
     private static final String EMPTY = "gametest/empty";
 
-    /** A player's melee goes by what is in their hand; a bare hand or a stick falls back to the damage type: blunt. */
+    /** A player's melee goes by what is in their hand; a bare hand or a stick is blunt. */
     @GameTest(template = EMPTY)
     public static void weaponDecides(GameTestHelper h) {
         ServerPlayer target = survivor(h), attacker = survivor(h);
@@ -51,7 +52,7 @@ public final class HitKindGameTests {
         h.succeed();
     }
 
-    /** A mob's melee goes by its weapon, then by what it is: zombies bite, golems strike blunt, others claw (slashing). */
+    /** A mob's melee goes by its weapon, then by what it is: zombies bite, golems strike blunt, the rest blunt by default. */
     @GameTest(template = EMPTY)
     public static void attackerDecides(GameTestHelper h) {
         ServerPlayer target = survivor(h);
@@ -60,7 +61,7 @@ public final class HitKindGameTests {
         Pig pig = h.spawn(EntityType.PIG, 1, 1, 1);
         h.assertTrue(HitKinds.of(target.damageSources().mobAttack(zombie)).equals(Set.of(Kind.BITE)), "an unarmed zombie does not bite");
         h.assertTrue(HitKinds.of(target.damageSources().mobAttack(golem)).equals(Set.of(Kind.BLUNT)), "an iron golem does not strike blunt");
-        h.assertTrue(HitKinds.of(target.damageSources().mobAttack(pig)).equals(Set.of(Kind.SLASHING)), "an untagged mob does not fall back to mob_attack's kind");
+        h.assertTrue(HitKinds.of(target.damageSources().mobAttack(pig)).equals(Set.of(Kind.BLUNT)), "an untagged mob's melee is not blunt");
         zombie.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
         h.assertTrue(HitKinds.of(target.damageSources().mobAttack(zombie)).equals(Set.of(Kind.SLASHING)), "a zombie with a sword does not cut");
         leave(target);

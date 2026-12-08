@@ -1,6 +1,5 @@
 {
   "values": [
-    "minecraft:player_attack",
     "minecraft:falling_anvil",
     "minecraft:falling_block",
     "minecraft:fly_into_wall",

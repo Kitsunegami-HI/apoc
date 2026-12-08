@@ -2,7 +2,6 @@ package dev.apoc.medical.injury;
 
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.MedicalTags;
-import dev.apoc.medical.pending.WeaponTags;
 import java.util.EnumSet;
 import java.util.Set;
 import javax.annotation.Nullable;
@@ -17,23 +16,27 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * What kind of hit a hit is: a cut, a stab, a blunt blow or a bite (the lib's damage kind tags). Most melee damage is
- * vanilla's {@code player_attack} or {@code mob_attack} whatever struck, so the damage type alone cannot tell (#7). In
- * order, the first that says anything decides:
+ * What kind of hit a hit is: a cut, a stab, a blunt blow or a bite (the lib's damage kinds). Every melee hit is
+ * vanilla's {@code player_attack} or {@code mob_attack} whatever struck, so for melee the damage type cannot tell. A
+ * hit is melee when what struck is the attacker itself; for those, in order, the first that says anything decides:
  *
  * <ol>
- *   <li>the weapon of a melee hit, by item tag ({@code #apoc_medical:weapons/*} until the lib's own, #52);</li>
- *   <li>the attacker of a melee hit, by entity type tag ({@code #apoc_medical:attackers/*}; the infected bite);</li>
- *   <li>the damage type, by the lib's damage kind tags ({@code #apoc:slashing} and so on).</li>
+ *   <li>the weapon, by the lib's item tags ({@code #apoc:slashing}, {@code #apoc:piercing}, {@code #apoc:blunt} on
+ *       items, since lib 1.1.0);</li>
+ *   <li>the attacker, by apoc-medical's entity type tags ({@code #apoc_medical:attackers/*}: the infected and zombies
+ *       bite, golems strike blunt);</li>
+ *   <li>the damage type, by the lib's damage kind tags (a mod's own melee damage type);</li>
+ *   <li>otherwise blunt: a bare fist, or something that is not a weapon.</li>
  * </ol>
  *
- * A hit is melee when what struck is the attacker itself. Projectiles and everything else go by their damage type.
+ * Anything else (projectiles, explosions, falls) goes by the damage type's kind tags alone. The vanilla melee damage
+ * types stay out of the shared damage kind tags, or every melee hit would count as that kind for every mod reading them.
  */
 public final class HitKinds {
     public enum Kind {
-        SLASHING(ApocTags.DamageTypes.SLASHING, WeaponTags.SLASHING, MedicalTags.SLASHING_ATTACKERS),
-        PIERCING(ApocTags.DamageTypes.PIERCING, WeaponTags.PIERCING, MedicalTags.PIERCING_ATTACKERS),
-        BLUNT(ApocTags.DamageTypes.BLUNT, WeaponTags.BLUNT, MedicalTags.BLUNT_ATTACKERS),
+        SLASHING(ApocTags.DamageTypes.SLASHING, ApocTags.Items.SLASHING, MedicalTags.SLASHING_ATTACKERS),
+        PIERCING(ApocTags.DamageTypes.PIERCING, ApocTags.Items.PIERCING, MedicalTags.PIERCING_ATTACKERS),
+        BLUNT(ApocTags.DamageTypes.BLUNT, ApocTags.Items.BLUNT, MedicalTags.BLUNT_ATTACKERS),
         BITE(ApocTags.DamageTypes.BITE, null, MedicalTags.BITING_ATTACKERS);
 
         final TagKey<DamageType> damage;
@@ -59,11 +62,12 @@ public final class HitKinds {
 
     private HitKinds() {}
 
-    /** The kinds {@code source} counts as; empty for none. */
+    /** The kinds {@code source} counts as; empty for none (a fall, fire). */
     public static Set<Kind> of(DamageSource source) {
         Set<Kind> kinds = EnumSet.noneOf(Kind.class);
         Entity attacker = source.getEntity();
-        if (attacker instanceof LivingEntity && source.getDirectEntity() == attacker) {
+        boolean melee = attacker instanceof LivingEntity && source.getDirectEntity() == attacker;
+        if (melee) {
             ItemStack weapon = source.getWeaponItem();
             if (weapon != null && !weapon.isEmpty()) {
                 for (Kind k : Kind.values()) if (k.weapons != null && weapon.is(k.weapons)) kinds.add(k);
@@ -73,6 +77,7 @@ public final class HitKinds {
             if (!kinds.isEmpty()) return kinds;
         }
         for (Kind k : Kind.values()) if (source.is(k.damage)) kinds.add(k);
+        if (kinds.isEmpty() && melee) kinds.add(Kind.BLUNT);
         return kinds;
     }
 }

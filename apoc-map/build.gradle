@@ -5,3 +5,28 @@ plugins {
 
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PmapScenes: the client surveys a generated area, photographs the map and quits (see
+// dev.apoc.map.client.gametest.MapScenes). -PmapSeed=<dir>: as apoc-fx's -PfxSeed, makes the client's run/mods and
+// run/shaderpacks match <dir>/mods and <dir>/shaderpacks and copies <dir>/config over run/config, to photograph the same
+// scenes over Sodium and Iris with a shader pack. An empty <dir> takes the extra mods out again.
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('mapScenes')) systemProperty 'apoc.map.scenes', 'all'
+        }
+    }
+}
+if (project.hasProperty('mapSeed')) {
+    def seed = file(project.property('mapSeed'))
+    // A Sync would skip itself for an empty seed and leave the last mods behind, so clear first, then copy.
+    def clearRun = tasks.register('clearSeededClientRun', Delete) {
+        delete fileTree('run') { include 'mods/**', 'shaderpacks/**' }
+    }
+    def seedRun = tasks.register('seedClientRun', Copy) {
+        dependsOn clearRun
+        from(seed) { include 'mods/**', 'shaderpacks/**', 'config/**' }
+        into file('run')
+    }
+    tasks.named('runClient') { dependsOn seedRun }
+}

@@ -18,9 +18,9 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
 /**
  * The injuries apoc-medical knows: every file in {@code data/<namespace>/apoc_medical/injury/} ({@link Injury}), read
  * again on {@code /reload}. Its own are light and heavy bleeding, fractures, burns, and pain given directly (through
- * {@code MedicalApi}); which damage gives which goes by the kind of hit ({@link HitKinds}: the weapon, the attacker, then
- * the lib's damage kind tags) and vanilla's tags ({@code #minecraft:is_fall}, {@code #minecraft:is_fire},
- * {@code #minecraft:is_explosion}). A wound whose injury is not (or no longer) in the data stays on the body and does
+ * {@code MedicalApi}); which damage gives which goes by the kind of hit ({@link HitKinds}: for melee the weapon, then
+ * the attacker; otherwise the lib's damage kind tags) and vanilla's tags ({@code #minecraft:is_fall},
+ * {@code #minecraft:is_fire}, {@code #minecraft:is_explosion}). A wound whose injury is not (or no longer) in the data stays on the body and does
  * nothing. Server side.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)

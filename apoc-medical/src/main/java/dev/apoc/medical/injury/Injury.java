@@ -92,7 +92,7 @@ public record Injury(Effects effects, Optional<Effects> treated, List<Cause> cau
         /**
          * Whether a hit of {@code source}, of the given {@link HitKinds kinds}, is this cause. A lib damage kind tag
          * ({@code #apoc:slashing}, {@code #apoc:piercing}, {@code #apoc:blunt}, {@code #apoc:bite}) matches by the hit's
-         * kind, which looks at the weapon and the attacker before the damage type; anything else by the damage type.
+         * kind, which for melee looks at the weapon and the attacker; anything else by the damage type.
          */
         public boolean matches(DamageSource source, Set<HitKinds.Kind> kinds) {
             if (damage.tag()) {

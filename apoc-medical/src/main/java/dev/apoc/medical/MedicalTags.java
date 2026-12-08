@@ -6,10 +6,10 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 
 /**
- * apoc-medical's own tags: where each kind of damage lands, which damage is a direct death, and what kind of hit a melee
- * attacker deals ({@link dev.apoc.medical.injury.HitKinds}). They are data, so a pack or another mod's data can add its
- * own without code. Damage in none of the location tags lands by its source: projectiles where they hit, melee at random
- * weighted by part size, anything else over the whole body.
+ * apoc-medical's own tags: where each kind of damage lands, and what kind of hit a melee attacker deals
+ * ({@link dev.apoc.medical.injury.HitKinds}). They are data, so a pack or another mod's data can add its own without
+ * code. Damage in none of the location tags lands by its source: projectiles where they hit, melee at random weighted
+ * by part size, anything else over the whole body.
  */
 public final class MedicalTags {
     private MedicalTags() {}
