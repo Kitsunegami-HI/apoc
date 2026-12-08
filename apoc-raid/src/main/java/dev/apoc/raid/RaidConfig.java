@@ -159,6 +159,41 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("The extraction layer: a sortie starts as a player enters a risk zone (or lands in one), intel picked up during it",
+                "carries its id and becomes permanent unlocks only when the player extracts; dying, or leaving the zone any other way,",
+                "ends the sortie without. Off by default (vanilla_plus); loot containers and corpses work either way.").push("sortie");
+    }
+
+    /** Public for the GameTests, which switch the layer on for their batch. */
+    public static final ModConfigSpec.BooleanValue SORTIE_ENABLED = BUILDER
+            .comment("Run the extraction layer.")
+            .define("enabled", false);
+
+    /** Public for the GameTests. */
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> RISK_DIMENSIONS = BUILDER
+            .comment("The dimensions with risk zones (the pack: its surface dimension).")
+            .defineListAllowEmpty("riskDimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    /** Public for the GameTests. */
+    public static final ModConfigSpec.DoubleValue RISK_MIN_DISTANCE = BUILDER
+            .comment("In those dimensions, the risk zone starts this many blocks (horizontally) from the world spawn; 0 for the whole",
+                    "dimension (the pack). The apocalypse preset uses 1500.")
+            .defineInRange("riskMinDistance", 1500.0, 0.0, 30_000_000.0);
+
+    static final ModConfigSpec.IntValue CHECK_INTERVAL = BUILDER
+            .comment("Ticks between two looks at whether a player is in a risk zone (a dimension change is looked at at once).")
+            .defineInRange("checkIntervalTicks", 20, 1, 1200);
+
+    static final ModConfigSpec.IntValue MAX_SQUAD_SIZE = BUILDER
+            .comment("At most this many players in one squad (/apoc_raid squad).")
+            .defineInRange("maxSquadSize", 4, 2, 64);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -187,6 +222,27 @@ public final class RaidConfig {
 
     public static double depletionPerValue() {
         return SPEC.isLoaded() ? DEPLETION_PER_VALUE.getAsDouble() : DEPLETION_PER_VALUE.getDefault();
+    }
+
+    public static boolean sortieEnabled() {
+        return SPEC.isLoaded() && SORTIE_ENABLED.getAsBoolean();
+    }
+
+    /** The dimensions with risk zones; none until the config has loaded. */
+    public static List<ResourceLocation> riskDimensions() {
+        return SPEC.isLoaded() ? RISK_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList() : List.of();
+    }
+
+    public static double riskMinDistance() {
+        return SPEC.isLoaded() ? RISK_MIN_DISTANCE.getAsDouble() : RISK_MIN_DISTANCE.getDefault();
+    }
+
+    public static int checkIntervalTicks() {
+        return SPEC.isLoaded() ? CHECK_INTERVAL.getAsInt() : CHECK_INTERVAL.getDefault();
+    }
+
+    public static int maxSquadSize() {
+        return SPEC.isLoaded() ? MAX_SQUAD_SIZE.getAsInt() : MAX_SQUAD_SIZE.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();

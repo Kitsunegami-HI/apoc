@@ -1,6 +1,5 @@
 package dev.apoc.raid.squad;
 
-import dev.apoc.lib.service.SquadView;
 import java.util.UUID;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -12,17 +11,23 @@ public final class Squadmates {
     private Squadmates() {}
 
     /**
-     * Whether {@code viewer} is {@code other} or in their squad. An online {@code other} is asked through the lib's
-     * {@link SquadView}; an offline one is matched by scoreboard team, through the name the server last knew them by.
+     * Whether {@code viewer} is {@code other} or in their squad: by apoc-raid's {@link Squads} if either of them is in
+     * one, otherwise by scoreboard team (an offline {@code other} through the name the server last knew them by), as
+     * {@link RaidSquadView} answers for online players.
      */
     public static boolean knows(ServerPlayer viewer, UUID other) {
         if (viewer.getUUID().equals(other)) return true;
         MinecraftServer server = viewer.server;
-        ServerPlayer online = server.getPlayerList().getPlayer(other);
-        if (online != null) return SquadView.get().sameSquad(viewer, online);
+        Squads squads = Squads.of(server);
+        if (squads.squadOf(viewer.getUUID()).isPresent() || squads.squadOf(other).isPresent()) {
+            return squads.sameSquad(viewer.getUUID(), other);
+        }
         PlayerTeam team = viewer.getTeam();
+        if (team == null) return false;
+        ServerPlayer online = server.getPlayerList().getPlayer(other);
+        if (online != null) return online.getTeam() == team;
         GameProfileCache profiles = server.getProfileCache();
-        if (team == null || profiles == null) return false;
+        if (profiles == null) return false;
         return profiles.get(other).map(p -> team.getPlayers().contains(p.getName())).orElse(false);
     }
 }
