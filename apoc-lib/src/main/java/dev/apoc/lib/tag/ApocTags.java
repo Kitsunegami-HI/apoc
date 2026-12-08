@@ -9,8 +9,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 
 /**
- * The shared tags. The lib only names them; each mod fills in its own entries (and the pack the rest). Names marked
- * provisional are pending in the design doc and may change before the contracts freeze.
+ * The shared tags. The lib only names them; each mod fills in its own entries (and the pack the rest). The names are
+ * frozen since 1.0.0: within 1.x tags are only added.
  */
 public final class ApocTags {
     private ApocTags() {}
@@ -24,7 +24,7 @@ public final class ApocTags {
         public static final TagKey<EntityType<?>> BOSS = tag("boss");
         /** Companions: on the player's side, downed rather than killed. */
         public static final TagKey<EntityType<?>> COMPANION = tag("companion");
-        /** What a downed player may still interact with (apoc-medical's whitelist; provisional). */
+        /** What a downed player may still interact with (apoc-medical's whitelist). */
         public static final TagKey<EntityType<?>> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
 
         private Entities() {}
@@ -37,7 +37,7 @@ public final class ApocTags {
     public static final class Blocks {
         /** What monsters and surface explosions may break, within their budgets. */
         public static final TagKey<Block> BREAKABLE = tag("breakable");
-        /** What a downed player may still use (apoc-medical's whitelist; provisional). */
+        /** What a downed player may still use (apoc-medical's whitelist). */
         public static final TagKey<Block> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
 
         private Blocks() {}
@@ -48,13 +48,13 @@ public final class ApocTags {
     }
 
     public static final class Items {
-        /** Clothing that keeps the cold out (provisional: warm_clothing or insulating is pending). */
+        /** Clothing that keeps the cold out. */
         public static final TagKey<Item> WARM_CLOTHING = tag("warm_clothing");
         /** Relics from anomalies. */
         public static final TagKey<Item> RELIC = tag("relic");
         /** Intel: settled into permanent unlocks only by extracting with it. */
         public static final TagKey<Item> INTEL = tag("intel");
-        /** What a downed player may still use (apoc-medical's whitelist; provisional). */
+        /** What a downed player may still use (apoc-medical's whitelist). */
         public static final TagKey<Item> USABLE_WHILE_DOWNED = tag("usable_while_downed");
 
         private Items() {}
