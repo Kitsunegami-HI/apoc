@@ -22,6 +22,7 @@
     "minecraft:cartography_table",
     "minecraft:enchanting_table",
     "minecraft:brewing_stand",
-    "minecraft:bell"
+    "minecraft:bell",
+    "apoc_ark:landing_pod"
   ]
 }

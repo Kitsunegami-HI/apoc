@@ -1,0 +1,375 @@
+package dev.apoc.medical.drug;
+
+import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Dose;
+import dev.apoc.medical.body.HitLocation;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
+import dev.apoc.medical.damage.DamagePipeline;
+import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.injury.Conditions;
+import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.injury.Injury;
+import dev.apoc.medical.net.BodySync;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.Map;
+import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * The drugs (design: 医疗 药品与用药 v0.1): every file in {@code data/<namespace>/apoc_medical/drug/} ({@link Drug}),
+ * read again on {@code /reload} and sent to clients (they need the use time and animation). Using one
+ * ({@link #administer}) adds its drug load and starts a {@link Dose} on the body; each tick every dose works at the
+ * strength its curve gives, treats its wounds once it reaches full strength, and ends when the curve does. The same drug
+ * on the same part does not add up: it is refreshed (back to full strength if past it), while its load adds up all the
+ * same. The load is metabolised with a half-life; too much is an overdose, from nausea up to sudden death.
+ *
+ * <p>M2 adds addiction, interactions between classes, aftermath (lifesaving drugs' backlash) and the difficulty presets;
+ * their fields in the data are read past for now.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class Drugs {
+    /** Death by overdose. */
+    public static final ResourceKey<DamageType> OVERDOSE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("overdose"));
+
+    private static volatile Map<ResourceLocation, Drug> byId = Map.of();
+    private static volatile Map<Item, ResourceLocation> byItem = Map.of();
+
+    static final CodecJsonLoader<Drug> LOADER = new CodecJsonLoader<>("apoc_medical/drug", Drug.CODEC) {
+        @Override
+        protected void onLoaded(Map<ResourceLocation, Drug> entries) {
+            Map<Item, ResourceLocation> items = new HashMap<>();
+            entries.forEach((id, drug) -> items.put(drug.item(), id));
+            byId = entries;
+            byItem = Map.copyOf(items);
+        }
+    };
+
+    private Drugs() {}
+
+    @SubscribeEvent
+    static void addLoader(AddReloadListenerEvent event) {
+        event.addListener(LOADER);
+    }
+
+    /** The tables belong to the server that loaded them: a single player client keeps running after it stops. */
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        byId = Map.of();
+        byItem = Map.of();
+    }
+
+    /** Clients get the drugs on joining and on every reload. */
+    @SubscribeEvent
+    static void sync(OnDatapackSyncEvent event) {
+        DrugSync.Payload payload = DrugSync.payload(byId);
+        event.getRelevantPlayers().forEach(p -> BodySync.sendTo(p, payload));
+    }
+
+    public static @Nullable Drug get(ResourceLocation id) {
+        return byId.get(id);
+    }
+
+    /** The drug an item is, if any. Server side; clients ask {@link DrugSync}. */
+    public static @Nullable ResourceLocation idOf(Item item) {
+        return byItem.get(item);
+    }
+
+    public static Map<ResourceLocation, Drug> all() {
+        return byId;
+    }
+
+    /** What a use of {@code drug} by {@code player} would go on, or why there is nothing to use it on. */
+    public sealed interface Choice permits On, Nothing {}
+
+    /** Use it on {@code part} (null for a body or self drug); {@code takeOff}: the use takes the drug off that part instead. */
+    public record On(@Nullable Part part, boolean takeOff) implements Choice {}
+
+    /** Nothing to use it on; the reason is a line for the player. */
+    public record Nothing(Component reason) implements Choice {}
+
+    /**
+     * Where a use goes. A body or self drug goes on the person. A part drug goes on the part that needs it most: one with
+     * a wound it treats or seeks (in the order the data lists them, then the worse wound, then the emptier part), and not
+     * already under the same drug; without wounds to look for (a field kit), the emptiest part it can fill. A drug that
+     * stays on until taken off (a tourniquet) comes off a part it is on when there is no other part for it, and goes back
+     * to the player; it also comes off by itself, and goes back, once the wound it is there for is treated.
+     */
+    public static Choice choose(Body body, ResourceLocation id, Drug drug) {
+        if (drug.has(Drug.EffectTypes.STABILIZE) && (!body.lethal() || body.stabilized())) {
+            return new Nothing(Component.translatable("apoc_medical.drug.no_lethal_wound"));
+        }
+        if (drug.target() != Drug.Target.PART) return new On(null, false);
+        boolean looks = !drug.treats().isEmpty() || !drug.seeks().isEmpty();
+        Part best = null;
+        float bestScore = Float.NEGATIVE_INFINITY;
+        for (Part part : Part.ALL) {
+            if (!drug.allows(part) || on(body, id, part)) continue;
+            float score;
+            if (looks) {
+                score = woundScore(body, drug, part);
+                if (score == Float.NEGATIVE_INFINITY) continue;
+            } else {
+                if (body.disabled(part) || part == Part.CHEST && body.lethal() || body.hp(part) >= body.max(part) - 1e-3f) continue;
+                score = -body.fraction(part);
+            }
+            if (score > bestScore) {
+                bestScore = score;
+                best = part;
+            }
+        }
+        if (best != null) return new On(best, false);
+        if (drug.curve().indefinite()) {
+            for (Part part : Part.ALL) if (on(body, id, part)) return new On(part, true);
+        }
+        return new Nothing(Component.translatable("apoc_medical.drug.nothing_to_treat"));
+    }
+
+    /** How much a part needs the drug: by which of its wounds it looks for (earlier first), then severity, then emptiness. */
+    private static float woundScore(Body body, Drug drug, Part part) {
+        float score = Float.NEGATIVE_INFINITY;
+        int i = 0;
+        for (Iterable<ResourceLocation> list : java.util.List.of(drug.treats(), drug.seeks())) {
+            for (ResourceLocation injury : list) {
+                Wound wound = body.wound(part, injury);
+                if (wound != null && !(wound.treated() && list == drug.treats())) {
+                    score = Math.max(score, -i * 10f + wound.severity() + (1 - body.fraction(part)) * 0.1f);
+                }
+                i++;
+            }
+        }
+        return score;
+    }
+
+    private static boolean on(Body body, ResourceLocation id, @Nullable Part part) {
+        for (Dose d : body.drugs()) if (d.same(id, part)) return true;
+        return false;
+    }
+
+    /** What using a drug came to. */
+    public enum Result {
+        /** Nothing to use it on: the item is kept. */
+        NOTHING,
+        /** Used: the item is spent. */
+        USED,
+        /** A drug that stays on until taken off was taken off: the item is kept. */
+        TAKEN_OFF
+    }
+
+    /**
+     * {@code player} uses the drug {@code id} (the item's use has finished): adds its load and puts it to work on the
+     * chosen part, or takes it off.
+     */
+    public static Result administer(ServerPlayer player, ResourceLocation id) {
+        Drug drug = byId.get(id);
+        if (drug == null) return Result.NOTHING;
+        Body body = Reconciler.settle(player);
+        Choice choice = choose(body, id, drug);
+        if (!(choice instanceof On on)) return Result.NOTHING;
+        if (on.takeOff()) {
+            body.drugs().removeIf(d -> d.same(id, on.part()));
+            giveBack(player, drug);
+            return Result.TAKEN_OFF;
+        }
+        body.setDrugLoad(body.drugLoad() + drug.load());
+        Dose existing = null;
+        for (Dose d : body.drugs()) if (d.same(id, on.part())) existing = d;
+        if (existing != null) {
+            if (existing.age() > drug.curve().full()) existing.setAge(drug.curve().full());
+        } else {
+            body.drugs().add(new Dose(id, on.part()));
+        }
+        // Instant drugs (a bandage) work this very tick.
+        work(player, body);
+        return Result.USED;
+    }
+
+    /** Every player, every server tick: doses work and age, the load metabolises, an overdose shows. */
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            Body body = Bodies.peek(player);
+            if (body == null || player.isDeadOrDying()) continue;
+            if (!body.drugs().isEmpty()) {
+                for (Dose d : body.drugs()) d.tick();
+                work(player, body);
+            }
+            if (body.drugLoad() > 0) {
+                metabolise(body, 1);
+                Overdose.tick(player, body);
+            }
+        }
+    }
+
+    /**
+     * Each dose at its strength now: wounds treated once it reaches full strength (at once for an instant drug); healing
+     * and draining for this tick; doses whose curve has ended taken off.
+     */
+    static void work(ServerPlayer player, Body body) {
+        boolean changed = false;
+        java.util.List<Drain> drains = new java.util.ArrayList<>();
+        for (Iterator<Dose> it = body.drugs().iterator(); it.hasNext(); ) {
+            Dose dose = it.next();
+            Drug drug = byId.get(dose.drug());
+            if (drug == null) {
+                it.remove();
+                continue;
+            }
+            if (!dose.treated() && dose.age() >= drug.curve().full()) {
+                dose.setTreated(true);
+                changed |= treat(body, drug, dose.part());
+                if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal()) body.setStabilized(true);
+            }
+            float strength = drug.curve().strength(dose.age());
+            if (dose.age() >= drug.curve().length()) it.remove();
+            else if (drug.curve().indefinite() && dose.part() != null && !needed(body, drug, dose.part())) {
+                // A drug that stays on until taken off (a tourniquet) comes off once the wound it is there for is
+                // treated, and goes back to the player.
+                it.remove();
+                giveBack(player, drug);
+                continue;
+            }
+            if (strength <= 0) continue;
+            for (Drug.Effect e : drug.allEffects()) {
+                if (e.perSecond() <= 0) continue;
+                float amount = e.perSecond() * strength / 20;
+                if (e.type().equals(Drug.EffectTypes.HEAL)) {
+                    changed |= dose.part() != null ? body.treat(dose.part(), amount, e.pastCap()) > 0 : healBody(body, amount, e.pastCap());
+                } else if (e.type().equals(Drug.EffectTypes.DRAIN) && dose.part() != null && !body.downed()) {
+                    drains.add(new Drain(dose.part(), amount));
+                }
+            }
+        }
+        if (changed && !player.isDeadOrDying() && !body.dead()) Bodies.apply(player, body);
+        // Draining goes through the damage pipeline as bleeding, so an emptied chest downs and an emptied head kills.
+        for (Drain d : drains) {
+            if (player.isDeadOrDying() || body.dead() || body.downed()) break;
+            DamagePipeline.hurtDirectly(player, body, source(player, Conditions.BLEEDING), HitLocation.only(d.part()), d.amount());
+        }
+    }
+
+    private record Drain(Part part, float amount) {}
+
+    /** Whether a drug that stays on is still needed on a part: one of the wounds it treats or seeks is there, untreated. */
+    private static boolean needed(Body body, Drug drug, Part part) {
+        if (drug.treats().isEmpty() && drug.seeks().isEmpty()) return true;
+        for (Iterable<ResourceLocation> list : java.util.List.of(drug.treats(), drug.seeks())) {
+            for (ResourceLocation injury : list) {
+                Wound wound = body.wound(part, injury);
+                if (wound != null && !wound.treated()) return true;
+            }
+        }
+        return false;
+    }
+
+    /** Hands a drug that came off back to the player (dropped at their feet if there is no room). */
+    private static void giveBack(ServerPlayer player, Drug drug) {
+        ItemStack back = new ItemStack(drug.item());
+        if (!player.getInventory().add(back)) player.drop(back, false);
+    }
+
+    /** Treats the drug's wounds on the part (or everywhere, for a body drug); whether any changed. */
+    private static boolean treat(Body body, Drug drug, @Nullable Part part) {
+        boolean changed = false;
+        for (Part p : Part.ALL) {
+            if (part != null && p != part) continue;
+            for (ResourceLocation injury : drug.treats()) {
+                Wound wound = body.wound(p, injury);
+                if (wound == null || wound.treated()) continue;
+                Injury def = Injuries.get(injury);
+                if (def != null && def.treated().isPresent()) wound.setTreated(true);
+                else body.removeWound(p, injury);
+                changed = true;
+                // One wound per part drug: a bandage stops one bleed.
+                if (part != null) return true;
+            }
+        }
+        return changed;
+    }
+
+    private static boolean healBody(Body body, float amount, boolean pastCap) {
+        if (!pastCap) {
+            float before = body.total();
+            body.heal(amount);
+            return body.total() != before;
+        }
+        boolean changed = false;
+        for (Part p : Part.ALL) changed |= body.treat(p, amount * p.baseMax() / Part.BASE_TOTAL, true) > 0;
+        return changed;
+    }
+
+    /** {@code ticks} of metabolism: the load halves every {@code loadHalfLifeSeconds}. */
+    public static void metabolise(Body body, int ticks) {
+        double halfLife = 20.0 * MedicalConfig.value(MedicalConfig.LOAD_HALF_LIFE);
+        body.setDrugLoad((float) (body.drugLoad() * Math.pow(0.5, ticks / halfLife)));
+        if (body.drugLoad() < 1e-3f) body.setDrugLoad(0);
+    }
+
+    /** The sum of one effect's level over the doses working now (for a part: those on it and those on the whole body). */
+    public static float level(Body body, ResourceLocation type, @Nullable Part part) {
+        float sum = 0;
+        for (Dose dose : body.drugs()) {
+            if (part != null && dose.part() != null && dose.part() != part) continue;
+            Drug drug = byId.get(dose.drug());
+            if (drug == null) continue;
+            float strength = drug.curve().strength(dose.age());
+            if (strength <= 0) continue;
+            for (Drug.Effect e : drug.allEffects()) if (e.type().equals(type)) sum += e.level() * strength;
+        }
+        return sum;
+    }
+
+    /** What share of a part's bleeding still flows under the drugs on it: 1 with none, 0 with a tourniquet. */
+    public static float bleedFactor(Body body, Part part) {
+        return Math.max(0, 1 - level(body, Drug.EffectTypes.STOP_BLEEDING, part));
+    }
+
+    /** The pain the drugs take away. */
+    public static float painRelief(Body body) {
+        return level(body, Drug.EffectTypes.SUPPRESS_PAIN, null);
+    }
+
+    /** Being hurt stops the use of an interruptible drug (design: every treatment takes time and can be interrupted). */
+    @SubscribeEvent
+    static void interrupt(LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !player.isUsingItem() || event.getOriginalDamage() <= 0) return;
+        if (!(player.getUseItem().getItem() instanceof DrugItem item)) return;
+        DrugSync.Info info = DrugSync.info(item);
+        if (info != null && info.interruptible()) player.stopUsingItem();
+    }
+
+    /** How long using an item takes for {@code player}: longer while downed. */
+    public static int useTicks(int ticks, boolean downed) {
+        return downed ? Math.round(ticks * (float) (double) MedicalConfig.value(MedicalConfig.DOWNED_USE_FACTOR)) : ticks;
+    }
+
+    static DamageSource source(ServerPlayer player, ResourceKey<DamageType> type) {
+        return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(type));
+    }
+
+    /** Whether {@code stack} is a drug the server knows. */
+    public static boolean isDrug(ItemStack stack) {
+        return byItem.containsKey(stack.getItem());
+    }
+
+}

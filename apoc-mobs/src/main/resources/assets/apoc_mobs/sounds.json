@@ -18,5 +18,17 @@
   "entity.infected.attack": {
     "subtitle": "subtitles.apoc_mobs.entity.infected.attack",
     "sounds": [{"name": "minecraft:entity.player.attack.sweep", "type": "event"}]
+  },
+  "entity.infected.core_hit": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.core_hit",
+    "sounds": [{"name": "minecraft:block.amethyst_block.hit", "type": "event"}]
+  },
+  "entity.infected.core_shatter": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.core_shatter",
+    "sounds": [{"name": "minecraft:block.glass.break", "type": "event"}]
+  },
+  "entity.infected.sever": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.sever",
+    "sounds": [{"name": "minecraft:block.amethyst_cluster.break", "type": "event"}]
   }
 }
