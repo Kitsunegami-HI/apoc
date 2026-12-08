@@ -15,6 +15,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.entity.animal.horse.Donkey;
+import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.Leashable;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -211,11 +218,88 @@ public final class CompanionTests {
     public static void followerIsTheNearestOwnedCompanion(GameTestHelper h) {
         ServerPlayer player = player(h);
         h.assertTrue(Companions.follower(player).isEmpty(), "a player with no companions has a follower");
-        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
-        h.assertTrue(Companions.follower(player).orElse(null) == wolf, "the tamed wolf is not the follower");
+        Wolf far = tamedWolf(h, player, new Vec3(1.5, 1, 1.5));
+        Wolf wolf = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
+        h.assertTrue(Companions.follower(player).orElse(null) == wolf, "the nearer of two tamed wolves is not the follower");
         BlockPos home = wolf.blockPosition();
         wolf.restrictTo(home, 4);
+        h.assertTrue(Companions.follower(player).orElse(null) == far, "a wolf kept to a home area counts as following");
+        far.restrictTo(far.blockPosition(), 4);
         h.assertTrue(Companions.follower(player).isEmpty(), "a wolf kept to a home area counts as following");
+        // On the lead it follows, though vanilla keeps a leashed mob to an area round its holder.
+        wolf.setLeashedTo(player, true);
+        h.assertTrue(Companions.follower(player).orElse(null) == wolf, "a wolf on its owner's lead does not count as following");
+        h.succeed();
+    }
+
+    /** The companion comes as it was: its name and its armour. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void companionKeepsItsNameAndArmour(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        wolf.setCustomName(Component.literal("Rex"));
+        wolf.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
+        travel(h, player, Level.NETHER, true);
+        h.succeedWhen(() -> {
+            List<Wolf> there = wolvesOf(player);
+            h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
+            Wolf copy = there.get(0);
+            h.assertTrue(copy.getCustomName() != null && copy.getCustomName().getString().equals("Rex"), "the wolf lost its name on the way");
+            h.assertTrue(copy.getBodyArmorItem().is(Items.WOLF_ARMOR), "the wolf lost its armour on the way");
+            copy.discard();
+        });
+    }
+
+    /** A companion sitting in a boat comes along on its own; the boat stays. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void companionInABoatComesWithoutIt(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Boat boat = h.spawn(EntityType.BOAT, new Vec3(5.5, 1, 3.5));
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        h.assertTrue(wolf.startRiding(boat, true), "the wolf did not get into the boat");
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(wolf.isRemoved() && !boat.isRemoved(), "the wolf did not leave the boat behind");
+        h.succeedWhen(() -> {
+            List<Wolf> there = wolvesOf(player);
+            h.assertTrue(there.size() == 1 && !there.get(0).isPassenger(), "the wolf did not arrive on its own");
+            there.get(0).discard();
+        });
+    }
+
+    /** A companion on its owner's lead comes along, still on the lead. */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void companionOnTheLeadComesAlong(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
+        wolf.setLeashedTo(player, true);
+        wolf.restrictTo(player.blockPosition(), 5);
+        travel(h, player, Level.NETHER, true);
+        h.assertTrue(wolf.isRemoved(), "a wolf on its owner's lead stayed behind");
+        h.succeedWhen(() -> {
+            List<Wolf> there = wolvesOf(player);
+            h.assertTrue(there.size() == 1 && there.get(0).getLeashHolder() == player, "the wolf did not arrive on the lead");
+            there.get(0).discard();
+        });
+    }
+
+    /**
+     * Only livestock comes aboard on a lead: not a boat (it could carry a chest of goods past the extraction rules), not
+     * another player's tamed wolf, not a donkey with a chest, not an animal outside {@code #apoc_ark:cabin_livestock}.
+     */
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    public static void onlyLivestockComesAboardOnALead(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        ServerPlayer other = h.makeMockServerPlayerInLevel();
+        Boat boat = h.spawn(EntityType.BOAT, new Vec3(1.5, 1, 1.5));
+        Wolf theirs = tamedWolf(h, other, new Vec3(5.5, 1, 1.5));
+        Donkey donkey = h.spawn(EntityType.DONKEY, new Vec3(1.5, 1, 5.5));
+        donkey.setChest(true);
+        Fox fox = h.spawn(EntityType.FOX, new Vec3(5.5, 1, 5.5));
+        List<Entity> led = List.of(boat, theirs, donkey, fox);
+        for (Entity e : led) ((Leashable) e).setLeashedTo(player, true);
+        h.assertTrue(Companions.leashed(player).isEmpty(), "something other than livestock counts as led aboard: " + Companions.leashed(player).orElse(null));
+        travel(h, player, Level.NETHER, true);
+        for (Entity e : led) h.assertFalse(e.isRemoved(), e.getType().getDescriptionId() + " on the lead came aboard");
         h.succeed();
     }
 }

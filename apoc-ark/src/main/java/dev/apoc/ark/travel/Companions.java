@@ -11,15 +11,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Leashable;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.portal.DimensionTransition;
 import net.minecraft.world.phys.AABB;
@@ -33,9 +38,10 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  *
  * <ul>
  *   <li>one companion: the nearest entity in {@code #apoc:companion} that the player owns, within {@value #FOLLOW_RANGE}
- *   blocks and following them (not told to sit, not kept to a home area, as a maid in home mode is);</li>
+ *   blocks and following them: on their lead, or else neither told to sit nor kept to a home area (a maid in home
+ *   mode);</li>
  *   <li>coming back aboard (into an ark dimension from outside it), also one animal on the player's lead, within
- *   {@value #LEASH_RANGE} blocks: livestock for the cabins.</li>
+ *   {@value #LEASH_RANGE} blocks: livestock for the cabins ({@link #CABIN_LIVESTOCK}, not somebody else's, no chest).</li>
  * </ul>
  *
  * The gate gathers them as the player leaves ({@link TravelGate}); once the player has arrived, each gets a permit of
@@ -47,6 +53,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 public final class Companions {
     /** Who issues the permit a companion follows on. */
     public static final ResourceLocation ISSUER = ApocArk.id("companion");
+    /** What may be led aboard as cabin livestock: {@code #apoc_ark:cabin_livestock}. */
+    public static final TagKey<EntityType<?>> CABIN_LIVESTOCK = TagKey.create(Registries.ENTITY_TYPE, ApocArk.id("cabin_livestock"));
     static final double FOLLOW_RANGE = 8, LEASH_RANGE = 10;
     private static final int PERMIT_TICKS = 20;
 
@@ -76,20 +84,36 @@ public final class Companions {
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
     }
 
+    /**
+     * Whether {@code entity} is a companion of {@code player}'s following them. One on their lead is, whatever else:
+     * vanilla keeps a leashed mob to an area round its holder ({@code restrictTo}), which would otherwise read as a home
+     * area. Off the lead, it must not be told to sit nor kept to a home area (a maid in home mode).
+     */
     static boolean isFollowing(Entity entity, ServerPlayer player) {
         if (!entity.isAlive() || !entity.getType().is(ApocTags.Entities.COMPANION)) return false;
         if (!(entity instanceof OwnableEntity owned) || !player.getUUID().equals(owned.getOwnerUUID())) return false;
+        if (entity.distanceToSqr(player) > FOLLOW_RANGE * FOLLOW_RANGE) return false;
+        if (entity instanceof Leashable leashable && leashable.getLeashHolder() == player) return true;
         if (entity instanceof TamableAnimal tamed && tamed.isOrderedToSit()) return false;
-        if (entity instanceof Mob mob && mob.hasRestriction()) return false;
-        return entity.distanceToSqr(player) <= FOLLOW_RANGE * FOLLOW_RANGE;
+        return !(entity instanceof Mob mob && mob.hasRestriction());
     }
 
-    /** The nearest animal on {@code player}'s lead. */
+    /**
+     * The nearest livestock on {@code player}'s lead: an animal in {@link #CABIN_LIVESTOCK}, not somebody else's, and
+     * carrying no chest. Anything else on a lead stays: a boat (with a chest of goods, it would carry them past the
+     * extraction rules), another player's tamed wolf or maid (leads do not ask the owner), a donkey with a chest.
+     */
     public static Optional<Entity> leashed(ServerPlayer player) {
         AABB around = player.getBoundingBox().inflate(LEASH_RANGE);
-        return player.level().getEntities(player, around, e -> e.isAlive() && e instanceof Leashable l && l.getLeashHolder() == player
-                        && e.distanceToSqr(player) <= LEASH_RANGE * LEASH_RANGE).stream()
+        return player.level().getEntities(player, around, e -> isLeashedLivestock(e, player)).stream()
                 .min(Comparator.comparingDouble(e -> e.distanceToSqr(player)));
+    }
+
+    static boolean isLeashedLivestock(Entity entity, ServerPlayer player) {
+        if (!entity.isAlive() || !(entity instanceof Animal animal) || animal.getLeashHolder() != player) return false;
+        if (!entity.getType().is(CABIN_LIVESTOCK) || entity.distanceToSqr(player) > LEASH_RANGE * LEASH_RANGE) return false;
+        if (entity instanceof OwnableEntity owned && owned.getOwnerUUID() != null && !owned.getOwnerUUID().equals(player.getUUID())) return false;
+        return !(entity instanceof AbstractChestedHorse chested && chested.hasChest());
     }
 
     @SubscribeEvent
