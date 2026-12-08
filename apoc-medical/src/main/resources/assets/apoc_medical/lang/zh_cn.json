@@ -1,0 +1,14 @@
+{
+  "apoc_medical.part.head": "头部",
+  "apoc_medical.part.chest": "胸部",
+  "apoc_medical.part.abdomen": "腹部",
+  "apoc_medical.part.left_arm": "左臂",
+  "apoc_medical.part.right_arm": "右臂",
+  "apoc_medical.part.left_leg": "左腿",
+  "apoc_medical.part.right_leg": "右腿",
+  "commands.apoc_medical.body": "%s：生命值 %s / %s%s",
+  "commands.apoc_medical.body.downed": "（倒地）",
+  "commands.apoc_medical.body.part": "  %s：%s / %s",
+  "commands.apoc_medical.down": "已让 %s 名玩家倒地",
+  "commands.apoc_medical.revive": "已扶起 %s 名玩家"
+}
