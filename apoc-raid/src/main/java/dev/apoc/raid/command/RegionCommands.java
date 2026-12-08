@@ -47,8 +47,9 @@ public final class RegionCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal(ApocRaid.MODID).requires(s -> s.hasPermission(2))
-                .then(Commands.literal("region")
+        // No requirement on the root: Brigadier keeps the first registration's, and /apoc_raid squad is for everyone.
+        dispatcher.register(Commands.literal(ApocRaid.MODID)
+                .then(Commands.literal("region").requires(s -> s.hasPermission(2))
                         .executes(c -> show(c, BlockPos.containing(c.getSource().getPosition())))
                         .then(Commands.literal("at").then(Commands.argument("pos", BlockPosArgument.blockPos())
                                 .executes(c -> show(c, BlockPosArgument.getBlockPos(c, "pos")))))
