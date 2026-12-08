@@ -8,12 +8,12 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -62,12 +62,16 @@ public final class RegionStore extends SavedData {
 
     @Override
     public synchronized CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
-        List<Entry> entries = new ArrayList<>(states.size());
+        // Each region on its own: one that cannot be written (it should never happen) is left out and logged, and the
+        // others are still kept.
+        ListTag list = new ListTag();
         for (Long2ObjectMap.Entry<RegionState> e : states.long2ObjectEntrySet()) {
             RegionPos pos = RegionPos.fromLong(e.getLongKey());
-            entries.add(new Entry(pos.x(), pos.z(), e.getValue()));
+            Entry.CODEC.encodeStart(NbtOps.INSTANCE, new Entry(pos.x(), pos.z(), e.getValue()))
+                    .resultOrPartial(error -> LOG.error("Region {} could not be saved and is left out: {}", pos, error))
+                    .ifPresent(list::add);
         }
-        LIST.encodeStart(NbtOps.INSTANCE, entries).ifSuccess(t -> tag.put("regions", t));
+        tag.put("regions", list);
         return tag;
     }
 
@@ -101,6 +105,24 @@ public final class RegionStore extends SavedData {
             RegionPos region = RegionPos.fromLong(key);
             update(region, now, base.of(region), s -> s.withOccupied(true, now, rules, base.of(region)));
         }
+    }
+
+    /**
+     * Takes the ark's anchorage off every region marked with it but {@code keep}, each settled at {@code now} first. For
+     * the first look after the server starts, when where the ark was before is not known.
+     *
+     * @return how many were taken off
+     */
+    public synchronized int clearArkAnchors(@Nullable RegionPos keep, long now, RegionRules rules, BaseMiasma base) {
+        int cleared = 0;
+        for (long key : new LongOpenHashSet(states.keySet())) {
+            RegionState s = states.get(key);
+            if (!s.arkAnchored() || (keep != null && keep.asLong() == key)) continue;
+            RegionPos region = RegionPos.fromLong(key);
+            update(region, now, base.of(region), was -> was.withArkAnchored(false, now, rules, base.of(region)));
+            cleared++;
+        }
+        return cleared;
     }
 
     /** The regions currently marked occupied. */

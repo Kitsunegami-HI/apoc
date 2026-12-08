@@ -104,7 +104,9 @@ public final class Regions {
      */
     public static Optional<RegionState> add(ServerLevel level, RegionPos region, float miasma, float depletion) {
         RegionRules rules = RaidConfig.regions();
-        if (!tracks(level, rules) || (miasma == 0 && depletion == 0)) return Optional.empty();
+        if (!tracks(level, rules) || !Float.isFinite(miasma) || !Float.isFinite(depletion) || (miasma == 0 && depletion == 0)) {
+            return Optional.empty();
+        }
         long now = now(level.getServer());
         float base = baseMiasma(level, region);
         return Optional.of(store(level).update(region, now, base, s -> s.plus(miasma, depletion, now, rules, base)));
@@ -157,7 +159,13 @@ public final class Regions {
             RegionStore store = store(level);
             store.updateOccupancy(present, now, rules, region -> baseMiasma(level, region));
             if (arkMoved) {
-                if (arkWas != null) arkWas.filter(r -> store.get(r) != null).ifPresent(r -> anchor(level, store, r, false, now, rules));
+                if (arkWas != null) {
+                    arkWas.filter(r -> store.get(r) != null).ifPresent(r -> anchor(level, store, r, false, now, rules));
+                } else {
+                    // First look since the server started: where the ark was is not known (it may have moved just before
+                    // the server stopped, or apoc-ark may be gone), so every other region marked with it lets go.
+                    store.clearArkAnchors(ark.orElse(null), now, rules, region -> baseMiasma(level, region));
+                }
                 ark.ifPresent(r -> anchor(level, store, r, true, now, rules));
             }
         }
@@ -180,7 +188,10 @@ public final class Regions {
     @SubscribeEvent
     static void onNoise(NoiseEvent event) {
         double perBlock = RaidConfig.regions().miasmaPerNoise();
-        if (perBlock <= 0 || event.loudness() <= 0) return;
+        if (perBlock <= 0 || !Float.isFinite(event.loudness()) || event.loudness() <= 0 || !Double.isFinite(event.pos().x)
+                || !Double.isFinite(event.pos().z)) {
+            return;
+        }
         add(event.level(), RegionPos.of(BlockPos.containing(event.pos())), (float) (event.loudness() * perBlock), 0);
     }
 

@@ -15,6 +15,7 @@ import dev.apoc.raid.region.RegionStore;
 import dev.apoc.raid.region.Regions;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
@@ -124,6 +125,26 @@ public final class RegionGameTests {
             h.assertTrue(Regions.now(level.getServer()) > started, "active time stood still with a player online");
             level.getServer().getPlayerList().remove(player);
         });
+    }
+
+    /** A noise or an impact that is not a finite number changes nothing, and the dimension's states still save. */
+    @GameTest(template = EMPTY)
+    public static void notANumberChangesNothing(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        RegionPos region = farRegion(5);
+        clear(level, region);
+        Regions.add(level, region, 7, 3);
+        RegionQuery.Info before = RegionQuery.get().at(level, region.center(64));
+        NoiseEvent.post(level, Vec3.atCenterOf(region.center(64)), Float.NaN, ApocRaid.id("gametest"), null);
+        NoiseEvent.post(level, Vec3.atCenterOf(region.center(64)), Float.POSITIVE_INFINITY, ApocRaid.id("gametest"), null);
+        RegionImpactEvent.post(level, region, Float.NaN, Float.NaN, ApocRaid.id("gametest"));
+        RegionImpactEvent.post(level, region, 1, Float.NaN, ApocRaid.id("gametest"));
+        RegionQuery.Info after = RegionQuery.get().at(level, region.center(64));
+        h.assertTrue(after.miasma() == before.miasma() && after.depletion() == before.depletion(),
+                "a value that is not a number changed the region: " + before + " -> " + after);
+        h.assertTrue(Regions.store(level).save(new CompoundTag(), level.registryAccess()).getList("regions", 10).size() == Regions.store(level).size(),
+                "not every region state was written");
+        h.succeed();
     }
 
     /** The states are the dimension's saved data, so they are kept with the world. */
