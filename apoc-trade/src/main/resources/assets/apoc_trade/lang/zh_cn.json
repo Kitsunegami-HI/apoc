@@ -30,6 +30,7 @@
   "apoc_trade.recycler.failed": "账户装不下这么多钱",
   "apoc_trade.recycler.missing": "这个回收站没有设置好（%s）",
   "apoc_trade.recycler.sold": "卖出 %s 件，得 %s",
+  "apoc_trade.recycler.changed": "报价变了，请再看一眼按钮",
   "apoc_trade.command.points.unknown": "没有名为 %2$s 的 %1$s",
   "apoc_trade.command.points.placed": "已在 %3$s 放置 %1$s %2$s",
   "apoc_trade.command.points.removed": "已移除 %s 的交易点",

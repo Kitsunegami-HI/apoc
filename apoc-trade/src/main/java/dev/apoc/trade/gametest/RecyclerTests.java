@@ -5,10 +5,14 @@ import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.point.TradePoints;
+import dev.apoc.trade.recycler.RecycleLedger;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.recycler.Recycling;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -21,6 +25,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -116,7 +121,7 @@ public final class RecyclerTests {
         h.succeed();
     }
 
-    /** The screen closes when the operator removes the point. */
+    /** The screen closes when the operator removes the point, and what was put in goes back to the player. */
     @GameTest(template = EMPTY)
     public static void screenClosesWithThePoint(GameTestHelper h) {
         BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
@@ -127,22 +132,34 @@ public final class RecyclerTests {
             TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.RECYCLER, SCRAP));
             useBlock(player, h, pos);
             h.assertTrue(player.containerMenu instanceof RecyclerMenu, "the recycler did not open");
+            ((RecyclerMenu) player.containerMenu).input().setItem(0, new ItemStack(Items.DIRT, 5));
             h.assertTrue(player.containerMenu.stillValid(player), "the screen should stay open beside the point");
             TestPlayers.run(h, "apoc_trade points remove " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
             h.assertTrue(TradePoints.get(player.server).at(at).isEmpty(), "the command did not remove the point");
             h.assertFalse(player.containerMenu.stillValid(player), "the screen should close once the point is gone");
-        } finally {
+        } catch (RuntimeException e) {
             TradePoints.get(player.server).remove(at);
             TestPlayers.leave(player);
+            throw e;
         }
-        h.succeed();
+        // The player's own tick closes the screen.
+        h.runAfterDelay(2, () -> {
+            try {
+                h.assertTrue(player.containerMenu == player.inventoryMenu, "the screen is still open: " + player.containerMenu);
+                h.assertTrue(player.getInventory().countItem(Items.DIRT) == 5, "the dirt put in should be back in the inventory");
+            } finally {
+                TestPlayers.leave(player);
+            }
+            h.succeed();
+        });
     }
 
-    /** All recyclers together pay one player at most the daily cap; the next day it starts again. */
+    /** All recyclers together pay one player at most the daily cap; it starts again at the server's midnight. */
     @GameTest(template = EMPTY)
     public static void dailyCapLimitsScrap(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
-        long[] now = {1_700_000_000_000L};
+        ZoneId zone = ZoneId.systemDefault();
+        long[] now = {LocalDate.of(2026, 12, 8).atTime(23, 30).atZone(zone).toInstant().toEpochMilli()};
         TradeClock.override(() -> now[0]);
         TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(12));
         try {
@@ -151,19 +168,90 @@ public final class RecyclerTests {
             h.assertTrue(first.outcome() == Recycling.Outcome.SOLD && first.paid() == 10, "under a cap of 12 two ingots (10) should sell: " + first);
             h.assertTrue(items.getItem(0).getCount() == 1, "one ingot should be left over the cap");
 
+            now[0] += 20L * 60 * 1000; // 23:50, the same day
             Recycling.Result second = Recycling.sell(player, scrap(h), items);
             h.assertTrue(second.outcome() == Recycling.Outcome.CAP_REACHED, "2 left under the cap cannot buy a 5 ingot: " + second);
             h.assertTrue(items.getItem(0).getCount() == 1, "nothing should be taken over the cap");
 
-            now[0] += 24L * 60 * 60 * 1000;
+            now[0] += 20L * 60 * 1000; // 00:10, past the server's midnight
             Recycling.Result nextDay = Recycling.sell(player, scrap(h), items);
-            h.assertTrue(nextDay.outcome() == Recycling.Outcome.SOLD && nextDay.paid() == 5, "the cap starts again the next day: " + nextDay);
+            h.assertTrue(nextDay.outcome() == Recycling.Outcome.SOLD && nextDay.paid() == 5, "the cap starts again after midnight: " + nextDay);
             h.assertTrue(Wallet.get().balance(player.getUUID()) == 15, "expected 15 in all, have " + Wallet.get().balance(player.getUUID()));
         } finally {
             TradeConfig.override(null);
             TradeClock.override(null);
             TestPlayers.leave(player);
         }
+        h.succeed();
+    }
+
+    /** A sale goes through only at the total the button showed; if the offer changed meanwhile it is redrawn instead. */
+    @GameTest(template = EMPTY)
+    public static void sellsOnlyAtTheShownTotal(GameTestHelper h) {
+        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
+        h.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), pos);
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.RECYCLER, SCRAP));
+            useBlock(player, h, pos);
+            RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
+            menu.input().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
+            // The button now offers 15; then the cap drops to 10 before the click.
+            TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(10));
+            menu.clicked(RecyclerMenu.SELL, 0, ClickType.PICKUP, player);
+            h.assertTrue(Wallet.get().balance(player.getUUID()) == 0, "a sale went through at a total the button never showed");
+            h.assertTrue(menu.input().getItem(0).getCount() == 3, "nothing should be taken when the offer changed");
+
+            menu.clicked(RecyclerMenu.SELL, 0, ClickType.PICKUP, player);
+            h.assertTrue(Wallet.get().balance(player.getUUID()) == 10, "the redrawn offer (10) should sell, have " + Wallet.get().balance(player.getUUID()));
+            h.assertTrue(menu.input().getItem(0).getCount() == 1, "two ingots should be sold");
+        } finally {
+            TradeConfig.override(null);
+            TradePoints.get(player.server).remove(at);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Using a trade point's block with a throwable in hand opens the screen and throws nothing. */
+    @GameTest(template = EMPTY)
+    public static void heldItemNotUsedAtPoint(GameTestHelper h) {
+        BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
+        h.setBlock(new BlockPos(1, 1, 1), Blocks.STONE);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), pos);
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.RECYCLER, SCRAP));
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SNOWBALL, 4));
+            useBlock(player, h, pos);
+            h.assertTrue(player.containerMenu instanceof RecyclerMenu, "the recycler did not open");
+            // Stone passes the use on, so the client goes on to use the item: the server must refuse it.
+            player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+            h.assertTrue(player.getMainHandItem().getCount() == 4, "a snowball was thrown while the screen was open");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(Snowball.class, player.getBoundingBox().inflate(8)).isEmpty(), "a snowball flew");
+
+            player.closeContainer();
+            player.gameMode.useItem(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+            h.assertTrue(player.getMainHandItem().getCount() == 3, "with the screen closed the item should be used as usual");
+        } finally {
+            TradePoints.get(player.server).remove(at);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Today's earnings survive a save and a load; another day reads 0. */
+    @GameTest(template = EMPTY)
+    public static void ledgerSurvivesSave(GameTestHelper h) {
+        RecycleLedger ledger = new RecycleLedger();
+        UUID id = UUID.randomUUID();
+        ledger.add(id, 20_000, 7);
+        ledger.add(id, 20_000, 5);
+        CompoundTag saved = ledger.save(new CompoundTag(), h.getLevel().registryAccess());
+        RecycleLedger loaded = RecycleLedger.load(saved, h.getLevel().registryAccess());
+        h.assertTrue(loaded.earned(id, 20_000) == 12, "expected 12 earned, have " + loaded.earned(id, 20_000));
+        h.assertTrue(loaded.earned(id, 20_001) == 0, "another day should read 0");
         h.succeed();
     }
 

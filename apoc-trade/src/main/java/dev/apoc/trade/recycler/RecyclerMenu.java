@@ -9,6 +9,7 @@ import dev.apoc.trade.wallet.Mailbox;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
@@ -32,6 +33,9 @@ public final class RecyclerMenu extends PointMenu {
 
     private final SimpleContainer input = new SimpleContainer(INPUT_SLOTS);
     private final SimpleContainer controls = new SimpleContainer(9);
+    /** The profile and total the sell button was last drawn with: a sale goes through only at that price. */
+    private @Nullable RecyclerProfile shownProfile;
+    private long shownTotal;
 
     private RecyclerMenu(int containerId, ServerPlayer viewer, GlobalPos at, TradePoints.Point point) {
         super(containerId, viewer, 3, at, point);
@@ -66,12 +70,13 @@ public final class RecyclerMenu extends PointMenu {
 
     private ItemStack sellButton(long capLeft) {
         Optional<RecyclerProfile> profile = profile();
+        shownProfile = profile.orElse(null);
+        shownTotal = 0;
         if (profile.isEmpty()) {
             return Icons.named(Items.BARRIER, Component.translatable("apoc_trade.recycler.missing", point.id().toString()), List.of());
         }
-        List<ItemStack> stacks = new ArrayList<>(INPUT_SLOTS);
-        for (int i = 0; i < INPUT_SLOTS; i++) stacks.add(input.getItem(i));
-        Recycling.Quote q = Recycling.quote(profile.get(), stacks, capLeft);
+        Recycling.Quote q = quote(profile.get(), capLeft);
+        shownTotal = q.total();
         List<Component> lore = new ArrayList<>();
         if (q.taken() > 0) lore.add(Icons.line(Component.translatable("apoc_trade.recycler.sell.items", q.taken()), ChatFormatting.GRAY));
         if (q.left() > 0) lore.add(Icons.line(Component.translatable("apoc_trade.recycler.sell.left", q.left()), ChatFormatting.DARK_GRAY));
@@ -82,11 +87,24 @@ public final class RecyclerMenu extends PointMenu {
         return Icons.named(Items.GRAY_DYE, Component.translatable(key), lore);
     }
 
+    private Recycling.Quote quote(RecyclerProfile profile, long capLeft) {
+        List<ItemStack> stacks = new ArrayList<>(INPUT_SLOTS);
+        for (int i = 0; i < INPUT_SLOTS; i++) stacks.add(input.getItem(i));
+        return Recycling.quote(profile, stacks, capLeft);
+    }
+
     @Override
     protected void onButton(int slot, boolean shift, ServerPlayer player) {
         if (slot != SELL) return;
         Optional<RecyclerProfile> profile = profile();
-        if (profile.isEmpty()) return;
+        if (profile.isEmpty() && shownProfile == null) return;
+        if (profile.isEmpty() || profile.get() != shownProfile
+                || quote(profile.get(), Recycling.capLeft(player)).total() != shownTotal) {
+            // The prices (a /reload) or today's limit changed since the button was drawn: show the new offer, sell nothing.
+            refresh();
+            player.sendSystemMessage(Component.translatable("apoc_trade.recycler.changed").withStyle(ChatFormatting.RED));
+            return;
+        }
         Recycling.Result r = Recycling.sell(player, profile.get(), input);
         switch (r.outcome()) {
             case SOLD -> player.sendSystemMessage(Component.translatable("apoc_trade.recycler.sold", r.taken(), Mailbox.money(r.paid())));
