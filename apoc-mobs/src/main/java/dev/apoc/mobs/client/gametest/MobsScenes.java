@@ -112,6 +112,18 @@ public final class MobsScenes {
             still(level, InfectedTypes.SHAMBLER.get(), -0.5, 2.5, 0).fallDormant();
             still(level, InfectedTypes.RUNNER.get(), 0.5, 6.5, 150).fallDormant();
         }));
+        SCENES.add(new Scene("core_glow", 10, front, 0, 12, level -> {
+            body(still(level, InfectedTypes.SHAMBLER.get(), 2.5, 3.5, 180), -1, false, 0, 0, 0, 0);
+            body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 8, false, 0, 0, 0, 0);
+            body(still(level, InfectedTypes.SHAMBLER.get(), -1.5, 3.5, 180), 1, false, 0, 0, 0, 0);
+        }));
+        for (int t : new int[] {2, 9, 15}) {
+            SCENES.add(new Scene("shatter_" + t, t, new Vec3(3.5, GROUND, 1.5), 45, 12, level -> {
+                Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 4.5, 180);
+                body(s, 0, true, 0, 0, 0, 0);
+                s.kill();
+            }));
+        }
         SCENES.add(new Scene("attack", 4, new Vec3(3.5, GROUND, 4.5), 90, 12, level -> {
             Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 4.5, 180);
             level.broadcastEntityEvent(s, Infected.EVENT_ATTACK);
@@ -122,7 +134,14 @@ public final class MobsScenes {
 
     /** Sets {@code infected}'s limbs (right arm, left arm, right leg, left leg: 0 intact, 1 crippled, 2 severed). */
     static void body(Infected infected, int rightArm, int leftArm, int rightLeg, int leftLeg) {
+        body(infected, -1, false, rightArm, leftArm, rightLeg, leftLeg);
+    }
+
+    /** Sets its core (below zero: whole) and limbs, as a booking would. */
+    static void body(Infected infected, float core, boolean shattered, int rightArm, int leftArm, int rightLeg, int leftLeg) {
         CompoundTag tag = new CompoundTag();
+        tag.putFloat("core", core);
+        tag.putBoolean("shattered", shattered);
         ListTag states = new ListTag();
         for (int s : new int[] {rightArm, leftArm, rightLeg, leftLeg}) states.add(IntTag.valueOf(s));
         tag.put("limb_states", states);
