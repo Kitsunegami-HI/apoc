@@ -36,9 +36,19 @@ public final class FxClient {
         ScreenState.clear();
     }
 
-    /** Ends everything at once: leaving the world, changing dimension. */
+    /** Ends everything at once: leaving the world. */
     public static void reset() {
         ScreenState.clear();
+        CameraDirector.reset();
+    }
+
+    /**
+     * A new level or a new player object: changing dimension, or respawning. What points into the old world ends (the
+     * camera shot, depth of field); what only lies over the screen (the cover, the blur) runs on to its end, so a
+     * cover can hide a move to another dimension and fade out on the far side.
+     */
+    public static void changeLevel() {
+        ScreenState.changeLevel();
         CameraDirector.reset();
     }
 }

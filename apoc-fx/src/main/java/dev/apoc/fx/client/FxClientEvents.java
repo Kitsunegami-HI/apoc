@@ -6,6 +6,7 @@ import dev.apoc.fx.ScreenCover;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
 import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -17,6 +18,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 /** The client's game-bus side of apoc-fx: the clock, ending effects, the control lock, the HUD and the GUI layers. */
 @EventBusSubscriber(modid = ApocFx.MODID, value = Dist.CLIENT)
@@ -71,11 +73,23 @@ public final class FxClientEvents {
         CameraView.restore();
     }
 
-    /** A new player object: respawning, or a change of dimension. */
+    /**
+     * A new player object: respawning, or a change of dimension. The camera shot ends (its points are in the old
+     * world); a cover runs on, so a move to another dimension can happen while it is full.
+     */
     @SubscribeEvent
     static void clone(ClientPlayerNetworkEvent.Clone event) {
-        FxClient.reset();
+        FxClient.changeLevel();
         CameraView.restore();
+    }
+
+    /**
+     * The "loading terrain" screen of a change of dimension is drawn over the world and the HUD: the cover goes over
+     * it too, so a cover that is full when the player is moved stays full until the new world shows.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void coverLoadingScreen(ScreenEvent.Render.Post event) {
+        if (event.getScreen() instanceof ReceivingLevelScreen) drawCover(event.getGuiGraphics());
     }
 
     /** While a shot hides the HUD, every layer stays off; the letterbox and the cover are drawn around them. */
@@ -99,11 +113,14 @@ public final class FxClientEvents {
     /** The cover, over everything the GUI draws. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void cover(RenderGuiEvent.Post event) {
+        drawCover(event.getGuiGraphics());
+    }
+
+    private static void drawCover(GuiGraphics g) {
         Timed<ScreenCover> cover = ScreenState.cover();
         if (cover == null) return;
         float w = cover.weight();
         if (w <= 0) return;
-        GuiGraphics g = event.getGuiGraphics();
         int alpha = Mth.clamp(Math.round(w * 255), 0, 255);
         // The HUD's layers stack towards the viewer (each a step further along z): go in front of all of them.
         g.pose().pushPose();

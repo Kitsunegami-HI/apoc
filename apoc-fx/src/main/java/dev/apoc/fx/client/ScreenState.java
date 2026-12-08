@@ -31,6 +31,11 @@ public final class ScreenState {
         focus = null;
     }
 
+    /** The level changes: depth of field focuses on a point in the old one, so it ends; the cover and blur stay. */
+    static void changeLevel() {
+        focus = null;
+    }
+
     /** Drops what has run its course; called each client tick. */
     static void tick() {
         if (cover != null && cover.finished()) cover = null;
