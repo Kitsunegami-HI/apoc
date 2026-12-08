@@ -6,6 +6,7 @@ import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
 import dev.apoc.lib.service.MedicalApi;
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
@@ -17,11 +18,13 @@ import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.BodySync;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +49,11 @@ public final class InjuryGameTests {
         for (ResourceLocation id : List.of(Injuries.LIGHT_BLEED, Injuries.HEAVY_BLEED, Injuries.FRACTURE, Injuries.BURN, Injuries.PAIN)) {
             h.assertTrue(Injuries.get(id) != null, "the injury " + id + " did not load");
         }
+        // A tag with an entry that does not exist fails to load as a whole; check each kind tag kept its entries.
+        var types = h.getLevel().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE);
+        h.assertTrue(types.getHolderOrThrow(DamageTypes.FALLING_ANVIL).is(ApocTags.DamageTypes.BLUNT), "#apoc:blunt did not load");
+        h.assertTrue(types.getHolderOrThrow(DamageTypes.ARROW).is(ApocTags.DamageTypes.PIERCING), "#apoc:piercing did not load");
+        h.assertTrue(types.getHolderOrThrow(DamageTypes.MOB_ATTACK).is(ApocTags.DamageTypes.SLASHING), "#apoc:slashing did not load");
         h.succeed();
     }
 
