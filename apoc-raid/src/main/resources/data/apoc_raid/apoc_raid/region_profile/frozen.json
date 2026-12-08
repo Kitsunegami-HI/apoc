@@ -1,0 +1,4 @@
+{
+  "region_type": "apoc_raid:frozen",
+  "biomes": ["#c:is_snowy", "#c:is_icy"]
+}
