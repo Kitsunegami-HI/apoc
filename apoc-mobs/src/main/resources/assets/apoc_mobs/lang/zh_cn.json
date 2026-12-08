@@ -5,6 +5,8 @@
   "item.apoc_mobs.runner_spawn_egg": "奔行者刷怪蛋",
   "death.attack.apoc_mobs.claw": "%1$s被%2$s抓死了",
   "death.attack.apoc_mobs.claw.item": "%1$s被%2$s用%3$s抓死了",
+  "death.attack.apoc_mobs.bite": "%1$s被%2$s咬死了",
+  "death.attack.apoc_mobs.bite.item": "%1$s被%2$s用%3$s咬死了",
   "subtitles.apoc_mobs.entity.infected.ambient": "感染体：低吼",
   "subtitles.apoc_mobs.entity.infected.hurt": "感染体：受伤",
   "subtitles.apoc_mobs.entity.infected.death": "感染体：死亡",

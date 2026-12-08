@@ -1,5 +1,6 @@
 package dev.apoc.mobs;
 
+import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.entity.InfectedTypes;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -17,6 +18,7 @@ public final class ApocMobs {
     public ApocMobs(IEventBus modBus, ModContainer container) {
         InfectedTypes.register(modBus);
         MobsSounds.register(modBus);
+        Anatomies.register(modBus);
     }
 
     public static ResourceLocation id(String path) {

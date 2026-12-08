@@ -5,6 +5,8 @@
   "item.apoc_mobs.runner_spawn_egg": "Runner Spawn Egg",
   "death.attack.apoc_mobs.claw": "%1$s was clawed by %2$s",
   "death.attack.apoc_mobs.claw.item": "%1$s was clawed by %2$s using %3$s",
+  "death.attack.apoc_mobs.bite": "%1$s was bitten by %2$s",
+  "death.attack.apoc_mobs.bite.item": "%1$s was bitten by %2$s using %3$s",
   "subtitles.apoc_mobs.entity.infected.ambient": "Infected groans",
   "subtitles.apoc_mobs.entity.infected.hurt": "Infected hurts",
   "subtitles.apoc_mobs.entity.infected.death": "Infected dies",

@@ -62,16 +62,32 @@ public final class MobsGameTests {
         h.succeed();
     }
 
-    /** A claw is the infected's own damage type, and slashing for whoever reads the lib's tags (apoc-medical: bleeding). */
+    /**
+     * It claws, and now and then bites: each its own damage type, in the lib's tags for whoever reads them (apoc-medical:
+     * a claw bleeds, a bite infects). A shambler's blow deals 3.
+     */
     @GameTest(template = EMPTY)
-    public static void clawIsSlashing(GameTestHelper h) {
+    public static void clawsAndBites(GameTestHelper h) {
         Infected shambler = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(0.5, 1, 0.5));
         Villager villager = h.spawn(EntityType.VILLAGER, new Vec3(0.5, 1, 0.5));
-        h.assertTrue(shambler.doHurtTarget(villager), "the claw did not land");
-        DamageSource source = villager.getLastDamageSource();
-        h.assertTrue(source != null && source.is(InfectedDamage.CLAW), "the villager was not clawed: " + source);
-        h.assertTrue(source.is(ApocTags.DamageTypes.SLASHING), "a claw is not in #apoc:slashing");
-        h.assertTrue(villager.getHealth() == villager.getMaxHealth() - 3, "a shambler's claw did not deal 3");
+        int claws = 0;
+        for (int i = 0; i < 12; i++) {
+            villager.setHealth(villager.getMaxHealth());
+            villager.invulnerableTime = 0;
+            h.assertTrue(shambler.doHurtTarget(villager), "the blow did not land");
+            DamageSource source = villager.getLastDamageSource();
+            h.assertTrue(source != null, "no damage source");
+            if (source.is(InfectedDamage.CLAW)) {
+                claws++;
+                h.assertTrue(source.is(ApocTags.DamageTypes.SLASHING), "a claw is not in #apoc:slashing");
+            } else {
+                h.assertTrue(source.is(InfectedDamage.BITE), "the villager was struck with " + source);
+                h.assertTrue(source.is(ApocTags.DamageTypes.BITE), "a bite is not in #apoc:bite");
+            }
+            h.assertTrue(villager.getHealth() == villager.getMaxHealth() - 3, "a shambler's blow did not deal 3");
+        }
+        // A quarter are bites: twelve without a claw would be one in seventeen million.
+        h.assertTrue(claws > 0, "twelve blows and not one claw");
         h.succeed();
     }
 
