@@ -23,13 +23,16 @@ public final class Downed {
     private Downed() {}
 
     /**
-     * Downs the player: the chest at zero, the mark set, {@link DownedEvent.Down} posted. Nothing if already down. Does
-     * not write vanilla health; the caller does.
+     * Downs the player: the chest at zero, the mark set and sent to clients, whatever they were using dropped (eating,
+     * drawing a bow, raising a shield), {@link DownedEvent.Down} posted. Nothing if already down. Does not write vanilla
+     * health; the caller does.
      */
     public static void enter(ServerPlayer player, Body body, DamageSource cause) {
         if (body.downed()) return;
         body.set(Part.CHEST, 0);
         body.setDowned(true);
+        Bodies.sync(player);
+        player.stopUsingItem();
         NeoForge.EVENT_BUS.post(new DownedEvent.Down(player, cause));
     }
 
@@ -45,6 +48,7 @@ public final class Downed {
         body.setDowned(false);
         body.set(Part.CHEST, Math.max(body.hp(Part.CHEST), body.max(Part.CHEST) * REVIVED_CHEST));
         Bodies.apply(player, body);
+        Bodies.sync(player);
         NeoForge.EVENT_BUS.post(new DownedEvent.Revive(player, rescuer));
     }
 

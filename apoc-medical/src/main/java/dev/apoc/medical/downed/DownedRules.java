@@ -1,0 +1,108 @@
+package dev.apoc.medical.downed;
+
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.tag.ApocTags;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.downed.pending.PendingTags;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+
+/**
+ * What a downed player may do: apoc-medical's call alone, everything refused but the whitelist (design doc, medical:
+ * what a downed player can do). Other mods never check for downed; they only make their actions cancellable.
+ *
+ * <ul>
+ *   <li>Right-clicking a block: the block's own use goes ahead if it is in {@code #apoc:interactable_while_downed}, the
+ *       held item's if it is in {@code #apoc:usable_while_downed}; with neither the click is cancelled.</li>
+ *   <li>Using an item (right-click in the air, or starting to eat, draw, block): only items in
+ *       {@code #apoc:usable_while_downed}.</li>
+ *   <li>Right-clicking an entity: only entity types in {@code #apoc:interactable_while_downed}.</li>
+ *   <li>Attacking, hitting or breaking a block, placing a block: never.</li>
+ *   <li>A mod's own action ({@link PlayerActionEvent}): only ids in the {@link DownedActions} data.</li>
+ * </ul>
+ *
+ * The vanilla interactions are refused on both sides (clients know the downed mark and the tags), so a client does not
+ * play an animation the server then refuses; the server's answer is the one that counts. Highest priority, so nobody
+ * acts on what is refused.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class DownedRules {
+    private DownedRules() {}
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (!Downed.is(event.getEntity())) return;
+        boolean block = event.getLevel().getBlockState(event.getPos()).is(ApocTags.Blocks.INTERACTABLE_WHILE_DOWNED);
+        boolean item = event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED);
+        if (!block && !item) {
+            event.setCanceled(true);
+            return;
+        }
+        if (!block) event.setUseBlock(TriState.FALSE);
+        if (!item) event.setUseItem(TriState.FALSE);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (Downed.is(event.getEntity()) && !event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED)) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void startUsing(LivingEntityUseItemEvent.Start event) {
+        if (event.getEntity() instanceof Player player && Downed.is(player) && !event.getItem().is(ApocTags.Items.USABLE_WHILE_DOWNED)) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void interactEntity(PlayerInteractEvent.EntityInteract event) {
+        if (refusesEntity(event.getEntity(), event.getTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void interactEntityAt(PlayerInteractEvent.EntityInteractSpecific event) {
+        if (refusesEntity(event.getEntity(), event.getTarget())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void attack(AttackEntityEvent event) {
+        if (Downed.is(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void hitBlock(PlayerInteractEvent.LeftClickBlock event) {
+        if (Downed.is(event.getEntity())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void breakBlock(BlockEvent.BreakEvent event) {
+        if (Downed.is(event.getPlayer())) event.setCanceled(true);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void placeBlock(BlockEvent.EntityPlaceEvent event) {
+        if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+    }
+
+    /** Server side only: clients do not have the action whitelist, so a client-side post is left to the server. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void action(PlayerActionEvent event) {
+        if (event.player() instanceof ServerPlayer player && Downed.is(player) && !DownedActions.allowed(event.action())) {
+            event.deny(Component.translatable("apoc_medical.downed.refused"));
+        }
+    }
+
+    private static boolean refusesEntity(Player player, Entity target) {
+        return Downed.is(player) && !target.getType().is(PendingTags.ENTITY_INTERACTABLE_WHILE_DOWNED);
+    }
+}

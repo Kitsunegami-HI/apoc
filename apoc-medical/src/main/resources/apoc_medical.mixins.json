@@ -6,7 +6,9 @@
   "mixins": [
     "LivingEntityMixin"
   ],
-  "client": [],
+  "client": [
+    "client.KeyMappingMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

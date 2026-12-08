@@ -5,13 +5,17 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.damage.HealthTrace;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.neoforged.neoforge.attachment.AttachmentSyncHandler;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -21,9 +25,35 @@ public final class Bodies {
     public static final float EPSILON = 1e-3f;
 
     private static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocMedical.MODID);
+    /** NeoForge's payload for synced attachments. */
+    private static final ResourceLocation ATTACHMENT_SYNC = ResourceLocation.fromNamespaceAndPath("neoforge", "sync_attachments");
 
-    /** On players. Not kept through death: the parts and the downed mark start over on respawn (design doc, data ownership). */
-    public static final Supplier<AttachmentType<Body>> BODY = TYPES.register("body", () -> AttachmentType.serializable(Body::new).build());
+    /**
+     * On players. Not kept through death: the parts and the downed mark start over on respawn (design doc, data
+     * ownership). Clients get the downed mark only, for the player themselves and everyone who can see them: a client
+     * uses it to refuse what a downed player may not do before asking the server. Call {@link #sync} when it changes.
+     */
+    public static final Supplier<AttachmentType<Body>> BODY = TYPES.register("body", () -> AttachmentType.serializable(Body::new)
+            .sync(new AttachmentSyncHandler<>() {
+                /** Only to connections that took NeoForge's attachment sync: every real client; not test players. */
+                @Override
+                public boolean sendToPlayer(IAttachmentHolder holder, ServerPlayer to) {
+                    return to.connection != null && to.connection.hasChannel(ATTACHMENT_SYNC);
+                }
+
+                @Override
+                public void write(RegistryFriendlyByteBuf buf, Body body, boolean initialSync) {
+                    buf.writeBoolean(body.downed());
+                }
+
+                @Override
+                public Body read(IAttachmentHolder holder, RegistryFriendlyByteBuf buf, @Nullable Body previous) {
+                    Body body = previous != null ? previous : new Body();
+                    body.setDowned(buf.readBoolean());
+                    return body;
+                }
+            })
+            .build());
 
     private Bodies() {}
 
@@ -69,6 +99,11 @@ public final class Bodies {
         float health = body.health();
         body.expected = health;
         if (player.getHealth() != health) HealthTrace.asMedical(() -> player.setHealth(health));
+    }
+
+    /** Sends the player's downed mark to their client and to everyone tracking them. */
+    public static void sync(ServerPlayer player) {
+        player.syncData(BODY);
     }
 
     /** Notes the health vanilla is about to write on apoc-medical's word (the damage, heal and totem events). */

@@ -10,5 +10,6 @@
   "commands.apoc_medical.body.downed": "（倒地）",
   "commands.apoc_medical.body.part": "  %s：%s / %s",
   "commands.apoc_medical.down": "已让 %s 名玩家倒地",
-  "commands.apoc_medical.revive": "已扶起 %s 名玩家"
+  "commands.apoc_medical.revive": "已扶起 %s 名玩家",
+  "apoc_medical.downed.refused": "倒地时不能这样做"
 }

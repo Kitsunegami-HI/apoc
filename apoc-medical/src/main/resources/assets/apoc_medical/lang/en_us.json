@@ -10,5 +10,6 @@
   "commands.apoc_medical.body.downed": " (downed)",
   "commands.apoc_medical.body.part": "  %s: %s / %s",
   "commands.apoc_medical.down": "Downed %s player(s)",
-  "commands.apoc_medical.revive": "Got %s player(s) back up"
+  "commands.apoc_medical.revive": "Got %s player(s) back up",
+  "apoc_medical.downed.refused": "You can't do that while downed"
 }

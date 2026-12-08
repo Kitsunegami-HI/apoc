@@ -1,0 +1,29 @@
+package dev.apoc.medical.client;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import dev.apoc.medical.MedicalClientConfig;
+import net.minecraft.client.KeyMapping;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The downed key whitelist. The mixin that applies it needs a client: unit tests run as a dedicated server, where client
+ * mixins are not applied.
+ */
+class DownedKeysTest {
+    @Test
+    void namesAndCategoriesBothCount() {
+        var keys = MedicalClientConfig.defaultKeys();
+        assertTrue(DownedKeys.allowed("key.forward", KeyMapping.CATEGORY_MOVEMENT, keys));
+        assertTrue(DownedKeys.allowed("key.jump", KeyMapping.CATEGORY_MOVEMENT, keys));
+        assertTrue(DownedKeys.allowed("key.chat", KeyMapping.CATEGORY_MULTIPLAYER, keys));
+        assertTrue(DownedKeys.allowed("key.playerlist", KeyMapping.CATEGORY_MULTIPLAYER, keys));
+        assertTrue(DownedKeys.allowed("key.togglePerspective", KeyMapping.CATEGORY_MISC, keys));
+        assertFalse(DownedKeys.allowed("key.attack", KeyMapping.CATEGORY_GAMEPLAY, keys));
+        assertFalse(DownedKeys.allowed("key.use", KeyMapping.CATEGORY_GAMEPLAY, keys));
+        assertFalse(DownedKeys.allowed("key.inventory", KeyMapping.CATEGORY_INVENTORY, keys));
+        assertFalse(DownedKeys.allowed("key.hotbar.1", KeyMapping.CATEGORY_INVENTORY, keys));
+        assertFalse(DownedKeys.allowed("key.some_mod.cast", "key.categories.some_mod", keys));
+    }
+}

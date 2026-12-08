@@ -1,0 +1,5 @@
+{
+  "values": [
+    {"id": "#apoc_medical:gametest/usable_while_downed", "required": false}
+  ]
+}
