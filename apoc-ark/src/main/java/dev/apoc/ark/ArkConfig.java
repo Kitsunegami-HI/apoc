@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -29,7 +30,7 @@ public final class ArkConfig {
 
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ARK_DIMENSIONS = BUILDER
             .comment("Server: the dimensions that make up the ark. Nothing enters one without a travel permit, and on them fire",
-                    "does not spread and only the infirmary's beds set a respawn point. List [ark] dimension here.")
+                    "does not spread and only the infirmary's beds set a respawn point. [ark] dimension counts whether listed or not.")
             .defineListAllowEmpty("arkDimensions", List.of(ArkDimension.ARK.location().toString()), () -> "minecraft:the_end", ArkConfig::isDimensionId);
 
     static {
@@ -182,15 +183,22 @@ public final class ArkConfig {
     }
 
     private static void reload() {
-        Set<ResourceKey<Level>> dimensions = ARK_DIMENSIONS.get().stream()
-                .map(ArkConfig::dimension)
-                .collect(Collectors.toUnmodifiableSet());
+        ResourceKey<Level> hull = dimension(DIMENSION.get());
+        Set<ResourceKey<Level>> dimensions = arkDimensions(ARK_DIMENSIONS.get(), hull);
         List<FreeBuildZone> zones = FREE_BUILD_ZONES.get().stream()
                 .flatMap(z -> FreeBuildZone.parse(z).stream())
                 .toList();
         loaded = new Rules(dimensions, PERMIT_ONLY_TRAVEL.getAsBoolean(), PROTECT_BLOCKS.getAsBoolean(), zones);
-        loadedShip = new Ship(dimension(DIMENSION.get()), dimension(SURFACE.get()), parseRegion(REGION.get()).orElse(Ship.DEFAULT.region()),
+        loadedShip = new Ship(hull, dimension(SURFACE.get()), parseRegion(REGION.get()).orElse(Ship.DEFAULT.region()),
                 ResourceLocation.parse(HULL_TEMPLATE.get()), parseBlockPos(HULL_CENTER.get()).orElse(Ship.DEFAULT.hullCenter()));
+    }
+
+    /**
+     * The ark's dimensions: those listed, and the hull's whatever the list says. A server config written before the hull
+     * existed keeps its old list (M0's was empty), and the hull must not go unguarded.
+     */
+    static Set<ResourceKey<Level>> arkDimensions(List<? extends String> listed, ResourceKey<Level> hull) {
+        return Stream.concat(listed.stream().map(ArkConfig::dimension), Stream.of(hull)).collect(Collectors.toUnmodifiableSet());
     }
 
     private static ResourceKey<Level> dimension(String id) {
