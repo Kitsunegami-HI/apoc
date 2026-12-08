@@ -1,0 +1,22 @@
+{
+  "entity.infected.ambient": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.ambient",
+    "sounds": [{"name": "minecraft:entity.zombie.ambient", "type": "event"}]
+  },
+  "entity.infected.hurt": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.hurt",
+    "sounds": [{"name": "minecraft:entity.zombie.hurt", "type": "event"}]
+  },
+  "entity.infected.death": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.death",
+    "sounds": [{"name": "minecraft:entity.zombie.death", "type": "event"}]
+  },
+  "entity.infected.step": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.step",
+    "sounds": [{"name": "minecraft:entity.zombie.step", "type": "event"}]
+  },
+  "entity.infected.attack": {
+    "subtitle": "subtitles.apoc_mobs.entity.infected.attack",
+    "sounds": [{"name": "minecraft:entity.player.attack.sweep", "type": "event"}]
+  }
+}
