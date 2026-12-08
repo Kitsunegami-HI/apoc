@@ -3,6 +3,7 @@ package dev.apoc.fx.client;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.client.dissolve.Dissolves;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -47,6 +48,7 @@ public final class FxClientEvents {
         Minecraft mc = Minecraft.getInstance();
         FxClock.tick(mc);
         ScreenState.tick();
+        Dissolves.tick();
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
     }
 
@@ -68,6 +70,7 @@ public final class FxClientEvents {
     @SubscribeEvent
     static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         FxClient.reset();
+        Dissolves.clear();
         CameraView.restore();
     }
 
