@@ -1,0 +1,11 @@
+{
+  "pain": 2,
+  "debuff": 2,
+  "treated": {"pain": 1, "debuff": 1},
+  "parts": ["chest", "left_arm", "right_arm", "left_leg", "right_leg"],
+  "causes": [
+    {"damage": "#minecraft:is_fall", "min_damage": 2, "per_damage": 0.12},
+    {"damage": "#apoc:blunt", "min_damage": 3, "chance": 0.1, "per_damage": 0.05},
+    {"damage": "#minecraft:is_explosion", "min_damage": 1.5, "chance": 0.05, "per_damage": 0.1}
+  ]
+}

@@ -9,7 +9,9 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Injuries;
 import java.util.Collections;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import net.minecraft.resources.ResourceLocation;
@@ -24,6 +26,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.living.LivingUseTotemEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
  * The three ways into a player's health, all apoc-medical's (design doc, medical, principle 2): damage, healing and
@@ -62,16 +65,7 @@ public final class DamagePipeline {
         if (source.is(MedicalTags.PASSTHROUGH)) {
             body.fitTo(before - toBody);
         } else {
-            boolean wasDowned = body.downed();
-            float toChest = body.hit(Hits.of(player, event.getContainer()), toBody, MedicalConfig.limbOverflow());
-            if (wasDowned && source.is(DamageTypeTags.IS_DROWNING)) {
-                // Drowning while down is a death (design doc: direct deaths), or the player lies under water for good.
-                body.setFatal(true);
-            } else if (!body.dead() && body.hp(Part.CHEST) <= 0) {
-                // A fall whose damage reaches an empty chest kills outright; anything else that empties it downs.
-                if (source.is(DamageTypeTags.IS_FALL) && toChest > 0) body.setFatal(true);
-                else Downed.enter(player, body, source);
-            }
+            book(player, body, source, Hits.of(player, event.getContainer()), toBody);
         }
         float after = body.health();
         Bodies.expect(body, after);
@@ -83,6 +77,95 @@ public final class DamagePipeline {
             player.getCombatTracker().recordDamage(source, toBody);
             player.causeFoodExhaustion(source.getFoodExhaustion());
         }
+    }
+
+    /**
+     * Books {@code amount} into the body split by {@code shares}, gives the injuries it causes, and settles what it
+     * leads to: the chest giving out downs the player, unless the damage is a fall, which kills when it reaches an
+     * empty chest; drowning kills a player who is already down. Does not write vanilla health; the caller does.
+     */
+    public static void book(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
+        if (!(amount > 0)) return;
+        boolean wasDowned = body.downed();
+        float[] perPart = new float[Part.COUNT];
+        int most = 0;
+        for (int i = 0; i < Part.COUNT; i++) {
+            perPart[i] = shares[i] * amount;
+            if (shares[i] > shares[most]) most = i;
+        }
+        body.setLastHit(Part.ALL[most]);
+        float toChest = body.hit(shares, amount, MedicalConfig.limbOverflow());
+        if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, perPart, player.getRandom());
+        if (wasDowned && source.is(DamageTypeTags.IS_DROWNING)) {
+            // Drowning while down is a death (design doc: direct deaths), or the player lies under water for good.
+            body.setFatal(true);
+        } else if (!body.dead() && body.hp(Part.CHEST) <= 0) {
+            // A fall whose damage reaches an empty chest kills outright; anything else that empties it downs.
+            if (source.is(DamageTypeTags.IS_FALL) && toChest > 0) body.setFatal(true);
+            else Downed.enter(player, body, source);
+        }
+    }
+
+    /**
+     * Damage apoc-medical deals itself, past vanilla's hurt (bleeding): booked like any hit, then vanilla health is
+     * written to match. When it kills, the player dies by {@code source} through {@link #kill}.
+     */
+    public static void hurtDirectly(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
+        if (!(amount > 0) || player.isDeadOrDying()) return;
+        book(player, body, source, shares, amount);
+        if (body.dead()) {
+            kill(player, source);
+            return;
+        }
+        Bodies.apply(player, body);
+    }
+
+    /** Players whose death apoc-medical has decided and is carrying out, with the damage it is killing them by. */
+    private static final Map<ServerPlayer, DamageSource> KILLING = Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Kills a player whose body apoc-medical has decided is dead, through vanilla's hurt so the death goes the usual way
+     * (death message, drops, the death event). A blow vanilla refuses (the invulnerability after joining) is tried again
+     * every tick until it lands, the player is gone, or the body is alive again (a totem); meanwhile the reconciliation
+     * leaves the body alone ({@link #killing}).
+     */
+    public static void kill(ServerPlayer player, DamageSource source) {
+        killLater(player, source);
+        strike(player);
+    }
+
+    /** As {@link #kill}, from the next tick on (for a player still joining a level). */
+    static void killLater(ServerPlayer player, DamageSource source) {
+        Bodies.of(player).setFatal(true);
+        KILLING.put(player, source);
+    }
+
+    /** Whether apoc-medical is killing the player ({@link #kill}). */
+    public static boolean killing(ServerPlayer player) {
+        return KILLING.containsKey(player);
+    }
+
+    private static void strike(ServerPlayer player) {
+        DamageSource source = KILLING.get(player);
+        if (source == null) return;
+        Body body = Bodies.peek(player);
+        if (player.isRemoved() || player.isDeadOrDying() || body == null || !body.dead()) {
+            KILLING.remove(player);
+            return;
+        }
+        player.invulnerableTime = 0;
+        player.hurt(source, Float.MAX_VALUE);
+        if (player.isDeadOrDying()) KILLING.remove(player);
+    }
+
+    /** Blows that were refused, tried again. */
+    @SubscribeEvent
+    static void strikeAgain(ServerTickEvent.Post event) {
+        ServerPlayer[] pending;
+        synchronized (KILLING) {
+            pending = KILLING.keySet().toArray(ServerPlayer[]::new);
+        }
+        for (ServerPlayer player : pending) strike(player);
     }
 
     /**

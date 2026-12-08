@@ -1,0 +1,14 @@
+{
+  "values": [
+    {"id": "#apoc:infected", "required": false},
+    "minecraft:zombie",
+    "minecraft:husk",
+    "minecraft:drowned",
+    "minecraft:zombie_villager",
+    "minecraft:spider",
+    "minecraft:cave_spider",
+    "minecraft:wolf",
+    "minecraft:silverfish",
+    "minecraft:endermite"
+  ]
+}
