@@ -16,7 +16,12 @@ class DownedKeysTest {
     void namesAndCategoriesBothCount() {
         var keys = MedicalClientConfig.defaultKeys();
         assertTrue(DownedKeys.allowed("key.forward", KeyMapping.CATEGORY_MOVEMENT, keys));
-        assertTrue(DownedKeys.allowed("key.jump", KeyMapping.CATEGORY_MOVEMENT, keys));
+        assertTrue(DownedKeys.allowed("key.sneak", KeyMapping.CATEGORY_MOVEMENT, keys));
+        // Crawling: no jumping or sprinting.
+        assertFalse(DownedKeys.allowed("key.jump", KeyMapping.CATEGORY_MOVEMENT, keys));
+        assertFalse(DownedKeys.allowed("key.sprint", KeyMapping.CATEGORY_MOVEMENT, keys));
+        assertTrue(DownedKeys.allowed("key.drop", KeyMapping.CATEGORY_INVENTORY, keys));
+        assertFalse(DownedKeys.allowed("key.swapOffhand", KeyMapping.CATEGORY_INVENTORY, keys));
         assertTrue(DownedKeys.allowed("key.chat", KeyMapping.CATEGORY_MULTIPLAYER, keys));
         assertTrue(DownedKeys.allowed("key.playerlist", KeyMapping.CATEGORY_MULTIPLAYER, keys));
         assertTrue(DownedKeys.allowed("key.togglePerspective", KeyMapping.CATEGORY_MISC, keys));

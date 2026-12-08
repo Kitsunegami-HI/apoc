@@ -17,9 +17,13 @@ public final class MedicalClientConfig {
 
     private MedicalClientConfig() {}
 
-    /** Moving, chat and commands, the player list, screenshots and the camera view (design doc, medical). */
+    /**
+     * Crawling (the four directions and sneaking, no jumping or sprinting), dropping items, chat and commands, the
+     * player list, screenshots and the camera view (design doc, medical; #2).
+     */
     public static List<String> defaultKeys() {
-        return List.of("key.categories.movement", "key.chat", "key.command", "key.playerlist", "key.screenshot", "key.togglePerspective");
+        return List.of("key.forward", "key.left", "key.back", "key.right", "key.sneak", "key.drop",
+                "key.chat", "key.command", "key.playerlist", "key.screenshot", "key.togglePerspective");
     }
 
     public static List<? extends String> keysWhileDowned() {

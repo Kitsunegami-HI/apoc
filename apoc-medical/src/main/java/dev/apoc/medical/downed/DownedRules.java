@@ -13,7 +13,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.LivingSwapItemsEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 
@@ -27,9 +29,15 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  *   <li>Using an item (right-click in the air, or starting to eat, draw, block): only items in
  *       {@code #apoc:usable_while_downed}.</li>
  *   <li>Right-clicking an entity: only entity types in {@code #apoc:interactable_while_downed}.</li>
- *   <li>Attacking, hitting or breaking a block, placing a block: never.</li>
+ *   <li>Attacking (melee), hitting or breaking a block, placing a block, swapping hands: never.</li>
+ *   <li>Containers: shut as they open (and when the player goes down).</li>
+ *   <li>Dropping items: allowed.</li>
  *   <li>A mod's own action ({@link PlayerActionEvent}): only ids in the {@link DownedActions} data.</li>
  * </ul>
+ *
+ * apoc-medical's own medical items are in {@code #apoc:usable_while_downed} by default, through
+ * {@code #apoc_medical:medical_supplies}; a pack adds its weapons (a one-handed pistol, say) to the same tag. Firing a
+ * third-party gun goes through that mod's own fire event, hooked in {@code compat/} after the audits (#8, #11).
  *
  * The vanilla interactions are refused on both sides (clients know the downed mark and the tags), so a client does not
  * play an animation the server then refuses; the server's answer is the one that counts. Highest priority, so nobody
@@ -92,6 +100,23 @@ public final class DownedRules {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void placeBlock(BlockEvent.EntityPlaceEvent event) {
         if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+    }
+
+    /** Swapping hands: never while downed. The client holds the key back as well. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void swapHands(LivingSwapItemsEvent.Hands event) {
+        if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+    }
+
+    /**
+     * No containers while downed. Opening one cannot be cancelled, so one that opens anyway (a whitelisted block, a
+     * mod's own screen) is shut at once. The player's own inventory is not a container here.
+     */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void openContainer(PlayerContainerEvent.Open event) {
+        if (event.getEntity() instanceof ServerPlayer player && Downed.is(player) && player.containerMenu != player.inventoryMenu) {
+            player.closeContainer();
+        }
     }
 
     /** Server side only: clients do not have the action whitelist, so a client-side post is left to the server. */

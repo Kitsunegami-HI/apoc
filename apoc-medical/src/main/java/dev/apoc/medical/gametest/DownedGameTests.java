@@ -12,10 +12,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.MushroomCow;
@@ -185,6 +189,51 @@ public final class DownedGameTests {
         player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, top));
         h.assertBlockNotPresent(Blocks.OAK_PLANKS, above);
         h.assertTrue(player.getMainHandItem().getCount() == 1, "the refused placement used up the planks");
+        leave(player);
+        h.succeed();
+    }
+
+    /** Swapping hands: never while downed, through the same packet handler a client's F key reaches. */
+    @GameTest(template = EMPTY)
+    public static void swapHandsRefused(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        ServerPlayer up = survivor(h);
+        for (ServerPlayer p : new ServerPlayer[] {player, up}) {
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD));
+            p.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SPYGLASS));
+            p.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.SWAP_ITEM_WITH_OFFHAND,
+                    BlockPos.ZERO, Direction.DOWN));
+        }
+        h.assertTrue(player.getMainHandItem().is(Items.BREAD), "a downed player swapped hands");
+        h.assertTrue(up.getMainHandItem().is(Items.SPYGLASS), "a player who is up could not swap hands");
+        leave(player);
+        leave(up);
+        h.succeed();
+    }
+
+    /** Dropping items: allowed while downed. */
+    @GameTest(template = EMPTY)
+    public static void dropAllowed(GameTestHelper h) {
+        ServerPlayer player = downed(h);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BREAD, 2));
+        player.connection.handlePlayerAction(new ServerboundPlayerActionPacket(ServerboundPlayerActionPacket.Action.DROP_ITEM,
+                BlockPos.ZERO, Direction.DOWN));
+        h.assertTrue(player.getMainHandItem().getCount() == 1, "a downed player could not drop an item");
+        leave(player);
+        h.succeed();
+    }
+
+    /** Containers: an open one shuts as the player goes down, and one opened while downed shuts at once. */
+    @GameTest(template = EMPTY)
+    public static void containersShut(GameTestHelper h) {
+        MenuProvider chest = new SimpleMenuProvider((id, inventory, p) -> ChestMenu.threeRows(id, inventory), Component.literal("chest"));
+        ServerPlayer player = survivor(h);
+        player.openMenu(chest);
+        h.assertTrue(player.containerMenu != player.inventoryMenu, "the chest did not open");
+        Downed.enter(player, Bodies.of(player), player.damageSources().generic());
+        h.assertTrue(player.containerMenu == player.inventoryMenu, "going down did not shut the chest");
+        player.openMenu(chest);
+        h.assertTrue(player.containerMenu == player.inventoryMenu, "a downed player kept a chest open");
         leave(player);
         h.succeed();
     }
