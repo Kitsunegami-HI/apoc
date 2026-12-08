@@ -19,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -26,8 +27,8 @@ import org.slf4j.Logger;
 
 /**
  * The region profiles the data packs carry ({@code data/<namespace>/apoc_raid/region_profile/}), and which one each
- * region has: the one an admin pinned to it ({@code /apoc_raid region profile}), or else the best match for the biome at
- * the region's centre, at sea level. Reading a biome never loads a chunk (an unloaded one is asked of the biome source).
+ * region has: the one an admin pinned to it ({@code /apoc_raid region profile}), or else the best match for the surface
+ * biome at the region's centre ({@link #biomeAt}). Reading a biome never loads a chunk (an unloaded one is asked of the biome source).
  * Each region's answer is kept in memory until the profiles are read again or its pin changes.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -80,8 +81,22 @@ public final class RegionProfiles {
         return id;
     }
 
-    /** The biome at the region's centre, at sea level. */
+    /** Heights from the top of the world down, in blocks, at which a region's centre is sampled until a surface biome turns up. */
+    private static final int[] SAMPLE_DEPTHS = {16, 64, 128};
+
+    /**
+     * The surface biome at the region's centre: sampled near the top of the world (well above any ground, where the
+     * biome source gives the surface's biome), lower if that is a cave biome ({@code #c:is_cave}), and at sea level as a
+     * last resort. Sampling at sea level alone would find the caves under high ground (a snowy peak read as dripstone
+     * caves).
+     */
     public static Holder<Biome> biomeAt(ServerLevel level, RegionPos region) {
+        int top = level.getMaxBuildHeight() - 1;
+        for (int depth : SAMPLE_DEPTHS) {
+            int y = Math.max(level.getSeaLevel(), top - depth);
+            Holder<Biome> biome = level.getBiome(region.center(y));
+            if (!biome.is(Tags.Biomes.IS_CAVE)) return biome;
+        }
         return level.getBiome(region.center(level.getSeaLevel()));
     }
 

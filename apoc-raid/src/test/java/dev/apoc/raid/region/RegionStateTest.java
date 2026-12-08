@@ -93,6 +93,15 @@ class RegionStateTest {
     }
 
     @Test
+    void notANumberAddsNothing() {
+        RegionState s = new RegionState(30, 20, 0, false, 0, 0, false);
+        RegionState after = s.plus(Float.NaN, Float.POSITIVE_INFINITY, 0, R, 0);
+        assertEquals(30, after.miasma(), 1e-6);
+        assertEquals(20, after.depletion(), 1e-6);
+        assertEquals(35, s.plus(5, Float.NaN, 0, R, 0).miasma(), 1e-6);
+    }
+
+    @Test
     void tierRisesWithDistanceFromTheOrigin() {
         assertEquals(1, R.tierAt(256, 256));
         assertEquals(1, R.tierAt(-700, 700));
