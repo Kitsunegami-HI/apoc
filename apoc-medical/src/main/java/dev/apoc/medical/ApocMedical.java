@@ -3,6 +3,7 @@ package dev.apoc.medical;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.net.BodySync;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -21,6 +22,7 @@ public final class ApocMedical {
         container.registerConfig(ModConfig.Type.SERVER, MedicalConfig.SPEC);
         container.registerConfig(ModConfig.Type.CLIENT, MedicalClientConfig.SPEC);
         Bodies.register(modBus);
+        modBus.addListener(BodySync::register);
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
 
