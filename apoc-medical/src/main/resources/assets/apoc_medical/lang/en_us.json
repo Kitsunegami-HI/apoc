@@ -52,5 +52,21 @@
   "apoc_medical.drug.target.self": "Taken",
   "apoc_medical.drug.use_time": "Takes %s s to use",
   "death.attack.apoc_medical.overdose": "%1$s died of an overdose",
-  "death.attack.apoc_medical.overdose.player": "%1$s died of an overdose while fighting %2$s"
+  "death.attack.apoc_medical.overdose.player": "%1$s died of an overdose while fighting %2$s",
+  "apoc_medical.hud.wound": "%s ×%s",
+  "apoc_medical.hud.wound.treated": "%s ×%s (treated)",
+  "apoc_medical.hud.pain.1": "Mild pain",
+  "apoc_medical.hud.pain.2": "Pain",
+  "apoc_medical.hud.pain.3": "Severe pain",
+  "apoc_medical.hud.breathless": "Out of breath",
+  "apoc_medical.hud.overdose.1": "Nauseous",
+  "apoc_medical.hud.overdose.2": "Shaking, sick",
+  "apoc_medical.hud.overdose.3": "Heart racing",
+  "apoc_medical.hud.lethal": "Lethal wound — %s",
+  "apoc_medical.hud.lethal.stabilized": "Lethal wound (bleeding stopped)",
+  "apoc_medical.hud.downed": "Downed — %s",
+  "apoc_medical.hud.downed.hint": "Someone has to hold Use on you",
+  "apoc_medical.hud.being_rescued": "Being got up",
+  "apoc_medical.hud.rescuing": "Getting them up",
+  "apoc_medical.hud.ally": "%s  %sm  %ss"
 }
