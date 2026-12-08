@@ -46,11 +46,11 @@
   "commands.apoc_raid.sortie.status": "%s is on sortie %s: %s s, %s kills, landed at %s",
   "commands.apoc_raid.sortie.extracted": "Extracted %s (%s intel settled)",
   "commands.apoc_raid.sortie.abandoned": "%s gave up their sortie",
-  "commands.apoc_raid.region.info": "Region %s, %s: miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
   "commands.apoc_raid.region.info": "Region %s, %s (profile %s): miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
   "commands.apoc_raid.region.no_type": "none",
   "commands.apoc_raid.region.untracked": "%s is not cut into regions (regions.dimensions in apoc_raid-server.toml)",
   "commands.apoc_raid.region.unknown_profile": "There is no region profile called %s",
   "region_type.apoc_raid.wilds": "Wilds",
-  "region_type.apoc_raid.frozen": "Frozen Zone"
+  "region_type.apoc_raid.frozen": "Frozen Zone",
+  "commands.apoc_raid.squad.in_sortie": "Not while your squad is out on a sortie: no one joins until everyone is back"
 }

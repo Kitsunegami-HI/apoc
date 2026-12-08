@@ -271,6 +271,15 @@ public final class RaidConfig {
                     "dimension (the pack). The apocalypse preset uses 1500.")
             .defineInRange("riskMinDistance", 1500.0, 0.0, 30_000_000.0);
 
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.EnumValue<SortieStart> SORTIE_START = BUILDER
+            .comment("What starts a sortie: landing = a landing pod coming down (the ark's LandingEvent); zone = being found in a risk",
+                    "zone; auto = landing when apoc-ark is installed, zone without it.")
+            .defineEnum("startOn", SortieStart.AUTO);
+
+    /** What starts a sortie ({@code startOn}). */
+    public enum SortieStart { AUTO, LANDING, ZONE }
+
     static final ModConfigSpec.IntValue CHECK_INTERVAL = BUILDER
             .comment("Ticks between two looks at whether a player is in a risk zone (a dimension change is looked at at once).")
             .defineInRange("checkIntervalTicks", 20, 1, 1200);
@@ -335,6 +344,10 @@ public final class RaidConfig {
 
     public static double riskMinDistance() {
         return SPEC.isLoaded() ? RISK_MIN_DISTANCE.getAsDouble() : RISK_MIN_DISTANCE.getDefault();
+    }
+
+    public static SortieStart sortieStart() {
+        return SPEC.isLoaded() ? SORTIE_START.get() : SORTIE_START.getDefault();
     }
 
     public static int checkIntervalTicks() {
