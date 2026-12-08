@@ -19,6 +19,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -71,6 +72,45 @@ public final class ArmorGameTests {
         expectPart(h, body, Part.CHEST, 14 - 1.25f);
         expectPart(h, body, Part.LEFT_ARM, 9 - 1.25f);
         expectPart(h, body, Part.RIGHT_LEG, 10 - 1.25f);
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Any material's full set protects every part as vanilla's whole set would: iron 15 armour, gold 11, leather 7. Each
+     * slot's share comes from the worn piece's own material.
+     */
+    @GameTest(template = EMPTY)
+    public static void everyMaterialsFullSetMatchesVanilla(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Object[][] sets = {
+                {15, new Item[] {Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS}},
+                {11, new Item[] {Items.GOLDEN_HELMET, Items.GOLDEN_CHESTPLATE, Items.GOLDEN_LEGGINGS, Items.GOLDEN_BOOTS}},
+                {7, new Item[] {Items.LEATHER_HELMET, Items.LEATHER_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.LEATHER_BOOTS}},
+        };
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (Object[] set : sets) {
+            Item[] items = (Item[]) set[1];
+            for (int i = 0; i < 4; i++) player.setItemSlot(slots[i], new ItemStack(items[i]));
+            for (Part p : Part.ALL) {
+                float armor = PartArmor.protection(player)[p.ordinal()].armor();
+                h.assertTrue(armor == (int) set[0], "a full " + items[0] + " set should give the " + p.id() + " " + set[0] + " armour, gives " + armor);
+            }
+        }
+        leave(player);
+        h.succeed();
+    }
+
+    /** Scaled armour is held to the attribute's limit of 30, so no hit is turned into healing. */
+    @GameTest(template = EMPTY)
+    public static void scaledArmourHeldToItsLimit(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        player.getAttribute(Attributes.ARMOR).addTransientModifier(new AttributeModifier(ApocMedical.id("gametest/armor"), 25, AttributeModifier.Operation.ADD_VALUE));
+        player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
+        h.assertTrue(PartArmor.protection(player)[Part.HEAD.ordinal()].armor() == 30, "the head's armour was not held to 30: " + PartArmor.protection(player)[Part.HEAD.ordinal()]);
+        Body body = Bodies.of(player);
+        hurt(player, arrowAt(player, 1.6, 0, null), 5);
+        h.assertTrue(body.hp(Part.HEAD) < 7 && body.hp(Part.HEAD) > 5, "a hit on 30 armour should take a little, the head is at " + body.hp(Part.HEAD));
         leave(player);
         h.succeed();
     }
