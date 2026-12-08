@@ -1,0 +1,8 @@
+{
+  "item": "apoc_medical:surgery_kit",
+  "tier": "standard",
+  "use_ticks": 200,
+  "target": "self",
+  "animation": "bandage",
+  "effects": [{"type": "apoc_medical:stabilize"}]
+}

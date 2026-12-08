@@ -8,6 +8,7 @@
     "apoc_medical:splint",
     "apoc_medical:burn_dressing",
     "apoc_medical:field_kit",
-    "apoc_medical:painkiller"
+    "apoc_medical:painkiller",
+    "apoc_medical:surgery_kit"
   ]
 }

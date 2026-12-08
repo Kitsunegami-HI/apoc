@@ -52,5 +52,10 @@
   "apoc_medical.drug.target.self": "Taken",
   "apoc_medical.drug.use_time": "Takes %s s to use",
   "death.attack.apoc_medical.overdose": "%1$s died of an overdose",
-  "death.attack.apoc_medical.overdose.player": "%1$s died of an overdose while fighting %2$s"
+  "death.attack.apoc_medical.overdose.player": "%1$s died of an overdose while fighting %2$s",
+  "item.apoc_medical.surgery_kit": "Surgery Kit",
+  "block.apoc_medical.surgery_bed": "Surgery Bed",
+  "apoc_medical.drug.no_lethal_wound": "No lethal wound to stop",
+  "apoc_medical.surgery_bed.nothing": "No lethal wound to operate on",
+  "apoc_medical.surgery_bed.done": "The lethal wound is closed"
 }

@@ -105,6 +105,9 @@ public final class Drugs {
      * stays on until taken off (a tourniquet) comes off a part it is on when there is no other part for it.
      */
     public static Choice choose(Body body, ResourceLocation id, Drug drug) {
+        if (drug.has(Drug.EffectTypes.STABILIZE) && (!body.lethal() || body.stabilized())) {
+            return new Nothing(Component.translatable("apoc_medical.drug.no_lethal_wound"));
+        }
         if (drug.target() != Drug.Target.PART) return new On(null, false);
         boolean looks = !drug.treats().isEmpty() || !drug.seeks().isEmpty();
         Part best = null;
@@ -222,6 +225,7 @@ public final class Drugs {
             if (!dose.treated() && dose.age() >= drug.curve().full()) {
                 dose.setTreated(true);
                 changed |= treat(body, drug, dose.part());
+                if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal()) body.setStabilized(true);
             }
             float strength = drug.curve().strength(dose.age());
             if (dose.age() >= drug.curve().length()) it.remove();

@@ -9,7 +9,9 @@ import javax.imageio.ImageIO;
  * Draws apoc-medical's placeholder item textures (16 × 16) with plain shapes, so nothing borrowed goes in the repo.
  * Run from the repository root with the JDK alone:
  *
- * <pre>java tools/PlaceholderItemIcons.java apoc-medical/src/main/resources/assets/apoc_medical/textures/item</pre>
+ * <pre>java tools/PlaceholderItemIcons.java apoc-medical/src/main/resources/assets/apoc_medical/textures</pre>
+ *
+ * (items into {@code item/}, blocks into {@code block/}).
  *
  * The real art replaces these later (design doc: art drawn by code, the tools/ pipeline).
  */
@@ -19,8 +21,10 @@ public final class PlaceholderItemIcons {
     private static final Color RED = new Color(0xc0, 0x30, 0x30);
 
     public static void main(String[] args) throws IOException {
-        File out = new File(args.length > 0 ? args[0] : ".");
+        File root = new File(args.length > 0 ? args[0] : ".");
+        File out = new File(root, "item"), blocks = new File(root, "block");
         out.mkdirs();
+        blocks.mkdirs();
         write(out, "bandage", g -> {
             box(g, 3, 4, 10, 8, WHITE);
             box(g, 7, 4, 2, 8, new Color(0xd8, 0xc8, 0xa8));
@@ -61,6 +65,22 @@ public final class PlaceholderItemIcons {
         write(out, "painkiller", g -> {
             box(g, 4, 6, 8, 4, WHITE);
             box(g, 8, 6, 4, 4, new Color(0x5a, 0x80, 0xc8));
+        });
+        write(out, "surgery_kit", g -> {
+            box(g, 2, 4, 12, 9, new Color(0x90, 0x98, 0xa0));
+            box(g, 7, 6, 2, 5, RED);
+            box(g, 5, 8, 6, 1, RED);
+            box(g, 6, 2, 4, 2, new Color(0x90, 0x98, 0xa0));
+        });
+        write(blocks, "surgery_bed", g -> {
+            g.setColor(new Color(0xb8, 0xc0, 0xc8));
+            g.fillRect(0, 0, 16, 16);
+            g.setColor(WHITE);
+            g.fillRect(1, 1, 14, 9);
+            g.setColor(new Color(0x60, 0x68, 0x70));
+            g.fillRect(0, 10, 16, 2);
+            g.fillRect(2, 12, 2, 4);
+            g.fillRect(12, 12, 2, 4);
         });
     }
 

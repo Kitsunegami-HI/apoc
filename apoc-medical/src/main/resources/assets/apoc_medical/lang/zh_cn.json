@@ -52,5 +52,10 @@
   "apoc_medical.drug.target.self": "内服",
   "apoc_medical.drug.use_time": "使用需要 %s 秒",
   "death.attack.apoc_medical.overdose": "%1$s死于药物过量",
-  "death.attack.apoc_medical.overdose.player": "%1$s在与%2$s交战时死于药物过量"
+  "death.attack.apoc_medical.overdose.player": "%1$s在与%2$s交战时死于药物过量",
+  "item.apoc_medical.surgery_kit": "手术包",
+  "block.apoc_medical.surgery_bed": "手术床",
+  "apoc_medical.drug.no_lethal_wound": "没有需要止住的致命伤",
+  "apoc_medical.surgery_bed.nothing": "没有需要手术的致命伤",
+  "apoc_medical.surgery_bed.done": "致命伤已解除"
 }
