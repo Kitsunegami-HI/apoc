@@ -74,7 +74,8 @@ import org.slf4j.Logger;
  * <li>waves, every 45 seconds: each cluster of players gets a visit, a few clusters a tick: a horde from apoc-mobs
  *     ({@link HordeService}), or without it bursts from the director; both only where the director's vetoes allow. The
  *     director's budget is tripled meanwhile (it reads the phase from {@link RegionQuery});
- * <li>end of the ebb: surge monsters not fighting and not anyone's withdraw; half of them are owed in the region they
+ * <li>end of the ebb: the hordes apoc-mobs started for the waves are called back ({@link HordeService#dismiss}); surge
+ *     monsters not fighting and not anyone's withdraw; half of them are owed in the region they
  *     withdrew from, to later waves visiting players there, which bring them above the budget as far as there is room
  *     (what does not come stays owed: no region is settled while nobody is in it), and each leaves miasma in its region;
  * <li>aftermath: every region's epoch ticks over; the director's budget is halved; the fog clears.
@@ -96,6 +97,8 @@ public final class Surges {
             () -> AttachmentType.builder(() -> 0).serialize(Codec.INT, n -> n != 0).build());
 
     private static volatile @Nullable SurgeClock clock;
+    /** For the GameTests: hordes from this instead of apoc-mobs (there is none there); null for the lib's service. */
+    private static @Nullable HordeService testHordes;
     /** The clusters this wave has still to visit, in turn. */
     private static final Deque<Visit> VISITS = new ArrayDeque<>();
     /** Whether the clients were last told the clock is on; null before the first tick. */
@@ -119,6 +122,20 @@ public final class Surges {
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
                 .playToClient(SurgeSync.TYPE, SurgeSync.STREAM_CODEC, (payload, context) ->
                         context.enqueueWork(() -> SurgeSky.receive(payload))));
+    }
+
+    /** For the GameTests: hordes come from {@code hordes} as if apoc-mobs provided it; null to go back to the service. */
+    public static void setTestHordes(@Nullable HordeService hordes) {
+        testHordes = hordes;
+    }
+
+    static boolean hordesPresent() {
+        return testHordes != null || ApocServices.present(HordeService.KEY);
+    }
+
+    static HordeService hordes() {
+        HordeService h = testHordes;
+        return h != null ? h : HordeService.get();
     }
 
     /** Where the clock stands; calm while it is off or before the server has started. */
@@ -322,10 +339,16 @@ public final class Surges {
         if (Director.visitVeto(level.getServer().isSpawningMonsters(), settings, level, target) != Director.Veto.NONE) {
             return Burst.NONE;
         }
-        if (ApocServices.present(HordeService.KEY)) {
+        if (hordesPresent()) {
             int tier = RegionQuery.get().at(level, target).tier();
-            Optional<UUID> horde = HordeService.get().request(level, new HordeService.Request(target, wanted, tier, Optional.empty(), cause));
-            if (horde.isPresent()) return new Burst(true, List.of(), Math.max(0, extra));
+            // The horde follows the cluster's players and breaks up once none of them is near (lib 1.2.0, #110).
+            List<UUID> following = cluster.stream().map(Entity::getUUID).toList();
+            Optional<UUID> horde = hordes().request(level, new HordeService.Request(target, wanted, tier, Optional.empty(), cause), following);
+            if (horde.isPresent()) {
+                SurgeClock c = clock(level.getServer());
+                if (c != null && cause.equals(CAUSE)) c.addHorde(level.dimension(), horde.get()); // a wave's: called back at the ebb
+                return new Burst(true, List.of(), Math.max(0, extra));
+            }
         }
         int max = Math.min(wanted, settings.maxSpawnsPerEvaluation());
         Director.Look look = Director.look(level, cluster, settings, pools, random, max, Math.max(0, extra));
@@ -362,6 +385,15 @@ public final class Surges {
             if (c != null) byRegion.forEach((region, n) -> c.addDebt(level.dimension(), region, (int) Math.round(n * rules.carryOver())));
         }
         if (withdrawn > 0) LOG.info("Surge: {} monster(s) withdrew; {} carried over in all", withdrawn, c == null ? 0 : c.debt());
+        // apoc-mobs' hordes for the waves are called back too; what is left of them is apoc-mobs' to count.
+        if (c != null) {
+            Map<UUID, ResourceKey<Level>> called = c.takeHordes();
+            called.forEach((id, dimension) -> {
+                ServerLevel level = server.getLevel(dimension);
+                if (level != null) hordes().dismiss(level, id);
+            });
+            if (!called.isEmpty()) LOG.info("Surge: {} horde(s) called back", called.size());
+        }
         return withdrawn;
     }
 

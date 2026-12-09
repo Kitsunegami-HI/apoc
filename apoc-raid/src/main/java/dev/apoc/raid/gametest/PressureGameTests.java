@@ -1,17 +1,22 @@
 package dev.apoc.raid.gametest;
 
 import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.DifficultyQuery;
+import dev.apoc.lib.service.HordeService;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.PlayerDifficulty;
+import dev.apoc.raid.difficulty.RegionalDifficulty;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.Pressure;
+import dev.apoc.raid.director.Reinforcements;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.extraction.Camps;
 import dev.apoc.raid.region.Regions;
@@ -20,9 +25,11 @@ import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.surge.Pursuits;
 import dev.apoc.raid.surge.Surges;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalDouble;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -380,6 +387,125 @@ public final class PressureGameTests {
             RaidConfig.CAMP_NO_SPAWN.set(wasNoSpawn);
             Camps.setTestAnchorage(null);
             discard(newSince(level, before));
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * raid provides the lib's DifficultyQuery (#109) with the director's own numbers: a player's D, the group rule near a
+     * place (100 with nobody near), the regional difficulty raid works out, and the strength cap from those two.
+     */
+    @GameTest(template = EMPTY, batch = "pressure_query")
+    public static void raidAnswersDifficultyQueries(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer veteran = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer newcomer = RaidTestPlayers.at(h, 2.5, 1, 1.5);
+        BlockPos at = veteran.blockPosition();
+        DifficultyRules rules = RaidConfig.difficulty();
+        try {
+            PlayerDifficulty.fix(veteran, OptionalDouble.of(80));
+            PlayerDifficulty.fix(newcomer, OptionalDouble.of(10));
+            DifficultyQuery query = DifficultyQuery.get();
+            h.assertTrue(query != DifficultyQuery.ABSENT, "raid does not provide DifficultyQuery");
+            h.assertTrue(query.of(veteran) == 80, "of() reads " + query.of(veteran) + " for a D fixed at 80");
+            double near = query.near(level, at);
+            h.assertTrue(Math.abs(near - 62.5) < 1e-6, "a veteran of 80 with a newcomer of 10 make " + near + " near them");
+            h.assertTrue(query.near(level, at.offset(500, 0, 0)) == 100, "with nobody near, near() is not 100");
+            double special = RegionalDifficulty.at(level, at, rules).getSpecialMultiplier();
+            h.assertTrue(query.regional(level, at) == special, "regional() is " + query.regional(level, at) + ", raid works out " + special);
+            float miasma = RegionQuery.get().at(level, at).miasma();
+            float cap = rules.miasmaCap(62.5, RegionalDifficulty.special(level, at, rules, miasma));
+            h.assertTrue(Math.abs(query.strengthCap(level, at) - cap) < 1e-4, "strengthCap() is " + query.strengthCap(level, at) + ", expected " + cap);
+        } finally {
+            RaidTestPlayers.leave(veteran);
+            RaidTestPlayers.leave(newcomer);
+        }
+        h.succeed();
+    }
+
+    /**
+     * An elite's call for reinforcements (#106) is one small visit: up to the call's size within the budget, how many
+     * came written back; nothing above a budget of nothing, and nothing where no player hears it.
+     */
+    @GameTest(template = ARENA, batch = "pressure_reinforcements")
+    public static void reinforcementsComeWithinTheBudget(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        Mob caller = h.spawn(EntityType.ZOMBIE, 9, 0, 9);
+        ResourceLocation cause = ApocRaid.id("gametest/call");
+        GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean wasSpawning = spawning.get();
+        List<Mob> came = new ArrayList<>();
+        try {
+            spawning.set(true, server); // for this tick only
+            ReinforcementEvent call = new ReinforcementEvent(level, caller.blockPosition(), 3, caller, player, cause);
+            came.addAll(Reinforcements.answer(call, settings(50, 30), SKELETONS));
+            h.assertTrue(!came.isEmpty() && came.size() <= 3, came.size() + " came for a call of 3");
+            h.assertTrue(call.granted() == came.size(), came.size() + " came, but " + call.granted() + " were written back");
+
+            ReinforcementEvent broke = new ReinforcementEvent(level, caller.blockPosition(), 3, caller, player, cause);
+            came.addAll(Reinforcements.answer(broke, settings(0, 30), SKELETONS));
+            h.assertTrue(broke.granted() == 0, broke.granted() + " came above a budget of nothing");
+
+            ReinforcementEvent unheard = new ReinforcementEvent(level, caller.blockPosition().offset(500, 0, 0), 3, caller, null, cause);
+            came.addAll(Reinforcements.answer(unheard, settings(50, 30), SKELETONS));
+            h.assertTrue(unheard.granted() == 0, unheard.granted() + " came to a call no player was near");
+        } finally {
+            spawning.set(wasSpawning, server);
+            discard(came);
+            caller.discard();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * With apoc-mobs (a stand-in here), a wave's horde follows the cluster's players and is called back as the ebb ends;
+     * a pursuit's horde follows its players too but is not the surge's to call back.
+     */
+    @GameTest(template = ARENA, batch = "pressure_hordes")
+    public static void aWavesHordeFollowsItsPlayersAndIsCalledBack(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        List<Collection<UUID>> followed = new ArrayList<>();
+        List<ResourceLocation> causes = new ArrayList<>();
+        List<UUID> started = new ArrayList<>();
+        List<UUID> dismissed = new ArrayList<>();
+        HordeService standIn = new HordeService() {
+            @Override
+            public Optional<UUID> request(ServerLevel l, Request request) {
+                return request(l, request, List.of());
+            }
+
+            @Override
+            public Optional<UUID> request(ServerLevel l, Request request, Collection<UUID> players) {
+                followed.add(List.copyOf(players));
+                causes.add(request.cause());
+                UUID id = UUID.randomUUID();
+                started.add(id);
+                return Optional.of(id);
+            }
+
+            @Override
+            public boolean dismiss(ServerLevel l, UUID horde) {
+                dismissed.add(horde);
+                return false;
+            }
+        };
+        try {
+            Surges.setTestHordes(standIn);
+            Surges.Burst wave = Surges.burst(level, List.of(player), settings(50, 30), SKELETONS, level.getRandom(), 4, 0);
+            Surges.Burst pursuit = Surges.burst(level, List.of(player), settings(50, 30), SKELETONS, level.getRandom(), 4, 4, Pursuits.CAUSE);
+            h.assertTrue(wave.horde() && pursuit.horde(), "the stand-in's hordes were not taken");
+            h.assertTrue(followed.equals(List.of(List.of(player.getUUID()), List.of(player.getUUID()))), "the hordes follow " + followed);
+            h.assertTrue(causes.equals(List.of(Surges.CAUSE, Pursuits.CAUSE)), "the hordes were asked for as " + causes);
+            Surges.withdraw(server, RaidConfig.surge());
+            h.assertTrue(dismissed.equals(List.of(started.get(0))), "the ebb called back " + dismissed + " of " + started);
+        } finally {
+            Surges.setTestHordes(null);
             RaidTestPlayers.leave(player);
         }
         h.succeed();

@@ -7,6 +7,8 @@ import dev.apoc.lib.region.SurgePhase;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -163,6 +165,11 @@ class SurgeClockTest {
         assertEquals(0, back.debt(OVERWORLD, 3L));
         assertEquals(2, back.debt(OVERWORLD, -4L), "paying one region paid another");
         assertEquals(3, back.debt());
+        UUID horde = new UUID(1, 2);
+        clock.addHorde(NETHER, horde);
+        SurgeClock withHorde = SurgeClock.load(clock.save(new CompoundTag(), null), null);
+        assertEquals(Map.of(horde, NETHER), withHorde.takeHordes(), "a wave's horde was not kept with the world");
+        assertTrue(withHorde.takeHordes().isEmpty(), "taking the hordes did not clear them");
         assertTrue(back.advance(60, R, random).isEmpty() && back.left(60) == clock.left(60), "a reload read as a pause");
     }
 

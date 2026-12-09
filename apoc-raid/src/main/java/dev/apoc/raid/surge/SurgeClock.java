@@ -5,8 +5,10 @@ import dev.apoc.lib.region.SurgePhase;
 import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -57,6 +59,8 @@ public final class SurgeClock extends SavedData {
      * player left does not fall on another elsewhere, and nobody's camp is settled while they are away.
      */
     private final Map<ResourceKey<Level>, Long2IntOpenHashMap> debts = new HashMap<>();
+    /** The hordes apoc-mobs started for surge waves since the last ebb ended: called back as the next one ends. */
+    private final Map<UUID, ResourceKey<Level>> hordes = new LinkedHashMap<>();
     /** The active tick the clock last ran at; negative until it has (and in saves from before it was kept). */
     private long lastSeen = -1;
 
@@ -85,6 +89,11 @@ public final class SurgeClock extends SavedData {
             ResourceLocation dimension = ResourceLocation.tryParse(d.getString("dimension"));
             if (dimension != null) c.addDebt(ResourceKey.create(Registries.DIMENSION, dimension), d.getLong("region"), d.getInt("debt"));
         }
+        for (Tag t : tag.getList("hordes", Tag.TAG_COMPOUND)) {
+            CompoundTag h = (CompoundTag) t;
+            ResourceLocation dimension = ResourceLocation.tryParse(h.getString("dimension"));
+            if (dimension != null && h.hasUUID("id")) c.hordes.put(h.getUUID("id"), ResourceKey.create(Registries.DIMENSION, dimension));
+        }
         c.lastSeen = tag.contains("last_seen") ? tag.getLong("last_seen") : -1;
         return c;
     }
@@ -111,6 +120,14 @@ public final class SurgeClock extends SavedData {
             list.add(d);
         }));
         tag.put("debts", list);
+        ListTag hordeList = new ListTag();
+        hordes.forEach((id, dimension) -> {
+            CompoundTag h = new CompoundTag();
+            h.putUUID("id", id);
+            h.putString("dimension", dimension.location().toString());
+            hordeList.add(h);
+        });
+        tag.put("hordes", hordeList);
         tag.putLong("last_seen", lastSeen);
         return tag;
     }
@@ -229,6 +246,22 @@ public final class SurgeClock extends SavedData {
         if (monsters <= 0) return;
         debts.computeIfAbsent(dimension, d -> new Long2IntOpenHashMap()).addTo(region, monsters);
         setDirty();
+    }
+
+    /** Notes a horde apoc-mobs started for a surge wave, to call back as the ebb ends. */
+    public void addHorde(ResourceKey<Level> dimension, UUID horde) {
+        hordes.put(horde, dimension);
+        setDirty();
+    }
+
+    /** The hordes noted since the last call, by id, each with its dimension; the list starts again empty. */
+    public Map<UUID, ResourceKey<Level>> takeHordes() {
+        Map<UUID, ResourceKey<Level>> taken = new LinkedHashMap<>(hordes);
+        if (!hordes.isEmpty()) {
+            hordes.clear();
+            setDirty();
+        }
+        return taken;
     }
 
     /** Pays off up to {@code monsters} of a region's debt (they came, above the budget); returns how many it paid. */
