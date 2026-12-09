@@ -12,6 +12,7 @@ import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
@@ -33,9 +34,21 @@ import org.joml.Vector3f;
  *
  * The part names are what the keyframe animations ({@link InfectedAnimations}) and resource packs address. The texture
  * is a 64×64 humanoid sheet; the core, a crystal on the forehead, sits at 0,32.
+ *
+ * <p>Clothes that stand off the body (hair, a hood, a coat's hem) are a second model drawn over the first, as the
+ * drowned's outer layer is ({@link #OUTER}, #88): the same parts and sheet layout, a little larger (the head by half a
+ * pixel, the rest by a quarter) and without the core, posed by the same animations. Its texture leaves the hood clear in
+ * front of the core ({@link #CORE_WINDOW}).
  */
 public class InfectedModel extends HierarchicalModel<Infected> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocMobs.id("infected"), "main");
+    public static final ModelLayerLocation OUTER = new ModelLayerLocation(ApocMobs.id("infected"), "outer");
+    /**
+     * The texels of the outer layer's head front that lie in front of the core ({@code u, v, width, height}): an outer
+     * texture leaves them clear, or the hood hides the core and its glow (the core stands only a tenth of a pixel proud of
+     * the hood). Checked against the models and the shipped textures by {@code InfectedModelTest}.
+     */
+    public static final int[] CORE_WINDOW = {10, 9, 4, 3};
 
     private final ModelPart root;
     private final ModelPart body;
@@ -54,24 +67,33 @@ public class InfectedModel extends HierarchicalModel<Infected> {
     }
 
     public static LayerDefinition createBodyLayer() {
+        return create(CubeDeformation.NONE, CubeDeformation.NONE, true);
+    }
+
+    /** The outer layer: the same body a little larger, without the core. */
+    public static LayerDefinition createOuterLayer() {
+        return create(new CubeDeformation(0.5F), new CubeDeformation(0.25F), false);
+    }
+
+    private static LayerDefinition create(CubeDeformation head, CubeDeformation rest, boolean core) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
         // Pixel units, y down, the ground at y = 24. The body pivots at the hips (12 px up).
         PartDefinition body = root.addOrReplaceChild("body",
-                CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4), PartPose.offset(0, 12, 0));
-        PartDefinition head = body.addOrReplaceChild("head",
-                CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8), PartPose.offset(0, -12, 0));
-        // The core: a crystal set in the forehead, standing a little proud of the face.
-        head.addOrReplaceChild("core",
+                CubeListBuilder.create().texOffs(16, 16).addBox(-4, -12, -2, 8, 12, 4, rest), PartPose.offset(0, 12, 0));
+        PartDefinition skull = body.addOrReplaceChild("head",
+                CubeListBuilder.create().texOffs(0, 0).addBox(-4, -8, -4, 8, 8, 8, head), PartPose.offset(0, -12, 0));
+        // The core: a crystal set in the forehead, standing a little proud of the face (and of the hood).
+        if (core) skull.addOrReplaceChild("core",
                 CubeListBuilder.create().texOffs(0, 32).addBox(-2, -7, -4.6F, 4, 3, 1), PartPose.ZERO);
         body.addOrReplaceChild("right_arm",
-                CubeListBuilder.create().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4), PartPose.offset(-5, -10, 0));
+                CubeListBuilder.create().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4, rest), PartPose.offset(-5, -10, 0));
         body.addOrReplaceChild("left_arm",
-                CubeListBuilder.create().texOffs(32, 48).addBox(-1, -2, -2, 4, 12, 4), PartPose.offset(5, -10, 0));
+                CubeListBuilder.create().texOffs(32, 48).addBox(-1, -2, -2, 4, 12, 4, rest), PartPose.offset(5, -10, 0));
         root.addOrReplaceChild("right_leg",
-                CubeListBuilder.create().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4), PartPose.offset(-1.9F, 12, 0));
+                CubeListBuilder.create().texOffs(0, 16).addBox(-2, 0, -2, 4, 12, 4, rest), PartPose.offset(-1.9F, 12, 0));
         root.addOrReplaceChild("left_leg",
-                CubeListBuilder.create().texOffs(16, 48).addBox(-2, 0, -2, 4, 12, 4), PartPose.offset(1.9F, 12, 0));
+                CubeListBuilder.create().texOffs(16, 48).addBox(-2, 0, -2, 4, 12, 4, rest), PartPose.offset(1.9F, 12, 0));
         return LayerDefinition.create(mesh, 64, 64);
     }
 

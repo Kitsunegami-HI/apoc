@@ -44,12 +44,16 @@ public final class PodScreens {
 
     private PodScreens() {}
 
-    /** A player used the pod at {@code pod}: opens the pod screen on their client. */
+    /**
+     * A player used the pod standing at {@code pod} (its lower half): opens the pod screen on their client, if it has
+     * apoc-ark to show it.
+     */
     public static void open(ServerPlayer player, BlockPos pod) {
         if (!player.level().dimension().equals(ArkDimension.key())) {
             player.displayClientMessage(Component.translatable("apoc_ark.pod.not_aboard"), true);
             return;
         }
+        if (player.connection == null || !player.connection.hasChannel(PodPayloads.OpenPodScreen.TYPE)) return;
         boolean standard = ArkQuery.get().moduleAvailable(player.server, ArkQueryImpl.POD_BAY);
         PacketDistributor.sendToPlayer(player, new PodPayloads.OpenPodScreen(pod, ArkConfig.ship().surface(), ArkConfig.ship().region(), standard));
     }
