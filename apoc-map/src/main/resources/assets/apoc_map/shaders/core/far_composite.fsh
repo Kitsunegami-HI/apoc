@@ -1,0 +1,43 @@
+#version 150
+
+// Puts the far view onto the picture, blended over what is there (alpha blending, set up by the caller): where the far
+// view drew, and nothing nearer did. Its colour moves towards the pixel underneath with distance, so it fades into
+// whatever sky or fog vanilla or a shader pack drew there.
+
+uniform sampler2D FarColor;   // the far view, its alpha the fade at the edge of what was surveyed
+uniform sampler2D FarDepth;   // its depth, in its own projection
+uniform sampler2D WorldDepth; // late compositing: a copy of the world's depth; anything nearer than the far plane covers
+uniform sampler2D DhDepth;    // with Distant Horizons drawing: its depth, in its own projection
+uniform mat4 InvFarProj;      // inverse of the far view's projection
+uniform mat4 InvDhProj;       // inverse of Distant Horizons' projection this frame
+uniform float FogStart;       // blocks where the fade into the pixel underneath starts
+uniform float FogEnd;         // and where it is complete
+uniform int UseWorld;
+uniform int UseDh;
+uniform int DhReverseZ;       // Distant Horizons' depth runs 1 near to 0 far
+uniform int DhZeroToOne;      // and its clip-space depth runs 0 to 1, not -1 to 1
+
+in vec2 texCoord;
+
+out vec4 fragColor;
+
+float viewDistance(mat4 invProj, vec2 uv, float depth, bool zeroToOne) {
+    vec4 ndc = vec4(uv * 2.0 - 1.0, zeroToOne ? depth : depth * 2.0 - 1.0, 1.0);
+    vec4 view = invProj * ndc;
+    return length(view.xyz / view.w);
+}
+
+void main() {
+    vec4 farColour = texture(FarColor, texCoord);
+    float farDepth = texture(FarDepth, texCoord).r;
+    if (farDepth >= 1.0 || farColour.a <= 0.0) discard;
+    if (UseWorld == 1 && texture(WorldDepth, texCoord).r < 1.0) discard;
+    float dist = viewDistance(InvFarProj, texCoord, farDepth, false);
+    if (UseDh == 1) {
+        float dhDepth = texture(DhDepth, texCoord).r;
+        bool dhDrew = DhReverseZ == 1 ? dhDepth > 0.0 : dhDepth < 1.0;
+        if (dhDrew && viewDistance(InvDhProj, texCoord, dhDepth, DhZeroToOne == 1) <= dist) discard;
+    }
+    float fade = smoothstep(FogStart, FogEnd, dist);
+    fragColor = vec4(farColour.rgb, farColour.a * (1.0 - fade));
+}

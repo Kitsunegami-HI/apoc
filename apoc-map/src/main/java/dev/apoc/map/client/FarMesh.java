@@ -3,119 +3,132 @@ package dev.apoc.map.client;
 import dev.apoc.map.ShardPos;
 import dev.apoc.map.TerrainTile;
 import java.util.Arrays;
+import javax.annotation.Nullable;
 import net.minecraft.world.level.material.MapColor;
 
 /**
- * The samples of a far view laid out as one grid, as {@link FarTerrain} draws them: a quad wherever four neighbouring
- * samples are known, coloured by map colour (water darker with depth), with normals from the heights around. No GL:
- * tested on its own.
+ * One shard of a far view at one level of detail, as a grid ready to become quads. No GL: tested on its own.
+ *
+ * <p>The grid has a point per sample of the shard, at the middle of the sample's square, plus one more column and row
+ * taken from the shards to the east and south, so that neighbouring shards meet without a gap. A quad goes wherever its
+ * four corners are known. Points next to an unknown one (a hole, the edge of what was surveyed, a neighbour not there
+ * yet) are see-through, so the view fades out over one sample there instead of stopping in a hard line.
+ *
+ * <p>Positions are in blocks from the shard's north-west corner (heights as they are): the mesh is baked once and placed
+ * with a matrix. A skirt hangs down from the outer edges, hiding the cracks where a neighbour is drawn at another level
+ * of detail.
  */
 final class FarMesh {
-    final int columns, rows, step, x0, z0;
+    /** A skirt is this many of the level's sample steps deep. */
+    static final int SKIRT_STEPS = 2;
+
+    final ShardPos pos;
+    final int lod, step, side, points;
     /** Height per grid point; NaN where unknown. */
-    final float[] heights;
-    final int[] colours;
-    private final long[] versions;
-    private final ShardPos from, to;
+    private final float[] heights;
+    private final int[] colours;
+    /** The tiles' versions this was made from: its own, east, south and south-east ({@link #versions}). */
+    final long[] versions;
     final int quads;
+    final float minY, maxY;
 
-    private FarMesh(int columns, int rows, int step, int x0, int z0, ShardPos from, ShardPos to) {
-        this.columns = columns;
-        this.rows = rows;
-        this.step = step;
-        this.x0 = x0;
-        this.z0 = z0;
-        this.from = from;
-        this.to = to;
-        heights = new float[columns * rows];
+    private FarMesh(ShardPos pos, int lod, int side, float[] heights, int[] colours, long[] versions) {
+        this.pos = pos;
+        this.lod = lod;
+        this.step = TerrainTile.step(lod);
+        this.side = side;
+        this.points = side + 1;
+        this.heights = heights;
+        this.colours = colours;
+        this.versions = versions;
+        int q = 0;
+        float lo = Float.POSITIVE_INFINITY, hi = Float.NEGATIVE_INFINITY;
+        for (int z = 0; z < side; z++) for (int x = 0; x < side; x++) if (whole(x, z)) q++;
+        for (float h : heights) {
+            if (Float.isNaN(h)) continue;
+            lo = Math.min(lo, h);
+            hi = Math.max(hi, h);
+        }
+        this.quads = q + skirtQuads();
+        this.minY = lo == Float.POSITIVE_INFINITY ? 0 : lo - SKIRT_STEPS * step;
+        this.maxY = hi == Float.NEGATIVE_INFINITY ? 0 : hi;
+    }
+
+    /** The shard's mesh at a level of detail, or null while its own tile is not there. */
+    @Nullable
+    static FarMesh build(FarTerrain.TileSource tiles, ShardPos pos, int lod) {
+        TerrainTile own = tiles.tile(pos, lod);
+        if (own == null) return null;
+        TerrainTile east = tiles.tile(new ShardPos(pos.x() + 1, pos.z()), lod);
+        TerrainTile south = tiles.tile(new ShardPos(pos.x(), pos.z() + 1), lod);
+        TerrainTile southEast = tiles.tile(new ShardPos(pos.x() + 1, pos.z() + 1), lod);
+        int side = own.side(), points = side + 1;
+        float[] heights = new float[points * points];
+        int[] colours = new int[points * points];
         Arrays.fill(heights, Float.NaN);
-        colours = new int[columns * rows];
-        versions = new long[(to.x() - from.x() + 1) * (to.z() - from.z() + 1)];
-        quads = 0;
-    }
-
-    private FarMesh(FarMesh m, int quads) {
-        columns = m.columns;
-        rows = m.rows;
-        step = m.step;
-        x0 = m.x0;
-        z0 = m.z0;
-        heights = m.heights;
-        colours = m.colours;
-        versions = m.versions;
-        from = m.from;
-        to = m.to;
-        this.quads = quads;
-    }
-
-    /** Gathers the samples of a view's area at its level of detail; shards not there yet leave holes. */
-    static FarMesh build(FarTerrain.TileSource tiles, int minX, int minZ, int maxX, int maxZ, int lod) {
-        int step = TerrainTile.step(lod);
-        int x0 = Math.floorDiv(minX, step), z0 = Math.floorDiv(minZ, step);
-        int columns = Math.max(1, Math.floorDiv(maxX, step) - x0 + 1), rows = Math.max(1, Math.floorDiv(maxZ, step) - z0 + 1);
-        ShardPos from = ShardPos.ofBlock(minX, minZ), to = ShardPos.ofBlock(maxX, maxZ);
-        FarMesh m = new FarMesh(columns, rows, step, x0, z0, from, to);
-        int i = 0;
-        for (int sz = from.z(); sz <= to.z(); sz++) {
-            for (int sx = from.x(); sx <= to.x(); sx++, i++) {
-                TerrainTile tile = tiles.tile(new ShardPos(sx, sz), lod);
-                m.versions[i] = tile == null ? Long.MIN_VALUE : tile.version();
-                if (tile == null) continue;
-                ShardPos pos = tile.pos();
-                for (int tz = 0; tz < tile.side(); tz++) {
-                    for (int tx = 0; tx < tile.side(); tx++) {
-                        int gx = Math.floorDiv(pos.minBlockX(), step) + tx - x0, gz = Math.floorDiv(pos.minBlockZ(), step) + tz - z0;
-                        if (gx < 0 || gz < 0 || gx >= columns || gz >= rows || !tile.known(tx, tz)) continue;
-                        int o = gz * columns + gx;
-                        m.heights[o] = tile.height(tx, tz);
-                        m.colours[o] = rgb(tile.colour(tx, tz), tile.depth(tx, tz));
-                    }
-                }
+        for (int z = 0; z < points; z++) {
+            for (int x = 0; x < points; x++) {
+                TerrainTile t = x < side ? (z < side ? own : south) : (z < side ? east : southEast);
+                int tx = x < side ? x : 0, tz = z < side ? z : 0;
+                if (t == null || !t.known(tx, tz)) continue;
+                heights[z * points + x] = t.height(tx, tz);
+                colours[z * points + x] = rgb(t.colour(tx, tz), t.depth(tx, tz));
             }
         }
-        int quads = 0;
-        for (int z = 0; z + 1 < rows; z++) for (int x = 0; x + 1 < columns; x++) if (m.whole(x, z)) quads++;
-        return new FarMesh(m, quads);
+        return new FarMesh(pos, lod, side, heights, colours, versions(own, east, south, southEast));
     }
 
-    /** Whether the tiles are still the ones this mesh was made from. */
-    boolean current(FarTerrain.TileSource tiles, int minX, int minZ, int maxX, int maxZ, int lod) {
-        if (TerrainTile.step(lod) != step || Math.floorDiv(minX, step) != x0 || Math.floorDiv(minZ, step) != z0
-                || !ShardPos.ofBlock(minX, minZ).equals(from) || !ShardPos.ofBlock(maxX, maxZ).equals(to)) {
-            return false;
-        }
-        int i = 0;
-        for (int sz = from.z(); sz <= to.z(); sz++) {
-            for (int sx = from.x(); sx <= to.x(); sx++, i++) {
-                TerrainTile tile = tiles.tile(new ShardPos(sx, sz), lod);
-                if ((tile == null ? Long.MIN_VALUE : tile.version()) != versions[i]) return false;
-            }
-        }
-        return true;
+    /** The versions a mesh of this shard would be made from now; compare with {@link #versions} to see if it is stale. */
+    static long[] versions(FarTerrain.TileSource tiles, ShardPos pos, int lod) {
+        return versions(tiles.tile(pos, lod), tiles.tile(new ShardPos(pos.x() + 1, pos.z()), lod),
+                tiles.tile(new ShardPos(pos.x(), pos.z() + 1), lod), tiles.tile(new ShardPos(pos.x() + 1, pos.z() + 1), lod));
+    }
+
+    private static long[] versions(@Nullable TerrainTile... tiles) {
+        long[] v = new long[tiles.length];
+        for (int i = 0; i < tiles.length; i++) v[i] = tiles[i] == null ? Long.MIN_VALUE : tiles[i].version();
+        return v;
+    }
+
+    boolean current(FarTerrain.TileSource tiles) {
+        return Arrays.equals(versions, versions(tiles, pos, lod));
+    }
+
+    float height(int x, int z) {
+        return heights[z * points + x];
+    }
+
+    int colour(int x, int z) {
+        return colours[z * points + x];
+    }
+
+    boolean known(int x, int z) {
+        return x >= 0 && z >= 0 && x < points && z < points && !Float.isNaN(heights[z * points + x]);
     }
 
     /** Whether the quad with its north-west corner at grid point x, z has all four corners known. */
     boolean whole(int x, int z) {
-        int o = z * columns + x;
-        return !Float.isNaN(heights[o]) && !Float.isNaN(heights[o + 1]) && !Float.isNaN(heights[o + columns])
-                && !Float.isNaN(heights[o + columns + 1]);
-    }
-
-    float height(int x, int z) {
-        return heights[z * columns + x];
-    }
-
-    int colour(int x, int z) {
-        return colours[z * columns + x];
+        return known(x, z) && known(x + 1, z) && known(x, z + 1) && known(x + 1, z + 1);
     }
 
     /**
-     * A neighbour's height for the slope at a known point: off the grid or unknown (a hole, a shard not there yet), the
-     * point's own height, so the slope there is flat rather than undefined.
+     * Opacity at a known point, 0–255: see-through next to an unknown point inside the grid. Beyond the grid (the next
+     * shard's own points) counts as known: that shard fades its own side.
      */
+    int alpha(int x, int z) {
+        for (int[] d : AXES) {
+            int nx = x + d[0], nz = z + d[1];
+            if (nx >= 0 && nz >= 0 && nx < points && nz < points && Float.isNaN(heights[nz * points + nx])) return 0;
+        }
+        return 255;
+    }
+
+    private static final int[][] AXES = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+
+    /** A neighbour's height for the slope: off the grid or unknown, the point's own height (flat, never NaN). */
     private float around(int x, int z, float own) {
-        if (x < 0 || z < 0 || x >= columns || z >= rows) return own;
-        float h = heights[z * columns + x];
+        if (x < 0 || z < 0 || x >= points || z >= points) return own;
+        float h = heights[z * points + x];
         return Float.isNaN(h) ? own : h;
     }
 
@@ -130,13 +143,73 @@ final class FarMesh {
         out[2] = -dz / length;
     }
 
-    /** The block x of a grid column's sample centre (a sample stands for the middle of its square of columns). */
-    double blockX(int x) {
-        return (x0 + x) * (double) step + step / 2.0;
+    /** Blocks from the shard's west edge to a grid column's point (a sample stands for the middle of its square). */
+    float localX(int x) {
+        return x * step + step / 2f;
     }
 
-    double blockZ(int z) {
-        return (z0 + z) * (double) step + step / 2.0;
+    float localZ(int z) {
+        return z * step + step / 2f;
+    }
+
+    /** Quads of skirt: one per outer edge segment whose two ends are known. */
+    private int skirtQuads() {
+        int n = 0;
+        for (int i = 0; i < side; i++) {
+            if (known(i, 0) && known(i + 1, 0)) n++;
+            if (known(i, side) && known(i + 1, side)) n++;
+            if (known(0, i) && known(0, i + 1)) n++;
+            if (known(side, i) && known(side, i + 1)) n++;
+        }
+        return n;
+    }
+
+    /** Where the quads go: four corners each, counter-clockwise seen from outside. */
+    interface QuadSink {
+        void vertex(float x, float y, float z, int rgb, int alpha, float nx, float ny, float nz);
+    }
+
+    /** Every quad: the surface, then the skirts. */
+    void emit(QuadSink out) {
+        float[] n = new float[3];
+        for (int z = 0; z < side; z++) {
+            for (int x = 0; x < side; x++) {
+                if (!whole(x, z)) continue;
+                // Counter-clockwise seen from above: north-west, south-west, south-east, north-east.
+                point(out, x, z, n);
+                point(out, x, z + 1, n);
+                point(out, x + 1, z + 1, n);
+                point(out, x + 1, z, n);
+            }
+        }
+        float drop = SKIRT_STEPS * step;
+        for (int i = 0; i < side; i++) {
+            skirt(out, i, 0, i + 1, 0, drop, n);
+            skirt(out, i + 1, side, i, side, drop, n);
+            skirt(out, 0, i + 1, 0, i, drop, n);
+            skirt(out, side, i, side, i + 1, drop, n);
+        }
+    }
+
+    private void point(QuadSink out, int x, int z, float[] n) {
+        normal(x, z, n);
+        out.vertex(localX(x), height(x, z), localZ(z), colour(x, z), alpha(x, z), n[0], n[1], n[2]);
+    }
+
+    /** A strip hanging {@code drop} blocks below the edge from point a to point b. */
+    private void skirt(QuadSink out, int ax, int az, int bx, int bz, float drop, float[] n) {
+        if (!known(ax, az) || !known(bx, bz)) return;
+        point(out, ax, az, n);
+        normal(ax, az, n);
+        out.vertex(localX(ax), height(ax, az) - drop, localZ(az), colour(ax, az), alpha(ax, az), n[0], n[1], n[2]);
+        normal(bx, bz, n);
+        out.vertex(localX(bx), height(bx, bz) - drop, localZ(bz), colour(bx, bz), alpha(bx, bz), n[0], n[1], n[2]);
+        point(out, bx, bz, n);
+    }
+
+    /** Bytes the quads take on the GPU (position, colour, normal: 20 bytes a vertex). */
+    long bytes() {
+        return quads * 4L * 20;
     }
 
     /** The map colour as RGB, water darker with depth; no hill shading: the light on the normals does that here. */

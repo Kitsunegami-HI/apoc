@@ -51,8 +51,10 @@ import org.slf4j.Logger;
  * (as pre-generation would), lets them unload, surveys them and logs how long that took and how big the result is
  * ("apoc-map bench"), then opens a screen with the map and takes each picture
  * ({@code screenshots/apoc-map-<scene>.png} in the run directory). Then it leaves for a second, empty world (the void
- * preset: sky all round, as around the ark) and photographs the surveyed shard drawn there as a far mesh
- * ({@code FarTerrain}) from a few eyes, logging how many quads it drew and how long that took, and quits.
+ * preset: sky all round, as around the ark) and photographs the far view ({@code FarTerrain}) there from a few eyes,
+ * as from an ark's deck: the surveyed shard laid out 5 × 5 times about {@link #FAR_DROP} blocks below, with real blocks
+ * in the scene to see what covers what. It logs how each picture was composited, how many shards and quads were drawn
+ * and what that cost each frame (render thread and GPU), and quits.
  */
 @EventBusSubscriber(modid = ApocMap.MODID, value = Dist.CLIENT)
 public final class MapScenes {
@@ -72,43 +74,47 @@ public final class MapScenes {
 
     private record Scene(String name, Consumer<TerrainMapWidget> setUp) {}
 
-    /**
-     * A picture of the far mesh from the void world: where the eye is, which way it looks, and how the surveyed shard
-     * is drawn: its centre under 0,0 and its heights {@link #FAR_DROP} lower, {@code half} blocks each way of its centre,
-     * in a layer of the frame.
-     */
-    private record FarScene(String name, Vec3 eye, float yaw, float pitch, double scale, int lod, int half,
-                            dev.apoc.map.client.FarTerrain.Layer layer) {}
+    /** A picture of the far view from the void world: where the eye is, which way it looks, and the time of day. */
+    private record FarScene(String name, Vec3 eye, float yaw, float pitch, long dayTime) {}
 
     /** Render distance for every picture, in chunks: vanilla's terrain fog ends at 192 blocks. */
     private static final int RENDER_DISTANCE = 12;
-    /** How much lower the far mesh lies than the terrain it was surveyed from. */
-    private static final int FAR_DROP = 100;
-    /** Ticks in the void world before the first far picture: Iris rebuilds its pipeline on joining. */
-    private static final int FAR_WARM_UP = 100;
-    /** Frames per far picture: shader packs blend frames over time. */
-    private static final int FAR_SETTLE_FRAMES = 60;
+    /** How much lower the far view lies than the terrain it was surveyed from: about 230 blocks below the eyes. */
+    private static final int FAR_DROP = 150;
+    /** Shards each way of the surveyed one that repeat it: 5 × 5 copies, 2560 blocks across. */
+    private static final int FAR_REPEAT = 2;
     /**
-     * Real blocks in the void world, so the pictures show what covers what: a red tower 130–180 blocks in front of the
-     * eye that looks out over the shard, and a lime platform 120 blocks under the eye that looks straight down. Both lie
-     * between where a mesh scaled about the eye is drawn and where its terrain really is.
+     * Ticks in the void world before the first far picture: Iris rebuilds its pipeline on joining; Distant Horizons
+     * needs longer to build its level of detail of the far tower.
      */
-    private static final BlockPos TOWER = new BlockPos(0, 60, -200), PLATFORM = new BlockPos(0, 60, 0);
+    private static final int FAR_WARM_UP = 100, FAR_WARM_UP_DH = 1200;
+    /** Frames per far picture: shader packs blend frames over time. The cost is averaged over the last of them. */
+    private static final int FAR_SETTLE_FRAMES = 60, FAR_MEASURE_FRAMES = 30;
+    /**
+     * Real blocks in the void world, to see what covers what (the eye below vanilla's clouds, which lie at 192): a lime
+     * deck just below the eye; north of it a red tower 130
+     * blocks out (inside the render distance) and, a little east, an orange tower 330 blocks out (beyond it: only Distant
+     * Horizons draws it, as a level of detail). The orange tower stands from the world's floor, below the far view's
+     * terrain, up past the eye: where the terrain is nearer it covers the tower's foot, above that the tower covers the
+     * terrain. West of the eye, a wall of light blue glass 4 blocks away.
+     */
+    private static final BlockPos DECK = new BlockPos(0, 172, 40), TOWER = new BlockPos(0, 130, -90), FAR_TOWER = new BlockPos(60, -64, -290),
+            GLASS = new BlockPos(-4, 170, 40);
+    private static final Vec3 EYE = new Vec3(0.5, 180, 40.5);
     private static final List<FarScene> FAR_SCENES = List.of(
-            // Looking out over the whole shard from below the clouds, at true size: most of it beyond the render distance.
-            new FarScene("far_true", new Vec3(0, 180, -330), 0, 25, 1, 1, 256, dev.apoc.map.client.FarTerrain.Layer.IN_WORLD),
-            // The same, drawn at 0.3 about the eye as a backdrop: the same picture, inside the fog; the tower in front.
-            new FarScene("far_scaled", new Vec3(0, 180, -330), 0, 25, 0.3, 1, 256, dev.apoc.map.client.FarTerrain.Layer.BACKDROP),
-            // The same, but drawn among the world's geometry: the scaled mesh hides the tower, which really is nearer.
-            new FarScene("far_scaled_in_world", new Vec3(0, 180, -330), 0, 25, 0.3, 1, 256, dev.apoc.map.client.FarTerrain.Layer.IN_WORLD),
-            // Above the middle of a 256-block square at the finest level: every corner within 182 blocks across and 160
-            // up or down, so all of it inside vanilla's fog (which starts at 173 and ends at 192 at this distance).
-            new FarScene("far_close", new Vec3(0, 110, 0), 0, 50, 1, 0, 128, dev.apoc.map.client.FarTerrain.Layer.IN_WORLD),
-            // Straight down, as from an ark's deck, drawn at 0.4 about the eye as a backdrop; the platform on top.
-            new FarScene("far_below", new Vec3(0, 180, 0), 0, 90, 0.4, 1, 256, dev.apoc.map.client.FarTerrain.Layer.BACKDROP));
+            // Down past the deck's edge, as from an ark: the terrain below fills the view; the hand in front.
+            new FarScene("far_below", EYE, 180, 50, 6000),
+            // Out to the horizon: the far view fades into the sky; the red tower in front of it, the orange one far off.
+            new FarScene("far_horizon", EYE, 180, 8, 6000),
+            // West through the glass wall: without a shader pack the terrain shows through it.
+            new FarScene("far_glass", EYE, 90, 35, 6000),
+            // Sunset: the terrain darker, its far edge fading into the sunset sky.
+            new FarScene("far_dusk", EYE, 180, 20, 12600));
     /** The shard's tiles by level of detail, kept from the first world for the far pictures in the second. */
     private static final java.util.Map<Integer, TerrainTile> captured = new java.util.concurrent.ConcurrentHashMap<>();
     private static int farIndex = -1;
+    private static long cpuSum, gpuSum;
+    private static int gpuFrames;
 
     private static volatile Stage stage = Stage.TITLE;
     private static int ticks, frames, index = -1;
@@ -242,24 +248,24 @@ public final class MapScenes {
                         ServerLevel level = server.overworld();
                         level.setDayTime(6000);
                         level.setWeatherParameters(6000, 0, false, false);
-                        for (int y = 0; y < 80; y++) {
-                            for (int dz = -2; dz <= 2; dz++) {
-                                for (int dx = -2; dx <= 2; dx++) level.setBlockAndUpdate(TOWER.offset(dx, y, dz), net.minecraft.world.level.block.Blocks.RED_CONCRETE.defaultBlockState());
-                            }
-                        }
-                        for (int dz = -7; dz <= 7; dz++) {
-                            for (int dx = -7; dx <= 7; dx++) level.setBlockAndUpdate(PLATFORM.offset(dx, 0, dz), net.minecraft.world.level.block.Blocks.LIME_CONCRETE.defaultBlockState());
-                        }
+                        box(level, TOWER, 2, 80, 2, net.minecraft.world.level.block.Blocks.RED_CONCRETE.defaultBlockState());
+                        box(level, FAR_TOWER, 3, 300, 3, net.minecraft.world.level.block.Blocks.ORANGE_CONCRETE.defaultBlockState());
+                        box(level, DECK.offset(0, 0, 4), 6, 1, 5, net.minecraft.world.level.block.Blocks.LIME_CONCRETE.defaultBlockState());
+                        box(level, GLASS, 0, 17, 8, net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
                     });
-                    dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView((pos, lod) -> pos.equals(shard) ? captured.get(lod) : null,
-                            Level.OVERWORLD, shard.minBlockX(), shard.minBlockZ(), shard.minBlockX() + ShardPos.SIZE_BLOCKS - 1, shard.minBlockZ() + ShardPos.SIZE_BLOCKS - 1,
-                            new Vec3(-shard.minBlockX() - 256, -FAR_DROP, -shard.minBlockZ() - 256), 1, 1, dev.apoc.map.client.FarTerrain.Layer.IN_WORLD));
+                    // The surveyed shard, repeated 5 × 5 times, centred under the eye and FAR_DROP blocks lower.
+                    int r = FAR_REPEAT * ShardPos.SIZE_BLOCKS;
+                    dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView(
+                            (pos, lod) -> Math.abs(pos.x() - shard.x()) <= FAR_REPEAT && Math.abs(pos.z() - shard.z()) <= FAR_REPEAT ? captured.get(lod) : null,
+                            Level.OVERWORLD, shard.minBlockX() - r, shard.minBlockZ() - r, shard.minBlockX() + ShardPos.SIZE_BLOCKS + r - 1,
+                            shard.minBlockZ() + ShardPos.SIZE_BLOCKS + r - 1, new Vec3(-shard.minBlockX() - 256, -FAR_DROP, -shard.minBlockZ() - 256),
+                            dev.apoc.map.client.FarTerrain.FarView.DEFAULT_RADIUS));
                     nextFar();
                 }
             }
             case VOID_WARMING -> {
                 keepFlying(mc);
-                if (++ticks >= FAR_WARM_UP) {
+                if (++ticks >= (net.neoforged.fml.ModList.get().isLoaded("distanthorizons") ? FAR_WARM_UP_DH : FAR_WARM_UP)) {
                     stage = Stage.FAR;
                     ticks = 0;
                     frames = 0;
@@ -283,10 +289,7 @@ public final class MapScenes {
         }
         FarScene scene = FAR_SCENES.get(farIndex);
         LOG.info("apoc-map scene {}", scene.name());
-        var view = dev.apoc.map.client.FarTerrain.shown();
-        int cx = shard.minBlockX() + 256, cz = shard.minBlockZ() + 256;
-        dev.apoc.map.client.FarTerrain.show(view.area(cx - scene.half(), cz - scene.half(), cx + scene.half() - 1, cz + scene.half() - 1)
-                .with(scene.scale(), scene.lod(), scene.layer()));
+        cpuSum = gpuSum = gpuFrames = 0;
         sendToEye(mc, scene);
     }
 
@@ -294,6 +297,7 @@ public final class MapScenes {
     private static void sendToEye(Minecraft mc, FarScene scene) {
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
+            server.overworld().setDayTime(scene.dayTime());
             for (net.minecraft.server.level.ServerPlayer p : server.getPlayerList().getPlayers()) {
                 // Into the air first: a player told to fly while standing on the ground stops flying at once.
                 p.teleportTo(server.overworld(), scene.eye().x, scene.eye().y, scene.eye().z, scene.yaw(), scene.pitch());
@@ -307,6 +311,15 @@ public final class MapScenes {
     private static boolean atEye(Minecraft mc, FarScene scene) {
         return mc.player != null && mc.player.isAlive() && mc.player.getAbilities().flying
                 && mc.player.position().distanceTo(scene.eye()) < 0.5 && Math.abs(mc.player.getXRot() - scene.pitch()) < 0.5f;
+    }
+
+    /** Fills a box of {@code state}: x and z {@code rx}, {@code rz} each way of {@code base}, {@code height} blocks up. */
+    private static void box(ServerLevel level, BlockPos base, int rx, int height, int rz, net.minecraft.world.level.block.state.BlockState state) {
+        for (int y = 0; y < height; y++) {
+            for (int dz = -rz; dz <= rz; dz++) {
+                for (int dx = -rx; dx <= rx; dx++) level.setBlockAndUpdate(base.offset(dx, y, dz), state);
+            }
+        }
     }
 
     /** The eye hangs in the void: once in the air, the player keeps flying (the client tells the server). */
@@ -379,9 +392,21 @@ public final class MapScenes {
             return;
         }
         if (++frames < FAR_SETTLE_FRAMES) return;
+        if (frames > FAR_SETTLE_FRAMES - FAR_MEASURE_FRAMES) {
+            cpuSum += dev.apoc.map.client.FarTerrain.lastMicros();
+            long gpu = dev.apoc.map.client.FarTerrain.lastGpuMicros();
+            if (gpu >= 0) {
+                gpuSum += gpu;
+                gpuFrames++;
+            }
+        }
+        if (frames < FAR_SETTLE_FRAMES + FAR_MEASURE_FRAMES) return;
         String name = "apoc-map-" + scene.name() + ".png";
-        LOG.info("apoc-map scene {}: {} quads, {} us to draw, render distance {}", name, dev.apoc.map.client.FarTerrain.lastQuads(),
-                dev.apoc.map.client.FarTerrain.lastMicros(), mc.options.getEffectiveRenderDistance());
+        LOG.info("apoc-map scene {}: composited {}; {} shards, {} quads, {} KB of meshes; per frame {} us render thread, {} us GPU (mean of {} frames); "
+                        + "render distance {}; GPU {}", name, dev.apoc.map.client.FarTerrain.lastTiming(), dev.apoc.map.client.FarTerrain.lastShards(),
+                dev.apoc.map.client.FarTerrain.lastQuads(), dev.apoc.map.client.FarTerrain.meshBytes() / 1024, cpuSum / FAR_MEASURE_FRAMES,
+                gpuFrames == 0 ? -1 : gpuSum / gpuFrames, FAR_MEASURE_FRAMES, mc.options.getEffectiveRenderDistance(),
+                com.mojang.blaze3d.platform.GlUtil.getRenderer());
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
         nextFar();
     }

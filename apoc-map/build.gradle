@@ -30,3 +30,20 @@ if (project.hasProperty('mapSeed')) {
     }
     tasks.named('runClient') { dependsOn seedRun }
 }
+
+// Optional interop, compile time only: nothing of these is bundled, and the classes that use them
+// (dev.apoc.map.compat.*) load only when ModList says the mod is there. Both are LGPL-3.0-only, from Modrinth's maven:
+// - Distant Horizons' API jar (the API the mod publishes for others; DH 3.4.1 implements API 7.3.0): its render events
+//   and the GL name of its depth texture, so the far view and DH's terrain cover each other by distance.
+// - Iris, for its public API only (net.irisshaders.iris.api.v0): whether a shader pack is in use, which decides when
+//   the far view is composited.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:distanthorizonsapi:7.3.0'
+    compileOnly 'maven.modrinth:iris:1.8.12+1.21.1-neoforge'
+}
