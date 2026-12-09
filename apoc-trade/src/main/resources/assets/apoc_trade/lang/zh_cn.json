@@ -54,5 +54,15 @@
   "apoc_trade.shelf.outcome.cant_afford": "你付不起",
   "apoc_trade.shelf.outcome.failed": "购买失败，什么也没扣",
   "apoc_trade.shelf.changed": "货架变了，请再看一眼再买",
-  "apoc_trade.shelf.outcome.no_such_offer": "货架上已经没有这件商品了"
+  "apoc_trade.shelf.outcome.no_such_offer": "货架上已经没有这件商品了",
+  "item.apoc_trade.icon_balance": "余额",
+  "item.apoc_trade.icon_sell": "卖出",
+  "item.apoc_trade.icon_info": "今日额度",
+  "item.apoc_trade.icon_unavailable": "付不了",
+  "item.apoc_trade.icon_restock": "补货",
+  "item.apoc_trade.icon_previous": "上一页",
+  "item.apoc_trade.icon_next": "下一页",
+  "item.apoc_trade.icon_missing": "没有设置好",
+  "item.apoc_trade.icon_filler": "空格",
+  "item.apoc_trade.icon_point": "交易点"
 }

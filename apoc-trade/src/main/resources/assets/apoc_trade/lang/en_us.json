@@ -54,5 +54,15 @@
   "apoc_trade.shelf.outcome.cant_afford": "You cannot pay that",
   "apoc_trade.shelf.outcome.failed": "The purchase failed; nothing was taken",
   "apoc_trade.shelf.changed": "The shelf changed; look again before buying",
-  "apoc_trade.shelf.outcome.no_such_offer": "That offer is no longer on the shelf"
+  "apoc_trade.shelf.outcome.no_such_offer": "That offer is no longer on the shelf",
+  "item.apoc_trade.icon_balance": "Balance",
+  "item.apoc_trade.icon_sell": "Sell",
+  "item.apoc_trade.icon_info": "Today's limit",
+  "item.apoc_trade.icon_unavailable": "Cannot pay",
+  "item.apoc_trade.icon_restock": "Restock",
+  "item.apoc_trade.icon_previous": "Previous page",
+  "item.apoc_trade.icon_next": "Next page",
+  "item.apoc_trade.icon_missing": "Not set up",
+  "item.apoc_trade.icon_filler": "Empty",
+  "item.apoc_trade.icon_point": "Trade point"
 }

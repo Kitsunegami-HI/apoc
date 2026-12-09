@@ -4,6 +4,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.point.Icons;
 import dev.apoc.trade.point.PointMenu;
+import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
@@ -21,12 +22,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
  * A shelf's screen: its offers (those shown to this player) in the top rows, each with its price, in green where the
- * player can pay and red where not, and what is left of its limit; a click buys one. The bottom row has the balance, the
- * time to the next restock and, past 45 offers, the page buttons.
+ * player can pay and red where not, and what is left of its limit; a click buys one. The bottom row has the shelf's
+ * emblem, the time to the next restock between the page buttons (past 45 offers), and the balance.
  */
 public final class ShelfMenu extends PointMenu {
     private static final int PER_PAGE = 45;
@@ -53,8 +53,11 @@ public final class ShelfMenu extends PointMenu {
         Optional<Shelf> shelf = Shelf.LOADER.get(point.id());
         int visible = shelf.map(s -> (int) s.offers().stream().filter(o -> o.shownTo(player)).count()).orElse(0);
         int rows = Math.min(6, Math.max(2, (visible + 8) / 9 + 1));
-        Component title = shelf.flatMap(Shelf::title).orElse(Component.translatable("apoc_trade.shelf.title"));
-        PointMenu.open(player, title, id -> new ShelfMenu(id, player, at, point, rows));
+        PointMenu.open(player, title(shelf), id -> new ShelfMenu(id, player, at, point, rows));
+    }
+
+    private static Component title(Optional<Shelf> shelf) {
+        return shelf.flatMap(Shelf::title).orElse(Component.translatable("apoc_trade.shelf.title"));
     }
 
     private Optional<Shelf> shelf() {
@@ -68,18 +71,19 @@ public final class ShelfMenu extends PointMenu {
         long balance = Accounts.get(viewer.server).total(viewer.getUUID());
         List<Component> balanceLore = TradeWallet.canSpendHere(viewer) ? List.of()
                 : List.of(Icons.line(Component.translatable("apoc_trade.shelf.account_elsewhere"), ChatFormatting.RED));
-        icons.setItem(controlsStart, Icons.named(Items.GOLD_INGOT, Component.translatable("apoc_trade.balance", Mailbox.money(balance)), balanceLore));
+        icons.setItem(controlsStart + 8, Icons.named(TradeIcon.BALANCE, Component.translatable("apoc_trade.balance", Mailbox.money(balance)), balanceLore));
 
         Optional<Shelf> found = shelf();
         shown = found.orElse(null);
+        icons.setItem(controlsStart, Icons.named(TradeIcon.POINT, title(found), List.of()));
         if (found.isEmpty()) {
-            icons.setItem(0, Icons.named(Items.BARRIER, Component.translatable("apoc_trade.shelf.missing", point.id().toString()), List.of()));
+            icons.setItem(0, Icons.named(TradeIcon.MISSING, Component.translatable("apoc_trade.shelf.missing", point.id().toString()), List.of()));
             return;
         }
         Shelf shelf = found.get();
         long until = TradeClock.untilNextPeriod(shelf.restockMillis());
         long minutes = (until + 59_999) / 60_000;
-        icons.setItem(controlsStart + 4, Icons.named(Items.CLOCK, Component.translatable("apoc_trade.shelf.restock_in", minutes / 60, minutes % 60), List.of()));
+        icons.setItem(controlsStart + 4, Icons.named(TradeIcon.RESTOCK, Component.translatable("apoc_trade.shelf.restock_in", minutes / 60, minutes % 60), List.of()));
 
         List<Integer> visible = new ArrayList<>();
         for (int i = 0; i < shelf.offers().size(); i++) {
@@ -96,10 +100,10 @@ public final class ShelfMenu extends PointMenu {
             icons.setItem(slot, offerIcon(shelf, index));
         }
         if (page > 0) {
-            icons.setItem(controlsStart + 3, Icons.named(Items.ARROW, Component.translatable("apoc_trade.shelf.previous", page, pages), List.of()));
+            icons.setItem(controlsStart + 3, Icons.named(TradeIcon.PREVIOUS, Component.translatable("apoc_trade.shelf.previous", page, pages), List.of()));
         }
         if (page < pages - 1) {
-            icons.setItem(controlsStart + 5, Icons.named(Items.ARROW, Component.translatable("apoc_trade.shelf.next", page + 2, pages), List.of()));
+            icons.setItem(controlsStart + 5, Icons.named(TradeIcon.NEXT, Component.translatable("apoc_trade.shelf.next", page + 2, pages), List.of()));
         }
     }
 

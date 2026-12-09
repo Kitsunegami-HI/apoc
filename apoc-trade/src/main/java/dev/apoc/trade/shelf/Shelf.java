@@ -8,6 +8,7 @@ import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
+import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -90,9 +91,13 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             return condition.isEmpty() || condition.get().test(player);
         }
 
-        /** What the screen shows: the icon given, else the first item the reward gives, else paper. */
+        /**
+         * What the screen shows: the icon given, else the first item the reward gives, else the money icon for an offer
+         * that pays money, else paper.
+         */
         public ItemStack iconStack() {
-            return icon.map(ItemStack::copy).or(() -> firstItem(reward)).orElseGet(() -> new ItemStack(Items.PAPER));
+            return icon.map(ItemStack::copy).or(() -> firstItem(reward))
+                    .orElseGet(() -> new ItemStack(paysMoney() ? TradeIcon.BALANCE : Items.PAPER));
         }
 
         private static Optional<ItemStack> firstItem(Reward reward) {

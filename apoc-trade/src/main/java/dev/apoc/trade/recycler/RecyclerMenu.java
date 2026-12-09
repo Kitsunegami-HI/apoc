@@ -3,6 +3,7 @@ package dev.apoc.trade.recycler;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.point.Icons;
 import dev.apoc.trade.point.PointMenu;
+import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
@@ -18,16 +19,16 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 
 /**
- * A recycler's screen: two rows to put scrap in, and a row with the sell button between today's limit and the balance.
- * What is left in the rows when the screen closes goes back to the player.
+ * A recycler's screen: two rows to put scrap in, and a bottom row with the recycler's emblem, today's limit, the sell
+ * button and the balance. What is left in the rows when the screen closes goes back to the player.
  */
 public final class RecyclerMenu extends PointMenu {
     /** Menu slots 0..17 take the scrap. */
     public static final int INPUT_SLOTS = 18;
-    public static final int INFO = 18;
+    public static final int POINT = 18;
+    public static final int INFO = 19;
     public static final int SELL = 22;
     public static final int BALANCE = 26;
 
@@ -59,11 +60,12 @@ public final class RecyclerMenu extends PointMenu {
         for (int i = 0; i < 9; i++) controls.setItem(i, Icons.filler());
         long cap = TradeConfig.rules().recyclerDailyCap();
         long capLeft = Recycling.capLeft(viewer);
-        controls.setItem(INFO - INPUT_SLOTS, Icons.named(Items.PAPER, Component.translatable("apoc_trade.recycler.info"), List.of(
+        controls.setItem(POINT - INPUT_SLOTS, Icons.named(TradeIcon.POINT, Component.translatable("apoc_trade.recycler.title"), List.of()));
+        controls.setItem(INFO - INPUT_SLOTS, Icons.named(TradeIcon.INFO, Component.translatable("apoc_trade.recycler.info"), List.of(
                 Icons.line(Component.translatable("apoc_trade.recycler.cap_left", Mailbox.money(capLeft), Mailbox.money(cap)), ChatFormatting.GRAY),
                 Icons.line(Component.translatable("apoc_trade.recycler.how"), ChatFormatting.DARK_GRAY))));
         long balance = Accounts.get(viewer.server).total(viewer.getUUID());
-        controls.setItem(BALANCE - INPUT_SLOTS, Icons.named(Items.GOLD_INGOT,
+        controls.setItem(BALANCE - INPUT_SLOTS, Icons.named(TradeIcon.BALANCE,
                 Component.translatable("apoc_trade.balance", Mailbox.money(balance)), List.of()));
         controls.setItem(SELL - INPUT_SLOTS, sellButton(capLeft));
     }
@@ -73,7 +75,7 @@ public final class RecyclerMenu extends PointMenu {
         shownProfile = profile.orElse(null);
         shownTotal = 0;
         if (profile.isEmpty()) {
-            return Icons.named(Items.BARRIER, Component.translatable("apoc_trade.recycler.missing", point.id().toString()), List.of());
+            return Icons.named(TradeIcon.MISSING, Component.translatable("apoc_trade.recycler.missing", point.id().toString()), List.of());
         }
         Recycling.Quote q = quote(profile.get(), capLeft);
         shownTotal = q.total();
@@ -81,10 +83,10 @@ public final class RecyclerMenu extends PointMenu {
         if (q.taken() > 0) lore.add(Icons.line(Component.translatable("apoc_trade.recycler.sell.items", q.taken()), ChatFormatting.GRAY));
         if (q.left() > 0) lore.add(Icons.line(Component.translatable("apoc_trade.recycler.sell.left", q.left()), ChatFormatting.DARK_GRAY));
         if (q.total() > 0) {
-            return Icons.named(Items.EMERALD, Component.translatable("apoc_trade.recycler.sell", Mailbox.money(q.total())), lore);
+            return Icons.named(TradeIcon.SELL, Component.translatable("apoc_trade.recycler.sell", Mailbox.money(q.total())), lore);
         }
         String key = q.anySellable() ? "apoc_trade.recycler.cap_reached" : "apoc_trade.recycler.nothing";
-        return Icons.named(Items.GRAY_DYE, Component.translatable(key), lore);
+        return Icons.named(TradeIcon.UNAVAILABLE, Component.translatable(key), lore);
     }
 
     private Recycling.Quote quote(RecyclerProfile profile, long capLeft) {
