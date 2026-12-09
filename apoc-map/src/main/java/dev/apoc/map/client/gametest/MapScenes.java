@@ -96,9 +96,11 @@ public final class MapScenes {
      * blocks out (inside the render distance) and, a little east, an orange tower 330 blocks out (beyond it: only Distant
      * Horizons draws it, as a level of detail). The orange tower stands from the world's floor, below the far view's
      * terrain, up past the eye: where the terrain is nearer it covers the tower's foot, above that the tower covers the
-     * terrain. West of the eye, a wall of light blue glass 4 blocks away.
+     * terrain. Around the tower's foot, a yellow slab 41 blocks across at y -60, which only Distant Horizons draws: it
+     * shows where the far view's terrain lies lower (valleys, water) and is hidden under its hills. West of the eye, a
+     * wall of light blue glass 4 blocks away.
      */
-    private static final BlockPos DECK = new BlockPos(0, 172, 40), TOWER = new BlockPos(0, 130, -90), FAR_TOWER = new BlockPos(60, -64, -290),
+    private static final BlockPos DECK = new BlockPos(0, 172, 40), TOWER = new BlockPos(0, 130, -90), FAR_TOWER = new BlockPos(60, -64, -290), FAR_SLAB = new BlockPos(60, -60, -290),
             GLASS = new BlockPos(-4, 170, 40);
     private static final Vec3 EYE = new Vec3(0.5, 180, 40.5);
     private static final List<FarScene> FAR_SCENES = List.of(
@@ -250,12 +252,14 @@ public final class MapScenes {
                         level.setWeatherParameters(6000, 0, false, false);
                         box(level, TOWER, 2, 80, 2, net.minecraft.world.level.block.Blocks.RED_CONCRETE.defaultBlockState());
                         box(level, FAR_TOWER, 3, 300, 3, net.minecraft.world.level.block.Blocks.ORANGE_CONCRETE.defaultBlockState());
+                        box(level, FAR_SLAB, 20, 1, 20, net.minecraft.world.level.block.Blocks.YELLOW_CONCRETE.defaultBlockState());
                         box(level, DECK.offset(0, 0, 4), 6, 1, 5, net.minecraft.world.level.block.Blocks.LIME_CONCRETE.defaultBlockState());
                         box(level, GLASS, 0, 17, 8, net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
                     });
-                    // The surveyed shard, repeated 5 × 5 times, centred under the eye and FAR_DROP blocks lower.
+                    // The surveyed shard, repeated 5 × 5 times, centred under the eye and FAR_DROP blocks lower
+                    // (-Dapoc.map.scenes.noFar leaves it out: the same pictures without the far view, to compare).
                     int r = FAR_REPEAT * ShardPos.SIZE_BLOCKS;
-                    dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView(
+                    if (System.getProperty("apoc.map.scenes.noFar") == null) dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView(
                             (pos, lod) -> Math.abs(pos.x() - shard.x()) <= FAR_REPEAT && Math.abs(pos.z() - shard.z()) <= FAR_REPEAT ? captured.get(lod) : null,
                             Level.OVERWORLD, shard.minBlockX() - r, shard.minBlockZ() - r, shard.minBlockX() + ShardPos.SIZE_BLOCKS + r - 1,
                             shard.minBlockZ() + ShardPos.SIZE_BLOCKS + r - 1, new Vec3(-shard.minBlockX() - 256, -FAR_DROP, -shard.minBlockZ() - 256),

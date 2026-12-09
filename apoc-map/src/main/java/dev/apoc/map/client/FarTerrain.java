@@ -16,6 +16,7 @@ import dev.apoc.map.compat.iris.IrisCompat;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import com.mojang.blaze3d.shaders.Uniform;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
@@ -29,6 +30,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
 /**
@@ -285,20 +287,18 @@ public final class FarTerrain {
         // image. No reading back of GL state: on a threaded driver that waits for the GPU.
         main.bindWrite(true);
         ShaderInstance sh = FarSetup.composite;
+        // With a pack, the pack wrote DH's depth with Iris's projection, in ordinary OpenGL depth; else DH did, its own way.
         int dhDepth = useDh ? DhCompat.depthTexture() : 0;
-        boolean dh = dhDepth != 0 && DhCompat.projection(DH_PROJECTION);
-        sh.setSampler("FarColor", target.getColorTextureId());
-        sh.setSampler("FarDepth", target.getDepthTextureId());
-        sh.setSampler("WorldDepth", useWorld ? worldDepth.getDepthTextureId() : target.getDepthTextureId());
-        sh.setSampler("DhDepth", dh ? dhDepth : target.getDepthTextureId());
+        boolean byPack = timing == Timing.LATE;
+        boolean dh = dhDepth != 0 && (byPack ? DhCompat.shaderPackProjection(PROJECTION, DH_PROJECTION) : DhCompat.projection(DH_PROJECTION));
         sh.safeGetUniform("InvFarProj").set(FAR_PROJECTION.invert(INVERSE));
         sh.safeGetUniform("InvDhProj").set(dh ? DH_PROJECTION.invert(INVERSE) : INVERSE.identity());
         sh.safeGetUniform("FogStart").set((float) (v.radius() * 0.2));
         sh.safeGetUniform("FogEnd").set((float) v.radius());
         sh.safeGetUniform("UseWorld").set(useWorld ? 1 : 0);
         sh.safeGetUniform("UseDh").set(dh ? 1 : 0);
-        sh.safeGetUniform("DhReverseZ").set(dh && DhCompat.reverseZ() ? 1 : 0);
-        sh.safeGetUniform("DhZeroToOne").set(dh && DhCompat.zeroToOne() ? 1 : 0);
+        sh.safeGetUniform("DhReverseZ").set(dh && !byPack && DhCompat.reverseZ() ? 1 : 0);
+        sh.safeGetUniform("DhZeroToOne").set(dh && !byPack && DhCompat.zeroToOne() ? 1 : 0);
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
@@ -306,6 +306,12 @@ public final class FarTerrain {
         RenderSystem.depthMask(false);
         RenderSystem.colorMask(true, true, true, false);
         sh.apply();
+        int active = GlStateManager._getActiveTexture();
+        bindSampler(sh, 0, "FarColor", target.getColorTextureId());
+        bindSampler(sh, 1, "FarDepth", target.getDepthTextureId());
+        bindSampler(sh, 2, "WorldDepth", useWorld ? worldDepth.getDepthTextureId() : target.getDepthTextureId());
+        bindSampler(sh, 3, "DhDepth", dh ? dhDepth : target.getDepthTextureId());
+        GlStateManager._activeTexture(active);
         BufferBuilder bb = RenderSystem.renderThreadTesselator().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         bb.addVertex(0f, 0f, 0f);
         bb.addVertex(1f, 0f, 0f);
@@ -313,6 +319,11 @@ public final class FarTerrain {
         bb.addVertex(0f, 1f, 0f);
         BufferUploader.draw(bb.buildOrThrow());
         sh.clear();
+        for (int i = 0; i < SAMPLERS; i++) {
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + FIRST_UNIT + i);
+            GlStateManager._bindTexture(0);
+        }
+        GlStateManager._activeTexture(active);
 
         // As the world expects it.
         RenderSystem.colorMask(true, true, true, true);
@@ -324,6 +335,27 @@ public final class FarTerrain {
         if (MEASURE) GPU.end();
         lastNanos = System.nanoTime() - start;
         lastTiming = timing;
+    }
+
+    /**
+     * The composite's textures go on units {@link #FIRST_UNIT} and up, bound here by hand, not through
+     * {@link ShaderInstance#setSampler}: that would bind them on units 0 to 3 and unbind those afterwards, taking away the
+     * block atlas and light map the world has bound there and still draws with (Iris without a pack showed blocks black).
+     */
+    private static final int FIRST_UNIT = 4, SAMPLERS = 4;
+    private static final String[] SAMPLER_NAMES = {"FarColor", "FarDepth", "WorldDepth", "DhDepth"};
+    @Nullable
+    private static ShaderInstance samplersOf;
+    private static final int[] SAMPLER_LOCATIONS = new int[SAMPLERS];
+
+    private static void bindSampler(ShaderInstance sh, int slot, String name, int texture) {
+        if (samplersOf != sh) {
+            for (int i = 0; i < SAMPLERS; i++) SAMPLER_LOCATIONS[i] = Uniform.glGetUniformLocation(sh.getId(), SAMPLER_NAMES[i]);
+            samplersOf = sh;
+        }
+        Uniform.uploadInteger(SAMPLER_LOCATIONS[slot], FIRST_UNIT + slot);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0 + FIRST_UNIT + slot);
+        GlStateManager._bindTexture(texture);
     }
 
     /** A target of the given size; for a depth copy, with the main target's depth format (stencil or not). */

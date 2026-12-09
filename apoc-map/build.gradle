@@ -14,6 +14,8 @@ neoForge {
     runs {
         client {
             if (project.hasProperty('mapScenes')) systemProperty 'apoc.map.scenes', 'all'
+            // -PmapScenesNoFar: the same scenes without the far view, to tell what it changes.
+            if (project.hasProperty('mapScenesNoFar')) systemProperty 'apoc.map.scenes.noFar', 'true'
         }
     }
 }

@@ -29,6 +29,7 @@ public final class DhCompat {
     private static final Logger LOG = LogUtils.getLogger();
     private static final Matrix4f PROJECTION = new Matrix4f();
     private static volatile boolean projectionKnown;
+    private static volatile float nearPlane, farPlane;
 
     private DhCompat() {}
 
@@ -39,7 +40,11 @@ public final class DhCompat {
             public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
                 // A shader pack's shadow pass also comes through here, with an orthographic projection: keep only the
                 // perspective one the picture is drawn with (the shadow pass runs first, so the last one wins).
-                if (toJoml(event.value.dhProjectionMatrix, PROJECTION)) projectionKnown = true;
+                if (toJoml(event.value.dhProjectionMatrix, PROJECTION)) {
+                    nearPlane = event.value.nearClipPlane;
+                    farPlane = event.value.farClipPlane;
+                    projectionKnown = true;
+                }
             }
         });
         DhApi.events.bind(DhApiAfterRenderEvent.class, new DhApiAfterRenderEvent() {
@@ -64,6 +69,20 @@ public final class DhCompat {
     public static boolean projection(Matrix4f dest) {
         if (!projectionKnown) return false;
         dest.set(PROJECTION);
+        return true;
+    }
+
+    /**
+     * The projection DH's depth was written with when a shader pack draws DH's terrain: not DH's own. Iris draws it with
+     * the pack's programs and a projection it builds itself (Iris 1.8, in its handler for DH's render-pass event): the
+     * world's field of view and aspect, and DH's near and far planes for the frame (the render event's
+     * {@code nearClipPlane}, {@code farClipPlane}), in ordinary OpenGL depth. Rebuilt the same way here; if Iris changes
+     * how it builds it, this has to follow.
+     */
+    public static boolean shaderPackProjection(Matrix4f world, Matrix4f dest) {
+        float near = nearPlane, far = farPlane;
+        if (!projectionKnown || !(near > 0) || !(far > near)) return false;
+        dest.setPerspective(2 * (float) Math.atan(1 / world.m11()), world.m11() / world.m00(), near, far);
         return true;
     }
 
