@@ -365,12 +365,20 @@ public final class PressureGameTests {
         h.succeed();
     }
 
-    /** A spot just past the edge of {@code here}'s region, on the nearer side. */
+    /** How far {@link #pastTheRegion} keeps from where it starts: well past any visit's spawns (7 blocks here) and a camp. */
+    private static final int FAR = 128;
+
+    /**
+     * A spot in the region next to {@code here}'s, on the nearer side, at least 16 blocks past the edge and at least
+     * {@link #FAR} blocks from {@code here}. Only past the edge is not enough: an arena a few blocks from a region's edge
+     * would have its "elsewhere" within a visit's reach of it.
+     */
     private static BlockPos pastTheRegion(BlockPos here) {
         RegionPos region = RegionPos.of(here);
         int size = RegionPos.sizeBlocks();
         boolean east = region.minBlockX() + size - here.getX() <= here.getX() - region.minBlockX();
-        return new BlockPos(east ? region.minBlockX() + size + 16 : region.minBlockX() - 17, here.getY(), here.getZ());
+        int x = east ? Math.max(region.minBlockX() + size + 16, here.getX() + FAR) : Math.min(region.minBlockX() - 17, here.getX() - FAR);
+        return new BlockPos(x, here.getY(), here.getZ());
     }
 
     /** Keeps the chunks within {@code radius} chunks of {@code at} loaded and running; returns those this call forced. */
@@ -501,14 +509,21 @@ public final class PressureGameTests {
                 discard(came);
 
                 standAt(player, level, elsewhere);
+                Vec3 middle = Vec3.atCenterOf(camp);
+                double campReach = RaidConfig.CAMP_NO_SPAWN_RADIUS.getDefault();
+                List<ServerPlayer> inCamp = level.players().stream().filter(p -> p.distanceToSqr(middle) <= campReach * campReach).toList();
+                h.assertTrue(inCamp.isEmpty(), "the camp is not empty: " + inCamp);
+                List<Mob> beforeWave = List.copyOf(DirectorIndex.in(level.dimension()));
                 spawning.set(true, server); // for this tick only
                 Surges.wave(server, s);
                 for (int t = 0; t < 10 && Surges.waiting() > 0; t++) Surges.visit(server, 2, s);
                 spawning.set(false, server);
-                List<Mob> since = newSince(level, before);
+                // Only what this wave brought.
+                List<Mob> since = newSince(level, beforeWave);
                 h.assertTrue(!near(since, player.position(), 16).isEmpty(), "the wave brought nothing to the player where they went");
-                List<Mob> atCamp = near(since, Vec3.atCenterOf(camp), 32);
-                h.assertTrue(atCamp.isEmpty(), atCamp.size() + " monster(s) came to the camp with nobody in it");
+                List<Mob> atCamp = near(since, middle, campReach);
+                h.assertTrue(atCamp.isEmpty(), atCamp.size() + " monster(s) came within " + campReach + " of the camp with nobody in it, at "
+                        + atCamp.stream().map(m -> m.blockPosition().toShortString()).toList() + "; the player stood at " + player.blockPosition().toShortString());
             } finally {
                 spawning.set(wasSpawning, server);
                 RaidConfig.CAMP_NO_SPAWN_RADIUS.set(wasRadius);
