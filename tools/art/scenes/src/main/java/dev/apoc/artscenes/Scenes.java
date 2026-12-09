@@ -33,7 +33,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -136,6 +138,25 @@ public final class Scenes {
         }, null));
         SCENES.add(new Scene("large_crate_front", 60, false, 6000, 3.8, 1.5, 38.7f, 22, Scenes::largeCrate, null));
         SCENES.add(new Scene("large_crate_back", 60, false, 6000, -1.8, 8.5, -141.3f, 22, Scenes::largeCrate, null));
+        // The large crate's other three facings, each seen from its front and one side.
+        SCENES.add(new Scene("large_crate_east", 60, false, 6000, 4.5, 6.5, 113.2f, 22, l -> largeCrate(l, Direction.EAST), null));
+        SCENES.add(new Scene("large_crate_south", 60, false, 6000, 0.5, 8.5, -156.8f, 22, l -> largeCrate(l, Direction.SOUTH), null));
+        SCENES.add(new Scene("large_crate_west", 60, false, 6000, -1.5, 4.5, -66.8f, 22, l -> largeCrate(l, Direction.WEST), null));
+        // Every container look as an item, in a chest screen.
+        SCENES.add(new Scene("container_items", 20, true, 6000, 0.5, 1.5, 0, 6, level -> {}, Scenes::openContainerItems));
+        // The corroded elites (decision 40) between the plain ones, by day and by night.
+        SCENES.add(new Scene("elites_close", 30, false, 6000, 0.5, 3.2, 0, 4, level -> {
+            mob(level, "apoc_mobs:shambler", -2.2, 6.5, 190);
+            mob(level, "apoc_mobs:shambler_elite", -0.4, 6.5, 175);
+            mob(level, "apoc_mobs:runner_elite", 1.4, 6.5, 185);
+            mob(level, "apoc_mobs:runner", 3.2, 6.5, 170);
+        }, null));
+        SCENES.add(new Scene("elites_night", 40, false, 18000, 0.5, 1.5, 0, 6, level -> {
+            mob(level, "apoc_mobs:shambler_elite", -1.2, 6.5, 195);
+            mob(level, "apoc_mobs:runner_elite", 1.8, 7.5, 160);
+            mob(level, "apoc_mobs:shambler", -3.8, 8.5, 120);
+            mob(level, "apoc_mobs:runner", 4.5, 9.0, 230);
+        }, null));
         SCENES.add(new Scene("hud", 40, true, 6000, 0.5, 1.5, 0, 6, level -> {
             mob(level, "apoc_mobs:shambler", -1.5, 8.5, 185);
             mob(level, "apoc_mobs:runner", 2.5, 9.5, 170);
@@ -216,6 +237,37 @@ public final class Scenes {
         for (int part = 0; part < 4; part++) {
             placeAt(level, "apoc_raid:large_container", at[part][0], 0, at[part][1], Map.of("facing", "north", "part", String.valueOf(part)));
         }
+    }
+
+    /** The 2x2 crate facing {@code facing}, its main block at 1, 5; the parts stand where apoc-raid's
+     * LargeContainerBlock.partPos puts them (to the front's right, then back). */
+    static void largeCrate(ServerLevel level, Direction facing) {
+        BlockPos main = new BlockPos(1, GROUND, 5);
+        for (int part = 0; part < 4; part++) {
+            BlockPos p = main.relative(facing.getCounterClockWise(), part & 1).relative(facing.getOpposite(), part >> 1);
+            placeAt(level, "apoc_raid:large_container", p.getX(), 0, p.getZ(),
+                    Map.of("facing", facing.getSerializedName(), "part", String.valueOf(part)));
+        }
+    }
+
+    /** Every container look as an item (a loot container's look rides on its block_state), with the wall and the
+     * large containers after them. Client side only. */
+    static void openContainerItems() {
+        Minecraft mc = Minecraft.getInstance();
+        SimpleContainer box = new SimpleContainer(27);
+        String[] looks = {"crate", "locker", "supply", "file_cabinet", "weapon_crate", "safe", "wreckage", "suitcase", "sack", "ammo_box"};
+        for (int i = 0; i < looks.length; i++) {
+            ItemStack stack = stack("apoc_raid:loot_container", 1);
+            if (!stack.isEmpty()) stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(Map.of("look", looks[i])));
+            box.setItem(i, stack);
+        }
+        box.setItem(10, stack("apoc_raid:wall_container", 1));
+        box.setItem(11, stack("apoc_raid:large_container", 1));
+        String[] vanilla = {"minecraft:chest", "minecraft:barrel", "minecraft:trapped_chest", "minecraft:ender_chest", "minecraft:shulker_box"};
+        for (int i = 0; i < vanilla.length; i++) box.setItem(18 + i, stack(vanilla[i], 1));
+        ChestMenu menu = ChestMenu.threeRows(1002, mc.player.getInventory(), box);
+        mc.setScreen(new ContainerScreen(menu, mc.player.getInventory(), Component.literal("搜刮容器")));
+        GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
     }
 
     /** apoc-ark's landing pod on its base: base, lower half, upper half. */
