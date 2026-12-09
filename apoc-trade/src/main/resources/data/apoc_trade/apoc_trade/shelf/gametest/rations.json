@@ -10,7 +10,8 @@
          "fallback": {"type": "apoc:items", "ingredient": {"item": "minecraft:emerald"}, "count": 1}}
       ],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}},
-      "limit": 2
+      "limit": 2,
+      "category": "food"
     },
     {
       "id": "kit",
@@ -21,19 +22,29 @@
       "reward": {"type": "apoc:all", "rewards": [
         {"type": "apoc:item", "item": {"id": "minecraft:iron_sword"}},
         {"type": "apoc:experience", "points": 5}
-      ]}
+      ]},
+      "category": "tools"
     },
     {
       "id": "buyback",
       "icon": {"id": "minecraft:rotten_flesh", "count": 8},
       "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:rotten_flesh"}, "count": 8}],
       "reward": {"type": "apoc_trade:money", "amount": 4},
-      "limit": 3
+      "limit": 3,
+      "category": "buyback"
     },
     {
       "id": "secret",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond"}},
       "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/mine_diamond"}
+    },
+    {
+      "id": "locked",
+      "price": [{"type": "apoc:money", "amount": 5}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:golden_apple"}},
+      "category": "tools",
+      "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/mine_diamond"},
+      "locked_text": "Mine a diamond first"
     },
     {
       "id": "free_money",

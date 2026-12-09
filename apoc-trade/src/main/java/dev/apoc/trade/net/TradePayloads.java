@@ -1,0 +1,145 @@
+package dev.apoc.trade.net;
+
+import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.TradeClock;
+import dev.apoc.trade.point.PointMenu;
+import dev.apoc.trade.recycler.RecyclerMenu;
+import dev.apoc.trade.shelf.ShelfMenu;
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+
+/**
+ * The trade screens on the wire. The client says only what the player chose: which offer and how many
+ * ({@link Buy}), which inventory slots to recycle ({@link Recycle}); the server checks it against the menu that is open
+ * and does it atomically. The server sends the menu's view when it changes ({@link View}) and how an action went
+ * ({@link Notice}).
+ */
+public final class TradePayloads {
+    /** The largest view the client accepts. */
+    static final int MAX_VIEW_BYTES = 1 << 21;
+
+    private TradePayloads() {}
+
+    /** Buy {@code count} of the offer under {@code key} from the shelf menu {@code containerId}, drawn from data {@code generation}. */
+    public record Buy(int containerId, int generation, String key, int count) implements CustomPacketPayload {
+        public static final Type<Buy> TYPE = new Type<>(ApocTrade.id("buy"));
+        public static final StreamCodec<FriendlyByteBuf, Buy> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.containerId);
+                    buf.writeVarInt(p.generation);
+                    buf.writeUtf(p.key, 256);
+                    buf.writeVarInt(p.count);
+                },
+                buf -> new Buy(buf.readVarInt(), buf.readVarInt(), buf.readUtf(256), buf.readVarInt()));
+
+        @Override
+        public Type<Buy> type() {
+            return TYPE;
+        }
+    }
+
+    /** Sell what inventory slots {@code slots} hold to the recycler menu {@code containerId}, if it fetches {@code expected}. */
+    public record Recycle(int containerId, List<Integer> slots, long expected) implements CustomPacketPayload {
+        public static final Type<Recycle> TYPE = new Type<>(ApocTrade.id("recycle"));
+        public static final StreamCodec<FriendlyByteBuf, Recycle> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.containerId);
+                    buf.writeVarInt(p.slots.size());
+                    for (int s : p.slots) buf.writeVarInt(s);
+                    buf.writeVarLong(p.expected);
+                },
+                buf -> {
+                    int id = buf.readVarInt();
+                    int n = buf.readVarInt();
+                    if (n < 0 || n > PointMenu.INVENTORY_SLOTS) throw new IllegalArgumentException("too many slots: " + n);
+                    List<Integer> slots = new ArrayList<>(n);
+                    for (int i = 0; i < n; i++) slots.add(buf.readVarInt());
+                    return new Recycle(id, slots, buf.readVarLong());
+                });
+
+        @Override
+        public Type<Recycle> type() {
+            return TYPE;
+        }
+    }
+
+    /** The view of menu {@code containerId}, encoded with the menu's codec, and the server's clock when it was sent. */
+    public record View(int containerId, long serverTime, byte[] data) implements CustomPacketPayload {
+        public static final Type<View> TYPE = new Type<>(ApocTrade.id("view"));
+        public static final StreamCodec<FriendlyByteBuf, View> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.containerId);
+                    buf.writeLong(p.serverTime);
+                    buf.writeByteArray(p.data);
+                },
+                buf -> new View(buf.readVarInt(), buf.readLong(), buf.readByteArray(MAX_VIEW_BYTES)));
+
+        @Override
+        public Type<View> type() {
+            return TYPE;
+        }
+    }
+
+    /** How the last action at menu {@code containerId} went, to show on its screen. */
+    public record Notice(int containerId, boolean success, Component text) implements CustomPacketPayload {
+        public static final Type<Notice> TYPE = new Type<>(ApocTrade.id("notice"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Notice> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.containerId);
+                    buf.writeBoolean(p.success);
+                    ComponentSerialization.TRUSTED_STREAM_CODEC.encode(buf, p.text);
+                },
+                buf -> new Notice(buf.readVarInt(), buf.readBoolean(), ComponentSerialization.TRUSTED_STREAM_CODEC.decode(buf)));
+
+        @Override
+        public Type<Notice> type() {
+            return TYPE;
+        }
+    }
+
+    /** Sends menu {@code menu}'s view, if the player's connection takes trade payloads (GameTests' fake players do not). */
+    public static void sendView(ServerPlayer player, PointMenu<?> menu, byte[] data) {
+        if (player.connection != null && player.connection.hasChannel(View.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new View(menu.containerId, TradeClock.millis(), data));
+        }
+    }
+
+    public static void notice(ServerPlayer player, PointMenu<?> menu, boolean success, Component text) {
+        if (player.connection != null && player.connection.hasChannel(Notice.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new Notice(menu.containerId, success, text));
+        }
+    }
+
+    /** Handles a purchase on the server thread: only for the shelf menu the player has open, while it is still valid. */
+    public static void handle(ServerPlayer player, Buy p) {
+        if (player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
+            menu.buy(p.generation(), p.key(), p.count());
+        }
+    }
+
+    /** Handles a sale on the server thread: only for the recycler menu the player has open, while it is still valid. */
+    public static void handle(ServerPlayer player, Recycle p) {
+        if (player.containerMenu instanceof RecyclerMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
+            menu.recycle(p.slots(), p.expected());
+        }
+    }
+
+    /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
+    public static void register(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar r = event.registrar("1");
+        r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> handle((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> handle((ServerPlayer) ctx.player(), p)));
+        r.playToClient(View.TYPE, View.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
+        r.playToClient(Notice.TYPE, Notice.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
+    }
+}

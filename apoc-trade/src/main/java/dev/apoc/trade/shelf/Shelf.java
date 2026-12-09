@@ -2,6 +2,7 @@ package dev.apoc.trade.shelf;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.data.Condition;
@@ -43,7 +44,9 @@ import org.slf4j.Logger;
  *       "price": [{"type": "apoc:money", "amount": 20}],
  *       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}},
  *       "limit": 4,
- *       "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/smelt_iron"}
+ *       "category": "food",
+ *       "condition": {"type": "apoc:advancement", "advancement": "minecraft:story/smelt_iron"},
+ *       "locked_text": "Smelt iron first"
  *     }
  *   ]
  * }
@@ -52,8 +55,11 @@ import org.slf4j.Logger;
  * Only {@code offers}, and in each offer {@code reward}, are required. {@code price} is a list of the lib's {@link Cost}s,
  * all of them paid (none: free); {@code limit} is how many times one player may buy the offer per restock (none: no
  * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
- * whose {@code condition} fails is not shown to that player. {@code id} keeps a player's count when offers are added or
- * reordered (default: the offer's place in the list). {@code icon} defaults to the first item the reward gives; an offer
+ * whose {@code condition} fails is shown greyed out with {@code locked_text} (a text component) as the reason, or, with no
+ * {@code locked_text}, not shown to that player at all. {@code category} (a word such as {@code food}) puts the offer
+ * under a tab of that name ({@code apoc_trade.category.<category>} in the language files, else the word itself); offers
+ * without one appear only under "All". {@code id} keeps a player's count when offers are added or reordered (default:
+ * the offer's place in the list). {@code icon} defaults to the first item the reward gives; an offer
  * that gives no item but pays money (a buy-back) shows the scrip, named for the money it pays; anything else, paper.
  *
  * <p>An offer whose reward pays money ({@code apoc_trade:money}, also inside {@code apoc:all}) must have a {@code limit}:
@@ -65,18 +71,31 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
     public static final int DAY_MINUTES = 24 * 60;
 
     public record Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward,
-                        Optional<Integer> limit, Optional<Condition> condition) {
+                        Optional<Integer> limit, Optional<Condition> condition, Optional<String> category,
+                        Optional<Component> lockedText) {
+        /** A category is a word: lower-case letters, digits and underscores. */
+        private static final Codec<String> CATEGORY = Codec.STRING.validate(c -> c.matches("[a-z0-9_]{1,32}") ? DataResult.success(c)
+                : DataResult.error(() -> "a category is 1 to 32 of a-z, 0-9 and _: " + c));
+
         public static final Codec<Offer> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.optionalFieldOf("id").forGetter(Offer::id),
                 ItemStack.CODEC.optionalFieldOf("icon").forGetter(Offer::icon),
                 Cost.CODEC.listOf().optionalFieldOf("price", List.of()).forGetter(Offer::price),
                 Reward.CODEC.fieldOf("reward").forGetter(Offer::reward),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("limit").forGetter(Offer::limit),
-                Condition.CODEC.optionalFieldOf("condition").forGetter(Offer::condition)
+                Condition.CODEC.optionalFieldOf("condition").forGetter(Offer::condition),
+                CATEGORY.optionalFieldOf("category").forGetter(Offer::category),
+                ComponentSerialization.CODEC.optionalFieldOf("locked_text").forGetter(Offer::lockedText)
         ).apply(i, Offer::new));
 
+        /** An offer with no category or locked text (tests and scenes). */
+        public Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward, Optional<Integer> limit,
+                     Optional<Condition> condition) {
+            this(id, icon, price, reward, limit, condition, Optional.empty(), Optional.empty());
+        }
+
         Offer withId(String id) {
-            return new Offer(Optional.of(id), icon, price, reward, limit, condition);
+            return new Offer(Optional.of(id), icon, price, reward, limit, condition, category, lockedText);
         }
 
         /** Whether the reward pays money into the account. */
@@ -89,9 +108,14 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             return reward instanceof Rewards.All all && all.rewards().stream().anyMatch(Offer::paysMoney);
         }
 
-        /** Whether {@code player} is offered this at all. */
-        public boolean shownTo(ServerPlayer player) {
+        /** Whether {@code player} meets the offer's condition, so may buy it. */
+        public boolean unlockedFor(ServerPlayer player) {
             return condition.isEmpty() || condition.get().test(player);
+        }
+
+        /** Whether {@code player} sees the offer: they meet its condition, or it says why they do not. */
+        public boolean shownTo(ServerPlayer player) {
+            return lockedText.isPresent() || unlockedFor(player);
         }
 
         /**

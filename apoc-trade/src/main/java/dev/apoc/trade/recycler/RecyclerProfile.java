@@ -53,6 +53,43 @@ public record RecyclerProfile(long defaultPrice, List<Price> prices) {
     /** Every profile in the loaded data packs. */
     public static final CodecJsonLoader<RecyclerProfile> LOADER = new CodecJsonLoader<>("apoc_trade/recycler", CODEC) {};
 
+    /** Why a recycler does not take an item. */
+    public enum Refusal {
+        /** It takes it. */
+        NONE,
+        /** There is nothing there. */
+        EMPTY,
+        /** It holds other items (a filled shulker box or bundle): empty it first. */
+        HOLDS_ITEMS,
+        /** It has no scrap value here. */
+        NOT_TAKEN,
+        /** It is too worn to be worth anything. */
+        WORN_OUT
+    }
+
+    /** What one of {@code stack}'s items fetches here, and if nothing, why. */
+    public record Appraisal(long unit, Refusal refusal) {
+        public boolean taken() {
+            return refusal == Refusal.NONE;
+        }
+    }
+
+    public Appraisal appraise(ItemStack stack) {
+        if (stack.isEmpty()) return new Appraisal(0, Refusal.EMPTY);
+        if (holdsItems(stack)) return new Appraisal(0, Refusal.HOLDS_ITEMS);
+        long full = listPrice(stack);
+        if (full <= 0) return new Appraisal(0, Refusal.NOT_TAKEN);
+        long unit = unitPrice(stack);
+        return unit > 0 ? new Appraisal(unit, Refusal.NONE) : new Appraisal(0, Refusal.WORN_OUT);
+    }
+
+    private long listPrice(ItemStack stack) {
+        for (Price p : prices) {
+            if (p.ingredient().test(stack)) return p.price();
+        }
+        return defaultPrice;
+    }
+
     /** What one of {@code stack}'s items fetches here; 0 if the recycler does not take it. */
     public long unitPrice(ItemStack stack) {
         if (stack.isEmpty() || holdsItems(stack)) return 0;

@@ -9,12 +9,15 @@ import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
+import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.shelf.ShelfLedger;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
+import dev.apoc.trade.shelf.ShelfView;
 import dev.apoc.trade.wallet.TradeRewards;
+import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -25,6 +28,7 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -58,6 +62,7 @@ public final class ShelfTests {
     private static final int KIT = 1;
     private static final int BUYBACK = 2;
     private static final int SECRET = 3;
+    private static final int LOCKED = 4;
 
     private static Shelf rations() {
         return Shelf.LOADER.get(RATIONS).orElseThrow(() -> new IllegalStateException("the GameTest shelf " + RATIONS + " did not load"));
@@ -70,7 +75,11 @@ public final class ShelfTests {
     @GameTest(template = EMPTY)
     public static void shelfLoadsFromData(GameTestHelper h) {
         Shelf shelf = rations();
-        h.assertTrue(shelf.offers().size() == 4, "expected 4 offers, have " + shelf.offers().size());
+        h.assertTrue(shelf.offers().size() == 5, "expected 5 offers, have " + shelf.offers().size());
+        h.assertTrue(shelf.offers().get(BREAD).category().equals(Optional.of("food")), "the bread is filed under food");
+        h.assertTrue(shelf.offers().get(SECRET).category().isEmpty(), "an offer without a category has none");
+        h.assertTrue(shelf.offers().get(LOCKED).lockedText().map(t -> t.getString().equals("Mine a diamond first")).orElse(false),
+                "the locked offer says why");
         h.assertTrue(shelf.restockMinutes() == 60, "the shelf restocks hourly");
         h.assertTrue(shelf.key(BREAD).equals("bread"), "offers keep their id as key");
         h.assertTrue(shelf.offers().get(BREAD).iconStack().is(Items.BREAD), "the icon defaults to the reward's item");
@@ -318,6 +327,9 @@ public final class ShelfTests {
             ShelfTrade.Result r = ShelfTrade.buy(player, RATIONS, rations(), BREAD);
             h.assertTrue(r.outcome() == ShelfTrade.Outcome.CANT_AFFORD, "the money price cannot be paid away from the account: " + r);
             h.assertTrue(player.getInventory().countItem(Items.EMERALD) == 1, "the fallback item price is not used while the wallet exists");
+            ShelfView.OfferView bread = offer(ShelfView.build(player, RATIONS, rations(), 1), "bread");
+            h.assertTrue(bread != null && bread.status() == ShelfView.Status.UNAVAILABLE && bread.dimmed(),
+                    "the view should grey the bread out away from the account: " + bread);
         } finally {
             TradeConfig.override(null);
             TestPlayers.leave(player);
@@ -325,9 +337,13 @@ public final class ShelfTests {
         h.succeed();
     }
 
-    /** An operator places the shelf; using its block opens it; a click on an offer buys one; icons stay put. */
+    /**
+     * An operator places the shelf; using its block opens its menu with the view: the offers the player may see (the
+     * locked one greyed with its reason, the secret one not at all), what each costs and what the player has. A purchase
+     * through the payload buys; clicks on the menu's slots move nothing.
+     */
     @GameTest(template = EMPTY)
-    public static void buysThroughTheScreen(GameTestHelper h) {
+    public static void buysThroughTheMenu(GameTestHelper h) {
         BlockPos rel = new BlockPos(1, 1, 1);
         h.setBlock(rel, Blocks.CHEST);
         BlockPos pos = h.absolutePos(rel);
@@ -342,18 +358,34 @@ public final class ShelfTests {
             player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             h.assertTrue(player.containerMenu instanceof ShelfMenu, "using the block should open the shelf, not " + player.containerMenu);
             ShelfMenu menu = (ShelfMenu) player.containerMenu;
-            h.assertTrue(menu.slotOf("secret") < 0, "the hidden offer should not be on the screen");
-            int bread = menu.slotOf("bread");
-            h.assertTrue(bread >= 0, "the bread should be on the screen");
+            ShelfView view = menu.view();
+            h.assertTrue(offer(view, "secret") == null, "the hidden offer should not be in the view");
+            ShelfView.OfferView bread = offer(view, "bread");
+            h.assertTrue(bread != null && bread.status() == ShelfView.Status.OK && bread.maxCount() == 1,
+                    "30 buys one bread at 20: " + bread);
+            ShelfView.OfferView locked = offer(view, "locked");
+            h.assertTrue(locked != null && locked.status() == ShelfView.Status.LOCKED && locked.dimmed()
+                    && locked.reason().map(r -> r.getString().equals("Mine a diamond first")).orElse(false), "the locked offer: " + locked);
+            h.assertTrue(view.balance() == 30, "the view shows the balance");
 
-            menu.clicked(bread, 0, ClickType.PICKUP, player);
+            player.getInventory().setItem(0, new ItemStack(Items.STICK, 5));
+            menu.clicked(0, 0, ClickType.PICKUP, player);
+            menu.clicked(0, 0, ClickType.QUICK_MOVE, player);
+            h.assertTrue(menu.getCarried().isEmpty() && player.getInventory().getItem(0).getCount() == 5, "a click moved an item");
+
+            TradePayloads.handle(player, new TradePayloads.Buy(menu.containerId, view.generation(), "bread", 1));
             h.assertTrue(balance(player) == 10, "one bread at 20 from 30 leaves 10, have " + balance(player));
             h.assertTrue(player.getInventory().countItem(Items.BREAD) == 3, "the bread should be in the inventory");
-            h.assertTrue(menu.getCarried().isEmpty(), "clicking the offer picked its icon up");
-            h.assertTrue(menu.getSlot(bread).hasItem(), "the offer's icon left its slot");
 
-            menu.clicked(bread, 0, ClickType.QUICK_MOVE, player);
-            h.assertTrue(balance(player) == 10, "10 should not buy a second bread at 20");
+            TradePayloads.handle(player, new TradePayloads.Buy(menu.containerId, view.generation(), "locked", 1));
+            h.assertTrue(balance(player) == 10 && player.getInventory().countItem(Items.GOLDEN_APPLE) == 0, "a locked offer sold");
+            TradePayloads.handle(player, new TradePayloads.Buy(menu.containerId + 1, view.generation(), "bread", 1));
+            h.assertTrue(balance(player) == 10, "a purchase for another menu went through");
+
+            menu.refresh();
+            ShelfView.OfferView after = offer(menu.view(), "bread");
+            h.assertTrue(after != null && after.left() == 1 && after.status() == ShelfView.Status.SHORT && after.maxCount() == 0,
+                    "after one bread: one left, but 10 does not buy it: " + after);
         } finally {
             TradePoints.get(player.server).remove(at);
             TestPlayers.leave(player);
@@ -361,12 +393,90 @@ public final class ShelfTests {
         h.succeed();
     }
 
+    /** Several of one offer are bought at once, within the limit; asking for more than is left buys none. */
+    @GameTest(template = EMPTY)
+    public static void buysSeveralAtOnce(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 100, REASON);
+            ShelfTrade.Result tooMany = ShelfTrade.buy(player, RATIONS, rations(), BREAD, 3);
+            h.assertTrue(tooMany.outcome() == ShelfTrade.Outcome.SOLD_OUT, "3 bread passes the limit of 2: " + tooMany);
+            h.assertTrue(balance(player) == 100 && player.getInventory().countItem(Items.BREAD) == 0, "asking for too many bought some");
+            ShelfTrade.Result two = ShelfTrade.buy(player, RATIONS, rations(), BREAD, 2);
+            h.assertTrue(two.outcome() == ShelfTrade.Outcome.BOUGHT && two.count() == 2, "two bread at once: " + two);
+            h.assertTrue(balance(player) == 60 && player.getInventory().countItem(Items.BREAD) == 6, "two bread cost 40 and give 6");
+            h.assertTrue(ShelfTrade.left(player, RATIONS, rations(), BREAD).equals(Optional.of(0)), "both count toward the limit");
+            h.assertTrue(ShelfTrade.buy(player, RATIONS, rations(), BREAD, 0).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER, "0 is no count");
+            h.assertTrue(ShelfTrade.buy(player, RATIONS, rations(), BREAD, ShelfTrade.MAX_COUNT + 1).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER,
+                    "more than 64 at once is refused");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Enough for one but not for two: buying two buys nothing, and what the first would have paid stays. */
+    @GameTest(template = EMPTY)
+    public static void severalAreAllOrNothing(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 100, REASON);
+            player.getInventory().add(new ItemStack(Items.IRON_INGOT, 3));
+            ShelfTrade.Result r = ShelfTrade.buy(player, RATIONS, rations(), KIT, 2);
+            h.assertTrue(r.outcome() == ShelfTrade.Outcome.CANT_AFFORD, "3 ingots pay for one kit, not two: " + r);
+            h.assertTrue(balance(player) == 100, "the money for the first kit should be put back, have " + balance(player));
+            h.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 3, "the ingots should be put back");
+            h.assertTrue(player.getInventory().countItem(Items.IRON_SWORD) == 0 && player.totalExperience == 0, "the first kit was given");
+
+            ShelfView.OfferView kit = offer(ShelfView.build(player, RATIONS, rations(), 1), "kit");
+            h.assertTrue(kit != null && kit.maxCount() == 1, "the view should allow one kit, the ingots for one: " + kit);
+            ShelfView.CostLine iron = kit.costs().stream().filter(c -> c.kind() == ShelfView.CostKind.ITEMS).findFirst().orElse(null);
+            h.assertTrue(iron != null && iron.amount() == 2 && iron.have() == 3, "the iron line: 2 each, 3 had: " + iron);
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** The view travels whole: what is read back writes the same bytes. */
+    @GameTest(template = EMPTY)
+    public static void viewSurvivesTheWire(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 70, REASON);
+            ShelfView view = ShelfView.build(player, RATIONS, rations(), 3);
+            byte[] once = encode(h, view);
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(once), h.getLevel().registryAccess());
+            ShelfView back = ShelfView.STREAM_CODEC.decode(buf);
+            h.assertTrue(java.util.Arrays.equals(once, encode(h, back)), "the view changed on the wire");
+            h.assertTrue(back.offers().size() == view.offers().size() && back.generation() == 3, "offers or generation lost");
+            h.assertTrue(offer(back, "buyback").category().equals(Optional.of("buyback")), "the category was lost");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    private static byte[] encode(GameTestHelper h, ShelfView view) {
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+        ShelfView.STREAM_CODEC.encode(buf, view);
+        byte[] out = new byte[buf.readableBytes()];
+        buf.readBytes(out);
+        return out;
+    }
+
+    @javax.annotation.Nullable
+    private static ShelfView.OfferView offer(ShelfView view, String key) {
+        for (ShelfView.OfferView o : view.offers()) if (o.key().equals(key)) return o;
+        return null;
+    }
+
     /**
-     * A /reload while the screen is open: a click on what the screen showed buys nothing (not the offer now at that place,
-     * nor one that is gone), and the screen is redrawn from the new shelf.
+     * A /reload while the screen is open: a purchase from the old view buys nothing (not the offer now under that key,
+     * nor one that is gone), and the view is redrawn from the new shelf with a new generation.
      */
     @GameTest(template = EMPTY)
-    public static void staleScreenBuysNothing(GameTestHelper h) {
+    public static void staleViewBuysNothing(GameTestHelper h) {
         BlockPos rel = new BlockPos(1, 1, 1);
         h.setBlock(rel, Blocks.STONE);
         BlockPos pos = h.absolutePos(rel);
@@ -378,26 +488,27 @@ public final class ShelfTests {
             BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
             player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
             ShelfMenu menu = (ShelfMenu) player.containerMenu;
-            int oldBread = menu.slotOf("bread");
+            int first = menu.view().generation();
 
-            Shelf.Offer gem = offer(Optional.of("gem"), List.of(new Costs.Money(1)), new Rewards.Give(new ItemStack(Items.DIAMOND)), Optional.empty());
-            Shelf.Offer bread = offer(Optional.of("bread"), List.of(new Costs.Money(20)),
-                    new Rewards.Give(new ItemStack(Items.BREAD, 3)), Optional.empty());
-            // Reloaded: the gem now stands where the bread was shown.
-            Shelf.LOADER.replace(RATIONS, new Shelf(Optional.empty(), 60, List.of(gem, bread)));
-            menu.clicked(oldBread, 0, ClickType.PICKUP, player);
+            Shelf.Offer gem = offer(Optional.of("bread"), List.of(new Costs.Money(1)), new Rewards.Give(new ItemStack(Items.DIAMOND)), Optional.empty());
+            // Reloaded: "bread" is now a diamond for 1.
+            Shelf.LOADER.replace(RATIONS, new Shelf(Optional.empty(), 60, List.of(gem)));
+            TradePayloads.handle(player, new TradePayloads.Buy(menu.containerId, first, "bread", 1));
             h.assertTrue(balance(player) == 100 && player.getInventory().countItem(Items.DIAMOND) == 0
-                    && player.getInventory().countItem(Items.BREAD) == 0, "a click on a stale screen bought something");
-            int oldGem = menu.slotOf("gem");
-            h.assertTrue(oldGem >= 0, "the screen should be redrawn from the new shelf");
+                    && player.getInventory().countItem(Items.BREAD) == 0, "a purchase from a stale view bought something");
+            menu.refresh();
+            int second = menu.view().generation();
+            h.assertTrue(second != first, "the view should be redrawn from the new shelf");
 
-            // Reloaded again without the gem: the offer clicked is gone.
+            // Reloaded again without it: the offer is gone.
+            Shelf.Offer bread = offer(Optional.of("loaf"), List.of(new Costs.Money(20)), new Rewards.Give(new ItemStack(Items.BREAD, 3)), Optional.empty());
             Shelf.LOADER.replace(RATIONS, new Shelf(Optional.empty(), 60, List.of(bread)));
-            menu.clicked(oldGem, 0, ClickType.PICKUP, player);
+            menu.refresh();
+            TradePayloads.handle(player, new TradePayloads.Buy(menu.containerId, menu.view().generation(), "bread", 1));
             h.assertTrue(balance(player) == 100 && player.getInventory().countItem(Items.DIAMOND) == 0, "an offer no longer on the shelf was sold");
 
-            menu.clicked(menu.slotOf("bread"), 0, ClickType.PICKUP, player);
-            h.assertTrue(balance(player) == 80 && player.getInventory().countItem(Items.BREAD) == 3, "the redrawn bread should sell at 20");
+            TradePayloads.handle(player, new TradePayloads.Buy(menu.containerId, menu.view().generation(), "loaf", 1));
+            h.assertTrue(balance(player) == 80 && player.getInventory().countItem(Items.BREAD) == 3, "the redrawn loaf should sell at 20");
             h.assertTrue(ShelfTrade.buy(player, RATIONS, Shelf.LOADER.get(RATIONS).orElseThrow(), 99).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER,
                     "an index past the end should be refused, not throw");
         } finally {
