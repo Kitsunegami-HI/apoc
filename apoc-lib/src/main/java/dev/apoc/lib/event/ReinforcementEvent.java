@@ -12,7 +12,9 @@ import org.jetbrains.annotations.Nullable;
  * other mods' leader monsters may too. apoc-raid's director takes it as one small visit near {@link #pos()}: at most
  * {@link #size()} spawns by its usual rules (out of sight, not into no-spawn zones), still within its budget and its
  * per-player, per-region and server caps, so a call never adds monsters the director would not have spent anyway. It
- * writes how many it spawned into {@link #granted()}.
+ * writes how many it spawned into {@link #granted()}. Like vanilla's zombie reinforcements, the answering side
+ * finalizes what it spawns as {@link net.minecraft.world.entity.MobSpawnType#REINFORCEMENT} and sets their target to
+ * {@link #target()}; monsters that lie dormant when spawned otherwise (apoc-mobs' infected) stay awake for it.
  *
  * <p>Server side, on the game bus; not cancellable, as the call has been made. Without apoc-raid nobody answers and
  * {@code granted} stays 0; the caller does its own part (apoc-mobs wakes and draws the infected already nearby).
