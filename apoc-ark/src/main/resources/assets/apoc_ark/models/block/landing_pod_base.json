@@ -1,8 +1,8 @@
 {
   "parent": "minecraft:block/cube_bottom_top",
   "textures": {
-    "top": "minecraft:block/respawn_anchor_top_off",
-    "side": "minecraft:block/lodestone_side",
-    "bottom": "minecraft:block/lodestone_top"
+    "top": "apoc_ark:block/landing_pod_base_top",
+    "side": "apoc_ark:block/landing_pod_base_side",
+    "bottom": "apoc_ark:block/landing_pod_base_bottom"
   }
 }
