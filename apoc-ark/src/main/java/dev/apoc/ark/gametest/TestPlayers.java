@@ -1,0 +1,42 @@
+package dev.apoc.ark.gametest;
+
+import com.mojang.authlib.GameProfile;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.level.GameType;
+
+/**
+ * Players who really join the server, in survival: {@code GameTestHelper}'s mock players always answer that they are in
+ * creative. Their connection is an embedded channel, so whatever the server sends them is kept, not sent anywhere.
+ */
+final class TestPlayers {
+    private TestPlayers() {}
+
+    /**
+     * A new player (a fresh id: the server has never seen them) joining the server, as a client logging in does. They
+     * are put into {@code level} before joining; where they end up is the server's call (the world spawn, or aboard).
+     *
+     * @param beforeJoining run on the player before they join: to make them a returning player, say
+     */
+    static ServerPlayer join(ServerLevel level, Consumer<ServerPlayer> beforeJoining) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-player"), false);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+        beforeJoining.accept(player);
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    /** The player logs out. */
+    static void leave(ServerPlayer player) {
+        player.server.getPlayerList().remove(player);
+    }
+}

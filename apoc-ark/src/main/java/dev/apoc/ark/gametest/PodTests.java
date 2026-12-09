@@ -2,6 +2,7 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.ship.ArkPoint;
@@ -29,7 +30,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Landing pods and the way back, in batch {@value ArkDimensionTests#SHIP} (the nether stands in for the ark, with the
- * placeholder hull on it; the surface is the flat test overworld, region 0 0). The way back is what apoc-raid's
+ * placeholder hull on it; the surface is the flat test overworld, the landing area x and z 0 to 512). The way back is what apoc-raid's
  * extraction does: ask {@link ArkQuery#returnPoint}, grant a permit, teleport.
  */
 @GameTestHolder(ApocArk.MODID)
@@ -48,7 +49,7 @@ public final class PodTests {
     }
 
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = LANDING_TIMEOUT)
-    public static void emergencyPodLandsInTheArkRegion(GameTestHelper h) {
+    public static void emergencyPodLandsInTheLandingArea(GameTestHelper h) {
         ServerPlayer player = aboard(h, ArkPoint.POD_BAY);
         AtomicReference<LandingEvent> landed = new AtomicReference<>();
         Consumer<LandingEvent> listener = e -> {
@@ -64,7 +65,7 @@ public final class PodTests {
             ServerLevel surface = h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
             h.assertTrue(player.level() == surface, "the player is not on the surface");
             BlockPos at = player.blockPosition();
-            h.assertTrue(ArkConfig.ship().region().contains(at), "the pod landed outside the ark's region, at " + at);
+            h.assertTrue(LandingArea.current(h.getLevel().getServer()).orElseThrow().contains(at), "the pod landed outside the landing area, at " + at);
             h.assertTrue(LandingSites.standable(surface, at.below()), "the pod landed somewhere one cannot stand, at " + at);
             h.assertTrue(landed.get().landing().equals(at) && landed.get().pod().equals(PodLaunches.EMERGENCY),
                     "the landing event does not say where and how the player landed");

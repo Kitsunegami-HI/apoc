@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import dev.apoc.lib.region.RegionPos;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -12,18 +11,20 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ColumnPos;
 import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
 class ArkConfigTest {
     @Test
-    void readsRegions() {
-        assertEquals(Optional.of(new RegionPos(0, 0)), ArkConfig.parseRegion("0 0"));
-        assertEquals(Optional.of(new RegionPos(-3, 12)), ArkConfig.parseRegion("  -3   12 "));
-        assertTrue(ArkConfig.parseRegion("").isEmpty());
-        assertTrue(ArkConfig.parseRegion("1").isEmpty());
-        assertTrue(ArkConfig.parseRegion("1 2 3").isEmpty());
-        assertTrue(ArkConfig.parseRegion("1.5 2").isEmpty());
+    void readsAnchors() {
+        assertEquals(Optional.of(Optional.empty()), ArkConfig.parseAnchor(""), "blank is the world spawn");
+        assertEquals(Optional.of(Optional.empty()), ArkConfig.parseAnchor("   "));
+        assertEquals(Optional.of(Optional.of(new ColumnPos(100, -20))), ArkConfig.parseAnchor("100 -20"));
+        assertEquals(Optional.of(Optional.of(new ColumnPos(-3, 12))), ArkConfig.parseAnchor("  -3   12 "));
+        assertTrue(ArkConfig.parseAnchor("1").isEmpty());
+        assertTrue(ArkConfig.parseAnchor("1 2 3").isEmpty());
+        assertTrue(ArkConfig.parseAnchor("1.5 2").isEmpty());
     }
 
     /** What a server gets with no config file yet: the hull in apoc_ark:ark, the grass in its middle free to build on. */
@@ -34,12 +35,24 @@ class ArkConfigTest {
         ResourceKey<Level> ark = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("apoc_ark:ark"));
         assertEquals(ark, ship.dimension());
         assertEquals(ArkConfig.Ship.DEFAULT, ship);
+        assertTrue(ship.anchor().isEmpty(), "the default anchor is not the world spawn");
+        assertEquals(256, ship.landingRadius());
         assertTrue(rules.isArk(ark));
         assertTrue(rules.inFreeBuildZone(ark, ship.hullCenter().above()), "the middle of the default hull is not a free-build zone");
         assertTrue(rules.inFreeBuildZone(ark, ship.hullCenter().offset(20, 1, 0)), "the free-build zone is smaller than the hull's grass");
         assertFalse(rules.inFreeBuildZone(ark, ship.hullCenter().offset(21, 1, 0)), "the free-build zone reaches the hull");
         assertTrue(rules.protectBlocks());
         assertFalse(rules.permitOnlyTravel());
+    }
+
+    /** On its own apoc-ark leaves players where vanilla puts them; the pack turns these on. It pre-generates by default. */
+    @Test
+    void comingAboardIsThePacksAndPregenIsOn() {
+        assertEquals(ArkConfig.Aboard.DEFAULT, ArkConfig.defaultAboard());
+        assertFalse(ArkConfig.defaultAboard().respawnAboard());
+        assertFalse(ArkConfig.defaultAboard().startAboard());
+        assertEquals(ArkConfig.Pregen.DEFAULT, ArkConfig.defaultPregen());
+        assertTrue(ArkConfig.defaultPregen().chunksPerTick() > 0);
     }
 
     @Test

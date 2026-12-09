@@ -4,6 +4,8 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.ark.ship.ArkHull;
@@ -43,6 +45,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
  *   <li>{@code pod emergency [players]}: launches their emergency pods, as using a pod does; they must be aboard.</li>
  *   <li>{@code pod standard <x> <z> [players]}: launches their standard pods for that point, as the pod screen does.</li>
+ *   <li>{@code landing}: where the landing area is and how far its preparation (generating and surveying it) has
+ *   got.</li>
+ *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
  *   <li>{@code builder list}</li>
@@ -85,6 +90,10 @@ public final class ArkCommands {
                                         .executes(c -> launchStandard(c.getSource(), List.of(c.getSource().getPlayerOrException()), ColumnPosArgument.getColumnPos(c, "site")))
                                         .then(Commands.argument("targets", EntityArgument.players())
                                                 .executes(c -> launchStandard(c.getSource(), EntityArgument.getPlayers(c, "targets"), ColumnPosArgument.getColumnPos(c, "site")))))))
+                .then(Commands.literal("landing")
+                        .executes(c -> landing(c.getSource()))
+                        .then(Commands.literal("prepare")
+                                .executes(c -> prepareLanding(c.getSource()))))
                 .then(Commands.literal("hull")
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource()))))
@@ -142,6 +151,48 @@ public final class ArkCommands {
         int count = launched;
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.pod.launched", count), true);
         return launched;
+    }
+
+    private static int landing(CommandSourceStack source) {
+        Optional<LandingArea> found = LandingArea.current(source.getServer());
+        if (found.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.landing.none"));
+            return 0;
+        }
+        LandingArea area = found.get();
+        String surface = area.surface().location().toString();
+        Optional<LandingPregen.Progress> progress = LandingPregen.progress().filter(p -> p.area().equals(area));
+        if (progress.isEmpty()) {
+            boolean ready = LandingPregen.ready(source.getServer(), area);
+            source.sendSuccess(() -> Component.translatable(ready ? "apoc_ark.command.landing.ready" : "apoc_ark.command.landing.pending",
+                    area.centerX(), area.centerZ(), area.radius(), surface), false);
+            return ready ? 100 : 0;
+        }
+        LandingPregen.Progress p = progress.get();
+        if (p.phase() == LandingPregen.Phase.READY && p.generating()) {
+            source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.ready", area.centerX(), area.centerZ(), area.radius(), surface), false);
+            return 100;
+        }
+        String phase = switch (p.phase()) {
+            case SURVEYING -> "surveying";
+            case GENERATING -> !p.generating() ? "off" : p.paused() ? "paused" : "generating";
+            case RESURVEYING -> "resurveying";
+            case READY -> p.generating() ? "ready" : "off";
+        };
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.progress", area.centerX(), area.centerZ(), area.radius(), surface,
+                Component.translatable("apoc_ark.command.landing.phase." + phase), p.percent(), p.existing() + p.generated(), p.total(),
+                p.existing(), p.generated(), p.waiting(), p.millis() / 1000), false);
+        return p.percent();
+    }
+
+    private static int prepareLanding(CommandSourceStack source) {
+        Optional<LandingArea> area = LandingArea.current(source.getServer());
+        if (area.isEmpty() || !LandingPregen.prepareAgain(source.getServer())) {
+            source.sendFailure(Component.translatable("apoc_ark.command.landing.none"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.prepare", area.get().centerX(), area.get().centerZ()), true);
+        return 1;
     }
 
     private static int placeHull(CommandSourceStack source) {

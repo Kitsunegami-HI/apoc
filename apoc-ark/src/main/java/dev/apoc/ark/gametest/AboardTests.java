@@ -19,6 +19,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.animal.horse.SkeletonHorse;
@@ -36,7 +37,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * Rules aboard that need a dimension where beds work: batch {@value #OVERWORLD_ARK} stands the overworld in for the ark
  * (the nether of {@value ArkDimensionTests#SHIP} blows beds up), places the placeholder hull there with its usual free-build
- * zone, and has players really use beds, through the same call a right click makes. Also: no skeleton trap horses aboard.
+ * zone, and has players really use beds, through the same call a right click makes, and respawn at them. Also: no
+ * skeleton trap horses aboard.
  */
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
@@ -51,11 +53,13 @@ public final class AboardTests {
         MinecraftServer server = level.getServer();
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.OVERWORLD), false, true, List.of(new FreeBuildZone(Level.OVERWORLD, 0, 0, 20))));
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.OVERWORLD));
+        ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         if (!ArkHull.place(server)) throw new IllegalStateException("could not place the hull in the stand-in ark");
     }
 
     @AfterBatch(batch = OVERWORLD_ARK)
     public static void afterOverworldArk(ServerLevel level) {
+        ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
     }
@@ -88,6 +92,29 @@ public final class AboardTests {
         useBed(player, bed);
         h.assertTrue(bed.equals(player.getRespawnPosition()) && player.getRespawnDimension() == Level.OVERWORLD,
                 "a non-builder could not set their respawn point at the infirmary's bed (it is " + player.getRespawnPosition() + ")");
+        h.succeed();
+    }
+
+    /**
+     * With {@code respawnAboard} on, a respawn point at the infirmary's bed is a good one: the player comes back at that
+     * bed, as in vanilla, not at the infirmary's point (four blocks west of the beds).
+     */
+    @GameTest(template = ROOM, batch = OVERWORLD_ARK)
+    public static void anInfirmaryBedStandsWhenRespawningAboard(GameTestHelper h) {
+        BlockPos bed = infirmaryBed(h);
+        ServerPlayer player = TestPlayers.join(h.getLevel(), p -> {});
+        useBed(player, bed);
+        h.assertTrue(bed.equals(player.getRespawnPosition()), "the player could not set their respawn point at the infirmary's bed");
+        ArkConfig.overrideAboard(new ArkConfig.Aboard(true, false));
+        ServerPlayer back;
+        try {
+            back = player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+        } finally {
+            ArkConfig.overrideAboard(null);
+        }
+        h.assertTrue(back.level().dimension() == Level.OVERWORLD && back.blockPosition().distManhattan(bed) <= 3,
+                "a player whose respawn point is the infirmary's bed " + bed.toShortString() + " came back at " + back.blockPosition().toShortString());
+        TestPlayers.leave(back);
         h.succeed();
     }
 

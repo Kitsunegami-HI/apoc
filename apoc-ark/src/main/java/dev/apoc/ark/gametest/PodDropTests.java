@@ -10,7 +10,6 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.lib.event.PlayerActionEvent;
-import dev.apoc.lib.region.RegionPos;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -38,7 +37,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 /**
  * A pod between finding its site and dropping, and a pod that finds none. The first two run in batch
  * {@value ArkDimensionTests#SHIP} (the nether is the ark, the flat overworld the surface). Batch {@value #NOWHERE} makes
- * the nether both the ark and the surface, over a region far from the hull: every nether column tops out at the bedrock
+ * the nether both the ark and the surface, anchored far from the hull: every nether column tops out at the bedrock
  * roof, where nobody is set down, so no site exists.
  */
 @GameTestHolder(ApocArk.MODID)
@@ -53,13 +52,14 @@ public final class PodDropTests {
     public static void nowhereToLand(ServerLevel level) {
         MinecraftServer server = level.getServer();
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
-        ArkConfig.Ship ship = ArkConfig.Ship.DEFAULT;
-        ArkConfig.overrideShip(new ArkConfig.Ship(Level.NETHER, Level.NETHER, new RegionPos(1, 1), ship.hullTemplate(), ship.hullCenter()));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.NETHER, 768, 768, 256));
+        ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         if (!ArkHull.place(server)) throw new IllegalStateException("could not place the hull in the stand-in ark");
     }
 
     @AfterBatch(batch = NOWHERE)
     public static void afterNowhere(ServerLevel level) {
+        ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
     }
@@ -73,9 +73,9 @@ public final class PodDropTests {
 
     /**
      * Whether something holds {@code chunk} loaded as a full chunk: its ticket level, the first line of vanilla's chunk
-     * debug data, is at most a full chunk's. Far from players, as these regions are, only a landing ticket does that.
+     * debug data, is at most a full chunk's. Far from players, as these areas are, only the ark's own tickets do that.
      */
-    private static boolean holdsTicket(ServerLevel level, ChunkPos chunk) {
+    static boolean holdsTicket(ServerLevel level, ChunkPos chunk) {
         String data = level.getChunkSource().getChunkDebugData(chunk);
         if (data.equals("null")) return false;
         int ticketLevel = Integer.parseInt(data.lines().findFirst().orElse("").trim());
