@@ -1,0 +1,5 @@
+{
+  "loot_table": "apoc_raid:gametest/fixed",
+  "rows": 1,
+  "tier_bonus": 2
+}

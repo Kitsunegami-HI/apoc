@@ -118,7 +118,7 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
             if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
             SimpleContainer box = new SimpleContainer(kind.rows() * 9);
             long seed = serverLevel.getRandom().nextLong();
-            RegionLootCondition.during(region, () -> {
+            RegionLootCondition.during(kind.rollingIn(region), () -> {
                 table.fill(box, params.create(LootContextParamSets.CHEST), seed);
                 return null;
             });

@@ -1,0 +1,6 @@
+{
+  "loot_table": "apoc_raid:container/supply",
+  "rows": 3,
+  "search_time": 1.25,
+  "tier_bonus": 2
+}

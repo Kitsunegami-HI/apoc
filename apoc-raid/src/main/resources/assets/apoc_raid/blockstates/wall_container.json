@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_raid:block/container/first_aid"
+    },
+    "facing=east": {
+      "model": "apoc_raid:block/container/first_aid",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_raid:block/container/first_aid",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_raid:block/container/first_aid",
+      "y": 270
+    }
+  }
+}
