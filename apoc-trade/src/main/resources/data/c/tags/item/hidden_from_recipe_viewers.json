@@ -1,0 +1,15 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_trade:icon_balance",
+    "apoc_trade:icon_sell",
+    "apoc_trade:icon_info",
+    "apoc_trade:icon_unavailable",
+    "apoc_trade:icon_restock",
+    "apoc_trade:icon_previous",
+    "apoc_trade:icon_next",
+    "apoc_trade:icon_missing",
+    "apoc_trade:icon_filler",
+    "apoc_trade:icon_point"
+  ]
+}
