@@ -237,3 +237,201 @@ def build(version: str) -> tuple[dict, dict[str, Canvas], dict]:
         return model, tex, hatch_faces_model()
     model, tex = capsule(version)
     return model, tex, model
+
+
+# --- What apoc-ark ships (decision 34: B 舱体·白铜, A 降落口 as the pod's base; #89) -----------------------------------
+#
+# The pod is two blocks (half=lower|upper, facing turns it): each half's model stays inside its own block, so each is lit
+# and culled where it stands. Shapes as ark built them (#89, #94):
+#   lower: ring (1,0,1)-(15,1,15), hull (2,1,2)-(14,16,14), porthole (5,9,1.5)-(11,15,2) on the front (north)
+#   upper: hull (2,0,2)-(14,2,14), shoulder (3,2,3)-(13,8,13), nose (5,8,5)-(11,11,11), beacon (7,11,7)-(9,13,9)
+# Textures, all 16x16 under apoc_ark:block/landing_pod/:
+#   ring    the landing ring: its rim (row 0, sides) and top (1..14), landing lights in the rim
+#   hull    the lower hull's sides (columns 2-13, rows 1-15: row r is the band from y 16-r down)
+#   upper   the upper half's sides: hull (rows 0-1), shoulder (rows 2-7), nose (rows 8-10)
+#   cap     every face that looks up: the hull's rim (2..13), the shoulder's plates (3..12), the nose (5..10)
+#   window  the porthole (5..10) and the beacon's glass (0..1)
+# The base under it is the A hatch, a full cube: apoc_ark:block/landing_pod_base_{top,side,bottom}.
+
+POD = 'apoc_ark:block/landing_pod/'
+
+
+def _shell_shade(x: int, lo: int, hi: int) -> int:
+    """How lit a column of a round-looking face is: brightest across the middle, darker towards both corners."""
+    edge = min(x - lo, hi - x)
+    return 4 if edge >= 3 else 3 if edge >= 1 else 2
+
+
+def pod_textures() -> dict[str, Canvas]:
+    shell, rib, glass, base = P.CALCITE, P.COPPER, P.AMETHYST, P.IRON
+
+    ring = Canvas(16, 16)
+    metal(ring, base, 0, 0, 15, 15, 'pod-ring', base=2)
+    for x in range(16):
+        ring.put(x, 0, rib[4] if x % 4 else rib[3])
+    for x in (3, 8, 12):
+        ring.put(x, 0, glass[6])                                   # landing lights in the rim
+    for i in range(1, 15):
+        for x, y in ((i, 1), (i, 14), (1, i), (14, i)):
+            ring.put(x, y, rib[3])                                 # the ledge round the hull's foot
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        ring.put(x, y, glass[5])
+
+    hull = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            i = _shell_shade(x, 2, 13)
+            if y >= 14:
+                i -= 1                                             # the skirt, nearest the ground
+            if h01('pod-hull', x, y) < 0.05:
+                i -= 1
+            hull.put(x, y, shell[i])
+    for y in range(16):
+        hull.put(2, y, rib[5])
+        hull.put(3, y, rib[3])
+        hull.put(12, y, rib[4])
+        hull.put(13, y, rib[2])
+    for x in range(2, 14):
+        hull.put(x, 2, rib[4])                                     # the band under the shoulder
+        hull.put(x, 3, rib[2])
+        hull.put(x, 15, rib[1])                                    # where the hull meets the ring
+    for y in (6, 11):
+        rivet(hull, rib, 4, y)
+        rivet(hull, rib, 10, y)
+    for y in range(4, 14):                                         # the door's seams
+        hull.put(5, y, mix(hull.get(5, y), shell[1], 0.7))
+        hull.put(10, y, mix(hull.get(10, y), shell[1], 0.7))
+    for x in (7, 8):                                               # the door's handle
+        hull.put(x, 9, P.IRON[5])
+        hull.put(x, 10, P.IRON[2])
+
+    upper = Canvas(16, 16)
+    for x in range(16):
+        # The hull's top two rows, under a copper rim where the shoulder starts.
+        upper.put(x, 0, rib[5] if 3 < x < 12 else rib[4])
+        upper.put(x, 1, shell[_shell_shade(x, 2, 13) + 1])
+    for x in (2, 3, 12, 13):
+        upper.put(x, 1, rib[5] if x in (2, 3) else rib[3])
+    for y in range(2, 8):                                          # the shoulder
+        for x in range(16):
+            upper.put(x, y, shell[_shell_shade(x, 3, 12) + (1 if y < 4 else 0)])
+        for x in (3, 6, 9, 12):
+            upper.put(x, y, rib[3] if y < 5 else rib[2])
+    for x in range(16):
+        upper.put(x, 2, rib[4])
+        upper.put(x, 7, rib[1])
+    for x in range(16):                                            # the nose, with its lamp band
+        upper.put(x, 8, rib[5])
+        upper.put(x, 9, glass[5] if x % 2 else glass[3])
+        upper.put(x, 10, rib[2])
+
+    cap = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            cap.put(x, y, shell[5] if x + y < 15 else shell[4])
+    for i in range(2, 14):
+        for x, y in ((i, 2), (i, 13), (2, i), (13, i)):
+            cap.put(x, y, rib[4] if x + y < 15 else rib[3])        # the hull's rim
+    for i in range(3, 13):
+        for x, y in ((7, i), (8, i), (i, 7), (i, 8)):
+            if not (5 <= x <= 10 and 5 <= y <= 10):
+                cap.put(x, y, rib[2])                              # seams between the shoulder's plates
+    for i in range(5, 11):
+        for x, y in ((i, 5), (i, 10), (5, i), (10, i)):
+            cap.put(x, y, rib[5] if x + y < 15 else rib[3])        # the nose's rim
+    for x, y in ((6, 6), (9, 6), (6, 9), (9, 9)):
+        cap.put(x, y, rib[2])
+
+    return {'ring': ring, 'hull': hull, 'upper': upper, 'cap': cap, 'window': window_texture(rib, glass)}
+
+
+def _box(f, t, faces):
+    return {'from': f, 'to': t, 'faces': faces}
+
+
+def _sides(tex, uv, up=None):
+    d = {k: {'texture': '#' + tex, 'uv': uv} for k in ('north', 'south', 'east', 'west')}
+    if up:
+        d['up'] = {'texture': '#' + up[0], 'uv': up[1]}
+    return d
+
+
+def pod_models() -> dict[str, dict]:
+    """The two halves' block models, front (north) unturned."""
+    tex = {n: POD + n for n in ('ring', 'hull', 'upper', 'cap', 'window')}
+    lower = {'parent': 'minecraft:block/block', 'textures': {'particle': POD + 'hull', **tex}, 'elements': [
+        _box([1, 0, 1], [15, 1, 15], {**_sides('ring', [1, 0, 15, 1], up=('ring', [1, 1, 15, 15])),
+                                      'down': {'texture': '#ring', 'uv': [1, 1, 15, 15], 'cullface': 'down'}}),
+        _box([2, 1, 2], [14, 16, 14], _sides('hull', [2, 1, 14, 16])),
+        _box([5, 9, 1.5], [11, 15, 2], {
+            'north': {'texture': '#window', 'uv': [5, 5, 11, 11]},
+            'east': {'texture': '#window', 'uv': [5, 5, 6, 11]},
+            'west': {'texture': '#window', 'uv': [10, 5, 11, 11]},
+            'up': {'texture': '#window', 'uv': [5, 5, 11, 6]},
+            'down': {'texture': '#window', 'uv': [5, 10, 11, 11]},
+        }),
+    ]}
+    upper = {'parent': 'minecraft:block/block', 'textures': {'particle': POD + 'hull', **tex}, 'elements': [
+        _box([2, 0, 2], [14, 2, 14], _sides('upper', [2, 0, 14, 2], up=('cap', [2, 2, 14, 14]))),
+        _box([3, 2, 3], [13, 8, 13], _sides('upper', [3, 2, 13, 8], up=('cap', [3, 3, 13, 13]))),
+        _box([5, 8, 5], [11, 11, 11], _sides('upper', [5, 8, 11, 11], up=('cap', [5, 5, 11, 11]))),
+        _box([7, 11, 7], [9, 13, 9], _sides('window', [0, 0, 2, 2], up=('window', [0, 0, 2, 2]))),
+    ]}
+    return {'landing_pod_lower': lower, 'landing_pod_upper': upper}
+
+
+def pod_icon() -> Canvas:
+    """The pod as an item: the capsule from the front, standing on its ring."""
+    shell, rib, glass = P.CALCITE, P.COPPER, P.AMETHYST
+    c = Canvas(16, 16)
+    rows = [(0, 7, 8), (1, 7, 8), (2, 6, 9), (3, 6, 9), (4, 5, 10), (5, 5, 10), (6, 5, 10)]
+    rows += [(y, 4, 11) for y in range(7, 14)] + [(14, 3, 12)]
+    for y, x0, x1 in rows:
+        for x in range(x0, x1 + 1):
+            i = _shell_shade(x, x0, x1)
+            c.put(x, y, shell[min(6, i + 1)])
+        c.put(x0, y, rib[5] if y >= 7 else shell[3])
+        c.put(x1, y, rib[2] if y >= 7 else shell[2])
+    for x in range(7, 9):
+        c.put(x, 0, glass[6])
+        c.put(x, 1, glass[4])
+    for x in range(6, 10):
+        c.put(x, 3, glass[5] if x % 2 else glass[3])               # the nose's lamp band
+    for x in range(5, 11):
+        c.put(x, 4, rib[4])
+    for x in range(4, 12):
+        c.put(x, 7, rib[4])                                        # the band under the shoulder
+    for x in range(3, 13):
+        c.put(x, 14, rib[3] if x % 4 else glass[6])                # the ring and its lights
+    for y in range(9, 12):                                         # the porthole
+        for x in range(6, 10):
+            frame = x in (6, 9) or y in (9, 11)
+            c.put(x, y, rib[5] if frame and (x == 6 or y == 9) else rib[2] if frame else glass[3])
+    c.put(7, 10, glass[6])
+    from .icons import ink_outline
+    ink_outline(c)
+    return c
+
+
+def export(root) -> list:
+    """apoc-ark's landing pod (B) and its base (A): the pod's two half models, its textures and its item icon; the
+    base's three textures (its cube_bottom_top model names them)."""
+    import json
+    from .export import assets, model_json
+    a = assets(root, 'ark', 'apoc_ark')
+    out = [c.save(a / 'textures/block/landing_pod' / f'{n}.png') for n, c in pod_textures().items()]
+    for name, m in pod_models().items():
+        path = a / 'models/block' / f'{name}.json'
+        path.write_text(model_json(m), encoding='utf-8')
+        out.append(path)
+    _, base = hatch()
+    out += [c.save(a / 'textures/block' / f'landing_pod_base_{n}.png') for n, c in base.items()]
+    base_model = {'parent': 'minecraft:block/cube_bottom_top',
+                  'textures': {n: f'apoc_ark:block/landing_pod_base_{n}' for n in ('top', 'side', 'bottom')}}
+    for path, m in ((a / 'models/block/landing_pod_base.json', base_model),
+                    (a / 'models/item/landing_pod.json',
+                     {'parent': 'minecraft:item/generated', 'textures': {'layer0': 'apoc_ark:item/landing_pod'}})):
+        path.write_text(json.dumps(m, indent=2) + chr(10), encoding='utf-8')
+        out.append(path)
+    out.append(pod_icon().save(a / 'textures/item/landing_pod.png'))
+    return out

@@ -25,6 +25,7 @@ public class CoreGlowLayer extends RenderLayer<Infected, InfectedModel> {
     private final RenderType glow;
     private final RenderType flash;
 
+    /** {@code glow} is the entity type's glow texture, {@code flash} the white of its shattering. */
     public CoreGlowLayer(RenderLayerParent<Infected, InfectedModel> parent, ResourceLocation glow, ResourceLocation flash) {
         super(parent);
         this.glow = RenderType.eyes(glow);

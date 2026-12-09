@@ -1,3 +1,6 @@
 {
-  "parent": "apoc_ark:block/landing_pod"
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_ark:item/landing_pod"
+  }
 }

@@ -1,6 +1,8 @@
 package dev.apoc.mobs.entity;
 
 import dev.apoc.mobs.ApocMobs;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -50,6 +52,11 @@ public final class InfectedTypes {
         EGGS.put(archetype, ITEMS.register(archetype.id() + "_spawn_egg", () ->
                 new DeferredSpawnEggItem(eggType, eggBase, eggSpots, new Item.Properties())));
         return type;
+    }
+
+    /** Every infected entity type, one per archetype. */
+    public static Collection<DeferredHolder<EntityType<?>, EntityType<Infected>>> all() {
+        return Collections.unmodifiableCollection(BY_ARCHETYPE.values());
     }
 
     /** The entity type of {@code archetype}. */

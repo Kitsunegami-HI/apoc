@@ -15,6 +15,7 @@
   "item.apoc_ark.ark_beacon": "Ark Beacon",
   "item.apoc_ark.ark_beacon.desc": "For testing: use it to come aboard at the arrivals hall",
   "block.apoc_ark.landing_pod": "Landing Pod",
+  "block.apoc_ark.landing_pod_base": "Landing Pod Base",
   "apoc_ark.pod.launching": "Pod sealed: finding a landing site",
   "apoc_ark.pod.busy": "Your pod is already on its way",
   "apoc_ark.pod.not_aboard": "Landing pods launch only from aboard",

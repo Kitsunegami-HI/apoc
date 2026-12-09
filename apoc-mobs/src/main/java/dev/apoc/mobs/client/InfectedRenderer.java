@@ -2,32 +2,37 @@ package dev.apoc.mobs.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.anatomy.HitLocator;
-import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
-import java.util.EnumMap;
-import java.util.Map;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * Draws the infected: one model for every archetype, a texture each ({@code textures/entity/infected/<archetype>.png}),
- * and the core's glow on top ({@link CoreGlowLayer}).
+ * Draws the infected: one model for every kind, and each entity type's own textures, named after its id in
+ * {@code textures/entity/infected/} (#88): {@code <id>.png} the body; {@code <id>_outer.png} the outer layer, hair, hoods
+ * and hems ({@link OuterLayer}); {@code <id>_glow.png} the core and its cracks drawn full-bright on top, over what that
+ * outfit leaves bare ({@link CoreGlowLayer}); and {@code <id>_glow_flash.png} its white flash as the core shatters. Any
+ * other entity type of this class (an elite variant, say) gets textures of its own by the same rule.
  */
 public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
-    static final ResourceLocation GLOW = texture("glow");
-    static final ResourceLocation GLOW_FLASH = texture("glow_flash");
-    private static final Map<Archetype, ResourceLocation> TEXTURES = new EnumMap<>(Archetype.class);
+    private final Textures textures;
 
-    static {
-        for (Archetype a : Archetype.values()) TEXTURES.put(a, texture(a.id()));
+    /** An entity type's textures. */
+    public record Textures(ResourceLocation skin, ResourceLocation outer, ResourceLocation glow, ResourceLocation flash) {
+        /** The textures of the entity type with this id. */
+        public static Textures of(ResourceLocation type) {
+            String ns = type.getNamespace(), id = type.getPath();
+            return new Textures(texture(ns, id), texture(ns, id + "_outer"), texture(ns, id + "_glow"), texture(ns, id + "_glow_flash"));
+        }
     }
 
-    public InfectedRenderer(EntityRendererProvider.Context context) {
+    /** A renderer for the entity type with this id: one per type, so each knows its textures from the start. */
+    public InfectedRenderer(EntityRendererProvider.Context context, ResourceLocation type) {
         super(context, new InfectedModel(context.bakeLayer(InfectedModel.LAYER)), 0.5F);
-        addLayer(new CoreGlowLayer(this, GLOW, GLOW_FLASH));
+        this.textures = Textures.of(type);
+        addLayer(new OuterLayer(this, context.getModelSet(), textures.outer()));
+        addLayer(new CoreGlowLayer(this, textures.glow(), textures.flash()));
     }
 
     /**
@@ -53,10 +58,10 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
 
     @Override
     public ResourceLocation getTextureLocation(Infected entity) {
-        return TEXTURES.get(entity.archetype());
+        return textures.skin();
     }
 
-    private static ResourceLocation texture(String name) {
-        return ApocMobs.id("textures/entity/infected/" + name + ".png");
+    private static ResourceLocation texture(String namespace, String name) {
+        return ResourceLocation.fromNamespaceAndPath(namespace, "textures/entity/infected/" + name + ".png");
     }
 }
