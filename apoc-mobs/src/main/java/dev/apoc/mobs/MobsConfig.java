@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how often they bite, and how much they may break. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how often they bite, how much they may break, and how elites call for help. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -81,6 +81,42 @@ public final class MobsConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Elites (design decision 40): the corroded infected, after vanilla's zombie leaders. Their health,",
+                "claw and core are fixed by their entity type and anatomy; how often they come is apoc-raid's director's.").push("elites");
+    }
+
+    static final ModConfigSpec.DoubleValue THREAT_BONUS = BUILDER
+            .comment("How far an elite's threat level is raised when it draws its abilities (it still draws them at no",
+                    "more than 100). Its numbers grow with the threat level where it spawns, as any infected's.")
+            .defineInRange("threatBonus", 15.0, 0.0, 100.0);
+
+    static final ModConfigSpec.DoubleValue CALL_CHANCE = BUILDER
+            .comment("How likely an elite is to call for help when something living hurts it (vanilla's leaders: 0.5 to",
+                    "0.75 more than a zombie's). The call wakes the infected in callRadius and brings them to the fight, and",
+                    "asks apoc-raid's director for a small visit within its own budget and caps.")
+            .defineInRange("callChance", 0.6, 0.0, 1.0);
+
+    static final ModConfigSpec.IntValue CALL_COOLDOWN = BUILDER
+            .comment("Seconds before an elite can call again.")
+            .defineInRange("callCooldownSeconds", 30, 0, 3600);
+
+    static final ModConfigSpec.IntValue CALLS_PER_LIFE = BUILDER
+            .comment("How many times one elite can call in its life.")
+            .defineInRange("callsPerLife", 3, 0, 100);
+
+    static final ModConfigSpec.DoubleValue CALL_RADIUS = BUILDER
+            .comment("How far a call carries to the infected already about, in blocks.")
+            .defineInRange("callRadius", 32.0, 0.0, 128.0);
+
+    static final ModConfigSpec.IntValue CALL_SIZE = BUILDER
+            .comment("How many a call asks the director for, at most (it grants what its budget and caps allow).")
+            .defineInRange("callSize", 4, 0, 64);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MobsConfig() {}
@@ -133,6 +169,37 @@ public final class MobsConfig {
         boolean was = obeyMobGriefing();
         OBEY_MOB_GRIEFING.set(obey);
         return was;
+    }
+
+    public static float eliteThreatBonus() {
+        return (float) value(THREAT_BONUS);
+    }
+
+    public static double callChance() {
+        return value(CALL_CHANCE);
+    }
+
+    /** For tests: sets the call chance, returning the old value. Only while the config is loaded. */
+    public static double setCallChanceForTests(double chance) {
+        double was = callChance();
+        CALL_CHANCE.set(chance);
+        return was;
+    }
+
+    public static int callCooldownTicks() {
+        return (SPEC.isLoaded() ? CALL_COOLDOWN.getAsInt() : CALL_COOLDOWN.getDefault()) * 20;
+    }
+
+    public static int callsPerLife() {
+        return SPEC.isLoaded() ? CALLS_PER_LIFE.getAsInt() : CALLS_PER_LIFE.getDefault();
+    }
+
+    public static double callRadius() {
+        return value(CALL_RADIUS);
+    }
+
+    public static int callSize() {
+        return SPEC.isLoaded() ? CALL_SIZE.getAsInt() : CALL_SIZE.getDefault();
     }
 
     private static double value(ModConfigSpec.DoubleValue v) {

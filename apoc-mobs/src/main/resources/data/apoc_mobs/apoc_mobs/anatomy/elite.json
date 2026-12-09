@@ -1,0 +1,15 @@
+{
+  "entities": ["apoc_mobs:shambler_elite", "apoc_mobs:runner_elite"],
+  "core": {
+    "health": 24,
+    "multiplier": 2.0,
+    "melee_charge": 0.9,
+    "neck": [0, 1.49, 0.1],
+    "offset": [0, 0.33, 0.2],
+    "size": 0.3
+  },
+  "limbs": {
+    "arm": 12,
+    "leg": 12
+  }
+}

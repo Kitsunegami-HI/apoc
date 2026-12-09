@@ -6,6 +6,7 @@ import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Infected;
 import java.util.EnumMap;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
@@ -26,14 +27,16 @@ import org.joml.Vector3f;
  *
  * <pre>
  * root ─ body (hips) ─ head ─ core
- *      │             ├ right_arm
+ *      │             ├ right_arm ─ crystals ─ crystal_big, crystal_front, crystal_back
  *      │             └ left_arm
  *      ├ right_leg
  *      └ left_leg
  * </pre>
  *
  * The part names are what the keyframe animations ({@link InfectedAnimations}) and resource packs address. The texture
- * is a 64×64 humanoid sheet; the core, a crystal on the forehead, sits at 0,32.
+ * is a 64×64 humanoid sheet; the core, a crystal on the forehead, sits at 0,32. An elite (design decision 40) has a
+ * cluster of crystals bursting from its right shoulder, drawn only for elites, from the top right of the sheet (48,0 to
+ * 64,6), which the body otherwise leaves unused.
  *
  * <p>Clothes that stand off the body (hair, a hood, a coat's hem) are a second model drawn over the first, as the
  * drowned's outer layer is ({@link #OUTER}, #88): the same parts and sheet layout, a little larger (the head by half a
@@ -54,6 +57,8 @@ public class InfectedModel extends HierarchicalModel<Infected> {
     private final ModelPart body;
     private final ModelPart head;
     private final Map<Limb, ModelPart> limbs = new EnumMap<>(Limb.class);
+    /** An elite's shoulder crystals; null in the outer layer, which has none. */
+    private final @Nullable ModelPart crystals;
     private final Vector3f scratch = new Vector3f();
 
     public InfectedModel(ModelPart root) {
@@ -64,6 +69,8 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         limbs.put(Limb.LEFT_ARM, body.getChild("left_arm"));
         limbs.put(Limb.RIGHT_LEG, root.getChild("right_leg"));
         limbs.put(Limb.LEFT_LEG, root.getChild("left_leg"));
+        ModelPart rightArm = limbs.get(Limb.RIGHT_ARM);
+        this.crystals = rightArm.hasChild("crystals") ? rightArm.getChild("crystals") : null;
     }
 
     public static LayerDefinition createBodyLayer() {
@@ -86,8 +93,19 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         // The core: a crystal set in the forehead, standing a little proud of the face (and of the hood).
         if (core) skull.addOrReplaceChild("core",
                 CubeListBuilder.create().texOffs(0, 32).addBox(-2, -7, -4.6F, 4, 3, 1), PartPose.ZERO);
-        body.addOrReplaceChild("right_arm",
+        PartDefinition rightArm = body.addOrReplaceChild("right_arm",
                 CubeListBuilder.create().texOffs(40, 16).addBox(-3, -2, -2, 4, 12, 4, rest), PartPose.offset(-5, -10, 0));
+        if (core) {
+            // An elite's crystals (the body only, like the core): a cluster on top of the right shoulder, the big one
+            // leaning outwards, two small ones at its front and back.
+            PartDefinition crystals = rightArm.addOrReplaceChild("crystals", CubeListBuilder.create(), PartPose.offset(-1.5F, -2, 0));
+            crystals.addOrReplaceChild("crystal_big",
+                    CubeListBuilder.create().texOffs(48, 0).addBox(-1, -4, -1, 2, 4, 2), PartPose.rotation(0.15F, 0, -0.35F));
+            crystals.addOrReplaceChild("crystal_front",
+                    CubeListBuilder.create().texOffs(56, 0).addBox(-0.5F, -3, -0.5F, 1, 3, 1), PartPose.offsetAndRotation(1, 0, -1.2F, -0.45F, 0, -0.1F));
+            crystals.addOrReplaceChild("crystal_back",
+                    CubeListBuilder.create().texOffs(60, 0).addBox(-0.5F, -2, -0.5F, 1, 2, 1), PartPose.offsetAndRotation(-1, 0.5F, 1.2F, 0.5F, 0, -0.7F));
+        }
         body.addOrReplaceChild("left_arm",
                 CubeListBuilder.create().texOffs(32, 48).addBox(-1, -2, -2, 4, 12, 4, rest), PartPose.offset(5, -10, 0));
         root.addOrReplaceChild("right_leg",
@@ -107,6 +125,7 @@ public class InfectedModel extends HierarchicalModel<Infected> {
         root.getAllParts().forEach(ModelPart::resetPose);
         // A severed limb is not drawn.
         limbs.forEach((limb, part) -> part.visible = entity.limb(limb) != Limb.State.SEVERED);
+        if (crystals != null) crystals.visible = entity.isElite();
         if (entity.dormancy() == Infected.LYING) {
             play(InfectedAnimations.PLAY_DEAD, 0, 1.0F);
         } else if (entity.dormancy() == Infected.LEANING) {

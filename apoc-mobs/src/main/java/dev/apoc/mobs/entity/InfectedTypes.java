@@ -1,11 +1,14 @@
 package dev.apoc.mobs.entity;
 
 import dev.apoc.mobs.ApocMobs;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -24,52 +27,72 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The infected's entity types, one per {@link Archetype}, with their attributes, spawn placement and spawn eggs. Where
- * and how many spawn is apoc-raid's director's call (its spawn pools, which list these by id); this mod spawns none on its
- * own until standalone spawning comes in M4a.
+ * The infected's entity types, one per {@link Archetype} and one per archetype's elite ({@link Elite}), with their
+ * attributes, spawn placement and spawn eggs. Where and how many spawn is apoc-raid's director's call (its spawn pools,
+ * which list these by id); this mod spawns none on its own until standalone spawning comes in M4a.
  */
 public final class InfectedTypes {
     private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMobs.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocMobs.MODID);
-    private static final Map<Archetype, DeferredHolder<EntityType<?>, EntityType<Infected>>> BY_ARCHETYPE = new EnumMap<>(Archetype.class);
-    private static final Map<Archetype, DeferredItem<Item>> EGGS = new EnumMap<>(Archetype.class);
+    /** What each type is. In registration order: the plain ones first, then the elites. */
+    private static final Map<DeferredHolder<EntityType<?>, EntityType<Infected>>, Kind> KINDS = new LinkedHashMap<>();
+    private static final List<DeferredItem<Item>> EGGS = new ArrayList<>();
 
-    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SHAMBLER = type(Archetype.SHAMBLER, 0x7E807A, 0x6B5A45);
-    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER = type(Archetype.RUNNER, 0x7E807A, 0x3A3D42);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SHAMBLER = type(Archetype.SHAMBLER, false, 0x7E807A, 0x6B5A45);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER = type(Archetype.RUNNER, false, 0x7E807A, 0x3A3D42);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SHAMBLER_ELITE = type(Archetype.SHAMBLER, true, 0x5E6A78, 0x7A62D8);
+    public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER_ELITE = type(Archetype.RUNNER, true, 0x5E6A78, 0x2E3A52);
+
+    /** An infected entity type's archetype, and whether it is that archetype's elite. */
+    public record Kind(Archetype archetype, boolean elite) {}
 
     private InfectedTypes() {}
 
-    private static DeferredHolder<EntityType<?>, EntityType<Infected>> type(Archetype archetype, int eggBase, int eggSpots) {
-        // A zombie's size and eyes.
-        DeferredHolder<EntityType<?>, EntityType<Infected>> type = TYPES.register(archetype.id(), () ->
+    private static DeferredHolder<EntityType<?>, EntityType<Infected>> type(Archetype archetype, boolean elite, int eggBase, int eggSpots) {
+        String id = archetype.id(elite);
+        // A zombie's size and eyes, elites too (any taller and two-high doors would stop them).
+        DeferredHolder<EntityType<?>, EntityType<Infected>> type = TYPES.register(id, () ->
                 EntityType.Builder.of(Infected::new, MobCategory.MONSTER)
                         .sized(0.6F, 1.95F)
                         .eyeHeight(1.74F)
                         .clientTrackingRange(8)
-                        .build(ApocMobs.MODID + ":" + archetype.id()));
-        BY_ARCHETYPE.put(archetype, type);
+                        .build(ApocMobs.MODID + ":" + id));
+        KINDS.put(type, new Kind(archetype, elite));
         Supplier<EntityType<Infected>> eggType = type;
-        EGGS.put(archetype, ITEMS.register(archetype.id() + "_spawn_egg", () ->
-                new DeferredSpawnEggItem(eggType, eggBase, eggSpots, new Item.Properties())));
+        EGGS.add(ITEMS.register(id + "_spawn_egg", () -> new DeferredSpawnEggItem(eggType, eggBase, eggSpots, new Item.Properties())));
         return type;
     }
 
-    /** Every infected entity type, one per archetype. */
+    /** Every infected entity type: each archetype, then each archetype's elite. */
     public static Collection<DeferredHolder<EntityType<?>, EntityType<Infected>>> all() {
-        return Collections.unmodifiableCollection(BY_ARCHETYPE.values());
+        return Collections.unmodifiableCollection(KINDS.keySet());
     }
 
     /** The entity type of {@code archetype}. */
     public static EntityType<Infected> of(Archetype archetype) {
-        return BY_ARCHETYPE.get(archetype).get();
+        return of(archetype, false);
+    }
+
+    /** The entity type of {@code archetype}, or of its elite. */
+    public static EntityType<Infected> of(Archetype archetype, boolean elite) {
+        for (Map.Entry<DeferredHolder<EntityType<?>, EntityType<Infected>>, Kind> e : KINDS.entrySet()) {
+            if (e.getValue().equals(new Kind(archetype, elite))) return e.getKey().get();
+        }
+        throw new IllegalArgumentException(archetype + (elite ? " elite" : ""));
+    }
+
+    /** What {@code type} is, or null when it is none of this mod's. */
+    public static @Nullable Kind kindOf(EntityType<?> type) {
+        for (Map.Entry<DeferredHolder<EntityType<?>, EntityType<Infected>>, Kind> e : KINDS.entrySet()) {
+            if (e.getKey().get() == type) return e.getValue();
+        }
+        return null;
     }
 
     /** The archetype {@code type} is, or null when it is none of this mod's. */
-    public static Archetype archetypeOf(EntityType<?> type) {
-        for (Map.Entry<Archetype, DeferredHolder<EntityType<?>, EntityType<Infected>>> e : BY_ARCHETYPE.entrySet()) {
-            if (e.getValue().get() == type) return e.getKey();
-        }
-        return null;
+    public static @Nullable Archetype archetypeOf(EntityType<?> type) {
+        Kind kind = kindOf(type);
+        return kind == null ? null : kind.archetype();
     }
 
     public static void register(IEventBus modBus) {
@@ -81,7 +104,7 @@ public final class InfectedTypes {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
-        BY_ARCHETYPE.forEach((archetype, type) -> event.put(type.get(), archetype.attributes().build()));
+        KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes(kind.elite()).build()));
     }
 
     /**
@@ -89,11 +112,11 @@ public final class InfectedTypes {
      * director checks only the placement, not the rules, so its spawns ignore light (design decision 17).
      */
     private static void placements(RegisterSpawnPlacementsEvent event) {
-        BY_ARCHETYPE.values().forEach(type -> event.register(type.get(), SpawnPlacementTypes.ON_GROUND,
+        KINDS.keySet().forEach(type -> event.register(type.get(), SpawnPlacementTypes.ON_GROUND,
                 Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Monster::checkMonsterSpawnRules, RegisterSpawnPlacementsEvent.Operation.REPLACE));
     }
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) EGGS.values().forEach(event::accept);
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) EGGS.forEach(event::accept);
     }
 }

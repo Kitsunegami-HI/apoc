@@ -1,3 +1,3 @@
 {
-  "values": ["apoc_mobs:shambler", "apoc_mobs:runner"]
+  "values": ["apoc_mobs:shambler", "apoc_mobs:runner", "apoc_mobs:shambler_elite", "apoc_mobs:runner_elite"]
 }
