@@ -118,7 +118,7 @@ public final class SpawnGateGameTests {
                 {Delay: 0s, SpawnCount: 1s, RequiredPlayerRange: 16s, MaxNearbyEntities: 6s, MinSpawnDelay: 200s, MaxSpawnDelay: 400s,
                  SpawnData: {entity: {id: "minecraft:skeleton", Pos: [%sd, %sd, %sd]}, custom_spawn_rules: {}}}"""
                 .formatted(at.x, at.y, at.z)));
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         player.moveTo(at.x + 1, at.y, at.z);
         try {
             spawner.getSpawner().serverTick(level, h.absolutePos(relative));
@@ -260,7 +260,7 @@ public final class SpawnGateGameTests {
     @GameTest(template = EMPTY)
     public static void bredByAPlayerIsThePlayers(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         Cow mother = h.spawn(EntityType.COW, 0, 0, 1);
         Cow father = h.spawn(EntityType.COW, 2, 0, 1);
         try {
@@ -290,7 +290,7 @@ public final class SpawnGateGameTests {
     @GameTest(template = EMPTY)
     public static void spawnEggIsACommand(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         try {
             ItemStack egg = new ItemStack(Items.SKELETON_SPAWN_EGG);
             player.setItemInHand(InteractionHand.MAIN_HAND, egg);
@@ -321,7 +321,7 @@ public final class SpawnGateGameTests {
      */
     @GameTest(template = EMPTY, timeoutTicks = 40)
     public static void dispensedEggIsACommand(GameTestHelper h) {
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         Vec3 by = h.absoluteVec(new Vec3(2.5, 0, 2.5));
         player.moveTo(by.x, by.y, by.z);
         BlockPos dispenser = new BlockPos(0, 1, 1);

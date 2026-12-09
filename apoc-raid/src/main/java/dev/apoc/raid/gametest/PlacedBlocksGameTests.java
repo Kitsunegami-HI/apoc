@@ -150,7 +150,7 @@ public final class PlacedBlocksGameTests {
 
     @SuppressWarnings("removal")
     private static ServerPlayer playerAt(GameTestHelper h, Vec3 relative) {
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         Vec3 at = h.absoluteVec(relative);
         player.moveTo(at.x, at.y, at.z, 0, 0);
         return player;
