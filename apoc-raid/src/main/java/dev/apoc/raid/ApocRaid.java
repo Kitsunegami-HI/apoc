@@ -3,6 +3,7 @@ package dev.apoc.raid;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.difficulty.PlayerDifficulty;
@@ -14,7 +15,7 @@ import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.loot.world.SearchableBlocks;
 import dev.apoc.raid.region.RegionType;
-import dev.apoc.raid.region.Regions;
+import dev.apoc.raid.region.RaidRegionQuery;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.SortieSummary;
@@ -51,9 +52,10 @@ public final class ApocRaid {
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
         RegionType.register(modBus);
         Surges.register(modBus);
+        Disasters.register(modBus);
         DirectorIndex.register(modBus);
         // raid owns regions; the other mods ask through the lib.
-        ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
+        ApocServices.provide(RegionQuery.KEY, RaidRegionQuery.INSTANCE, MODID);
         // ...and players' own difficulty (#87, lib 1.2.0).
         ApocServices.provide(DifficultyQuery.KEY, RaidDifficultyQuery.INSTANCE, MODID);
         PlacedBlocks.register(modBus);

@@ -1,0 +1,16 @@
+{
+  "disaster.ash_storm.warning": {
+    "subtitle": "subtitles.apoc_raid.disaster.ash_storm.warning",
+    "sounds": [
+      { "name": "minecraft:ambient/weather/thunder1", "pitch": 0.5, "volume": 0.5 },
+      { "name": "minecraft:ambient/weather/thunder2", "pitch": 0.5, "volume": 0.5 },
+      { "name": "minecraft:ambient/weather/thunder3", "pitch": 0.5, "volume": 0.5 }
+    ]
+  },
+  "disaster.ash_storm.wind": {
+    "subtitle": "subtitles.apoc_raid.disaster.ash_storm.wind",
+    "sounds": [
+      { "name": "minecraft:item/elytra/elytra_loop", "pitch": 0.6 }
+    ]
+  }
+}

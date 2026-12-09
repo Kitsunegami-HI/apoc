@@ -8,6 +8,7 @@ import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.noise.PlayerSide;
 import dev.apoc.raid.surge.Surges;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -78,9 +79,12 @@ public final class Regions {
         return stored == null ? RegionState.fresh(now, base) : stored.at(now, rules, base);
     }
 
-    /** A region's epoch: the surges ended on the server, and the times it has stood empty long enough. */
+    /**
+     * A region's epoch: the surges ended on the server, the times it has stood empty long enough, and the disasters whose
+     * eye cleared over it.
+     */
     public static long epoch(MinecraftServer server, RegionState state) {
-        return clock(server).surgeEpochs() + state.emptyEpochs();
+        return clock(server).surgeEpochs() + state.emptyEpochs() + state.refreshes();
     }
 
     /** The region's tier: by its distance from 0,0, plus its profile's bonus. */
@@ -123,6 +127,18 @@ public final class Regions {
         long now = now(level.getServer());
         float base = baseMiasma(level, region);
         return Optional.of(store(level).update(region, now, base, s -> s.plus(miasma, depletion, now, rules, base)));
+    }
+
+    /**
+     * Ticks one region's epoch over now, as a disaster's eye clears over it: its containers roll anew. Does nothing outside
+     * the dimensions cut into regions. Server thread only.
+     */
+    public static void refresh(ServerLevel level, RegionPos region) {
+        RegionRules rules = RaidConfig.regions();
+        if (!tracks(level, rules)) return;
+        long now = now(level.getServer());
+        float base = baseMiasma(level, region);
+        store(level).update(region, now, base, s -> s.refreshed(now, rules, base));
     }
 
     /** The miasma a region drifts back to when empty, from its profile; 0 without one. */
@@ -222,7 +238,9 @@ public final class Regions {
                 || !Double.isFinite(event.pos().z)) {
             return;
         }
-        add(event.level(), RegionPos.of(BlockPos.containing(event.pos())), (float) (event.loudness() * perBlock), 0);
+        // In a disaster's wind (an ash storm) it carries less far, and draws less miasma in.
+        double factor = Disasters.noiseFactor(event.level(), event.pos().x, event.pos().z);
+        add(event.level(), RegionPos.of(BlockPos.containing(event.pos())), (float) (event.loudness() * perBlock * factor), 0);
     }
 
     @SubscribeEvent

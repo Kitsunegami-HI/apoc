@@ -10,6 +10,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.storage.loot.LootContext;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParam;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -29,17 +30,27 @@ import net.minecraft.world.phys.Vec3;
  * @param maxMiasma    and at most this
  * @param maxDepletion depletion at most this (0-100): the threshold for rare entries
  * @param surge        the surge in one of these phases; empty for any
+ * @param disasters    one of these disasters on at the place (an ash storm, M2); empty for any, or none
+ * @param minDisasterIntensity and at least this strong there (0-1)
  */
 public record RegionLootCondition(int minTier, int maxTier, float minMiasma, float maxMiasma, float maxDepletion,
-                                  List<SurgePhase> surge) implements LootItemCondition {
+                                  List<SurgePhase> surge, List<ResourceLocation> disasters, float minDisasterIntensity)
+        implements LootItemCondition {
     public static final MapCodec<RegionLootCondition> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.intRange(1, 5).optionalFieldOf("min_tier", 1).forGetter(RegionLootCondition::minTier),
             Codec.intRange(1, 5).optionalFieldOf("max_tier", 5).forGetter(RegionLootCondition::maxTier),
             Codec.floatRange(0, 100).optionalFieldOf("min_miasma", 0f).forGetter(RegionLootCondition::minMiasma),
             Codec.floatRange(0, 100).optionalFieldOf("max_miasma", 100f).forGetter(RegionLootCondition::maxMiasma),
             Codec.floatRange(0, 100).optionalFieldOf("max_depletion", 100f).forGetter(RegionLootCondition::maxDepletion),
-            SurgePhase.CODEC.listOf().optionalFieldOf("surge", List.of()).forGetter(RegionLootCondition::surge)
+            SurgePhase.CODEC.listOf().optionalFieldOf("surge", List.of()).forGetter(RegionLootCondition::surge),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("disasters", List.of()).forGetter(RegionLootCondition::disasters),
+            Codec.floatRange(0, 1).optionalFieldOf("min_disaster_intensity", 0f).forGetter(RegionLootCondition::minDisasterIntensity)
     ).apply(i, RegionLootCondition::new));
+
+    /** Without disasters. */
+    public RegionLootCondition(int minTier, int maxTier, float minMiasma, float maxMiasma, float maxDepletion, List<SurgePhase> surge) {
+        this(minTier, maxTier, minMiasma, maxMiasma, maxDepletion, surge, List.of(), 0);
+    }
 
     /** The region of the roll under way on this thread, so every condition in it sees the numbers the roll uses. */
     private static final ThreadLocal<RegionQuery.Info> ROLLING = new ThreadLocal<>();
@@ -63,15 +74,29 @@ public record RegionLootCondition(int minTier, int maxTier, float minMiasma, flo
                 && (surge.isEmpty() || surge.contains(region.surge()));
     }
 
+    /**
+     * Whether the disasters on at the place suit it: with none asked for, always; otherwise one of them on there, at least
+     * {@code minDisasterIntensity} strong (and stronger than nothing).
+     */
+    public boolean matchesDisasters(List<RegionQuery.ActiveDisaster> on) {
+        if (disasters.isEmpty()) return true;
+        for (RegionQuery.ActiveDisaster d : on) {
+            if (disasters.contains(d.disaster()) && d.intensity() > 0 && d.intensity() >= minDisasterIntensity) return true;
+        }
+        return false;
+    }
+
     @Override
     public boolean test(LootContext context) {
         RegionQuery.Info region = ROLLING.get();
+        @Nullable Vec3 origin = context.getParamOrNull(LootContextParams.ORIGIN);
         if (region == null) {
-            @Nullable Vec3 origin = context.getParamOrNull(LootContextParams.ORIGIN);
             if (origin == null) return false;
             region = RegionQuery.get().at(context.getLevel(), BlockPos.containing(origin));
         }
-        return matches(region);
+        if (!matches(region)) return false;
+        if (disasters.isEmpty()) return true;
+        return origin != null && matchesDisasters(RegionQuery.get().disasters(context.getLevel(), BlockPos.containing(origin)));
     }
 
     @Override

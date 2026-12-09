@@ -1,0 +1,14 @@
+{
+  "weight": 0,
+  "warning": 1,
+  "active_min": 10,
+  "active_max": 10,
+  "easing": 2,
+  "ramp": 0,
+  "reach": 1,
+  "spread": 2,
+  "effects": [
+    { "type": "apoc_raid:region", "miasma": 5, "eye_epoch": true },
+    { "type": "apoc_raid:drops", "item": "apoc_raid:ash_crystal", "chance": 1 }
+  ]
+}

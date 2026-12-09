@@ -65,6 +65,13 @@ public record DirectorSettings(int minInterval, int maxInterval, double clusterR
                 enabled, dimensions, noSpawnZones, respectSafeZones, on, maxCells, cellsPerLook, enclosedPlayerShare);
     }
 
+    /** The same, spots placed between {@code min} and {@code max} blocks (a disaster's weather). */
+    public DirectorSettings withDistances(double min, double max) {
+        return new DirectorSettings(minInterval, maxInterval, clusterRadius, min, max, perPlayerDay, perPlayerNight,
+                maxSpawnsPerEvaluation, capPerPlayer, capPerRegion, capServer, reclaimDistance, idleMillis, spawnAttempts, lightRules,
+                enabled, dimensions, noSpawnZones, respectSafeZones, enclosedCheck, enclosedMaxCells, enclosedCellsPerLook, enclosedPlayerShare);
+    }
+
     public DirectorSettings withPlayerShare(double share) {
         return new DirectorSettings(minInterval, maxInterval, clusterRadius, minDistance, maxDistance, perPlayerDay, perPlayerNight,
                 maxSpawnsPerEvaluation, capPerPlayer, capPerRegion, capServer, reclaimDistance, idleMillis, spawnAttempts, lightRules,

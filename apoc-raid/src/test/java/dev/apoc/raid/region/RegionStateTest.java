@@ -122,5 +122,20 @@ class RegionStateTest {
         assertEquals(s, back);
         assertTrue(back.occupied());
         assertFalse(RegionState.fresh(5, 0).occupied());
+        RegionState refreshed = new RegionState(12.5f, 40, 0, false, 0, 7, true, 3);
+        assertEquals(refreshed, RegionState.MAP_CODEC.codec().parse(JsonOps.INSTANCE,
+                RegionState.MAP_CODEC.codec().encodeStart(JsonOps.INSTANCE, refreshed).getOrThrow()).getOrThrow());
+    }
+
+    @Test
+    void aDisastersEyeRefreshesTheRegion() {
+        RegionState s = new RegionState(30, 20, 0, true, 0, 2, false);
+        assertEquals(0, s.refreshes());
+        RegionState after = s.refreshed(HOUR, R, 0);
+        assertEquals(1, after.refreshes());
+        assertEquals(2, after.emptyEpochs(), "standing empty counts on its own");
+        assertEquals(HOUR, after.settledAt(), "settled first, as every change is");
+        assertEquals(s.at(HOUR, R, 0).miasma(), after.miasma(), 1e-6);
+        assertEquals(1, after.withOccupied(false, HOUR, R, 0).plus(5, 5, HOUR * 2, R, 0).refreshes(), "kept through other changes");
     }
 }

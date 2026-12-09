@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    { "item": "apoc_raid:ash_crystal" },
+    { "item": "minecraft:firework_rocket" },
+    { "item": "minecraft:red_dye" }
+  ],
+  "result": { "id": "apoc_raid:signal_flare", "count": 2 }
+}
