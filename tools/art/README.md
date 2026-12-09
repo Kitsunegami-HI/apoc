@@ -11,7 +11,7 @@
 | `palette.py` | 全部色阶：感染体肤色、术式核与裂纹、血 → 灰、魔导城市（凝灰岩、铜、铜绿、紫水晶、方解石、铁、木）、旧职业服装、发色；HUD 的三套状态色 |
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
-| `loot.py`、`pod.py` | apoc-raid 搜刮箱、apoc-ark 降落舱：方块模型 JSON 和 16×16 贴图 |
+| `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张 |
 | `medical.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条），全部 10 种 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
@@ -45,7 +45,8 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`（小人 32×64 的七个部位遮罩、明暗层、轮廓，伤势记号，底板，进度条）和记号落点 `hud/body.json`（#90） | `hud.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
-| apoc-raid | 搜刮箱 A 铜箍木箱：`models/block/loot_container.json`、`textures/block/loot_container/`（7 种箱型共用，等 #86 把箱型和外观分开） | `loot.py` |
+| apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
+| apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91） | `trade.py` |
 
 要 mod 先改代码的（新方块、模型部件、精灵、图标物品），等那边的代码合进 main 再接（见 #83 的排期）。按模块分 PR，分支 `art/<模块>-<内容>`。

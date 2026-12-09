@@ -1,41 +1,66 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/green_terracotta",
-    "side": "minecraft:block/green_terracotta",
-    "front": "minecraft:block/green_terracotta"
+    "particle": "apoc_raid:block/container/ammo_box/front",
+    "front": "apoc_raid:block/container/ammo_box/front",
+    "end": "apoc_raid:block/container/ammo_box/end",
+    "top": "apoc_raid:block/container/ammo_box/top"
   },
   "elements": [
     {
-      "from": [
-        2,
-        0,
-        5
-      ],
-      "to": [
-        14,
-        8,
-        11
-      ],
+      "from": [2, 0, 5],
+      "to": [14, 7, 11],
       "faces": {
         "north": {
+          "uv": [0, 0, 12, 7],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [0, 0, 12, 7],
           "texture": "#front"
         },
         "east": {
-          "texture": "#side"
-        },
-        "south": {
-          "texture": "#side"
+          "uv": [0, 0, 6, 7],
+          "texture": "#end"
         },
         "west": {
-          "texture": "#side"
-        },
-        "up": {
-          "texture": "#side"
+          "uv": [0, 0, 6, 7],
+          "texture": "#end"
         },
         "down": {
-          "texture": "#side",
+          "uv": [0, 0, 12, 6],
+          "texture": "#top",
           "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [1.5, 7, 4.5],
+      "to": [14.5, 8, 11.5],
+      "faces": {
+        "north": {
+          "uv": [0, 8, 13, 9],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [0, 8, 13, 9],
+          "texture": "#front"
+        },
+        "east": {
+          "uv": [0, 8, 7, 9],
+          "texture": "#front"
+        },
+        "west": {
+          "uv": [0, 8, 7, 9],
+          "texture": "#front"
+        },
+        "up": {
+          "uv": [0, 0, 13, 7],
+          "texture": "#top"
+        },
+        "down": {
+          "uv": [0, 0, 13, 7],
+          "texture": "#top"
         }
       }
     }

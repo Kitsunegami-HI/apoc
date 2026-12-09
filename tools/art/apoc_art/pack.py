@@ -37,7 +37,7 @@ def build(version: str, root: Path) -> Path:
     # apoc-raid: the loot container.
     tex = loot.textures(version)
     ids = {n: f'apoc_raid:block/loot_container_{n}' for n in tex}
-    write_json(a / 'apoc_raid/models/block/loot_container.json', loot.model(ids))
+    write_json(a / 'apoc_raid/models/block/container/crate.json', loot.model(ids))
     for n, c in tex.items():
         c.save(a / f'apoc_raid/textures/block/loot_container_{n}.png')
 
