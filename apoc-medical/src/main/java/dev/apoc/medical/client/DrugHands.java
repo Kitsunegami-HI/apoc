@@ -160,8 +160,14 @@ public final class DrugHands implements IClientItemExtensions {
         pose.mulPose(Axis.YP.rotationDegrees(f * -135));
         pose.translate(f * 5.6f, 0, 0);
         PlayerRenderer renderer = (PlayerRenderer) mc.getEntityRenderDispatcher().getRenderer(player);
-        if (side == HumanoidArm.RIGHT) renderer.renderRightHand(pose, buffers, light, player);
-        else renderer.renderLeftHand(pose, buffers, light, player);
+        // Drawing the arm poses the player model; the third-person motion must not turn this arm (DrugPoses#firstPerson).
+        DrugPoses.firstPerson = true;
+        try {
+            if (side == HumanoidArm.RIGHT) renderer.renderRightHand(pose, buffers, light, player);
+            else renderer.renderLeftHand(pose, buffers, light, player);
+        } finally {
+            DrugPoses.firstPerson = false;
+        }
         pose.popPose();
     }
 

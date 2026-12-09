@@ -4,6 +4,7 @@ import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.DrugItem;
 import dev.apoc.medical.drug.DrugMotion;
 import dev.apoc.medical.drug.DrugSync;
+import dev.apoc.medical.drug.UseClock;
 import javax.annotation.Nullable;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -25,7 +26,8 @@ record DrugUse(Drug.Animation animation, float progress, InteractionHand hand, H
         if (!(stack.getItem() instanceof DrugItem item)) return null;
         DrugSync.Info info = DrugSync.info(item);
         if (info == null || !info.animation().custom()) return null;
-        float progress = DrugMotion.progress(stack.getUseDuration(entity), entity.getUseItemRemainingTicks(), partialTick);
+        int length = UseClock.length(entity, stack.getUseDuration(entity));
+        float progress = DrugMotion.progress(length, entity.getUseItemRemainingTicks(), partialTick);
         InteractionHand hand = entity.getUsedItemHand();
         HumanoidArm arm = hand == InteractionHand.MAIN_HAND ? entity.getMainArm() : entity.getMainArm().getOpposite();
         return new DrugUse(info.animation(), progress, hand, arm);

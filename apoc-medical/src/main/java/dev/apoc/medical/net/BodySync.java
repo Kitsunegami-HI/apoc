@@ -37,9 +37,16 @@ public final class BodySync {
 
     private BodySync() {}
 
+    /**
+     * The channel's version: raise it whenever a packet's layout changes, so a client and server that differ are told so
+     * when joining instead of failing on a packet later. 2: the drug use motions (#132) added animations, which
+     * {@link DrugSync} sends by position.
+     */
+    static final String VERSION = "2";
+
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("1")
+        event.registrar(ApocMedical.MODID).versioned(VERSION)
                 .playToClient(BodyState.TYPE, BodyState.STREAM_CODEC, (state, context) -> ClientBody.set(state))
                 .playToClient(DrugSync.Payload.TYPE, DrugSync.Payload.STREAM_CODEC, (payload, context) -> DrugSync.received(payload))
                 .playToClient(DownedAllies.TYPE, DownedAllies.STREAM_CODEC, (payload, context) -> ClientBody.setAllies(payload));
