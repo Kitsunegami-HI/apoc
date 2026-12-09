@@ -1,40 +1,38 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/white_concrete",
-    "side": "minecraft:block/white_concrete",
-    "front": "minecraft:block/red_concrete"
+    "particle": "apoc_raid:block/container/first_aid/side",
+    "front": "apoc_raid:block/container/first_aid/front",
+    "side": "apoc_raid:block/container/first_aid/side"
   },
   "elements": [
     {
-      "from": [
-        3,
-        3,
-        12
-      ],
-      "to": [
-        13,
-        13,
-        16
-      ],
+      "from": [3, 3, 12],
+      "to": [13, 13, 16],
       "faces": {
         "north": {
+          "uv": [0, 0, 10, 10],
           "texture": "#front"
         },
-        "east": {
-          "texture": "#side"
-        },
         "south": {
+          "uv": [0, 0, 10, 10],
           "texture": "#side",
           "cullface": "south"
         },
+        "east": {
+          "uv": [0, 0, 4, 10],
+          "texture": "#side"
+        },
         "west": {
+          "uv": [0, 0, 4, 10],
           "texture": "#side"
         },
         "up": {
+          "uv": [0, 0, 10, 4],
           "texture": "#side"
         },
         "down": {
+          "uv": [0, 6, 10, 10],
           "texture": "#side"
         }
       }
