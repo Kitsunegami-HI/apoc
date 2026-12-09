@@ -11,7 +11,6 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
@@ -53,7 +52,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * else drops in the same death ({@link LivingDropsEvent}: other mods' slots). Intel keeps its sortie stamp. With
  * {@code keepInventory} on nothing drops, so there is no corpse; with nothing to hold there is none either. The player
  * keeps a note of the corpse and what it held ({@link #LEFT}) for the summary of a sortie that ended in death (#129),
- * which reads where the corpse lies by then ({@link #find}).
+ * which looks for the corpse as it is by then ({@link #look}).
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Corpses {
@@ -144,20 +143,34 @@ public final class Corpses {
         player.setData(LEFT, new Left(corpse.getUUID(), GlobalPos.of(corpse.level().dimension(), corpse.blockPosition()), corpse.diedAt(), items(corpse)));
     }
 
-    /** The corpse {@code left} names, if it is loaded and not gone. */
-    public static Optional<CorpseEntity> find(MinecraftServer server, Left left) {
-        ServerLevel level = server.getLevel(left.pos().dimension());
-        if (level == null) return Optional.empty();
-        return level.getEntity(left.corpse()) instanceof CorpseEntity corpse && !corpse.isRemoved() ? Optional.of(corpse) : Optional.empty();
+    /** How a corpse looked for turned out. */
+    public enum Sighting {
+        /** Loaded: where it lies and what it holds now. */
+        FOUND,
+        /**
+         * Not where it was last seen, though that is loaded: carried off (water, a piston) into a chunk that is not loaded,
+         * or emptied or destroyed. Nothing tells which.
+         */
+        MISSING,
+        /** Where it was last seen is not loaded: it is taken to be there still. */
+        UNKNOWN
     }
 
     /**
-     * Whether the corpse {@code left} names is gone for certain: the entities where it lay are loaded, and it is not among
-     * them (it expired, was emptied or was destroyed). A corpse only falls, so it stays in the chunk it was noted in.
+     * The corpse {@code left} names, as it is now if it is loaded ({@code left} then holds where it lies and what it
+     * holds), else as noted.
      */
-    public static boolean gone(MinecraftServer server, Left left) {
+    public record Look(Left left, Sighting sighting) {}
+
+    /** Looks for the corpse {@code left} names. */
+    public static Look look(MinecraftServer server, Left left) {
         ServerLevel level = server.getLevel(left.pos().dimension());
-        return level != null && level.areEntitiesLoaded(ChunkPos.asLong(left.pos().pos())) && find(server, left).isEmpty();
+        if (level == null) return new Look(left, Sighting.UNKNOWN);
+        if (level.getEntity(left.corpse()) instanceof CorpseEntity corpse && !corpse.isRemoved()) {
+            return new Look(new Left(left.corpse(), GlobalPos.of(corpse.level().dimension(), corpse.blockPosition()), corpse.diedAt(), items(corpse)),
+                    Sighting.FOUND);
+        }
+        return new Look(left, level.areEntitiesLoaded(ChunkPos.asLong(left.pos().pos())) ? Sighting.MISSING : Sighting.UNKNOWN);
     }
 
     /** What {@code corpse} holds now, slot by slot (copies, empty slots left out). */
