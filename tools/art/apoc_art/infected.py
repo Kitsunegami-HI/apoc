@@ -563,3 +563,29 @@ def glow(look: Look) -> Canvas:
             if shade >= 4:
                 put(c, cube, face, x, y, P.MANA[1])
     return c
+
+
+def flash(look: Look) -> Canvas:
+    """The white flash of a shattering core: every texel the glow lights, white (CoreGlowLayer fades it out)."""
+    g = glow(look)
+    c = Canvas(g.w, g.h)
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.opaque(x, y):
+                c.put(x, y, (255, 255, 255, 255))
+    return c
+
+
+def export(root) -> list:
+    """apoc-mobs' infected, the plain look A 素净 (decision 34), per entity type as the renderer reads them (#88):
+    ``textures/entity/infected/<id>.png``, ``<id>_glow.png`` and ``<id>_glow_flash.png`` for shambler and runner. Both
+    get the same glow: A's cracks sit on skin both outfits leave bare. The outer layers (``<id>_outer.png``) stay
+    mobs' transparent placeholders for now."""
+    from .export import assets
+    out = assets(root, 'mobs', 'apoc_mobs') / 'textures/entity/infected'
+    a = next(l for l in LOOKS if l.key == 'A')
+    files = []
+    for name, skin in (('shambler', shambler), ('runner', runner)):
+        files += [skin(a).save(out / f'{name}.png'), glow(a).save(out / f'{name}_glow.png'),
+                  flash(a).save(out / f'{name}_glow_flash.png')]
+    return files

@@ -44,6 +44,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `textures/item/landing_pod.png`；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`（小人 32×64 的七个部位遮罩、明暗层、轮廓，伤势记号，底板，进度条）和记号落点 `hud/body.json`（#90） | `hud.py` |
+| apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
 | apoc-raid | 搜刮箱 A 铜箍木箱：`models/block/loot_container.json`、`textures/block/loot_container/`（7 种箱型共用，等 #86 把箱型和外观分开） | `loot.py` |
 
 要 mod 先改代码的（新方块、模型部件、精灵、图标物品），等那边的代码合进 main 再接（见 #83 的排期）。按模块分 PR，分支 `art/<模块>-<内容>`。
