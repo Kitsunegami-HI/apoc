@@ -189,7 +189,7 @@ public final class Director {
      * <ol>
      * <li>the server's {@code spawn-monsters} (monsters only);
      * <li>the director's switches: {@code enabled}, then {@code dimensions};
-     * <li>no-spawn zones: the config's and the admins' ({@link NoSpawnZones}), then the safe zones regions report;
+     * <li>no-spawn zones: the config's, the admins' and the camp's ({@link NoSpawnZones}), then the safe zones regions report;
      * <li>the spot itself, checked by {@link #findSpawnPos} afterwards (ground, distance, sight, light, shut-in spaces,
      *     other mods' {@code PositionCheck}).
      * </ol>

@@ -1,5 +1,7 @@
 package dev.apoc.raid.gametest;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
@@ -11,6 +13,8 @@ import dev.apoc.raid.extraction.Requirement;
 import dev.apoc.raid.extraction.ScatteredPoints;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.director.Director;
+import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.extraction.ExtractionPoints;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.sortie.Intel;
@@ -28,6 +32,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
@@ -114,6 +119,27 @@ public final class ExtractionGameTests {
             h.assertTrue(p.kind() == ExtractionPoint.Kind.SCATTERED, p + " is not a scattered point");
         }
         h.assertTrue(ScatteredPoints.in(level.getServer().getLevel(Level.NETHER), region).isEmpty(), "the nether, not a risk dimension, has points");
+        h.succeed();
+    }
+
+    /** By default every scattered point is open (owner, 2026-12-09): key and intel points only where a pack asks. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void scatteredPointsAreOpenByDefault(GameTestHelper h) {
+        h.assertTrue(RaidConfig.KEY_SHARE.getDefault() == 0 && RaidConfig.INTEL_SHARE.getDefault() == 0, "keyShare or intelShare is not 0 by default");
+        ExtractionDensity file = ExtractionDensity.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"points\": 3}")).getOrThrow();
+        h.assertTrue(file.keyShare() == 0 && file.intelShare() == 0, "a density file that names no shares wants keys or intel");
+        double wasKey = RaidConfig.KEY_SHARE.get();
+        double wasIntel = RaidConfig.INTEL_SHARE.get();
+        try {
+            RaidConfig.KEY_SHARE.set(RaidConfig.KEY_SHARE.getDefault());
+            RaidConfig.INTEL_SHARE.set(RaidConfig.INTEL_SHARE.getDefault());
+            List<ExtractionPoint> points = ScatteredPoints.in(h.getLevel(), RegionPos.of(h.absolutePos(MARKER)));
+            h.assertFalse(points.isEmpty(), "no scattered points to look at");
+            for (ExtractionPoint p : points) h.assertTrue(p.requires() == Requirement.NONE, p + " wants " + p.requires());
+        } finally {
+            RaidConfig.KEY_SHARE.set(wasKey);
+            RaidConfig.INTEL_SHARE.set(wasIntel);
+        }
         h.succeed();
     }
 
@@ -252,17 +278,23 @@ public final class ExtractionGameTests {
         h.succeed();
     }
 
-    /** The camp under the ark: always open, never spent, and (campSafeZone) a safe zone in region queries. */
+    /**
+     * The camp under the ark: always open, any number of times; the director spawns nothing within campNoSpawnRadius
+     * (campNoSpawn), but region queries do not report it as a safe zone (owner, 2026-12-09).
+     */
     @GameTest(template = EMPTY, batch = BATCH)
-    public static void campIsAlwaysOpenAndSafe(GameTestHelper h) {
+    public static void campIsAlwaysOpenAndSpawnsNothing(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos camp = h.absolutePos(MARKER);
         Squads squads = Squads.of(level.getServer());
         ServerPlayer first = onSortie(h, camp, 1.5, 0, 1.5);
         ServerPlayer second = onSortie(h, camp, 1.5, 0, 1.5);
-        boolean wasSafe = RaidConfig.CAMP_SAFE_ZONE.get();
+        boolean wasNoSpawn = RaidConfig.CAMP_NO_SPAWN.get();
+        DirectorSettings director = DirectorSettings.DEFAULT.withNoSpawnZones(List.of());
+        BlockPos outside = camp.offset(RaidConfig.campNoSpawnRadius() + 2, 0, 0);
         try {
             h.assertTrue(Camps.point(level.getServer()).isEmpty(), "a camp without an ark");
+            h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, camp) == Director.Veto.NONE, "no ark, and still no spawns");
             Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
             ExtractionPoint point = Camps.point(level.getServer()).orElseThrow();
             Vec3 centre = point.centre(level);
@@ -272,12 +304,17 @@ public final class ExtractionGameTests {
             Extractions.tick(first, RaidConfig.fixedSeconds() * 20L);
             h.assertFalse(Sorties.current(first).active(), "the camp did not extract");
             Extractions.tick(second, 1_000);
-            h.assertTrue(Extractions.countingDown(second), "the camp was spent by one extraction");
-            h.assertTrue(RegionQuery.get().at(level, camp).safeZone(), "the camp is not a safe zone");
-            RaidConfig.CAMP_SAFE_ZONE.set(false);
-            h.assertFalse(RegionQuery.get().at(level, camp).safeZone(), "campSafeZone off, the camp is still a safe zone");
+            h.assertTrue(Extractions.countingDown(second), "the camp was used up by one extraction");
+
+            h.assertFalse(RegionQuery.get().at(level, camp).safeZone(), "the camp is reported as a safe zone");
+            Director.Veto inCamp = Director.veto(true, director, level, EntityType.ZOMBIE, camp.above(20));
+            h.assertTrue(inCamp == Director.Veto.NO_SPAWN_ZONE, "the director may spawn in the camp: " + inCamp);
+            Director.Veto beyond = Director.veto(true, director, level, EntityType.ZOMBIE, outside);
+            h.assertTrue(beyond == Director.Veto.NONE, "the director may not spawn outside the camp: " + beyond);
+            RaidConfig.CAMP_NO_SPAWN.set(false);
+            h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, camp) == Director.Veto.NONE, "campNoSpawn off, still no spawns");
         } finally {
-            RaidConfig.CAMP_SAFE_ZONE.set(wasSafe);
+            RaidConfig.CAMP_NO_SPAWN.set(wasNoSpawn);
             Camps.setTestAnchorage(null);
             cleanUp(squads, first, second);
         }

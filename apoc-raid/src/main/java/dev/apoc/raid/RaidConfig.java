@@ -295,41 +295,42 @@ public final class RaidConfig {
     static {
         BUILDER.comment("The ways out of a sortie. Fixed points: scattered over each region of a risk dimension (how many by region type:",
                 "apoc_raid/extraction_density data, else pointsPerRegion), marker blocks the pack or an admin placed, and the camp under",
-                "the ark. Some want a key (#apoc_raid:extraction_keys, one used up) or intel from the sortie (carried, kept); stand in",
-                "the circle to extract. A point is spent once used, until its region's epoch changes; the camp's never is. Signal: a",
-                "flare fired under open sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed near",
-                "it. Either way the squadmates in the circle, or near the flare, go along, downed or not.").push("extraction");
+                "the ark. By default all are open; a pack can make some want a key (#apoc_raid:extraction_keys, one used up) or intel",
+                "from the sortie (carried, kept). Stand in the circle to extract; any point can be used any time, never used up. Signal:",
+                "a flare fired under open sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed",
+                "near it. Either way the squadmates in the circle, or near the flare, go along, downed or not.").push("extraction");
     }
 
     static final ModConfigSpec.IntValue POINTS_PER_REGION = BUILDER
             .comment("Extraction points scattered over each region of a risk dimension, where no extraction_density data says otherwise.")
             .defineInRange("pointsPerRegion", 4, 0, 32);
 
-    static final ModConfigSpec.DoubleValue KEY_SHARE = BUILDER
-            .comment("The share of scattered points that want a key (#apoc_raid:extraction_keys, one used up)...")
-            .defineInRange("keyShare", 0.25, 0.0, 1.0);
+    /** Public for the GameTests. */
+    public static final ModConfigSpec.DoubleValue KEY_SHARE = BUILDER
+            .comment("The share of scattered points that want a key (#apoc_raid:extraction_keys, one used up); 0 = none...")
+            .defineInRange("keyShare", 0.0, 0.0, 1.0);
 
-    static final ModConfigSpec.DoubleValue INTEL_SHARE = BUILDER
-            .comment("...and the share that want intel from the sortie (carried, not used up). The rest are open.")
-            .defineInRange("intelShare", 0.25, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue INTEL_SHARE = BUILDER
+            .comment("...and the share that want intel from the sortie (carried, not used up); 0 = none. The rest are open.")
+            .defineInRange("intelShare", 0.0, 0.0, 1.0);
 
     static final ModConfigSpec.IntValue SCATTER_RADIUS = BUILDER
             .comment("The circle's radius at a scattered point.")
             .defineInRange("scatterRadius", 4, 1, 16);
 
     static final ModConfigSpec.IntValue CAMP_RADIUS = BUILDER
-            .comment("The circle's radius at the camp under the ark (apoc-ark's anchorage): always open, never spent.")
+            .comment("The circle's radius at the camp under the ark (apoc-ark's anchorage): always open, wants nothing.")
             .defineInRange("campRadius", 8, 1, 64);
 
     /** Public for the GameTests. */
-    public static final ModConfigSpec.BooleanValue CAMP_SAFE_ZONE = BUILDER
-            .comment("The camp is a safe zone: the director spawns nothing there and region queries report it as one.",
-                    "Not settled yet (design doc, open questions); on for now.")
-            .define("campSafeZone", true);
+    public static final ModConfigSpec.BooleanValue CAMP_NO_SPAWN = BUILDER
+            .comment("The camp is a no-spawn zone: the director spawns nothing there, as in noSpawnZones. It is not a safe zone:",
+                    "fights, casting and mobs breaking in go on as anywhere, and what comes in from outside can overrun it.")
+            .define("campNoSpawn", true);
 
-    static final ModConfigSpec.IntValue CAMP_SAFE_RADIUS = BUILDER
-            .comment("How far around the camp (in blocks, across) the safe zone reaches.")
-            .defineInRange("campSafeRadius", 48, 1, 512);
+    static final ModConfigSpec.IntValue CAMP_NO_SPAWN_RADIUS = BUILDER
+            .comment("How far around the camp (in blocks, level distance, all heights) the no-spawn zone reaches.")
+            .defineInRange("campNoSpawnRadius", 48, 1, 512);
 
     static final ModConfigSpec.IntValue FIXED_SECONDS = BUILDER
             .comment("Seconds to stand in a fixed point's circle.")
@@ -445,12 +446,12 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? CAMP_RADIUS.getAsInt() : CAMP_RADIUS.getDefault();
     }
 
-    public static boolean campSafeZone() {
-        return SPEC.isLoaded() ? CAMP_SAFE_ZONE.getAsBoolean() : CAMP_SAFE_ZONE.getDefault();
+    public static boolean campNoSpawn() {
+        return SPEC.isLoaded() ? CAMP_NO_SPAWN.getAsBoolean() : CAMP_NO_SPAWN.getDefault();
     }
 
-    public static int campSafeRadius() {
-        return SPEC.isLoaded() ? CAMP_SAFE_RADIUS.getAsInt() : CAMP_SAFE_RADIUS.getDefault();
+    public static int campNoSpawnRadius() {
+        return SPEC.isLoaded() ? CAMP_NO_SPAWN_RADIUS.getAsInt() : CAMP_NO_SPAWN_RADIUS.getDefault();
     }
 
     public static int fixedSeconds() {

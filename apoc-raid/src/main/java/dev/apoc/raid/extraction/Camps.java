@@ -1,7 +1,6 @@
 package dev.apoc.raid.extraction;
 
 import dev.apoc.lib.service.ArkQuery;
-import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.RaidConfig;
 import java.util.Optional;
 import javax.annotation.Nullable;
@@ -12,9 +11,10 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * The camp on the ground under the ark (decided item 28): where apoc-ark says the ark is anchored
- * ({@link ArkQuery#anchorage}), an extraction point that is always open and never spent. Without apoc-ark there is no
- * camp. Whether the camp is a safe zone (no director spawns; {@link RegionQuery} reports it as one) is still the owner's
- * to decide: for now it is, within {@code campSafeRadius}, unless {@code campSafeZone} is off.
+ * ({@link ArkQuery#anchorage}), an extraction point that is always open. Without apoc-ark there is no camp. The camp is
+ * a no-spawn zone, not a safe zone (owner, 2026-12-09): within {@code campNoSpawnRadius} the director spawns nothing
+ * (the same veto as the no-spawn zones, unless {@code campNoSpawn} is off), but region queries report the region as it
+ * is, so fights, casting and mobs breaking in go on, and what walks in from outside can overrun it.
  */
 public final class Camps {
     /** Where the GameTests put a camp (there is no apoc-ark there); null for the ark's own. */
@@ -37,20 +37,14 @@ public final class Camps {
                 ExtractionPoint.Kind.CAMP, RaidConfig.campRadius(), Requirement.NONE));
     }
 
-    /** Whether {@code pos} lies in the camp's safe zone. */
-    public static boolean safeAt(ServerLevel level, BlockPos pos) {
-        if (!RaidConfig.campSafeZone()) return false;
+    /** Whether {@code pos} lies in the camp's no-spawn zone: a column of {@code campNoSpawnRadius} round the anchorage. */
+    public static boolean noSpawnAt(ServerLevel level, BlockPos pos) {
+        if (!RaidConfig.campNoSpawn()) return false;
         Optional<GlobalPos> camp = anchorage(level.getServer());
         if (camp.isEmpty() || !camp.get().dimension().equals(level.dimension())) return false;
         double dx = pos.getX() - camp.get().pos().getX();
         double dz = pos.getZ() - camp.get().pos().getZ();
-        double r = RaidConfig.campSafeRadius();
+        double r = RaidConfig.campNoSpawnRadius();
         return dx * dx + dz * dz <= r * r;
-    }
-
-    /** The region answer, with the camp's safe zone laid over it. */
-    public static RegionQuery.Info withCamp(RegionQuery.Info info, ServerLevel level, BlockPos pos) {
-        if (info.safeZone() || !safeAt(level, pos)) return info;
-        return new RegionQuery.Info(info.miasma(), info.depletion(), info.tier(), info.regionType(), info.surge(), true, info.epoch());
     }
 }

@@ -21,8 +21,8 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  *
  * @param regionTypes the region types it is for (keys of {@code apoc:region_type}); empty for any
  * @param points      points scattered over each such region, 0-32
- * @param keyShare    the share of them that want a key
- * @param intelShare  the share that want intel from the sortie
+ * @param keyShare    the share of them that want a key (default none)
+ * @param intelShare  the share that want intel from the sortie (default none); the rest are open
  * @param radius      their circles' radius
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
@@ -30,8 +30,8 @@ public record ExtractionDensity(List<ResourceLocation> regionTypes, int points, 
     public static final Codec<ExtractionDensity> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.listOf().optionalFieldOf("region_types", List.of()).forGetter(ExtractionDensity::regionTypes),
             Codec.intRange(0, 32).fieldOf("points").forGetter(ExtractionDensity::points),
-            Codec.floatRange(0, 1).optionalFieldOf("key_share", 0.25f).forGetter(ExtractionDensity::keyShare),
-            Codec.floatRange(0, 1).optionalFieldOf("intel_share", 0.25f).forGetter(ExtractionDensity::intelShare),
+            Codec.floatRange(0, 1).optionalFieldOf("key_share", 0f).forGetter(ExtractionDensity::keyShare),
+            Codec.floatRange(0, 1).optionalFieldOf("intel_share", 0f).forGetter(ExtractionDensity::intelShare),
             Codec.intRange(1, 16).optionalFieldOf("radius", 4).forGetter(ExtractionDensity::radius)
     ).apply(i, ExtractionDensity::new));
 
