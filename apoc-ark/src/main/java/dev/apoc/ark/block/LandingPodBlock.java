@@ -1,7 +1,7 @@
 package dev.apoc.ark.block;
 
 import com.mojang.serialization.MapCodec;
-import dev.apoc.ark.landing.PodLaunches;
+import dev.apoc.ark.landing.PodScreens;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
@@ -12,9 +12,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * A landing pod in the pod bay: use it to launch. In M1 every pod is an emergency pod (a random site in the ark's
- * region); the standard pod, choosing a site on the map, comes with apoc-map's map widget. Everyone may use it on the
- * hull ({@code #apoc_ark:usable_by_non_builders}).
+ * A landing pod in the pod bay: use it to open the pod screen, where the player picks a site on the map for a standard
+ * pod or drops by emergency pod ({@code PodScreens}). Everyone may use it on the hull
+ * ({@code #apoc_ark:usable_by_non_builders}).
  */
 public final class LandingPodBlock extends Block {
     public static final MapCodec<LandingPodBlock> CODEC = simpleCodec(LandingPodBlock::new);
@@ -30,7 +30,7 @@ public final class LandingPodBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player instanceof ServerPlayer sp) PodLaunches.launch(sp, PodLaunches.EMERGENCY);
+        if (player instanceof ServerPlayer sp) PodScreens.open(sp, pos);
         return InteractionResult.sidedSuccess(level.isClientSide());
     }
 }

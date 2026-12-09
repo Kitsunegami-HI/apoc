@@ -1,13 +1,18 @@
 package dev.apoc.ark.landing;
 
 import dev.apoc.ark.ApocArk;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -54,6 +59,29 @@ public final class LandingSites {
         BlockState state = level.getBlockState(pos);
         if (state.isAir()) return true;
         return state.canBeReplaced() && state.getFluidState().isEmpty() && state.getCollisionShape(level, pos).isEmpty() && !state.is(UNSAFE);
+    }
+
+    /**
+     * The place to stand nearest {@code pick} (only its x and z count): the block above the standable top of the
+     * column closest to it within {@code radius} blocks, among those {@code allowed} lets through. The chunks there
+     * must be loaded.
+     */
+    public static Optional<BlockPos> nearest(LevelReader level, BlockPos pick, int radius, Predicate<BlockPos> allowed) {
+        List<BlockPos> columns = new ArrayList<>();
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
+                if (dx * dx + dz * dz <= radius * radius) columns.add(new BlockPos(pick.getX() + dx, 0, pick.getZ() + dz));
+            }
+        }
+        columns.sort(Comparator.comparingInt(c -> (c.getX() - pick.getX()) * (c.getX() - pick.getX()) + (c.getZ() - pick.getZ()) * (c.getZ() - pick.getZ())));
+        for (BlockPos column : columns) {
+            if (!allowed.test(column)) continue;
+            int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, column.getX(), column.getZ()) - 1;
+            if (top < level.getMinBuildHeight()) continue;
+            BlockPos pos = column.atY(top);
+            if (standable(level, pos)) return Optional.of(pos.above());
+        }
+        return Optional.empty();
     }
 
     /** A place to stand somewhere in {@code chunk}, trying its columns in random order: the block above a standable top. */
