@@ -13,10 +13,13 @@ import dev.apoc.raid.loot.LootContainerBlock;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
 import dev.apoc.raid.loot.SearchContainerBlock;
 import dev.apoc.raid.loot.WallContainerBlock;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Proxy;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -25,9 +28,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -104,6 +110,16 @@ public final class ContainerBlockGameTests {
         return true;
     }
 
+    /** Searches {@code container} to the end, as a test player would. */
+    private static void revealAll(GameTestHelper h, LootContainerBlockEntity container) {
+        ServerPlayer searcher = RaidTestPlayers.at(h, 0.5, 1, 0.5);
+        try {
+            for (long now = 1; now < 10_000 && !allRevealed(container); now++) container.search().advance(now, List.of(searcher));
+        } finally {
+            RaidTestPlayers.leave(searcher);
+        }
+    }
+
     /** The shipped kinds load with their loot tables, and each sits on a block that takes its look. */
     @GameTest(template = EMPTY)
     public static void shippedKindsAndLooks(GameTestHelper h) {
@@ -139,9 +155,11 @@ public final class ContainerBlockGameTests {
                 h.assertTrue(state.getCollisionShape(level, at, CollisionContext.empty()).bounds().equals(box), look + "'s collision is not its outline");
                 if (look.full()) {
                     h.assertTrue(state.isSolidRender(level, at), look + " does not hide its neighbours");
+                    h.assertTrue(state.getLightBlock(level, at) == 15, look + " lets light through");
                 } else {
                     h.assertTrue(box.maxY <= 9 / 16.0 + EPS, look + " is too high to step onto: " + box.maxY);
                     h.assertFalse(state.isSolidRender(level, at), look + " hides its neighbours");
+                    h.assertTrue(state.getLightBlock(level, at) == 0 && state.propagatesSkylightDown(level, at), look + " blocks light");
                 }
             }
         }
@@ -150,6 +168,8 @@ public final class ContainerBlockGameTests {
         assertBounds(h, suitcase.setValue(SearchContainerBlock.FACING, Direction.EAST).getShape(level, at), 4, 0, 1, 12, 6, 15, "the suitcase facing east");
         BlockState firstAid = Loot.WALL_BLOCK.get().defaultBlockState();
         assertBounds(h, firstAid.getShape(level, at), 3, 3, 12, 13, 13, 16, "the first-aid box facing north");
+        h.assertTrue(firstAid.getCollisionShape(level, at, CollisionContext.empty()).isEmpty(), "the first-aid box can be bumped into");
+        h.assertTrue(firstAid.getLightBlock(level, at) == 0, "the first-aid box blocks light");
         assertBounds(h, firstAid.setValue(SearchContainerBlock.FACING, Direction.WEST).getShape(level, at), 12, 3, 3, 16, 13, 13,
                 "the first-aid box facing west");
         h.succeed();
@@ -269,8 +289,11 @@ public final class ContainerBlockGameTests {
         ServerLevel level = h.getLevel();
         BlockPos blown = new BlockPos(4, 1, 4);
         putLarge(h, blown, Direction.NORTH, FIXED);
-        // Tier 3: one diamond with the stone. The floor may break and drop stone too, so the test counts the diamond.
-        h.<LootContainerBlockEntity>getBlockEntity(blown).prepare(region(3), null);
+        // Tier 3: one diamond with the stone. All of it searched, so letting it out twice would show. The floor may
+        // break and drop stone too, so for the explosion the test counts the diamond.
+        LootContainerBlockEntity blownUp = h.getBlockEntity(blown);
+        blownUp.prepare(region(3), null);
+        revealAll(h, blownUp);
         double chance = RaidConfig.EXPLOSION_DROP_CHANCE.get();
         try {
             RaidConfig.EXPLOSION_DROP_CHANCE.set(1.0);
@@ -283,15 +306,26 @@ public final class ContainerBlockGameTests {
         h.assertFalse(anyLarge(h, blown, Direction.NORTH), "some of the blown-up crate is left");
         h.assertItemEntityCountIs(Items.DIAMOND, new BlockPos(4, 1, 5), 3, 1);
 
+        // An admin, or a /setblock: what was searched comes out, once.
         BlockPos broken = new BlockPos(10, 1, 4);
         putLarge(h, broken, Direction.WEST, FIXED);
+        LootContainerBlockEntity brokenUp = h.getBlockEntity(broken);
+        brokenUp.prepare(region(3), null);
+        revealAll(h, brokenUp);
         level.destroyBlock(LargeContainerBlock.partPos(h.absolutePos(broken), Direction.WEST, 3), false);
         h.assertFalse(anyLarge(h, broken, Direction.WEST), "some of the broken crate is left");
+        h.assertItemEntityCountIs(Items.STONE, broken, 2, 3);
+        h.assertItemEntityCountIs(Items.DIAMOND, broken, 2, 1);
 
         BlockPos set = new BlockPos(4, 1, 11);
         putLarge(h, set, Direction.SOUTH, FIXED);
+        LootContainerBlockEntity cut = h.getBlockEntity(set);
+        cut.prepare(region(3), null);
+        revealAll(h, cut);
         level.setBlock(LargeContainerBlock.partPos(h.absolutePos(set), Direction.SOUTH, 1), Blocks.AIR.defaultBlockState(), 3);
         h.assertFalse(anyLarge(h, set, Direction.SOUTH), "some of the crate a /setblock cut into is left");
+        h.assertItemEntityCountIs(Items.STONE, set, 2, 3);
+        h.assertItemEntityCountIs(Items.DIAMOND, set, 2, 1);
 
         // A block on its own (a structure cut through the crate) goes when used.
         BlockPos alone = new BlockPos(11, 1, 11);
@@ -342,6 +376,102 @@ public final class ContainerBlockGameTests {
                 h.assertTrue(level.getBlockEntity(main) instanceof LootContainerBlockEntity c && c.type().equals(FIXED), "the main block lost its kind after " + how);
             }
         }
+        h.succeed();
+    }
+
+    /**
+     * World generation puts a structure up chunk by chunk (a WorldGenRegion, not a level): a crate across a chunk border
+     * does not drop its half for a partner not there yet. In a level it does.
+     */
+    @GameTest(template = ARENA)
+    public static void largeCrateWaitsForWorldGeneration(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos main = new BlockPos(5, 1, 5);
+        putLarge(h, main, Direction.NORTH, FIXED);
+        BlockPos at = h.absolutePos(main);
+        BlockPos right = LargeContainerBlock.partPos(at, Direction.NORTH, 1);
+        BlockState state = level.getBlockState(at);
+        BlockState air = Blocks.AIR.defaultBlockState();
+        // Everything a LevelAccessor does, done by the level, but not a Level: as a WorldGenRegion stands to it.
+        LevelAccessor region = (LevelAccessor) Proxy.newProxyInstance(LevelAccessor.class.getClassLoader(), new Class<?>[] {LevelAccessor.class},
+                (proxy, method, args) -> {
+                    try {
+                        return method.invoke(level, args);
+                    } catch (InvocationTargetException e) {
+                        throw e.getCause();
+                    }
+                });
+        h.assertTrue(state.updateShape(Direction.WEST, air, region, at, right) == state, "world generation dropped half a crate");
+        h.assertTrue(state.updateShape(Direction.WEST, air, level, at, right).isAir(), "a level kept half a crate");
+        h.succeed();
+    }
+
+    /** A mirrored structure makes the old main block part 1: it forgets the loot it had, so nothing can be drawn from it. */
+    @GameTest(template = ARENA)
+    public static void mirroredCrateKeepsNoLootOutsideItsMain(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        putLarge(h, new BlockPos(2, 1, 2), Direction.NORTH, FIXED);
+        LootContainerBlockEntity main = h.getBlockEntity(new BlockPos(2, 1, 2));
+        main.prepare(region(1), null);
+        h.assertTrue(main.rolled(), "the crate did not roll");
+        StructureTemplate template = new StructureTemplate();
+        // Facing north, the rest lies west and south of the main block.
+        template.fillFromWorld(level, h.absolutePos(new BlockPos(1, 1, 2)), new net.minecraft.core.Vec3i(2, 1, 2), false, null);
+        BlockPos to = h.absolutePos(new BlockPos(8, 1, 8));
+        template.placeInWorld(level, to, to, new StructurePlaceSettings().setMirror(Mirror.FRONT_BACK), RandomSource.create(0), 2);
+        LargeContainerBlock block = Loot.LARGE_BLOCK.get();
+        int mains = 0;
+        for (BlockPos p : BlockPos.betweenClosed(to.offset(-2, 0, -2), to.offset(2, 0, 2))) {
+            BlockState state = level.getBlockState(p);
+            if (!state.is(block)) continue;
+            LootContainerBlockEntity container = (LootContainerBlockEntity) level.getBlockEntity(p);
+            if (state.getValue(LargeContainerBlock.PART) == 0) {
+                mains++;
+            } else {
+                h.assertTrue(!container.rolled() && container.search().size() == 0, "part " + state.getValue(LargeContainerBlock.PART) + " kept loot");
+            }
+        }
+        h.assertTrue(mains == 1, mains + " main blocks after mirroring");
+        h.succeed();
+    }
+
+    /** An item whose block_state turns the crate or names another part cannot put it where the room was not checked. */
+    @GameTest(template = ARENA)
+    public static void largeCrateItemChecksTheRoomItGets(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 8.5, 1, 14.5);
+        try {
+            h.setBlock(new BlockPos(3, 0, 3), Blocks.STONE);
+            // Looking north the crate would face south (the rest east and north, all clear); the item says east, so the
+            // rest lies north and west, and west of the main block is stone.
+            h.setBlock(new BlockPos(2, 1, 3), Blocks.STONE);
+            ItemStack turned = Loot.item(Loot.LARGE_BLOCK.get(), FIXED, ContainerLook.LARGE_CRATE);
+            turned.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(SearchContainerBlock.FACING, Direction.EAST));
+            use(h, player, turned, new BlockPos(3, 0, 3), Direction.UP, Direction.NORTH);
+            h.assertBlockPresent(Blocks.STONE, new BlockPos(2, 1, 3));
+            h.assertFalse(anyLarge(h, new BlockPos(3, 1, 3), Direction.EAST), "a turned crate went up over stone");
+
+            h.setBlock(new BlockPos(8, 0, 3), Blocks.STONE);
+            ItemStack part = Loot.item(Loot.LARGE_BLOCK.get(), FIXED, ContainerLook.LARGE_CRATE);
+            part.set(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY.with(LargeContainerBlock.PART, 2));
+            use(h, player, part, new BlockPos(8, 0, 3), Direction.UP, Direction.NORTH);
+            h.assertBlockNotPresent(Loot.LARGE_BLOCK.get(), new BlockPos(8, 1, 3));
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Picking a container (creative middle click) gives the same block in the same look, of the same kind. */
+    @GameTest(template = EMPTY)
+    public static void pickingKeepsTheLook(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        h.setBlock(at, Loot.BLOCK.get().defaultBlockState().setValue(LootContainerBlock.LOOK, ContainerLook.SACK));
+        h.<LootContainerBlockEntity>getBlockEntity(at).setType(ApocRaid.id("sack"));
+        BlockState state = h.getBlockState(at);
+        ItemStack picked = state.getBlock().getCloneItemStack(h.getLevel(), h.absolutePos(at), state);
+        h.assertTrue(picked.is(Loot.ITEM.get()) && Loot.look(picked) == ContainerLook.SACK, "picked " + picked + " in " + Loot.look(picked));
+        CustomData data = picked.get(DataComponents.BLOCK_ENTITY_DATA);
+        h.assertTrue(data != null && data.copyTag().getString("type").equals("apoc_raid:sack"), "picked the kind " + data);
         h.succeed();
     }
 

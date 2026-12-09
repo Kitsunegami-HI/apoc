@@ -35,10 +35,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  *
  * <p>The main block's block entity holds the loot; using any block opens it, and only it feeds a comparator. Every block
  * has a block entity of the same kind, so that whichever ends up main after a structure is mirrored knows its kind.
- * Each block's outline is the whole crate; its collision is its own share. It goes up only where all four fit; anything
- * that takes one block away takes the rest (an explosion lets the loot out once, by {@code explosionDropChance}); a
- * block left without its partners (a structure cut through it, {@code /setblock}) goes at the next change beside it, or
- * when used.
+ * Each block's outline is the whole crate; its collision is its own share, and each draws its own quarter (one model
+ * per part: a model reaching past its block would take its neighbours' light and vanish with its own block's section).
+ * It goes up only where all four fit; anything that takes one block away takes the rest (an explosion lets the loot out
+ * once, by {@code explosionDropChance}); a block left without its partners (a structure cut through it,
+ * {@code /setblock}) goes when a partner's place changes, or when used. World generation places a structure chunk by
+ * chunk, so there a partner not there yet does not count. A mirrored structure makes another block the main one: the
+ * one that was main forgets any loot it had (keep the crates in a template unopened).
  */
 public class LargeContainerBlock extends SearchContainerBlock {
     public static final MapCodec<LargeContainerBlock> CODEC = simpleCodec(LargeContainerBlock::new);
@@ -141,12 +144,25 @@ public class LargeContainerBlock extends SearchContainerBlock {
         return defaultBlockState().setValue(FACING, facing).setValue(WATERLOGGED, inWater(level, main));
     }
 
-    /** Puts up the other three blocks, and gives each the main block's kind. */
+    /**
+     * Puts up the other three blocks, and gives each the main block's kind. The item's {@code block_state} may have
+     * turned it or named another part after the room was checked: then it looks again, and if it is not the main block
+     * or the room is not there, the block it put down goes.
+     */
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
-        if (level.isClientSide || state.getValue(PART) != 0) return;
+        if (level.isClientSide) return;
         Direction facing = state.getValue(FACING);
+        boolean room = state.getValue(PART) == 0;
+        for (int part = 1; part < 4 && room; part++) {
+            BlockPos at = partPos(pos, facing, part);
+            room = level.getWorldBorder().isWithinBounds(at) && level.getBlockState(at).canBeReplaced();
+        }
+        if (!room) {
+            level.removeBlock(pos, false);
+            return;
+        }
         for (int part = 1; part < 4; part++) {
             BlockPos at = partPos(pos, facing, part);
             level.setBlock(at, state.setValue(PART, part).setValue(WATERLOGGED, inWater(level, at)), Block.UPDATE_ALL);
@@ -164,11 +180,16 @@ public class LargeContainerBlock extends SearchContainerBlock {
         }
     }
 
-    /** A partner beside it gone or changed: this block goes too (as a door's other half does). */
+    /**
+     * A partner beside it gone or changed: this block goes too (as a door's other half does). Not during world
+     * generation (a {@code WorldGenRegion}, not a level): a structure goes in chunk by chunk, and the partner in the next
+     * chunk is not there yet.
+     */
     @Override
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbour, LevelAccessor level, BlockPos pos,
                                      BlockPos neighbourPos) {
         BlockState updated = super.updateShape(state, direction, neighbour, level, pos, neighbourPos);
+        if (!(level instanceof Level)) return updated;
         BlockPos main = mainPos(pos, state);
         Direction facing = state.getValue(FACING);
         for (int part = 0; part < 4; part++) {

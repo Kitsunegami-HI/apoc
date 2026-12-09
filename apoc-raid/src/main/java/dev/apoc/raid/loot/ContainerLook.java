@@ -16,8 +16,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * ones on {@link LargeContainerBlock}. What it rolls is the block entity's {@code type}, apart from the look.
  *
  * <p>The box is the look's collision and outline in pixels, facing north (its front towards -z); the small ones are at
- * most 9 pixels high, so a player steps onto them. The large crate's runs from its main block (the front left one, seen
- * from the front) to the right and back: -x and +z when facing north.
+ * most 9 pixels high, so a player steps onto them, and the wall one has no collision. The large crate's runs from its
+ * main block (the front left one, seen from the front) to the right and back: -x and +z when facing north; each of its
+ * four blocks draws its own quarter, {@code container/large_crate_<part>.json}.
  */
 public enum ContainerLook implements StringRepresentable {
     CRATE("crate", 0, 0, 0, 16, 16, 16),
