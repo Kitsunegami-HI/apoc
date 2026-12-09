@@ -71,8 +71,35 @@ public final class WorldContainers {
         return pile;
     }
 
-    void forget(BlockPos pos) {
-        piles.remove(pos.asLong());
+    /**
+     * Where the kept half of a double chest went and {@code from} with it: the half left keeps an empty pile rolled in
+     * the same epoch, so it does not roll anew before the region resets (decided item 29).
+     */
+    void leaveEmpty(BlockPos pos, BlockState state, Pile from) {
+        Pile pile = new Pile(id(state));
+        pile.type = from.type;
+        pile.rolled = from.rolled;
+        pile.epoch = from.epoch;
+        pile.search.fill(List.of(), 1);
+        piles.put(pos.asLong(), pile);
+    }
+
+    /** The block at {@code pos} is now {@code state}: what was kept for another block there goes. Whether anything went. */
+    boolean dropStale(BlockPos pos, BlockState state) {
+        long key = pos.asLong();
+        ResourceLocation now = id(state);
+        boolean changed = false;
+        ResourceLocation block = placed.get(key);
+        if (block != null && !block.equals(now)) {
+            placed.remove(key);
+            changed = true;
+        }
+        Pile pile = piles.get(key);
+        if (pile != null && !pile.block.equals(now)) {
+            piles.remove(key);
+            changed = true;
+        }
+        return changed;
     }
 
     /**
@@ -139,8 +166,8 @@ public final class WorldContainers {
         }
     }
 
-    /** Saved with the chunk, only when it holds anything. */
-    static final IAttachmentSerializer<CompoundTag, WorldContainers> SERIALIZER = new IAttachmentSerializer<>() {
+    /** Saved with the chunk, only when it holds anything. Public for the GameTests. */
+    public static final IAttachmentSerializer<CompoundTag, WorldContainers> SERIALIZER = new IAttachmentSerializer<>() {
         @Override
         public WorldContainers read(IAttachmentHolder holder, CompoundTag tag, HolderLookup.Provider registries) {
             WorldContainers data = new WorldContainers();
