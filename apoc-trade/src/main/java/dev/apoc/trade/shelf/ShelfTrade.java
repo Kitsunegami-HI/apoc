@@ -12,15 +12,17 @@ import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 
 /**
- * Buying from a shelf, atomically: the price is paid and the goods are given, or neither happens.
+ * Buying from a shelf, atomically: the price is paid and the goods are given, or neither happens. Several of one offer
+ * are bought as one purchase: all of them or none, the whole price paid before any goods are given. An offer whose price
+ * or goods a {@link Transaction} cannot undo is bought one at a time.
  *
  * <ol>
  *   <li>{@link PlayerActionEvent} {@code apoc_trade:buy}: another mod may refuse (a downed player, say).</li>
- *   <li>The offer must be shown to the player, under its limit for this restock, every cost available here and
- *   payable.</li>
- *   <li>Then, inside a {@link Transaction}: each cost is paid, then the reward is given. If a cost still refuses, or
- *   anything throws, the transaction puts the inventory, experience and account back and removes the items that were
- *   dropped meanwhile.</li>
+ *   <li>The offer must be unlocked for the player, the count within its limit for this restock, every cost available
+ *   here and payable once.</li>
+ *   <li>Then, inside a {@link Transaction}: each cost is paid once per item bought, then the reward is given once per
+ *   item. If a cost refuses (the player could pay for some but not all), or anything throws, the transaction puts the
+ *   inventory, experience and account back and removes the items that were dropped meanwhile.</li>
  *   <li>Only a purchase that went through counts toward the limit.</li>
  * </ol>
  */
@@ -28,6 +30,8 @@ public final class ShelfTrade {
     private static final Logger LOG = LogUtils.getLogger();
     /** The action posted as a {@link PlayerActionEvent} before each purchase. */
     public static final ResourceLocation ACTION = ApocTrade.id("buy");
+    /** The most bought in one purchase. */
+    public static final int MAX_COUNT = 64;
 
     private ShelfTrade() {}
 
@@ -35,23 +39,27 @@ public final class ShelfTrade {
         BOUGHT,
         /** Another mod refused the action; nothing happened. */
         REFUSED,
-        /** The offer's condition fails for this player: it is not offered to them. */
+        /** The offer's condition fails and it has no locked text: it is not offered to this player. */
         HIDDEN,
-        /** The player reached the offer's limit for this restock. */
+        /** The offer's condition fails; its locked text says why. */
+        LOCKED,
+        /** The player reached the offer's limit for this restock, or asked for more than is left. */
         SOLD_OUT,
-        /** A cost cannot be paid here at all (money without a wallet). */
+        /** A cost cannot be paid here at all (money without a wallet, or the account is not usable here). */
         UNAVAILABLE,
-        /** The player cannot pay the price. */
+        /** The player cannot pay the price (for that many). */
         CANT_AFFORD,
         /** Paying or giving failed part way; everything was put back. */
         FAILED,
-        /** The shelf has no such offer (it changed since the screen was drawn). */
-        NO_SUCH_OFFER
+        /** The shelf has no such offer (it changed since the screen was drawn), or the count is not 1 to 64. */
+        NO_SUCH_OFFER,
+        /** More than one of an offer that is bought one at a time ({@link Shelf.Offer#oneAtATime()}). */
+        ONE_AT_A_TIME
     }
 
-    public record Result(Outcome outcome, Optional<Component> reason) {
+    public record Result(Outcome outcome, int count, Optional<Component> reason) {
         static Result of(Outcome outcome) {
-            return new Result(outcome, Optional.empty());
+            return new Result(outcome, 0, Optional.empty());
         }
     }
 
@@ -66,13 +74,20 @@ public final class ShelfTrade {
     }
 
     public static Result buy(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
+        return buy(player, shelfId, shelf, index, 1);
+    }
+
+    public static Result buy(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, int count) {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
-        if (check.isCanceled()) return new Result(Outcome.REFUSED, Optional.ofNullable(check.reason()));
-        if (index < 0 || index >= shelf.offers().size()) return Result.of(Outcome.NO_SUCH_OFFER);
+        if (check.isCanceled()) return new Result(Outcome.REFUSED, 0, Optional.ofNullable(check.reason()));
+        if (index < 0 || index >= shelf.offers().size() || count < 1 || count > MAX_COUNT) return Result.of(Outcome.NO_SUCH_OFFER);
         Shelf.Offer offer = shelf.offers().get(index);
-        if (!offer.shownTo(player)) return Result.of(Outcome.HIDDEN);
+        if (count > 1 && offer.oneAtATime()) return Result.of(Outcome.ONE_AT_A_TIME);
+        if (!offer.unlockedFor(player)) {
+            return offer.lockedText().isPresent() ? new Result(Outcome.LOCKED, 0, offer.lockedText()) : Result.of(Outcome.HIDDEN);
+        }
         long period = TradeClock.period(shelf.restockMillis());
-        if (left(player, shelfId, shelf, index).map(n -> n <= 0).orElse(false)) return Result.of(Outcome.SOLD_OUT);
+        if (left(player, shelfId, shelf, index).map(n -> n < count).orElse(false)) return Result.of(Outcome.SOLD_OUT);
         for (Cost cost : offer.price()) {
             if (!cost.available()) return Result.of(Outcome.UNAVAILABLE);
         }
@@ -82,22 +97,28 @@ public final class ShelfTrade {
 
         try (Transaction tx = Transaction.begin(player)) {
             try {
-                for (Cost cost : offer.price()) {
-                    if (!cost.pay(player)) {
+                // Every item's price first, then every item's goods: nothing is given until all is paid.
+                for (int n = 0; n < count; n++) {
+                    for (Cost cost : offer.price()) {
+                        if (cost.pay(player)) continue;
+                        // Enough for some of them, not for all: nothing bought.
+                        boolean shortOf = n > 0 && !cost.canPay(player);
                         tx.rollback();
+                        if (shortOf) return Result.of(Outcome.CANT_AFFORD);
                         LOG.warn("{} could pay {} on {} but paying it failed; put back", player.getGameProfile().getName(),
                                 cost.describe().getString(), shelfId);
                         return Result.of(Outcome.FAILED);
                     }
                 }
-                offer.reward().grant(player);
+                for (int n = 0; n < count; n++) offer.reward().grant(player);
             } catch (RuntimeException e) {
                 tx.rollback();
-                LOG.error("Buying offer {} of {} failed for {}; put back", shelf.key(index), shelfId, player.getGameProfile().getName(), e);
+                LOG.error("Buying {} of offer {} of {} failed for {}; put back", count, shelf.key(index), shelfId,
+                        player.getGameProfile().getName(), e);
                 return Result.of(Outcome.FAILED);
             }
         }
-        ShelfLedger.get(player.server).add(shelfId, period, shelf.key(index), player.getUUID(), 1);
-        return Result.of(Outcome.BOUGHT);
+        ShelfLedger.get(player.server).add(shelfId, period, shelf.key(index), player.getUUID(), count);
+        return new Result(Outcome.BOUGHT, count, Optional.empty());
     }
 }

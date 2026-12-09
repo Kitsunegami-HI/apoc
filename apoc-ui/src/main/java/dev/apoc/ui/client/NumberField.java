@@ -42,7 +42,7 @@ public final class NumberField {
         this.max = Math.max(min, max);
         long before = value;
         value = clamp(value);
-        if (typed != null && !typed.isEmpty() && Long.parseLong(typed) > this.max) typed = Long.toString(this.max);
+        if (typed != null && parse(typed) > this.max) typed = Long.toString(this.max);
         return value != before;
     }
 
@@ -93,8 +93,14 @@ public final class NumberField {
         if (!text.isEmpty()) text = text.substring(0, text.length() - 1);
         typed = text;
         long before = value;
-        value = text.isEmpty() ? min : clamp(Long.parseLong(text));
+        value = clamp(parse(text));
         return value != before;
+    }
+
+    /** The number {@code text} reads as; nothing typed yet (empty, or a lone minus sign) is the minimum. */
+    private long parse(String text) {
+        if (text.isEmpty() || text.equals("-")) return min;
+        return Long.parseLong(text);
     }
 
     /** Stops typing: the text becomes the value again. */

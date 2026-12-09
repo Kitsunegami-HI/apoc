@@ -4,11 +4,14 @@ import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.TradeConfig;
+import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecycleLedger;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.recycler.RecyclerProfile;
+import dev.apoc.trade.recycler.RecyclerView;
 import dev.apoc.trade.recycler.Recycling;
+import io.netty.buffer.Unpooled;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -21,10 +24,11 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
@@ -37,8 +41,8 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * The recycler: scrap prices from data, the screen, the daily cap, and that a sale either pays and takes or does
- * neither. The profile used is {@code data/apoc_trade/apoc_trade/recycler/gametest/scrap.json}.
+ * The recycler: scrap prices from data and why an item is refused, the menu and its view, the daily cap, and that a
+ * sale either pays and takes or does neither. The profile used is {@code data/apoc_trade/apoc_trade/recycler/gametest/scrap.json}.
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
@@ -67,17 +71,26 @@ public final class RecyclerTests {
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(NonNullList.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND))));
         h.assertTrue(p.unitPrice(box) == 0, "a shulker box holding a diamond should be refused");
 
+        h.assertTrue(p.appraise(box).refusal() == RecyclerProfile.Refusal.HOLDS_ITEMS, "the filled box is refused for what it holds");
+        h.assertTrue(p.appraise(new ItemStack(Items.DIRT)).refusal() == RecyclerProfile.Refusal.NOT_TAKEN, "dirt is not taken");
+        ItemStack broken = new ItemStack(Items.IRON_SWORD);
+        broken.setDamageValue(broken.getMaxDamage() - 1);
+        h.assertTrue(p.appraise(broken).refusal() == RecyclerProfile.Refusal.WORN_OUT, "a sword one use from breaking is worth nothing");
+        h.assertTrue(p.appraise(ItemStack.EMPTY).refusal() == RecyclerProfile.Refusal.EMPTY, "an empty slot is empty");
+        h.assertTrue(p.appraise(new ItemStack(Items.IRON_INGOT)).unit() == 5 && p.appraise(new ItemStack(Items.IRON_INGOT)).taken(), "an ingot is taken at 5");
+
         RecyclerProfile shipped = RecyclerProfile.LOADER.get(RecyclerProfile.DEFAULT).orElse(null);
         h.assertTrue(shipped != null && shipped.unitPrice(new ItemStack(Items.STONE)) == 1, "apoc-trade ships the default profile at 1 an item");
         h.succeed();
     }
 
     /**
-     * An operator places a recycler; using its block opens the screen; the sell button pays for what has a scrap value
-     * and leaves the rest, which goes back to the player when the screen closes. The icons cannot be taken.
+     * An operator places a recycler; using its block opens its menu with the view: what each inventory slot fetches, or
+     * why not. Selling through the payload pays for the slots named and takes them; what is refused stays. Clicks on the
+     * menu's slots move nothing.
      */
     @GameTest(template = EMPTY)
-    public static void sellsThroughTheScreen(GameTestHelper h) {
+    public static void sellsThroughTheMenu(GameTestHelper h) {
         BlockPos rel = new BlockPos(1, 1, 1);
         h.setBlock(rel, Blocks.BARREL);
         BlockPos pos = h.absolutePos(rel);
@@ -95,25 +108,27 @@ public final class RecyclerTests {
             h.assertTrue(player.getMainHandItem().getCount() == 2, "the block in hand was used up");
             RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
 
-            menu.input().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
-            menu.input().setItem(1, new ItemStack(Items.DIRT, 4));
-            ItemStack button = menu.getSlot(RecyclerMenu.SELL).getItem().copy();
-            for (ClickType type : List.of(ClickType.SWAP, ClickType.THROW, ClickType.CLONE, ClickType.PICKUP_ALL)) {
-                menu.clicked(RecyclerMenu.BALANCE, 0, type, player);
+            Inventory inv = player.getInventory();
+            inv.setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            inv.setItem(10, new ItemStack(Items.DIRT, 4));
+            menu.refresh();
+            RecyclerView view = menu.view();
+            h.assertTrue(view.slot(9).unit() == 5 && view.slot(9).refusal() == RecyclerProfile.Refusal.NONE, "the ingots fetch 5 each: " + view.slot(9));
+            h.assertTrue(view.slot(10).refusal() == RecyclerProfile.Refusal.NOT_TAKEN, "the dirt is refused: " + view.slot(10));
+            h.assertTrue(view.slot(20).refusal() == RecyclerProfile.Refusal.EMPTY, "an empty slot is empty");
+
+            for (ClickType type : List.of(ClickType.PICKUP, ClickType.QUICK_MOVE, ClickType.SWAP, ClickType.THROW, ClickType.PICKUP_ALL)) {
+                menu.clicked(9, 0, type, player);
             }
-            h.assertTrue(menu.getCarried().isEmpty(), "an icon was picked up");
-            h.assertTrue(menu.getSlot(RecyclerMenu.BALANCE).hasItem(), "an icon was taken out of its slot");
+            h.assertTrue(menu.getCarried().isEmpty() && inv.getItem(9).getCount() == 3, "a click on the menu moved the ingots");
 
-            menu.clicked(RecyclerMenu.SELL, 0, ClickType.PICKUP, player);
+            TradePayloads.handle(player, new TradePayloads.Recycle(menu.containerId, List.of(9, 10), 15));
             h.assertTrue(Wallet.get().balance(player.getUUID()) == 15, "3 iron ingots at 5 should pay 15, have " + Wallet.get().balance(player.getUUID()));
-            h.assertTrue(menu.input().getItem(0).isEmpty(), "the sold ingots should be gone");
-            h.assertTrue(menu.input().getItem(1).getCount() == 4, "the refused dirt should stay");
-            h.assertTrue(menu.getCarried().isEmpty(), "pressing the button picked it up");
-            h.assertFalse(ItemStack.matches(button, menu.getSlot(RecyclerMenu.SELL).getItem()), "the button should be redrawn after the sale");
+            h.assertTrue(inv.getItem(9).isEmpty(), "the sold ingots should be gone");
+            h.assertTrue(inv.getItem(10).getCount() == 4, "the refused dirt should stay");
 
-            player.closeContainer();
-            h.assertTrue(player.getInventory().countItem(Items.DIRT) == 4, "the dirt should be back in the inventory when the screen closes");
-            h.assertTrue(player.getInventory().countItem(Items.IRON_INGOT) == 0, "the sold ingots came back");
+            TradePayloads.handle(player, new TradePayloads.Recycle(menu.containerId + 1, List.of(10), 0));
+            h.assertTrue(inv.getItem(10).getCount() == 4, "a sale for another menu went through");
         } finally {
             TradePoints.get(player.server).remove(at);
             TestPlayers.leave(player);
@@ -121,7 +136,7 @@ public final class RecyclerTests {
         h.succeed();
     }
 
-    /** The screen closes when the operator removes the point, and what was put in goes back to the player. */
+    /** The menu closes when the operator removes the point. */
     @GameTest(template = EMPTY)
     public static void screenClosesWithThePoint(GameTestHelper h) {
         BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
@@ -132,11 +147,11 @@ public final class RecyclerTests {
             TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.RECYCLER, SCRAP));
             useBlock(player, h, pos);
             h.assertTrue(player.containerMenu instanceof RecyclerMenu, "the recycler did not open");
-            ((RecyclerMenu) player.containerMenu).input().setItem(0, new ItemStack(Items.DIRT, 5));
             h.assertTrue(player.containerMenu.stillValid(player), "the screen should stay open beside the point");
             TestPlayers.run(h, "apoc_trade points remove " + pos.getX() + " " + pos.getY() + " " + pos.getZ());
             h.assertTrue(TradePoints.get(player.server).at(at).isEmpty(), "the command did not remove the point");
             h.assertFalse(player.containerMenu.stillValid(player), "the screen should close once the point is gone");
+            TradePayloads.handle(player, new TradePayloads.Recycle(player.containerMenu.containerId, List.of(), 0));
         } catch (RuntimeException e) {
             TradePoints.get(player.server).remove(at);
             TestPlayers.leave(player);
@@ -146,7 +161,6 @@ public final class RecyclerTests {
         h.runAfterDelay(2, () -> {
             try {
                 h.assertTrue(player.containerMenu == player.inventoryMenu, "the screen is still open: " + player.containerMenu);
-                h.assertTrue(player.getInventory().countItem(Items.DIRT) == 5, "the dirt put in should be back in the inventory");
             } finally {
                 TestPlayers.leave(player);
             }
@@ -163,18 +177,19 @@ public final class RecyclerTests {
         TradeClock.override(() -> now[0]);
         TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(12));
         try {
-            SimpleContainer items = new SimpleContainer(new ItemStack(Items.IRON_INGOT, 3));
-            Recycling.Result first = Recycling.sell(player, scrap(h), items);
+            Inventory inv = player.getInventory();
+            inv.setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            Recycling.Result first = Recycling.sell(player, scrap(h), List.of(9), 10);
             h.assertTrue(first.outcome() == Recycling.Outcome.SOLD && first.paid() == 10, "under a cap of 12 two ingots (10) should sell: " + first);
-            h.assertTrue(items.getItem(0).getCount() == 1, "one ingot should be left over the cap");
+            h.assertTrue(inv.getItem(9).getCount() == 1, "one ingot should be left over the cap");
 
             now[0] += 20L * 60 * 1000; // 23:50, the same day
-            Recycling.Result second = Recycling.sell(player, scrap(h), items);
+            Recycling.Result second = Recycling.sell(player, scrap(h), List.of(9), 0);
             h.assertTrue(second.outcome() == Recycling.Outcome.CAP_REACHED, "2 left under the cap cannot buy a 5 ingot: " + second);
-            h.assertTrue(items.getItem(0).getCount() == 1, "nothing should be taken over the cap");
+            h.assertTrue(inv.getItem(9).getCount() == 1, "nothing should be taken over the cap");
 
             now[0] += 20L * 60 * 1000; // 00:10, past the server's midnight
-            Recycling.Result nextDay = Recycling.sell(player, scrap(h), items);
+            Recycling.Result nextDay = Recycling.sell(player, scrap(h), List.of(9), 5);
             h.assertTrue(nextDay.outcome() == Recycling.Outcome.SOLD && nextDay.paid() == 5, "the cap starts again after midnight: " + nextDay);
             h.assertTrue(Wallet.get().balance(player.getUUID()) == 15, "expected 15 in all, have " + Wallet.get().balance(player.getUUID()));
         } finally {
@@ -185,7 +200,10 @@ public final class RecyclerTests {
         h.succeed();
     }
 
-    /** A sale goes through only at the total the button showed; if the offer changed meanwhile it is redrawn instead. */
+    /**
+     * A sale goes through only at the total the screen showed: if the cap (or the items, or the prices) changed
+     * meanwhile, nothing is sold and the view is sent again.
+     */
     @GameTest(template = EMPTY)
     public static void sellsOnlyAtTheShownTotal(GameTestHelper h) {
         BlockPos pos = h.absolutePos(new BlockPos(1, 1, 1));
@@ -196,19 +214,61 @@ public final class RecyclerTests {
             TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.RECYCLER, SCRAP));
             useBlock(player, h, pos);
             RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
-            menu.input().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
-            // The button now offers 15; then the cap drops to 10 before the click.
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            // The screen shows 15; then the cap drops to 10 before the button is pressed.
             TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(10));
-            menu.clicked(RecyclerMenu.SELL, 0, ClickType.PICKUP, player);
-            h.assertTrue(Wallet.get().balance(player.getUUID()) == 0, "a sale went through at a total the button never showed");
-            h.assertTrue(menu.input().getItem(0).getCount() == 3, "nothing should be taken when the offer changed");
+            Recycling.Result stale = menu.recycle(List.of(9), 15);
+            h.assertTrue(stale.outcome() == Recycling.Outcome.CHANGED, "a sale went through at a total the screen never showed: " + stale);
+            h.assertTrue(Wallet.get().balance(player.getUUID()) == 0 && player.getInventory().getItem(9).getCount() == 3, "nothing should change");
 
-            menu.clicked(RecyclerMenu.SELL, 0, ClickType.PICKUP, player);
-            h.assertTrue(Wallet.get().balance(player.getUUID()) == 10, "the redrawn offer (10) should sell, have " + Wallet.get().balance(player.getUUID()));
-            h.assertTrue(menu.input().getItem(0).getCount() == 1, "two ingots should be sold");
+            menu.refresh();
+            h.assertTrue(menu.view().capLeft() == 10, "the view should show the new cap");
+            Recycling.Result r = menu.recycle(List.of(9), 10);
+            h.assertTrue(r.outcome() == Recycling.Outcome.SOLD && Wallet.get().balance(player.getUUID()) == 10, "the new total (10) should sell: " + r);
+            h.assertTrue(player.getInventory().getItem(9).getCount() == 1, "two ingots should be sold");
         } finally {
             TradeConfig.override(null);
             TradePoints.get(player.server).remove(at);
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Slots out of range or named twice sell nothing, whatever the total says. */
+    @GameTest(template = EMPTY)
+    public static void badSlotsSellNothing(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            Recycling.Result twice = Recycling.sell(player, scrap(h), List.of(9, 9), 30);
+            h.assertTrue(twice.outcome() == Recycling.Outcome.BAD_SLOTS, "a slot named twice would be paid twice: " + twice);
+            for (int bad : new int[] {-1, 36, 40}) {
+                Recycling.Result r = Recycling.sell(player, scrap(h), List.of(bad), 0);
+                h.assertTrue(r.outcome() == Recycling.Outcome.BAD_SLOTS, "slot " + bad + " is not in the inventory: " + r);
+            }
+            h.assertTrue(Wallet.get().balance(player.getUUID()) == 0 && player.getInventory().getItem(9).getCount() == 3, "something was sold");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** The view carries every slot's quote across the wire unchanged. */
+    @GameTest(template = EMPTY)
+    public static void viewSurvivesTheWire(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+            player.getInventory().setItem(1, new ItemStack(Items.DIRT, 2));
+            RecyclerView view = RecyclerView.build(player, SCRAP, scrap(h));
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            RecyclerView.STREAM_CODEC.encode(buf, view);
+            RecyclerView back = RecyclerView.STREAM_CODEC.decode(buf);
+            h.assertTrue(back.slots().equals(view.slots()) && back.cap() == view.cap() && back.capLeft() == view.capLeft(), "the view changed on the wire");
+            h.assertTrue(back.slots().size() == 36, "a quote for each inventory slot");
+            RecyclerView missing = RecyclerView.build(player, ApocTrade.id("gametest/no_such_profile"), null);
+            h.assertTrue(missing.missing() && missing.slot(0).refusal() == RecyclerProfile.Refusal.NOT_TAKEN, "a missing profile takes nothing");
+        } finally {
             TestPlayers.leave(player);
         }
         h.succeed();
@@ -261,10 +321,10 @@ public final class RecyclerTests {
         ServerPlayer player = TestPlayers.join(h);
         try {
             TestRules.refuse(player.getUUID());
-            SimpleContainer items = new SimpleContainer(new ItemStack(Items.IRON_INGOT, 2));
-            Recycling.Result r = Recycling.sell(player, scrap(h), items);
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 2));
+            Recycling.Result r = Recycling.sell(player, scrap(h), List.of(9), 10);
             h.assertTrue(r.outcome() == Recycling.Outcome.REFUSED && r.reason().isPresent(), "the sale should be refused with the rule's reason: " + r);
-            h.assertTrue(items.getItem(0).getCount() == 2, "a refused sale took items");
+            h.assertTrue(player.getInventory().getItem(9).getCount() == 2, "a refused sale took items");
             h.assertTrue(Wallet.get().balance(player.getUUID()) == 0, "a refused sale paid");
         } finally {
             TestPlayers.leave(player);
@@ -278,10 +338,10 @@ public final class RecyclerTests {
         ServerPlayer player = TestPlayers.join(h);
         try {
             Wallet.get().deposit(player.getUUID(), Long.MAX_VALUE - 3, ApocTrade.id("gametest"));
-            SimpleContainer items = new SimpleContainer(new ItemStack(Items.IRON_INGOT, 1));
-            Recycling.Result r = Recycling.sell(player, scrap(h), items);
+            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 1));
+            Recycling.Result r = Recycling.sell(player, scrap(h), List.of(9), 5);
             h.assertTrue(r.outcome() == Recycling.Outcome.FAILED, "paying 5 into an account 3 short of full should fail: " + r);
-            h.assertTrue(items.getItem(0).getCount() == 1, "an unpaid sale took the ingot");
+            h.assertTrue(player.getInventory().getItem(9).getCount() == 1, "an unpaid sale took the ingot");
         } finally {
             TestPlayers.leave(player);
         }

@@ -2,7 +2,9 @@ package dev.apoc.trade;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.Wallet;
+import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradeIcon;
+import dev.apoc.trade.point.TradeMenus;
 import dev.apoc.trade.wallet.TradeRewards;
 import dev.apoc.trade.wallet.TradeWallet;
 import net.minecraft.resources.ResourceLocation;
@@ -26,6 +28,8 @@ public final class ApocTrade {
         container.registerConfig(ModConfig.Type.SERVER, TradeConfig.SPEC);
         TradeRewards.register(modBus);
         TradeIcon.register(modBus);
+        TradeMenus.register(modBus);
+        modBus.addListener(TradePayloads::register);
         ApocServices.provide(Wallet.KEY, new TradeWallet(), MODID);
     }
 
