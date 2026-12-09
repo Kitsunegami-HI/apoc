@@ -113,32 +113,42 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
             searchChanged();
             return false;
         } else {
-            LootTable table = serverLevel.getServer().reloadableRegistries().getLootTable(kind.lootTable());
-            LootParams.Builder params = new LootParams.Builder(serverLevel).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(worldPosition));
-            if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
-            SimpleContainer box = new SimpleContainer(kind.rows() * 9);
-            long seed = serverLevel.getRandom().nextLong();
-            RegionLootCondition.during(kind.rollingIn(region), () -> {
-                table.fill(box, params.create(LootContextParamSets.CHEST), seed);
-                return null;
-            });
-            float loss = region.depletion() / 100f * (float) RaidConfig.depletionLoss();
-            List<ItemStack> contents = new ArrayList<>(box.getContainerSize());
-            int value = 0;
-            for (int i = 0; i < box.getContainerSize(); i++) {
-                ItemStack stack = box.getItem(i);
-                if (!stack.isEmpty() && serverLevel.getRandom().nextFloat() < loss) stack = ItemStack.EMPTY;
-                if (!stack.isEmpty()) value += Quality.of(stack).value();
-                contents.add(stack);
-            }
-            search.fill(contents, kind.searchTime());
-            double depletion = value * RaidConfig.depletionPerValue();
-            if (depletion > 0) RegionImpactEvent.post(serverLevel, RegionPos.of(worldPosition), (float) depletion, 0, DEPLETION_CAUSE);
+            search.fill(roll(serverLevel, worldPosition, kind, kind.rows(), region, opener), kind.searchTime());
         }
         rolled = true;
         rolledEpoch = region.epoch();
         searchChanged();
         return true;
+    }
+
+    /**
+     * Rolls {@code kind}'s loot table for a container of {@code rows} rows at {@code pos}, against {@code region} (moved by
+     * the kind's {@code tier_bonus}); depletion leaves some of it out, and what it gave adds to the region's depletion
+     * ({@link RegionImpactEvent}). Also for blocks of other mods made searchable.
+     */
+    public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int rows, RegionQuery.Info region,
+                                       @Nullable ServerPlayer opener) {
+        LootTable table = level.getServer().reloadableRegistries().getLootTable(kind.lootTable());
+        LootParams.Builder params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos));
+        if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
+        SimpleContainer box = new SimpleContainer(rows * 9);
+        long seed = level.getRandom().nextLong();
+        RegionLootCondition.during(kind.rollingIn(region), () -> {
+            table.fill(box, params.create(LootContextParamSets.CHEST), seed);
+            return null;
+        });
+        float loss = region.depletion() / 100f * (float) RaidConfig.depletionLoss();
+        List<ItemStack> contents = new ArrayList<>(box.getContainerSize());
+        int value = 0;
+        for (int i = 0; i < box.getContainerSize(); i++) {
+            ItemStack stack = box.getItem(i);
+            if (!stack.isEmpty() && level.getRandom().nextFloat() < loss) stack = ItemStack.EMPTY;
+            if (!stack.isEmpty()) value += Quality.of(stack).value();
+            contents.add(stack);
+        }
+        double depletion = value * RaidConfig.depletionPerValue();
+        if (depletion > 0) RegionImpactEvent.post(level, RegionPos.of(pos), (float) depletion, 0, DEPLETION_CAUSE);
+        return contents;
     }
 
     /** Blown up: each stack inside, searched or not, drops by {@code explosionDropChance}; the rest is gone. */
