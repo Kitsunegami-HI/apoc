@@ -16,6 +16,7 @@ uniform int UseWorld;
 uniform int UseDh;
 uniform int DhReverseZ;       // Distant Horizons' depth runs 1 near to 0 far
 uniform int DhZeroToOne;      // and its clip-space depth runs 0 to 1, not -1 to 1
+uniform int DhNearer;         // DH's projection is not known: wherever DH drew, it counts as nearer
 
 in vec2 texCoord;
 
@@ -36,7 +37,7 @@ void main() {
     if (UseDh == 1) {
         float dhDepth = texture(DhDepth, texCoord).r;
         bool dhDrew = DhReverseZ == 1 ? dhDepth > 0.0 : dhDepth < 1.0;
-        if (dhDrew && viewDistance(InvDhProj, texCoord, dhDepth, DhZeroToOne == 1) <= dist) discard;
+        if (dhDrew && (DhNearer == 1 || viewDistance(InvDhProj, texCoord, dhDepth, DhZeroToOne == 1) <= dist)) discard;
     }
     float fade = smoothstep(FogStart, FogEnd, dist);
     fragColor = vec4(farColour.rgb, farColour.a * (1.0 - fade));

@@ -71,22 +71,27 @@ final class FarMeshes {
         double cx = camera.x - o.x, cy = camera.y - o.y, cz = camera.z - o.z, r = view.radius();
         ShardPos from = ShardPos.ofBlock((int) Math.floor(Math.max(view.minX(), cx - r)), (int) Math.floor(Math.max(view.minZ(), cz - r)));
         ShardPos to = ShardPos.ofBlock((int) Math.floor(Math.min(view.maxX(), cx + r)), (int) Math.floor(Math.min(view.maxZ(), cz + r)));
-        List<Pick> picks = new ArrayList<>();
+        int count = 0;
         for (int sz = from.z(); sz <= to.z(); sz++) {
             for (int sx = from.x(); sx <= to.x(); sx++) {
                 ShardPos pos = new ShardPos(sx, sz);
                 double d = distance(pos, cx, cy, cz, -64, 320);
-                if (d <= r) picks.add(new Pick(pos, d, lodFor(d)));
+                if (d > r) continue;
+                if (count == picks.size()) picks.add(new Pick());
+                Pick p = picks.get(count++);
+                p.pos = pos;
+                p.distance = d;
+                p.lod = lodFor(d);
             }
         }
-        picks.sort(Comparator.comparingDouble(Pick::distance));
+        List<Pick> inRange = picks.subList(0, count);
+        inRange.sort(NEAREST_FIRST);
 
-        FrustumIntersection frustum = new FrustumIntersection(new Matrix4f(projection).mul(modelView), false);
-        Matrix4f model = new Matrix4f();
+        frustum.set(viewProjection.set(projection).mul(modelView), false);
         long bakeDeadline = System.nanoTime() + BAKE_NANOS;
         boolean baked = false, applied = false;
         int shards = 0, quads = 0;
-        for (Pick p : picks) {
+        for (Pick p : inRange) {
             boolean mayBake = !baked || System.nanoTime() < bakeDeadline;
             Entry e = entry(view.tiles(), p.pos, p.lod, mayBake);
             if (e == null) continue;
@@ -120,7 +125,18 @@ final class FarMeshes {
         trim(frame);
     }
 
-    private record Pick(ShardPos pos, double distance, int lod) {}
+    /** A shard in range this frame; reused from frame to frame. */
+    private static final class Pick {
+        ShardPos pos;
+        double distance;
+        int lod;
+    }
+
+    private static final Comparator<Pick> NEAREST_FIRST = Comparator.comparingDouble(p -> p.distance);
+    // Reused every frame rather than made anew.
+    private final List<Pick> picks = new ArrayList<>();
+    private final Matrix4f viewProjection = new Matrix4f(), model = new Matrix4f();
+    private final FrustumIntersection frustum = new FrustumIntersection();
 
     /**
      * The buffer to draw for a shard: at its level if baked and current (baking it now if {@code mayBake}), else any
@@ -175,11 +191,15 @@ final class FarMeshes {
         }
     }
 
-    /** Frees buffers idle too long, then the least recently drawn while over budget. */
+    /**
+     * Frees buffers idle too long, then the least recently used while over budget; never one in use this frame (were the
+     * working set over budget, that would bake it again every frame).
+     */
     private void trim(long frame) {
         Iterator<Map.Entry<Key, Entry>> it = entries.entrySet().iterator();
         while (it.hasNext()) {
             Map.Entry<Key, Entry> me = it.next();
+            if (me.getValue().usedFrame == frame) continue;
             if (frame - me.getValue().usedFrame > IDLE_FRAMES || bytes > MAX_BYTES) {
                 free(me.getKey(), me.getValue());
                 it.remove();

@@ -67,10 +67,23 @@ public final class FarTerrain {
     private static final boolean MEASURE = System.getProperty("apoc.map.scenes") != null;
 
     /** Where tiles come from: by default the client's cache ({@link FarView#of}). */
+    /**
+     * Where tiles come from. {@link FarTerrain#show} keeps the baked meshes while the source stays {@code equals} to the
+     * one shown before, so a source that stands for the same tiles should compare equal ({@link Summary} does).
+     */
     @FunctionalInterface
     public interface TileSource {
         @Nullable
         TerrainTile tile(ShardPos pos, int lod);
+    }
+
+    /** A dimension's summary from the client's cache, asking the server for what it does not have; equal by dimension. */
+    public record Summary(ResourceKey<Level> dimension) implements TileSource {
+        @Override
+        @Nullable
+        public TerrainTile tile(ShardPos pos, int lod) {
+            return TerrainClient.tile(dimension, pos, lod);
+        }
     }
 
     /**
@@ -88,7 +101,15 @@ public final class FarTerrain {
 
         /** A view of a dimension's summary from the client's cache, asking the server for what it does not have. */
         public static FarView of(ResourceKey<Level> summary, ResourceKey<Level> shownIn, int minX, int minZ, int maxX, int maxZ, Vec3 offset) {
-            return new FarView((pos, l) -> TerrainClient.tile(summary, pos, l), shownIn, minX, minZ, maxX, maxZ, offset, DEFAULT_RADIUS);
+            return new FarView(new Summary(summary), shownIn, minX, minZ, maxX, maxZ, offset, DEFAULT_RADIUS);
+        }
+
+        /**
+         * The same view placed elsewhere (the ark moving over the ground): the meshes are kept, they are in the summary's
+         * own coordinates and only the matrix moves.
+         */
+        public FarView offset(Vec3 offset) {
+            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, radius);
         }
 
         /** The same view over another area of the summary, placed by the same offset. */
@@ -138,7 +159,8 @@ public final class FarTerrain {
             release();
             return;
         }
-        if (view == null || newView.tiles() != view.tiles()) RenderSystem.recordRenderCall(MESHES::clear);
+        // Same tiles (by equals: FarView.of gives equal sources for the same summary): keep the baked meshes.
+        if (view == null || !newView.tiles().equals(view.tiles())) RenderSystem.recordRenderCall(MESHES::clear);
         view = newView;
     }
 
@@ -313,17 +335,22 @@ public final class FarTerrain {
         main.bindWrite(true);
         ShaderInstance sh = FarSetup.composite;
         // With a pack, the pack wrote DH's depth with Iris's projection, in ordinary OpenGL depth; else DH did, its own way.
+        // When that projection is not known (DH has not said its planes yet, or an Iris this was not tested with builds it),
+        // DH wins wherever it drew: better the far view missing a little than drawn over DH's nearer terrain.
         int dhDepth = useDh ? DhCompat.depthTexture() : 0;
         boolean byPack = timing == Timing.LATE;
-        boolean dh = dhDepth != 0 && (byPack ? DhCompat.shaderPackProjection(PROJECTION, DH_PROJECTION) : DhCompat.projection(DH_PROJECTION));
+        boolean dh = dhDepth != 0;
+        boolean known = dh && (byPack ? FarSetup.IRIS_TESTED && DhCompat.shaderPackProjection(PROJECTION, DH_PROJECTION)
+                : DhCompat.projection(DH_PROJECTION));
         sh.safeGetUniform("InvFarProj").set(FAR_PROJECTION.invert(INVERSE));
-        sh.safeGetUniform("InvDhProj").set(dh ? DH_PROJECTION.invert(INVERSE) : INVERSE.identity());
+        sh.safeGetUniform("InvDhProj").set(known ? DH_PROJECTION.invert(INVERSE) : INVERSE.identity());
         sh.safeGetUniform("FogStart").set((float) (v.radius() * 0.2));
         sh.safeGetUniform("FogEnd").set((float) v.radius());
         sh.safeGetUniform("UseWorld").set(useWorld ? 1 : 0);
         sh.safeGetUniform("UseDh").set(dh ? 1 : 0);
         sh.safeGetUniform("DhReverseZ").set(dh && !byPack && DhCompat.reverseZ() ? 1 : 0);
         sh.safeGetUniform("DhZeroToOne").set(dh && !byPack && DhCompat.zeroToOne() ? 1 : 0);
+        sh.safeGetUniform("DhNearer").set(dh && !known ? 1 : 0);
         sh.apply();
         // The blending after the program: whatever applying a program may set (vanilla's does not, but a mod may hook it),
         // the composite blends over the picture by its alpha.
