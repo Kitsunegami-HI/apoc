@@ -41,7 +41,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): photographs the surge's fog and sky on a fixed frame, to check them by eye with and
- * without a shader pack. Runs when the client starts with {@code -Dapoc.raid.scenes} set
+ * without a shader pack. Runs when the client starts with {@code -Dapoc.raid.scenes} set to anything but {@code summary}
  * ({@code ./gradlew :apoc-raid:runClient -PraidScenes}, and {@code -PfxSeed=<dir>} for Sodium and Iris as in the
  * README). It creates a superflat world at noon, puts up coloured pillars 8 to 64 blocks ahead and a wall at 96, plays
  * each scene, saves {@code screenshots/apoc-raid-surge-<scene>.png} in the run directory, logs how thick the fog is drawn
@@ -51,7 +51,7 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
 public final class SurgeScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = System.getProperty("apoc.raid.scenes") != null;
+    private static final boolean ENABLED = System.getProperty("apoc.raid.scenes") != null && !"summary".equals(System.getProperty("apoc.raid.scenes"));
     /** Frames to let a scene settle (and a shader pack catch up) before the picture. */
     private static final int SETTLE_FRAMES = 30;
     private static final int WARM_UP_TICKS = 100;

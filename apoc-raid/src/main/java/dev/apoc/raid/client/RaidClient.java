@@ -6,7 +6,6 @@ import dev.apoc.raid.loot.ContainerLook;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.sortie.SortieSummary;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -33,7 +32,7 @@ public final class RaidClient {
 
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
-        SortieSummary.clientHandler = summary -> Minecraft.getInstance().setScreen(new SummaryScreen(summary));
+        SortieSummary.clientHandler = SummaryPopups::receive;
         // A container item shows the look its block_state names: the item model's overrides go by the look's ordinal.
         event.enqueueWork(() -> ItemProperties.register(Loot.ITEM.get(), ApocRaid.id("look"), (stack, level, entity, seed) -> {
             ContainerLook look = Loot.look(stack);

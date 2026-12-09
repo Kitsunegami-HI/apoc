@@ -7,6 +7,8 @@ import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.ApocRaid;
 import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -128,13 +130,17 @@ public final class Intel {
         for (int i = 0; i < inventory.getContainerSize(); i++) stampWith(player.server, inventory.getItem(i), sortie.id());
     }
 
-    /** Voids the intel in the player's inventory that was stamped with {@code sortie}. */
-    static void voidAll(ServerPlayer player, UUID sortie) {
+    /** Voids the intel in the player's inventory that was stamped with {@code sortie}; returns copies of what it voided. */
+    static List<ItemStack> voidAll(ServerPlayer player, UUID sortie) {
         Inventory inventory = player.getInventory();
+        List<ItemStack> voided = new ArrayList<>();
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack stack = inventory.getItem(i);
-            if (stampedWith(stack, sortie)) stack.set(STAMP.get(), new Stamp(sortie, true));
+            if (!stampedWith(stack, sortie)) continue;
+            stack.set(STAMP.get(), new Stamp(sortie, true));
+            voided.add(stack.copy());
         }
+        return voided;
     }
 
     /** The first definition (by file id) that covers {@code stack}. */
