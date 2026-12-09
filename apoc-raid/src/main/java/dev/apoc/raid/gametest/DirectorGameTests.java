@@ -25,6 +25,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -319,19 +320,34 @@ public final class DirectorGameTests {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         h.assertTrue(RaidConfig.directorEnabled(), "the director is off in the config");
-        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
-        List<ChunkPos> forced = forceChunksAround(level, player, 5);
+        BlockPos middle = BlockPos.containing(h.absoluteVec(new Vec3(CENTRE, 0, CENTRE)));
+        List<ChunkPos> forced = forceChunksAround(level, middle, 5);
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         boolean spawningWas = spawning.get();
         DirectorSettings s = RaidConfig.director();
         boolean[] nightAtStart = new boolean[1];
+        ServerPlayer[] made = new ServerPlayer[1];
         // Spawning goes on only once the chunks the director spawns into are running (on a loaded machine that can
-        // take long); from then on the director has 160 ticks.
-        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, player.blockPosition(), 4)).thenExecute(() -> {
+        // take long), and the player comes then; from then on the director has 160 ticks. Given up waiting, nothing
+        // was switched on and only the forced chunks are let go.
+        int[] waited = {0};
+        boolean[] gaveUp = {false};
+        h.startSequence().thenWaitUntil(() -> {
+            if (gaveUp[0] || TestWaits.ticking(level, middle, 4)) return;
+            if (++waited[0] >= 800) {
+                gaveUp[0] = true;
+                forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
+                return;
+            }
+            throw new GameTestAssertException("still waiting for the chunks around the arena");
+        }).thenExecute(() -> {
+            if (gaveUp[0]) throw new GameTestAssertException("the chunks around the arena are not running after 800 ticks");
+            made[0] = playerAt(h, CENTRE, CENTRE, 0);
             DirectorTestHooks.recordJoins();
             spawning.set(true, server);
             nightAtStart[0] = level.isNight();
         }).thenExecuteAfter(160, () -> {
+            ServerPlayer player = made[0];
             spawning.set(spawningWas, server);
             double reach = s.maxDistance() + 16;
             List<Mob> ours = DirectorIndex.in(level.dimension()).stream().filter(m -> m.distanceToSqr(player) <= reach * reach).toList();
@@ -709,7 +725,12 @@ public final class DirectorGameTests {
 
     /** Force-loads the chunks within {@code radius} chunks of the player; returns those this call forced. */
     private static List<ChunkPos> forceChunksAround(ServerLevel level, ServerPlayer player, int radius) {
-        ChunkPos centre = new ChunkPos(player.blockPosition());
+        return forceChunksAround(level, player.blockPosition(), radius);
+    }
+
+    /** Force-loads the chunks within {@code radius} chunks of {@code at}; returns those this call forced. */
+    private static List<ChunkPos> forceChunksAround(ServerLevel level, BlockPos at, int radius) {
+        ChunkPos centre = new ChunkPos(at);
         List<ChunkPos> forced = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {

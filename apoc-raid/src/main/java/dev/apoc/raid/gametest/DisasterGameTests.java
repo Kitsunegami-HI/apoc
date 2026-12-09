@@ -329,6 +329,59 @@ public final class DisasterGameTests {
     }
 
     /**
+     * An admin's disaster is fitted to the calm before it starts: in a calm with too little left for it to reach its eye
+     * and clear before the next surge, it is refused; with a little more, it starts and clears early, over in time; while
+     * a surge is on, it is refused. "start keep_plan" is the literal, not a kind named keep_plan.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_command_fit")
+    public static void anAdminsDisasterFitsTheCalm(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        double wasCalm = RaidConfig.SURGE_CALM.get();
+        double wasJitter = RaidConfig.SURGE_CALM_JITTER.get();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        try {
+            stop(server);
+            RaidConfig.SURGE_CALM_JITTER.set(0.0);
+
+            // 20 minutes of calm: over 10 before the surge leaves 10; the ash storm (3 of warning, 4 to clear) fits, cut short.
+            RaidConfig.SURGE_CALM.set(20.0);
+            command(server, "surge stop");
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 1, "an ash storm with 10 minutes to go was refused");
+            Storm storm = Disasters.current(server);
+            Surges.Calm calm = Surges.calm(server).orElseThrow();
+            h.assertTrue(storm != null && storm.reaches(0), "the shortened storm does not reach its eye");
+            h.assertTrue(storm.end() <= calm.end() - 10 * MIN, "the storm is not over 10 minutes before the surge");
+            Disasters.runSchedule(server);
+            h.assertTrue(Disasters.current(server) == storm && storm.reaches(0), "the schedule cut the admin's storm again");
+            stop(server);
+
+            // 12 minutes: 2 left, not enough to reach the eye and clear: refused, nothing under way.
+            RaidConfig.SURGE_CALM.set(12.0);
+            command(server, "surge stop");
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "an ash storm with 2 minutes to go started");
+            h.assertTrue(Disasters.current(server) == null, "a refused storm is under way");
+
+            // A surge on: refused.
+            RaidConfig.SURGE_CALM.set(wasCalm);
+            command(server, "surge start");
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "a storm started while a surge is on");
+            command(server, "surge stop");
+
+            // "start keep_plan": the literal, a kind by the weights (the ash storm), here.
+            h.assertTrue(command(server, "disaster start keep_plan") == 1, "start keep_plan failed");
+            h.assertTrue(Disasters.current(server) != null && Disasters.current(server).kind().equals(Disasters.ASH_STORM),
+                    "start keep_plan did not start the ash storm");
+        } finally {
+            RaidConfig.SURGE_CALM.set(wasCalm);
+            RaidConfig.SURGE_CALM_JITTER.set(wasJitter);
+            stop(server);
+            command(server, "surge stop");
+        }
+        h.succeed();
+    }
+
+    /**
      * In an ash storm the director places spots nearer, sees no farther than the ash lets it, so it spawns in plain view
      * beyond that but never within it, and takes a bigger budget; its monsters' follow range shortens and comes back once
      * the storm is gone. Noise carries less, the lights over extraction points reach less far, a flare's wait grows, and
@@ -342,10 +395,12 @@ public final class DisasterGameTests {
         BlockPos column = RegionPos.of(h.absolutePos(BlockPos.ZERO)).offset(20, 0).center(0);
         level.getChunk(column);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ());
-        ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
-        player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
-        List<ChunkPos> forced = forceChunksAround(level, player, 4);
-        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, player.blockPosition(), 4)).thenExecute(() -> {
+        BlockPos ground = new BlockPos(column.getX(), y, column.getZ());
+        List<ChunkPos> forced = forceChunksAround(level, ground, 4);
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, ground, 4), 1000, "the open ground's chunks are not running",
+                () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
+            ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
+            player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
             Zombie zombie = null;
             try {
                 stop(server);
@@ -426,7 +481,7 @@ public final class DisasterGameTests {
                 for (ChunkPos c : forced) level.setChunkForced(c.x, c.z, false);
                 RaidTestPlayers.leave(player);
             }
-        }).thenSucceed();
+        });
     }
 
     /** Out under the open sky in an ash storm a player tires faster; not with a mask on, nor under a roof. */
@@ -513,9 +568,9 @@ public final class DisasterGameTests {
         return Math.abs(a - b) < 1e-3;
     }
 
-    /** Force-loads the chunks within {@code radius} chunks of the player; returns those this call forced. */
-    private static List<ChunkPos> forceChunksAround(ServerLevel level, ServerPlayer player, int radius) {
-        ChunkPos centre = new ChunkPos(player.blockPosition());
+    /** Force-loads the chunks within {@code radius} chunks of {@code at}; returns those this call forced. */
+    private static List<ChunkPos> forceChunksAround(ServerLevel level, BlockPos at, int radius) {
+        ChunkPos centre = new ChunkPos(at);
         List<ChunkPos> forced = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {

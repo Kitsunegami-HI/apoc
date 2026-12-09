@@ -260,11 +260,12 @@ public final class RaidConfig {
             .comment("Run the surge clock. Off, it stands still where it was and everyone sees the calm; on again, it goes on from there.")
             .define("enabled", SurgeRules.DEFAULT.enabled());
 
-    static final ModConfigSpec.DoubleValue SURGE_CALM = BUILDER
+    /** Public for the GameTests, which set it for a moment (with the jitter, to make a calm of a known length). */
+    public static final ModConfigSpec.DoubleValue SURGE_CALM = BUILDER
             .comment("Minutes of calm between surges, on average...")
             .defineInRange("calmMinutes", SurgeRules.DEFAULT.calmMinutes(), 1.0, 100_000.0);
 
-    static final ModConfigSpec.DoubleValue SURGE_CALM_JITTER = BUILDER
+    public static final ModConfigSpec.DoubleValue SURGE_CALM_JITTER = BUILDER
             .comment("...give or take this many.")
             .defineInRange("calmJitterMinutes", SurgeRules.DEFAULT.calmJitterMinutes(), 0.0, 100_000.0);
 

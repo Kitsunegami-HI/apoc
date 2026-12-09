@@ -69,7 +69,8 @@ public final class DisasterClock extends SavedData {
         c.lastSurgeCalm = tag.contains("last_surge_calm") ? tag.getLong("last_surge_calm") : NO_CALM;
         c.lastSurgeCalmStart = tag.getLong("last_surge_calm_start");
         c.lastSurgeCalmEnd = tag.getLong("last_surge_calm_end");
-        c.onOwn = tag.getBoolean("on_own");
+        // The first saves did not keep this: a calm of its own was under way if they kept one.
+        c.onOwn = tag.contains("on_own") ? tag.getBoolean("on_own") : tag.getLong("own_calm_end") >= 0 && tag.contains("own_calm_end");
         c.ownCalmStart = tag.contains("own_calm_start") ? tag.getLong("own_calm_start") : -1;
         c.ownCalmEnd = tag.contains("own_calm_end") ? tag.getLong("own_calm_end") : -1;
         c.ownCalms = tag.getLong("own_calms");
@@ -144,7 +145,13 @@ public final class DisasterClock extends SavedData {
      */
     public Optional<Calm> calm(long now, boolean surgeOn, Optional<Surges.Calm> surgeCalm, LongSupplier calmLength, long notBefore) {
         if (surgeOn) {
-            onOwn = false;
+            if (onOwn) {
+                onOwn = false;
+                setDirty();
+                // Back from the schedule's own calms: what one of them planned belongs to no surge calm, unless that own calm
+                // went on with the surge calm the clock stands in again (then it was that calm's roll).
+                if (plannedKind != null && (surgeCalm.isEmpty() || ownContinues != surgeCalm.get().number())) dropPlan();
+            }
             if (surgeCalm.isEmpty()) {
                 lastSurgeCalm = NO_CALM;
                 return Optional.empty();

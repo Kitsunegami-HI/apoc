@@ -3,7 +3,9 @@ package dev.apoc.raid.gametest;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.raid.director.DirectorIndex;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -32,6 +34,28 @@ final class TestWaits {
     /** {@link #ticking}, as an assertion to wait on. */
     static void assertTicking(GameTestHelper h, ServerLevel level, BlockPos at, int radius) {
         h.assertTrue(ticking(level, at, radius), "the chunks around " + at.toShortString() + " are not running yet");
+    }
+
+    /**
+     * Waits each tick until {@code ready} holds, then runs {@code body} once and succeeds. Gives up after {@code maxTicks}
+     * (keep it under the test's timeout), running {@code giveUp} first, so what the test set up for the wait (chunks it
+     * forced) is not left in the GameTest world, which is kept between runs; then fails saying {@code what}.
+     */
+    static void waitThen(GameTestHelper h, BooleanSupplier ready, int maxTicks, String what, Runnable giveUp, Runnable body) {
+        int[] waited = {0};
+        boolean[] gaveUp = {false};
+        h.startSequence().thenWaitUntil(() -> {
+            if (gaveUp[0] || ready.getAsBoolean()) return;
+            if (++waited[0] >= maxTicks) {
+                gaveUp[0] = true;
+                giveUp.run();
+                return;
+            }
+            throw new GameTestAssertException("still waiting: " + what);
+        }).thenExecute(() -> {
+            if (gaveUp[0]) throw new GameTestAssertException(what + " after " + maxTicks + " ticks");
+            body.run();
+        }).thenSucceed();
     }
 
     /**
