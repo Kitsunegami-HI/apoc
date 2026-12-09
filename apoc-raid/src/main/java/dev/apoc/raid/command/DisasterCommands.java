@@ -2,7 +2,6 @@ package dev.apoc.raid.command;
 
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
-import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -31,8 +30,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code /apoc_raid disaster}, for admins (permission level 2), after the surge's:
  * <ul>
  * <li>{@code disaster}: what is on, where its eye is, and its phase and strength where you stand;
- * <li>{@code disaster start [<kind>] [<pos>]}: its warning begins now, the eye over {@code pos} (or you); without a kind,
- *     one by the data's weights; whatever was on stops first. Chance and the calm's window do not count;
+ * <li>{@code disaster start [<kind>] [<pos>] [keep_plan]}: its warning begins now, the eye over {@code pos} (or you);
+ *     without a kind, one by the data's weights; whatever was on stops first. Chance and the calm's window do not count,
+ *     but it is this calm's disaster: what was planned is dropped and the calm is not rolled for again ({@code keep_plan}
+ *     keeps the plan, which then comes after it if it still fits). Like any other it clears in time for the next surge;
  * <li>{@code disaster next}: the next phase now (from the warning it arrives, from full force everything clears, from
  *     clearing it is over);
  * <li>{@code disaster stop}: over now, without what its end does; its phases still come out in order;
@@ -53,13 +54,16 @@ public final class DisasterCommands {
                 .then(Commands.literal("disaster").requires(s -> s.hasPermission(2))
                         .executes(DisasterCommands::show)
                         .then(Commands.literal("start")
-                                .executes(c -> start(c, Optional.empty(), c.getSource().getPosition()))
+                                .executes(c -> start(c, Optional.empty(), c.getSource().getPosition(), false))
                                 .then(Commands.argument("kind", ResourceLocationArgument.id())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(Disasters.kinds().keySet(), b))
-                                        .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")), c.getSource().getPosition()))
+                                        .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")), c.getSource().getPosition(), false))
                                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                                 .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")),
-                                                        Vec3.atCenterOf(BlockPosArgument.getBlockPos(c, "pos")))))))
+                                                        Vec3.atCenterOf(BlockPosArgument.getBlockPos(c, "pos")), false))
+                                                .then(Commands.literal("keep_plan")
+                                                        .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")),
+                                                                Vec3.atCenterOf(BlockPosArgument.getBlockPos(c, "pos")), true))))))
                         .then(Commands.literal("next").executes(DisasterCommands::next))
                         .then(Commands.literal("stop").executes(DisasterCommands::stop))
                         .then(Commands.literal("plan").executes(DisasterCommands::plan))));
@@ -91,7 +95,7 @@ public final class DisasterCommands {
         return 1;
     }
 
-    private static int start(CommandContext<CommandSourceStack> c, Optional<ResourceLocation> kind, Vec3 at) throws CommandSyntaxException {
+    private static int start(CommandContext<CommandSourceStack> c, Optional<ResourceLocation> kind, Vec3 at, boolean keepPlan) {
         if (off(c)) return 0;
         MinecraftServer server = c.getSource().getServer();
         Optional<ResourceLocation> id = kind.isPresent() ? kind : Disasters.pick(server.overworld().getRandom());
@@ -104,7 +108,7 @@ public final class DisasterCommands {
             return 0;
         }
         ServerLevel level = c.getSource().getLevel();
-        Optional<Storm> started = Disasters.start(server, id.get(), level, RegionPos.of(BlockPos.containing(at)));
+        Optional<Storm> started = Disasters.startByCommand(server, id.get(), level, RegionPos.of(BlockPos.containing(at)), keepPlan);
         if (started.isEmpty()) {
             c.getSource().sendFailure(Component.translatable("commands.apoc_raid.disaster.not_there", id.get().toString()));
             return 0;
