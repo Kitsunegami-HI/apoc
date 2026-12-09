@@ -13,6 +13,13 @@ import dev.apoc.map.ShardPos;
 import dev.apoc.map.TerrainTile;
 import dev.apoc.map.compat.distanthorizons.DhCompat;
 import dev.apoc.map.compat.iris.IrisCompat;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.resources.ResourceLocation;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -122,6 +129,27 @@ public final class FarTerrain {
         }
     }
 
+    /**
+     * A silhouette ({@link dev.apoc.map.Silhouette}, by id) drawn far away: the ark's hull seen from the ground.
+     *
+     * @param id      what the server stores it under
+     * @param shownIn the dimension it is drawn in
+     * @param origin  where its source box's north-west bottom corner goes in this world
+     * @param radius  blocks from the camera beyond which it is not drawn; it fades into the sky towards it
+     */
+    public record SilhouetteView(ResourceLocation id, ResourceKey<Level> shownIn, Vec3 origin, double radius) {
+        public static final double DEFAULT_RADIUS = 4096;
+
+        public static SilhouetteView of(ResourceLocation id, ResourceKey<Level> shownIn, Vec3 origin) {
+            return new SilhouetteView(id, shownIn, origin, DEFAULT_RADIUS);
+        }
+
+        /** The same silhouette placed elsewhere (the ark moving): its mesh is kept, only the matrix moves. */
+        public SilhouetteView origin(Vec3 origin) {
+            return new SilhouetteView(id, shownIn, origin, radius);
+        }
+    }
+
     /** How the last frame's far view was composited. */
     public enum Timing { NONE, EARLY, EARLY_IN_DH, LATE }
 
@@ -130,9 +158,17 @@ public final class FarTerrain {
     @Nullable
     private static FarView view;
     private static final FarMeshes MESHES = new FarMeshes();
+    /** Silhouettes shown, by id (drawn in their own dimension only). */
+    private static final Map<ResourceLocation, SilhouetteView> SILHOUETTES = new LinkedHashMap<>();
+    private static final FarSilhouettes SILHOUETTE_MESHES = new FarSilhouettes();
+    private static final List<SilhouetteView> SILHOUETTES_HERE = new ArrayList<>();
+    /** Silhouettes are drawn at this fraction of the screen's size and blurred when composited: a haze, not a model. */
+    static final int SILHOUETTE_DOWNSCALE = 4;
+    /** The blur, in texels of the silhouettes' target. */
+    static final float SILHOUETTE_BLUR = 1.0f;
     private static final Logger LOG = LogUtils.getLogger();
     @Nullable
-    private static TextureTarget far;
+    private static TextureTarget far, silhouettes;
     /** Late compositing: a copy of the world's depth, depth only. */
     private static final DepthCopy WORLD_DEPTH = new DepthCopy();
     /** Frames in a row a late composite was asked for but the hook after the level never ran ({@code GameRendererMixin}). */
@@ -156,7 +192,7 @@ public final class FarTerrain {
     public static void show(@Nullable FarView newView) {
         if (newView == null) {
             view = null;
-            release();
+            releaseIfIdle();
             return;
         }
         // Same tiles (by equals: FarView.of gives equal sources for the same summary): keep the baked meshes.
@@ -164,13 +200,39 @@ public final class FarTerrain {
         view = newView;
     }
 
+    /** Shows a silhouette (replacing one with the same id): the server is asked for it if the client does not have it. */
+    public static void showSilhouette(SilhouetteView silhouette) {
+        SILHOUETTES.put(silhouette.id(), silhouette);
+    }
+
+    public static void hideSilhouette(ResourceLocation id) {
+        if (SILHOUETTES.remove(id) != null) releaseIfIdle();
+    }
+
+    public static Collection<SilhouetteView> shownSilhouettes() {
+        return Collections.unmodifiableCollection(SILHOUETTES.values());
+    }
+
+    /** Whether anything (terrain or a silhouette) is shown, in any dimension. */
+    public static boolean anythingShown() {
+        return view != null || !SILHOUETTES.isEmpty();
+    }
+
     /**
-     * Frees the meshes and the framebuffers once nothing is shown (on the render thread, unless something was shown again
-     * in between): they are made again, to fit the screen, when a view is next shown.
+     * Frees what is no longer needed, on the render thread (checked again there, in case something was shown in between):
+     * everything once nothing is shown, the silhouettes' target once no silhouette is. Made again, to fit the screen,
+     * when next shown.
      */
-    private static void release() {
+    private static void releaseIfIdle() {
         RenderSystem.recordRenderCall(() -> {
-            if (view != null) return;
+            if (SILHOUETTES.isEmpty()) {
+                SILHOUETTE_MESHES.clear();
+                if (silhouettes != null) {
+                    silhouettes.destroyBuffers();
+                    silhouettes = null;
+                }
+            }
+            if (anythingShown()) return;
             MESHES.clear();
             if (far != null) {
                 far.destroyBuffers();
@@ -178,6 +240,12 @@ public final class FarTerrain {
             }
             WORLD_DEPTH.close();
         });
+    }
+
+    private static void hideAll() {
+        view = null;
+        SILHOUETTES.clear();
+        releaseIfIdle();
     }
 
     @Nullable
@@ -192,6 +260,11 @@ public final class FarTerrain {
 
     public static int lastQuads() {
         return MESHES.lastQuads;
+    }
+
+    /** Silhouette quads drawn last frame, for measuring. */
+    public static int lastSilhouetteQuads() {
+        return SILHOUETTE_MESHES.lastQuads;
     }
 
     /** GPU memory the baked meshes take, in bytes. */
@@ -215,13 +288,16 @@ public final class FarTerrain {
 
     @SubscribeEvent
     static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
-        show(null);
+        hideAll();
     }
 
-    /** A new player object: a change of dimension or a respawn. Whoever showed the view shows it again if it still applies. */
+    /**
+     * A new player object: a change of dimension or a respawn. Whoever showed the view or a silhouette shows it again if
+     * it still applies.
+     */
     @SubscribeEvent
     static void clone(ClientPlayerNetworkEvent.Clone event) {
-        show(null);
+        hideAll();
     }
 
     /** Before the frame: targets made to fit the screen before the world draws, never during it. */
@@ -234,19 +310,26 @@ public final class FarTerrain {
             LOG.warn("apoc-map: the hook after the level never ran (another mod changed GameRenderer.render); no far view while a shader pack is on");
         }
         pending = Pending.NONE;
-        if (view == null) return;
+        if (!anythingShown()) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        far = fit(far, main.width, main.height);
+        if (view != null) far = fit(far, main.width, main.height);
+        if (!SILHOUETTES.isEmpty()) {
+            silhouettes = fit(silhouettes, silhouetteSize(main.width), silhouetteSize(main.height));
+            silhouettes.setFilterMode(GL11.GL_LINEAR);
+        }
         main.bindWrite(true);
+    }
+
+    private static int silhouetteSize(int screen) {
+        return Math.max(1, screen / SILHOUETTE_DOWNSCALE);
     }
 
     /** Right after the sky: note the frame's camera, then composite now, later in DH's event, or after the pack. */
     @SubscribeEvent
     static void afterSky(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
-        FarView v = view;
         Minecraft mc = Minecraft.getInstance();
-        if (v == null || far == null || mc.level == null || !mc.level.dimension().equals(v.shownIn())) return;
+        if (mc.level == null || !shownIn(mc.level.dimension())) return;
         PROJECTION.set(event.getProjectionMatrix());
         MODEL_VIEW.set(event.getModelViewMatrix());
         camera = event.getCamera().getPosition();
@@ -281,23 +364,35 @@ public final class FarTerrain {
         drawAndComposite(Timing.LATE, true, FarSetup.distantHorizons() && dhFrame == frame);
     }
 
+    /** Whether terrain or a silhouette is shown in this dimension. */
+    private static boolean shownIn(ResourceKey<Level> dimension) {
+        if (view != null && view.shownIn().equals(dimension)) return true;
+        for (SilhouetteView s : SILHOUETTES.values()) if (s.shownIn().equals(dimension)) return true;
+        return false;
+    }
+
     /** On NeoForge 1.21.1 only Iris runs shader packs: without it, none is on. */
     private static boolean shaderPackInUse() {
         return FarSetup.IRIS && IrisCompat.shaderPackInUse();
     }
 
     /**
-     * Draws the view into its own framebuffer and composites it onto vanilla's main one, leaving that bound with its
-     * viewport and the usual state, as the world expects.
+     * Draws what is shown in this dimension (the terrain view, the silhouettes) into their own framebuffers and composites
+     * each onto vanilla's main one, leaving that bound with its viewport and the usual state, as the world expects. Both
+     * share the frame's projection, the copy of the world's depth (late) and DH's depth.
      */
     private static void drawAndComposite(Timing timing, boolean useWorld, boolean useDh) {
-        FarView v = view;
         Minecraft mc = Minecraft.getInstance();
-        TextureTarget target = far;
         ClientLevel level = mc.level;
-        if (v == null || target == null || level == null || FarSetup.terrain == null || FarSetup.composite == null) return;
+        if (level == null || FarSetup.terrain == null || FarSetup.composite == null) return;
         RenderTarget main = mc.getMainRenderTarget();
-        if (target.width != main.width || target.height != main.height) return;
+        FarView v = view;
+        if (v != null && (!v.shownIn().equals(level.dimension()) || far == null || far.width != main.width || far.height != main.height)) v = null;
+        SILHOUETTES_HERE.clear();
+        if (silhouettes != null && silhouettes.width == silhouetteSize(main.width) && silhouettes.height == silhouetteSize(main.height)) {
+            for (SilhouetteView sv : SILHOUETTES.values()) if (sv.shownIn().equals(level.dimension())) SILHOUETTES_HERE.add(sv);
+        }
+        if (v == null && SILHOUETTES_HERE.isEmpty()) return;
         long start = System.nanoTime();
         if (MEASURE) GPU.begin();
         // A depth format the copy cannot match means no copy, and then no late composite at all (logged by DepthCopy).
@@ -305,20 +400,9 @@ public final class FarTerrain {
             if (MEASURE) GPU.end();
             return;
         }
-
-        // The terrain, into the far view's own framebuffer. The masks first: a clear obeys them, and the sky leaves the
-        // depth mask off.
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.depthMask(true);
-        target.bindWrite(true);
-        RenderSystem.clearColor(0, 0, 0, 0);
-        RenderSystem.clearDepth(1);
-        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        FarProjection.withDepthRange(PROJECTION, NEAR, (float) (v.radius() * 1.5), FAR_PROJECTION);
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.disableBlend();
-        RenderSystem.disableCull();
+        double radius = v == null ? 0 : v.radius(), silhouetteRadius = 0;
+        for (SilhouetteView sv : SILHOUETTES_HERE) silhouetteRadius = Math.max(silhouetteRadius, sv.radius());
+        FarProjection.withDepthRange(PROJECTION, NEAR, (float) (Math.max(radius, silhouetteRadius) * 1.5), FAR_PROJECTION);
         ShaderInstance terrain = FarSetup.terrain;
         float sunAngle = level.getTimeOfDay(partialTick) * Mth.TWO_PI;
         terrain.safeGetUniform("SunDir").set(-Mth.sin(sunAngle), Mth.cos(sunAngle), 0f);
@@ -327,30 +411,78 @@ public final class FarTerrain {
         float r = 0.5f + 0.5f * SKY_TINT[0], g = 0.5f + 0.5f * SKY_TINT[1], b = 0.5f + 0.5f * SKY_TINT[2];
         float k = 3f / Math.max(r + g + b, 1e-3f);
         terrain.safeGetUniform("SkyTint").set(r * k, g * k, b * k);
-        MESHES.draw(v, camera, MODEL_VIEW, FAR_PROJECTION, terrain, frame);
 
-        // Onto the picture: vanilla's main target every time. Without a pack the world draws into it, DH leaves it bound
-        // after its copy, and after the level it holds the final image. No reading back of GL state: on a threaded driver
-        // that waits for the GPU.
-        main.bindWrite(true);
-        ShaderInstance sh = FarSetup.composite;
-        // With a pack, the pack wrote DH's depth with Iris's projection, in ordinary OpenGL depth; else DH did, its own way.
-        // When that projection is not known (DH has not said its planes yet, or an Iris this was not tested with builds it),
-        // DH wins wherever it drew: better the far view missing a little than drawn over DH's nearer terrain.
+        // DH's depth. With a pack, the pack wrote it with Iris's projection, in ordinary OpenGL depth; else DH did, its own
+        // way. When that projection is not known (DH has not said its planes yet, or an Iris this was not tested with
+        // builds it), DH wins wherever it drew: better the far view missing a little than drawn over DH's nearer terrain.
         int dhDepth = useDh ? DhCompat.depthTexture() : 0;
         boolean byPack = timing == Timing.LATE;
-        boolean dh = dhDepth != 0;
-        boolean known = dh && (byPack ? FarSetup.IRIS_TESTED && DhCompat.shaderPackProjection(PROJECTION, DH_PROJECTION)
-                : DhCompat.projection(DH_PROJECTION));
+        DhState dh = new DhState(dhDepth, byPack,
+                dhDepth != 0 && (byPack ? FarSetup.IRIS_TESTED && DhCompat.shaderPackProjection(PROJECTION, DH_PROJECTION) : DhCompat.projection(DH_PROJECTION)),
+                dhDepth != 0 && !byPack && DhCompat.reverseZ(), dhDepth != 0 && !byPack && DhCompat.zeroToOne());
+
+        if (v != null) {
+            begin(far);
+            MESHES.draw(v, camera, MODEL_VIEW, FAR_PROJECTION, terrain, frame);
+            composite(main, far, 0, v.radius() * 0.2, v.radius(), useWorld, dh);
+        }
+        if (!SILHOUETTES_HERE.isEmpty()) {
+            begin(silhouettes);
+            SILHOUETTE_MESHES.draw(SILHOUETTES_HERE, camera, MODEL_VIEW, FAR_PROJECTION, terrain);
+            // Haze from the camera on: a silhouette is always far off.
+            composite(main, silhouettes, SILHOUETTE_BLUR, 0, silhouetteRadius, useWorld, dh);
+        }
+
+        // As the world expects it.
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthMask(true);
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+        RenderSystem.enableDepthTest();
+        RenderSystem.enableCull();
+        if (MEASURE) GPU.end();
+        lastNanos = System.nanoTime() - start;
+        lastTiming = timing;
+    }
+
+    private record DhState(int depth, boolean byPack, boolean known, boolean reverseZ, boolean zeroToOne) {}
+
+    /** Clears a target and binds it for drawing meshes into. The masks first: a clear obeys them, the sky leaves depth off. */
+    private static void begin(TextureTarget target) {
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthMask(true);
+        target.bindWrite(true);
+        RenderSystem.clearColor(0, 0, 0, 0);
+        RenderSystem.clearDepth(1);
+        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+    }
+
+    /**
+     * Lays one of the far view's targets over the picture: vanilla's main target every time (without a pack the world
+     * draws into it, DH leaves it bound after its copy, and after the level it holds the final image). No reading back of
+     * GL state: on a threaded driver that waits for the GPU.
+     *
+     * @param blur texels of {@code source} to blur over (0: none)
+     */
+    private static void composite(RenderTarget main, TextureTarget source, float blur, double fogStart, double fogEnd, boolean useWorld, DhState dh) {
+        main.bindWrite(true);
+        ShaderInstance sh = FarSetup.composite;
+        boolean useDh = dh.depth() != 0;
         sh.safeGetUniform("InvFarProj").set(FAR_PROJECTION.invert(INVERSE));
-        sh.safeGetUniform("InvDhProj").set(known ? DH_PROJECTION.invert(INVERSE) : INVERSE.identity());
-        sh.safeGetUniform("FogStart").set((float) (v.radius() * 0.2));
-        sh.safeGetUniform("FogEnd").set((float) v.radius());
+        sh.safeGetUniform("InvDhProj").set(dh.known() ? DH_PROJECTION.invert(INVERSE) : INVERSE.identity());
+        sh.safeGetUniform("FogStart").set((float) fogStart);
+        sh.safeGetUniform("FogEnd").set((float) fogEnd);
+        sh.safeGetUniform("Blur").set(blur);
+        sh.safeGetUniform("SourceTexel").set(1f / source.width, 1f / source.height);
         sh.safeGetUniform("UseWorld").set(useWorld ? 1 : 0);
-        sh.safeGetUniform("UseDh").set(dh ? 1 : 0);
-        sh.safeGetUniform("DhReverseZ").set(dh && !byPack && DhCompat.reverseZ() ? 1 : 0);
-        sh.safeGetUniform("DhZeroToOne").set(dh && !byPack && DhCompat.zeroToOne() ? 1 : 0);
-        sh.safeGetUniform("DhNearer").set(dh && !known ? 1 : 0);
+        sh.safeGetUniform("UseDh").set(useDh ? 1 : 0);
+        sh.safeGetUniform("DhReverseZ").set(dh.reverseZ() ? 1 : 0);
+        sh.safeGetUniform("DhZeroToOne").set(dh.zeroToOne() ? 1 : 0);
+        sh.safeGetUniform("DhNearer").set(useDh && !dh.known() ? 1 : 0);
         sh.apply();
         // The blending after the program: whatever applying a program may set (vanilla's does not, but a mod may hook it),
         // the composite blends over the picture by its alpha.
@@ -362,10 +494,10 @@ public final class FarTerrain {
         RenderSystem.depthMask(false);
         RenderSystem.colorMask(true, true, true, false);
         int active = GlStateManager._getActiveTexture();
-        bindSampler(sh, 0, "FarColor", target.getColorTextureId());
-        bindSampler(sh, 1, "FarDepth", target.getDepthTextureId());
-        bindSampler(sh, 2, "WorldDepth", useWorld ? WORLD_DEPTH.texture() : target.getDepthTextureId());
-        bindSampler(sh, 3, "DhDepth", dh ? dhDepth : target.getDepthTextureId());
+        bindSampler(sh, 0, "FarColor", source.getColorTextureId());
+        bindSampler(sh, 1, "FarDepth", source.getDepthTextureId());
+        bindSampler(sh, 2, "WorldDepth", useWorld ? WORLD_DEPTH.texture() : source.getDepthTextureId());
+        bindSampler(sh, 3, "DhDepth", useDh ? dh.depth() : source.getDepthTextureId());
         GlStateManager._activeTexture(active);
         BufferBuilder bb = RenderSystem.renderThreadTesselator().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
         bb.addVertex(0f, 0f, 0f);
@@ -379,17 +511,6 @@ public final class FarTerrain {
             GlStateManager._bindTexture(0);
         }
         GlStateManager._activeTexture(active);
-
-        // As the world expects it.
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.depthMask(true);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableCull();
-        if (MEASURE) GPU.end();
-        lastNanos = System.nanoTime() - start;
-        lastTiming = timing;
     }
 
     /**

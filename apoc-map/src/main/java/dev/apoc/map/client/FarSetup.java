@@ -59,7 +59,7 @@ public final class FarSetup {
                 // DhCompat itself may fail to link (a type its listeners or bind need is missing or changed), before its
                 // own version check can run: catch that here too, so it neither fails mod loading nor vanishes unlogged.
                 try {
-                    distantHorizonsReady = DhCompat.init(() -> FarTerrain.shown() != null, FarTerrain::afterDistantHorizons);
+                    distantHorizonsReady = DhCompat.init(FarTerrain::anythingShown, FarTerrain::afterDistantHorizons);
                 } catch (LinkageError e) {
                     distantHorizonsReady = false;
                     LOG.warn("apoc-map: Distant Horizons' API could not be linked; the far view ignores Distant Horizons", e);

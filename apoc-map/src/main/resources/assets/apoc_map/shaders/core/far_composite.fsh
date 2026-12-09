@@ -12,6 +12,8 @@ uniform mat4 InvFarProj;      // inverse of the far view's projection
 uniform mat4 InvDhProj;       // inverse of Distant Horizons' projection this frame
 uniform float FogStart;       // blocks where the fade into the pixel underneath starts
 uniform float FogEnd;         // and where it is complete
+uniform float Blur;           // texels of the source to blur over (0: none); a blurred source is a haze (silhouettes)
+uniform vec2 SourceTexel;     // one texel of the source, in texture coordinates
 uniform int UseWorld;
 uniform int UseDh;
 uniform int DhReverseZ;       // Distant Horizons' depth runs 1 near to 0 far
@@ -29,8 +31,25 @@ float viewDistance(mat4 invProj, vec2 uv, float depth, bool zeroToOne) {
 }
 
 void main() {
-    vec4 farColour = texture(FarColor, texCoord);
-    float farDepth = texture(FarDepth, texCoord).r;
+    vec4 farColour;
+    float farDepth;
+    if (Blur > 0.0) {
+        // Nine taps: colour averaged by coverage (so edges thin out instead of darkening), depth the nearest drawn.
+        vec4 sum = vec4(0.0);
+        farDepth = 1.0;
+        for (int i = -1; i <= 1; i++) {
+            for (int j = -1; j <= 1; j++) {
+                vec2 uv = texCoord + vec2(float(i), float(j)) * SourceTexel * Blur;
+                vec4 c = texture(FarColor, uv);
+                sum += vec4(c.rgb * c.a, c.a);
+                farDepth = min(farDepth, texture(FarDepth, uv).r);
+            }
+        }
+        farColour = sum.a > 0.0 ? vec4(sum.rgb / sum.a, sum.a / 9.0) : vec4(0.0);
+    } else {
+        farColour = texture(FarColor, texCoord);
+        farDepth = texture(FarDepth, texCoord).r;
+    }
     if (farDepth >= 1.0 || farColour.a <= 0.0) discard;
     if (UseWorld == 1 && texture(WorldDepth, texCoord).r < 1.0) discard;
     float dist = viewDistance(InvFarProj, texCoord, farDepth, false);

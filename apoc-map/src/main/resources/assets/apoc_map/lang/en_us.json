@@ -5,5 +5,7 @@
   "apoc_map.map.unsurveyed": "Not surveyed",
   "commands.apoc_map.survey.started": "Surveying %s chunks in %s…",
   "commands.apoc_map.survey.done": "Survey done: %s chunks surveyed (%s loaded, %s from disk), %s never generated, %s unfinished or unreadable; %s ms; %s shards, %s KB",
-  "commands.apoc_map.survey.too_large": "That is %s chunks; at most %s at a time"
+  "commands.apoc_map.survey.too_large": "That is %s chunks; at most %s at a time",
+  "commands.apoc_map.silhouette.done": "Silhouette %s sampled: %s of %s columns filled; version %s",
+  "commands.apoc_map.silhouette.too_large": "That box is %s blocks across; at most %s"
 }
