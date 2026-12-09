@@ -357,7 +357,9 @@ public final class ExtractionGameTests {
     public static void circlesReachAcrossRegionEdges(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Squads squads = Squads.of(level.getServer());
-        RegionPos region = RegionPos.of(h.absolutePos(MARKER));
+        // Far from every test's structures: the camp's ground is looked for around its column, and a pit another test
+        // left within reach would draw it across the edge.
+        RegionPos region = RegionPos.of(h.absolutePos(MARKER)).offset(20, 0);
         BlockPos camp = new BlockPos(region.minBlockX() + 2, 0, h.absolutePos(MARKER).getZ());
         BlockPos across = camp.offset(-5, 0, 0);
         ServerPlayer player = onSortie(h, h.absolutePos(MARKER), 1.5, 1, 1.5);

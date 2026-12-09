@@ -158,6 +158,20 @@ public final class Surges {
         return new Status(phase(server), c.surge(), c.wave(), c.debt(), c.left(Regions.now(server)));
     }
 
+    /**
+     * A calm of the surge clock: which (the number of surges before it), and when it began and ends, in active ticks.
+     * The map's other disasters are fitted into it.
+     */
+    public record Calm(int number, long start, long end) {}
+
+    /** The calm the clock stands in; empty while a surge is on, the clock is off, or before the server has started. */
+    public static Optional<Calm> calm(MinecraftServer server) {
+        SurgeClock c = clock(server);
+        if (c == null || !RaidConfig.surge().enabled() || c.phase() != SurgePhase.CALM) return Optional.empty();
+        long now = Regions.now(server);
+        return Optional.of(new Calm(c.surge(), now - c.elapsed(now), now + c.left(now)));
+    }
+
     static @Nullable SurgeClock clock(MinecraftServer server) {
         SurgeClock c = clock;
         if (c != null || !server.isSameThread()) return c;

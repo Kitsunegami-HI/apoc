@@ -8,6 +8,8 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.RegionalDifficulty;
+import dev.apoc.raid.disaster.DisasterEffect;
+import dev.apoc.raid.disaster.Disasters;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -23,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -187,7 +190,7 @@ public final class Director {
      */
     public static int budget(DirectorSettings settings, int players, double activePlayers, boolean night, RegionQuery.Info region,
                              double heat) {
-        return budget(settings, activePlayers, players, night, region, heat);
+        return budget(settings, activePlayers, players, night, region, heat, 1);
     }
 
     /**
@@ -195,11 +198,12 @@ public final class Director {
      * counts {@code pressure.count()} players, the cap per player {@code pressure.capacity()}.
      */
     public static int budget(DirectorSettings settings, Pressure pressure, boolean night, RegionQuery.Info region, double heat) {
-        return budget(settings, pressure.count(), pressure.capacity(), night, region, heat);
+        return budget(settings, pressure.count(), pressure.capacity(), night, region, heat, 1);
     }
 
+    /** ...times {@code weather} (a disaster's, before the cap). */
     private static int budget(DirectorSettings settings, double count, double capacity, boolean night, RegionQuery.Info region,
-                              double heat) {
+                              double heat, double weather) {
         double perPlayer = night ? settings.perPlayerNight() : settings.perPlayerDay();
         double miasma = 1 + Mth.clamp(region.miasma(), 0, 100) / 100.0;
         double surge = switch (region.surge()) {
@@ -208,7 +212,7 @@ public final class Director {
             default -> 1;
         };
         double noise = 1 + Math.min(heat / 64.0, 1);
-        long wanted = Math.round(perPlayer * count * miasma * surge * noise);
+        long wanted = Math.round(perPlayer * count * miasma * surge * noise * Math.max(0, weather));
         return (int) Math.min(wanted, Math.round(settings.capPerPlayer() * capacity));
     }
 
@@ -327,6 +331,9 @@ public final class Director {
         // Who the players are and how long they have stayed out: how many come, and how strong (#87).
         Pressure pressure = Pressure.of(level, cluster, middle, region, settings);
         float miasma = Math.min(region.miasma(), pressure.miasmaCap());
+        // A disaster on here (an ash storm, M2): spots nearer and more from behind, leaning on noise, a bigger budget.
+        Weather weather = Weather.at(level, centre, settings);
+        DirectorSettings placing = weather.placing(settings);
 
         boolean night = level.isNight();
         // The server's spawn-monsters=false keeps the director's monsters out too.
@@ -346,7 +353,7 @@ public final class Director {
         long now = level.getServer().getTickCount();
         double reach = settings.maxDistance() + COUNT_MARGIN;
         double heat = NoiseHeat.heatNear(level.dimension(), centre, settings.clusterRadius() / 2 + settings.maxDistance(), now);
-        int target = budget(settings, pressure, night, region, heat);
+        int target = budget(settings, pressure.count(), pressure.capacity(), night, region, heat, weather.budget());
 
         int near = 0;
         Map<Long, Integer> perRegion = new HashMap<>();
@@ -386,7 +393,7 @@ public final class Director {
             EntityType<?> type = entry.type().orElseThrow();
             Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot))
                     && entry.matches(night, strengthAt.apply(spot).region(), strengthAt.apply(spot).miasma());
-            Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells, place, pressure.weights());
+            Optional<BlockPos> first = findSpawnPos(level, cluster, type, placing, random, hotspot, cells, place, pressure.weights(), weather);
             if (first.isEmpty()) {
                 // Out of the shut-in walk's budget every spot reads as shut in; and a few misses in a row mean no room now.
                 if (settings.enclosedCheck() && cells[0] <= 0 || ++misses >= MAX_MISSES) break;
@@ -399,7 +406,7 @@ public final class Director {
             List<SpawnPool.Role> caps = capsOf.get(entry);
             int count = Mth.randomBetweenInclusive(random, entry.minCount(), entry.maxCount());
             for (int i = 0; i < count && spawned.size() < room && total < settings.capServer(); i++) {
-                BlockPos at = i == 0 ? first.get() : besides(level, first.get(), type, settings, random, cells, place);
+                BlockPos at = i == 0 ? first.get() : besides(level, first.get(), type, placing, random, cells, place);
                 if (at == null) continue;
                 long key = RegionPos.of(at).asLong();
                 if (full(caps, key, capped, roles)) continue;
@@ -472,31 +479,45 @@ public final class Director {
      */
     public static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                   DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot) {
-        return findSpawnPos(level, cluster, type, settings, random, hotspot, new int[] {settings.enclosedCellsPerLook()});
+        Weather weather = cluster.isEmpty() ? Weather.clear(settings) : Weather.at(level, middle(cluster), settings);
+        return findSpawnPos(level, cluster, type, weather.placing(settings), random, hotspot,
+                new int[] {settings.enclosedCellsPerLook()}, spot -> true, null, weather);
     }
 
-    private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
-                                                   DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells) {
-        return findSpawnPos(level, cluster, type, settings, random, hotspot, cells, spot -> true, null);
-    }
-
-    /** ...placed around a player of the cluster drawn by {@code weights} (their {@link Pressure} shares), or any alike. */
+    /**
+     * ...placed around a player of the cluster drawn by {@code weights} (their {@link Pressure} shares), or any alike, the
+     * direction leaning on noise and from behind as {@code weather} says.
+     */
     private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                    DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells,
-                                                   Predicate<BlockPos> place, @Nullable List<Double> weights) {
+                                                   Predicate<BlockPos> place, @Nullable List<Double> weights, Weather weather) {
         List<ServerPlayer> everyone = activePlayers(level);
-        double sight = sightRange(level);
+        ToDoubleFunction<Player> sight = sightOf(level);
         for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
             Player anchor = anchor(cluster, weights, random);
-            double angle = hotspot != null && random.nextDouble() < NOISE_LEAN
-                    ? Math.atan2(hotspot.z - anchor.getZ(), hotspot.x - anchor.getX()) + (random.nextDouble() - 0.5) * Math.PI / 2
-                    : random.nextDouble() * Math.PI * 2;
+            double angle;
+            if (hotspot != null && random.nextDouble() < weather.noiseLean()) {
+                angle = Math.atan2(hotspot.z - anchor.getZ(), hotspot.x - anchor.getX()) + (random.nextDouble() - 0.5) * Math.PI / 2;
+            } else if (weather.behind() > 0 && random.nextDouble() < weather.behind()) {
+                // The half circle behind them, where they are not looking.
+                Vec3 look = anchor.getViewVector(1);
+                angle = Math.atan2(-look.z, -look.x) + (random.nextDouble() - 0.5) * Math.PI;
+            } else {
+                angle = random.nextDouble() * Math.PI * 2;
+            }
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
             BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
                     Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place);
             if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
+    }
+
+    /** Where a cluster's players stand on average. */
+    private static Vec3 middle(List<? extends Player> cluster) {
+        Vec3 sum = Vec3.ZERO;
+        for (Player p : cluster) sum = sum.add(p.position());
+        return sum.scale(1.0 / cluster.size());
     }
 
     /**
@@ -522,7 +543,7 @@ public final class Director {
     private static @Nullable BlockPos besides(ServerLevel level, BlockPos first, EntityType<?> type, DirectorSettings settings,
                                               RandomSource random, int[] cells, Predicate<BlockPos> place) {
         List<ServerPlayer> everyone = activePlayers(level);
-        double sight = sightRange(level);
+        ToDoubleFunction<Player> sight = sightOf(level);
         for (int attempt = 0; attempt < 4; attempt++) {
             BlockPos ground = groundNear(level, type, first.getX() + random.nextInt(5) - 2, first.getY(), first.getZ() + random.nextInt(5) - 2, place);
             if (ground != null && fits(level, type, ground, List.of(), everyone, settings, sight, cells)) return ground;
@@ -561,7 +582,7 @@ public final class Director {
     }
 
     private static boolean fits(ServerLevel level, EntityType<?> type, BlockPos at, List<? extends Player> cluster,
-                                List<ServerPlayer> everyone, DirectorSettings settings, double sight, int[] cells) {
+                                List<ServerPlayer> everyone, DirectorSettings settings, ToDoubleFunction<Player> sight, int[] cells) {
         if (veto(level.getServer().isSpawningMonsters(), settings, level, type, at) != Veto.NONE) return false;
         // The spot's own checks, cheapest first; the walk through a shut-in space comes last.
         if (!level.getWorldBorder().isWithinBounds(at)) return false;
@@ -575,7 +596,7 @@ public final class Director {
         if (!cluster.isEmpty() && cluster.stream().noneMatch(p -> p.distanceToSqr(feet) <= max2)) return false;
         // The cluster's players are among everyone in the level.
         for (Player p : everyone) if (p.distanceToSqr(feet) < min2) return false;
-        for (Player p : everyone) if (seenBy(p, feet, type.getHeight(), sight)) return false;
+        for (Player p : everyone) if (seenBy(p, feet, type.getHeight(), sight.applyAsDouble(p))) return false;
         return !settings.enclosedCheck() || !enclosure(level, at, settings.enclosedMaxCells(), cells).playerBuilding(settings.enclosedPlayerShare());
     }
 
@@ -651,6 +672,47 @@ public final class Director {
      * How far players are taken to see: {@link #SIGHT_RANGE}, or the server's view distance if that is shorter. (A server
      * that has not set one, as the GameTest server, reports 0.)
      */
+    /**
+     * How far each player sees a spot, for the out-of-sight check: {@link #sightRange}, or less in a disaster that cuts
+     * visibility where they stand (an ash storm, M2). Each player is asked once.
+     */
+    static ToDoubleFunction<Player> sightOf(ServerLevel level) {
+        double clear = sightRange(level);
+        Map<Player, Double> seen = new IdentityHashMap<>();
+        return p -> seen.computeIfAbsent(p, q -> Disasters.director(level, q.getX(), q.getZ())
+                .flatMap(a -> a.effect().sight().map(v -> DisasterEffect.lerp(a.intensity(), clear, Math.min(clear, v))))
+                .orElse(clear));
+    }
+
+    /**
+     * How a disaster where a cluster stands changes the director (M2): its budget is multiplied by {@code budget}, spots
+     * lie between {@code minDistance} and {@code maxDistance}, {@code behind} of them in the half circle behind the player
+     * they are placed around, and {@code noiseLean} of them towards the hottest noise. Without one, the director's own.
+     */
+    public record Weather(double budget, double minDistance, double maxDistance, double behind, double noiseLean) {
+        public static Weather clear(DirectorSettings settings) {
+            return new Weather(1, settings.minDistance(), settings.maxDistance(), 0, NOISE_LEAN);
+        }
+
+        /** The weather at {@code centre}, by the disaster's strength there. */
+        public static Weather at(ServerLevel level, Vec3 centre, DirectorSettings settings) {
+            return Disasters.director(level, centre.x, centre.z).map(a -> {
+                DisasterEffect.Director d = a.effect();
+                float i = a.intensity();
+                double min = d.minDistance().map(v -> DisasterEffect.lerp(i, settings.minDistance(), v)).orElse(settings.minDistance());
+                double max = d.maxDistance().map(v -> DisasterEffect.lerp(i, settings.maxDistance(), v)).orElse(settings.maxDistance());
+                return new Weather(DisasterEffect.lerp(i, 1, d.budget()), min, Math.max(min + 1, max), DisasterEffect.lerp(i, 0, d.behind()),
+                        d.noiseLean().map(v -> DisasterEffect.lerp(i, NOISE_LEAN, v)).orElse(NOISE_LEAN));
+            }).orElseGet(() -> clear(settings));
+        }
+
+        /** The settings spots are placed by. */
+        public DirectorSettings placing(DirectorSettings settings) {
+            if (minDistance == settings.minDistance() && maxDistance == settings.maxDistance()) return settings;
+            return settings.withDistances(minDistance, maxDistance);
+        }
+    }
+
     static double sightRange(ServerLevel level) {
         int chunks = level.getServer().getPlayerList().getViewDistance();
         return chunks <= 0 ? SIGHT_RANGE : Math.min(SIGHT_RANGE, chunks * 16.0);

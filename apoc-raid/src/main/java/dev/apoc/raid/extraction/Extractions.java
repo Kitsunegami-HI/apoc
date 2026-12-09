@@ -8,6 +8,7 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.SpawnPools;
 import dev.apoc.raid.sortie.Intel;
@@ -197,12 +198,18 @@ public final class Extractions {
         if (now % LIGHT_EVERY < TICK_EVERY) showLights(player);
     }
 
-    /** A column of light over each point of the player's region, sent to them alone. */
+    /**
+     * A column of light over each point of the player's region, sent to them alone; in a disaster that hides it (an ash
+     * storm) only from nearer, the camp's from farther than the rest.
+     */
     private static void showLights(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
+        double range = Disasters.beamRange(level, player.getX(), player.getZ(), false, LIGHT_RANGE);
+        double campRange = Disasters.beamRange(level, player.getX(), player.getZ(), true, LIGHT_RANGE);
         for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
             Vec3 c = p.centre(level);
-            if (c == null || c.distanceToSqr(player.position()) > LIGHT_RANGE * LIGHT_RANGE) continue;
+            double r = p.kind() == ExtractionPoint.Kind.CAMP ? campRange : range;
+            if (c == null || c.distanceToSqr(player.position()) > r * r) continue;
             for (int y = 0; y < 24; y += 2) {
                 level.sendParticles(player, p.kind() == ExtractionPoint.Kind.CAMP ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.END_ROD,
                         true, c.x, c.y + y, c.z, 1, 0.05, 0.2, 0.05, 0);
@@ -346,11 +353,13 @@ public final class Extractions {
             return false;
         }
         long now = level.getGameTime();
-        SIGNALS.put(player.getUUID(), new Signal(GlobalPos.of(level.dimension(), player.blockPosition()), now + RaidConfig.signalSeconds() * 20L));
+        // A disaster that hides the flare (an ash storm) keeps the pickup looking longer.
+        int seconds = (int) Math.round(RaidConfig.signalSeconds() * Disasters.signalFactor(level, player.getX(), player.getZ()));
+        SIGNALS.put(player.getUUID(), new Signal(GlobalPos.of(level.dimension(), player.blockPosition()), now + seconds * 20L));
         NoiseEvent.post(level, player.position(), (float) RaidConfig.signalLoudness(), SIGNAL, player);
         launch(level, player.getEyePosition());
         callWave(level, player);
-        player.displayClientMessage(Component.translatable("apoc_raid.extraction.signal.fired", RaidConfig.signalSeconds(), RaidConfig.signalRadius()), false);
+        player.displayClientMessage(Component.translatable("apoc_raid.extraction.signal.fired", seconds, RaidConfig.signalRadius()), false);
         return true;
     }
 

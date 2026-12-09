@@ -8,6 +8,7 @@ import dev.apoc.raid.director.NoSpawnZone;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
+import dev.apoc.raid.disaster.DisasterRules;
 import dev.apoc.raid.surge.SurgeRules;
 import java.util.EnumMap;
 import java.util.List;
@@ -303,6 +304,35 @@ public final class RaidConfig {
     static final ModConfigSpec.DoubleValue SURGE_DEBT_MIASMA = BUILDER
             .comment("Miasma each withdrawn monster leaves in its region.")
             .defineInRange("miasmaPerWithdrawn", SurgeRules.DEFAULT.miasmaPerWithdrawn(), 0.0, 100.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Map disasters besides the surge (the ash storm; kinds are data: apoc_raid/disaster). One schedule for the server,",
+                "in active time: each surge calm rolls once, and a disaster comes within the calm, over before the next warning",
+                "(with the surge off, the schedule cuts calms of its own as long). It gathers over a region near a player, spreads",
+                "to the regions around and draws back. /apoc_raid disaster starts, moves on or stops one.")
+                .push("disasters");
+    }
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.BooleanValue DISASTERS_ENABLED = BUILDER
+            .comment("Run the disaster schedule. Off, it stands still where it was and no disaster is on anywhere.")
+            .define("enabled", DisasterRules.DEFAULT.enabled());
+
+    public static final ModConfigSpec.DoubleValue DISASTER_CHANCE = BUILDER
+            .comment("The chance of a disaster in each surge calm.")
+            .defineInRange("chance", DisasterRules.DEFAULT.chance(), 0.0, 1.0);
+
+    static final ModConfigSpec.DoubleValue DISASTER_AFTER_SURGE = BUILDER
+            .comment("A disaster begins at least this many minutes after the calm does...")
+            .defineInRange("afterSurgeMinutes", DisasterRules.DEFAULT.afterSurgeMinutes(), 0.0, 100_000.0);
+
+    static final ModConfigSpec.DoubleValue DISASTER_BEFORE_SURGE = BUILDER
+            .comment("...and is over at least this many minutes before the next surge's warning.")
+            .defineInRange("beforeSurgeMinutes", DisasterRules.DEFAULT.beforeSurgeMinutes(), 0.0, 100_000.0);
 
     static {
         BUILDER.pop();
@@ -756,6 +786,13 @@ public final class RaidConfig {
                 SURGE_WARNING.getAsDouble(), SURGE_WAVES.getAsDouble(), SURGE_WAVE_INTERVAL.getAsDouble(), SURGE_EBB.getAsDouble(),
                 aftermathMin, Math.max(aftermathMin, SURGE_AFTERMATH_MAX.getAsDouble()), SURGE_CARRY_OVER.getAsDouble(),
                 SURGE_DEBT_MIASMA.getAsDouble(), SURGE_WAVE_SPAWNS.getAsInt());
+    }
+
+    /** The disaster schedule's numbers from the config; the defaults until it has loaded. */
+    public static DisasterRules disasters() {
+        if (!SPEC.isLoaded()) return DisasterRules.DEFAULT;
+        return new DisasterRules(DISASTERS_ENABLED.getAsBoolean(), DISASTER_CHANCE.getAsDouble(), DISASTER_AFTER_SURGE.getAsDouble(),
+                DISASTER_BEFORE_SURGE.getAsDouble());
     }
 
     /** How difficulty scales the director and the surge; the defaults until the config has loaded. */

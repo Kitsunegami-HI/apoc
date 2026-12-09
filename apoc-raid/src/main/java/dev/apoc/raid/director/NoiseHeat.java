@@ -2,6 +2,7 @@ package dev.apoc.raid.director;
 
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.noise.PlayerSide;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -44,11 +45,15 @@ public final class NoiseHeat {
         return ticks <= 0 ? heat : heat * Math.pow(0.5, ticks / HALF_LIFE_TICKS);
     }
 
-    /** Monsters' own sounds do not count, whoever posts them: a noise with a source must come from the players' side. */
+    /**
+     * Monsters' own sounds do not count, whoever posts them: a noise with a source must come from the players' side. In a
+     * disaster's wind (an ash storm) it carries less far.
+     */
     @SubscribeEvent
     static void onNoise(NoiseEvent event) {
         if (event.source() != null && !PlayerSide.is(event.source())) return;
-        add(event.level().dimension(), event.pos(), event.loudness(), event.level().getServer().getTickCount());
+        double loudness = event.loudness() * Disasters.noiseFactor(event.level(), event.pos().x, event.pos().z);
+        add(event.level().dimension(), event.pos(), loudness, event.level().getServer().getTickCount());
     }
 
     /** A noise as loud as {@code loudness} (blocks it carries) at {@code pos}, at server tick {@code now}. */

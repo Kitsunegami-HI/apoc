@@ -27,6 +27,13 @@
         { "type": "minecraft:item", "name": "apoc_raid:field_notes", "weight": 1 },
         { "type": "minecraft:empty", "weight": 4 }
       ]
+    },
+    {
+      "rolls": 1,
+      "conditions": [{ "condition": "apoc_raid:region", "disasters": ["apoc_raid:ash_storm"], "min_disaster_intensity": 0.5 }],
+      "entries": [
+        { "type": "minecraft:item", "name": "apoc_raid:ash_crystal", "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] }
+      ]
     }
   ]
 }
