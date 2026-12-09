@@ -306,6 +306,16 @@ public final class Director {
      */
     public static Look look(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
                             RandomSource random, int maxSpawns, int extra, DirectorRoles roles) {
+        return look(level, cluster, settings, pools, random, maxSpawns, extra, roles, MobSpawnType.NATURAL);
+    }
+
+    /**
+     * {@link #look}, the monsters checked and finalized as {@code spawnType}: {@code NATURAL} for the director's own
+     * looks and visits, where it stands in for natural spawning; {@code REINFORCEMENT} when it answers a leader's call
+     * ({@link Reinforcements}), as vanilla's zombies' reinforcements are (apoc-mobs' infected do not lie dormant then).
+     */
+    public static Look look(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                            RandomSource random, int maxSpawns, int extra, DirectorRoles roles, MobSpawnType spawnType) {
         if (cluster.isEmpty() || !settings.enabled() || !settings.dimensions().contains(level.dimension().location())) return Look.NONE;
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
@@ -387,7 +397,7 @@ public final class Director {
                         settings.capPerRegion() - perRegion.getOrDefault(key, 0)));
                 if (left <= 0) continue;
                 // A jockey comes as several mobs; each counts, and one that would not fit is not let in.
-                List<Mob> stack = spawn(level, type, at, random, left);
+                List<Mob> stack = spawn(level, type, at, random, left, spawnType);
                 if (stack.isEmpty()) continue;
                 // The entry's own mob takes its role; whatever came with it (a jockey's mount or rider) is plain.
                 for (Mob m : stack) DirectorIndex.setRole(m, m.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
@@ -667,22 +677,22 @@ public final class Director {
 
     /**
      * Creates, checks, marks, finalizes and adds one director monster, with whatever finalizing put on it or under it (a
-     * jockey). Returns them all, all marked; nothing if another mod refuses the spot or the spawn, the mob would be
-     * stuck, or they come to more than {@code limit}.
+     * jockey), as {@code spawnType}. Returns them all, all marked; nothing if another mod refuses the spot or the spawn,
+     * the mob would be stuck, or they come to more than {@code limit}.
      */
-    static List<Mob> spawn(ServerLevel level, EntityType<?> type, BlockPos at, RandomSource random, int limit) {
+    static List<Mob> spawn(ServerLevel level, EntityType<?> type, BlockPos at, RandomSource random, int limit, MobSpawnType spawnType) {
         if (!(type.create(level) instanceof Mob mob)) return List.of();
         mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360, 0);
         // Marked before anything sees it, so the spawn gate and every other listener knows it is the director's.
         SpawnOrigin.mark(mob, ORIGIN);
         // Other mods may refuse the spot. DEFAULT keeps the director's own rules: it does not bring in vanilla's light
         // and biome checks, which would keep out the day's husks and spiders.
-        MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.NATURAL, null);
+        MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, spawnType, null);
         NeoForge.EVENT_BUS.post(check);
         if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL || !mob.checkSpawnObstruction(level)) return List.of();
-        // Finalized as a natural spawn: the director stands in for natural spawning (equipment, variants, jockeys), at the
-        // regional difficulty raid works out (#87: miasma in place of the chunk's inhabited time, by default).
-        EventHooks.finalizeMobSpawn(mob, level, RegionalDifficulty.at(level, at, RaidConfig.difficulty()), MobSpawnType.NATURAL, null);
+        // Finalized as a natural spawn (or as reinforcements): the director stands in for natural spawning (equipment,
+        // variants, jockeys), at the regional difficulty raid works out (#87: miasma in place of the chunk's inhabited time).
+        EventHooks.finalizeMobSpawn(mob, level, RegionalDifficulty.at(level, at, RaidConfig.difficulty()), spawnType, null);
         // A jockey's rider is not in the level yet; its mount may be (vanilla adds a chicken while finalizing).
         List<Mob> stack = new ArrayList<>();
         mob.getRootVehicle().getSelfAndPassengers().forEach(e -> {

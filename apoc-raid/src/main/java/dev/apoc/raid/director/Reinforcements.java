@@ -8,7 +8,9 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import org.slf4j.Logger;
@@ -17,9 +19,10 @@ import org.slf4j.Logger;
  * Answers a leader's call for reinforcements (lib {@link ReinforcementEvent}, #106; apoc-mobs' elites call). The
  * director takes it as one small visit: the players within {@link #NEAR} of the call are the cluster, the director's
  * vetoes are asked where the call was made (the camp is no reason, as for any visit), and one look spawns up to the
- * call's size, within the budget (nothing above it) and every cap, by the director's own rules for spots. With no
- * player near, nothing comes: a call nobody hears adds nothing (decided item 37). How many came is written back into
- * {@code granted}.
+ * call's size, within the budget (nothing above it) and every cap, by the director's own rules for spots. As vanilla's
+ * zombies' reinforcements are, they are finalized as {@code REINFORCEMENT} (so apoc-mobs' infected come awake, not lying
+ * dormant) and set on the caller's target. With no player near, nothing comes: a call nobody hears adds nothing
+ * (decided item 37). How many came is written back into {@code granted}.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Reinforcements {
@@ -45,7 +48,9 @@ public final class Reinforcements {
         }
         if (near.isEmpty()) return List.of();
         int max = Math.min(event.size(), settings.maxSpawnsPerEvaluation());
-        Director.Look look = Director.look(level, near, settings, pools, level.getRandom(), max, 0);
+        Director.Look look = Director.look(level, near, settings, pools, level.getRandom(), max, 0, RaidConfig.roles(), MobSpawnType.REINFORCEMENT);
+        LivingEntity target = event.target();
+        if (target != null && target.isAlive()) for (Mob mob : look.spawned()) mob.setTarget(target);
         event.setGranted(look.spawned().size());
         if (!look.spawned().isEmpty()) {
             LOG.debug("Reinforcements for {} at {}: {} of {}", event.cause(), event.pos().toShortString(), look.spawned().size(), event.size());

@@ -43,6 +43,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -426,7 +427,8 @@ public final class PressureGameTests {
 
     /**
      * An elite's call for reinforcements (#106) is one small visit: up to the call's size within the budget, how many
-     * came written back; nothing above a budget of nothing, and nothing where no player hears it.
+     * came written back, finalized as REINFORCEMENT and set on the caller's target (as vanilla's zombies' reinforcements);
+     * nothing above a budget of nothing, and nothing where no player hears it.
      */
     @GameTest(template = ARENA, batch = "pressure_reinforcements")
     public static void reinforcementsComeWithinTheBudget(GameTestHelper h) {
@@ -444,6 +446,10 @@ public final class PressureGameTests {
             came.addAll(Reinforcements.answer(call, settings(50, 30), SKELETONS));
             h.assertTrue(!came.isEmpty() && came.size() <= 3, came.size() + " came for a call of 3");
             h.assertTrue(call.granted() == came.size(), came.size() + " came, but " + call.granted() + " were written back");
+            for (Mob m : came) {
+                h.assertTrue(m.getSpawnType() == MobSpawnType.REINFORCEMENT, "reinforcements were finalized as " + m.getSpawnType());
+                h.assertTrue(m.getTarget() == player, "reinforcements are not set on the caller's target but on " + m.getTarget());
+            }
 
             ReinforcementEvent broke = new ReinforcementEvent(level, caller.blockPosition(), 3, caller, player, cause);
             came.addAll(Reinforcements.answer(broke, settings(0, 30), SKELETONS));
