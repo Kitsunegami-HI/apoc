@@ -24,6 +24,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -359,15 +360,19 @@ public final class Surges {
      * The surge monsters still in the world withdraw, each with what rides it, unless one of them is fighting or the
      * stack is someone's (named, on a leash, made persistent, owned, or carrying something that is not the director's:
      * a player, say); those stay, no longer the surge's. Each that withdraws leaves miasma in its region, and
-     * {@code carryOver} of those in each region (rounded) are owed there, to later waves that visit it.
+     * {@code carryOver} of them (rounded once, {@link SurgeRules#carried}) are owed in the regions they withdrew from, to
+     * later waves that visit there, up to the director's {@code capPerRegion} in each.
      *
      * @return how many withdrew
      */
     public static int withdraw(MinecraftServer server, SurgeRules rules) {
         int withdrawn = 0;
         SurgeClock c = clock(server);
+        List<ResourceKey<Level>> dimensions = new ArrayList<>();
+        List<Long> regions = new ArrayList<>();
+        List<Integer> counts = new ArrayList<>();
         for (ServerLevel level : server.getAllLevels()) {
-            Map<Long, Integer> byRegion = new HashMap<>();
+            Map<Long, Integer> byRegion = new LinkedHashMap<>();
             for (Mob mob : List.copyOf(DirectorIndex.in(level.dimension()))) {
                 if (mob.isRemoved() || mob.isPassenger() || !mob.hasData(SURGE) || mob.getData(SURGE) == 0) continue;
                 List<Entity> stack = mob.getSelfAndPassengers().toList();
@@ -382,7 +387,16 @@ public final class Surges {
                 stack.forEach(Entity::discard);
                 withdrawn += stack.size();
             }
-            if (c != null) byRegion.forEach((region, n) -> c.addDebt(level.dimension(), region, (int) Math.round(n * rules.carryOver())));
+            byRegion.forEach((region, n) -> {
+                dimensions.add(level.dimension());
+                regions.add(region);
+                counts.add(n);
+            });
+        }
+        if (c != null) {
+            int[] owed = rules.carried(counts.stream().mapToInt(Integer::intValue).toArray());
+            int cap = RaidConfig.director().capPerRegion();
+            for (int i = 0; i < owed.length; i++) c.addDebt(dimensions.get(i), regions.get(i), owed[i], cap);
         }
         if (withdrawn > 0) LOG.info("Surge: {} monster(s) withdrew; {} carried over in all", withdrawn, c == null ? 0 : c.debt());
         // apoc-mobs' hordes for the waves are called back too; what is left of them is apoc-mobs' to count.

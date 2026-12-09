@@ -1,11 +1,13 @@
 package dev.apoc.raid.surge;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import dev.apoc.lib.region.SurgePhase;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -165,12 +167,29 @@ class SurgeClockTest {
         assertEquals(0, back.debt(OVERWORLD, 3L));
         assertEquals(2, back.debt(OVERWORLD, -4L), "paying one region paid another");
         assertEquals(3, back.debt());
+        back.addDebt(OVERWORLD, 3L, 50, 60);
+        back.addDebt(OVERWORLD, 3L, 50, 60);
+        assertEquals(60, back.debt(OVERWORLD, 3L), "a region owed past the cap");
+        back.addDebt(OVERWORLD, -4L, 70, 60);
+        assertEquals(60, back.debt(OVERWORLD, -4L), "one withdrawal past the cap");
+        back.payDebt(OVERWORLD, 3L, 60);
+        back.payDebt(OVERWORLD, -4L, 60);
         UUID horde = new UUID(1, 2);
         clock.addHorde(NETHER, horde);
         SurgeClock withHorde = SurgeClock.load(clock.save(new CompoundTag(), null), null);
         assertEquals(Map.of(horde, NETHER), withHorde.takeHordes(), "a wave's horde was not kept with the world");
         assertTrue(withHorde.takeHordes().isEmpty(), "taking the hordes did not clear them");
         assertTrue(back.advance(60, R, random).isEmpty() && back.left(60) == clock.left(60), "a reload read as a pause");
+    }
+
+    /** The carry-over is rounded once over all regions: halves do not each round up. */
+    @Test
+    void theCarryOverIsRoundedOnce() {
+        assertEquals(5, Arrays.stream(R.carried(new int[] {1, 1, 1, 1, 1, 1, 1, 1, 1, 1})).sum(), "ten alone, one each");
+        assertArrayEquals(new int[] {2}, R.carried(new int[] {3}), "three in one region");
+        assertArrayEquals(new int[] {2, 1}, R.carried(new int[] {3, 2}), "five over two regions");
+        assertArrayEquals(new int[] {0, 0}, R.carried(new int[] {0, 0}));
+        assertArrayEquals(new int[] {}, R.carried(new int[] {}));
     }
 
     @Test

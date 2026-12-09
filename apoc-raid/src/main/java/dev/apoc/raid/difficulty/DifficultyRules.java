@@ -42,8 +42,11 @@ public record DifficultyRules(boolean enabled, double daysWeight, double extract
                               double eliteFullAt, double miasmaCapBase, double miasmaCapPerPoint, Regional regional, double easyFactor,
                               double normalFactor, double hardFactor, double regionalEliteAtZero, double regionalEliteAtFull,
                               double regionalCapAtZero) {
-    /** The numbers decided in #87 (decided item 39). */
-    public static final DifficultyRules DEFAULT = new DifficultyRules(true, 0.4, 0.3, 0.3, 60, 25, 32, 8, 0.5, 1.25, 40, 20, 0.8,
+    /**
+     * The numbers decided in #87 (decided item 39). The pools' miasma cap starts at 10 (review of #108), so a group below
+     * D 11 never reads 20, where runners start; 0.9 a point keeps D 100 at 100.
+     */
+    public static final DifficultyRules DEFAULT = new DifficultyRules(true, 0.4, 0.3, 0.3, 60, 25, 32, 8, 0.5, 1.25, 40, 10, 0.9,
             Regional.MIASMA, 0.75, 1, 1.25, 0.5, 1.5, 0.5);
 
     /**

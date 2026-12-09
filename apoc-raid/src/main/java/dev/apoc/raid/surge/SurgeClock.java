@@ -243,8 +243,20 @@ public final class SurgeClock extends SavedData {
     }
 
     public void addDebt(ResourceKey<Level> dimension, long region, int monsters) {
+        addDebt(dimension, region, monsters, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Owes {@code monsters} more in a region, up to {@code cap} there in all (the director's cap per region: a region
+     * many players pass through does not run up a debt without end).
+     */
+    public void addDebt(ResourceKey<Level> dimension, long region, int monsters, int cap) {
         if (monsters <= 0) return;
-        debts.computeIfAbsent(dimension, d -> new Long2IntOpenHashMap()).addTo(region, monsters);
+        Long2IntOpenHashMap byRegion = debts.computeIfAbsent(dimension, d -> new Long2IntOpenHashMap());
+        int was = byRegion.get(region);
+        int now = (int) Math.min(Math.max(0, cap), (long) was + monsters);
+        if (now > was) byRegion.put(region, now);
+        if (byRegion.isEmpty()) debts.remove(dimension);
         setDirty();
     }
 

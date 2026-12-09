@@ -61,15 +61,19 @@ class DifficultyRulesTest {
         assertEquals(R.neutral(), R.group(List.of()), E);
     }
 
-    /** No elites around newcomers, full from 40; the pools read up to 20 + 0.8 D, the D part halved at regional 0. */
+    /**
+     * No elites around newcomers, full from 40; the pools read up to 10 + 0.9 D, the D part halved at regional 0, so a
+     * group below D 11 never reads 20 (where runners start), and D 100 reads all of it.
+     */
     @Test
     void newcomersMeetWeakerThings() {
         assertEquals(0, R.eliteFactor(0), E);
         assertEquals(0.5, R.eliteFactor(20), E);
         assertEquals(1, R.eliteFactor(40), E);
-        assertEquals(20, R.miasmaCap(0, 1), 1e-5);
+        assertEquals(10, R.miasmaCap(0, 1), 1e-5);
+        assertTrue(R.miasmaCap(11, 1) < 20, "a group of D 11 reads " + R.miasmaCap(11, 1));
         assertEquals(100, R.miasmaCap(100, 1), 1e-5);
-        assertEquals(60, R.miasmaCap(100, 0), 1e-5);
+        assertEquals(55, R.miasmaCap(100, 0), 1e-5);
         assertEquals(0.5, R.regionalElite(0), E);
         assertEquals(1.5, R.regionalElite(1), E);
     }
@@ -86,7 +90,7 @@ class DifficultyRulesTest {
     /** Off, players' own difficulty changes nothing; the regional difficulty off, strength ignores it. */
     @Test
     void switchedOffItChangesNothing() {
-        DifficultyRules off = new DifficultyRules(false, 0.4, 0.3, 0.3, 60, 25, 32, 8, 0.5, 1.25, 40, 20, 0.8,
+        DifficultyRules off = new DifficultyRules(false, 0.4, 0.3, 0.3, 60, 25, 32, 8, 0.5, 1.25, 40, 10, 0.9,
                 DifficultyRules.Regional.OFF, 0.75, 1, 1.25, 0.5, 1.5, 0.5);
         assertEquals(1, off.countFactor(0), E);
         assertEquals(1, off.eliteFactor(0), E);

@@ -90,8 +90,8 @@ public final class Sorties {
     public static Sortie start(ServerPlayer player, BlockPos landing) {
         Sortie running = current(player);
         if (running.active()) return running;
-        // What they take out sets the gear part of their difficulty for the whole sortie (#87).
-        float gear = (float) PlayerDifficulty.gear(player, RaidConfig.difficulty());
+        // Everything they take out, worn or not, sets the gear part of their difficulty for the whole sortie (#87).
+        float gear = (float) PlayerDifficulty.loadout(player, RaidConfig.difficulty());
         Sortie sortie = new Sortie(UUID.randomUUID(), player.server.overworld().getGameTime(),
                 GlobalPos.of(player.level().dimension(), landing.immutable()), 0, 0, gear);
         set(player, sortie);

@@ -6,6 +6,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.RegionalDifficulty;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
@@ -362,6 +363,12 @@ public final class Director {
 
         Vec3 hotspot = NoiseHeat.hottestNear(level.dimension(), centre, settings.clusterRadius() / 2 + reach, now).orElse(null);
         long home = RegionPos.of(BlockPos.containing(centre)).asLong();
+        // Strength is drawn by the centre, then checked again where each one would stand: its region's miasma, capped for
+        // the group, must suit the entry, and an elite comes only as often as the spot's regional difficulty allows.
+        DifficultyRules rules = RaidConfig.difficulty();
+        Map<Long, Pressure.Strength> strengths = new HashMap<>();
+        Function<BlockPos, Pressure.Strength> strengthAt = spot -> strengths.computeIfAbsent(RegionPos.of(spot).asLong(),
+                k -> Pressure.strengthAt(level, spot, pressure.groupD(), rules));
         Map<SpawnPool.Entry, List<SpawnPool.Role>> capsOf = new IdentityHashMap<>();
         for (SpawnPool.Entry e : entries) capsOf.put(e, caps(e));
         // Entries that found no spot in this look sit out the rest of it.
@@ -377,7 +384,8 @@ public final class Director {
             if (drawn.isEmpty()) break; // no role with a share has an entry that fits
             SpawnPool.Entry entry = drawn.get();
             EntityType<?> type = entry.type().orElseThrow();
-            Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot));
+            Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot))
+                    && entry.matches(night, strengthAt.apply(spot).region(), strengthAt.apply(spot).miasma());
             Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells, place, pressure.weights());
             if (first.isEmpty()) {
                 // Out of the shut-in walk's budget every spot reads as shut in; and a few misses in a row mean no room now.
@@ -386,6 +394,8 @@ public final class Director {
                 continue; // another entry may find a place (an indoors one where outdoors ones cannot)
             }
             misses = 0;
+            // Drawn at the centre's share; thinned to the spot's, where that is lower.
+            if (entry.role() == SpawnPool.Role.ELITE && random.nextDouble() * pressure.eliteScale() >= strengthAt.apply(first.get()).eliteScale()) continue;
             List<SpawnPool.Role> caps = capsOf.get(entry);
             int count = Mth.randomBetweenInclusive(random, entry.minCount(), entry.maxCount());
             for (int i = 0; i < count && spawned.size() < room && total < settings.capServer(); i++) {

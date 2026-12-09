@@ -26,8 +26,9 @@ import net.minecraft.world.entity.player.Player;
  * @param capacity   players the cap per player counts (each weighted, idle or not)
  * @param groupD     the cluster's group difficulty
  * @param special    the regional difficulty at the cluster's centre (0-1)
- * @param miasmaCap  pool entries are chosen as if the region's miasma were at most this
- * @param eliteScale the elites' share is multiplied by this
+ * @param miasmaCap  pool entries are chosen as if the region's miasma were at most this (at the centre; each spot is
+ *                   checked again by {@link #strengthAt})
+ * @param eliteScale the elites' share is multiplied by this (likewise)
  */
 public record Pressure(List<Double> weights, double count, double capacity, double groupD, double special, float miasmaCap,
                        double eliteScale) {
@@ -76,6 +77,23 @@ public record Pressure(List<Double> weights, double count, double capacity, doub
     public static double factor(ServerPlayer player, DifficultyRules rules, StayRules stay) {
         return rules.countFactor(PlayerDifficulty.breakdown(player, rules).d()) * stay.factor(Sorties.current(player).online())
                 * rules.settingFactor(player.serverLevel().getDifficulty());
+    }
+
+    /**
+     * How strong things may be at one spot (decided item 39: the local regional difficulty where they spawn).
+     *
+     * @param region     the spot's region
+     * @param miasma     the region's miasma as the pools are read there, capped for the group
+     * @param eliteScale the elites' share is multiplied by this there
+     */
+    public record Strength(RegionQuery.Info region, float miasma, double eliteScale) {}
+
+    /** {@link Strength} at {@code spot} for a group of difficulty {@code groupD}. */
+    public static Strength strengthAt(ServerLevel level, BlockPos spot, double groupD, DifficultyRules rules) {
+        RegionQuery.Info info = RegionQuery.get().at(level, spot);
+        double special = RegionalDifficulty.special(level, spot, rules, info.miasma());
+        return new Strength(info, Math.min(info.miasma(), rules.miasmaCap(groupD, special)),
+                rules.eliteFactor(groupD) * rules.regionalElite(special));
     }
 
     /** {@link #factor} by the running config. */

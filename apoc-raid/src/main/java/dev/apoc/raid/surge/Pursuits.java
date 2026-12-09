@@ -56,7 +56,9 @@ public final class Pursuits {
 
     /**
      * Sends a pursuit after {@code player} now, if one may come: they stand in a dimension cut into regions where natural
-     * spawning runs, and a surge's waves are not on. Their cluster hears the horn.
+     * spawning runs, a surge's waves are not on, and the director's vetoes allow a visit at their cluster's centre
+     * ({@link Director#visitVeto}: its switch and dimensions, spawn-monsters, no-spawn zones, safe zones). Only then does
+     * their cluster hear the horn, so no horn sounds for a pursuit that cannot come.
      *
      * @return whether it was sent
      */
@@ -65,7 +67,10 @@ public final class Pursuits {
         if (Surges.phase(player.server) == SurgePhase.WAVE || !Regions.tracks(level) || !Director.mobsSpawn(level)) return false;
         int wanted = (int) Math.round(RaidConfig.surge().waveSpawnsPerPlayer() * Pressure.factor(player));
         if (wanted <= 0) return false;
-        for (ServerPlayer p : cluster(level, player, RaidConfig.director())) {
+        DirectorSettings settings = RaidConfig.director();
+        List<ServerPlayer> cluster = cluster(level, player, settings);
+        if (Director.visitVeto(player.server.isSpawningMonsters(), settings, level, Surges.centre(cluster)) != Director.Veto.NONE) return false;
+        for (ServerPlayer p : cluster) {
             p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 0.6f, 0.8f);
         }
         QUEUE.add(new Pursuit(level.dimension(), player.getUUID(), wanted, 0));
