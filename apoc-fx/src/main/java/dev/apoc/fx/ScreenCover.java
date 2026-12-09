@@ -7,7 +7,9 @@ import net.minecraft.network.codec.StreamCodec;
 /**
  * The whole screen fading to a colour and back, over the HUD too: to hide a teleport or a change of scene. While it is
  * full ({@link Envelope#fullAt()} to {@link Envelope#fullUntil()}, in ticks from when it was sent) the server can move
- * the player unseen.
+ * the player unseen, to another dimension too: the cover outlasts the change of dimension, covers the "loading terrain"
+ * screen and stands still on its timeline while that screen is up, so it fades out on the far side only once the new
+ * world shows, however long that takes. It does not outlast a death: respawning ends it.
  *
  * <p>Fading in and out take at least {@link #MIN_FADE} ticks each: a slow change, never a flash.
  *

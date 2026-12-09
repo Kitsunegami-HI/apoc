@@ -1,0 +1,16 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "apoc_art_scenes"
+version = "0.0.0"
+displayName = "apoc art scenes (dev only)"
+description = "Photographs apoc's art samples in a development client. Never shipped."
+
+[[dependencies.apoc_art_scenes]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "BOTH"

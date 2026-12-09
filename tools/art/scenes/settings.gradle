@@ -1,0 +1,12 @@
+pluginManagement {
+    repositories {
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '1.0.0'
+}
+
+// A build of its own, apart from the mods: never part of ./gradlew build. See tools/art/README.md.
+rootProject.name = 'apoc-art-scenes'

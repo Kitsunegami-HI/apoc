@@ -7,6 +7,7 @@ import dev.apoc.lib.log.ViolationLog;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -61,7 +62,15 @@ public final class TravelGate {
     // Last, so that a permit is spent only on a trip nobody else has called off.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onTravel(EntityTravelToDimensionEvent event) {
-        if (!letThrough(event.getEntity(), event.getDimension())) event.setCanceled(true);
+        Entity entity = event.getEntity();
+        ResourceKey<Level> to = event.getDimension();
+        // A player who leaves with a permit (whether or not this trip spends it) takes their companions along.
+        boolean permitted = entity instanceof ServerPlayer && !entity.level().dimension().equals(to) && TravelPermit.holds(entity, to);
+        if (!letThrough(entity, to)) {
+            event.setCanceled(true);
+        } else if (permitted) {
+            Companions.gather((ServerPlayer) entity, to);
+        }
     }
 
     private static void refused(Entity entity, ResourceKey<Level> to) {

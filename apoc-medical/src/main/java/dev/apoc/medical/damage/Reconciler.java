@@ -82,10 +82,13 @@ public final class Reconciler {
         }
         float expected = body.health(), actual = player.getHealth();
         if (actual == expected) return body;
-        // apoc-medical has decided this death and is killing the player (DamagePipeline#kill, which retries a blow that
-        // was refused, such as during the invulnerability after joining): nothing was written past the body. A dead
-        // body with health left and no kill under way was given back by something else: booked as a rise below.
-        if (body.dead() && actual > 0 && !player.isRemoved() && DamagePipeline.killing(player)) return body;
+        if (body.dead() && actual > 0 && !player.isRemoved()) {
+            // apoc-medical decided this death. Either it is killing the player (DamagePipeline#kill, which retries a blow
+            // that was refused, such as during the invulnerability after joining) and nothing was written past the
+            // body, or another mod kept the player alive past it.
+            if (!DamagePipeline.killing(player)) DamagePipeline.overturned(player, body);
+            return body;
+        }
         if (!Float.isFinite(actual)) {
             // Only reachable by writing the synced data past setHealth; the body's own health stands.
             ViolationLog.record(GUARD, "{}: health was {}; put back to {}", who, actual, expected);

@@ -60,6 +60,9 @@
   "apoc_raid.extraction.signal.counting": "Pickup in %s s",
   "apoc_raid.extraction.signal.far": "Pickup in %s s: get back to the signal",
   "apoc_raid.extraction.signal.lost": "The pickup left without you",
+  "entity.apoc_raid.corpse": "Corpse",
+  "apoc_raid.corpse.title": "%s's corpse",
+  "apoc_raid.corpse.private": "Only %s and their squad may search this for %s more minutes",
   "commands.apoc_raid.region.info": "Region %s, %s (profile %s): miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
   "commands.apoc_raid.region.no_type": "none",
   "commands.apoc_raid.region.untracked": "%s is not cut into regions (regions.dimensions in apoc_raid-server.toml)",
@@ -68,5 +71,13 @@
   "region_type.apoc_raid.frozen": "Frozen Zone",
   "commands.apoc_raid.squad.in_sortie": "Not while your squad is out on a sortie: no one joins until everyone is back",
   "apoc_raid.extraction.locked.key": "This extraction point needs a key (one is used up)",
-  "apoc_raid.extraction.locked.intel": "This extraction point needs intel from this sortie"
+  "apoc_raid.extraction.locked.intel": "This extraction point needs intel from this sortie",
+  "apoc_raid.surge.warning": "The air turns thick and still. A surge is coming.",
+  "apoc_raid.surge.wave": "The surge is here.",
+  "apoc_raid.surge.ebb": "The surge is ebbing.",
+  "apoc_raid.surge.aftermath": "The surge has passed.",
+  "apoc_raid.surge.no_sleep": "You can't sleep with a surge on its way",
+  "commands.apoc_raid.surge.info": "Surge %s: %s, %s left (wave %s, %s carried over)",
+  "commands.apoc_raid.surge.off": "The surge clock is off (surge.enabled in apoc_raid-server.toml)",
+  "commands.apoc_raid.surge.stopped_off": "The surge clock is off; it stands at calm now and goes on from there once switched back on"
 }

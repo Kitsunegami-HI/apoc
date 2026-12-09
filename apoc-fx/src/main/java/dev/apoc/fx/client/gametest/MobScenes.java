@@ -35,8 +35,8 @@ final class MobScenes {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) return;
+        faceNorth();
         if (t == 1) {
-            faceNorth();
             TIMER.begin();
             server.execute(() -> spawn(server.overworld()));
         } else if (t == START) {
@@ -52,7 +52,7 @@ final class MobScenes {
     }
 
     static void frame(int t) {
-        TIMER.frame(t >= BASE_FROM && t < START, t >= START + 2 && t < END);
+        TIMER.frame(t, BASE_FROM, START, END);
     }
 
     /** Five by four, 3 to 12 blocks away; still, so they stay in rows until they dissolve. */
@@ -68,8 +68,13 @@ final class MobScenes {
         }
     }
 
+    /**
+     * Turns the player to the scenes north of them. The mouse is let go first: the run does not pause when another
+     * window has the focus, so a real mouse moving over the window would otherwise turn the camera mid-scene.
+     */
     static void faceNorth() {
         Minecraft mc = Minecraft.getInstance();
+        mc.mouseHandler.releaseMouse();
         if (mc.player == null) return;
         mc.player.setYRot(180);
         mc.player.yRotO = 180;

@@ -14,6 +14,11 @@ public final class MedicalClientConfig {
                     "A pack adds its voice chat key here. Screenshot and fullscreen always work.")
             .defineListAllowEmpty("keysWhileDowned", MedicalClientConfig::defaultKeys, () -> "", o -> o instanceof String);
 
+    static final ModConfigSpec.BooleanValue SHOW_BODY_HUD = BUILDER
+            .comment("Show the body status HUD: the figure of the parts, wounds, pain, the downed and lethal clocks, and where",
+                    "downed squad mates are.")
+            .define("showBodyHud", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MedicalClientConfig() {}
@@ -28,6 +33,10 @@ public final class MedicalClientConfig {
                 "key.use", "key.drop", "key.chat", "key.command", "key.playerlist", "key.screenshot", "key.togglePerspective"));
         for (int slot = 1; slot <= 9; slot++) keys.add("key.hotbar." + slot);
         return List.copyOf(keys);
+    }
+
+    public static boolean showBodyHud() {
+        return !SPEC.isLoaded() || SHOW_BODY_HUD.getAsBoolean();
     }
 
     public static List<? extends String> keysWhileDowned() {

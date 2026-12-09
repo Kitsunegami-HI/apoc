@@ -19,6 +19,16 @@ public final class MedicalTags {
      * {@code /kill} and falling out of the world.
      */
     public static final TagKey<DamageType> PASSTHROUGH = tag("passthrough");
+    /**
+     * Deaths with no downed state first (design doc: direct deaths): emptying the chest kills instead of downing, and a
+     * downed player taking it dies outright. Falls, drowning, lava.
+     */
+    public static final TagKey<DamageType> DIRECT_DEATH = tag("direct_death");
+    /**
+     * Lingering conditions: bleeding, starving, poison, wither, freezing. On a lethally wounded player who has been got up
+     * they drain the chest's hidden bar rather than count as new damage that kills outright (decision 30).
+     */
+    public static final TagKey<DamageType> LINGERING = tag("lingering");
     /** Shared between the legs (falls). */
     public static final TagKey<DamageType> HITS_LEGS = tag("hits_legs");
     /** Shared between the chest and the abdomen (drowning, poison, starving). */
