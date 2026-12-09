@@ -576,11 +576,69 @@ def flash(look: Look) -> Canvas:
     return c
 
 
+# --- The elite, 蚀深 (decision 40): sample C, and crystals bursting from the right shoulder --------------------------
+
+# InfectedModel's crystal parts under the right arm (#107), on the sheet's top right, 48,0 to 64,6.
+CRYSTAL_BIG = Cube('crystal_big', 48, 0, 2, 4, 2)
+CRYSTAL_FRONT = Cube('crystal_front', 56, 0, 1, 3, 1)
+CRYSTAL_BACK = Cube('crystal_back', 60, 0, 1, 2, 1)
+CRYSTALS = (CRYSTAL_BIG, CRYSTAL_FRONT, CRYSTAL_BACK)
+
+
+def paint_crystals(c: Canvas, lit: bool = False) -> None:
+    """The shoulder crystals' faces: facets lit from the front and the tip, darker at the root; for the glow layer
+    (``lit``), mana light, brightest at the tips."""
+    ramp = P.MANA if lit else P.CRYSTAL
+    for cube in CRYSTALS:
+        part = Part(c, cube)
+        for y in range(cube.h):
+            tip = 1 if y == 0 else 0
+            root = 1 if y == cube.h - 1 else 0
+            for z in range(cube.d):
+                part.right(z, y, ramp[2 + tip - root])
+                part.left(z, y, ramp[1 + tip - root + (0 if lit else 0)])
+            for x in range(cube.w):
+                part.front(x, y, ramp[(4 if lit else 4) + tip - root])
+                part.back(x, y, ramp[1 + tip])
+        for x in range(cube.w):
+            for z in range(cube.d):
+                part.top(x, z, ramp[5] if lit else ramp[5])
+                part.bottom(x, z, ramp[1] if not lit else None)
+        if cube.w > 1 and not lit:
+            part.front(0, 0, P.AMETHYST[7])                          # a hard glint on the big one's tip
+
+
+def elite_skin(base) -> Canvas:
+    c = base(next(l for l in LOOKS if l.key == 'C'))
+    paint_crystals(c)
+    return c
+
+
+def elite_glow() -> Canvas:
+    g = glow(next(l for l in LOOKS if l.key == 'C'))
+    paint_crystals(g, lit=True)
+    return g
+
+
+def whiten(g: Canvas) -> Canvas:
+    c = Canvas(g.w, g.h)
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.opaque(x, y):
+                c.put(x, y, (255, 255, 255, 255))
+    return c
+
+
 def export(root) -> list:
-    """apoc-mobs' infected, the plain look A 素净 (decision 34), per entity type as the renderer reads them (#88):
-    ``textures/entity/infected/<id>.png``, ``<id>_glow.png`` and ``<id>_glow_flash.png`` for shambler and runner. Both
-    get the same glow: A's cracks sit on skin both outfits leave bare. The outer layers (``<id>_outer.png``) stay
-    mobs' transparent placeholders for now."""
+    """apoc-mobs' infected per entity type, as the renderer reads them (#88): ``textures/entity/infected/<id>.png``,
+    ``<id>_glow.png`` and ``<id>_glow_flash.png``.
+
+    - shambler, runner: the plain look A 素净 (decision 34). Both get the same glow: A's cracks sit on skin both outfits
+      leave bare.
+    - shambler_elite, runner_elite: 蚀深, sample C (decision 40): corpse-blue skin, more cracks, and the shoulder
+      crystals (#107's model part) painted and lit.
+
+    The outer layers (``<id>_outer.png``) stay mobs' transparent placeholders for now."""
     from .export import assets
     out = assets(root, 'mobs', 'apoc_mobs') / 'textures/entity/infected'
     a = next(l for l in LOOKS if l.key == 'A')
@@ -588,4 +646,7 @@ def export(root) -> list:
     for name, skin in (('shambler', shambler), ('runner', runner)):
         files += [skin(a).save(out / f'{name}.png'), glow(a).save(out / f'{name}_glow.png'),
                   flash(a).save(out / f'{name}_glow_flash.png')]
+        g = elite_glow()
+        files += [elite_skin(skin).save(out / f'{name}_elite.png'), g.save(out / f'{name}_elite_glow.png'),
+                  whiten(g).save(out / f'{name}_elite_glow_flash.png')]
     return files
