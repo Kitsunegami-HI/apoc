@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -372,7 +373,13 @@ public final class Scenes {
                 }
             }
             case RUNNING -> {
-                if (++ticks >= SCENES.get(index).ticks()) {
+                if (++ticks == 5) {
+                    // Drops from the blocks cleared for this scene can land a tick or two later: sweep them again.
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> server.overworld().getEntities((Entity) null, PROPS.inflate(4), e -> e instanceof ItemEntity)
+                            .forEach(Entity::discard));
+                }
+                if (ticks >= SCENES.get(index).ticks()) {
                     mc.getToasts().clear();
                     mc.gui.getChat().clearMessages(false);
                     stage = Stage.SHOOT;
