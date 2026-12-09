@@ -6,6 +6,8 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import java.util.List;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -55,14 +57,36 @@ public final class FxClient {
         Dissolves.entity(entity, shape, ticks, color);
     }
 
+    /**
+     * Ghosts of blocks the server has just taken out (or replaced, {@code covering}) start dissolving: one group, or a
+     * part of one whose whole extent is {@code min}–{@code max}. {@code states} are the blocks' state ids before.
+     */
+    public static void dissolveBlocks(BlockPos min, BlockPos max, List<BlockPos> positions, List<Integer> states, DissolveShape shape,
+                                      int ticks, int color, boolean covering) {
+        Dissolves.blocks(min, max, positions, states, shape, ticks, color, covering);
+    }
+
     /** Ends every dissolve now: whatever was dissolving shows whole again. */
     public static void clearDissolves() {
         Dissolves.clear();
     }
 
-    /** Ends the camera and screen effects at once: leaving the world, changing dimension. Dissolves end with the level. */
+    /**
+     * Ends the camera and screen effects at once: leaving the world, logging in, respawning after death. Dissolves end
+     * with the level.
+     */
     public static void reset() {
         ScreenState.clear();
+        CameraDirector.reset();
+    }
+
+    /**
+     * A change of dimension (a new level and player object, not after a death). What points into the old world ends
+     * (the camera shot, depth of field); what only lies over the screen (the cover, the blur) runs on to its end, so a
+     * cover can hide a move to another dimension and fade out on the far side.
+     */
+    public static void changeLevel() {
+        ScreenState.changeLevel();
         CameraDirector.reset();
     }
 }

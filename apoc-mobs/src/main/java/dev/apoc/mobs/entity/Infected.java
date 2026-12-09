@@ -4,25 +4,47 @@ import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
+import dev.apoc.mobs.ai.BreachGoal;
+import dev.apoc.mobs.ai.DormantGoal;
+import dev.apoc.mobs.ai.HuntGoal;
+import dev.apoc.mobs.ai.InvestigateGoal;
+import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
+import dev.apoc.mobs.threat.Ability;
+import dev.apoc.mobs.threat.AbilityLadder;
+import dev.apoc.mobs.threat.Threat;
+import java.util.EnumSet;
+import java.util.Set;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.AnimationState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.EntityEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -33,21 +55,26 @@ import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * An infected: one class for every {@link Archetype}, which it takes from its entity type. It walks, hunts and claws as
  * its archetype says. Death is vanilla health alone; the core and limbs are booked beside it ({@link Anatomies}), and
  * the body follows the limbs: with a leg cut off it crawls, low enough to get through a one-block gap; a broken leg
  * limps; a broken or missing arm claws weaker, and with both arms gone it can only bite.
+ *
+ * <p>It takes the threat level of where it spawns ({@link Threat}) and draws its abilities from the ladder
+ * ({@link AbilityLadder}): breaking doors and hearing from T0, breaching and following the herd from T20, leaping from
+ * T35. Its health, damage and speed grow with T; its core does not.
  */
 public class Infected extends Monster {
     /** Sent to clients when it swipes, to play the attack animation. */
@@ -73,14 +100,46 @@ public class Infected extends Monster {
     private static final EntityDataAccessor<Integer> DATA_LIMBS = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.INT);
     /** The share of the core left, 0–1. */
     private static final EntityDataAccessor<Float> DATA_CORE = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.FLOAT);
+    /** Awake, or how it lies dormant: {@link #AWAKE}, {@link #LEANING}, {@link #LYING}. */
+    /** Whether its core shattered: clients draw the flash and the crumble from it. */
+    private static final EntityDataAccessor<Boolean> DATA_SHATTERED = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> DATA_DORMANT = SynchedEntityData.defineId(Infected.class, EntityDataSerializers.BYTE);
+    public static final byte AWAKE = 0;
+    /** Dormant, standing slumped with its back to a wall. */
+    public static final byte LEANING = 1;
+    /** Dormant, lying face down on the ground, playing dead. */
+    public static final byte LYING = 2;
+    /** How near a player wakes a dormant one, and how near one who creeps. */
+    static final double WAKE_RANGE = 8, SNEAK_WAKE_RANGE = 4;
 
     /** Client side: the swipe, started by {@link #EVENT_ATTACK}. */
     public final AnimationState attackAnimation = new AnimationState();
     /** Client side: the bite, started by {@link #EVENT_BITE}. */
     public final AnimationState biteAnimation = new AnimationState();
 
+    /** How long a lead (a noise, the herd's heading) stays worth following, in ticks. */
+    static final int LEAD_TICKS = 600;
+    /** How far it looks for others of its herd that are going somewhere. */
+    static final double HERD_RANGE = 16;
+    /** Leads this close together are the same place. */
+    static final double SAME_LEAD = 4;
+    private static final ResourceLocation THREAT_HEALTH = ApocMobs.id("threat_health");
+    private static final ResourceLocation THREAT_DAMAGE = ApocMobs.id("threat_damage");
+    private static final ResourceLocation THREAT_SPEED = ApocMobs.id("threat_speed");
+
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
+    /** The threat level it spawned at, and whether its abilities have been drawn. Saved. */
+    private float threat;
+    private boolean drawn;
+    // Made lazily, like archetype: goals ask for it during construction.
+    private Set<Ability> abilities;
+    /** Where it means to go and look, and until when; null when nowhere. Not saved. */
+    private @Nullable Vec3 lead;
+    private long leadUntil;
+    /** The lead it last dropped, and until when it would have run: not taken up again from the herd before then. */
+    private @Nullable Vec3 dropped;
+    private long droppedUntil;
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
@@ -101,27 +160,30 @@ public class Infected extends Monster {
         super.defineSynchedData(builder);
         builder.define(DATA_LIMBS, 0);
         builder.define(DATA_CORE, 1.0F);
+        builder.define(DATA_DORMANT, AWAKE);
+        builder.define(DATA_SHATTERED, false);
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        if (archetype().leaps()) {
-            goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
-                @Override
-                public boolean canUse() {
-                    return !isLying() && super.canUse();
-                }
-            });
-        }
+        goalSelector.addGoal(1, new BreachGoal(this));
+        goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
+            @Override
+            public boolean canUse() {
+                return canLeap() && super.canUse();
+            }
+        });
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.0, false));
+        goalSelector.addGoal(6, new InvestigateGoal(this, 0.9));
         goalSelector.addGoal(7, new WaterAvoidingRandomStrollGoal(this, 0.8));
         goalSelector.addGoal(8, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
         targetSelector.addGoal(1, new HurtByTargetGoal(this));
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, false));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+        targetSelector.addGoal(2, new HuntGoal(this));
+        // Above everything: while dormant no other goal is even asked.
+        goalSelector.addGoal(-1, new DormantGoal(this, false));
+        targetSelector.addGoal(-1, new DormantGoal(this, true));
     }
 
     /**
@@ -140,7 +202,12 @@ public class Infected extends Monster {
 
     @Override
     public void tick() {
-        if (!level().isClientSide()) updatePose();
+        if (!level().isClientSide()) {
+            // Added without spawning rules (a test, a mod's addFreshEntity): draw now, at the threat here. On the first
+            // tick rather than on joining, which may be while its chunk is still loading.
+            if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), false);
+            updatePose();
+        }
         super.tick();
     }
 
@@ -153,11 +220,227 @@ public class Infected extends Monster {
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        boolean everyHalfSecond = (tickCount + getId()) % 10 == 0;
+        if (isDormant()) {
+            if (everyHalfSecond && playerNear()) wake();
+            return;
+        }
         // Only on a change: setSprinting swaps the speed modifier, which marks the attributes for syncing every time.
         if (archetype().sprints()) {
             boolean sprint = shouldSprint();
             if (sprint != isSprinting()) setSprinting(sprint);
         }
+        if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) dropLead();
+        if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
+        // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
+        LivingEntity target = getTarget();
+        if (everyHalfSecond && target != null && Targets.downed(target)) {
+            LivingEntity other = Targets.best(this);
+            if (other != null && other != target && !Targets.downed(other)) setTarget(other);
+        }
+    }
+
+    // --- dormancy
+
+    /**
+     * Falls dormant (design doc: every infected outside a horde is born so): against a wall if one is beside it, its back
+     * to it; otherwise lying on the ground playing dead.
+     */
+    public void fallDormant() {
+        fallDormant(level());
+    }
+
+    /** As {@link #fallDormant()}, reading the walls from {@code blocks}. */
+    public void fallDormant(BlockGetter blocks) {
+        for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
+            BlockPos wall = blockPosition().relative(d);
+            if (blocks.getBlockState(wall).isFaceSturdy(blocks, wall, d.getOpposite())
+                    && blocks.getBlockState(wall.above()).isFaceSturdy(blocks, wall.above(), d.getOpposite())) {
+                float yaw = d.getOpposite().toYRot();
+                setYRot(yaw);
+                setYBodyRot(yaw);
+                setYHeadRot(yaw);
+                entityData.set(DATA_DORMANT, LEANING);
+                return;
+            }
+        }
+        entityData.set(DATA_DORMANT, LYING);
+    }
+
+    /** Wakes, if dormant, with a groan. */
+    public void wake() {
+        if (!isDormant()) return;
+        entityData.set(DATA_DORMANT, AWAKE);
+        playAmbientSound();
+    }
+
+    public boolean isDormant() {
+        return dormancy() != AWAKE;
+    }
+
+    /** {@link #AWAKE}, {@link #LEANING} or {@link #LYING}, as clients and the server both see it. */
+    public byte dormancy() {
+        return entityData.get(DATA_DORMANT);
+    }
+
+    /** A player near enough to wake it: {@link #WAKE_RANGE}, or {@link #SNEAK_WAKE_RANGE} if they creep. */
+    private boolean playerNear() {
+        return level().getNearestPlayer(getX(), getY(), getZ(), WAKE_RANGE, e -> e instanceof Player p && !p.isSpectator()
+                && !p.isCreative() && distanceToSqr(p) <= (p.isShiftKeyDown() ? SNEAK_WAKE_RANGE * SNEAK_WAKE_RANGE : WAKE_RANGE * WAKE_RANGE)) != null;
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        boolean hurt = super.hurt(source, amount);
+        // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
+        if (hurt && !level().isClientSide() && !isDeadOrDying()) wake();
+        return hurt;
+    }
+
+    // --- threat and abilities
+
+    /**
+     * Draws its abilities at {@code threat} (design doc: fixed when it spawns) and scales its numbers by it: health,
+     * damage and speed grow, the core does not. {@code heal} fills the health up to the new maximum.
+     */
+    public void draw(float threat, boolean heal) {
+        this.threat = threat;
+        this.drawn = true;
+        abilities().clear();
+        abilities().addAll(AbilityLadder.draw(getType(), threat, random));
+        scale(Attributes.MAX_HEALTH, THREAT_HEALTH, MobsConfig.healthPerLevel());
+        scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
+        scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
+        if (heal) setHealth(getMaxHealth());
+        if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
+    }
+
+    private void scale(Holder<Attribute> attribute, ResourceLocation id, double perLevel) {
+        AttributeInstance a = getAttribute(attribute);
+        if (a == null) return;
+        a.removeModifier(id);
+        if (threat > 0 && perLevel > 0) {
+            a.addPermanentModifier(new AttributeModifier(id, threat * perLevel, AttributeModifier.Operation.ADD_MULTIPLIED_BASE));
+        }
+    }
+
+    /** The threat level it spawned at. */
+    public float threat() {
+        return threat;
+    }
+
+    public boolean has(Ability ability) {
+        return abilities().contains(ability);
+    }
+
+    /** Its abilities; for tests and commands to set. */
+    public Set<Ability> abilities() {
+        if (abilities == null) abilities = EnumSet.noneOf(Ability.class);
+        return abilities;
+    }
+
+    /** Leaps at a target a few blocks off: runners always, others from T35 by the ladder; never on its belly. */
+    public boolean canLeap() {
+        return !isLying() && (archetype().leaps() || has(Ability.LEAP));
+    }
+
+    /** Breaks what is in its way, if it has the ability: not with both arms gone (design doc). */
+    public boolean canBreak() {
+        return !isArmless() && (has(Ability.BREAK_DOORS) || has(Ability.BREACH));
+    }
+
+    /** Where it means to go and look, if anywhere (a stale lead is none, even before its AI next runs). */
+    public @Nullable Vec3 lead() {
+        return lead != null && level().getGameTime() <= leadUntil ? lead : null;
+    }
+
+    /** Sets out to look at {@code where} (unless it has a target), for {@link #LEAD_TICKS}: a fresh lead. */
+    public void follow(Vec3 where) {
+        follow(where, level().getGameTime() + LEAD_TICKS);
+    }
+
+    /** Sets out to look at {@code where} until game time {@code until}, unless it has a target. */
+    public void follow(Vec3 where, long until) {
+        if (getTarget() != null || until <= level().getGameTime()) return;
+        lead = where;
+        leadUntil = until;
+    }
+
+    /** Done with its lead (arrived, gave up, or it went stale): it will not take the same one up again from the herd. */
+    public void dropLead() {
+        if (lead == null) return;
+        dropped = lead;
+        droppedUntil = leadUntil;
+        lead = null;
+    }
+
+    /** It heard something at {@code where} ({@link Ability#HEAR}). */
+    public void heard(Vec3 where) {
+        wake();
+        follow(where);
+    }
+
+    /**
+     * The herd ({@link Ability#HERD}): goes where the nearest of its kind that is going somewhere is going. A lead
+     * passed along keeps its own end time, so a herd lets a lead go together; one it has just dropped it does not take
+     * back, so they do not hand it round for ever.
+     */
+    private void followHerd() {
+        Infected leader = null;
+        double best = HERD_RANGE * HERD_RANGE;
+        for (Infected other : level().getEntitiesOfClass(Infected.class, getBoundingBox().inflate(HERD_RANGE),
+                o -> o != this && o.isAlive() && (o.getTarget() != null || o.lead() != null))) {
+            double d = distanceToSqr(other);
+            if (d < best) {
+                best = d;
+                leader = other;
+            }
+        }
+        if (leader == null) return;
+        LivingEntity target = leader.getTarget();
+        Vec3 where = target != null ? target.position() : leader.lead();
+        long until = target != null ? level().getGameTime() + LEAD_TICKS : leader.leadUntil;
+        if (dropped != null && level().getGameTime() < droppedUntil && where.distanceToSqr(dropped) < SAME_LEAD * SAME_LEAD) return;
+        follow(where, until);
+    }
+
+    @Override
+    public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty, MobSpawnType spawnType,
+                                        @Nullable SpawnGroupData groupData) {
+        groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
+        // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
+        // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
+        if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
+        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant. Its walls are read from the
+        // level it is being added to (while the world generates, the region being made), never the server level.
+        if (spawnType != MobSpawnType.EVENT) fallDormant(level);
+        return groupData;
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (isDormant()) tag.putByte("Dormant", dormancy());
+        if (!drawn) return;
+        tag.putFloat("Threat", threat);
+        ListTag list = new ListTag();
+        for (Ability a : abilities()) list.add(StringTag.valueOf(a.getSerializedName()));
+        tag.put("Abilities", list);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        byte dormant = tag.getByte("Dormant");
+        entityData.set(DATA_DORMANT, dormant == LEANING || dormant == LYING ? dormant : AWAKE);
+        if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
+        drawn = true;
+        threat = tag.getFloat("Threat");
+        abilities().clear();
+        for (Tag t : tag.getList("Abilities", Tag.TAG_STRING)) {
+            for (Ability a : Ability.values()) if (a.getSerializedName().equals(t.getAsString())) abilities().add(a);
+        }
+        if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
     }
 
     /** A sprinter runs at a target it can see within {@link #SPRINT_RANGE}, and walks otherwise. A crawler never runs. */
@@ -177,11 +460,12 @@ public class Infected extends Monster {
     private void applyBody(Anatomy anatomy, AnatomyState state) {
         entityData.set(DATA_LIMBS, state.limbBits());
         entityData.set(DATA_CORE, Math.clamp(state.core(anatomy) / anatomy.core().health(), 0F, 1F));
+        entityData.set(DATA_SHATTERED, state.shattered());
         AttributeInstance speed = getAttribute(Attributes.MOVEMENT_SPEED);
         if (speed == null) return;
         speed.removeModifier(CRAWL_MODIFIER);
         speed.removeModifier(LIMP_MODIFIER);
-        if (isLying()) {
+        if (isCrawling()) {
             speed.addTransientModifier(new AttributeModifier(CRAWL_MODIFIER, CRAWL_SPEED - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
         } else {
             int broken = count(Limb.State.CRIPPLED, Limb.RIGHT_LEG, Limb.LEFT_LEG);
@@ -197,13 +481,23 @@ public class Infected extends Monster {
         return AnatomyState.limbFromBits(entityData.get(DATA_LIMBS), limb);
     }
 
+    /** Its core shattered (it is dying, upright, crumbling to ash). */
+    public boolean isShattered() {
+        return entityData.get(DATA_SHATTERED);
+    }
+
     /** The share of its core left, 0–1, as clients and the server both see it. */
     public float coreLeft() {
         return entityData.get(DATA_CORE);
     }
 
-    /** Down on the ground: a leg is gone, so it crawls. */
+    /** Down on the ground: crawling, or lying dormant playing dead. The body is laid flat and the core is low. */
     public boolean isLying() {
+        return dormancy() == LYING || isCrawling();
+    }
+
+    /** A leg is gone, so it crawls. */
+    public boolean isCrawling() {
         return limb(Limb.RIGHT_LEG) == Limb.State.SEVERED || limb(Limb.LEFT_LEG) == Limb.State.SEVERED;
     }
 
@@ -268,6 +562,8 @@ public class Infected extends Monster {
             attackAnimation.start(tickCount);
         } else if (id == EVENT_BITE) {
             biteAnimation.start(tickCount);
+        } else if (id == EntityEvent.POOF) {
+            // No puff of smoke when it is taken away: it has crumbled to ash by then.
         } else {
             super.handleEntityEvent(id);
         }
