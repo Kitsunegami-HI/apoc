@@ -14,7 +14,10 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class ArkBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocArk.MODID);
 
-    /** Two blocks tall and lets light through, so the capsule is not drawn dark; pistons cannot move it. */
+    /**
+     * Two blocks tall. It fills neither block, so it hides none of the faces next to it ({@code noOcclusion}) and stops
+     * no light; pistons cannot move it.
+     */
     public static final DeferredBlock<LandingPodBlock> LANDING_POD = BLOCKS.register("landing_pod",
             () -> new LandingPodBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 6f).sound(SoundType.METAL)
                     .noOcclusion().pushReaction(PushReaction.BLOCK)));

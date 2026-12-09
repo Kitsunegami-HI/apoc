@@ -2,44 +2,40 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "minecraft:block/calcite",
-    "plate": "minecraft:block/lodestone_top",
+    "ring": "minecraft:block/lodestone_top",
     "hull": "minecraft:block/calcite",
     "glass": "minecraft:block/amethyst_block"
   },
   "elements": [
     {
       "from": [
+        1,
         0,
-        0,
-        0
+        1
       ],
       "to": [
-        16,
-        2,
-        16
+        15,
+        1,
+        15
       ],
       "faces": {
         "north": {
-          "texture": "#plate",
-          "cullface": "north"
+          "texture": "#ring"
         },
         "south": {
-          "texture": "#plate",
-          "cullface": "south"
+          "texture": "#ring"
         },
         "east": {
-          "texture": "#plate",
-          "cullface": "east"
+          "texture": "#ring"
         },
         "west": {
-          "texture": "#plate",
-          "cullface": "west"
+          "texture": "#ring"
         },
         "up": {
-          "texture": "#plate"
+          "texture": "#ring"
         },
         "down": {
-          "texture": "#plate",
+          "texture": "#ring",
           "cullface": "down"
         }
       }
@@ -47,7 +43,7 @@
     {
       "from": [
         2,
-        2,
+        1,
         2
       ],
       "to": [

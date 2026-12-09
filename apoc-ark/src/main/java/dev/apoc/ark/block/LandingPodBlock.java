@@ -37,15 +37,19 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The two halves go together, like a door's: placing the pod needs room for the upper half and puts it there; taking
  * away either half takes away the other, and only the lower half drops the pod (one item, none in creative). The pod
  * needs nothing under it; the pod base ({@code landing_pod_base}) that stands under it in the hull is only for looks.
- * {@link #FACING} is where the front (the porthole) faces: towards whoever placed it. Neither half fills its block, and
- * neither stops light ({@code noOcclusion}), so the capsule is lit like the air round it rather than drawn black.
+ * {@link #FACING} is where the front (the porthole) faces: towards whoever placed it. Neither half fills its block, so
+ * neither stops light, and the capsule is lit like the air round it. {@code noOcclusion} keeps either half from hiding
+ * the faces of the blocks next to it: the top of the base round the foot ring is still drawn.
  */
 public final class LandingPodBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<LandingPodBlock> CODEC = simpleCodec(LandingPodBlock::new);
     public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 
-    /** The floor plate and the hull: art's capsule (B, #84), the same from every side. */
-    private static final VoxelShape LOWER = Shapes.or(box(0, 0, 0, 16, 2, 16), box(2, 2, 2, 14, 16, 14));
+    /**
+     * The foot ring and the hull: art's capsule (B, #84) as laid out on #89, the same from every side. No floor plate:
+     * the pod stands on its base, whose top shows round the ring.
+     */
+    private static final VoxelShape LOWER = Shapes.or(box(1, 0, 1, 15, 1, 15), box(2, 1, 2, 14, 16, 14));
     /** The hull's top, the shoulder, the nose and the beacon. */
     private static final VoxelShape UPPER = Shapes.or(box(2, 0, 2, 14, 2, 14), box(3, 2, 3, 13, 8, 13),
             box(5, 8, 5, 11, 11, 11), box(7, 11, 7, 9, 13, 9));

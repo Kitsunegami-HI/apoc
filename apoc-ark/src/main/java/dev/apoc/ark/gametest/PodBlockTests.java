@@ -236,8 +236,9 @@ public final class PodBlockTests {
     }
 
     /**
-     * The pod is a capsule, not two cubes: it stops what walks into its hull but not what is beside it in the corners;
-     * pistons cannot move it.
+     * The pod is a capsule, not two cubes: it stops what walks into its hull but not what is beside it in the corners; at
+     * the floor it stands on a ring a pixel short of the block's edge, with no plate over the whole block; pistons cannot
+     * move it.
      */
     @GameTest(template = ROOM)
     public static void podIsShapedLikeTheCapsule(GameTestHelper h) {
@@ -247,8 +248,13 @@ public final class PodBlockTests {
         Vec3 o = Vec3.atLowerCornerOf(lower);
         // Through the middle of both halves: the hull.
         h.assertFalse(level.noCollision(new AABB(o.add(0.45, 0.5, 0.45), o.add(0.55, 1.6, 0.55))), "the hull lets things through");
-        // A corner beside the hull, above the floor plate, in both halves: open.
+        // A corner beside the hull, above the foot ring, in both halves: open.
         h.assertTrue(level.noCollision(new AABB(o.add(0.01, 0.2, 0.01), o.add(0.1, 1.9, 0.1))), "the corners beside the hull are solid");
+        // At the floor: the ring (from 1 to 15 pixels, 1 high) is solid, the pixel outside it open.
+        h.assertFalse(level.noCollision(new AABB(o.add(0.07, 0.01, 0.07), o.add(0.1, 0.05, 0.1))), "there is no foot ring");
+        h.assertTrue(level.noCollision(new AABB(o.add(0.005, 0.01, 0.005), o.add(0.05, 0.05, 0.05))),
+                "the pod covers its block to the edge at the floor");
+        h.assertTrue(level.noCollision(new AABB(o.add(0.07, 0.07, 0.07), o.add(0.11, 0.12, 0.11))), "the foot is more than a pixel high");
         // Over the nose, under the top of the upper block: open.
         h.assertTrue(level.noCollision(new AABB(o.add(0.2, 1.85, 0.2), o.add(0.3, 1.99, 0.3))), "the pod fills its upper block to the top");
         for (BlockState half : List.of(level.getBlockState(lower), level.getBlockState(lower.above()))) {
@@ -258,11 +264,12 @@ public final class PodBlockTests {
     }
 
     /**
-     * Neither half hides what is round it or stops light: the floor's top face under the pod is still drawn, and the
-     * pod's blocks are lit (an opaque block is dark inside, and draws a model taller than itself black).
+     * Neither half hides the faces next to it ({@code noOcclusion}): the top of the block under the pod is still drawn
+     * round the foot ring. Neither stops light, because neither fills its block: the pod's blocks are lit, as a pod made
+     * into an opaque cube would not be (dark inside, and its model drawn black).
      */
     @GameTest(template = ROOM)
-    public static void podNeitherHidesNorDarkensWhatIsRoundIt(GameTestHelper h) {
+    public static void podHidesNoFaceAndStopsNoLight(GameTestHelper h) {
         floor(h);
         BlockPos lower = pod(h, new BlockPos(3, 1, 3));
         h.setBlock(new BlockPos(1, 2, 3), Blocks.GLOWSTONE);
@@ -272,6 +279,9 @@ public final class PodBlockTests {
         }
         h.assertTrue(Block.shouldRenderFace(level.getBlockState(lower.below()), level, lower.below(), Direction.UP, lower),
                 "the floor's top face under the pod is not drawn");
+        for (BlockPos half : List.of(lower, lower.above())) {
+            h.assertTrue(level.getBlockState(half).getLightBlock(level, half) == 0, level.getBlockState(half) + " stops light");
+        }
         h.succeedWhen(() -> {
             for (BlockPos half : List.of(lower, lower.above())) {
                 int light = level.getBrightness(LightLayer.BLOCK, half);
