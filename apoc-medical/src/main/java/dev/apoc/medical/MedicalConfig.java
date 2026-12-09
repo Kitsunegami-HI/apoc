@@ -145,6 +145,19 @@ public final class MedicalConfig {
     public static final ModConfigSpec.BooleanValue OVERDOSE_KILLS = BUILDER
             .comment("Whether reaching the lethal load kills. Off: it stays at the severe symptoms (the casual preset).")
             .define("overdoseKills", true);
+    public static final ModConfigSpec.DoubleValue TREAT_RANGE = BUILDER
+            .comment("Using a drug on someone else from the medical screen (#135): how near they must be to start, in blocks.")
+            .defineInRange("treatRange", 3.0, 1.0, 16.0);
+    public static final ModConfigSpec.DoubleValue TREAT_KEEP_RANGE = BUILDER
+            .comment("How far they may get while the use goes on before it stops, in blocks; a little more than treatRange,",
+                    "so standing at its edge does not break it off.")
+            .defineInRange("treatKeepRange", 4.0, 1.0, 16.0);
+    public static final ModConfigSpec.IntValue TREAT_REQUEST_SECONDS = BUILDER
+            .comment("How long a player who is up has to agree to being treated by someone else, in seconds.")
+            .defineInRange("treatRequestSeconds", 20, 1, 600);
+    public static final ModConfigSpec.IntValue TREAT_CONSENT_SECONDS = BUILDER
+            .comment("Once they agree, how long the same person may go on treating them without asking again, in seconds.")
+            .defineInRange("treatConsentSeconds", 60, 0, 3600);
 
     static {
         BUILDER.pop();
