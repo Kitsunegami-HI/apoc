@@ -5,3 +5,12 @@ plugins {
 
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -ParkScenes: the client photographs the landing pods in the pod bay and quits (see dev.apoc.ark.client.gametest.PodScenes).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('arkScenes')) systemProperty 'apoc.ark.scenes', 'all'
+        }
+    }
+}
