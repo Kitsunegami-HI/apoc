@@ -98,6 +98,15 @@ public final class MobsScenes {
             still(level, InfectedTypes.SHAMBLER.get(), 0.0, 3.1, 180);
             still(level, InfectedTypes.RUNNER.get(), 1.0, 3.1, 180);
         }));
+        // Elites (design decision 40): the crystals on the right shoulder, from the front and turned to show them.
+        SCENES.add(new Scene("elites_front", 20, front, 0, 12, level -> {
+            still(level, InfectedTypes.SHAMBLER_ELITE.get(), -0.5, 3.5, 180);
+            still(level, InfectedTypes.RUNNER_ELITE.get(), 1.5, 3.5, 180);
+        }));
+        SCENES.add(new Scene("elites_close", 20, new Vec3(0.5, GROUND, 1.6), 0, 4, level -> {
+            still(level, InfectedTypes.SHAMBLER_ELITE.get(), 0.0, 3.1, 145);
+            still(level, InfectedTypes.RUNNER_ELITE.get(), 1.0, 3.1, 215);
+        }));
         SCENES.add(new Scene("shamble", 50, new Vec3(5.5, GROUND, 4.5), 90, 12, level -> {
             Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 10.5, 180);
             s.setNoAi(false);

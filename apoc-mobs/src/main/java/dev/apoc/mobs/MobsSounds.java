@@ -24,6 +24,10 @@ public final class MobsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> CORE_SHATTER = sound("entity.infected.core_shatter");
     /** A limb cut off: crystal snapping. */
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER = sound("entity.infected.sever");
+    /** An elite arriving: apoc-raid's director plays it where one spawns (its spawn pool entry's {@code sound}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_ARRIVE = sound("entity.infected_elite.arrive");
+    /** An elite calling for help. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_CALL = sound("entity.infected_elite.call");
 
     private MobsSounds() {}
 

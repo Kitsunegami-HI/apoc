@@ -83,6 +83,24 @@ class InfectedModelTest {
         assertArrayEquals(new int[] {0, 32}, body.get("/body/head/core"));
     }
 
+    /**
+     * An elite's crystals (design decision 40) hang off the right arm, so they follow it and go with it, are drawn from
+     * the top right of the sheet (48,0 to 64,6) that the body leaves unused, and are not in the outer layer.
+     */
+    @Test
+    void theCrystalsAreOnTheRightShoulder() {
+        ModelPart arm = InfectedModel.createBodyLayer().bakeRoot().getChild("body").getChild("right_arm");
+        assertTrue(arm.hasChild("crystals"));
+        int boxes = 0;
+        for (Face f : faces(InfectedModel.createBodyLayer())) {
+            if (!f.part().startsWith("/body/right_arm/crystals/")) continue;
+            boxes++;
+            assertTrue(f.u0() >= 48 && f.u1() <= 64 && f.v0() >= 0 && f.v1() <= 6, f.part() + " draws from " + f.u0() + "," + f.v0());
+        }
+        assertEquals(3 * 6, boxes, "three crystals of six faces");
+        assertFalse(InfectedModel.createOuterLayer().bakeRoot().getChild("body").getChild("right_arm").hasChild("crystals"));
+    }
+
     /** No texel is drawn by two boxes of one layer: a painter can colour each face without it turning up elsewhere. */
     @Test
     void noTwoBoxesShareATexel() {
