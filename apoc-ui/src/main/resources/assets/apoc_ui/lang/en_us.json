@@ -1,0 +1,6 @@
+{
+  "apoc_ui.close": "Close",
+  "apoc_ui.number.range": "From %s to %s",
+  "apoc_ui.number.hint": "Scroll or use the arrow keys; Shift for steps of 10",
+  "apoc_ui.drag.carrying": "Click where it goes; right-click or Esc puts it back"
+}

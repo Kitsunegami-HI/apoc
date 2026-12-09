@@ -1,0 +1,56 @@
+{
+  "name": "placeholder",
+  "shadow": false,
+  "text": {
+    "title": "#F0C890",
+    "body": "#E6E0D2",
+    "muted": "#8E8C86",
+    "header": "#8E8C86",
+    "positive": "#8CD08C",
+    "negative": "#E07060",
+    "warning": "#E8B34A",
+    "price": "#F0C060",
+    "price_short": "#E06050",
+    "limit": "#9CC0A8",
+    "limit_out": "#E06050",
+    "button": "#F2ECDD",
+    "button_hover": "#FFFFFF",
+    "button_disabled": "#77726A",
+    "tab": "#A39C8E",
+    "tab_selected": "#F0C890",
+    "tooltip_title": "#F0C890"
+  },
+  "lines": {
+    "divider": "#3A3C42",
+    "strike": "#E06050",
+    "focus": "#D98A4E"
+  },
+  "fills": {
+    "backdrop": "#A0101114",
+    "slot_dim": "#B0101114",
+    "drop_hint": "#308CD08C",
+    "drop_ok": "#608CD08C",
+    "drop_denied": "#60E07060"
+  },
+  "spacing": {
+    "frame": 4,
+    "padding": 8,
+    "gap": 4,
+    "title_height": 16,
+    "tab_height": 15,
+    "row_height": 20,
+    "header_height": 12,
+    "button_height": 16,
+    "slot": 18,
+    "scrollbar": 6,
+    "pressed_dy": 1,
+    "close_size": 11,
+    "field_height": 14,
+    "progress_height": 7,
+    "icon_gap": 4
+  },
+  "timing": {
+    "transition_ms": 450,
+    "delta_ms": 1400
+  }
+}
