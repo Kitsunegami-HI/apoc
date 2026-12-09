@@ -12,7 +12,6 @@ import dev.apoc.fx.ScreenFx;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
-import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayList;
@@ -47,17 +46,18 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * Landing pods on their way down. Two kinds in M1:
  *
  * <ul>
- *   <li>The emergency pod ({@link #launch}): a random site anywhere in the ark's region, always available.</li>
+ *   <li>The emergency pod ({@link #launch}): a random site anywhere in the landing area round the ark's anchor
+ *   ({@link LandingArea}), always available.</li>
  *   <li>The standard pod ({@link #launchStandard}): the player picks a point on the map (the pod screen); it needs the
- *   pod bay working, and the point inside the ark's region on ground apoc-map has surveyed. The site is the standable
- *   column nearest the point, within {@value #NEAR} blocks and inside the region.</li>
+ *   pod bay working, and the point inside the landing area on ground apoc-map has surveyed. The site is the standable
+ *   column nearest the point, within {@value #NEAR} blocks and inside the area.</li>
  * </ul>
  *
  * A launch, from aboard, goes:
  *
  * <ol>
  *   <li>The pod seals: a camera shot from behind the player (letterbox, film grade, controls locked) while the site is
- *   found. Chunks are loaded in the background: for the emergency pod a few random ones in the region at a time
+ *   found. Chunks are loaded in the background: for the emergency pod a few random ones in the area at a time
  *   ({@value #BATCH}, up to {@value #MAX_BATCHES} times), the first standable column ({@link LandingSites}) being the
  *   site; for the standard pod those around the point. The site's chunk stays loaded until the drop. The shot is sent
  *   again until the site is ready, so a slow server only lengthens it; after {@value #MAX_WAIT} ticks, or with no site
@@ -75,9 +75,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class PodLaunches {
-    /** The emergency pod: a random site in the ark's region, one player and one follower. */
+    /** The emergency pod: a random site in the landing area, one player and one follower. */
     public static final ResourceLocation EMERGENCY = ApocArk.id("emergency");
-    /** The standard pod: a site the player picks on the map, in the ark's region. */
+    /** The standard pod: a site the player picks on the map, in the landing area. */
     public static final ResourceLocation STANDARD = ApocArk.id("standard");
     /** The action posted as a {@link PlayerActionEvent} before a launch, so other mods can refuse it. */
     public static final ResourceLocation LAUNCH_ACTION = ApocArk.id("launch_pod");
@@ -85,7 +85,10 @@ public final class PodLaunches {
     public static final ResourceLocation ISSUER = ApocArk.id("landing_pod");
 
     static final int BATCH = 4, MAX_BATCHES = 6;
-    /** Columns this close to the region's edge are not tried by the emergency pod. */
+    /**
+     * The emergency pod picks its chunks round columns at least this far inside the landing area's edge (or a quarter of
+     * its radius, if less); a site is never outside the area either way.
+     */
     static final int MARGIN = 32;
     /** How far from the picked point a standard pod may set its player down. */
     public static final int NEAR = 12;
@@ -161,7 +164,7 @@ public final class PodLaunches {
 
     /**
      * Launches {@code player}'s standard pod for the point {@code x, z}: false, with a line on their action bar, unless
-     * the pod bay works, the point is in the ark's region and its chunk has been surveyed (the map showed it), and the
+     * the pod bay works, the point is in the landing area and its chunk has been surveyed (the map showed it), and the
      * launch would go ahead as {@link #launch} does.
      */
     public static boolean launchStandard(ServerPlayer player, int x, int z) {
@@ -169,7 +172,7 @@ public final class PodLaunches {
         ServerLevel surface = surface(server);
         if (!ArkQuery.get().moduleAvailable(server, ArkQueryImpl.POD_BAY)) return refuse(player, Component.translatable("apoc_ark.pod.bay_down"));
         BlockPos pick = new BlockPos(x, 0, z);
-        if (!ArkConfig.ship().region().contains(pick)) return refuse(player, Component.translatable("apoc_ark.pod.outside_region"));
+        if (!LandingArea.current(server).map(a -> a.contains(pick)).orElse(false)) return refuse(player, Component.translatable("apoc_ark.pod.outside_area"));
         if (surface != null && !TerrainSummary.surveyed(surface, new ChunkPos(pick))) return refuse(player, Component.translatable("apoc_ark.pod.not_surveyed"));
         return start(player, STANDARD, pick);
     }
@@ -209,15 +212,16 @@ public final class PodLaunches {
         if (LAUNCHES.isEmpty()) return;
         MinecraftServer server = event.getServer();
         ServerLevel surface = surface(server);
+        LandingArea area = LandingArea.current(server).orElse(null);
         long now = server.getTickCount();
         for (Launch launch : List.copyOf(LAUNCHES.values())) {
             ServerPlayer player = server.getPlayerList().getPlayer(launch.player);
-            if (player == null || !player.isAlive() || surface == null || !player.level().dimension().equals(ArkDimension.key())) {
+            if (player == null || !player.isAlive() || surface == null || area == null || !player.level().dimension().equals(ArkDimension.key())) {
                 end(launch, surface, player, Component.translatable("apoc_ark.pod.aborted"));
             } else if (launch.dropAt >= 0) {
                 if (now >= launch.dropAt) drop(launch, surface, player);
             } else {
-                search(launch, surface, player.getRandom());
+                search(launch, surface, area, player.getRandom());
                 if (launch.site == null && ((launch.loading.isEmpty() && launch.batches >= launch.maxBatches()) || now - launch.started > MAX_WAIT)) {
                     end(launch, surface, player, Component.translatable(launch.pick != null ? "apoc_ark.pod.no_site_near" : "apoc_ark.pod.no_site"));
                 } else if (launch.site != null && now - launch.started >= MIN_SHOT) {
@@ -237,9 +241,9 @@ public final class PodLaunches {
     }
 
     /** Looks at the chunks that have loaded; when none are left to wait for, asks for more. */
-    private static void search(Launch launch, ServerLevel surface, RandomSource random) {
+    private static void search(Launch launch, ServerLevel surface, LandingArea area, RandomSource random) {
         if (launch.pick != null) {
-            searchNear(launch, surface, launch.pick);
+            searchNear(launch, surface, area, launch.pick);
             return;
         }
         for (Iterator<ChunkPos> it = launch.loading.iterator(); it.hasNext() && launch.site == null; ) {
@@ -247,7 +251,7 @@ public final class PodLaunches {
             LevelChunk chunk = surface.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) continue;
             it.remove();
-            Optional<BlockPos> site = LandingSites.find(chunk, random);
+            Optional<BlockPos> site = LandingSites.find(chunk, random, area::contains);
             if (site.isPresent()) {
                 launch.site = site.get();
                 launch.siteChunk = pos;
@@ -259,11 +263,11 @@ public final class PodLaunches {
             releaseLoading(launch, surface);
         } else if (launch.loading.isEmpty() && launch.batches < MAX_BATCHES) {
             launch.batches++;
-            RegionPos region = ArkConfig.ship().region();
-            int span = Math.max(1, RegionPos.sizeBlocks() - 2 * MARGIN);
+            int margin = Math.min(MARGIN, area.radius() / 4);
+            int span = 2 * (area.radius() - margin) + 1;
             for (int i = 0; i < BATCH; i++) {
-                ChunkPos pos = new ChunkPos(new BlockPos(region.minBlockX() + MARGIN + random.nextInt(span), 0,
-                        region.minBlockZ() + MARGIN + random.nextInt(span)));
+                ChunkPos pos = new ChunkPos(new BlockPos(area.minX() + margin + random.nextInt(span), 0,
+                        area.minZ() + margin + random.nextInt(span)));
                 if (launch.loading.contains(pos)) continue;
                 hold(launch, surface, pos);
             }
@@ -275,7 +279,7 @@ public final class PodLaunches {
      * standable column in them. Landing only on surveyed ground, it never generates a chunk; a chunk not surveyed yet
      * is left out even if it exists.
      */
-    private static void searchNear(Launch launch, ServerLevel surface, BlockPos pick) {
+    private static void searchNear(Launch launch, ServerLevel surface, LandingArea area, BlockPos pick) {
         if (launch.batches == 0) {
             launch.batches = 1;
             launch.surveyedNear.clear();
@@ -293,8 +297,7 @@ public final class PodLaunches {
         for (ChunkPos pos : launch.loading) {
             if (surface.getChunkSource().getChunkNow(pos.x, pos.z) == null) return;
         }
-        RegionPos region = ArkConfig.ship().region();
-        Optional<BlockPos> site = LandingSites.nearest(surface, pick, NEAR, p -> region.contains(p) && launch.surveyedNear.contains(new ChunkPos(p)));
+        Optional<BlockPos> site = LandingSites.nearest(surface, pick, NEAR, p -> area.contains(p) && launch.surveyedNear.contains(new ChunkPos(p)));
         if (site.isPresent()) {
             launch.site = site.get();
             launch.siteChunk = new ChunkPos(site.get());

@@ -1,10 +1,12 @@
 package dev.apoc.ark.ship;
 
 import dev.apoc.ark.ApocArk;
-import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
 import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -12,9 +14,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * apoc-ark's answer to the lib's {@link ArkQuery}. In M1 the ark stays over the region in the config ({@code [ark]
- * region}); sailing and votes come in M3a. Its modules are the rooms the hull has: {@link #POD_BAY} and
- * {@link #INFIRMARY} are available when the hull has that room (module damage comes in M3a).
+ * apoc-ark's answer to the lib's {@link ArkQuery}. In M1 the ark stays anchored over one point ({@code [ark] anchor},
+ * the world spawn by default), the middle of its {@link LandingArea}; sailing and votes come in M3a. Its modules are
+ * the rooms the hull has: {@link #POD_BAY} and {@link #INFIRMARY} are available when the hull has that room (module
+ * damage comes in M3a).
  */
 public final class ArkQueryImpl implements ArkQuery {
     /** The pod bay module: standard pods need it working. */
@@ -22,20 +25,23 @@ public final class ArkQueryImpl implements ArkQuery {
     /** The infirmary module: treatment, respawning and surgery aboard need it working. */
     public static final ResourceLocation INFIRMARY = ApocArk.id("infirmary");
 
+    /** Modules out of action whatever the hull has: for GameTests, until module damage comes in M3a. */
+    private static volatile Set<ResourceLocation> outOfAction = Set.of();
+
+    /** The region the anchor is in. The landing area round it may reach into the regions next to it. */
     @Override
     public Optional<RegionPos> arkRegion(MinecraftServer server) {
-        if (ArkDimension.level(server) == null) return Optional.empty();
-        return Optional.of(ArkConfig.ship().region());
+        return LandingArea.current(server).map(LandingArea::region);
     }
 
-    /** The middle of the region; y is the surface's sea level, not the ground: find the ground yourself. */
+    /** The anchor (the world spawn by default); y is the surface's sea level, not the ground: find the ground yourself. */
     @Override
     public Optional<GlobalPos> anchorage(MinecraftServer server) {
-        if (ArkDimension.level(server) == null) return Optional.empty();
-        ArkConfig.Ship ship = ArkConfig.ship();
-        ServerLevel surface = server.getLevel(ship.surface());
-        if (surface == null) return Optional.empty();
-        return Optional.of(GlobalPos.of(ship.surface(), ship.region().center(surface.getChunkSource().getGenerator().getSeaLevel())));
+        return LandingArea.current(server).map(area -> {
+            ServerLevel surface = server.getLevel(area.surface());
+            int seaLevel = surface == null ? 63 : surface.getChunkSource().getGenerator().getSeaLevel();
+            return GlobalPos.of(area.surface(), new BlockPos(area.centerX(), seaLevel, area.centerZ()));
+        });
     }
 
     /** Extracted: the arrivals hall. Infected: the quarantine deck. Casualties: the infirmary. Each falls back to arrivals. */
@@ -59,11 +65,16 @@ public final class ArkQueryImpl implements ArkQuery {
 
     @Override
     public boolean moduleAvailable(MinecraftServer server, ResourceLocation module) {
-        if (ArkDimension.level(server) == null) return false;
+        if (ArkDimension.level(server) == null || outOfAction.contains(module)) return false;
         ArkState state = ArkState.get(server);
         if (!state.placedIn(ArkDimension.key())) return false;
         if (module.equals(POD_BAY)) return state.spot(ArkPoint.POD_BAY).isPresent();
         if (module.equals(INFIRMARY)) return state.spot(ArkPoint.INFIRMARY).isPresent();
         return false;
+    }
+
+    /** For GameTests, until module damage comes in M3a: these modules are out of action whatever the hull has. */
+    public static void outOfActionForTests(Set<ResourceLocation> modules) {
+        outOfAction = Set.copyOf(modules);
     }
 }

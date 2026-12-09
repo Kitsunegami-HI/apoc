@@ -86,6 +86,11 @@ public final class LandingSites {
 
     /** A place to stand somewhere in {@code chunk}, trying its columns in random order: the block above a standable top. */
     public static Optional<BlockPos> find(LevelChunk chunk, RandomSource random) {
+        return find(chunk, random, p -> true);
+    }
+
+    /** The same, among the columns {@code allowed} lets through (only their x and z count). */
+    public static Optional<BlockPos> find(LevelChunk chunk, RandomSource random, Predicate<BlockPos> allowed) {
         int[] order = new int[256];
         for (int i = 0; i < order.length; i++) order[i] = i;
         for (int i = order.length - 1; i > 0; i--) {
@@ -100,6 +105,7 @@ public final class LandingSites {
             int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lx, lz);
             if (top < chunk.getMinBuildHeight()) continue;
             BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + lx, top, chunk.getPos().getMinBlockZ() + lz);
+            if (!allowed.test(pos)) continue;
             if (standable(level, pos)) return Optional.of(pos.above());
         }
         return Optional.empty();

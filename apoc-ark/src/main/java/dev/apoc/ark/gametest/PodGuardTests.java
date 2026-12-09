@@ -9,7 +9,6 @@ import dev.apoc.ark.landing.PodScreens;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
-import dev.apoc.lib.region.RegionPos;
 import dev.apoc.map.ShardPos;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainAccessEvent;
@@ -36,8 +35,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * What a client may make the server do through the pod screen and the map, and which ground a standard pod may load:
- * a choice packet never loads a chunk, only players aboard download the map, the ark's region is surveyed once per
- * world, and a standard pod lands only on surveyed ground.
+ * a choice packet never loads a chunk, only players aboard download the map, and a standard pod lands only on surveyed
+ * ground.
  */
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
@@ -90,36 +89,18 @@ public final class PodGuardTests {
         h.succeed();
     }
 
-    /** The server surveys the ark's region when it starts, once per world: it notes that, and does not queue it again. */
-    @GameTest(template = ROOM, timeoutTicks = 400)
-    public static void regionIsSurveyedOncePerWorld(GameTestHelper h) {
-        ServerLevel surface = h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
-        RegionPos region = ArkConfig.ship().region();
-        // Once the startup survey is noted, asking again must queue nothing: checked once, not retried (a retry would find
-        // the chunks already queued by the first try and pass).
-        h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(ArkState.get(h.getLevel().getServer()).regionSurveyed(surface.dimension(), region),
-                        "the ark's region is not noted as surveyed"))
-                .thenExecute(() -> {
-                    int before = TerrainSummary.pending(surface);
-                    PodScreens.surveyRegion(h.getLevel().getServer());
-                    h.assertTrue(TerrainSummary.pending(surface) == before, "the ark's region was queued for a survey again");
-                })
-                .thenSucceed();
-    }
-
     /**
      * Only the point's own chunk is surveyed, and nowhere in it can one stand (magma on every column). The chunks around
      * it would do, but they have not been surveyed: the pod neither loads them nor lands there, and is called off. Runs
-     * over the far region of {@link StandardPodTests#UNSURVEYED}, fresh each run. Magma rather than water: water would
+     * over the far landing area of {@link StandardPodTests#UNSURVEYED}, fresh each run. Magma rather than water: water would
      * flow over the chunk's edge and load the neighbours.
      */
     @GameTest(template = ROOM, batch = StandardPodTests.UNSURVEYED, timeoutTicks = 600)
     public static void standardPodLandsOnlyOnSurveyedGround(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
         BlockPos bay = player.blockPosition();
-        RegionPos region = ArkConfig.ship().region();
-        BlockPos pick = new BlockPos(region.minBlockX() + 104, 0, region.minBlockZ() + 104);
+        // Well away from the anchor, whose chunk standardPodNeedsSurveyedGround wants untouched.
+        BlockPos pick = StandardPodTests.farAnchor.offset(-152, 0, -152);
         ChunkPos chunk = new ChunkPos(pick);
         ServerLevel surface = h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
         surface.getChunk(chunk.x, chunk.z);

@@ -2,8 +2,12 @@ package dev.apoc.ark.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.block.LandingPodBlock;
+import dev.apoc.ark.client.PodScreen;
+import dev.apoc.ark.landing.LandingPregen;
+import dev.apoc.ark.landing.PodScreens;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
@@ -12,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -20,6 +25,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +38,7 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -42,21 +49,33 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): photographs the landing pods in the placeholder hull's pod bay, to check the
- * two-block pod, its base and its selection outline by eye. Runs when the client starts with {@code -Dapoc.ark.scenes}
- * set ({@code ./gradlew :apoc-ark:runClient -ParkScenes}). It creates a superflat world (the ark dimension and the hull
- * come with the mod), brings the player aboard to the pod bay, plays each scene, saves
+ * Development only (not in the jar): pictures to check by eye. Runs when the client starts with {@code -Dapoc.ark.scenes}
+ * set, creates a world, brings the player aboard to the placeholder hull's pod bay, saves
  * {@code screenshots/apoc-ark-<scene>.png} in the run directory, and quits.
+ *
+ * <ul>
+ *   <li>{@code pods} ({@code ./gradlew :apoc-ark:runClient -ParkScenes}): a superflat world; the two-block pods, their
+ *   bases and selection outlines in the pod bay.</li>
+ *   <li>{@code landing} ({@code -ParkScenes=landing}): a default world (seed 1, so runs compare); the pod screen while
+ *   the landing area is pre-generated, once it is ready, and with a point picked. Logs how long the preparation took and
+ *   the server's average tick meanwhile; {@code -ParkPregen=<chunks a tick>} tries another budget.</li>
+ * </ul>
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class PodScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = System.getProperty("apoc.ark.scenes") != null;
+    private static final @Nullable String MODE = System.getProperty("apoc.ark.scenes");
+    private static final boolean ENABLED = MODE != null;
+    private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;
     private static final int WARM_UP_TICKS = 60;
     private static final int REDRAW_AFTER_TICKS = 20;
     private static final int SCENE_TICKS = 10;
+    /** Ticks for the map to fetch its tiles before the picture. */
+    private static final int MAP_TICKS = 80;
+    /** How far the preparation must have got for the "surveying" picture. */
+    private static final int SURVEYING_SHOT_AT = 30;
 
     /**
      * A scene: where the camera stands and what it looks at, relative to the middle pod's lower half, and whether the
@@ -64,13 +83,22 @@ public final class PodScenes {
      */
     private record Scene(String name, Vec3 eye, Vec3 target, boolean gui) {}
 
-    private enum Stage { TITLE, LOADING, BOARDING, WARMING, SCENES, DONE }
+    private enum Stage { TITLE, LOADING, BOARDING, WARMING, SCENES, LANDING, DONE }
+
+    /** The landing scenes, in order. */
+    private enum Shot { SURVEYING, READY, PICKED, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, frames, sceneTicks, index = -1;
     private static final List<Scene> SCENES = new ArrayList<>();
     /** The middle pod's lower half, found once the player is aboard. */
     private static BlockPos pod;
+
+    private static Shot shot = Shot.SURVEYING;
+    /** Ticks since the pod screen was asked for; -1 when it is not. */
+    private static int screenTicks = -1;
+    private static volatile @Nullable LandingPregen.Progress progress;
+    private static long tickNanosSum, tickNanosMax, tickSamples;
 
     static {
         // The room's south end, looking north at the three pods.
@@ -95,6 +123,13 @@ public final class PodScenes {
                     mc.options.save();
                     mc.setScreen(new TitleScreen());
                 } else if (mc.screen instanceof TitleScreen) {
+                    if (LANDING) {
+                        Integer budget = Integer.getInteger("apoc.ark.scenes.pregen");
+                        if (budget != null) ArkConfig.overridePregen(new ArkConfig.Pregen(budget, ArkConfig.Pregen.DEFAULT.pauseAboveMspt()));
+                        mc.getWindow().setWindowed(1280, 960);
+                        mc.options.guiScale().set(2);
+                        mc.resizeDisplay();
+                    }
                     createWorld(mc);
                     stage = Stage.LOADING;
                 }
@@ -118,11 +153,17 @@ public final class PodScenes {
             }
             case WARMING -> {
                 if (++ticks >= WARM_UP_TICKS) {
-                    stage = Stage.SCENES;
-                    next();
+                    if (LANDING) {
+                        stage = Stage.LANDING;
+                        mc.options.hideGui = false;
+                    } else {
+                        stage = Stage.SCENES;
+                        next();
+                    }
                 }
             }
             case SCENES -> sceneTicks++;
+            case LANDING -> landingTick(mc);
             default -> {}
         }
     }
@@ -132,9 +173,13 @@ public final class PodScenes {
         if (!ENABLED || stage != Stage.SCENES) return;
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENE_TICKS) return;
         Minecraft mc = Minecraft.getInstance();
-        String name = "apoc-ark-" + SCENES.get(index).name() + ".png";
-        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> LOG.info("apoc-ark scene {}: {}", name, message.getString()));
+        grab(mc, SCENES.get(index).name());
         next();
+    }
+
+    private static void grab(Minecraft mc, String scene) {
+        String name = "apoc-ark-" + scene + ".png";
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> LOG.info("apoc-ark scene {}: {}", name, message.getString()));
     }
 
     private static void next() {
@@ -165,11 +210,86 @@ public final class PodScenes {
         });
     }
 
+    /**
+     * The landing scenes: the pod screen once the preparation is under way, again once it is ready, and with a point
+     * picked; meanwhile the server's average tick is sampled while chunks are generated.
+     */
+    private static void landingTick(Minecraft mc) {
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> progress = LandingPregen.progress().orElse(null));
+        LandingPregen.Progress p = progress;
+        if (p != null && p.phase() == LandingPregen.Phase.GENERATING) {
+            long nanos = server.getAverageTickTimeNanos();
+            tickNanosSum += nanos;
+            tickNanosMax = Math.max(tickNanosMax, nanos);
+            tickSamples++;
+        }
+        if (screenTicks >= 0) screenTicks++;
+        switch (shot) {
+            case SURVEYING -> {
+                if (p == null) return;
+                if (p.phase() == LandingPregen.Phase.READY) {
+                    LOG.info("apoc-ark scene pod_screen_surveying skipped: the landing area was ready before the picture");
+                    shot = Shot.READY;
+                } else if (screenTicks < 0 && p.phase() == LandingPregen.Phase.GENERATING && p.percent() >= SURVEYING_SHOT_AT) {
+                    openPodScreen(server);
+                } else if (screenTicks >= MAP_TICKS && mc.screen instanceof PodScreen) {
+                    grab(mc, "pod_screen_surveying");
+                    mc.setScreen(null);
+                    screenTicks = -1;
+                    shot = Shot.READY;
+                }
+            }
+            case READY -> {
+                if (screenTicks < 0) {
+                    if (p != null && p.phase() == LandingPregen.Phase.READY) {
+                        logTiming(p);
+                        openPodScreen(server);
+                    }
+                } else if (screenTicks >= MAP_TICKS * 2 && mc.screen instanceof PodScreen) {
+                    grab(mc, "pod_screen_ready");
+                    screenTicks = 0;
+                    shot = Shot.PICKED;
+                    // A point north-east of the anchor, as a player's click picks it.
+                    double x = mc.screen.width / 2.0 + 40, y = 24 + Math.max(64, Math.min(mc.screen.width - 32, mc.screen.height - 80)) / 2.0 - 30;
+                    mc.screen.mouseClicked(x, y, 0);
+                    mc.screen.mouseReleased(x, y, 0);
+                }
+            }
+            case PICKED -> {
+                if (screenTicks >= SCENE_TICKS) {
+                    grab(mc, "pod_screen_picked");
+                    shot = Shot.DONE;
+                    stage = Stage.DONE;
+                    LOG.info("apoc-ark landing scenes done: pictures in {}", mc.gameDirectory.toPath().resolve("screenshots"));
+                    mc.stop();
+                }
+            }
+            default -> {}
+        }
+    }
+
+    private static void openPodScreen(MinecraftServer server) {
+        screenTicks = 0;
+        server.execute(() -> {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) PodScreens.open(player, pod);
+        });
+    }
+
+    private static void logTiming(LandingPregen.Progress p) {
+        double meanMs = tickSamples == 0 ? 0 : tickNanosSum / (double) tickSamples / 1e6;
+        LOG.info("apoc-ark landing scenes: the landing area ({} chunks: {} generated, {} there before) was ready in {} s at {} chunks a"
+                        + " tick; the server's average tick while generating: mean {} ms, highest {} ms",
+                p.total(), p.generated(), p.existing(), String.format("%.1f", p.millis() / 1000.0), ArkConfig.pregen().chunksPerTick(),
+                String.format("%.1f", meanMs), String.format("%.1f", tickNanosMax / 1e6));
+    }
+
     private static void createWorld(Minecraft mc) {
         Path saves = mc.getLevelSource().getBaseDir();
         String name;
         try {
-            name = FileUtil.findAvailableName(saves, "apoc-ark-scenes", "");
+            name = FileUtil.findAvailableName(saves, LANDING ? "apoc-ark-landing" : "apoc-ark-scenes", "");
         } catch (IOException e) {
             throw new IllegalStateException("no folder for the scene world in " + saves, e);
         }
@@ -178,8 +298,9 @@ public final class PodScenes {
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
-                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+        ResourceKey<WorldPreset> preset = LANDING ? WorldPresets.NORMAL : WorldPresets.FLAT;
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, LANDING, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                 new TitleScreen());
     }
 

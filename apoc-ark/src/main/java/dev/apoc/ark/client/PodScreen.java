@@ -1,5 +1,6 @@
 package dev.apoc.ark.client;
 
+import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.landing.PodPayloads;
 import dev.apoc.lib.region.RegionPos;
@@ -17,12 +18,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The pod screen: the map of the surface around the ark's region (apoc-map's widget, the region outlined, region
- * borders as a grid). Click a point inside the outline on surveyed ground and launch a standard pod there, or drop by
- * emergency pod anywhere in the region. The server checks the choice again; what the client knows is only a guide.
+ * The pod screen: the map of the surface round the ark's anchor (apoc-map's widget), centred on it, with the landing
+ * area outlined and region borders as a grid. Click a point inside the outline on surveyed ground and launch a standard
+ * pod there, or drop by emergency pod anywhere in the area. While the area is still being generated and surveyed, the
+ * top of the map says how far that has got. The server checks the choice again; what the client knows is only a guide.
  */
 public final class PodScreen extends Screen {
-    private static final int OUTLINE = 0xFFFFD040, SITE = 0xFFFF5040;
+    private static final int OUTLINE = 0xFFE8F4FF, SITE = 0xFFFF5040, SURVEYING = 0xFFFFD040;
     private static final int BUTTON_WIDTH = 110, BUTTON_HEIGHT = 20, GAP = 6;
 
     private final PodPayloads.OpenPodScreen open;
@@ -34,11 +36,11 @@ public final class PodScreen extends Screen {
     private PodScreen(PodPayloads.OpenPodScreen open) {
         super(Component.translatable("apoc_ark.pod_screen.title"));
         this.open = open;
-        RegionPos region = open.region();
-        this.minX = region.minBlockX();
-        this.minZ = region.minBlockZ();
-        this.maxX = minX + RegionPos.sizeBlocks() - 1;
-        this.maxZ = minZ + RegionPos.sizeBlocks() - 1;
+        LandingArea area = open.area();
+        this.minX = area.minX();
+        this.minZ = area.minZ();
+        this.maxX = area.maxX();
+        this.maxZ = area.maxZ();
         this.status = open.standard() ? Component.translatable("apoc_ark.pod_screen.pick") : Component.translatable("apoc_ark.pod_screen.bay_down");
     }
 
@@ -51,7 +53,7 @@ public final class PodScreen extends Screen {
     protected void init() {
         int size = Math.max(64, Math.min(width - 32, height - 80));
         int left = (width - size) / 2, top = 24;
-        TerrainMapWidget map = new TerrainMapWidget(left, top, size, size, open.surface())
+        TerrainMapWidget map = new TerrainMapWidget(left, top, size, size, open.area().surface())
                 .grid(RegionPos.sizeBlocks())
                 .addOverlay(MapOverlays.outline(minX, minZ, maxX, maxZ, OUTLINE))
                 .addOverlay(MapOverlays.markers(() -> picked == null ? List.of()
@@ -105,6 +107,10 @@ public final class PodScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
         int size = Math.max(64, Math.min(width - 32, height - 80));
+        if (open.surveying() >= 0) {
+            Component surveying = Component.translatable("apoc_ark.pod_screen.surveying", open.surveying());
+            g.drawString(font, surveying, (width + size) / 2 - font.width(surveying), 13, SURVEYING);
+        }
         g.drawCenteredString(font, status, width / 2, 24 + size + 7, 0xC0C0C0);
     }
 
