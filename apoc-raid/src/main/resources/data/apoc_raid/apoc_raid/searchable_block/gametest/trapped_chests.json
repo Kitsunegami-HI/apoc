@@ -1,0 +1,5 @@
+{
+  "blocks": ["minecraft:trapped_chest", "minecraft:ender_chest"],
+  "type": "apoc_raid:gametest/fixed",
+  "dimensions": ["minecraft:overworld"]
+}

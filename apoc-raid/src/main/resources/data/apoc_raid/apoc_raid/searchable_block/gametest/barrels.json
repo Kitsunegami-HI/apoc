@@ -1,0 +1,4 @@
+{
+  "blocks": ["#apoc_raid:gametest/searchable"],
+  "type": "apoc_raid:gametest/fixed"
+}
