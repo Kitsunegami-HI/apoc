@@ -12,8 +12,10 @@ import javax.imageio.ImageIO;
  * <pre>java apoc-mobs/tools/PlaceholderTextures.java apoc-mobs/src/main/resources/assets/apoc_mobs/textures/entity/infected</pre>
  *
  * The layout is the one {@code InfectedModel} builds: a 64×64 humanoid sheet (head at 0,0; body 16,16; right arm 40,16;
- * left arm 32,48; right leg 0,16; left leg 16,48) and the core, a 4×3×1 box at 0,32; the glow layer and its white
- * flash share it. Fixed seeds: running it again writes the same files.
+ * left arm 32,48; right leg 0,16; left leg 16,48) and the core, a 4×3×1 box at 0,32. Each entity type has four sheets in
+ * it, named after its id (#88): the body, its outer layer ({@code _outer}, left blank here: whatever it held would cover
+ * the art's bodies until the art draws its own), its glow layer and the glow's white flash. Fixed seeds: running it again
+ * writes the same files.
  */
 public final class PlaceholderTextures {
     private static final int SIZE = 64;
@@ -30,9 +32,13 @@ public final class PlaceholderTextures {
         File out = new File(args.length > 0 ? args[0] : ".");
         if (!out.isDirectory() && !out.mkdirs()) throw new IOException("cannot create " + out);
         write(skin(new Outfit(0x6B5A45, 0x584A39, 0x3E4A5C, 0x333C4A, true), 11), new File(out, "shambler.png"));
+        write(blank(), new File(out, "shambler_outer.png"));
+        write(glow(true), new File(out, "shambler_glow.png"));
+        write(whiten(glow(true)), new File(out, "shambler_glow_flash.png"));
         write(skin(new Outfit(0x3A3D42, 0x2E3135, 0x26282B, 0x1F2023, false), 23), new File(out, "runner.png"));
-        write(glow(), new File(out, "glow.png"));
-        write(whiten(glow()), new File(out, "glow_flash.png"));
+        write(blank(), new File(out, "runner_outer.png"));
+        write(glow(false), new File(out, "runner_glow.png"));
+        write(whiten(glow(false)), new File(out, "runner_glow_flash.png"));
     }
 
     /** Clothes: shirt and its shade, trousers and their shade, and whether the sleeves stop at the elbow. */
@@ -82,8 +88,16 @@ public final class PlaceholderTextures {
         return img;
     }
 
-    /** The glow layer: drawn full-bright over the body, black where nothing glows. Only the core and its cracks. */
-    static BufferedImage glow() {
+    /** A sheet with nothing on it: an outer layer that draws nothing. */
+    static BufferedImage blank() {
+        return new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
+    }
+
+    /**
+     * A glow layer: drawn full-bright over the body, black where nothing glows. The core and its cracks, which run over
+     * bare skin: the face, the chest where the shirt is torn, and the forearm below a short sleeve.
+     */
+    static BufferedImage glow(boolean shortSleeves) {
         BufferedImage img = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
         box(img, 0, 0, 8, 8, 8, (f, x, y, w, h) -> {
             if (f != Face.FRONT) return 0;
@@ -91,6 +105,9 @@ public final class PlaceholderTextures {
             return 0;
         });
         box(img, 16, 16, 8, 12, 4, (f, x, y, w, h) -> f == Face.FRONT && x == 3 && y >= 2 && y <= 6 ? 0x3A3280 : 0);
+        if (shortSleeves) {
+            box(img, 40, 16, 4, 12, 4, (f, x, y, w, h) -> f == Face.FRONT && x == 1 + (y & 1) && y >= 5 && y <= 8 ? 0x4A40A0 : 0);
+        }
         box(img, 0, 32, 4, 3, 1, (f, x, y, w, h) -> {
             if (f == Face.FRONT) return (x == 1 || x == 2) && y == 1 ? 0xE6E0FF : 0xA898FF;
             return 0x7060D0;

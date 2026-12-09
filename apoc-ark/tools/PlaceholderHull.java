@@ -17,9 +17,9 @@ import java.util.zip.GZIPOutputStream;
  * A round deck {@value #R} blocks in radius: the free-build zone in the middle (grass, radius {@value #FREE}, the
  * default {@code freeBuildZones} entry), a stone-brick ring marking its edge, the hull around it, and a glass rim. Four
  * rooms stand on the hull, doors towards the middle: the arrivals hall (south), the pod bay (north), the infirmary
- * (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay. Data markers (structure
- * blocks in data mode) name the points the mod reads when it places the template; they are removed then. The template
- * is 1.21.1 data (DataVersion 3955).
+ * (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each on a pod base. Data
+ * markers (structure blocks in data mode) name the points the mod reads when it places the template; they are removed
+ * then. The template is 1.21.1 data (DataVersion 3955).
  */
 public final class PlaceholderHull {
     static final int R = 40, SIZE = 2 * R + 1, HEIGHT = 8, FREE = 20, C = R;
@@ -72,8 +72,12 @@ public final class PlaceholderHull {
         // The infirmary's inside, corner to corner: only beds within it set a respawn point.
         marker(C + 27, 1, C - 3, "apoc_ark:infirmary_bounds");
         marker(C + 33, 4, C + 3, "apoc_ark:infirmary_bounds");
-        // Three landing pods against the pod bay's north wall.
-        for (int dx = -2; dx <= 2; dx += 2) set(C + dx, 1, C - 33, state("apoc_ark:landing_pod"));
+        // Three landing pods against the pod bay's north wall, fronts to the room, each standing on a pod base on the floor.
+        for (int dx = -2; dx <= 2; dx += 2) {
+            set(C + dx, 1, C - 33, state("apoc_ark:landing_pod_base"));
+            set(C + dx, 2, C - 33, state("apoc_ark:landing_pod", "facing", "south", "half", "lower"));
+            set(C + dx, 3, C - 33, state("apoc_ark:landing_pod", "facing", "south", "half", "upper"));
+        }
         // Two beds against the infirmary's east wall, heads to the east.
         bed(C + 33, C - 2);
         bed(C + 33, C + 2);
