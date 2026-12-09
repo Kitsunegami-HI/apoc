@@ -1,14 +1,20 @@
 package dev.apoc.ark.ship;
 
+import dev.apoc.lib.region.RegionPos;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -31,6 +37,8 @@ public final class ArkState extends SavedData {
     private @Nullable ResourceKey<Level> dimension;
     private final Map<ArkPoint, Spot> points = new EnumMap<>(ArkPoint.class);
     private @Nullable BoundingBox infirmary;
+    /** Surface regions the ark's map has been surveyed for, as {@code <dimension> <x> <z>}. */
+    private final Set<String> surveyedRegions = new HashSet<>();
 
     public static ArkState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -68,6 +76,19 @@ public final class ArkState extends SavedData {
         return infirmary != null && where.equals(dimension) && infirmary.isInside(pos);
     }
 
+    /** Whether the ark's map has been surveyed for {@code region} of {@code surface} in this world. */
+    public boolean regionSurveyed(ResourceKey<Level> surface, RegionPos region) {
+        return surveyedRegions.contains(regionKey(surface, region));
+    }
+
+    public void markRegionSurveyed(ResourceKey<Level> surface, RegionPos region) {
+        if (surveyedRegions.add(regionKey(surface, region))) setDirty();
+    }
+
+    private static String regionKey(ResourceKey<Level> surface, RegionPos region) {
+        return surface.location() + " " + region.x() + " " + region.z();
+    }
+
     /** Records a freshly placed hull, forgetting the last one's points. */
     void placed(ResourceLocation template, ResourceKey<Level> where, Map<ArkPoint, Spot> spots, @Nullable BoundingBox infirmaryBox) {
         hull = template;
@@ -90,6 +111,9 @@ public final class ArkState extends SavedData {
             list.put(point.serializedName(), s);
         });
         tag.put("points", list);
+        ListTag surveyed = new ListTag();
+        surveyedRegions.forEach(r -> surveyed.add(StringTag.valueOf(r)));
+        tag.put("surveyed_regions", surveyed);
         if (infirmary != null) {
             tag.putIntArray("infirmary", new int[] {infirmary.minX(), infirmary.minY(), infirmary.minZ(),
                     infirmary.maxX(), infirmary.maxY(), infirmary.maxZ()});
@@ -110,6 +134,8 @@ public final class ArkState extends SavedData {
             CompoundTag s = list.getCompound(key);
             ArkPoint.byName(key).ifPresent(p -> state.points.put(p, new Spot(BlockPos.of(s.getLong("pos")), s.getFloat("yaw"))));
         }
+        ListTag surveyed = tag.getList("surveyed_regions", Tag.TAG_STRING);
+        for (int i = 0; i < surveyed.size(); i++) state.surveyedRegions.add(surveyed.getString(i));
         int[] box = tag.getIntArray("infirmary");
         if (box.length == 6) state.infirmary = new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]);
         return state;

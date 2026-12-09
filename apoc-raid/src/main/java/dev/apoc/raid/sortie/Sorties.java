@@ -1,0 +1,210 @@
+package dev.apoc.raid.sortie;
+
+import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.event.LandingEvent;
+import dev.apoc.lib.event.SortieEvent;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.ArkQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.squad.Squads;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.portal.DimensionTransition;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+
+/**
+ * Sorties (design doc: apoc-raid, sortie and extraction; core loop). A player's sortie starts as they are found in a risk
+ * zone ({@link RiskZones}): each player is looked at every {@code checkIntervalTicks}, and at once on changing dimension,
+ * respawning or logging in. It is kept on the player ({@link #SORTIE}) and ends one of three ways:
+ * <ul>
+ * <li>{@link #extract}: the intel stamped with it is settled ({@link Settlement}), {@link SortieEvent.Extract} is posted
+ *     and the player goes home: to the ark's return point ({@link ArkQuery}) or, without the ark, their bed or the world
+ *     spawn;
+ * <li>final death ({@link LivingDeathEvent}, lowest priority, not cancelled): {@link SortieEvent.Fail} (died);
+ * <li>found outside the risk zone without extracting (a teleport; on foot where the zone is a distance from spawn):
+ *     the sortie is given up, its intel voided, {@link SortieEvent.Fail} (abandoned).
+ * </ul>
+ * What starts it is {@code startOn}: a landing pod coming down ({@link LandingEvent}, from apoc-ark), or being found in
+ * a risk zone; by default the first when apoc-ark is installed and the second without it.
+ */
+@EventBusSubscriber(modid = ApocRaid.MODID)
+public final class Sorties {
+    /** The extraction method of {@code /apoc_raid sortie extract}. */
+    public static final ResourceLocation BY_COMMAND = ApocRaid.id("command");
+    /** Who grants the travel permit home. */
+    public static final ResourceLocation PERMIT_ISSUER = ApocRaid.id("extraction");
+
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocRaid.MODID);
+    /** On players: their sortie, {@link Sortie#NONE} when they are on none. Saved while one runs; not kept through death. */
+    public static final Supplier<AttachmentType<Sortie>> SORTIE = ATTACHMENTS.register("sortie",
+            () -> AttachmentType.builder(() -> Sortie.NONE).serialize(Sortie.CODEC, Sortie::active).build());
+
+    private Sorties() {}
+
+    public static void register(IEventBus modBus) {
+        ATTACHMENTS.register(modBus);
+    }
+
+    public static Sortie current(Player player) {
+        return player.getData(SORTIE);
+    }
+
+    private static void set(Player player, Sortie sortie) {
+        if (sortie.active()) player.setData(SORTIE, sortie);
+        else player.removeData(SORTIE);
+    }
+
+    /** Ends the player's sortie: off the player, into the ledger, the squad no longer out on their account. */
+    private static void end(ServerPlayer player, Sortie sortie, SortieLedger.Ending ending) {
+        set(player, Sortie.NONE);
+        SortieLedger.of(player.server).ended(sortie.id(), ending);
+        Squads.of(player.server).setOut(player.getUUID(), false);
+    }
+
+    /** Starts a sortie for {@code player} at {@code landing}, unless one runs already; returns the one that runs. */
+    public static Sortie start(ServerPlayer player, BlockPos landing) {
+        Sortie running = current(player);
+        if (running.active()) return running;
+        Sortie sortie = new Sortie(UUID.randomUUID(), player.server.overworld().getGameTime(),
+                GlobalPos.of(player.level().dimension(), landing.immutable()), 0);
+        set(player, sortie);
+        Squads.of(player.server).setOut(player.getUUID(), true);
+        NeoForge.EVENT_BUS.post(new SortieEvent.Start(player, sortie.id(), landing.immutable()));
+        return sortie;
+    }
+
+    /** Starts or gives up {@code player}'s sortie by where they are. */
+    public static void check(ServerPlayer player) {
+        if (player.isSpectator() || !player.isAlive()) return;
+        boolean inRisk = RiskZones.contains(player.serverLevel(), player.blockPosition());
+        boolean running = current(player).active();
+        if (inRisk && !running && startsOnEntering()) start(player, player.blockPosition());
+        else if (!inRisk && running) abandon(player);
+    }
+
+    /** Gives the sortie up: its intel on the player is voided. */
+    public static void abandon(ServerPlayer player) {
+        Sortie sortie = current(player);
+        if (!sortie.active()) return;
+        Intel.voidAll(player, sortie.id());
+        end(player, sortie, SortieLedger.Ending.ABANDONED);
+        NeoForge.EVENT_BUS.post(new SortieEvent.Fail(player, sortie.id(), SortieEvent.Reason.ABANDONED));
+    }
+
+    /**
+     * Ends {@code player}'s sortie by extracting: settles it, posts {@link SortieEvent.Extract}, sends them home and
+     * shows them the summary.
+     *
+     * @param method how, such as {@code apoc_raid:fixed_point}
+     * @return the summary, or empty if they were on no sortie
+     */
+    public static Optional<SortieSummary> extract(ServerPlayer player, ResourceLocation method) {
+        Sortie sortie = current(player);
+        if (!sortie.active()) return Optional.empty();
+        SortieSummary summary = Settlement.settle(player, sortie, method);
+        end(player, sortie, SortieLedger.Ending.EXTRACTED);
+        NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
+        sendHome(player);
+        summary.sendTo(player);
+        return Optional.of(summary);
+    }
+
+    /** To the ark's return point; without the ark, to the player's bed (or anchor), else the world spawn. */
+    static void sendHome(ServerPlayer player) {
+        ServerLevel level = null;
+        Vec3 to = null;
+        float yaw = player.getYRot();
+        Optional<GlobalPos> ark = ArkQuery.get().returnPoint(player, ArkQuery.Return.EXTRACTED);
+        if (ark.isPresent()) {
+            level = player.server.getLevel(ark.get().dimension());
+            to = Vec3.atBottomCenterOf(ark.get().pos());
+        }
+        if (level == null) {
+            DimensionTransition respawn = player.findRespawnPositionAndUseSpawnBlock(true, DimensionTransition.DO_NOTHING);
+            level = respawn.newLevel();
+            to = respawn.pos();
+            yaw = respawn.yRot();
+        }
+        if (level != player.level()) TravelPermit.grant(player, level.dimension(), 100, PERMIT_ISSUER);
+        player.teleportTo(level, to.x, to.y, to.z, yaw, player.getXRot());
+    }
+
+    /** Whether being found in a risk zone starts a sortie ({@code startOn}): zone, or auto without apoc-ark. */
+    static boolean startsOnEntering() {
+        return switch (RaidConfig.sortieStart()) {
+            case ZONE -> true;
+            case LANDING -> false;
+            case AUTO -> !ApocServices.present(ArkQuery.KEY);
+        };
+    }
+
+    /** A landing pod came down (apoc-ark): the sortie starts here, at the landing, unless {@code startOn} is zone. */
+    @SubscribeEvent
+    static void onLanding(LandingEvent event) {
+        if (RaidConfig.sortieStart() == RaidConfig.SortieStart.ZONE) return;
+        ServerPlayer player = event.player();
+        if (current(player).active() || !RiskZones.contains(player.serverLevel(), event.landing())) return;
+        start(player, event.landing());
+    }
+
+    @SubscribeEvent
+    static void onTick(PlayerTickEvent.Post event) {
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % RaidConfig.checkIntervalTicks() == 0) check(player);
+    }
+
+    @SubscribeEvent
+    static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) check(player);
+    }
+
+    @SubscribeEvent
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) check(player);
+    }
+
+    @SubscribeEvent
+    static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) check(player);
+    }
+
+    /** Final death ends the dead player's sortie; a kill counts towards the killer's. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void onDeath(LivingDeathEvent event) {
+        if (event.isCanceled()) return;
+        LivingEntity dead = event.getEntity();
+        if (event.getSource().getEntity() instanceof ServerPlayer killer && killer != dead && (dead instanceof Enemy || dead instanceof Player)) {
+            Sortie sortie = current(killer);
+            if (sortie.active()) set(killer, sortie.withKills(sortie.kills() + 1));
+        }
+        if (dead instanceof ServerPlayer player) died(player);
+    }
+
+    /** The player died for good: their sortie fails. Their intel keeps its stamp and goes where their things go. */
+    public static void died(ServerPlayer player) {
+        Sortie sortie = current(player);
+        if (!sortie.active()) return;
+        end(player, sortie, SortieLedger.Ending.DIED);
+        NeoForge.EVENT_BUS.post(new SortieEvent.Fail(player, sortie.id(), SortieEvent.Reason.DIED));
+    }
+}

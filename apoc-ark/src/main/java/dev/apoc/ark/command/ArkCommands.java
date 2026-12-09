@@ -21,10 +21,12 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
@@ -40,6 +42,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
  *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
  *   <li>{@code pod emergency [players]}: launches their emergency pods, as using a pod does; they must be aboard.</li>
+ *   <li>{@code pod standard <x> <z> [players]}: launches their standard pods for that point, as the pod screen does.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
  *   <li>{@code builder list}</li>
@@ -76,7 +79,12 @@ public final class ArkCommands {
                         .then(Commands.literal("emergency")
                                 .executes(c -> launch(c.getSource(), List.of(c.getSource().getPlayerOrException())))
                                 .then(Commands.argument("targets", EntityArgument.players())
-                                        .executes(c -> launch(c.getSource(), EntityArgument.getPlayers(c, "targets"))))))
+                                        .executes(c -> launch(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
+                        .then(Commands.literal("standard")
+                                .then(Commands.argument("site", ColumnPosArgument.columnPos())
+                                        .executes(c -> launchStandard(c.getSource(), List.of(c.getSource().getPlayerOrException()), ColumnPosArgument.getColumnPos(c, "site")))
+                                        .then(Commands.argument("targets", EntityArgument.players())
+                                                .executes(c -> launchStandard(c.getSource(), EntityArgument.getPlayers(c, "targets"), ColumnPosArgument.getColumnPos(c, "site")))))))
                 .then(Commands.literal("hull")
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource()))))
@@ -114,6 +122,16 @@ public final class ArkCommands {
         int count = moved;
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.enter", count), true);
         return moved;
+    }
+
+    private static int launchStandard(CommandSourceStack source, Collection<ServerPlayer> targets, ColumnPos site) {
+        int launched = 0;
+        for (ServerPlayer player : targets) {
+            if (PodLaunches.launchStandard(player, site.x(), site.z())) launched++;
+        }
+        int count = launched;
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.pod.launched", count), true);
+        return launched;
     }
 
     private static int launch(CommandSourceStack source, Collection<ServerPlayer> targets) {

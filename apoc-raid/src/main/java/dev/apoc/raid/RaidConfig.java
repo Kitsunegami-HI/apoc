@@ -336,6 +336,72 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("The extraction layer: a sortie starts as a player enters a risk zone (or lands in one), intel picked up during it",
+                "carries its id and becomes permanent unlocks only when the player extracts; dying, or leaving the zone any other way,",
+                "ends the sortie without. Off by default (vanilla_plus); loot containers and corpses work either way.").push("sortie");
+    }
+
+    /** Public for the GameTests, which switch the layer on for their batch. */
+    public static final ModConfigSpec.BooleanValue SORTIE_ENABLED = BUILDER
+            .comment("Run the extraction layer.")
+            .define("enabled", false);
+
+    /** Public for the GameTests. */
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> RISK_DIMENSIONS = BUILDER
+            .comment("The dimensions with risk zones (the pack: its surface dimension).")
+            .defineListAllowEmpty("riskDimensions", List.of("minecraft:overworld"), () -> "minecraft:overworld",
+                    o -> o instanceof String s && ResourceLocation.tryParse(s) != null);
+
+    /** Public for the GameTests. */
+    public static final ModConfigSpec.DoubleValue RISK_MIN_DISTANCE = BUILDER
+            .comment("In those dimensions, the risk zone starts this many blocks (horizontally) from the world spawn; 0 for the whole",
+                    "dimension (the pack). The apocalypse preset uses 1500.")
+            .defineInRange("riskMinDistance", 1500.0, 0.0, 30_000_000.0);
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.EnumValue<SortieStart> SORTIE_START = BUILDER
+            .comment("What starts a sortie: landing = a landing pod coming down (the ark's LandingEvent); zone = being found in a risk",
+                    "zone; auto = landing when apoc-ark is installed, zone without it.")
+            .defineEnum("startOn", SortieStart.AUTO);
+
+    /** What starts a sortie ({@code startOn}). */
+    public enum SortieStart { AUTO, LANDING, ZONE }
+
+    static final ModConfigSpec.IntValue CHECK_INTERVAL = BUILDER
+            .comment("Ticks between two looks at whether a player is in a risk zone (a dimension change is looked at at once).")
+            .defineInRange("checkIntervalTicks", 20, 1, 1200);
+
+    static final ModConfigSpec.IntValue MAX_SQUAD_SIZE = BUILDER
+            .comment("At most this many players in one squad (/apoc_raid squad).")
+            .defineInRange("maxSquadSize", 4, 2, 64);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Corpses: a player's final death leaves one holding everything they carried, slot by slot. At first only they and",
+                "their squad may open it; then anyone. The owner and their squad see its contents at once, anyone else searches them.",
+                "The owner, sneaking, puts it all back on. With keepInventory on there are none.").push("corpse");
+    }
+
+    static final ModConfigSpec.BooleanValue CORPSES_ENABLED = BUILDER
+            .comment("Leave corpses.")
+            .define("enabled", true);
+
+    static final ModConfigSpec.IntValue CORPSE_PRIVATE_MINUTES = BUILDER
+            .comment("Active minutes (time with someone online) in which only the owner and their squad may open a corpse.")
+            .defineInRange("privateMinutes", 60, 0, 100_000);
+
+    static final ModConfigSpec.IntValue CORPSE_LIFETIME_MINUTES = BUILDER
+            .comment("Active minutes after which a corpse is gone, with whatever is left on it.")
+            .defineInRange("lifetimeMinutes", 120, 1, 100_000);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -375,6 +441,43 @@ public final class RaidConfig {
 
     public static double depletionPerValue() {
         return SPEC.isLoaded() ? DEPLETION_PER_VALUE.getAsDouble() : DEPLETION_PER_VALUE.getDefault();
+    }
+
+    public static boolean sortieEnabled() {
+        return SPEC.isLoaded() && SORTIE_ENABLED.getAsBoolean();
+    }
+
+    /** The dimensions with risk zones; none until the config has loaded. */
+    public static List<ResourceLocation> riskDimensions() {
+        return SPEC.isLoaded() ? RISK_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList() : List.of();
+    }
+
+    public static double riskMinDistance() {
+        return SPEC.isLoaded() ? RISK_MIN_DISTANCE.getAsDouble() : RISK_MIN_DISTANCE.getDefault();
+    }
+
+    public static SortieStart sortieStart() {
+        return SPEC.isLoaded() ? SORTIE_START.get() : SORTIE_START.getDefault();
+    }
+
+    public static int checkIntervalTicks() {
+        return SPEC.isLoaded() ? CHECK_INTERVAL.getAsInt() : CHECK_INTERVAL.getDefault();
+    }
+
+    public static int maxSquadSize() {
+        return SPEC.isLoaded() ? MAX_SQUAD_SIZE.getAsInt() : MAX_SQUAD_SIZE.getDefault();
+    }
+
+    public static boolean corpsesEnabled() {
+        return SPEC.isLoaded() ? CORPSES_ENABLED.getAsBoolean() : CORPSES_ENABLED.getDefault();
+    }
+
+    public static int corpsePrivateMinutes() {
+        return SPEC.isLoaded() ? CORPSE_PRIVATE_MINUTES.getAsInt() : CORPSE_PRIVATE_MINUTES.getDefault();
+    }
+
+    public static int corpseLifetimeMinutes() {
+        return SPEC.isLoaded() ? CORPSE_LIFETIME_MINUTES.getAsInt() : CORPSE_LIFETIME_MINUTES.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();

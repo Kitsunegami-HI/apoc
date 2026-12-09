@@ -1,0 +1,370 @@
+package dev.apoc.raid.gametest;
+
+import dev.apoc.lib.event.SortieEvent;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.loot.LootContainerBlockEntity;
+import dev.apoc.raid.sortie.Intel;
+import dev.apoc.raid.sortie.RiskZones;
+import dev.apoc.raid.sortie.Sortie;
+import dev.apoc.raid.sortie.SortieSummary;
+import dev.apoc.raid.sortie.Sorties;
+import dev.apoc.lib.event.LandingEvent;
+import dev.apoc.raid.squad.Squads;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.Pig;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Sorties, intel and settlement (design doc: core loop; apoc-raid, sortie and extraction). The batch turns the extraction
+ * layer on with the whole overworld as the risk zone, so test players start a sortie as they log in.
+ */
+@GameTestHolder(ApocRaid.MODID)
+@PrefixGameTestTemplate(false)
+public final class SortieGameTests {
+    private static final String EMPTY = "gametest/empty";
+    private static final String BATCH = "apoc_raid_sortie";
+    private static boolean wasEnabled;
+    private static List<? extends String> wasDimensions;
+    private static double wasDistance;
+
+    private SortieGameTests() {}
+
+    @BeforeBatch(batch = BATCH)
+    public static void layerOn(ServerLevel level) {
+        wasEnabled = RaidConfig.SORTIE_ENABLED.get();
+        wasDimensions = RaidConfig.RISK_DIMENSIONS.get();
+        wasDistance = RaidConfig.RISK_MIN_DISTANCE.get();
+        RaidConfig.SORTIE_ENABLED.set(true);
+        RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
+        RaidConfig.RISK_MIN_DISTANCE.set(0.0);
+    }
+
+    @AfterBatch(batch = BATCH)
+    public static void layerOff(ServerLevel level) {
+        RaidTestPlayers.leaveAll();
+        RaidConfig.SORTIE_ENABLED.set(wasEnabled);
+        RaidConfig.RISK_DIMENSIONS.set(wasDimensions);
+        RaidConfig.RISK_MIN_DISTANCE.set(wasDistance);
+    }
+
+    private static ItemStack notes(int count) {
+        return new ItemStack(Intel.FIELD_NOTES.get(), count);
+    }
+
+    private static <T extends SortieEvent> List<T> events(List<SortieEvent> all, Class<T> type, ServerPlayer player) {
+        return all.stream().filter(type::isInstance).map(type::cast).filter(e -> e.player() == player).toList();
+    }
+
+    /** A player found in the risk zone starts a sortie, once; risk zones follow the dimensions and the distance from spawn. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void startsInTheRiskZone(GameTestHelper h) {
+        SortieTestHooks.record();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            Sorties.check(player);
+            List<SortieEvent> all = SortieTestHooks.stop();
+            List<SortieEvent.Start> starts = events(all, SortieEvent.Start.class, player);
+            Sortie sortie = Sorties.current(player);
+            h.assertTrue(sortie.active(), "no sortie in the risk zone");
+            h.assertTrue(starts.size() == 1, starts.size() + " starts for one player");
+            h.assertTrue(starts.getFirst().sortieId().equals(sortie.id()), "the start event names another sortie");
+            ResourceLocation overworld = Level.OVERWORLD.location();
+            ResourceLocation nether = Level.NETHER.location();
+            BlockPos spawn = BlockPos.ZERO;
+            h.assertTrue(RiskZones.contains(overworld, new BlockPos(5, 64, 5), spawn, List.of(overworld), 0), "distance 0 is not the whole dimension");
+            h.assertFalse(RiskZones.contains(nether, new BlockPos(5, 64, 5), spawn, List.of(overworld), 0), "a dimension not listed has a risk zone");
+            h.assertFalse(RiskZones.contains(overworld, new BlockPos(60, 64, 80), spawn, List.of(overworld), 101), "99 blocks out is past 101");
+            h.assertTrue(RiskZones.contains(overworld, new BlockPos(60, 64, 80), spawn, List.of(overworld), 100), "100 blocks out is not past 100");
+        } finally {
+            SortieTestHooks.stop();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Intel is stamped with the sortie as it is picked up, and as the player closes a container; other things are not. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void intelIsStamped(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            Sorties.check(player);
+            UUID sortie = Sorties.current(player).id();
+            ItemEntity dropped = new ItemEntity(h.getLevel(), player.getX(), player.getY(), player.getZ(), notes(1));
+            dropped.setNoPickUpDelay();
+            h.getLevel().addFreshEntity(dropped);
+            dropped.playerTouch(player);
+            Inventory inventory = player.getInventory();
+            ItemStack picked = ItemStack.EMPTY;
+            for (int i = 0; i < inventory.getContainerSize(); i++) if (inventory.getItem(i).is(Intel.FIELD_NOTES.get())) picked = inventory.getItem(i);
+            h.assertTrue(Intel.stampedWith(picked, sortie), "picked-up intel is not stamped: " + picked.getComponents());
+
+            ItemStack carried = notes(1);
+            ItemStack dirt = new ItemStack(Items.DIRT);
+            inventory.setItem(20, carried);
+            inventory.setItem(21, dirt);
+            h.assertFalse(Intel.stampedWith(carried, sortie), "intel put in by hand is stamped before any container closed");
+            h.setBlock(new BlockPos(1, 1, 1), Loot.BLOCK.get());
+            LootContainerBlockEntity container = h.getBlockEntity(new BlockPos(1, 1, 1));
+            container.open(player);
+            player.closeContainer();
+            h.assertTrue(Intel.stampedWith(inventory.getItem(20), sortie), "intel was not stamped as the player closed a container");
+            h.assertTrue(Intel.stamp(inventory.getItem(21)).isEmpty(), "dirt was stamped");
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Extracting settles the intel stamped with this sortie (used up, its reward granted per item), leaves other intel
+     * alone, ends the sortie and posts the extraction.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void extractingSettlesThisSortiesIntel(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        SortieTestHooks.record();
+        try {
+            Sorties.check(player);
+            Sortie sortie = Sorties.current(player);
+            Inventory inventory = player.getInventory();
+            ItemStack mine = notes(2);
+            Intel.stampWith(h.getLevel().getServer(), mine, sortie.id());
+            ItemStack other = notes(1);
+            Intel.stampWith(h.getLevel().getServer(), other, UUID.randomUUID());
+            ItemStack dirt = new ItemStack(Items.DIRT, 5);
+            inventory.setItem(0, mine);
+            inventory.setItem(1, other);
+            inventory.setItem(2, dirt);
+            int xp = player.totalExperience;
+            Optional<SortieSummary> summary = Sorties.extract(player, Sorties.BY_COMMAND);
+            List<SortieEvent> all = SortieTestHooks.stop();
+            h.assertTrue(summary.isPresent(), "extracting from a sortie gave no summary");
+            h.assertFalse(Sorties.current(player).active(), "the sortie still runs after extracting");
+            h.assertTrue(inventory.getItem(0).isEmpty(), "settled intel was not used up: " + inventory.getItem(0));
+            h.assertTrue(player.totalExperience - xp == 60, "two field notes gave " + (player.totalExperience - xp) + " experience, not 2 x 30");
+            h.assertTrue(inventory.getItem(1).is(Intel.FIELD_NOTES.get()) && !Intel.stampedWith(inventory.getItem(1), sortie.id()),
+                    "intel from another sortie was settled");
+            h.assertTrue(summary.get().intel().size() == 1 && summary.get().intel().getFirst().getCount() == 2, "the summary lists " + summary.get().intel());
+            h.assertTrue(summary.get().carried().stream().anyMatch(s -> s.is(Items.DIRT) && s.getCount() == 5), "the summary misses the dirt carried home");
+            h.assertTrue(summary.get().method().equals(Sorties.BY_COMMAND), "the summary's method is " + summary.get().method());
+            List<SortieEvent.Extract> extracts = events(all, SortieEvent.Extract.class, player);
+            h.assertTrue(extracts.size() == 1 && extracts.getFirst().sortieId().equals(sortie.id()) && extracts.getFirst().method().equals(Sorties.BY_COMMAND),
+                    "extract events: " + extracts);
+            h.assertTrue(Sorties.extract(player, Sorties.BY_COMMAND).isEmpty(), "extracted twice from one sortie");
+        } finally {
+            SortieTestHooks.stop();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Leaving the risk zone without extracting (here by teleport to the nether) gives the sortie up and voids its intel. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void leavingTheZoneAbandons(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        SortieTestHooks.record();
+        try {
+            Sorties.check(player);
+            UUID sortie = Sorties.current(player).id();
+            ItemStack stamped = notes(1);
+            Intel.stampWith(h.getLevel().getServer(), stamped, sortie);
+            player.getInventory().setItem(0, stamped);
+            ServerLevel nether = h.getLevel().getServer().getLevel(Level.NETHER);
+            player.teleportTo(nether, 0.5, 100, 0.5, 0, 0);
+            List<SortieEvent.Fail> fails = events(SortieTestHooks.stop(), SortieEvent.Fail.class, player);
+            h.assertTrue(fails.size() == 1 && fails.getFirst().reason() == SortieEvent.Reason.ABANDONED, "fail events: " + fails);
+            h.assertFalse(Sorties.current(player).active(), "the sortie still runs outside the risk zone");
+            ItemStack after = player.getInventory().getItem(0);
+            h.assertTrue(Intel.stamp(after).map(Intel.Stamp::voided).orElse(false), "the intel was not voided: " + after.getComponents());
+            h.assertFalse(Intel.stampWith(h.getLevel().getServer(), after, UUID.randomUUID()), "void intel took a new stamp");
+        } finally {
+            SortieTestHooks.stop();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** startOn landing: being in the risk zone starts nothing; a landing pod coming down starts the sortie at its landing. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void landingStartsTheSortie(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        RaidConfig.SortieStart was = RaidConfig.SORTIE_START.get();
+        try {
+            Sorties.abandon(player);
+            RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.LANDING);
+            Sorties.check(player);
+            h.assertFalse(Sorties.current(player).active(), "startOn landing: the risk zone alone started a sortie");
+            BlockPos landing = player.blockPosition().offset(3, 0, 3);
+            SortieTestHooks.record();
+            NeoForge.EVENT_BUS.post(new LandingEvent(player, landing, ResourceLocation.fromNamespaceAndPath("apoc_ark", "emergency")));
+            List<SortieEvent.Start> starts = events(SortieTestHooks.stop(), SortieEvent.Start.class, player);
+            h.assertTrue(Sorties.current(player).active(), "the landing started no sortie");
+            h.assertTrue(starts.size() == 1 && starts.getFirst().landing().equals(landing), "start events: " + starts);
+            h.assertTrue(Sorties.current(player).landing().pos().equals(landing), "the sortie landed at " + Sorties.current(player).landing());
+            RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.ZONE);
+            Sorties.abandon(player);
+            NeoForge.EVENT_BUS.post(new LandingEvent(player, landing, ResourceLocation.fromNamespaceAndPath("apoc_ark", "emergency")));
+            h.assertFalse(Sorties.current(player).active(), "startOn zone: a landing started a sortie");
+        } finally {
+            SortieTestHooks.stop();
+            RaidConfig.SORTIE_START.set(was);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Decided item 27: no one joins a squad while it is out on a sortie (by invitation or by accepting); leaving is fine. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void noJoiningASquadOnSortie(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        MinecraftServer server = h.getLevel().getServer();
+        Squads squads = Squads.of(server);
+        java.util.function.BiConsumer<ServerPlayer, String> run = (p, command) ->
+                server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "apoc_raid squad " + command);
+        try {
+            h.assertTrue(Sorties.current(a).active(), "a is not on a sortie");
+            run.accept(a, "invite " + b.getScoreboardName());
+            h.assertTrue(squads.inviterOf(b.getUUID(), server.overworld().getGameTime()).isEmpty(), "a player on a sortie invited someone");
+            for (ServerPlayer p : List.of(a, b, c)) Sorties.abandon(p);
+            run.accept(a, "invite " + b.getScoreboardName());
+            Sorties.start(a, a.blockPosition());
+            run.accept(b, "accept");
+            h.assertFalse(squads.sameSquad(a.getUUID(), b.getUUID()), "b joined while a was out");
+            Sorties.abandon(a);
+            run.accept(a, "invite " + b.getScoreboardName());
+            run.accept(b, "accept");
+            h.assertTrue(squads.sameSquad(a.getUUID(), b.getUUID()), "b could not join once a was back");
+            Sorties.start(b, b.blockPosition());
+            run.accept(a, "invite " + c.getScoreboardName());
+            h.assertTrue(squads.inviterOf(c.getUUID(), server.overworld().getGameTime()).isEmpty(), "invited while a squadmate is out");
+            run.accept(b, "leave");
+            h.assertFalse(squads.sameSquad(a.getUUID(), b.getUUID()), "b could not leave during a sortie");
+        } finally {
+            for (ServerPlayer p : List.of(a, b, c)) squads.leave(p.getUUID());
+            RaidTestPlayers.leave(a);
+            RaidTestPlayers.leave(b);
+            RaidTestPlayers.leave(c);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Intel of an abandoned sortie is void wherever it was (here: not on the player as they gave up, as if in an ender
+     * chest), and never takes a new sortie's stamp; intel of a sortie that ended in death does.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void abandonedIntelCannotBeLaundered(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer other = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            UUID first = Sorties.current(player).id();
+            ItemStack stashed = notes(1);
+            Intel.stampWith(server, stashed, first);
+            Sorties.abandon(player);
+            Sorties.start(player, player.blockPosition());
+            UUID second = Sorties.current(player).id();
+            player.getInventory().setItem(0, stashed);
+            player.closeContainer();
+            Intel.stampInventory(player);
+            ItemStack after = player.getInventory().getItem(0);
+            h.assertFalse(Intel.stampedWith(after, second), "intel of the abandoned sortie took the new sortie's stamp");
+            h.assertTrue(Intel.stamp(after).map(Intel.Stamp::voided).orElse(false), "intel of the abandoned sortie is not marked void");
+
+            UUID died = Sorties.current(other).id();
+            ItemStack dropped = notes(1);
+            Intel.stampWith(server, dropped, died);
+            other.kill();
+            player.getInventory().setItem(1, dropped);
+            Intel.stampInventory(player);
+            h.assertTrue(Intel.stampedWith(player.getInventory().getItem(1), second), "intel of a sortie that ended in death did not take the looter's stamp");
+
+            ItemStack live = notes(1);
+            Intel.stampWith(server, live, UUID.randomUUID());
+            h.assertFalse(Intel.stampWith(server, live, second), "intel of another sortie still out took a new stamp");
+        } finally {
+            RaidTestPlayers.leave(player);
+            RaidTestPlayers.leave(other);
+        }
+        h.succeed();
+    }
+
+    /** Decided item 27 with a squadmate out on a sortie and logged off: the squad still takes no one in. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void squadStaysClosedWhileAMemberIsOutOffline(GameTestHelper h) {
+        ServerPlayer a = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer b = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer c = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        MinecraftServer server = h.getLevel().getServer();
+        Squads squads = Squads.of(server);
+        java.util.function.BiConsumer<ServerPlayer, String> run = (p, command) ->
+                server.getCommands().performPrefixedCommand(p.createCommandSourceStack(), "apoc_raid squad " + command);
+        try {
+            for (ServerPlayer p : List.of(a, b, c)) Sorties.abandon(p);
+            run.accept(a, "invite " + b.getScoreboardName());
+            run.accept(b, "accept");
+            h.assertTrue(squads.sameSquad(a.getUUID(), b.getUUID()), "the squad did not form");
+            Sorties.start(b, b.blockPosition());
+            RaidTestPlayers.leave(b);
+            run.accept(a, "invite " + c.getScoreboardName());
+            h.assertTrue(squads.inviterOf(c.getUUID(), server.overworld().getGameTime()).isEmpty(), "invited while an offline squadmate is out");
+        } finally {
+            for (ServerPlayer p : List.of(a, b, c)) {
+                squads.leave(p.getUUID());
+                squads.setOut(p.getUUID(), false);
+            }
+            RaidTestPlayers.leave(a);
+            RaidTestPlayers.leave(c);
+        }
+        h.succeed();
+    }
+
+    /** Final death fails the sortie; kills of monsters (not animals) count towards it. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void deathFailsAndKillsCount(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        SortieTestHooks.record();
+        try {
+            Sorties.check(player);
+            UUID sortie = Sorties.current(player).id();
+            Zombie zombie = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
+            zombie.hurt(player.damageSources().playerAttack(player), 1000);
+            Pig pig = h.spawn(EntityType.PIG, 1, 1, 1);
+            pig.hurt(player.damageSources().playerAttack(player), 1000);
+            h.assertTrue(Sorties.current(player).kills() == 1, "kills: " + Sorties.current(player).kills() + ", not 1 (the zombie)");
+            player.kill();
+            List<SortieEvent.Fail> fails = events(SortieTestHooks.stop(), SortieEvent.Fail.class, player);
+            h.assertTrue(fails.size() == 1 && fails.getFirst().reason() == SortieEvent.Reason.DIED && fails.getFirst().sortieId().equals(sortie),
+                    "fail events: " + fails);
+            h.assertFalse(Sorties.current(player).active(), "a dead player is still on the sortie");
+        } finally {
+            SortieTestHooks.stop();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+}

@@ -17,7 +17,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_raid}, for admins (permission level 2):
+ * {@code /apoc_raid nospawn}, for admins (permission level 2):
  * <ul>
  * <li>{@code nospawn add <name> radius <centre> <radius>}: the director spawns nothing within radius blocks of the centre,
  *     at any height, in the dimension the command runs in ({@code execute in} for another);
@@ -36,8 +36,9 @@ public final class RaidCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal(ApocRaid.MODID).requires(s -> s.hasPermission(2))
-                .then(Commands.literal("nospawn")
+        // The root has no requirement of its own: /apoc_raid squad is for every player (SortieCommands).
+        dispatcher.register(Commands.literal(ApocRaid.MODID)
+                .then(Commands.literal("nospawn").requires(s -> s.hasPermission(2))
                         .then(Commands.literal("list").executes(RaidCommands::list))
                         .then(Commands.literal("add").then(Commands.argument("name", StringArgumentType.word())
                                 .then(Commands.literal("radius").then(Commands.argument("centre", BlockPosArgument.blockPos())
