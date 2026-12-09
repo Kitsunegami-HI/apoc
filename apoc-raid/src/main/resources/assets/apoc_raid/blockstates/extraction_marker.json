@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "apoc_raid:block/extraction_marker" }
+  }
+}
