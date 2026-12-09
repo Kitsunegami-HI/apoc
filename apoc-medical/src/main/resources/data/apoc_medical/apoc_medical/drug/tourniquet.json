@@ -1,0 +1,12 @@
+{
+  "item": "apoc_medical:tourniquet",
+  "tier": "standard",
+  "use_ticks": 40,
+  "target": "part",
+  "animation": "bandage",
+  "parts": ["left_arm", "right_arm", "left_leg", "right_leg"],
+  "seeks": ["apoc_medical:heavy_bleed"],
+  "curve": {"hold": -1},
+  "effects": [{"type": "apoc_medical:stop_bleeding", "level": 1}],
+  "side_effects": [{"type": "apoc_medical:drain", "per_second": 0.02}]
+}

@@ -55,5 +55,13 @@
   "commands.apoc_raid.region.unknown_profile": "There is no region profile called %s",
   "region_type.apoc_raid.wilds": "Wilds",
   "region_type.apoc_raid.frozen": "Frozen Zone",
-  "commands.apoc_raid.squad.in_sortie": "Not while your squad is out on a sortie: no one joins until everyone is back"
+  "commands.apoc_raid.squad.in_sortie": "Not while your squad is out on a sortie: no one joins until everyone is back",
+  "apoc_raid.surge.warning": "The air turns thick and still. A surge is coming.",
+  "apoc_raid.surge.wave": "The surge is here.",
+  "apoc_raid.surge.ebb": "The surge is ebbing.",
+  "apoc_raid.surge.aftermath": "The surge has passed.",
+  "apoc_raid.surge.no_sleep": "You can't sleep with a surge on its way",
+  "commands.apoc_raid.surge.info": "Surge %s: %s, %s left (wave %s, %s carried over)",
+  "commands.apoc_raid.surge.off": "The surge clock is off (surge.enabled in apoc_raid-server.toml)",
+  "commands.apoc_raid.surge.stopped_off": "The surge clock is off; it stands at calm now and goes on from there once switched back on"
 }
