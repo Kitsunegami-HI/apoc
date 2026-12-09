@@ -139,7 +139,8 @@ public final class HudShots {
         MedicalClientConfig.BODY_HUD_SCALE.set(shot.scale());
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
-            for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p != rescuer) shot.setup().accept(p);
+            // A copy: the rescue shot adds a player.
+            for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) if (p != rescuer) shot.setup().accept(p);
         });
         stage = Stage.WAITING;
     }
@@ -175,7 +176,7 @@ public final class HudShots {
         player.hurt(player.damageSources().magic(), 40);
         downed = player;
         rescuer = mockPlayer(player.getServer(), "Medic");
-        rescuer.teleportTo(player.serverLevel(), 0.5, GROUND, 2.2, 180, 40);
+        rescuer.teleportTo(player.serverLevel(), 0.5, GROUND, 3.4, 180, 30);
     }
 
     private static void hp(Body body, Part part, float fraction) {
