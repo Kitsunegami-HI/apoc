@@ -49,6 +49,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * <li>found outside the risk zone without extracting (a teleport; on foot where the zone is a distance from spawn):
  *     the sortie is given up, its intel voided, {@link SortieEvent.Fail} (abandoned).
  * </ul>
+ * Each way the player is shown a summary ({@link SortieSummary}): at once as they extract or give up, after they respawn
+ * for a death ({@link Debriefs}).
  * What starts it is {@code startOn}: a landing pod coming down ({@link LandingEvent}, from apoc-ark), or being found in
  * a risk zone; by default the first when apoc-ark is installed and the second without it.
  */
@@ -63,6 +65,9 @@ public final class Sorties {
     /** On players: their sortie, {@link Sortie#NONE} when they are on none. Saved while one runs; not kept through death. */
     public static final Supplier<AttachmentType<Sortie>> SORTIE = ATTACHMENTS.register("sortie",
             () -> AttachmentType.builder(() -> Sortie.NONE).serialize(Sortie.CODEC, Sortie::active).build());
+    /** On players: the sortie they died on, from the death until they respawn and are shown its summary ({@link Debriefs}). */
+    public static final Supplier<AttachmentType<Debriefs.Fallen>> FALLEN = ATTACHMENTS.register("fallen",
+            () -> AttachmentType.builder(() -> new Debriefs.Fallen(Sortie.NONE.id(), 0, 0)).serialize(Debriefs.Fallen.CODEC).copyOnDeath().build());
 
     private Sorties() {}
 
@@ -109,13 +114,19 @@ public final class Sorties {
         else if (!inRisk && running) abandon(player);
     }
 
-    /** Gives the sortie up: its intel on the player is voided. */
-    public static void abandon(ServerPlayer player) {
+    /**
+     * Gives the sortie up: its intel on the player is voided, and they are shown the summary at once.
+     *
+     * @return the summary, or empty if they were on no sortie
+     */
+    public static Optional<SortieSummary> abandon(ServerPlayer player) {
         Sortie sortie = current(player);
-        if (!sortie.active()) return;
-        Intel.voidAll(player, sortie.id());
+        if (!sortie.active()) return Optional.empty();
+        SortieSummary summary = Debriefs.abandoned(player, sortie, Intel.voidAll(player, sortie.id()));
         end(player, sortie, SortieLedger.Ending.ABANDONED);
         NeoForge.EVENT_BUS.post(new SortieEvent.Fail(player, sortie.id(), SortieEvent.Reason.ABANDONED));
+        summary.sendTo(player);
+        return Optional.of(summary);
     }
 
     /**
@@ -208,9 +219,12 @@ public final class Sorties {
         if (event.getEntity() instanceof ServerPlayer player) check(player);
     }
 
+    /** Back from the dead: the summary of the sortie they died on, if any; then a new sortie if they are in the risk zone. */
     @SubscribeEvent
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) check(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (!event.isEndConquered()) Debriefs.respawned(player);
+        check(player);
     }
 
     @SubscribeEvent
@@ -230,10 +244,14 @@ public final class Sorties {
         if (dead instanceof ServerPlayer player) died(player);
     }
 
-    /** The player died for good: their sortie fails. Their intel keeps its stamp and goes where their things go. */
+    /**
+     * The player died for good: their sortie fails. Their intel keeps its stamp and goes where their things go. The
+     * summary waits for their respawn.
+     */
     public static void died(ServerPlayer player) {
         Sortie sortie = current(player);
         if (!sortie.active()) return;
+        Debriefs.died(player, sortie);
         end(player, sortie, SortieLedger.Ending.DIED);
         NeoForge.EVENT_BUS.post(new SortieEvent.Fail(player, sortie.id(), SortieEvent.Reason.DIED));
     }
