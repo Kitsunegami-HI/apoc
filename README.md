@@ -9,6 +9,7 @@
 | `apoc-lib` | `apoc` | 公共库：事件、服务接口、共享标签、数据格式。不放玩法，用 Jar-in-Jar 打进每个 mod |
 | `apoc-fx` | `apoc_fx` | 演出库：运镜、全屏遮盖、视野模糊、景深、电影调色，以及方块和实体的消散。用到的 mod 用 Jar-in-Jar 打进去 |
 | `apoc-map` | `apoc_map` | 地图库：地表地形摘要（低分辨率的高度和颜色网格），以及用它画的降落地图、舰桥三维地图、舰下地形和方舟剪影。用到的 mod 用 Jar-in-Jar 打进去 |
+| `apoc-ui` | `apoc_ui` | 界面库：各模块界面共用的客户端组件（面板、按钮、页签、列表、物品格和拖放、进度条、数字输入）和一套资源包可替换的皮肤，见 [apoc-ui/README.md](apoc-ui/README.md)。用到的 mod 用 Jar-in-Jar 打进去 |
 | `apoc-raid` | `apoc_raid` | 搜打撤核心：刷怪导演、搜刮、撤离、尸体、瘴潮 |
 | `apoc-medical` | `apoc_medical` | 医学核心：部位伤、倒地、感染、温度 |
 | `apoc-mobs` | `apoc_mobs` | 怪物：感染体、术式核、尸潮 |
@@ -36,9 +37,9 @@ Minecraft 1.21.1、NeoForge 21.1.267、Java 21（Gradle 会自动下载）、Mod
 
 ## 内嵌库的版本
 
-每个 mod 的 `gradle.properties` 用 `embeds` 写它内嵌哪些库（默认只有 `apoc-lib`；用到演出的加 `apoc-fx`，用到地图的加 `apoc-map`，如 `embeds=apoc-lib,apoc-fx`）。构建脚本把接受的版本范围写成 `[构建时的库版本, 下一主版本)`，写进 jar 的 Jar-in-Jar 元数据和 mods.toml。
+每个 mod 的 `gradle.properties` 用 `embeds` 写它内嵌哪些库（默认只有 `apoc-lib`；用到演出的加 `apoc-fx`，用到地图的加 `apoc-map`，用到界面库的加 `apoc-ui`，如 `embeds=apoc-lib,apoc-fx`）。构建脚本把接受的版本范围写成 `[构建时的库版本, 下一主版本)`，写进 jar 的 Jar-in-Jar 元数据和 mods.toml。
 
-NeoForge 1.21.1 把各 mod 的范围取交集，从落在交集里的副本中取一份，不保证取最高的。所以下限必须是构建时的版本：这样交集从各 mod 里最新的那个开始，加载的那份一定够新。上限在根目录 `gradle.properties`（`lib_below`、`fx_below`、`map_below`）。lib 在 M1 开工时定名，升到 1.0.0，上限是 2.0.0，1.x 里只加不改；apoc-fx 和 apoc-map 仍是 0.x。
+NeoForge 1.21.1 把各 mod 的范围取交集，从落在交集里的副本中取一份，不保证取最高的。所以下限必须是构建时的版本：这样交集从各 mod 里最新的那个开始，加载的那份一定够新。上限在根目录 `gradle.properties`（`lib_below`、`fx_below`、`map_below`、`ui_below`）。lib 在 M1 开工时定名，升到 1.0.0，上限是 2.0.0，1.x 里只加不改；apoc-fx、apoc-map 和 apoc-ui 仍是 0.x。
 
 ## 新增一个 mod
 
