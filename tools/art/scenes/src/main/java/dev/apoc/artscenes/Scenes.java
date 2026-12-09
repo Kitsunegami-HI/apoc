@@ -142,6 +142,8 @@ public final class Scenes {
         SCENES.add(new Scene("large_crate_east", 60, false, 6000, 4.5, 6.5, 113.2f, 22, l -> largeCrate(l, Direction.EAST), null));
         SCENES.add(new Scene("large_crate_south", 60, false, 6000, 0.5, 8.5, -156.8f, 22, l -> largeCrate(l, Direction.SOUTH), null));
         SCENES.add(new Scene("large_crate_west", 60, false, 6000, -1.5, 4.5, -66.8f, 22, l -> largeCrate(l, Direction.WEST), null));
+        // The small looks as items in the world: in frames on the wall and lying on the floor.
+        SCENES.add(new Scene("container_items_world", 40, false, 6000, 0.5, 4.0, 0, 18, Scenes::smallLooksInWorld, null));
         // Every container look as an item, in a chest screen.
         SCENES.add(new Scene("container_items", 20, true, 6000, 0.5, 1.5, 0, 6, level -> {}, Scenes::openContainerItems));
         // The corroded elites (decision 40) between the plain ones, by day and by night.
@@ -250,17 +252,40 @@ public final class Scenes {
         }
     }
 
+    /** Items a scene puts down on purpose, which the sweep for stray drops leaves alone. */
+    static final String KEEP = "apoc_art_keep";
+
+    /** A loot container item in the given look (the look rides on the item's block_state). */
+    static ItemStack lootItem(String look) {
+        ItemStack stack = stack("apoc_raid:loot_container", 1);
+        if (!stack.isEmpty()) stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(Map.of("look", look)));
+        return stack;
+    }
+
+    /** The small looks and the wall box: in frames on the back wall, and dropped on the floor in front of it. */
+    static void smallLooksInWorld(ServerLevel level) {
+        ItemStack[] items = {lootItem("suitcase"), lootItem("sack"), lootItem("ammo_box"), stack("apoc_raid:wall_container", 1),
+                lootItem("crate")};
+        for (int i = 0; i < items.length; i++) {
+            if (items[i].isEmpty()) continue;
+            ItemFrame frame = new ItemFrame(level, new BlockPos(2 - i, GROUND + 2, 10), Direction.NORTH);
+            frame.setItem(items[i].copy(), false);
+            level.addFreshEntity(frame);
+            ItemEntity drop = new ItemEntity(level, 2.5 - i, GROUND + 0.1, 7.5, items[i].copy(), 0, 0, 0);
+            drop.setNeverPickUp();
+            drop.setUnlimitedLifetime();
+            drop.addTag(KEEP);
+            level.addFreshEntity(drop);
+        }
+    }
+
     /** Every container look as an item (a loot container's look rides on its block_state), with the wall and the
      * large containers after them. Client side only. */
     static void openContainerItems() {
         Minecraft mc = Minecraft.getInstance();
         SimpleContainer box = new SimpleContainer(27);
         String[] looks = {"crate", "locker", "supply", "file_cabinet", "weapon_crate", "safe", "wreckage", "suitcase", "sack", "ammo_box"};
-        for (int i = 0; i < looks.length; i++) {
-            ItemStack stack = stack("apoc_raid:loot_container", 1);
-            if (!stack.isEmpty()) stack.set(DataComponents.BLOCK_STATE, new BlockItemStateProperties(Map.of("look", looks[i])));
-            box.setItem(i, stack);
-        }
+        for (int i = 0; i < looks.length; i++) box.setItem(i, lootItem(looks[i]));
         box.setItem(10, stack("apoc_raid:wall_container", 1));
         box.setItem(11, stack("apoc_raid:large_container", 1));
         String[] vanilla = {"minecraft:chest", "minecraft:barrel", "minecraft:trapped_chest", "minecraft:ender_chest", "minecraft:shulker_box"};
@@ -428,8 +453,8 @@ public final class Scenes {
                 if (++ticks % 5 == 0) {
                     // Drops from the blocks cleared for this scene can come later than the clear: keep sweeping.
                     MinecraftServer server = mc.getSingleplayerServer();
-                    server.execute(() -> server.overworld().getEntities((Entity) null, PROPS.inflate(4), e -> e instanceof ItemEntity)
-                            .forEach(Entity::discard));
+                    server.execute(() -> server.overworld().getEntities((Entity) null, PROPS.inflate(4),
+                            e -> e instanceof ItemEntity && !e.getTags().contains(KEEP)).forEach(Entity::discard));
                 }
                 if (ticks >= SCENES.get(index).ticks()) {
                     mc.getToasts().clear();
