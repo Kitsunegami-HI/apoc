@@ -9,6 +9,7 @@
     "PlayerMixin"
   ],
   "client": [
+    "client.HumanoidModelMixin",
     "client.KeyMappingMixin",
     "client.LocalPlayerMixin",
     "client.ToggleKeyMappingMixin"

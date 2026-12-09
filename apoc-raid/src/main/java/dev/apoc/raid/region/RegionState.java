@@ -19,9 +19,10 @@ import net.minecraft.util.Mth;
  * @param emptySince  while empty: the active tick from which the next stretch towards an epoch is counted
  * @param emptyEpochs how many times the region's epoch has ticked over for standing empty
  * @param arkAnchored whether the ark was anchored over the region from then on (depletion does not recover)
+ * @param refreshes   how many times a disaster's end has ticked the region's epoch over (an ash storm's eye, M2)
  */
 public record RegionState(float miasma, float depletion, long settledAt, boolean occupied, long emptySince, int emptyEpochs,
-                          boolean arkAnchored) {
+                          boolean arkAnchored, int refreshes) {
     public static final MapCodec<RegionState> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
             Codec.floatRange(0, 100).fieldOf("miasma").forGetter(RegionState::miasma),
             Codec.floatRange(0, 100).fieldOf("depletion").forGetter(RegionState::depletion),
@@ -29,8 +30,15 @@ public record RegionState(float miasma, float depletion, long settledAt, boolean
             Codec.BOOL.optionalFieldOf("occupied", false).forGetter(RegionState::occupied),
             Codec.LONG.fieldOf("empty_since").forGetter(RegionState::emptySince),
             Codec.INT.optionalFieldOf("empty_epochs", 0).forGetter(RegionState::emptyEpochs),
-            Codec.BOOL.optionalFieldOf("ark_anchored", false).forGetter(RegionState::arkAnchored)
+            Codec.BOOL.optionalFieldOf("ark_anchored", false).forGetter(RegionState::arkAnchored),
+            Codec.INT.optionalFieldOf("refreshes", 0).forGetter(RegionState::refreshes)
     ).apply(i, RegionState::new));
+
+    /** Never refreshed by a disaster. */
+    public RegionState(float miasma, float depletion, long settledAt, boolean occupied, long emptySince, int emptyEpochs,
+                       boolean arkAnchored) {
+        this(miasma, depletion, settledAt, occupied, emptySince, emptyEpochs, arkAnchored, 0);
+    }
 
     /** A region nobody has been to: at its base miasma, not depleted, empty from {@code now}. */
     public static RegionState fresh(long now, float baseMiasma) {
@@ -48,14 +56,14 @@ public record RegionState(float miasma, float depletion, long settledAt, boolean
         double hours = (double) (now - settledAt) / RegionRules.TICKS_PER_HOUR;
         if (occupied) {
             float m = clamp(miasma + rules.presencePerHour() * hours);
-            return new RegionState(m, depletion, now, true, emptySince, emptyEpochs, arkAnchored);
+            return new RegionState(m, depletion, now, true, emptySince, emptyEpochs, arkAnchored, refreshes);
         }
         float m = toward(miasma, Mth.clamp(baseMiasma, 0, 100), rules.miasmaRecoveryPerHour() * hours);
         float d = arkAnchored ? depletion : clamp(depletion - rules.depletionRecoveryPerHour() * hours);
         long stretch = rules.emptyEpochTicks();
         long passed = (now - emptySince) / stretch;
         return new RegionState(m, d, now, false, emptySince + passed * stretch, (int) Math.min(Integer.MAX_VALUE, emptyEpochs + passed),
-                arkAnchored);
+                arkAnchored, refreshes);
     }
 
     /** Settled at {@code now}, then occupied or left empty from there on. */
@@ -63,13 +71,13 @@ public record RegionState(float miasma, float depletion, long settledAt, boolean
         RegionState s = at(now, rules, baseMiasma);
         if (s.occupied == on) return s;
         long since = on ? s.emptySince : Math.max(now, s.settledAt);
-        return new RegionState(s.miasma, s.depletion, s.settledAt, on, since, s.emptyEpochs, s.arkAnchored);
+        return new RegionState(s.miasma, s.depletion, s.settledAt, on, since, s.emptyEpochs, s.arkAnchored, s.refreshes);
     }
 
     /** Settled at {@code now}, then with the ark anchored over it or not from there on. */
     public RegionState withArkAnchored(boolean on, long now, RegionRules rules, float baseMiasma) {
         RegionState s = at(now, rules, baseMiasma);
-        return s.arkAnchored == on ? s : new RegionState(s.miasma, s.depletion, s.settledAt, s.occupied, s.emptySince, s.emptyEpochs, on);
+        return s.arkAnchored == on ? s : new RegionState(s.miasma, s.depletion, s.settledAt, s.occupied, s.emptySince, s.emptyEpochs, on, s.refreshes);
     }
 
     /**
@@ -84,7 +92,14 @@ public record RegionState(float miasma, float depletion, long settledAt, boolean
         RegionState s = at(now, rules, baseMiasma);
         float fromDepletion = addDepletion > 0 ? (float) (addDepletion * rules.miasmaPerDepletion()) : 0;
         return new RegionState(clamp(s.miasma + addMiasma + fromDepletion), clamp(s.depletion + addDepletion), s.settledAt, s.occupied,
-                s.emptySince, s.emptyEpochs, s.arkAnchored);
+                s.emptySince, s.emptyEpochs, s.arkAnchored, s.refreshes);
+    }
+
+    /** Settled at {@code now}, with the epoch ticked over once more (a disaster's eye has cleared). */
+    public RegionState refreshed(long now, RegionRules rules, float baseMiasma) {
+        RegionState s = at(now, rules, baseMiasma);
+        return new RegionState(s.miasma, s.depletion, s.settledAt, s.occupied, s.emptySince, s.emptyEpochs, s.arkAnchored,
+                (int) Math.min(Integer.MAX_VALUE, s.refreshes + 1L));
     }
 
     private static float clamp(double v) {

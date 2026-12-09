@@ -1,0 +1,17 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PuiScenes: the client photographs the widget gallery at each GUI scale, window size and language, then quits (see
+// dev.apoc.ui.client.gametest.UiScenes).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('uiScenes')) systemProperty 'apoc.ui.scenes', 'all'
+        }
+    }
+}

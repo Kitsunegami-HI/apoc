@@ -6,10 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
 import java.util.List;
 import java.util.Optional;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class RegionLootConditionTest {
@@ -27,6 +29,22 @@ class RegionLootConditionTest {
         assertEquals(new RegionLootCondition(1, 5, 0, 100, 100, List.of()), any);
         assertTrue(any.matches(RegionQuery.Info.NEUTRAL));
         assertTrue(any.matches(region(5, 100, 100, SurgePhase.WAVE)));
+    }
+
+    @Test
+    void disastersOnThere() {
+        ResourceLocation ash = ResourceLocation.fromNamespaceAndPath("apoc_raid", "ash_storm");
+        ResourceLocation cold = ResourceLocation.fromNamespaceAndPath("apoc_raid", "cold_snap");
+        RegionLootCondition storm = parse("{\"disasters\": [\"apoc_raid:ash_storm\"], \"min_disaster_intensity\": 0.5}");
+        assertEquals(List.of(ash), storm.disasters());
+        assertTrue(storm.matchesDisasters(List.of(new RegionQuery.ActiveDisaster(ash, DisasterEvent.Phase.ACTIVE, 0.5f))));
+        assertFalse(storm.matchesDisasters(List.of(new RegionQuery.ActiveDisaster(ash, DisasterEvent.Phase.ACTIVE, 0.49f))), "too weak there");
+        assertFalse(storm.matchesDisasters(List.of(new RegionQuery.ActiveDisaster(cold, DisasterEvent.Phase.ACTIVE, 1))), "another disaster");
+        assertFalse(storm.matchesDisasters(List.of()), "none on");
+        RegionLootCondition anyStrength = parse("{\"disasters\": [\"apoc_raid:ash_storm\"]}");
+        assertFalse(anyStrength.matchesDisasters(List.of(new RegionQuery.ActiveDisaster(ash, DisasterEvent.Phase.WARNING, 0))),
+                "a warning is not the disaster yet");
+        assertTrue(parse("{}").matchesDisasters(List.of()), "no disasters asked for");
     }
 
     @Test

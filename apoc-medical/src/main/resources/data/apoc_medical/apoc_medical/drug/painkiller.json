@@ -3,7 +3,7 @@
   "tier": "standard",
   "use_ticks": 40,
   "target": "self",
-  "animation": "eat",
+  "animation": "pill",
   "classes": ["analgesic"],
   "load": 15,
   "addiction": {"class": "analgesic", "amount": 4},

@@ -1,15 +1,21 @@
 package dev.apoc.raid.corpse;
 
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.region.Regions;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,10 +27,12 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
@@ -32,6 +40,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * Corpses (design doc: apoc-raid, corpses). Made on a player's final death: the {@link LivingDeathEvent} that is still
@@ -39,7 +48,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * leaves none, and nothing here depends on apoc-medical being installed). The corpse takes the whole inventory, slot by
  * slot, before vanilla would drop it (items with the curse of vanishing vanish, as vanilla has them), then whatever
  * else drops in the same death ({@link LivingDropsEvent}: other mods' slots). Intel keeps its sortie stamp. With
- * {@code keepInventory} on nothing drops, so there is no corpse; with nothing to hold there is none either.
+ * {@code keepInventory} on nothing drops, so there is no corpse; with nothing to hold there is none either. Until they
+ * respawn the player keeps a note of the corpse and what it held ({@link #LEFT}), for the summary of a sortie that ended
+ * in death (#129).
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Corpses {
@@ -48,6 +59,32 @@ public final class Corpses {
             () -> EntityType.Builder.<CorpseEntity>of(CorpseEntity::new, MobCategory.MISC)
                     .sized(1.0f, 0.5f).clientTrackingRange(8).fireImmune().build("corpse"));
 
+    /**
+     * The corpse a player left in their last death, as it was when the death was over.
+     *
+     * @param corpse the corpse's entity id
+     * @param pos    where it lies
+     * @param diedAt the active time of the death ({@link CorpseEntity#diedAt})
+     * @param items  what it held, slot by slot (empty slots left out)
+     */
+    public record Left(UUID corpse, GlobalPos pos, long diedAt, List<ItemStack> items) {
+        public static final Codec<Left> CODEC = RecordCodecBuilder.create(i -> i.group(
+                UUIDUtil.CODEC.fieldOf("corpse").forGetter(Left::corpse),
+                GlobalPos.CODEC.fieldOf("pos").forGetter(Left::pos),
+                Codec.LONG.fieldOf("died_at").forGetter(Left::diedAt),
+                ItemStack.CODEC.listOf().fieldOf("items").forGetter(Left::items)
+        ).apply(i, Left::new));
+    }
+
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocRaid.MODID);
+    /**
+     * On players: the corpse they left in their last death, from the death until they respawn (kept through the death,
+     * saved with them while they lie dead). Taken off by whoever reads it at the respawn ({@code Debriefs}).
+     */
+    public static final Supplier<AttachmentType<Left>> LEFT = ATTACHMENTS.register("left_corpse",
+            () -> AttachmentType.builder(() -> new Left(new UUID(0, 0), GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO), 0, List.of()))
+                    .serialize(Left.CODEC).copyOnDeath().build());
+
     /** Corpses made in this tick's deaths, waiting for the same deaths' other drops. */
     private static final Map<UUID, CorpseEntity> PENDING = new HashMap<>();
 
@@ -55,6 +92,7 @@ public final class Corpses {
 
     public static void register(IEventBus modBus) {
         ENTITIES.register(modBus);
+        ATTACHMENTS.register(modBus);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -78,6 +116,7 @@ public final class Corpses {
         }
         PENDING.put(player.getUUID(), corpse);
         if (!corpse.search().isEmpty()) spawn(level, corpse);
+        note(player, corpse);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -90,6 +129,18 @@ public final class Corpses {
             if (corpse.putExtra(drop.getItem().copy())) it.remove();
         }
         if (!corpse.spawned && !corpse.search().isEmpty()) spawn(player.serverLevel(), corpse);
+        note(player, corpse);
+    }
+
+    /** Notes on the dead player the corpse they left and what it holds now; nothing if it was never put in the level. */
+    private static void note(ServerPlayer player, CorpseEntity corpse) {
+        if (!corpse.spawned) return;
+        List<ItemStack> items = new ArrayList<>();
+        for (int i = 0; i < corpse.search().size(); i++) {
+            ItemStack stack = corpse.search().item(i);
+            if (!stack.isEmpty()) items.add(stack.copy());
+        }
+        player.setData(LEFT, new Left(corpse.getUUID(), GlobalPos.of(corpse.level().dimension(), corpse.blockPosition()), corpse.diedAt(), items));
     }
 
     @SubscribeEvent

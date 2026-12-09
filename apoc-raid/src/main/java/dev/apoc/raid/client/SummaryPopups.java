@@ -1,0 +1,70 @@
+package dev.apoc.raid.client;
+
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.sortie.SortieSummary;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.ReceivingLevelScreen;
+import net.minecraft.client.player.LocalPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * Opens the sortie summaries the server sends once the player can see them (#129): never over the death screen or while
+ * a level loads, nor over another summary. An extraction's or a sortie given up opens as soon as it may; a death's waits
+ * until the player has respawned, nothing else is open, and they have landed (or {@link #LANDING_TICKS} have passed).
+ */
+@EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
+public final class SummaryPopups {
+    /** How long a death's summary waits for the player to land before it opens anyway. */
+    static final int LANDING_TICKS = 100;
+    private static final Deque<SortieSummary> WAITING = new ArrayDeque<>();
+    private static int waited;
+
+    private SummaryPopups() {}
+
+    /** A summary from the server: shown now if it may be, else as soon as it may. */
+    public static void receive(SortieSummary summary) {
+        WAITING.add(summary);
+        tryOpen();
+    }
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (WAITING.isEmpty()) return;
+        waited++;
+        tryOpen();
+    }
+
+    @SubscribeEvent
+    static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+        WAITING.clear();
+        waited = 0;
+    }
+
+    private static void tryOpen() {
+        Minecraft mc = Minecraft.getInstance();
+        SortieSummary next = WAITING.peek();
+        if (next == null || !ready(mc, next)) return;
+        WAITING.poll();
+        waited = 0;
+        mc.setScreen(new SummaryScreen(next));
+    }
+
+    private static boolean ready(Minecraft mc, SortieSummary summary) {
+        LocalPlayer player = mc.player;
+        if (player == null || mc.level == null || !player.isAlive()) return false;
+        if (mc.screen instanceof DeathScreen || mc.screen instanceof ReceivingLevelScreen || mc.screen instanceof SummaryScreen) return false;
+        if (summary.outcome() != SortieSummary.Outcome.DIED) return true;
+        return mc.screen == null && (landed(player) || waited >= LANDING_TICKS);
+    }
+
+    private static boolean landed(LocalPlayer player) {
+        return player.onGround() || player.isInWater() || player.isPassenger() || player.onClimbable() || player.getAbilities().flying;
+    }
+}

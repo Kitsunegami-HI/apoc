@@ -1,0 +1,6 @@
+{
+  "apoc_ui.close": "关闭",
+  "apoc_ui.number.range": "%s 到 %s",
+  "apoc_ui.number.hint": "滚轮或方向键调整，按住 Shift 一次加减 10",
+  "apoc_ui.drag.carrying": "点目标放下；右键或 Esc 放回原处"
+}

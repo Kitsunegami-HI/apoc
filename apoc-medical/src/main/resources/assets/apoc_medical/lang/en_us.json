@@ -76,5 +76,11 @@
   "block.apoc_medical.surgery_bed": "Surgery Bed",
   "apoc_medical.drug.no_lethal_wound": "No lethal wound to stop",
   "apoc_medical.surgery_bed.nothing": "No lethal wound to operate on",
-  "apoc_medical.surgery_bed.done": "The lethal wound is closed"
+  "apoc_medical.surgery_bed.done": "The lethal wound is closed",
+  "subtitles.apoc_medical.drug.wrap": "Bandage wraps",
+  "subtitles.apoc_medical.drug.tighten": "Tourniquet tightens",
+  "subtitles.apoc_medical.drug.splint": "Splint presses",
+  "subtitles.apoc_medical.drug.pill": "Pill swallowed",
+  "subtitles.apoc_medical.drug.kit": "Kit rummaged",
+  "subtitles.apoc_medical.drug.drink": "Drinking"
 }
