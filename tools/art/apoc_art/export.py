@@ -7,6 +7,8 @@ bytes. A generator without ``export`` has nothing in the mod yet: anything that 
 """
 from __future__ import annotations
 
+import json
+import re
 from pathlib import Path
 
 from . import hud, infected, loot, medical, pod, trade
@@ -23,6 +25,13 @@ SOURCES = {
 
 def assets(root: Path, module: str, namespace: str) -> Path:
     return root / f'apoc-{module}' / 'src/main/resources/assets' / namespace
+
+
+def model_json(obj) -> str:
+    """A model as JSON the way hand-written models look: indented, but each list of numbers on one line."""
+    text = json.dumps(obj, ensure_ascii=False, indent=2)
+    text = re.sub(r'\[\s+([-\d.,\s]+?)\s+\]', lambda m: '[' + ', '.join(v.strip() for v in m.group(1).split(',')) + ']', text)
+    return text + '\n'
 
 
 def modules() -> list[str]:
