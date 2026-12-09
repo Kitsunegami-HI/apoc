@@ -41,6 +41,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 
 | mod | 写哪些文件 | 生成器 |
 | --- | --- | --- |
+| apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `textures/item/landing_pod.png`；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`（小人 32×64 的七个部位遮罩、明暗层、轮廓，伤势记号，底板，进度条）和记号落点 `hud/body.json`（#90） | `hud.py` |
 | apoc-raid | 搜刮箱 A 铜箍木箱：`models/block/loot_container.json`、`textures/block/loot_container/`（7 种箱型共用，等 #86 把箱型和外观分开） | `loot.py` |
