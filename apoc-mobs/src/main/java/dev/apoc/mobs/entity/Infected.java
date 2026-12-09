@@ -1,5 +1,6 @@
 package dev.apoc.mobs.entity;
 
+import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
@@ -14,7 +15,6 @@ import dev.apoc.mobs.anatomy.Anatomy;
 import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.anatomy.Hit;
 import dev.apoc.mobs.anatomy.Limb;
-import dev.apoc.mobs.pending.ReinforcementEvent;
 import dev.apoc.mobs.threat.Ability;
 import dev.apoc.mobs.threat.AbilityLadder;
 import dev.apoc.mobs.threat.Threat;
@@ -66,6 +66,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * An infected: one class for every {@link Archetype}, which it takes from its entity type. It walks, hunts and claws as
@@ -332,7 +333,7 @@ public class Infected extends Monster {
     /**
      * Calls for help, as vanilla's zombie leaders do (design decision 40), but only calls, never conjures: a roar that wakes
      * the infected within the config's {@code callRadius} and brings them to {@code attacker} (or to it), and a request to
-     * the director ({@link ReinforcementEvent}, #106) for a small visit within its own budget and caps.
+     * the director ({@link ReinforcementEvent}) for a small visit within its own budget and caps.
      *
      * @return how many the director granted (0 without one)
      */
@@ -347,7 +348,9 @@ public class Infected extends Monster {
             other.wake();
             other.follow(where);
         }
-        return ReinforcementEvent.post(server, blockPosition(), MobsConfig.callSize(), this, attacker, ELITE_CALL);
+        ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), MobsConfig.callSize(), this, attacker, ELITE_CALL);
+        NeoForge.EVENT_BUS.post(call);
+        return call.granted();
     }
 
     /** How many times it has called for help. */

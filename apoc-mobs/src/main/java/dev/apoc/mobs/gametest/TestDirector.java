@@ -1,7 +1,7 @@
 package dev.apoc.mobs.gametest;
 
+import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.mobs.ApocMobs;
-import dev.apoc.mobs.pending.ReinforcementEvent;
 import java.util.ArrayList;
 import java.util.List;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -34,6 +34,6 @@ public final class TestDirector {
     static void called(ReinforcementEvent event) {
         if (!listening) return;
         CALLS.add(event);
-        event.setGranted(Math.min(grant, event.size()));
+        event.setGranted(grant);
     }
 }

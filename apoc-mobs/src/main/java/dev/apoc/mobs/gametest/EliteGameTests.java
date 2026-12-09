@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
@@ -9,7 +10,6 @@ import dev.apoc.mobs.entity.Archetype;
 import dev.apoc.mobs.entity.Elite;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
-import dev.apoc.mobs.pending.ReinforcementEvent;
 import dev.apoc.mobs.threat.Ability;
 import java.util.ArrayList;
 import java.util.List;
