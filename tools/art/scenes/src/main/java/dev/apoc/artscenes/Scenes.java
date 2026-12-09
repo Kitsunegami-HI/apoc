@@ -29,6 +29,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -54,9 +55,15 @@ import org.slf4j.Logger;
 
 /**
  * Runs when the client starts with {@code -Dapoc.art.scenes} (the run configuration sets it): creates a superflat world,
- * builds a small stage of the magitech city's blocks (tuff, copper, calcite, amethyst), then for each sample resource
- * pack (file/apoc-art-A, -B, -C in run/resourcepacks) selects it, reloads, sets up each scene, waits, and saves
- * {@code screenshots/apoc-art-<version>-<scene>.png}. Quits when done.
+ * builds a small stage of the magitech city's blocks (tuff, copper, calcite, amethyst), then for each pass sets up each
+ * scene, waits, and saves {@code screenshots/apoc-art-<pass>-<scene>.png}. Quits when done.
+ *
+ * <ul>
+ *   <li>{@code apoc.art.scenes}: {@code all}, or the scenes to take, comma separated.</li>
+ *   <li>{@code apoc.art.packs}: the sample resource packs to take each scene under (file/apoc-art-A, -B, -C in
+ *       run/resourcepacks), comma separated; empty for one pass with no pack, the art the mod jars ship.</li>
+ *   <li>{@code apoc.art.tag}: that pass's name when there are no packs (say, {@code vanilla} or {@code complementary}).</li>
+ * </ul>
  *
  * <p>The mods it photographs are looked up by id, so a missing jar leaves its scene empty rather than failing.
  */
@@ -64,16 +71,24 @@ import org.slf4j.Logger;
 public final class Scenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = System.getProperty("apoc.art.scenes") != null;
-    private static final String[] VERSIONS = {"A", "B", "C"};
+    private static final List<String> WANTED = List.of(System.getProperty("apoc.art.scenes", "all").split(","));
+    private static final String[] PACKS = System.getProperty("apoc.art.packs", "A,B,C").isBlank() ? new String[0]
+            : System.getProperty("apoc.art.packs", "A,B,C").split(",");
+    /** One pass per pack, or one pass with no pack. */
+    private static final String[] VERSIONS = PACKS.length > 0 ? PACKS : new String[] {System.getProperty("apoc.art.tag", "main")};
     private static final int WARM_UP_TICKS = 100;
     /** Feet on the superflat ground (its grass top is at y = -61). */
     static final int GROUND = -60;
     /** Where scene props stand; cleared between scenes (the stage itself is outside it or rebuilt). */
-    private static final AABB PROPS = new AABB(-9, GROUND, 2, 10, GROUND + 4, 10.9);
+    private static final AABB PROPS = new AABB(-9, GROUND, 2, 10, GROUND + 4, 11.0);
 
     /** What a scene shows; {@code gui} keeps the HUD on (and plays in survival). */
     record Scene(String name, int ticks, boolean gui, long time, double x, double z, float yaw, float pitch,
                  Consumer<ServerLevel> setup, Runnable client) {}
+
+    /** Every apoc-medical item, in the order its creative tab lists them. */
+    static final String[] MEDICAL = {"bandage", "herbal_dressing", "hemostatic_dressing", "tourniquet", "splint",
+            "burn_dressing", "field_kit", "painkiller", "herbal_tea", "surgery_kit"};
 
     private enum Stage { TITLE, LOADING, WARMING, PACK, RELOADING, RUNNING, SHOOT, DONE }
 
@@ -112,6 +127,10 @@ public final class Scenes {
             place(level, "apoc_raid:loot_container", 3, 6, Direction.NORTH);
         }, null));
         SCENES.add(new Scene("trade", 20, true, 6000, 0.5, 1.5, 0, 6, level -> {}, Scenes::openShelf));
+        // The medical items in frames on the wall, the bandage in hand, the rest in the hotbar.
+        SCENES.add(new Scene("medical_wall", 40, true, 6000, 0.5, 7.6, 0, 0, Scenes::frameMedical, null));
+        SCENES.add(new Scene("medical_inventory", 20, true, 6000, 0.5, 1.5, 0, 6, level -> {}, Scenes::openMedical));
+        SCENES.removeIf(s -> !WANTED.contains("all") && !WANTED.contains(s.name()));
     }
 
     private Scenes() {}
@@ -155,6 +174,30 @@ public final class Scenes {
 
     static ItemStack stack(String id, int count) {
         return BuiltInRegistries.ITEM.containsKey(rl(id)) ? new ItemStack(BuiltInRegistries.ITEM.get(rl(id)), count) : ItemStack.EMPTY;
+    }
+
+    /** The ten medical items in frames on the back wall, two rows of five either side of eye height (off the grates). */
+    static void frameMedical(ServerLevel level) {
+        for (int i = 0; i < MEDICAL.length; i++) {
+            // Facing south, east is on the left: count x down so the first item is on the left.
+            BlockPos pos = new BlockPos(2 - i % 5, GROUND + 3 - 2 * (i / 5), 10);
+            ItemFrame frame = new ItemFrame(level, pos, Direction.NORTH);
+            frame.setItem(stack("apoc_medical:" + MEDICAL[i], 1), false);
+            level.addFreshEntity(frame);
+        }
+    }
+
+    /** A chest screen with every medical item and some vanilla ones beside them, to compare. Client side only. */
+    static void openMedical() {
+        Minecraft mc = Minecraft.getInstance();
+        SimpleContainer box = new SimpleContainer(27);
+        for (int i = 0; i < MEDICAL.length; i++) box.setItem(i < 5 ? i : i + 4, stack("apoc_medical:" + MEDICAL[i], i == 0 ? 3 : 1));
+        String[] vanilla = {"minecraft:paper", "minecraft:potion", "minecraft:bread", "minecraft:honey_bottle", "minecraft:iron_ingot",
+                "minecraft:string", "minecraft:stick", "minecraft:leather", "minecraft:glass_bottle"};
+        for (int i = 0; i < vanilla.length; i++) box.setItem(18 + i, stack(vanilla[i], 1));
+        ChestMenu menu = ChestMenu.threeRows(1001, mc.player.getInventory(), box);
+        mc.setScreen(new ContainerScreen(menu, mc.player.getInventory(), Component.literal("医疗物品")));
+        GLFW.glfwSetCursorPos(mc.getWindow().getWindow(), 4, 4);
     }
 
     static ItemStack icon(String name) {
@@ -248,7 +291,10 @@ public final class Scenes {
                 }
             }
             case WARMING -> {
-                if (++ticks >= WARM_UP_TICKS) stage = Stage.PACK;
+                // Under Iris, blocks placed in the first second in a world can stay undrawn: rebuild every chunk once
+                // the stage stands, and give the rebuild time.
+                if (++ticks == WARM_UP_TICKS / 2) mc.levelRenderer.allChanged();
+                if (ticks >= WARM_UP_TICKS) stage = Stage.PACK;
             }
             case PACK -> {
                 version++;
@@ -258,7 +304,11 @@ public final class Scenes {
                     mc.stop();
                     return;
                 }
-                selectPack(mc, VERSIONS[version]);
+                if (PACKS.length > 0) {
+                    selectPack(mc, VERSIONS[version]);
+                } else {
+                    reload = CompletableFuture.completedFuture(null);
+                }
                 stage = Stage.RELOADING;
                 ticks = 0;
             }
@@ -330,7 +380,7 @@ public final class Scenes {
                 p.setGameMode(scene.gui() ? GameType.SURVIVAL : GameType.CREATIVE);
                 p.getAbilities().flying = false;
                 p.teleportTo(level, scene.x(), GROUND, scene.z(), scene.yaw(), scene.pitch());
-                if (scene.gui()) stockHotbar(p);
+                if (scene.gui()) stockHotbar(p, scene.name().startsWith("medical"));
             }
         });
         if (scene.gui()) hud = scene.name().equals("hud");
@@ -338,9 +388,10 @@ public final class Scenes {
         if (scene.client() != null) scene.client().run();
     }
 
-    /** The medical samples first, then vanilla items to compare them with. */
-    static void stockHotbar(ServerPlayer p) {
-        String[] ids = {"apoc_medical:bandage", "apoc_medical:tourniquet", "apoc_medical:painkiller", "minecraft:bread",
+    /** The medical samples first, then vanilla items to compare them with; or, for the medical scenes, nine medical items. */
+    static void stockHotbar(ServerPlayer p, boolean medical) {
+        String[] ids = medical ? java.util.Arrays.stream(MEDICAL).limit(9).map(n -> "apoc_medical:" + n).toArray(String[]::new)
+                : new String[] {"apoc_medical:bandage", "apoc_medical:tourniquet", "apoc_medical:painkiller", "minecraft:bread",
                 "minecraft:iron_sword", "minecraft:potion", "minecraft:torch", "minecraft:compass", "minecraft:copper_ingot"};
         for (int i = 0; i < ids.length; i++) p.getInventory().setItem(i, stack(ids[i], i == 0 ? 3 : 1));
         p.getInventory().selected = 0;

@@ -4,6 +4,7 @@
     uv run --project tools/art apoc-art packs <dir>        # preview resource packs A, B, C -> <dir>/apoc-art-<v>
     uv run --project tools/art apoc-art scenes <jars...>   # set up tools/art/scenes/run: mods, packs, options
     uv run --project tools/art apoc-art ingame             # screenshots -> docs/art/samples/ingame
+    uv run --project tools/art apoc-art export [modules]   # the chosen art -> apoc-<module>/src/main/resources/assets
 
 Run from the repository root. Deterministic: the same code writes the same bytes on every run.
 """
@@ -14,7 +15,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import icons, infected, ingame, loot, pack, pod, sheet, trade
+from . import export, icons, infected, ingame, loot, pack, pod, sheet, trade
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ROOT / 'docs/art/samples'
@@ -84,6 +85,11 @@ def main(argv=None) -> int:
     k.add_argument('out', type=Path)
     sc = sub.add_parser('scenes', help='set up the harness run directory: mod jars, sample packs, options')
     sc.add_argument('jars', nargs='+', type=Path, help='mod jars to load (apoc-mobs, apoc-raid, apoc-ark, apoc-medical)')
+    sc.add_argument('--no-packs', action='store_true', help='no sample packs: photograph the art the jars ship')
+    sc.add_argument('--seed', type=Path, help='a folder whose mods/, shaderpacks/ and config/ are copied into the run '
+                                              '(Sodium, Iris and a shader pack, say)')
+    ex = sub.add_parser('export', help="write the chosen art into the mods' assets")
+    ex.add_argument('modules', nargs='*', help=f'any of {", ".join(export.modules())}; default: all')
     ig = sub.add_parser('ingame', help='screenshots from the harness -> comparison strips')
     ig.add_argument('shots', nargs='?', type=Path, default=SCENES_RUN / 'screenshots')
     ig.add_argument('out', nargs='?', type=Path, default=SAMPLES / 'ingame')
@@ -98,13 +104,25 @@ def main(argv=None) -> int:
         for j in args.jars:
             shutil.copy2(j, mods / j.name)
             print(f'mod {j.name}')
+        for d in ('shaderpacks', 'config'):
+            if (SCENES_RUN / d).exists():
+                shutil.rmtree(SCENES_RUN / d)
+        if args.seed:
+            for j in sorted((args.seed / 'mods').glob('*.jar')):
+                shutil.copy2(j, mods / j.name)
+                print(f'mod {j.name} (seed)')
+            for d in ('shaderpacks', 'config'):
+                if (args.seed / d).is_dir():
+                    shutil.copytree(args.seed / d, SCENES_RUN / d)
+                    print(f'{d}/ (seed)')
         packs = SCENES_RUN / 'resourcepacks'
         for v in 'ABC':
             d = packs / f'apoc-art-{v}'
             if d.exists():
                 shutil.rmtree(d)
-            pack.build(v, d)
-            print(f'pack {d.name}')
+            if not args.no_packs:
+                pack.build(v, d)
+                print(f'pack {d.name}')
         options = SCENES_RUN / 'options.txt'
         if not options.exists():
             options.write_text(OPTIONS, encoding='utf-8')
@@ -113,6 +131,13 @@ def main(argv=None) -> int:
             shutil.rmtree(shots)
     elif args.cmd == 'ingame':
         ingame.build(args.shots, args.out)
+    elif args.cmd == 'export':
+        unknown = set(args.modules) - set(export.modules())
+        if unknown:
+            p.error(f'no export for {", ".join(sorted(unknown))}')
+        for m in args.modules or export.modules():
+            for f in export.run(ROOT, m):
+                print(f'wrote {f.relative_to(ROOT).as_posix()}')
     else:
         for v in 'ABC':
             root = pack.build(v, args.out / f'apoc-art-{v}')

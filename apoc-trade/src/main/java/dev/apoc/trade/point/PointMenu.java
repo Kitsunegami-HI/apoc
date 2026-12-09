@@ -15,8 +15,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The screen of a trade point: a vanilla chest screen (so the client needs nothing of apoc-trade's), whose top rows the
- * server fills. Slots that hold icons and buttons are locked: a click on one never moves the icon, it presses the button
+ * The screen of a trade point: a vanilla chest screen, whose top rows the server fills with goods and with
+ * apoc-trade's own {@link TradeIcon} items (so the client needs apoc-trade installed). Slots that hold icons and buttons
+ * are locked: a click on one never moves the icon, it presses the button
  * ({@link #onButton}), and whatever the client guessed is put right by the next sync. The player's inventory below works
  * as in any chest.
  */

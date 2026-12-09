@@ -15,6 +15,7 @@
   "item.apoc_ark.ark_beacon": "方舟信标",
   "item.apoc_ark.ark_beacon.desc": "内测用：使用后登舰，落在到达大厅",
   "block.apoc_ark.landing_pod": "降落舱",
+  "block.apoc_ark.landing_pod_base": "降落口底座",
   "apoc_ark.pod.launching": "降落舱已封闭，正在寻找落点",
   "apoc_ark.pod.busy": "你的降落舱已经在发射了",
   "apoc_ark.pod.not_aboard": "降落舱只能在舰上发射",

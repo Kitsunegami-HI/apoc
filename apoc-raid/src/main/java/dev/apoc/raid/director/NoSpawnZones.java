@@ -2,6 +2,7 @@ package dev.apoc.raid.director;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
+import dev.apoc.raid.extraction.Camps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -16,7 +17,8 @@ import org.slf4j.Logger;
 
 /**
  * The no-spawn zones admins set with {@code /apoc_raid nospawn}, kept with the world (in the overworld's saved data, for
- * every dimension). The config's zones come in through {@link DirectorSettings#noSpawnZones()}.
+ * every dimension). The config's zones come in through {@link DirectorSettings#noSpawnZones()}; the camp under the ark
+ * is one too ({@link Camps#noSpawnAt}).
  */
 public final class NoSpawnZones extends SavedData {
     private static final Logger LOG = LogUtils.getLogger();
@@ -68,10 +70,10 @@ public final class NoSpawnZones extends SavedData {
         return Optional.empty();
     }
 
-    /** Whether a zone, from the config or the world, covers {@code pos}. */
+    /** Whether a zone, from the config or the world, or the camp under the ark, covers {@code pos}. */
     public static boolean covers(ServerLevel level, BlockPos pos, List<NoSpawnZone> fromConfig) {
         for (NoSpawnZone zone : fromConfig) if (zone.covers(level.dimension(), pos)) return true;
         for (NoSpawnZone zone : of(level.getServer()).zones) if (zone.covers(level.dimension(), pos)) return true;
-        return false;
+        return Camps.noSpawnAt(level, pos);
     }
 }

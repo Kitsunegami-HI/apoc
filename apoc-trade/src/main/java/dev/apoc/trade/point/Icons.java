@@ -6,11 +6,13 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Unit;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.level.ItemLike;
 
-/** The icons trade point screens are drawn with. They live only in the screen; none ever reaches an inventory. */
+/**
+ * Building the stacks trade point screens show: apoc-trade's {@link TradeIcon}s for buttons and gaps, the goods' own
+ * items for offers. They live only in the screen; none ever reaches an inventory.
+ */
 public final class Icons {
     private Icons() {}
 
@@ -32,9 +34,9 @@ public final class Icons {
         return copy;
     }
 
-    /** A pane that fills the gaps between buttons, with no tooltip. */
+    /** The tile that fills the gaps between buttons, with no tooltip. */
     public static ItemStack filler() {
-        ItemStack stack = new ItemStack(Items.GRAY_STAINED_GLASS_PANE);
+        ItemStack stack = new ItemStack(TradeIcon.FILLER);
         stack.set(DataComponents.HIDE_TOOLTIP, Unit.INSTANCE);
         return stack;
     }
