@@ -15,7 +15,7 @@
     { "name": "CamUp", "type": "float", "count": 3, "values": [0.0, 1.0, 0.0] },
     { "name": "Velocity", "type": "float", "count": 3, "values": [0.0, -1.0, 0.0] },
     { "name": "SizeRange", "type": "float", "count": 2, "values": [0.04, 0.08] },
-    { "name": "Seed", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Seed", "type": "int", "count": 1, "values": [0] },
     { "name": "Flutter", "type": "float", "count": 1, "values": [0.0] },
     { "name": "Time", "type": "float", "count": 1, "values": [0.0] },
     { "name": "Count", "type": "float", "count": 1, "values": [0.0] },

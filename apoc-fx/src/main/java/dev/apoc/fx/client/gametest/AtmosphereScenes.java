@@ -171,14 +171,18 @@ final class AtmosphereScenes {
             AtmosphereRenderer.timer().start();
         }
         if (t == TIMED_FULL) gpuFading = AtmosphereRenderer.timer().stop();
-        if (t == TIMED_FULL + 1) AtmosphereRenderer.timer().start();
+        if (t == TIMED_FULL + 1) {
+            AtmosphereRenderer.timer().start();
+            AtmosphereRenderer.takeParticlesDrawn();
+        }
         if (t == TIMED_END) {
             List<Long> gpuFull = AtmosphereRenderer.timer().stop();
+            long particles = AtmosphereRenderer.takeParticlesDrawn();
             Minecraft mc = Minecraft.getInstance();
             int w = mc.getMainRenderTarget().width, h = mc.getMainRenderTarget().height;
-            LOG.info("apoc-fx atmosphere timed at {}x{}: without it {}; fading in {}; at full {}; GPU time of the atmosphere's passes: fading in {}; at full {}",
-                    w, h, FrameTimer.stats(before), FrameTimer.stats(fading), FrameTimer.stats(full), FrameTimer.stats(gpuFading),
-                    FrameTimer.stats(gpuFull));
+            LOG.info("apoc-fx atmosphere timed at {}x{}: without it {}; fading in {}; at full {}; GPU time of the atmosphere's passes: fading in {}; at full {};"
+                            + " particles drawn at full: {} a frame", w, h, FrameTimer.stats(before), FrameTimer.stats(fading), FrameTimer.stats(full),
+                    FrameTimer.stats(gpuFading), FrameTimer.stats(gpuFull), particles / Math.max(1, full.size()));
             mc.options.enableVsync().set(vsync);
             mc.options.framerateLimit().set(frameCap);
             mc.getWindow().setWindowed(savedWidth, savedHeight);

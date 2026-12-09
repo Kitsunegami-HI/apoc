@@ -17,8 +17,10 @@ uniform float Vignette;
 uniform vec4 Dust;        // rgb: colour; a: how much, 0..1
 uniform vec4 Frost;
 uniform vec4 Water;
-uniform float LensTime;   // seconds
+uniform float LensTime;   // seconds, wrapped (atmosphere_time.glsl)
 uniform vec2 ScreenSize;
+
+#moj_import <apoc_fx:atmosphere_time.glsl>
 
 in vec2 texCoord;
 
@@ -58,7 +60,7 @@ void main() {
     if (Water.a > 0.0) {
         float column = floor(lensUv.x * 40.0);
         float speed = 0.5 + lensHash(vec2(column, 7.0));
-        float run = fract(lensUv.y * 0.7 + LensTime * 0.02 * speed + lensHash(vec2(column, 3.0)));
+        float run = fract(lensUv.y * 0.7 + LensTime * timeTurns(0.02 * speed) + lensHash(vec2(column, 3.0)));
         float middle = 1.0 - abs(fract(lensUv.x * 40.0) - 0.5) * 2.0;
         streak = smoothstep(0.6, 0.95, middle) * smoothstep(0.0, 0.3, run) * (1.0 - smoothstep(0.3, 0.9, run))
                 * step(0.55, lensHash(vec2(column, 11.0))) * lensRim(Water.a) * Water.a;

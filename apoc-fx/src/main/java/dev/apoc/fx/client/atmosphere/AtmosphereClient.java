@@ -7,8 +7,10 @@ import dev.apoc.fx.client.CameraView;
 import dev.apoc.fx.client.FxClock;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -43,6 +45,8 @@ public final class AtmosphereClient {
     private static final RandomSource RANDOM = RandomSource.create();
     /** How far each particle layer has drifted, in blocks, by layer. */
     private static final Map<LayerKey, double[]> DRIFT = new HashMap<>();
+    /** The layers moved this frame: each moves once, however the mix came to it. */
+    private static final Set<LayerKey> MOVED = new HashSet<>();
     private static double lastFrame = Double.NaN;
     private static float gust;
 
@@ -67,16 +71,22 @@ public final class AtmosphereClient {
             return lensShowing();
         }
         double now = FxClock.now();
-        mixed = AtmosphereMix.mix(AtmosphereState.layers(now), mc.level.getSeaLevel());
+        // The camera of the frame before: a point the directional haze lies towards is far enough away for that.
+        Vec3 eye = mc.gameRenderer.getMainCamera().getPosition();
+        mixed = AtmosphereMix.mix(AtmosphereState.layers(now), mc.level.getSeaLevel(), eye.x, eye.z);
         float dt = Double.isNaN(lastFrame) ? 0 : (float) Math.clamp(now - lastFrame, 0, 10) / 20f;
         lastFrame = now;
         gust = mixed.gust <= 0 ? 0 : Gusts.at(now / Math.max(20, mixed.gustPeriod));
         float windFactor = 1 + mixed.gust * gust;
+        MOVED.clear();
         for (AtmosphereMix.ParticleLayer p : mixed.particles) {
-            double[] d = DRIFT.computeIfAbsent(new LayerKey(p.key(), p.index()), k -> new double[3]);
+            LayerKey key = new LayerKey(p.key(), p.index());
+            if (!MOVED.add(key)) continue;
+            double[] d = DRIFT.computeIfAbsent(key, k -> new double[3]);
             d[0] += mixed.windX * windFactor * p.particles().wind() * dt;
             d[1] -= p.particles().fall() * dt;
             d[2] += mixed.windZ * windFactor * p.particles().wind() * dt;
+            for (int c = 0; c < 3; c++) if (!Double.isFinite(d[c])) d[c] = 0;
         }
         return mixed.any() || lensShowing();
     }
@@ -215,6 +225,7 @@ public final class AtmosphereClient {
         LENS.clear();
         LENS_LOOK.clear();
         DRIFT.clear();
+        MOVED.clear();
         FLASH.reset();
         indoor = indoorBefore = 0;
         inAir = inAirBefore = 1;

@@ -1,6 +1,7 @@
 #version 150
 
 #moj_import <apoc_fx:haze.glsl>
+#moj_import <apoc_fx:atmosphere_time.glsl>
 
 // The atmosphere's particles: one instance per particle, its place worked out here from the instance number. Each lies
 // in a box around the camera in world coordinates, wrapping around as it drifts (Shift: the layer's drift so far less
@@ -19,9 +20,9 @@ uniform vec3 CamLeft;
 uniform vec3 CamUp;
 uniform vec3 Velocity;            // blocks a second: wind and fall
 uniform vec2 SizeRange;
-uniform float Seed;
+uniform int Seed;                 // the layer's pattern, all 32 bits
 uniform float Flutter;
-uniform float Time;               // seconds
+uniform float Time;               // seconds, wrapped (atmosphere_time.glsl)
 uniform float Count;              // how many to draw; the last fades by its fraction
 uniform float Streak;             // 1: lines along the velocity; 0: tumbling flakes
 
@@ -39,18 +40,19 @@ uint particleMix(uint x) {
     return x;
 }
 
+// Mixed with the layer's seed after the particle's own number, so two layers never line up as a whole.
 float particleRandom(uint id, uint salt) {
-    return float(particleMix(id * 8u + salt) & 0xFFFFFFu) / 16777216.0;
+    return float(particleMix(particleMix(id * 8u + salt) ^ uint(Seed)) & 0xFFFFFFu) / 16777216.0;
 }
 
 void main() {
-    uint id = uint(gl_InstanceID) + uint(Seed) * 65536u;
+    uint id = uint(gl_InstanceID);
     vec3 start = vec3(particleRandom(id, 0u), particleRandom(id, 1u), particleRandom(id, 2u)) * Box;
     vec3 rel = mod(start + Shift + Box * 0.5, Box) - Box * 0.5;
     float phase = particleRandom(id, 3u) * 6.2831853;
     float rate = 0.6 + particleRandom(id, 4u) * 0.8;
-    rel.x += Flutter * 0.5 * sin(Time * 1.3 * rate + phase);
-    rel.z += Flutter * 0.5 * cos(Time * 1.1 * rate + phase * 1.7);
+    rel.x += Flutter * 0.5 * sin(Time * timeAngular(1.3 * rate) + phase);
+    rel.z += Flutter * 0.5 * cos(Time * timeAngular(1.1 * rate) + phase * 1.7);
 
     vec3 edges = abs(rel) / (Box * 0.5);
     fade = 1.0 - smoothstep(0.75, 1.0, max(max(edges.x, edges.y), edges.z));
@@ -81,10 +83,10 @@ void main() {
         float stretch = max(size * 4.0, speed * 0.05);
         offset = side * Position.x * size * 0.5 + axis * Position.y * stretch;
     } else {
-        float spin = Time * (0.8 + particleRandom(id, 6u) * 2.0) + phase;
+        float spin = Time * timeAngular(0.8 + particleRandom(id, 6u) * 2.0) + phase;
         vec3 across = CamLeft * cos(spin) + CamUp * sin(spin);
         vec3 along = CamUp * cos(spin) - CamLeft * sin(spin);
-        float tumble = 0.35 + 0.65 * abs(sin(Time * (0.5 + particleRandom(id, 7u) * 1.5) + phase * 2.0));
+        float tumble = 0.35 + 0.65 * abs(sin(Time * timeAngular(0.5 + particleRandom(id, 7u) * 1.5) + phase * 2.0));
         offset = (across * Position.x + along * Position.y * tumble) * size;
     }
     vec3 at = rel + offset;

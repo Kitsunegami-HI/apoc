@@ -54,11 +54,24 @@ public record Ramp(float from, float velocity, float to, double start, float dur
         return new Ramp(v, carried / d, t, now, d);
     }
 
+    /**
+     * This and {@code other} as one from {@code now}: their values and speeds added, on to this one's target, arriving
+     * when the later of the two would (at least {@link #MIN_TICKS} from now).
+     */
+    public Ramp plus(Ramp other, double now) {
+        float v = clamp01(value(now) + other.value(now));
+        float s = speed(now) + other.speed(now);
+        double end = Math.max(start + duration, other.start + other.duration);
+        float left = (float) Math.max(MIN_TICKS, end - now);
+        return new Ramp(v, s, to, now, left);
+    }
+
     public boolean settled(double now) {
         return duration <= 0 || now >= start + duration;
     }
 
+    /** Into 0–1; not a number counts as 0 (Math.clamp would pass it through). */
     private static float clamp01(float v) {
-        return Math.clamp(v, 0, 1);
+        return Float.isNaN(v) ? 0 : Math.clamp(v, 0, 1);
     }
 }

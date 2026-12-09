@@ -12,6 +12,7 @@ import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import dev.apoc.fx.client.FxClock;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
+import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -199,7 +200,7 @@ public final class FxScenes {
         FxClock.hold(null);
         long t = FxClock.tick();
         start.run();
-        FxClock.hold(t + age);
+        FxClock.hold((double) t + age);
     }
 
     @SubscribeEvent
@@ -274,6 +275,9 @@ public final class FxScenes {
         }
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-fx-" + SCENES.get(index).name() + ".png";
+        if (SCENES.get(index).name().startsWith("atmosphere")) {
+            LOG.info("apoc-fx scene {}: {} atmosphere particles in the last frame", SCENES.get(index).name(), AtmosphereRenderer.particlesLastFrame());
+        }
         Consumer<net.minecraft.network.chat.Component> done = message -> LOG.info("apoc-fx scene {}: {}", name, message.getString());
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), done);
         next();

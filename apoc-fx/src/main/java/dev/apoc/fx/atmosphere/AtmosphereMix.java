@@ -14,14 +14,22 @@ import java.util.Objects;
  *     <li><b>Weights.</b> Sources of the same priority blend; a higher priority covers the lower ones by its own
  *     strength. From the highest priority down, each source's weight is its strength times the share left; the share
  *     starts at 1 and after each priority is multiplied by (1 − the largest strength in it). One profile under several
- *     sources (with the same options) counts once, its strengths added up to at most 1.</li>
+ *     sources counts once, whatever options each call gave: at one priority its strengths add up (to at most 1) before
+ *     the weights are worked out; across priorities its weights add up after, so a source fading in at a higher
+ *     priority covers the others by its own strength, not by the sum.</li>
+ *     <li><b>Options</b> (the call's wind and where the directional haze lies): a layer may carry several, the old
+ *     ones easing out as a new one eases in ({@link Weighted}); each gives a wind and a pull of the directional haze,
+ *     and the layer's point the way of their average by weight, as strong as their strengths' average (up to twice
+ *     the average vector, so two that point opposite ways fade through nothing rather than flip). So a change of
+ *     options turns the wind and swings the haze round in place, and nothing is drawn twice.</li>
  *     <li><b>Grade, wind and the like</b>: each value's offset from neutral (no grade, no wind) is added up by weight;
  *     where the weights add up past 1 it is divided by their sum, so two at full give their average rather than twice
  *     the change. Only sources that have the layer count.</li>
  *     <li><b>Haze</b>: densities add up by weight (two hazes together are thicker), down to a visibility of
- *     {@link #MIN_VISIBILITY} blocks; its colour and shape are averaged by how much density each brings.</li>
- *     <li><b>Particles</b>: every layer draws, its count times its weight; the client keeps the total within budget
- *     ({@link #share}).</li>
+ *     {@link #MIN_VISIBILITY} blocks; its colour and shape are averaged by how much density each brings. The
+ *     directional haze adds up as the wind does: each layer's pull by weight, divided by the weights' sum past 1.</li>
+ *     <li><b>Particles</b>: every layer draws once per profile, its count times its weight; the client keeps the total
+ *     within budget ({@link #share}).</li>
  *     <li><b>Lens</b>: the most of each kind; different kinds show together.</li>
  *     <li><b>Flash</b>: the rates add up by weight and all go through one {@link FlashSchedule}.</li>
  * </ul>
@@ -38,9 +46,23 @@ public final class AtmosphereMix {
      * One source's atmosphere as drawn now.
      *
      * @param key      what makes two layers the same atmosphere (the profile's id)
+     * @param options  the call's options, more than one while a change eases in; their weights need not add up to 1
      * @param strength drawn this frame, 0–1
      */
-    public record Layer(Object key, AtmosphereProfile profile, AtmosphereOptions options, float strength, int priority) {}
+    public record Layer(Object key, AtmosphereProfile profile, List<Weighted> options, float strength, int priority) {
+        public Layer {
+            options = List.copyOf(options);
+            if (options.isEmpty()) throw new IllegalArgumentException("a layer needs options, if only NONE");
+        }
+
+        /** With one set of options. */
+        public Layer(Object key, AtmosphereProfile profile, AtmosphereOptions options, float strength, int priority) {
+            this(key, profile, List.of(new Weighted(options, 1)), strength, priority);
+        }
+    }
+
+    /** One set of a layer's options and how much of it shows. */
+    public record Weighted(AtmosphereOptions options, float weight) {}
 
     /** One layer of particles to draw, with how many. */
     public record ParticleLayer(Object key, int index, AtmosphereProfile.Particles particles, float count) {}
@@ -61,10 +83,8 @@ public final class AtmosphereMix {
         public float density, base, falloff, sky, indoor, indoorDensity = 1, hazeGust;
         public float directional;
         public final float[] directionalColor = new float[3];
-        /** Where the directional haze lies: a point ({@code towardX}, {@code towardZ}) or a bearing. */
-        public boolean toward;
-        public double towardX, towardZ;
-        public float bearing;
+        /** Which way the directional haze lies from the camera: a unit vector along x and z. */
+        public float bearingX, bearingZ;
 
         /** Blocks a second along x and z. */
         public float windX, windZ, gust, gustPeriod = 100, shake;
@@ -83,13 +103,27 @@ public final class AtmosphereMix {
         }
     }
 
-    /** Mixes {@code layers}; {@code seaLevel} stands in for a haze's base where the profile says "sea_level". */
+    /** As {@link #mix(List, int, double, double)} with the camera at x = z = 0. */
     public static Mixed mix(List<Layer> layers, int seaLevel) {
+        return mix(layers, seaLevel, 0, 0);
+    }
+
+    /**
+     * Mixes {@code layers}; {@code seaLevel} stands in for a haze's base where the profile says "sea_level", and the
+     * camera's {@code eyeX}, {@code eyeZ} give the bearing of a point the directional haze lies towards.
+     */
+    public static Mixed mix(List<Layer> layers, int seaLevel, double eyeX, double eyeZ) {
         Mixed m = new Mixed();
-        List<Layer> merged = merge(layers);
-        if (merged.isEmpty()) return m;
-        float[] w = weights(merged);
+        List<Layer> grouped = merge(layers);
+        if (grouped.isEmpty()) return m;
+        List<Layer> merged = new ArrayList<>(grouped.size());
+        List<Float> weights = new ArrayList<>(grouped.size());
+        combine(grouped, weights(grouped), merged, weights);
         int n = merged.size();
+        float[] w = new float[n];
+        for (int i = 0; i < n; i++) w[i] = weights.get(i);
+        float[][] aims = new float[n][];
+        for (int i = 0; i < n; i++) aims[i] = aim(merged.get(i), eyeX, eyeZ);
 
         float sum = 0;
         for (float x : w) sum += x;
@@ -126,7 +160,8 @@ public final class AtmosphereMix {
         // Haze.
         float densityWeight = 0, indoorDensity = 0;
         float[] color = new float[3];
-        float bestDirectional = 0;
+        float pullX = 0, pullZ = 0, pullSum = 0, pullColorWeight = 0;
+        float[] pullColor = new float[3];
         for (int i = 0; i < n; i++) {
             AtmosphereProfile.Haze h = merged.get(i).profile().haze().orElse(null);
             if (h == null || w[i] <= 0) continue;
@@ -140,19 +175,22 @@ public final class AtmosphereMix {
             m.indoor += d * h.indoor();
             indoorDensity += d * h.indoorDensity();
             m.hazeGust += d * h.gust();
-            AtmosphereOptions o = merged.get(i).options();
-            boolean pointed = o.towardX().isPresent() || o.hazeBearing().isPresent();
-            float directional = w[i] * h.directional();
-            if (pointed && directional > bestDirectional) {
-                bestDirectional = directional;
-                m.directional = directional;
-                int dc = h.directionalColor().orElse(darker(h.color()));
-                unpack(dc, m.directionalColor);
-                m.toward = o.towardX().isPresent();
-                m.towardX = o.towardX().orElse(0d);
-                m.towardZ = o.towardZ().orElse(0d);
-                m.bearing = o.hazeBearing().orElse(0f);
+            float ax = aims[i][AIM_X], az = aims[i][AIM_Z], reach = (float) Math.hypot(ax, az);
+            if (h.directional() > 0 && reach > 0) {
+                float a = w[i] * h.directional();
+                pullX += ax * a;
+                pullZ += az * a;
+                pullSum += w[i] * aims[i][AIM_SHARE];
+                pullColorWeight += a * reach;
+                addColor(pullColor, h.directionalColor().orElse(darker(h.color())), a * reach);
             }
+        }
+        float pull = (float) Math.hypot(pullX, pullZ);
+        if (pull > 0) {
+            m.directional = pull / Math.max(1, pullSum);
+            m.bearingX = pullX / pull;
+            m.bearingZ = pullZ / pull;
+            for (int c = 0; c < 3; c++) m.directionalColor[c] = pullColor[c] / pullColorWeight;
         }
         if (densityWeight > 0) {
             m.haze = true;
@@ -168,20 +206,17 @@ public final class AtmosphereMix {
 
         // Wind: a profile's own, or the one the call gives, or both.
         float windSum = 0;
-        for (int i = 0; i < n; i++) if (hasWind(merged.get(i))) windSum += w[i];
+        for (int i = 0; i < n; i++) windSum += w[i] * aims[i][WIND_SHARE];
         if (windSum > 0) {
             float norm = Math.max(1, windSum);
             float periodWeight = 0, period = 0;
             for (int i = 0; i < n; i++) {
                 Layer l = merged.get(i);
-                if (!hasWind(l) || w[i] <= 0) continue;
+                if (aims[i][WIND_SHARE] <= 0 || w[i] <= 0) continue;
                 AtmosphereProfile.Wind pw = l.profile().wind().orElse(null);
-                float direction = l.options().windDirection().orElse(pw == null ? 0 : pw.direction());
-                float speed = l.options().windSpeed().orElse(pw == null ? 0 : pw.speed());
                 float k = w[i] / norm;
-                double yaw = Math.toRadians(direction);
-                m.windX += (float) (-Math.sin(yaw) * speed * k);
-                m.windZ += (float) (Math.cos(yaw) * speed * k);
+                m.windX += aims[i][WIND_X] * k;
+                m.windZ += aims[i][WIND_Z] * k;
                 if (pw != null) {
                     m.gust += pw.gust() * k;
                     m.shake += pw.shake() * k;
@@ -259,27 +294,145 @@ public final class AtmosphereMix {
         return w;
     }
 
-    /** Layers of the same profile and options count once: their strengths added (at most 1), the highest priority. */
+    /**
+     * Layers of the same profile and priority count once: their strengths added (at most 1), and their options all
+     * kept, each source's weighed by its strength.
+     */
     static List<Layer> merge(List<Layer> layers) {
         List<Layer> out = new ArrayList<>(layers.size());
         for (Layer l : layers) {
-            if (l.strength() <= 0) continue;
+            if (!(l.strength() > 0)) continue;
             int found = -1;
             for (int i = 0; i < out.size(); i++) {
-                Layer o = out.get(i);
-                if (Objects.equals(o.key(), l.key()) && o.options().equals(l.options())) {
+                if (Objects.equals(out.get(i).key(), l.key()) && out.get(i).priority() == l.priority()) {
                     found = i;
                     break;
                 }
             }
+            // Each source's options weigh as much as its strength.
             if (found < 0) {
-                out.add(new Layer(l.key(), l.profile(), l.options(), Math.min(1, l.strength()), l.priority()));
+                out.add(new Layer(l.key(), l.profile(), scaled(l.options(), l.strength()), Math.min(1, l.strength()), l.priority()));
             } else {
                 Layer o = out.get(found);
-                out.set(found, new Layer(o.key(), o.profile(), o.options(), Math.min(1, o.strength() + l.strength()), Math.max(o.priority(), l.priority())));
+                List<Weighted> options = new ArrayList<>(o.options());
+                options.addAll(scaled(l.options(), l.strength()));
+                out.set(found, new Layer(o.key(), o.profile(), options, Math.min(1, o.strength() + l.strength()), o.priority()));
             }
         }
         return out;
+    }
+
+    /**
+     * The same profile at several priorities counts once too, once each has its weight: the weights add up (at most 1)
+     * and the options are kept, weighed by them. Into {@code out} and {@code outWeights}.
+     */
+    static void combine(List<Layer> layers, float[] w, List<Layer> out, List<Float> outWeights) {
+        for (int i = 0; i < layers.size(); i++) {
+            Layer l = layers.get(i);
+            int found = -1;
+            for (int j = 0; j < out.size(); j++) {
+                if (Objects.equals(out.get(j).key(), l.key())) {
+                    found = j;
+                    break;
+                }
+            }
+            if (found < 0) {
+                out.add(new Layer(l.key(), l.profile(), scaled(l.options(), w[i]), l.strength(), l.priority()));
+                outWeights.add(w[i]);
+            } else {
+                Layer o = out.get(found);
+                List<Weighted> options = new ArrayList<>(o.options());
+                options.addAll(scaled(l.options(), w[i]));
+                out.set(found, new Layer(o.key(), o.profile(), options, o.strength(), Math.max(o.priority(), l.priority())));
+                outWeights.set(found, Math.min(1, outWeights.get(found) + w[i]));
+            }
+        }
+    }
+
+    /** {@code options} with weights adding up to {@code total}. */
+    private static List<Weighted> scaled(List<Weighted> options, float total) {
+        float sum = 0;
+        for (Weighted o : options) sum += Math.max(0, o.weight());
+        List<Weighted> out = new ArrayList<>(options.size());
+        for (Weighted o : options) out.add(new Weighted(o.options(), sum > 0 ? Math.max(0, o.weight()) / sum * total : total / options.size()));
+        return out;
+    }
+
+    private static final int WIND_X = 0, WIND_Z = 1, AIM_X = 2, AIM_Z = 3, WIND_SHARE = 4, AIM_SHARE = 5;
+
+    /**
+     * A layer's wind (blocks a second along x and z) and the pull of its directional haze (towards where it lies, as
+     * long as 1 when it points somewhere): its options' average by weight, see the class notes. Also how much of the
+     * options' weight has a wind and points the haze, which is how much the layer counts in the mix's sums: options
+     * with no wind or no point fade those in and out with their weight.
+     */
+    static float[] aim(Layer l, double eyeX, double eyeZ) {
+        float[] out = new float[6];
+        AtmosphereProfile.Wind pw = l.profile().wind().orElse(null);
+        float total = 0;
+        for (Weighted o : l.options()) total += Math.max(0, o.weight());
+        List<Weighted> options = l.options();
+        float windLength = 0, aimLength = 0;
+        for (int k = 0; k < options.size(); k++) {
+            float share = total > 0 ? Math.max(0, options.get(k).weight()) / total : k == options.size() - 1 ? 1 : 0;
+            if (share <= 0) continue;
+            AtmosphereOptions o = options.get(k).options();
+            if (pw != null || o.windDirection().isPresent() || o.windSpeed().isPresent()) {
+                double yaw = Math.toRadians(o.windDirection().orElse(pw == null ? 0 : pw.direction()));
+                float speed = o.windSpeed().orElse(pw == null ? 0 : pw.speed());
+                out[WIND_X] += (float) (-Math.sin(yaw) * speed * share);
+                out[WIND_Z] += (float) (Math.cos(yaw) * speed * share);
+                windLength += speed * share;
+                out[WIND_SHARE] += share;
+            }
+            double ux = 0, uz = 0;
+            if (o.towardX().isPresent()) {
+                double dx = o.towardX().get() - eyeX, dz = o.towardZ().orElseThrow() - eyeZ, len = Math.sqrt(dx * dx + dz * dz);
+                if (len > 1e-3) {
+                    ux = dx / len;
+                    uz = dz / len;
+                }
+            } else if (o.hazeBearing().isPresent()) {
+                double bearing = Math.toRadians(o.hazeBearing().get());
+                ux = -Math.sin(bearing);
+                uz = Math.cos(bearing);
+            }
+            if (ux != 0 || uz != 0) {
+                out[AIM_X] += (float) (ux * share);
+                out[AIM_Z] += (float) (uz * share);
+                aimLength += share;
+                out[AIM_SHARE] += share;
+            }
+        }
+        stretch(out, WIND_X, WIND_Z, windLength);
+        stretch(out, AIM_X, AIM_Z, aimLength);
+        return out;
+    }
+
+    /**
+     * The averaged vector at {@code [x], [z]} keeps its way but takes the average of the lengths that went into it, up
+     * to twice its own length: turning by up to 120 degrees keeps its strength, and opposite ways fade through nothing.
+     */
+    private static void stretch(float[] v, int x, int z, float averageLength) {
+        float length = (float) Math.hypot(v[x], v[z]);
+        if (length <= 0) return;
+        float k = Math.min(averageLength, 2 * length) / length;
+        v[x] *= k;
+        v[z] *= k;
+    }
+
+    /**
+     * The seed of a particle layer's pattern, from its profile and place in it: all 32 bits used, so two layers showing
+     * together almost never share a pattern.
+     */
+    public static int seed(Object key, int index) {
+        int h = Objects.hashCode(key) * 31 + index;
+        h ^= h >>> 16;
+        h *= 0x7feb352d;
+        h ^= h >>> 15;
+        h *= 0x846ca68b;
+        h ^= h >>> 16;
+        return h;
     }
 
     /**
@@ -295,10 +448,6 @@ public final class AtmosphereMix {
         return out;
     }
 
-    private static boolean hasWind(Layer l) {
-        return l.profile().wind().isPresent() || l.options().windDirection().isPresent() || l.options().windSpeed().isPresent();
-    }
-
     /** Adds weight × (colour − white) to a colour that starts white: the offset of a tint from no tint. */
     private static void addColorOffset(float[] into, int rgb, float weight) {
         into[0] += ((rgb >> 16 & 255) / 255f - 1) * weight;
@@ -310,12 +459,6 @@ public final class AtmosphereMix {
         into[0] += (rgb >> 16 & 255) / 255f * weight;
         into[1] += (rgb >> 8 & 255) / 255f * weight;
         into[2] += (rgb & 255) / 255f * weight;
-    }
-
-    private static void unpack(int rgb, float[] into) {
-        into[0] = (rgb >> 16 & 255) / 255f;
-        into[1] = (rgb >> 8 & 255) / 255f;
-        into[2] = (rgb & 255) / 255f;
     }
 
     /** The haze colour at 60%: the default colour of the directional haze. */

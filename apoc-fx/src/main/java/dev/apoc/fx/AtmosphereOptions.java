@@ -29,6 +29,13 @@ public record AtmosphereOptions(Optional<Float> windDirection, Optional<Float> w
         windSpeed = windSpeed.map(s -> Math.clamp(s, 0f, 30f));
     }
 
+    /** Whether every value given is a finite number; {@link Atmosphere} sends nothing and the client ignores options that are not. */
+    public boolean finite() {
+        return windDirection.map(Float::isFinite).orElse(true) && windSpeed.map(Float::isFinite).orElse(true)
+                && towardX.map(Double::isFinite).orElse(true) && towardZ.map(Double::isFinite).orElse(true)
+                && hazeBearing.map(Float::isFinite).orElse(true);
+    }
+
     /** The wind blows towards {@code yaw} (vanilla's: 0 south, 90 west). */
     public AtmosphereOptions withWindDirection(float yaw) {
         return new AtmosphereOptions(Optional.of(yaw), windSpeed, towardX, towardZ, hazeBearing);

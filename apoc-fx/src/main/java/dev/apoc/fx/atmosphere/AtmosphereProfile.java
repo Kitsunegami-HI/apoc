@@ -148,7 +148,7 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
                 COLOR.optionalFieldOf("color", 0x808080).forGetter(Particles::color),
                 ranged("alpha", 0, 1).optionalFieldOf("alpha", 1f).forGetter(Particles::alpha),
                 Blend.CODEC.optionalFieldOf("blend", Blend.ALPHA).forGetter(Particles::blend),
-                Codec.floatRange(0.005f, 4).listOf(2, 2).optionalFieldOf("size", List.of(0.04f, 0.08f))
+                ranged("size", 0.005f, 4).listOf(2, 2).optionalFieldOf("size", List.of(0.04f, 0.08f))
                         .forGetter(p -> List.of(p.sizeMin(), p.sizeMax())),
                 Codec.INT.xmap(n -> (int) clampLogged("count", n, 0, MAX_COUNT), n -> n).optionalFieldOf("count", 1000).forGetter(Particles::count),
                 ranged("radius", 4, 32).optionalFieldOf("radius", 16f).forGetter(Particles::radius),
@@ -170,7 +170,7 @@ public record AtmosphereProfile(Optional<Grade> grade, Optional<Haze> haze, List
      */
     public record Wind(float direction, float speed, float gust, int gustPeriod, float shake) {
         public static final Codec<Wind> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Codec.FLOAT.optionalFieldOf("direction", 0f).forGetter(Wind::direction),
+                Codec.FLOAT.xmap(v -> Float.isFinite(v) ? v : 0f, v -> v).optionalFieldOf("direction", 0f).forGetter(Wind::direction),
                 ranged("speed", 0, 30).optionalFieldOf("speed", 0f).forGetter(Wind::speed),
                 ranged("gust", 0, 1).optionalFieldOf("gust", 0f).forGetter(Wind::gust),
                 Codec.INT.xmap(n -> (int) clampLogged("gust_period", n, 20, 2400), n -> n).optionalFieldOf("gust_period", 100).forGetter(Wind::gustPeriod),

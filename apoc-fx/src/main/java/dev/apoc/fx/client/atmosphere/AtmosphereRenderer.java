@@ -7,13 +7,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import dev.apoc.fx.atmosphere.AtmosphereMix;
 import dev.apoc.fx.atmosphere.AtmosphereProfile;
+import dev.apoc.fx.atmosphere.MapRefresh;
 import dev.apoc.fx.client.FxClock;
 import dev.apoc.fx.client.FxPasses;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -52,13 +52,23 @@ public final class AtmosphereRenderer {
     static final int MAP = 64;
     /** Ticks between refreshes of the height map, and blocks the camera may move before it is refreshed early. */
     private static final int MAP_TICKS = 20, MAP_MOVE = 8;
+    /**
+     * The shaders get the time in seconds wrapped to this, so a float holds it to a fraction of a millisecond; whatever
+     * moves with time does so a whole number of times per period ({@code atmosphere_time.glsl}), so nothing jumps
+     * when it wraps.
+     */
+    public static final int TIME_PERIOD = 3600;
 
     private static final float[] HEIGHTS = new float[MAP * MAP];
-    private static int mapX, mapZ, mapAge = Integer.MAX_VALUE;
+    private static final MapRefresh REFRESH = new MapRefresh(MAP_TICKS, MAP_MOVE);
+    private static int mapX, mapZ;
     private static boolean mapDirty, mapValid;
     private static int heightTexture = -1, vao = -1, vbo = -1;
 
     private static final GpuTimer TIMER = new GpuTimer();
+    /** Particles drawn since {@link #takeParticlesDrawn} last read them, and in the last frame, for development scenes. */
+    private static long particlesDrawn;
+    private static int particlesLastFrame;
 
     private AtmosphereRenderer() {}
 
@@ -79,6 +89,18 @@ public final class AtmosphereRenderer {
         return false;
     }
 
+    /** For a development scene: how many particles the last frame drew. */
+    public static int particlesLastFrame() {
+        return particlesLastFrame;
+    }
+
+    /** For a development scene: how many particles were drawn since it last asked. */
+    public static long takeParticlesDrawn() {
+        long n = particlesDrawn;
+        particlesDrawn = 0;
+        return n;
+    }
+
     /** For a development scene: measure the GPU time of these passes (null while not measuring). */
     public static GpuTimer timer() {
         return TIMER;
@@ -92,6 +114,7 @@ public final class AtmosphereRenderer {
                             Matrix4f invViewProj) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
+        particlesLastFrame = 0;
         TIMER.begin();
         AtmosphereMix.Mixed m = AtmosphereClient.mixed();
         Camera camera = mc.gameRenderer.getMainCamera();
@@ -100,7 +123,8 @@ public final class AtmosphereRenderer {
         float day = Mth.clamp((mc.level.getSkyDarken(pt) - 0.2f) / 0.8f, 0, 1);
         float light = m.night + (1 - m.night) * day;
         float indoor = AtmosphereClient.indoor(pt), inAir = AtmosphereClient.inAir(pt);
-        float flash = AtmosphereClient.flash() * m.flashBrightness;
+        // Flashes light the sky and the distance: not indoors, underground or under water.
+        float flash = AtmosphereClient.flash() * m.flashBrightness * (1 - indoor) * inAir;
         boolean withDepth = depth != null && near != null;
 
         if (withDepth && (m.haze || flash > 0) && AtmosphereShaders.haze != null) {
@@ -135,7 +159,7 @@ public final class AtmosphereRenderer {
             lensUniform(sh, "Dust", AtmosphereProfile.LensKind.DUST, light);
             lensUniform(sh, "Frost", AtmosphereProfile.LensKind.FROST, light);
             lensUniform(sh, "Water", AtmosphereProfile.LensKind.WATER, light);
-            sh.safeGetUniform("LensTime").set((float) (FxClock.now() / 20));
+            sh.safeGetUniform("LensTime").set(seconds());
             sh.safeGetUniform("ScreenSize").set((float) main.width, (float) main.height);
             FxPasses.quad(sh, main);
         }
@@ -158,17 +182,7 @@ public final class AtmosphereRenderer {
         sh.safeGetUniform("HazeFalloff").set(m.falloff);
         sh.safeGetUniform("HazeSky").set(m.sky);
         sh.safeGetUniform("HazeClear").set(m.indoor * indoor);
-        float bx, bz;
-        if (m.toward) {
-            double dx = m.towardX - eye.x, dz = m.towardZ - eye.z, len = Math.sqrt(dx * dx + dz * dz);
-            bx = len < 1e-3 ? 0 : (float) (dx / len);
-            bz = len < 1e-3 ? 0 : (float) (dz / len);
-        } else {
-            double yaw = Math.toRadians(m.bearing);
-            bx = (float) -Math.sin(yaw);
-            bz = (float) Math.cos(yaw);
-        }
-        sh.safeGetUniform("HazeBearing").set(bx, bz);
+        sh.safeGetUniform("HazeBearing").set(m.bearingX, m.bearingZ);
         sh.safeGetUniform("HazeDirectional").set(m.directionalColor[0] * light, m.directionalColor[1] * light, m.directionalColor[2] * light,
                 m.directional * inAir);
     }
@@ -202,7 +216,7 @@ public final class AtmosphereRenderer {
         sh.safeGetUniform("MapSize").set((float) MAP);
         sh.safeGetUniform("CamLeft").set(left.x(), left.y(), left.z());
         sh.safeGetUniform("CamUp").set(up.x(), up.y(), up.z());
-        sh.safeGetUniform("Time").set((float) (FxClock.now() / 20 % 3600));
+        sh.safeGetUniform("Time").set(seconds());
         hazeUniforms(sh, m, eye, light, indoor, inAir);
         for (int i = 0; i < counts.length; i++) {
             int n = Mth.ceil(counts[i]);
@@ -215,7 +229,7 @@ public final class AtmosphereRenderer {
             sh.safeGetUniform("Shift").set(wrap(drift[0] - eye.x, bx), wrap(drift[1] - eye.y, by), wrap(drift[2] - eye.z, bx));
             sh.safeGetUniform("Velocity").set(m.windX * gust * p.wind(), -p.fall(), m.windZ * gust * p.wind());
             sh.safeGetUniform("SizeRange").set(p.sizeMin(), p.sizeMax());
-            sh.safeGetUniform("Seed").set((Objects.hash(layer.key(), layer.index()) & 0xFFFF) / 65536f * 1000f);
+            sh.safeGetUniform("Seed").set(AtmosphereMix.seed(layer.key(), layer.index()));
             sh.safeGetUniform("Flutter").set(p.flutter());
             sh.safeGetUniform("Count").set(counts[i]);
             sh.safeGetUniform("Streak").set(p.shape() == AtmosphereProfile.Shape.STREAK ? 1f : 0f);
@@ -230,6 +244,8 @@ public final class AtmosphereRenderer {
             sh.apply();
             GlStateManager._glBindVertexArray(vao);
             GL31.glDrawArraysInstanced(GL11.GL_TRIANGLE_STRIP, 0, 4, n);
+            particlesDrawn += n;
+            particlesLastFrame += n;
             sh.clear();
         }
         GlStateManager._glBindVertexArray(0);
@@ -237,6 +253,11 @@ public final class AtmosphereRenderer {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         RenderSystem.enableCull();
+    }
+
+    /** The effect clock in seconds, wrapped to {@link #TIME_PERIOD}. */
+    private static float seconds() {
+        return (float) (FxClock.now() / 20 % TIME_PERIOD);
     }
 
     /** {@code v} into 0..size. */
@@ -260,13 +281,11 @@ public final class AtmosphereRenderer {
     static void tickHeights(Minecraft mc, Camera camera, boolean wanted) {
         if (!wanted || mc.level == null) {
             mapValid = false;
-            mapAge = Integer.MAX_VALUE;
+            REFRESH.invalidate();
             return;
         }
         BlockPos at = camera.getBlockPosition();
-        int cx = mapX + MAP / 2, cz = mapZ + MAP / 2;
-        if (++mapAge < MAP_TICKS && Math.abs(at.getX() - cx) < MAP_MOVE && Math.abs(at.getZ() - cz) < MAP_MOVE) return;
-        mapAge = 0;
+        if (!REFRESH.due(at.getX(), at.getZ())) return;
         mapX = at.getX() - MAP / 2;
         mapZ = at.getZ() - MAP / 2;
         for (int z = 0; z < MAP; z++) {
@@ -330,6 +349,7 @@ public final class AtmosphereRenderer {
         if (vbo >= 0) GlStateManager._glDeleteBuffers(vbo);
         heightTexture = vao = vbo = -1;
         mapValid = false;
+        REFRESH.invalidate();
     }
 
     /**

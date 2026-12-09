@@ -85,7 +85,7 @@ public final class FxClient {
         AtmosphereState.set(source, profile, strength, ticks, priority, options, FxClock.now(), mc.level == null ? null : mc.level.dimension());
     }
 
-    /** {@code source}'s atmosphere moves to {@code strength}; with options that differ, the old and new cross-fade. */
+    /** {@code source}'s atmosphere moves to {@code strength}; with options that differ, it eases to them in place. */
     public static void atmosphereStrength(ResourceLocation source, float strength, int ticks, @Nullable AtmosphereOptions options) {
         AtmosphereState.strength(source, strength, ticks, options, FxClock.now());
     }
