@@ -76,5 +76,11 @@
   "block.apoc_medical.surgery_bed": "手术床",
   "apoc_medical.drug.no_lethal_wound": "没有需要止住的致命伤",
   "apoc_medical.surgery_bed.nothing": "没有需要手术的致命伤",
-  "apoc_medical.surgery_bed.done": "致命伤已解除"
+  "apoc_medical.surgery_bed.done": "致命伤已解除",
+  "subtitles.apoc_medical.drug.wrap": "缠绕绷带",
+  "subtitles.apoc_medical.drug.tighten": "勒紧止血带",
+  "subtitles.apoc_medical.drug.splint": "按压夹板",
+  "subtitles.apoc_medical.drug.pill": "吞下药片",
+  "subtitles.apoc_medical.drug.kit": "翻找急救包",
+  "subtitles.apoc_medical.drug.drink": "喝药"
 }

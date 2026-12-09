@@ -9,14 +9,17 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Dose;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.injury.Injuries;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.FileUtil;
 import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
@@ -32,6 +35,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -52,36 +57,59 @@ import org.slf4j.Logger;
  * saves {@code run/screenshots/apoc-medical-hud-<shot>.png} at each of the shots below (HUD scale 1.0; 2.0 with the chat
  * open, in a 1600x900 window and in a 1280x720 one, where it shrinks to clear the chat; downed and being got up by a
  * second player; up again with the lethal wound's clock under the wound list; then, seen from behind, crawling on two
- * disabled legs and standing on them on a painkiller, #112), all at GUI scale 3, then quits. The state is the server's
- * own, sent to the client as in play; each shot logs the pose the client holds.
+ * disabled legs and standing on them on a painkiller, #112; then each drug use motion part way through a real use, in
+ * first person and from the front, #132), all at GUI scale 3, then quits. The state is the server's own, sent to the
+ * client as in play; each shot logs the pose the client holds. {@code -PmedicalScenes=hud} or {@code =drugs} takes only
+ * those shots.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class HudScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = System.getProperty("apoc.medical.scenes") != null;
+    private static final String WHICH = System.getProperty("apoc.medical.scenes");
+    private static final boolean ENABLED = WHICH != null;
     /** Feet on the superflat ground. */
     private static final int GROUND = -60;
 
     /**
      * A shot: its name, the HUD scale, the window's size, whether the chat is open, what to set up on the server first,
-     * how long to wait before it, and whether the camera looks from behind the player.
+     * how long to wait before it, where the camera is, and whether the use key is held from a few ticks in (a drug use).
      */
-    private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks, boolean behind) {
+    private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks,
+            CameraType camera, boolean use) {
         Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {
-            this(name, scale, width, height, chat, setup, ticks, false);
+            this(name, scale, width, height, chat, setup, ticks, CameraType.FIRST_PERSON, false);
+        }
+
+        boolean hud() {
+            return !use;
         }
     }
 
+    /** When a drug shot presses the use key, in ticks after its setup: the server has put the drug in hand by then. */
+    private static final int USE_AT = 4;
+
     private static final Consumer<ServerPlayer> NOTHING = p -> {};
-    private static final List<Shot> SHOTS = List.of(
+    private static final List<Shot> ALL_SHOTS = java.util.stream.Stream.of(List.of(
             new Shot("wounded-1.0", 1.0, 1600, 900, false, HudScenes::wound, 60),
             new Shot("wounded-2.0-chat", 2.0, 1600, 900, true, NOTHING, 20),
             new Shot("wounded-2.0-chat-720p", 2.0, 1280, 720, true, NOTHING, 30),
             new Shot("rescue-1.0", 1.0, 1600, 900, false, HudScenes::downAndRescue, 50),
             // Getting up takes rescueSeconds (5 s by default) from the first interaction.
             new Shot("lethal-1.0", 1.0, 1600, 900, false, NOTHING, 80),
-            new Shot("legs-crawl", 1.0, 1600, 900, false, HudScenes::legsOut, 60, true),
-            new Shot("legs-painkiller", 1.0, 1600, 900, false, HudScenes::painkiller, 40, true));
+            new Shot("legs-crawl", 1.0, 1600, 900, false, HudScenes::legsOut, 60, CameraType.THIRD_PERSON_BACK, false),
+            new Shot("legs-painkiller", 1.0, 1600, 900, false, HudScenes::painkiller, 40, CameraType.THIRD_PERSON_BACK, false)),
+            // Each motion part way into its use (ticks after the key goes down): mid loop, a pull, a press, at the mouth,
+            // drinking, a reach into the kit.
+            use("wrap", MedicalItems.BANDAGE, b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1), 25),
+            use("tighten", MedicalItems.TOURNIQUET, b -> b.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1), 10),
+            use("splint", MedicalItems.SPLINT, b -> b.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1), 27),
+            use("pill", MedicalItems.PAINKILLER, b -> b.addWound(Part.CHEST, Injuries.PAIN, 1), 20),
+            use("drink", MedicalItems.HERBAL_TEA, b -> hp(b, Part.CHEST, 0.6f), 30),
+            use("kit", MedicalItems.FIELD_KIT, b -> hp(b, Part.LEFT_ARM, 0.5f), 13)).flatMap(List::stream).toList();
+    private static final List<Shot> SHOTS = ALL_SHOTS.stream()
+            .filter(s -> !"hud".equals(WHICH) || s.hud())
+            .filter(s -> !"drugs".equals(WHICH) || !s.hud())
+            .toList();
     /** What the open chat shows. */
     private static final List<String> CHAT = List.of(
             "<Medic> Hold still, tourniquet first.", "<Scout> Two infected by the north wall.", "<Medic> Your leg is gone, no sprinting.",
@@ -124,7 +152,12 @@ public final class HudScenes {
                 if (++ticks >= 60) next(mc);
             }
             case WAITING -> {
-                if (++ticks >= SHOTS.get(index).ticks()) {
+                Shot shot = SHOTS.get(index);
+                if (shot.use() && ticks == USE_AT) {
+                    KeyMapping.click(mc.options.keyUse.getKey());
+                    mc.options.keyUse.setDown(true);
+                }
+                if (++ticks >= shot.ticks()) {
                     mc.getToasts().clear();
                     stage = Stage.SHOOT;
                 }
@@ -167,7 +200,8 @@ public final class HudScenes {
             mc.getWindow().setWindowed(shot.width(), shot.height());
             mc.resizeDisplay();
         }
-        mc.options.setCameraType(shot.behind() ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
+        mc.options.keyUse.setDown(false);
+        mc.options.setCameraType(shot.camera());
         mc.gui.getChat().clearMessages(false);
         if (shot.chat()) {
             for (String line : CHAT) mc.gui.getChat().addMessage(Component.literal(line));
@@ -227,6 +261,35 @@ public final class HudScenes {
         body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
         Bodies.apply(player, body);
         player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);
+    }
+
+    /**
+     * Two shots of one drug use (#132): in first person and from the front, each {@code at} ticks after the use key goes
+     * down, on a body given something to use it on.
+     */
+    private static List<Shot> use(String motion, Supplier<? extends Item> drug, Consumer<Body> wound, int at) {
+        Consumer<ServerPlayer> setup = player -> holding(player, drug.get(), wound);
+        return List.of(new Shot("use-" + motion + "-first", 1.0, 1600, 900, false, setup, USE_AT + at, CameraType.FIRST_PERSON, true),
+                new Shot("use-" + motion + "-front", 1.0, 1600, 900, false, setup, USE_AT + at, CameraType.THIRD_PERSON_FRONT, true));
+    }
+
+    /** A whole, standing body with one thing wrong, the drug in the main hand and nothing in the other. */
+    private static void holding(ServerPlayer player, Item drug, Consumer<Body> wound) {
+        if (rescuer != null) player.server.getPlayerList().remove(rescuer);
+        rescuer = null;
+        downed = null;
+        player.stopUsingItem();
+        Downed.operate(player);
+        Body body = Bodies.of(player);
+        body.removeWoundsIf((id, w) -> true);
+        body.drugs().clear();
+        body.setDrugLoad(0);
+        for (Part p : Part.ALL) hp(body, p, 1);
+        wound.accept(body);
+        Bodies.apply(player, body);
+        player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(drug));
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
     }
 
     /** A painkiller at full strength: the player stands on the two disabled legs. */

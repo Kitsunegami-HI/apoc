@@ -3,7 +3,7 @@
   "tier": "standard",
   "use_ticks": 160,
   "target": "part",
-  "animation": "bandage",
+  "animation": "splint",
   "parts": ["chest", "left_arm", "right_arm", "left_leg", "right_leg"],
   "treats": ["apoc_medical:fracture"]
 }

@@ -1,0 +1,64 @@
+{
+  "drug.wrap": {
+    "subtitle": "subtitles.apoc_medical.drug.wrap",
+    "sounds": [
+      {
+        "name": "minecraft:item.armor.equip_leather",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "drug.tighten": {
+    "subtitle": "subtitles.apoc_medical.drug.tighten",
+    "sounds": [
+      {
+        "name": "minecraft:entity.leash_knot.place",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  },
+  "drug.splint": {
+    "subtitle": "subtitles.apoc_medical.drug.splint",
+    "sounds": [
+      {
+        "name": "minecraft:block.wood.place",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.2
+      }
+    ]
+  },
+  "drug.pill": {
+    "subtitle": "subtitles.apoc_medical.drug.pill",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.drink",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.5
+      }
+    ]
+  },
+  "drug.kit": {
+    "subtitle": "subtitles.apoc_medical.drug.kit",
+    "sounds": [
+      {
+        "name": "minecraft:item.bundle.remove_one",
+        "type": "event",
+        "volume": 0.8
+      }
+    ]
+  },
+  "drug.drink": {
+    "subtitle": "subtitles.apoc_medical.drug.drink",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.drink",
+        "type": "event"
+      }
+    ]
+  }
+}

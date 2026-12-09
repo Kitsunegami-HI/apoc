@@ -6,9 +6,27 @@ plugins {
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
-// Dev only: `./gradlew :apoc-medical:runClient -PmedicalScenes` saves screenshots of the body HUD at two scales to
-// run/screenshots/apoc-medical-hud-*.png and quits (gametest/HudScenes), like the other mods' -P<mod>Scenes.
+// Dev only: `./gradlew :apoc-medical:runClient -PmedicalScenes` saves screenshots of the body HUD and of the drug use
+// motions to run/screenshots/apoc-medical-hud-*.png and quits (gametest/HudScenes), like the other mods'
+// -P<mod>Scenes; `-PmedicalScenes=hud` or `=drugs` takes only those.
 if (project.hasProperty('medicalScenes')) {
-    neoForge.runs.client.systemProperty 'apoc.medical.scenes', 'true'
+    neoForge.runs.client.systemProperty 'apoc.medical.scenes', project.property('medicalScenes') ?: 'all'
     neoForge.runs.client.programArguments.addAll('--width', '1600', '--height', '900')
+}
+
+// -PmedicalSeed=<dir>: as apoc-fx's -PfxSeed (README): makes run/mods and run/shaderpacks match <dir>/mods and
+// <dir>/shaderpacks and copies <dir>/config over run/config, to take the shots over Sodium and Iris with a shader pack.
+// An empty <dir> takes the extra mods out again (do that before runGameTestServer, which shares run/).
+if (project.hasProperty('medicalSeed')) {
+    def seed = file(project.property('medicalSeed'))
+    // A Sync would skip itself for an empty seed and leave the last mods behind, so clear first, then copy.
+    def clearRun = tasks.register('clearSeededClientRun', Delete) {
+        delete fileTree('run') { include 'mods/**', 'shaderpacks/**' }
+    }
+    def seedRun = tasks.register('seedClientRun', Copy) {
+        dependsOn clearRun
+        from(seed) { include 'mods/**', 'shaderpacks/**', 'config/**' }
+        into file('run')
+    }
+    tasks.named('runClient') { dependsOn seedRun }
 }

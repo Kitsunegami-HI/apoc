@@ -109,15 +109,50 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         }
     }
 
-    /** How using it looks. */
+    /**
+     * How using it looks and sounds (#132), in first and third person. {@code eat} and {@code drink} are vanilla's; the
+     * rest are apoc-medical's own motions, timed by how far the use has got ({@link DrugMotion}), so a slower use (while
+     * downed) moves slower:
+     *
+     * <ul>
+     *   <li>{@code wrap}: both hands circle in front of the chest (bandages and dressings);</li>
+     *   <li>{@code tighten}: both hands pull apart (a tourniquet);</li>
+     *   <li>{@code splint}: both hands press down (a splint);</li>
+     *   <li>{@code pill}: the hand goes up to the mouth, once (pills);</li>
+     *   <li>{@code kit}: one hand holds the kit, the other takes from it (field and surgery kits).</li>
+     * </ul>
+     */
     public enum Animation implements StringRepresentable {
-        NONE(UseAnim.NONE), EAT(UseAnim.EAT), DRINK(UseAnim.DRINK), BANDAGE(UseAnim.BRUSH);
+        NONE(UseAnim.NONE, 0, 0),
+        EAT(UseAnim.EAT, 0, 0),
+        DRINK(UseAnim.DRINK, 0, 0),
+        WRAP(UseAnim.NONE, 3, 0.5f),
+        TIGHTEN(UseAnim.NONE, 2, 0.5f),
+        SPLINT(UseAnim.NONE, 3, 0.5f),
+        PILL(UseAnim.NONE, 1, 0.45f),
+        KIT(UseAnim.NONE, 3, 0.5f);
 
         static final Codec<Animation> CODEC = StringRepresentable.fromEnum(Animation::values);
         final UseAnim anim;
+        /** How many times the motion goes round over one use; 0 for none of apoc-medical's own. */
+        public final int beats;
+        /** Where in each beat its sound is played, 0–1. */
+        public final float soundAt;
 
-        Animation(UseAnim anim) {
+        Animation(UseAnim anim, int beats, float soundAt) {
             this.anim = anim;
+            this.beats = beats;
+            this.soundAt = soundAt;
+        }
+
+        /** One of apoc-medical's own motions, drawn by it rather than by vanilla. */
+        public boolean custom() {
+            return beats > 0;
+        }
+
+        /** Whether the motion takes both hands, so the other hand comes in to help. */
+        public boolean twoHanded() {
+            return this == WRAP || this == TIGHTEN || this == SPLINT || this == KIT;
         }
 
         @Override

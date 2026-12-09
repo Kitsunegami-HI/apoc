@@ -7,6 +7,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.LivingEntity;
@@ -57,6 +58,28 @@ public class DrugItem extends Item {
     public UseAnim getUseAnimation(ItemStack stack) {
         DrugSync.Info info = DrugSync.info(this);
         return info == null ? UseAnim.NONE : info.animation().anim;
+    }
+
+    /**
+     * Each beat of the motion's sound (#132), from the server so everyone near hears it, the user too. Timed by the use's
+     * progress ({@link DrugMotion}), as the motion is drawn.
+     */
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        if (level.isClientSide) return;
+        DrugSync.Info info = DrugSync.info(this);
+        if (info == null || !DrugMotion.soundsNow(info.animation(), getUseDuration(stack, entity), remaining - 1)) return;
+        SoundEvent sound = DrugSounds.of(info.animation());
+        if (sound != null) {
+            level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound, entity.getSoundSource(), 0.8f,
+                    0.95f + level.random.nextFloat() * 0.1f);
+        }
+    }
+
+    /** The drink motion's own sound event, vanilla's drinking for now. */
+    @Override
+    public SoundEvent getDrinkingSound() {
+        return DrugSounds.DRINK.get();
     }
 
     @Override
