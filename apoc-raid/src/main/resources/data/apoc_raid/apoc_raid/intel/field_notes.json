@@ -1,0 +1,4 @@
+{
+  "items": "apoc_raid:field_notes",
+  "reward": { "type": "apoc:experience", "points": 30 }
+}

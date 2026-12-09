@@ -37,8 +37,8 @@ public final class SurgeCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
-        dispatcher.register(Commands.literal(ApocRaid.MODID).requires(s -> s.hasPermission(2))
-                .then(Commands.literal("surge")
+        dispatcher.register(Commands.literal(ApocRaid.MODID)
+                .then(Commands.literal("surge").requires(s -> s.hasPermission(2))
                         .executes(SurgeCommands::show)
                         .then(Commands.literal("start").executes(c -> force(c, SurgePhase.WARNING)))
                         .then(Commands.literal("next").executes(c -> force(c, SurgeRules.next(Surges.phase(c.getSource().getServer())))))
