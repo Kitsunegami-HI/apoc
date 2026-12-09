@@ -59,7 +59,9 @@ public final class PodScreen extends Screen {
                 .addOverlay(MapOverlays.markers(() -> picked == null ? List.of()
                         : List.of(new MapOverlays.Marker(picked.blockX() + 0.5, picked.blockZ() + 0.5, SITE, Component.translatable("apoc_ark.pod_screen.site")))))
                 .onPick(this::pick);
-        map.viewport().fit(minX, minZ, maxX + 1, maxZ + 1);
+        // A little of the ground round the area shows, so its outline stands inside the map, not on its edge.
+        int margin = Math.max(16, open.area().radius() / 8);
+        map.viewport().fit(minX - margin, minZ - margin, maxX + 1 + margin, maxZ + 1 + margin);
         map.viewport().bound(minX, minZ, maxX, maxZ);
         addRenderableWidget(map);
 

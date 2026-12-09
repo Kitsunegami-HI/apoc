@@ -98,7 +98,9 @@ public final class PodScenes {
     /** Ticks since the pod screen was asked for; -1 when it is not. */
     private static int screenTicks = -1;
     private static volatile @Nullable LandingPregen.Progress progress;
-    private static long tickNanosSum, tickNanosMax, tickSamples;
+    private static long tickNanosSum, tickNanosMax, tickSamples, pausedSamples;
+    /** The server's average tick once the area is ready, for comparison. */
+    private static long idleNanosSum, idleSamples;
 
     static {
         // The room's south end, looking north at the three pods.
@@ -224,6 +226,11 @@ public final class PodScenes {
             tickNanosSum += nanos;
             tickNanosMax = Math.max(tickNanosMax, nanos);
             tickSamples++;
+            if (p.paused()) pausedSamples++;
+        } else if (p != null && p.phase() == LandingPregen.Phase.READY && shot == Shot.READY && screenTicks >= MAP_TICKS) {
+            // The average covers the last 100 ticks: by now none of them generated anything.
+            idleNanosSum += server.getAverageTickTimeNanos();
+            idleSamples++;
         }
         if (screenTicks >= 0) screenTicks++;
         switch (shot) {
@@ -248,6 +255,8 @@ public final class PodScenes {
                         openPodScreen(server);
                     }
                 } else if (screenTicks >= MAP_TICKS * 2 && mc.screen instanceof PodScreen) {
+                    LOG.info("apoc-ark landing scenes: the server's average tick once the area was ready: {} ms",
+                            String.format("%.1f", idleSamples == 0 ? 0 : idleNanosSum / (double) idleSamples / 1e6));
                     grab(mc, "pod_screen_ready");
                     screenTicks = 0;
                     shot = Shot.PICKED;
@@ -280,9 +289,9 @@ public final class PodScenes {
     private static void logTiming(LandingPregen.Progress p) {
         double meanMs = tickSamples == 0 ? 0 : tickNanosSum / (double) tickSamples / 1e6;
         LOG.info("apoc-ark landing scenes: the landing area ({} chunks: {} generated, {} there before) was ready in {} s at {} chunks a"
-                        + " tick; the server's average tick while generating: mean {} ms, highest {} ms",
+                        + " tick; the server's average tick while generating: mean {} ms, highest {} ms; paused {}% of the time",
                 p.total(), p.generated(), p.existing(), String.format("%.1f", p.millis() / 1000.0), ArkConfig.pregen().chunksPerTick(),
-                String.format("%.1f", meanMs), String.format("%.1f", tickNanosMax / 1e6));
+                String.format("%.1f", meanMs), String.format("%.1f", tickNanosMax / 1e6), tickSamples == 0 ? 0 : pausedSamples * 100 / tickSamples);
     }
 
     private static void createWorld(Minecraft mc) {
