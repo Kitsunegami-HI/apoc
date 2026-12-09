@@ -20,7 +20,9 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 @EventBusSubscriber(modid = ApocMap.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FarSetup {
     static final boolean IRIS = ModList.get().isLoaded("iris");
-    static final boolean DISTANT_HORIZONS = ModList.get().isLoaded("distanthorizons");
+    private static final boolean DISTANT_HORIZONS_LOADED = ModList.get().isLoaded("distanthorizons");
+    /** DH's API matched what this was built against and its listeners are bound. */
+    private static volatile boolean distantHorizonsReady;
     @Nullable
     static ShaderInstance terrain, composite;
 
@@ -36,6 +38,13 @@ public final class FarSetup {
 
     @SubscribeEvent
     static void clientSetup(FMLClientSetupEvent event) {
-        if (DISTANT_HORIZONS) event.enqueueWork(() -> DhCompat.init(FarTerrain::afterDistantHorizons));
+        if (DISTANT_HORIZONS_LOADED) {
+            event.enqueueWork(() -> distantHorizonsReady = DhCompat.init(() -> FarTerrain.shown() != null, FarTerrain::afterDistantHorizons));
+        }
+    }
+
+    /** Whether the far view works with Distant Horizons: loaded, its API one this was built for, and nothing failed since. */
+    static boolean distantHorizons() {
+        return distantHorizonsReady && DhCompat.usable();
     }
 }

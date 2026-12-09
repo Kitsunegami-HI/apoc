@@ -31,7 +31,9 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GL14;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 /**
  * Draws part of a terrain summary far away, at its true size and place: the terrain below the ark (M3a), and later what
@@ -107,8 +109,15 @@ public final class FarTerrain {
     @Nullable
     private static FarView view;
     private static final FarMeshes MESHES = new FarMeshes();
+    private static final Logger LOG = LogUtils.getLogger();
     @Nullable
-    private static TextureTarget far, worldDepth;
+    private static TextureTarget far;
+    /** Late compositing: a copy of the world's depth, depth only. */
+    private static final DepthCopy WORLD_DEPTH = new DepthCopy();
+    /** Frames in a row a late composite was asked for but the hook after the level never ran ({@code GameRendererMixin}). */
+    private static int lateMissed;
+    /** The hook after the level is not there (another mod changed that call): no far view while a shader pack is on. */
+    private static boolean lateUnavailable;
     private static long frame, dhFrame = Long.MIN_VALUE;
     private static Pending pending = Pending.NONE;
     private static final Matrix4f PROJECTION = new Matrix4f(), MODEL_VIEW = new Matrix4f(), FAR_PROJECTION = new Matrix4f(),
@@ -124,8 +133,29 @@ public final class FarTerrain {
     private FarTerrain() {}
 
     public static void show(@Nullable FarView newView) {
-        if (view == null || newView == null || newView.tiles() != view.tiles()) RenderSystem.recordRenderCall(MESHES::clear);
+        if (newView == null) {
+            view = null;
+            release();
+            return;
+        }
+        if (view == null || newView.tiles() != view.tiles()) RenderSystem.recordRenderCall(MESHES::clear);
         view = newView;
+    }
+
+    /**
+     * Frees the meshes and the framebuffers once nothing is shown (on the render thread, unless something was shown again
+     * in between): they are made again, to fit the screen, when a view is next shown.
+     */
+    private static void release() {
+        RenderSystem.recordRenderCall(() -> {
+            if (view != null) return;
+            MESHES.clear();
+            if (far != null) {
+                far.destroyBuffers();
+                far = null;
+            }
+            WORLD_DEPTH.close();
+        });
     }
 
     @Nullable
@@ -169,7 +199,7 @@ public final class FarTerrain {
     /** A new player object: a change of dimension or a respawn. Whoever showed the view shows it again if it still applies. */
     @SubscribeEvent
     static void clone(ClientPlayerNetworkEvent.Clone event) {
-        view = null;
+        show(null);
     }
 
     /** Before the frame: targets made to fit the screen before the world draws, never during it. */
@@ -177,10 +207,14 @@ public final class FarTerrain {
     static void framePre(RenderFrameEvent.Pre event) {
         frame++;
         if (pending != Pending.NONE) lastTiming = Timing.NONE;
+        if (pending == Pending.LATE && ++lateMissed >= 3 && !lateUnavailable) {
+            lateUnavailable = true;
+            LOG.warn("apoc-map: the hook after the level never ran (another mod changed GameRenderer.render); no far view while a shader pack is on");
+        }
         pending = Pending.NONE;
         if (view == null) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
-        far = fit(far, main.width, main.height, false);
+        far = fit(far, main.width, main.height);
         main.bindWrite(true);
     }
 
@@ -200,9 +234,9 @@ public final class FarTerrain {
         SKY_TINT[0] = fog[0];
         SKY_TINT[1] = fog[1];
         SKY_TINT[2] = fog[2];
-        if (shaderPackInUse(mc)) {
-            pending = Pending.LATE;
-        } else if (FarSetup.DISTANT_HORIZONS && dhFrame == frame - 1) {
+        if (shaderPackInUse()) {
+            if (!lateUnavailable) pending = Pending.LATE;
+        } else if (FarSetup.distantHorizons() && dhFrame == frame - 1) {
             pending = Pending.EARLY_IN_DH;
         } else {
             drawAndComposite(Timing.EARLY, false, false);
@@ -221,22 +255,14 @@ public final class FarTerrain {
     public static void afterLevel() {
         if (pending != Pending.LATE) return;
         pending = Pending.NONE;
-        drawAndComposite(Timing.LATE, true, FarSetup.DISTANT_HORIZONS && dhFrame == frame);
+        lateMissed = 0;
+        drawAndComposite(Timing.LATE, true, FarSetup.distantHorizons() && dhFrame == frame);
     }
 
-    private static boolean shaderPackInUse(Minecraft mc) {
-        if (FarSetup.IRIS) return IrisCompat.shaderPackInUse();
-        // Without Iris: a pipeline that draws the world elsewhere than vanilla's main framebuffer redraws the sky too.
-        // Asked once a second, not every frame: reading GL state back waits for the GPU on a threaded driver.
-        if (frame >= packCheckedFrame + 60 || frame < packCheckedFrame) {
-            packCheckedFrame = frame;
-            packWithoutIris = GlStateManager._getInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING) != mc.getMainRenderTarget().frameBufferId;
-        }
-        return packWithoutIris;
+    /** On NeoForge 1.21.1 only Iris runs shader packs: without it, none is on. */
+    private static boolean shaderPackInUse() {
+        return FarSetup.IRIS && IrisCompat.shaderPackInUse();
     }
-
-    private static long packCheckedFrame = Long.MIN_VALUE / 2;
-    private static boolean packWithoutIris;
 
     /**
      * Draws the view into its own framebuffer and composites it onto vanilla's main one, leaving that bound with its
@@ -253,11 +279,7 @@ public final class FarTerrain {
         long start = System.nanoTime();
         if (MEASURE) GPU.begin();
 
-        if (useWorld) {
-            // A depth blit needs the same format on both sides: with stencil it is depth32f + stencil8.
-            worldDepth = fit(worldDepth, main.width, main.height, main.isStencilEnabled());
-            worldDepth.copyDepthFrom(main);
-        }
+        if (useWorld) WORLD_DEPTH.copyFrom(main);
 
         // The terrain, into the far view's own framebuffer. The masks first: a clear obeys them, and the sky leaves the
         // depth mask off.
@@ -299,17 +321,20 @@ public final class FarTerrain {
         sh.safeGetUniform("UseDh").set(dh ? 1 : 0);
         sh.safeGetUniform("DhReverseZ").set(dh && !byPack && DhCompat.reverseZ() ? 1 : 0);
         sh.safeGetUniform("DhZeroToOne").set(dh && !byPack && DhCompat.zeroToOne() ? 1 : 0);
+        sh.apply();
+        // The blending after the program: whatever applying a program may set (vanilla's does not, but a mod may hook it),
+        // the composite blends over the picture by its alpha.
         RenderSystem.enableBlend();
+        RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.colorMask(true, true, true, false);
-        sh.apply();
         int active = GlStateManager._getActiveTexture();
         bindSampler(sh, 0, "FarColor", target.getColorTextureId());
         bindSampler(sh, 1, "FarDepth", target.getDepthTextureId());
-        bindSampler(sh, 2, "WorldDepth", useWorld ? worldDepth.getDepthTextureId() : target.getDepthTextureId());
+        bindSampler(sh, 2, "WorldDepth", useWorld ? WORLD_DEPTH.texture() : target.getDepthTextureId());
         bindSampler(sh, 3, "DhDepth", dh ? dhDepth : target.getDepthTextureId());
         GlStateManager._activeTexture(active);
         BufferBuilder bb = RenderSystem.renderThreadTesselator().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
@@ -358,18 +383,10 @@ public final class FarTerrain {
         GlStateManager._bindTexture(texture);
     }
 
-    /** A target of the given size; for a depth copy, with the main target's depth format (stencil or not). */
-    private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean stencil) {
-        if (t != null && t.isStencilEnabled() != stencil) {
-            t.destroyBuffers();
-            t = null;
-        }
-        if (t == null) {
-            t = new TextureTarget(width, height, true, Minecraft.ON_OSX);
-            if (stencil) t.enableStencil();
-        } else if (t.width != width || t.height != height) {
-            t.resize(width, height, Minecraft.ON_OSX);
-        }
+    /** A colour and depth target of the given size. */
+    private static TextureTarget fit(@Nullable TextureTarget t, int width, int height) {
+        if (t == null) return new TextureTarget(width, height, true, Minecraft.ON_OSX);
+        if (t.width != width || t.height != height) t.resize(width, height, Minecraft.ON_OSX);
         return t;
     }
 }

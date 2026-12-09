@@ -1,5 +1,6 @@
 package dev.apoc.map.compat.distanthorizons;
 
+import com.mojang.logging.LogUtils;
 import com.seibel.distanthorizons.api.DhApi;
 import com.seibel.distanthorizons.api.enums.config.EDhApiDepthDirection;
 import com.seibel.distanthorizons.api.enums.config.EDhApiDepthRange;
@@ -11,7 +12,7 @@ import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhAp
 import com.seibel.distanthorizons.api.methods.events.sharedParameterObjects.DhApiRenderParam;
 import com.seibel.distanthorizons.api.objects.DhApiResult;
 import com.seibel.distanthorizons.api.objects.math.DhApiMat4f;
-import com.mojang.logging.LogUtils;
+import java.util.function.BooleanSupplier;
 import org.joml.Matrix4f;
 import org.slf4j.Logger;
 
@@ -22,52 +23,102 @@ import org.slf4j.Logger;
  * <p>DH draws its terrain into its own colour and depth textures with its own projection, then copies only the colour
  * into the picture, so the world's depth still reads "sky" where DH drew. The far view therefore reads DH's depth texture
  * and compares distances per pixel: whichever is nearer shows. Two of DH's events are used: before it draws (its
- * projection for this frame) and after it has copied its colour in (the moment the far view composites when no shader
- * pack is on: DH's terrain is in the picture, vanilla's terrain not yet).
+ * projection and planes for this frame) and after it has copied its colour in (the moment the far view composites when no
+ * shader pack is on: DH's terrain is in the picture, vanilla's terrain not yet).
+ *
+ * <p>It is built against DH's API {@value #API_MAJOR}.{@value #API_MINOR} and switches itself off for any other major
+ * version or an older minor one. Anything of DH's it touches that turns out missing or changed (a {@link LinkageError})
+ * also switches it off, logged once: the far view then simply ignores DH, and DH's event dispatch or the frame never sees
+ * the error.
  */
 public final class DhCompat {
     private static final Logger LOG = LogUtils.getLogger();
+    /** The DH API this was built and tested against (DH 3.4.1). */
+    public static final int API_MAJOR = 7, API_MINOR = 3;
     private static final Matrix4f PROJECTION = new Matrix4f();
     private static volatile boolean projectionKnown;
     private static volatile float nearPlane, farPlane;
+    /** Off until {@link #init} succeeds, and for good after any linkage failure. */
+    private static volatile boolean disabled = true;
 
     private DhCompat() {}
 
-    /** Listens to DH's render events; {@code afterRender} runs on the render thread each time DH has drawn a frame. */
-    public static void init(Runnable afterRender) {
-        DhApi.events.bind(DhApiBeforeRenderEvent.class, new DhApiBeforeRenderEvent() {
-            @Override
-            public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
-                // A shader pack's shadow pass also comes through here, with an orthographic projection: keep only the
-                // perspective one the picture is drawn with (the shadow pass runs first, so the last one wins).
-                if (toJoml(event.value.dhProjectionMatrix, PROJECTION)) {
-                    nearPlane = event.value.nearClipPlane;
-                    farPlane = event.value.farClipPlane;
-                    projectionKnown = true;
+    /**
+     * Listens to DH's render events, if its API is one this was built for. {@code wanted} says whether a far view is
+     * shown (else the listeners return at once); {@code afterRender} runs on the render thread each time DH has drawn a
+     * frame. Returns whether DH is in use.
+     */
+    public static boolean init(BooleanSupplier wanted, Runnable afterRender) {
+        try {
+            int major = DhApi.getApiMajorVersion(), minor = DhApi.getApiMinorVersion();
+            if (major != API_MAJOR || minor < API_MINOR) {
+                LOG.warn("apoc-map: Distant Horizons {} has API {}.{}; built against {}.{}, so the far view ignores Distant Horizons",
+                        DhApi.getModVersion(), major, minor, API_MAJOR, API_MINOR);
+                return false;
+            }
+            DhApi.events.bind(DhApiBeforeRenderEvent.class, new DhApiBeforeRenderEvent() {
+                @Override
+                public void beforeRender(DhApiCancelableEventParam<DhApiRenderParam> event) {
+                    if (disabled || !wanted.getAsBoolean()) return;
+                    try {
+                        // A shader pack's shadow pass also comes through here, with an orthographic projection: keep only
+                        // the perspective one the picture is drawn with (the shadow pass runs first, so the last one wins).
+                        DhApiRenderParam p = event.value;
+                        if (toJoml(p.dhProjectionMatrix, PROJECTION)) {
+                            nearPlane = p.nearClipPlane;
+                            farPlane = p.farClipPlane;
+                            projectionKnown = true;
+                        }
+                    } catch (LinkageError e) {
+                        fail("reading its render event", e);
+                    }
                 }
-            }
-        });
-        DhApi.events.bind(DhApiAfterRenderEvent.class, new DhApiAfterRenderEvent() {
-            @Override
-            public void afterRender(DhApiEventParam<Void> event) {
-                afterRender.run();
-            }
-        });
-        LOG.info("apoc-map: Distant Horizons {} (API {}.{}) found; the far view gives way to its terrain where it is nearer",
-                DhApi.getModVersion(), DhApi.getApiMajorVersion(), DhApi.getApiMinorVersion());
+            });
+            DhApi.events.bind(DhApiAfterRenderEvent.class, new DhApiAfterRenderEvent() {
+                @Override
+                public void afterRender(DhApiEventParam<Void> event) {
+                    if (disabled || !wanted.getAsBoolean()) return;
+                    afterRender.run();
+                }
+            });
+            disabled = false;
+            LOG.info("apoc-map: Distant Horizons {} (API {}.{}) found; the far view gives way to its terrain where it is nearer",
+                    DhApi.getModVersion(), major, minor);
+            return true;
+        } catch (LinkageError e) {
+            fail("starting", e);
+            return false;
+        }
+    }
+
+    /** Whether DH is in use: its API matched and nothing of it has failed to link since. */
+    public static boolean usable() {
+        return !disabled;
+    }
+
+    private static void fail(String doing, LinkageError e) {
+        if (!disabled) LOG.warn("apoc-map: Distant Horizons' API failed while {}; the far view ignores Distant Horizons from now on", doing, e);
+        else LOG.debug("apoc-map: Distant Horizons' API failed while {}", doing, e);
+        disabled = true;
     }
 
     /** DH's depth texture (GL name), or 0 when DH cannot say. */
     public static int depthTexture() {
-        IDhApiRenderProxy proxy = DhApi.Delayed.renderProxy;
-        if (proxy == null) return 0;
-        DhApiResult<Integer> r = proxy.getDhDepthTextureGlId();
-        return r != null && r.success && r.payload != null ? r.payload : 0;
+        if (disabled) return 0;
+        try {
+            IDhApiRenderProxy proxy = DhApi.Delayed.renderProxy;
+            if (proxy == null) return 0;
+            DhApiResult<Integer> r = proxy.getDhDepthTextureGlId();
+            return r != null && r.success && r.payload != null ? r.payload : 0;
+        } catch (LinkageError e) {
+            fail("asking for its depth texture", e);
+            return 0;
+        }
     }
 
     /** DH's projection for this frame into {@code dest}; false until DH has drawn once. */
     public static boolean projection(Matrix4f dest) {
-        if (!projectionKnown) return false;
+        if (disabled || !projectionKnown) return false;
         dest.set(PROJECTION);
         return true;
     }
@@ -81,21 +132,33 @@ public final class DhCompat {
      */
     public static boolean shaderPackProjection(Matrix4f world, Matrix4f dest) {
         float near = nearPlane, far = farPlane;
-        if (!projectionKnown || !(near > 0) || !(far > near)) return false;
+        if (disabled || !projectionKnown || !(near > 0) || !(far > near)) return false;
         dest.setPerspective(2 * (float) Math.atan(1 / world.m11()), world.m11() / world.m00(), near, far);
         return true;
     }
 
     /** Whether DH's depth runs 1 near to 0 far. */
     public static boolean reverseZ() {
-        IDhApiRenderProxy proxy = DhApi.Delayed.renderProxy;
-        return proxy != null && proxy.getDepthDirection() == EDhApiDepthDirection.REVERSE_Z;
+        if (disabled) return false;
+        try {
+            IDhApiRenderProxy proxy = DhApi.Delayed.renderProxy;
+            return proxy != null && proxy.getDepthDirection() == EDhApiDepthDirection.REVERSE_Z;
+        } catch (LinkageError e) {
+            fail("asking for its depth direction", e);
+            return false;
+        }
     }
 
     /** Whether DH's clip-space depth runs 0 to 1 rather than -1 to 1. */
     public static boolean zeroToOne() {
-        IDhApiRenderProxy proxy = DhApi.Delayed.renderProxy;
-        return proxy != null && proxy.getDepthRange() == EDhApiDepthRange.ZERO_TO_POS_ONE;
+        if (disabled) return false;
+        try {
+            IDhApiRenderProxy proxy = DhApi.Delayed.renderProxy;
+            return proxy != null && proxy.getDepthRange() == EDhApiDepthRange.ZERO_TO_POS_ONE;
+        } catch (LinkageError e) {
+            fail("asking for its depth range", e);
+            return false;
+        }
     }
 
     /**
