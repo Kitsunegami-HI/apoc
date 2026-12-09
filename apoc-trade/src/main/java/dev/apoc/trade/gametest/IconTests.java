@@ -18,6 +18,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -120,12 +122,18 @@ public final class IconTests {
         h.succeed();
     }
 
-    /** An offer that pays money and names no icon shows the money icon. */
+    /** An offer that pays money and names no icon shows the scrip, named for what it pays, not as the balance. */
     @GameTest(template = EMPTY)
     public static void moneyOfferShowsMoneyIcon(GameTestHelper h) {
         Shelf.Offer buyBack = new Shelf.Offer(Optional.empty(), Optional.empty(), List.of(),
-                new TradeRewards.Money(4, ApocTrade.id("gametest")), Optional.of(1), Optional.empty());
-        h.assertTrue(buyBack.iconStack().is(TradeIcon.BALANCE.asItem()), "a money offer without an icon should show the money icon");
+                new Rewards.All(List.of(new TradeRewards.Money(4, ApocTrade.id("gametest")), new TradeRewards.Money(3, ApocTrade.id("gametest")))),
+                Optional.of(1), Optional.empty());
+        ItemStack icon = buyBack.iconStack();
+        h.assertTrue(icon.is(TradeIcon.BALANCE.asItem()), "a money offer without an icon should show the scrip");
+        Component name = icon.get(DataComponents.ITEM_NAME);
+        h.assertTrue(name != null && name.getContents() instanceof TranslatableContents t && t.getKey().equals("apoc_trade.shelf.pays"),
+                "the scrip should be named for what the offer pays, is " + name);
+        h.assertTrue(name.getString().contains("7"), "the name should carry the 7 paid in all: " + name.getString());
         h.succeed();
     }
 

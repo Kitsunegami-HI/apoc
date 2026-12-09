@@ -9,6 +9,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.point.TradeIcon;
+import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.resources.ResourceLocation;
@@ -51,7 +53,8 @@ import org.slf4j.Logger;
  * all of them paid (none: free); {@code limit} is how many times one player may buy the offer per restock (none: no
  * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
  * whose {@code condition} fails is not shown to that player. {@code id} keeps a player's count when offers are added or
- * reordered (default: the offer's place in the list). {@code icon} defaults to the first item the reward gives.
+ * reordered (default: the offer's place in the list). {@code icon} defaults to the first item the reward gives; an offer
+ * that gives no item but pays money (a buy-back) shows the scrip, named for the money it pays; anything else, paper.
  *
  * <p>An offer whose reward pays money ({@code apoc_trade:money}, also inside {@code apoc:all}) must have a {@code limit}:
  * one without is left out when the data loads, with a warning, so no shelf is an unlimited source of money (design doc,
@@ -96,8 +99,26 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
          * that pays money, else paper.
          */
         public ItemStack iconStack() {
-            return icon.map(ItemStack::copy).or(() -> firstItem(reward))
-                    .orElseGet(() -> new ItemStack(paysMoney() ? TradeIcon.BALANCE : Items.PAPER));
+            return icon.map(ItemStack::copy).or(() -> firstItem(reward)).orElseGet(() -> {
+                if (!paysMoney()) return new ItemStack(Items.PAPER);
+                // Without a name it would read as the balance, as if the player bought their own money.
+                ItemStack scrip = new ItemStack(TradeIcon.BALANCE);
+                scrip.set(DataComponents.ITEM_NAME, Component.translatable("apoc_trade.shelf.pays", Mailbox.money(moneyPaid(reward))));
+                return scrip;
+            });
+        }
+
+        /** The money the reward pays, {@code apoc_trade:money} and inside {@code apoc:all}. */
+        private static long moneyPaid(Reward reward) {
+            if (reward instanceof TradeRewards.Money money) return money.amount();
+            long sum = 0;
+            if (reward instanceof Rewards.All all) {
+                for (Reward r : all.rewards()) {
+                    long more = moneyPaid(r);
+                    sum = sum + more < sum ? Long.MAX_VALUE : sum + more;
+                }
+            }
+            return sum;
         }
 
         private static Optional<ItemStack> firstItem(Reward reward) {
