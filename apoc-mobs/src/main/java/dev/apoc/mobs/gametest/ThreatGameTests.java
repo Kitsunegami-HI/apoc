@@ -1,6 +1,7 @@
 package dev.apoc.mobs.gametest;
 
 import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
@@ -17,8 +18,10 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.npc.Villager;
@@ -27,6 +30,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -307,5 +311,122 @@ public final class ThreatGameTests {
         int n = 0;
         for (int x = WALL_FROM; x <= WALL_TO; x++) for (int y = 0; y < 3; y++) if (h.getBlockState(new BlockPos(x, y, 8)).is(Blocks.GLASS)) n++;
         return n;
+    }
+
+    /**
+     * An infected takes the threat level where it spawns, capped by {@link DifficultyQuery#strengthCap} there (design
+     * decision 39), both the director's way (finalized) and added straight. Here the chunk makes the threat 50 or more,
+     * and a stand-in for apoc-raid caps it at 30: the infected take 30, an elite draws its abilities at 45. Without
+     * apoc-raid the cap is 100, none.
+     */
+    @GameTest(template = MobsGameTests.EMPTY, batch = "threat-cap")
+    public static void theThreatIsCappedWhereItSpawns(GameTestHelper h) {
+        Vec3 at = new Vec3(0.5, 1, 0.5);
+        BlockPos pos = BlockPos.containing(h.absoluteVec(at));
+        LevelChunk chunk = h.getLevel().getChunkAt(pos);
+        long was = chunk.getInhabitedTime();
+        chunk.setInhabitedTime(50 * 72000L);
+        Infected added;
+        try {
+            float here = Threat.at(h.getLevel(), pos);
+            h.assertTrue(here >= 50, "the threat here is " + here);
+            h.assertTrue(DifficultyQuery.get().strengthCap(h.getLevel(), pos) == 100 && Threat.forSpawn(h.getLevel(), pos) == here,
+                    "without apoc-raid the threat level should not be capped");
+            Threat.setDifficultyForTests(capAt(30));
+            Infected plain = finalized(h, InfectedTypes.SHAMBLER.get(), at);
+            Infected elite = finalized(h, InfectedTypes.SHAMBLER_ELITE.get(), at);
+            h.assertTrue(plain.threat() == 30, "capped at 30, it spawned at " + plain.threat());
+            h.assertTrue(elite.threat() == 30 && elite.abilityThreat() == 45, "an elite capped at 30 spawned at " + elite.threat()
+                    + " and draws at " + elite.abilityThreat());
+            double bonus = 1 + 30 * MobsConfig.healthPerLevel();
+            h.assertTrue(Math.abs(plain.getMaxHealth() - 30 * bonus) < 1e-3, "capped at 30, its health is " + plain.getMaxHealth());
+            // Added straight, it draws on its first tick, capped the same.
+            added = h.spawn(InfectedTypes.RUNNER.get(), at);
+        } catch (RuntimeException e) {
+            Threat.setDifficultyForTests(null);
+            chunk.setInhabitedTime(was);
+            throw e;
+        }
+        h.runAfterDelay(2, () -> {
+            try {
+                h.assertTrue(added.threat() == 30, "added straight, it took " + added.threat());
+            } finally {
+                Threat.setDifficultyForTests(null);
+                chunk.setInhabitedTime(was);
+            }
+            h.succeed();
+        });
+    }
+
+    /**
+     * The capped threat level is kept: loaded from a save, an elite keeps the level it spawned at, its abilities' and its
+     * health, whatever the cap and the threat are now.
+     */
+    @GameTest(template = MobsGameTests.EMPTY, batch = "threat-cap-save")
+    public static void theCappedThreatIsKept(GameTestHelper h) {
+        Vec3 at = new Vec3(0.5, 1, 0.5);
+        LevelChunk chunk = h.getLevel().getChunkAt(BlockPos.containing(h.absoluteVec(at)));
+        long was = chunk.getInhabitedTime();
+        chunk.setInhabitedTime(50 * 72000L);
+        Threat.setDifficultyForTests(capAt(30));
+        Infected elite;
+        try {
+            elite = finalized(h, InfectedTypes.SHAMBLER_ELITE.get(), at);
+        } finally {
+            Threat.setDifficultyForTests(capAt(10));
+            chunk.setInhabitedTime(was);
+        }
+        elite.setNoAi(true);
+        float max = elite.getMaxHealth();
+        Set<Ability> abilities = Set.copyOf(elite.abilities());
+        CompoundTag tag = new CompoundTag();
+        elite.saveWithoutId(tag);
+        Infected copy = InfectedTypes.SHAMBLER_ELITE.get().create(h.getLevel());
+        copy.load(tag);
+        elite.discard();
+        h.getLevel().addFreshEntity(copy);
+        h.runAfterDelay(2, () -> {
+            try {
+                h.assertTrue(copy.threat() == 30 && copy.abilityThreat() == 45, "loaded, it is at " + copy.threat() + ", drawing at "
+                        + copy.abilityThreat());
+                h.assertTrue(copy.abilities().equals(abilities), "loaded, its abilities changed: " + copy.abilities());
+                h.assertTrue(copy.getMaxHealth() == max && copy.getHealth() == max, "loaded, it has " + copy.getHealth() + "/" + copy.getMaxHealth());
+            } finally {
+                Threat.setDifficultyForTests(null);
+            }
+            h.succeed();
+        });
+    }
+
+    /** {@code type} at {@code at}, spawned the director's way (finalized as a natural spawn). */
+    private static Infected finalized(GameTestHelper h, EntityType<Infected> type, Vec3 at) {
+        Infected e = h.spawn(type, at);
+        e.finalizeSpawn(h.getLevel(), h.getLevel().getCurrentDifficultyAt(e.blockPosition()), MobSpawnType.NATURAL, null);
+        return e;
+    }
+
+    /** A stand-in for apoc-raid's difficulty: nothing eased but the cap on strength, {@code cap} everywhere. */
+    private static DifficultyQuery capAt(float cap) {
+        return new DifficultyQuery() {
+            @Override
+            public double of(ServerPlayer player) {
+                return 100;
+            }
+
+            @Override
+            public double near(ServerLevel level, BlockPos pos) {
+                return 100;
+            }
+
+            @Override
+            public double regional(ServerLevel level, BlockPos pos) {
+                return 1;
+            }
+
+            @Override
+            public float strengthCap(ServerLevel level, BlockPos pos) {
+                return cap;
+            }
+        };
     }
 }
