@@ -56,8 +56,8 @@ import org.slf4j.Logger;
  *     world's depth is still sky (and compared with DH's depth when DH drew): a pack redraws sky pixels, so anything put
  *     there earlier is lost.</li>
  * </ul>
- * Whether a pack is on is asked of Iris's public API; without Iris, from whether the world draws into vanilla's main
- * framebuffer. Neither Iris's nor Sodium's nor DH's internal classes are touched.
+ * Whether a pack is on is asked of Iris's public API; without Iris none is (on NeoForge 1.21.1 only Iris runs shader
+ * packs). Neither Iris's nor Sodium's nor DH's internal classes are touched.
  */
 @EventBusSubscriber(modid = ApocMap.MODID, value = Dist.CLIENT)
 public final class FarTerrain {
@@ -278,8 +278,11 @@ public final class FarTerrain {
         if (target.width != main.width || target.height != main.height) return;
         long start = System.nanoTime();
         if (MEASURE) GPU.begin();
-
-        if (useWorld) WORLD_DEPTH.copyFrom(main);
+        // A depth format the copy cannot match means no copy, and then no late composite at all (logged by DepthCopy).
+        if (useWorld && !WORLD_DEPTH.copyFrom(main)) {
+            if (MEASURE) GPU.end();
+            return;
+        }
 
         // The terrain, into the far view's own framebuffer. The masks first: a clear obeys them, and the sky leaves the
         // depth mask off.
@@ -304,9 +307,9 @@ public final class FarTerrain {
         terrain.safeGetUniform("SkyTint").set(r * k, g * k, b * k);
         MESHES.draw(v, camera, MODEL_VIEW, FAR_PROJECTION, terrain, frame);
 
-        // Onto the picture: vanilla's main target every time. Without a pack the world draws into it (that is how a
-        // pack is told apart without Iris), DH leaves it bound after its copy, and after the level it holds the final
-        // image. No reading back of GL state: on a threaded driver that waits for the GPU.
+        // Onto the picture: vanilla's main target every time. Without a pack the world draws into it, DH leaves it bound
+        // after its copy, and after the level it holds the final image. No reading back of GL state: on a threaded driver
+        // that waits for the GPU.
         main.bindWrite(true);
         ShaderInstance sh = FarSetup.composite;
         // With a pack, the pack wrote DH's depth with Iris's projection, in ordinary OpenGL depth; else DH did, its own way.

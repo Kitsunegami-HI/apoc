@@ -5,7 +5,9 @@ import dev.apoc.map.ApocMap;
 import dev.apoc.map.compat.distanthorizons.DhCompat;
 import java.io.IOException;
 import javax.annotation.Nullable;
+import com.mojang.logging.LogUtils;
 import net.minecraft.client.renderer.ShaderInstance;
+import org.slf4j.Logger;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
@@ -26,6 +28,8 @@ public final class FarSetup {
     @Nullable
     static ShaderInstance terrain, composite;
 
+    private static final Logger LOG = LogUtils.getLogger();
+
     private FarSetup() {}
 
     @SubscribeEvent
@@ -39,7 +43,16 @@ public final class FarSetup {
     @SubscribeEvent
     static void clientSetup(FMLClientSetupEvent event) {
         if (DISTANT_HORIZONS_LOADED) {
-            event.enqueueWork(() -> distantHorizonsReady = DhCompat.init(() -> FarTerrain.shown() != null, FarTerrain::afterDistantHorizons));
+            event.enqueueWork(() -> {
+                // DhCompat itself may fail to link (a type its listeners or bind need is missing or changed), before its
+                // own version check can run: catch that here too, so it neither fails mod loading nor vanishes unlogged.
+                try {
+                    distantHorizonsReady = DhCompat.init(() -> FarTerrain.shown() != null, FarTerrain::afterDistantHorizons);
+                } catch (LinkageError e) {
+                    distantHorizonsReady = false;
+                    LOG.warn("apoc-map: Distant Horizons' API could not be linked; the far view ignores Distant Horizons", e);
+                }
+            });
         }
     }
 
