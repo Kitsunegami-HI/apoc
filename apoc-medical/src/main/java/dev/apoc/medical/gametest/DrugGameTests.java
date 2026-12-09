@@ -14,12 +14,14 @@ import dev.apoc.medical.body.Dose;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodySync;
+import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -29,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -330,6 +333,28 @@ public final class DrugGameTests {
                 && painkiller.classes().contains("analgesic"), "the painkiller's data did not read as written: " + painkiller);
         Drug tourniquet = Drugs.get(ResourceLocation.fromNamespaceAndPath(ApocMedical.MODID, "tourniquet"));
         h.assertTrue(tourniquet != null && tourniquet.curve().indefinite() && !tourniquet.allows(Part.CHEST), "the tourniquet's data did not read as written");
+        h.succeed();
+    }
+
+    /**
+     * Each drug moves as #132's table says, and its own motions have their own sounds (the sound events exist, so the
+     * client finds them in sounds.json); a drink still drinks as vanilla does, with apoc-medical's own sound event.
+     */
+    @GameTest(template = EMPTY)
+    public static void useMotions(GameTestHelper h) {
+        Map<String, Drug.Animation> table = Map.of("bandage", Drug.Animation.WRAP, "herbal_dressing", Drug.Animation.WRAP,
+                "hemostatic_dressing", Drug.Animation.WRAP, "burn_dressing", Drug.Animation.WRAP, "tourniquet", Drug.Animation.TIGHTEN,
+                "splint", Drug.Animation.SPLINT, "painkiller", Drug.Animation.PILL, "herbal_tea", Drug.Animation.DRINK,
+                "field_kit", Drug.Animation.KIT, "surgery_kit", Drug.Animation.KIT);
+        table.forEach((name, animation) -> {
+            Drug drug = Drugs.get(ApocMedical.id(name));
+            h.assertTrue(drug != null && drug.animation() == animation, name + " should move as " + animation + ", moves as "
+                    + (drug == null ? "nothing" : drug.animation()));
+            if (animation.custom()) h.assertTrue(DrugSounds.of(animation) != null, animation + " has no sound");
+        });
+        h.assertTrue(new ItemStack(MedicalItems.BANDAGE.get()).getUseAnimation() == UseAnim.NONE, "a bandage still uses a vanilla motion");
+        h.assertTrue(new ItemStack(MedicalItems.HERBAL_TEA.get()).getUseAnimation() == UseAnim.DRINK, "herbal tea does not drink");
+        h.assertTrue(MedicalItems.HERBAL_TEA.get().getDrinkingSound() == DrugSounds.DRINK.get(), "herbal tea drinks with vanilla's sound event");
         h.succeed();
     }
 }

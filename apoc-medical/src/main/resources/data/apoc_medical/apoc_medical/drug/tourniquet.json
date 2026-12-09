@@ -3,7 +3,7 @@
   "tier": "standard",
   "use_ticks": 40,
   "target": "part",
-  "animation": "bandage",
+  "animation": "tighten",
   "parts": ["left_arm", "right_arm", "left_leg", "right_leg"],
   "seeks": ["apoc_medical:heavy_bleed"],
   "curve": {"hold": -1},

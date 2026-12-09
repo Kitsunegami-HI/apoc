@@ -3,6 +3,6 @@
   "tier": "standard",
   "use_ticks": 200,
   "target": "self",
-  "animation": "bandage",
+  "animation": "kit",
   "effects": [{"type": "apoc_medical:stabilize"}]
 }

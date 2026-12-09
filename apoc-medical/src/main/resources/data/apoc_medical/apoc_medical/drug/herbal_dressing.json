@@ -3,7 +3,7 @@
   "tier": "mild",
   "use_ticks": 60,
   "target": "part",
-  "animation": "bandage",
+  "animation": "wrap",
   "treats": ["apoc_medical:light_bleed"],
   "curve": {"rise": 600, "hold": 600},
   "effects": [
