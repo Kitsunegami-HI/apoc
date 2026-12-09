@@ -128,7 +128,7 @@ class AtmosphereTest {
         AtmosphereProfile ash = sample("ash_storm");
         AtmosphereMix.Mixed m = AtmosphereMix.mix(List.of(layer("ash", ash, 0.7f, 0), layer("ash", ash, 0.7f, 0)), 63);
         assertEquals(3, m.particles.size(), "the particle layers are not drawn twice");
-        assertEquals(4000, m.particles.getFirst().count(), 1e-3, "the strengths add up to at most 1");
+        assertEquals(ash.particles().getFirst().count(), m.particles.getFirst().count(), 1e-3, "the strengths add up to at most 1");
     }
 
     @Test

@@ -93,6 +93,7 @@ final class AtmosphereScenes {
     /** At full strength, through the server, by day. */
     static void ash() {
         onServer(p -> {
+            home(p, FxScenes.EYE_BLOCK);
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LANTERN));
             Atmosphere.set(p, STORM, ASH, 1, RAMP);
         });

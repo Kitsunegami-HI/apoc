@@ -84,9 +84,9 @@ void main() {
     }
     if (Frost.a > 0.0) {
         float rim = lensRim(Frost.a);
-        float n = lensNoise(lensUv * 24.0) * 0.55 + lensNoise(lensUv * 61.0) * 0.45;
-        float crystals = smoothstep(0.78, 0.97, 1.0 - abs(n * 2.0 - 1.0));
-        color = mix(color, Frost.rgb, min(rim * Frost.a * (0.18 + 0.32 * crystals), 0.5));
+        float n = lensNoise(lensUv * 8.0) * 0.5 + lensNoise(lensUv * 23.0) * 0.3 + lensNoise(lensUv * 67.0) * 0.2;
+        float rime = smoothstep(0.35, 0.8, n);
+        color = mix(color, Frost.rgb, min(rim * Frost.a * (0.2 + 0.3 * rime), 0.5));
     }
 
     vec2 fromCenter = (texCoord - 0.5) * vec2(1.0, 0.8);
