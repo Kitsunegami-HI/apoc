@@ -64,5 +64,22 @@
         }
       }
     }
-  ]
+  ],
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0.0, 3.19, 0],
+      "scale": [0.92, 0.92, 0.92]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 4.23, 0.0],
+      "scale": [0.31, 0.31, 0.31]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 2.46, 0.0],
+      "scale": [0.62, 0.62, 0.62]
+    }
+  }
 }

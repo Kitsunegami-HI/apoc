@@ -37,5 +37,22 @@
         }
       }
     }
-  ]
+  ],
+  "display": {
+    "gui": {
+      "rotation": [25, 200, 0],
+      "translation": [2.05, -2.38, 0],
+      "scale": [1.0, 1.0, 1.0]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 3.0, -2.4],
+      "scale": [0.4, 0.4, 0.4]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 0.0, -4.8],
+      "scale": [0.8, 0.8, 0.8]
+    }
+  }
 }

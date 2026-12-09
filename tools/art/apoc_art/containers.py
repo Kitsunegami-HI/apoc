@@ -633,6 +633,8 @@ def export(root: Path) -> list[Path]:
     out = []
     for look, build in LOOKS.items():
         m, tex = build()
+        if look in SMALL:
+            m['display'] = display(m, SMALL[look])
         out += [c.save(a / 'textures/block/container' / look / f'{n}.png') for n, c in tex.items()]
         path = a / 'models/block/container' / f'{look}.json'
         path.write_text(model_json(m), encoding='utf-8')
@@ -643,3 +645,65 @@ def export(root: Path) -> list[Path]:
         path.write_text(model_json(m), encoding='utf-8')
         out.append(path)
     return out
+
+
+# --- How the small looks sit in a slot, on the ground and in a frame ------------------------------------------------
+#
+# A small look drawn at vanilla's block transforms comes out a fraction of a full block's size in the inventory (the
+# first-aid box all but vanishes). Each gets its own display transforms, scaled and centred from its own bounds so it
+# fills about as much of a slot as a full block does. Item transforms run translate, then rotate (X after Y), then
+# scale, on the model centred on its block; translations are in sixteenths.
+
+GUI_TURN = (30, 225, 0)        # vanilla's block/block gui rotation
+FILL = 0.92                    # of a full block's footprint in the slot
+
+
+def _bounds(m: dict):
+    lo = [min(e['from'][i] for e in m['elements']) for i in range(3)]
+    hi = [max(e['to'][i] for e in m['elements']) for i in range(3)]
+    return lo, hi
+
+
+def _turn(v, rx: float, ry: float):
+    x, y, z = v
+    a, b = math.radians(ry), math.radians(rx)
+    x, z = math.cos(a) * x + math.sin(a) * z, -math.sin(a) * x + math.cos(a) * z
+    y, z = math.cos(b) * y - math.sin(b) * z, math.sin(b) * y + math.cos(b) * z
+    return x, y, z
+
+
+def _view(lo, hi, rx: float, ry: float):
+    """The box's corners, centred on the block and turned: their extent and centre on screen."""
+    pts = [_turn((x - 8, y - 8, z - 8), rx, ry) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2])]
+    xs, ys = [p[0] for p in pts], [p[1] for p in pts]
+    return max(xs) - min(xs), max(ys) - min(ys), ((max(xs) + min(xs)) / 2, (max(ys) + min(ys)) / 2)
+
+
+def _r(v: float) -> float:
+    return round(v, 2) + 0.0          # + 0.0: no -0.0 in the JSON
+
+
+def display(m: dict, gui_turn=GUI_TURN) -> dict:
+    lo, hi = _bounds(m)
+    rx, ry, rz = gui_turn
+    bw, bh, _ = _view((0, 0, 0), (16, 16, 16), 30, 225)
+    w, h, (cx, cy) = _view(lo, hi, rx, ry)
+    k = min(bw / w, bh / h) * FILL
+    gs = 0.625 * min(k, 1.6)
+    # Translation comes before the turn and the scale, so it is in screen space: move the box's centre to the middle.
+    gui = {'rotation': [rx, ry, rz], 'translation': [_r(-cx * gs), _r(-cy * gs), 0], 'scale': [_r(gs)] * 3}
+    centre = [(lo[i] + hi[i]) / 2 - 8 for i in range(3)]
+    size = max(hi[i] - lo[i] for i in range(3))
+    grow = min(16 / size, 1.6)
+    s = 0.25 * grow
+    ground = {'rotation': [0, 0, 0], 'translation': [_r(-centre[0] * s), _r(3 - centre[1] * s), _r(-centre[2] * s)],
+              'scale': [_r(s)] * 3}
+    s = 0.5 * grow
+    fixed = {'rotation': [0, 0, 0], 'translation': [_r(-centre[0] * s), _r(-centre[1] * s), _r(-centre[2] * s)],
+             'scale': [_r(s)] * 3}
+    return {'gui': gui, 'ground': ground, 'fixed': fixed}
+
+
+SMALL = {'suitcase': GUI_TURN, 'sack': GUI_TURN, 'ammo_box': GUI_TURN, 'first_aid': (25, 200, 0)}
+"""The looks that get their own transforms, with the turn they show in a slot: the wall box turns more of its front
+(with the red band) to you."""
