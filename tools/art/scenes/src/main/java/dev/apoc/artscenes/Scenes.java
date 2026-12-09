@@ -134,8 +134,8 @@ public final class Scenes {
             for (int i = 0; i < small.length; i++) container(level, 3 - 3 * i, 0, 3, small[i]);
             placeAt(level, "apoc_raid:wall_container", 0, 2, 10, Map.of("facing", "north"));
         }, null));
-        SCENES.add(new Scene("large_crate_front", 30, false, 6000, 3.8, 1.5, 38.7f, 22, Scenes::largeCrate, null));
-        SCENES.add(new Scene("large_crate_back", 30, false, 6000, -1.8, 8.5, -141.3f, 22, Scenes::largeCrate, null));
+        SCENES.add(new Scene("large_crate_front", 60, false, 6000, 3.8, 1.5, 38.7f, 22, Scenes::largeCrate, null));
+        SCENES.add(new Scene("large_crate_back", 60, false, 6000, -1.8, 8.5, -141.3f, 22, Scenes::largeCrate, null));
         SCENES.add(new Scene("hud", 40, true, 6000, 0.5, 1.5, 0, 6, level -> {
             mob(level, "apoc_mobs:shambler", -1.5, 8.5, 185);
             mob(level, "apoc_mobs:runner", 2.5, 9.5, 170);
@@ -373,8 +373,8 @@ public final class Scenes {
                 }
             }
             case RUNNING -> {
-                if (++ticks == 5) {
-                    // Drops from the blocks cleared for this scene can land a tick or two later: sweep them again.
+                if (++ticks % 5 == 0) {
+                    // Drops from the blocks cleared for this scene can come later than the clear: keep sweeping.
                     MinecraftServer server = mc.getSingleplayerServer();
                     server.execute(() -> server.overworld().getEntities((Entity) null, PROPS.inflate(4), e -> e instanceof ItemEntity)
                             .forEach(Entity::discard));
