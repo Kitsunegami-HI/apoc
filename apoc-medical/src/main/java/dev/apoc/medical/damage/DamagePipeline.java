@@ -108,7 +108,7 @@ public final class DamagePipeline {
             if (shares[i] > shares[most]) most = i;
         }
         body.setLastHit(Part.ALL[most]);
-        float toChest = body.hit(shares, amount, MedicalConfig.limbOverflow());
+        float toChest = body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow());
         if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, perPart, player.getRandom());
         if (body.dead()) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);

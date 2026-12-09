@@ -43,9 +43,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li><b>Natural recovery</b> (replacing vanilla's for players): on vanilla's clock and food cost, while fed. Lightly
  *       hurt parts fill up; heavily hurt ones recover at {@code heavyRegenRate} and only to half; disabled ones not.</li>
  *   <li><b>Breath</b>: with the chest heavily hurt, sprinting too long leaves the player out of breath for a while.</li>
- *   <li><b>Debuffs</b>: hurt arms slow attacks, hurt legs slow walking; a disabled leg or being out of breath stops
- *       sprinting (the client is told, and holds the sprint back itself). The abdomen's hunger is applied where food is
- *       spent ({@link #hungerFactor}) and eaten ({@link #eaten}).</li>
+ *   <li><b>Debuffs</b>: hurt arms slow attacks, hurt legs slow walking; disabled ones also tremble and limp
+ *       ({@link Limbs}). Both legs disabled or being out of breath stops sprinting (the client is told, and holds the
+ *       sprint back itself). The abdomen's hunger is applied where food is spent ({@link #hungerFactor}) and eaten
+ *       ({@link #eaten}).</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
@@ -86,6 +87,8 @@ public final class Conditions {
         if (player.isDeadOrDying()) return;
         regen(player, state);
         breath(player, body, state);
+        Limbs.sprint(player, body);
+        if (player.isDeadOrDying()) return;
         applyDebuffs(player);
         if (now % BodySync.INTERVAL == 0) BodySync.send(player, false);
     }
@@ -145,11 +148,14 @@ public final class Conditions {
         return Math.max(0, Injuries.pain(body) - Drugs.painRelief(body));
     }
 
-    /** Whether the player may sprint as far as the body goes: no disabled leg, not out of breath. */
+    /**
+     * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath. On one disabled
+     * leg they may, at a cost ({@link Limbs}).
+     */
     public static boolean canSprint(ServerPlayer player) {
         Body body = Bodies.peek(player);
         if (body == null) return true;
-        if (body.disabled(Part.LEFT_LEG) || body.disabled(Part.RIGHT_LEG)) return false;
+        if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG)) return false;
         State state = STATES.get(player);
         return state == null || state.breathless <= 0;
     }
@@ -160,25 +166,24 @@ public final class Conditions {
         return state != null && state.breathless > 0;
     }
 
-    /** Puts the arm and leg debuffs on the player as the body now stands. */
+    /** Puts the arm and leg debuffs on the player as the body now stands, the limp and the tremor too ({@link Limbs}). */
     public static void applyDebuffs(ServerPlayer player) {
         Body body = Bodies.peek(player);
         if (body == null) return;
-        float arms = penalty(body, Part.LEFT_ARM, MedicalConfig.ARM_HEAVY, MedicalConfig.ARM_DISABLED)
-                + penalty(body, Part.RIGHT_ARM, MedicalConfig.ARM_HEAVY, MedicalConfig.ARM_DISABLED);
-        float legs = penalty(body, Part.LEFT_LEG, MedicalConfig.LEG_HEAVY, MedicalConfig.LEG_DISABLED)
-                + penalty(body, Part.RIGHT_LEG, MedicalConfig.LEG_HEAVY, MedicalConfig.LEG_DISABLED);
+        float arms = penalty(body, Part.LEFT_ARM, MedicalConfig.ARM_HEAVY) + penalty(body, Part.RIGHT_ARM, MedicalConfig.ARM_HEAVY);
+        float legs = penalty(body, Part.LEFT_LEG, MedicalConfig.LEG_HEAVY) + penalty(body, Part.RIGHT_LEG, MedicalConfig.LEG_HEAVY);
         hold(player.getAttribute(Attributes.ATTACK_SPEED), ARM_DEBUFF, -Math.min(0.9f, arms));
         hold(player.getAttribute(Attributes.MOVEMENT_SPEED), LEG_DEBUFF, -Math.min(0.9f, legs));
+        Limbs.apply(player, body);
     }
 
     /**
-     * What one part takes off: the disabled share at zero, else the heavy share if it is heavily hurt or has a wound
-     * with a debuff of its own; times the worst such wound's multiplier (a fracture doubles it).
+     * What one part takes off: the heavy share if it is heavily hurt (a disabled part is) or has a wound with a debuff of
+     * its own, times the worst such wound's multiplier (a fracture doubles it).
      */
-    static float penalty(Body body, Part part, ModConfigSpec.DoubleValue heavy, ModConfigSpec.DoubleValue disabled) {
+    static float penalty(Body body, Part part, ModConfigSpec.DoubleValue heavy) {
         float m = Injuries.debuff(body, part);
-        double base = body.disabled(part) ? MedicalConfig.value(disabled) : body.heavy(part) || m > 0 ? MedicalConfig.value(heavy) : 0;
+        double base = body.heavy(part) || body.disabled(part) || m > 0 ? MedicalConfig.value(heavy) : 0;
         return (float) (base * Math.max(1, m));
     }
 

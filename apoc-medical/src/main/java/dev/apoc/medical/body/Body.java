@@ -77,6 +77,11 @@ public final class Body implements INBTSerializable<CompoundTag> {
     float expected = Float.NaN;
     /** The part the last hit landed on most, if any; where an injury given without a part goes. Not saved. */
     private Part lastHit;
+    /**
+     * Both legs disabled and no painkiller to stand on: the player crawls as a downed one does, without being downed
+     * (#112). Worked out on the server every tick and sent to clients with the downed mark. Not saved.
+     */
+    private boolean cannotStand;
 
     public Body() {
         for (Part p : Part.ALL) {
@@ -210,6 +215,15 @@ public final class Body implements INBTSerializable<CompoundTag> {
         this.stabilized = stabilized;
     }
 
+    /** Both legs disabled and no painkiller to stand on: the player crawls. */
+    public boolean cannotStand() {
+        return cannotStand;
+    }
+
+    public void setCannotStand(boolean cannotStand) {
+        this.cannotStand = cannotStand;
+    }
+
     /** Counts down one tick of being downed; whether time is up. Never true for a body that is not downed. */
     public boolean tickDowned() {
         if (!downed) return false;
@@ -236,11 +250,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
     /**
      * Books {@code amount} of damage split by {@code shares} (one per part, by ordinal, summing to 1). What an empty arm
      * or leg cannot take goes on to the abdomen and the chest (split by their size) times {@code limbOverflow}; what the
-     * abdomen cannot take goes on to the chest; what the head or the chest cannot take is lost.
+     * abdomen cannot take (its own share and what came to it from the limbs) goes on to the chest times
+     * {@code abdomenOverflow}, which is more than 1 (decision 15); what the head or the chest cannot take is lost.
      *
      * @return the damage that came to the chest, including what it could not take
      */
-    public float hit(float[] shares, float amount, float limbOverflow) {
+    public float hit(float[] shares, float amount, float limbOverflow, float abdomenOverflow) {
         if (!(amount > 0)) return 0;
         float toTrunk = 0;
         for (Part p : Part.ALL) {
@@ -249,7 +264,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
             float rest = take(i, amount * shares[i]);
             if (p.limb()) toTrunk += rest * limbOverflow;
         }
-        float toChest = take(ABDOMEN, amount * shares[ABDOMEN] + toTrunk * ABDOMEN_SHARE);
+        float toChest = take(ABDOMEN, amount * shares[ABDOMEN] + toTrunk * ABDOMEN_SHARE) * abdomenOverflow;
         float d = amount * shares[CHEST] + toTrunk * (1 - ABDOMEN_SHARE) + toChest;
         take(CHEST, d);
         return d;
@@ -389,6 +404,16 @@ public final class Body implements INBTSerializable<CompoundTag> {
         Wound wound = wounds[p.ordinal()].get(injury);
         if (wound == null) wounds[p.ordinal()].put(injury, new Wound(severity));
         else wound.worsen(severity);
+    }
+
+    /**
+     * Adds {@code severity} onto the injury on a part, up to 1, fresh and untreated again; a new wound if there is none
+     * (pain that builds up with each strain on a disabled leg).
+     */
+    public void deepenWound(Part p, ResourceLocation injury, float severity) {
+        Wound wound = wounds[p.ordinal()].get(injury);
+        if (wound == null) wounds[p.ordinal()].put(injury, new Wound(severity));
+        else wound.worsen(wound.severity() + severity);
     }
 
     /** Takes an injury off a part; whether it was there. */

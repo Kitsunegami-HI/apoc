@@ -56,7 +56,7 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
      * What the player feels and may do.
      *
      * @param pain      pain felt (wounds' pain less what drugs take away)
-     * @param canSprint no disabled leg, not out of breath, not downed
+     * @param canSprint not both legs disabled, not out of breath, not downed
      * @param rescuing  how far along getting someone else up is, 0–1; 0 when not helping anyone
      * @param overdose  the drug load's stage (0 none, 1 nausea, 2 vomiting and shaking, 3 the heart faltering, 4 lethal);
      *                  the load itself stays hidden (design: only symptoms show)

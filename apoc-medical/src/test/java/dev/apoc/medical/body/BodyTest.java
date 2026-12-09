@@ -12,6 +12,8 @@ import org.junit.jupiter.api.Test;
 class BodyTest {
     private static final float EPS = 1e-4f;
     private static final float RATIO = 0.7f;
+    /** What an empty abdomen passes on to the chest is multiplied by this (decision 15). */
+    private static final float BELLY = 1.5f;
     /** The abdomen's share of what an empty limb passes on: its size against the chest's. */
     private static final float ABDOMEN = 12f / 26f;
 
@@ -25,31 +27,45 @@ class BodyTest {
     @Test
     void emptyLimbPassesAShareOnToTheTrunk() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.LEFT_ARM), 12, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_ARM), 12, RATIO, BELLY);
         assertEquals(0, body.hp(Part.LEFT_ARM));
         assertEquals(12 - 3 * RATIO * ABDOMEN, body.hp(Part.ABDOMEN), EPS);
         assertEquals(14 - 3 * RATIO * (1 - ABDOMEN), body.hp(Part.CHEST), EPS);
         // Later hits on the empty arm go the same way.
-        body.hit(HitLocation.only(Part.LEFT_ARM), 2, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_ARM), 2, RATIO, BELLY);
         assertEquals(12 - 5 * RATIO * ABDOMEN, body.hp(Part.ABDOMEN), EPS);
     }
 
     @Test
-    void abdomenOverflowGoesToTheChestAndChestOverflowIsLost() {
+    void abdomenOverflowGrowsOnTheWayToTheChestAndChestOverflowIsLost() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.ABDOMEN), 15, RATIO);
+        body.hit(HitLocation.only(Part.ABDOMEN), 15, RATIO, BELLY);
         assertEquals(0, body.hp(Part.ABDOMEN));
-        assertEquals(11, body.hp(Part.CHEST), EPS);
-        float toChest = body.hit(HitLocation.only(Part.CHEST), 50, RATIO);
+        assertEquals(14 - 3 * BELLY, body.hp(Part.CHEST), EPS);
+        float toChest = body.hit(HitLocation.only(Part.CHEST), 50, RATIO, BELLY);
         assertEquals(50, toChest, EPS);
         assertEquals(0, body.hp(Part.CHEST));
         assertEquals(Part.BASE_TOTAL - 12 - 14, body.total(), EPS);
     }
 
     @Test
+    void theAbdomensShareOfALimbsOverflowGrowsTooOnceTheAbdomenIsEmpty() {
+        Body body = new Body();
+        body.set(Part.ABDOMEN, 0);
+        body.set(Part.LEFT_LEG, 0);
+        float toChest = body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO, BELLY);
+        float passed = 4 * RATIO;
+        assertEquals(passed * (1 - ABDOMEN) + passed * ABDOMEN * BELLY, toChest, EPS);
+        assertEquals(14 - toChest, body.hp(Part.CHEST), EPS);
+        // The head's overflow is still lost, whatever the abdomen does.
+        body.hit(HitLocation.only(Part.HEAD), 20, RATIO, BELLY);
+        assertEquals(14 - toChest, body.hp(Part.CHEST), EPS);
+    }
+
+    @Test
     void headAtZeroIsDeadWhateverIsLeft() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.HEAD), 7, RATIO);
+        body.hit(HitLocation.only(Part.HEAD), 7, RATIO, BELLY);
         assertTrue(body.dead());
         assertEquals(0, body.health());
     }
@@ -57,11 +73,11 @@ class BodyTest {
     @Test
     void healthFollowsTheEmptierOfHeadAndChest() {
         Body body = new Body();
-        body.hit(HitLocation.LEGS, 4, RATIO);
+        body.hit(HitLocation.LEGS, 4, RATIO, BELLY);
         assertEquals(20, body.health(), EPS);
-        body.hit(HitLocation.only(Part.HEAD), 3.5f, RATIO);
+        body.hit(HitLocation.only(Part.HEAD), 3.5f, RATIO, BELLY);
         assertEquals(10, body.health(), EPS);
-        body.hit(HitLocation.only(Part.CHEST), 10.5f, RATIO);
+        body.hit(HitLocation.only(Part.CHEST), 10.5f, RATIO, BELLY);
         assertEquals(5, body.health(), EPS);
     }
 
@@ -90,7 +106,7 @@ class BodyTest {
     void aRiseBringsEmptierPartsUpToIt() {
         Body body = new Body();
         body.fitTo(10);
-        body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO, BELLY);
         body.fitTo(14);
         assertEquals(14, body.health(), EPS);
         assertEquals(7, body.hp(Part.LEFT_LEG), EPS);
@@ -100,8 +116,8 @@ class BodyTest {
     @Test
     void healFillsWhatIsMissing() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO);
-        body.hit(HitLocation.only(Part.RIGHT_ARM), 2, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_LEG), 4, RATIO, BELLY);
+        body.hit(HitLocation.only(Part.RIGHT_ARM), 2, RATIO, BELLY);
         body.heal(3);
         assertEquals(8, body.hp(Part.LEFT_LEG), EPS);
         assertEquals(8, body.hp(Part.RIGHT_ARM), EPS);
@@ -112,12 +128,12 @@ class BodyTest {
     @Test
     void fitToLandsOnTheHealthAsked() {
         Body body = new Body();
-        body.hit(HitLocation.TORSO, 10, RATIO);
+        body.hit(HitLocation.TORSO, 10, RATIO, BELLY);
         body.fitTo(7.5f);
         assertEquals(7.5f, body.health(), EPS);
         body.fitTo(19);
         assertEquals(19, body.health(), EPS);
-        body.hit(HitLocation.only(Part.HEAD), 50, RATIO);
+        body.hit(HitLocation.only(Part.HEAD), 50, RATIO, BELLY);
         body.fitTo(1);
         assertFalse(body.dead());
         assertEquals(1, body.health(), EPS);
@@ -140,7 +156,7 @@ class BodyTest {
     void savesAndLoads() {
         ResourceLocation bleed = ResourceLocation.fromNamespaceAndPath("apoc_medical", "bleed");
         Body body = new Body();
-        body.hit(HitLocation.only(Part.RIGHT_LEG), 6, RATIO);
+        body.hit(HitLocation.only(Part.RIGHT_LEG), 6, RATIO, BELLY);
         body.setDowned(true);
         body.setFatal(true);
         body.addWound(Part.RIGHT_LEG, bleed, 0.5f);
@@ -172,7 +188,7 @@ class BodyTest {
     @Test
     void savesFromBeforeM1MarkHeavyParts() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.LEFT_LEG), 7, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_LEG), 7, RATIO, BELLY);
         CompoundTag tag = body.serializeNBT(null);
         tag.remove("heavy");
         Body loaded = new Body();
@@ -184,8 +200,8 @@ class BodyTest {
     @Test
     void fitWithinKeepsTheCaps() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.RIGHT_ARM), 9, RATIO);
-        body.hit(HitLocation.only(Part.HEAD), 5, RATIO);
+        body.hit(HitLocation.only(Part.RIGHT_ARM), 9, RATIO, BELLY);
+        body.hit(HitLocation.only(Part.HEAD), 5, RATIO, BELLY);
         body.fitWithin(20);
         assertEquals(0, body.hp(Part.RIGHT_ARM), EPS);
         assertEquals(3.5f, body.hp(Part.HEAD), EPS);
@@ -198,9 +214,9 @@ class BodyTest {
     @Test
     void belowHalfIsHeavyUntilAboveHalfAgain() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.LEFT_ARM), 4, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_ARM), 4, RATIO, BELLY);
         assertFalse(body.heavy(Part.LEFT_ARM));
-        body.hit(HitLocation.only(Part.LEFT_ARM), 1, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_ARM), 1, RATIO, BELLY);
         assertTrue(body.heavy(Part.LEFT_ARM));
         assertEquals(4.5f, body.cap(Part.LEFT_ARM), EPS);
         // General healing and natural recovery stop at half, and at half it is still heavily hurt.
@@ -218,7 +234,7 @@ class BodyTest {
     @Test
     void aLightPartHurtToExactlyHalfIsNotHeavy() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.LEFT_LEG), 5, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_LEG), 5, RATIO, BELLY);
         assertFalse(body.heavy(Part.LEFT_LEG));
     }
 
@@ -234,7 +250,7 @@ class BodyTest {
     @Test
     void disabledPartsHealByNothingButSurgery() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.RIGHT_LEG), 10, RATIO);
+        body.hit(HitLocation.only(Part.RIGHT_LEG), 10, RATIO, BELLY);
         assertTrue(body.disabled(Part.RIGHT_LEG));
         assertEquals(0, body.cap(Part.RIGHT_LEG));
         body.heal(100);
@@ -248,8 +264,8 @@ class BodyTest {
     @Test
     void regenFillsLightPartsAndCreepsHeavyOnesToHalf() {
         Body body = new Body();
-        body.hit(HitLocation.only(Part.LEFT_LEG), 2, RATIO);
-        body.hit(HitLocation.only(Part.RIGHT_ARM), 7, RATIO);
+        body.hit(HitLocation.only(Part.LEFT_LEG), 2, RATIO, BELLY);
+        body.hit(HitLocation.only(Part.RIGHT_ARM), 7, RATIO, BELLY);
         float gained = body.regen(1, 0.25f);
         assertEquals(9, body.hp(Part.LEFT_LEG), EPS);
         assertEquals(2.25f, body.hp(Part.RIGHT_ARM), EPS);
@@ -272,5 +288,16 @@ class BodyTest {
         assertFalse(wound.treated());
         assertTrue(body.removeWound(Part.LEFT_LEG, fracture));
         assertFalse(body.wounded());
+    }
+
+    @Test
+    void deepenedWoundsAddUpToOne() {
+        ResourceLocation pain = ResourceLocation.fromNamespaceAndPath("apoc_medical", "pain");
+        Body body = new Body();
+        body.deepenWound(Part.RIGHT_LEG, pain, 0.25f);
+        body.deepenWound(Part.RIGHT_LEG, pain, 0.25f);
+        assertEquals(0.5f, body.wound(Part.RIGHT_LEG, pain).severity(), EPS);
+        for (int i = 0; i < 10; i++) body.deepenWound(Part.RIGHT_LEG, pain, 0.25f);
+        assertEquals(1, body.wound(Part.RIGHT_LEG, pain).severity(), EPS);
     }
 }

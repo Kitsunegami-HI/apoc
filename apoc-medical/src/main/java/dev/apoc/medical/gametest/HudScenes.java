@@ -6,7 +6,9 @@ import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalClientConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Dose;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.injury.Injuries;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
@@ -14,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.FileUtil;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
@@ -48,8 +51,9 @@ import org.slf4j.Logger;
  * the client with {@code -Dapoc.medical.scenes}; this creates a superflat world, gives the player a sample of wounds, and
  * saves {@code run/screenshots/apoc-medical-hud-<shot>.png} at each of the shots below (HUD scale 1.0; 2.0 with the chat
  * open, in a 1600x900 window and in a 1280x720 one, where it shrinks to clear the chat; downed and being got up by a
- * second player; up again with the lethal wound's clock under the wound list), all at GUI scale 3, then quits. The state is the server's own, sent to the HUD as in
- * play.
+ * second player; up again with the lethal wound's clock under the wound list; then, seen from behind, crawling on two
+ * disabled legs and standing on them on a painkiller, #112), all at GUI scale 3, then quits. The state is the server's
+ * own, sent to the client as in play; each shot logs the pose the client holds.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class HudScenes {
@@ -60,9 +64,13 @@ public final class HudScenes {
 
     /**
      * A shot: its name, the HUD scale, the window's size, whether the chat is open, what to set up on the server first,
-     * and how long to wait before it.
+     * how long to wait before it, and whether the camera looks from behind the player.
      */
-    private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {}
+    private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks, boolean behind) {
+        Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {
+            this(name, scale, width, height, chat, setup, ticks, false);
+        }
+    }
 
     private static final Consumer<ServerPlayer> NOTHING = p -> {};
     private static final List<Shot> SHOTS = List.of(
@@ -71,7 +79,9 @@ public final class HudScenes {
             new Shot("wounded-2.0-chat-720p", 2.0, 1280, 720, true, NOTHING, 30),
             new Shot("rescue-1.0", 1.0, 1600, 900, false, HudScenes::downAndRescue, 50),
             // Getting up takes rescueSeconds (5 s by default) from the first interaction.
-            new Shot("lethal-1.0", 1.0, 1600, 900, false, NOTHING, 80));
+            new Shot("lethal-1.0", 1.0, 1600, 900, false, NOTHING, 80),
+            new Shot("legs-crawl", 1.0, 1600, 900, false, HudScenes::legsOut, 60, true),
+            new Shot("legs-painkiller", 1.0, 1600, 900, false, HudScenes::painkiller, 40, true));
     /** What the open chat shows. */
     private static final List<String> CHAT = List.of(
             "<Medic> Hold still, tourniquet first.", "<Scout> Two infected by the north wall.", "<Medic> Your leg is gone, no sprinting.",
@@ -128,6 +138,9 @@ public final class HudScenes {
         if (!ENABLED || stage != Stage.SHOOT) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-medical-hud-" + SHOTS.get(index).name() + ".png";
+        Body seen = Bodies.peek(mc.player);
+        LOG.info("apoc-medical HUD shot {}: the client holds pose {} (forced {}), {} high; it knows downed {}, cannot stand {}", name,
+                mc.player.getPose(), mc.player.getForcedPose(), mc.player.getBbHeight(), seen != null && seen.downed(), seen != null && seen.cannotStand());
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-medical HUD shot {}: {}", name, m.getString()));
         next(mc);
     }
@@ -154,6 +167,7 @@ public final class HudScenes {
             mc.getWindow().setWindowed(shot.width(), shot.height());
             mc.resizeDisplay();
         }
+        mc.options.setCameraType(shot.behind() ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON);
         mc.gui.getChat().clearMessages(false);
         if (shot.chat()) {
             for (String line : CHAT) mc.gui.getChat().addMessage(Component.literal(line));
@@ -194,6 +208,32 @@ public final class HudScenes {
         body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
         body.addWound(Part.LEFT_LEG, Injuries.BURN, 1);
         Bodies.apply(player, body);
+    }
+
+    /**
+     * Both legs disabled (the left one broken too), everything else whole and the lethal wound operated on: the player
+     * crawls without being downed. The rescuer leaves, out of the camera's way.
+     */
+    private static void legsOut(ServerPlayer player) {
+        if (rescuer != null) player.server.getPlayerList().remove(rescuer);
+        rescuer = null;
+        downed = null;
+        Downed.operate(player);
+        Body body = Bodies.of(player);
+        body.removeWoundsIf((id, w) -> true);
+        for (Part p : Part.ALL) hp(body, p, 1);
+        hp(body, Part.LEFT_LEG, 0);
+        hp(body, Part.RIGHT_LEG, 0);
+        body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        Bodies.apply(player, body);
+        player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);
+    }
+
+    /** A painkiller at full strength: the player stands on the two disabled legs. */
+    private static void painkiller(ServerPlayer player) {
+        Dose dose = new Dose(ApocMedical.id("painkiller"), null);
+        dose.setAge(200);
+        Bodies.of(player).drugs().add(dose);
     }
 
     /** Down the player (a hit that empties the chest) and send a second player to get them up. */

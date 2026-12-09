@@ -30,8 +30,9 @@ public final class Bodies {
 
     /**
      * On players. Not kept through death: the parts and the downed mark start over on respawn (design doc, data
-     * ownership). Clients get the downed mark only, for the player themselves and everyone who can see them: a client
-     * uses it to refuse what a downed player may not do before asking the server. Call {@link #sync} when it changes.
+     * ownership). Clients get the downed mark and whether the player can stand only, for the player themselves and
+     * everyone who can see them: a client uses them to refuse what a downed player may not do before asking the server,
+     * and to hold the crawl. Call {@link #sync} when either changes.
      */
     public static final Supplier<AttachmentType<Body>> BODY = TYPES.register("body", () -> AttachmentType.serializable(Body::new)
             .sync(new AttachmentSyncHandler<>() {
@@ -44,12 +45,14 @@ public final class Bodies {
                 @Override
                 public void write(RegistryFriendlyByteBuf buf, Body body, boolean initialSync) {
                     buf.writeBoolean(body.downed());
+                    buf.writeBoolean(body.cannotStand());
                 }
 
                 @Override
                 public Body read(IAttachmentHolder holder, RegistryFriendlyByteBuf buf, @Nullable Body previous) {
                     Body body = previous != null ? previous : new Body();
                     body.setDowned(buf.readBoolean());
+                    body.setCannotStand(buf.readBoolean());
                     return body;
                 }
             })
@@ -101,7 +104,7 @@ public final class Bodies {
         if (player.getHealth() != health) HealthWrites.asMedical(() -> player.setHealth(health));
     }
 
-    /** Sends the player's downed mark to their client and to everyone tracking them. */
+    /** Sends the player's downed mark and whether they can stand to their client and to everyone tracking them. */
     public static void sync(ServerPlayer player) {
         player.syncData(BODY);
     }

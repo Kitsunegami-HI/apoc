@@ -107,6 +107,13 @@ public final class Injuries {
         return worst;
     }
 
+    /** The most levels the part's wounds add to its limb's limp or tremor ({@link Injury.Effects#grade}); 0 for none. */
+    public static int grade(Body body, Part part) {
+        int most = 0;
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) most = Math.max(most, effects(e.getKey(), e.getValue()).grade());
+        return most;
+    }
+
     /** Ages every wound a tick and takes off those whose injury lasts only so long. */
     public static void age(Body body) {
         body.ageWounds();
