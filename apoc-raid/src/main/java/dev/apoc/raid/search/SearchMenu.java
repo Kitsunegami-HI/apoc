@@ -140,7 +140,10 @@ public final class SearchMenu extends AbstractContainerMenu {
     @Override
     public void removed(Player player) {
         super.removed(player);
-        if (target != null) target.search().closed(this);
+        if (target != null && this.player != null) {
+            target.search().closed(this);
+            target.closedBy(this.player);
+        }
     }
 
     @Override
@@ -158,6 +161,8 @@ public final class SearchMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack moved = stack.copy();
         if (!moveItemStackTo(stack, containerSlots, slots.size(), true)) return ItemStack.EMPTY;
+        // The move shrank the stack where it lies, past the view's removeItem: tell the target here.
+        if (target != null && this.player != null) target.taken(this.player, moved.copyWithCount(moved.getCount() - stack.getCount()));
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
         return moved;
@@ -222,7 +227,10 @@ public final class SearchMenu extends AbstractContainerMenu {
         public ItemStack removeItem(int slot, int amount) {
             if (!visible(slot) || amount <= 0) return ItemStack.EMPTY;
             ItemStack taken = target.search().item(slot).split(amount);
-            if (!taken.isEmpty()) target.searchChanged();
+            if (!taken.isEmpty()) {
+                target.searchChanged();
+                target.taken(player, taken);
+            }
             return taken;
         }
 
@@ -231,14 +239,17 @@ public final class SearchMenu extends AbstractContainerMenu {
             if (!visible(slot)) return ItemStack.EMPTY;
             ItemStack taken = target.search().item(slot);
             target.search().setItem(slot, ItemStack.EMPTY);
+            if (!taken.isEmpty()) target.taken(player, taken);
             return taken;
         }
 
         @Override
         public void setItem(int slot, ItemStack stack) {
             if (!visible(slot)) return;
+            ItemStack was = target.search().item(slot);
             target.search().setItem(slot, stack);
             target.searchChanged();
+            if (!was.isEmpty() && stack.getCount() < was.getCount()) target.taken(player, was);
         }
 
         @Override

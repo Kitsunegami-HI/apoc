@@ -49,6 +49,8 @@ final class RaidTestPlayers {
     /** Closes whatever the player has open and takes them off the server. */
     static void leave(ServerPlayer player) {
         LIVE.remove(player);
+        // A player respawned is a new object on the list; the old one is already off it.
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) != player) return;
         player.closeContainer();
         player.server.getPlayerList().remove(player);
     }
