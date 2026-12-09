@@ -15,6 +15,7 @@
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张 |
 | `medical.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条），全部 10 种 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
+| `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |
 | `iso.py`、`models.py` | 预览用的软件渲染：按游戏的模型几何和贴图布局，把皮肤画到模型上、把方块模型按 JSON 画出来 |
 | `sheet.py` | 样张：总览和每样一张放大版 |
 | `pack.py` | 预览资源包：把 A/B/C 三版样张盖在各 mod 自己的资源路径上，像整合包资源包那样覆盖 |
@@ -43,7 +44,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | --- | --- | --- |
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `textures/item/landing_pod.png`；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
-| apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`（小人 32×64 的七个部位遮罩、明暗层、轮廓，伤势记号，底板，进度条）和记号落点 `hud/body.json`（#90） | `hud.py` |
+| apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
