@@ -18,21 +18,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
 /**
- * Pre-generating the landing area (#130). Each batch here ({@value #PREGEN}, {@value #BUSY}, {@value #TURNED_OFF}; one
- * landing area at a time, so one test a batch) stands the nether in for the ark (no hull needed) and anchors it over
- * ground millions of blocks out, chosen afresh each run (the GameTest server keeps its world from run to run), so none
- * of the area exists when the batch starts. The flat test world generates fast; the log line
+ * Pre-generating the landing area (#130). Each batch here ({@value #PREGEN}, {@value #BUSY}, {@value #TURNED_OFF},
+ * {@value #BORDER}; one landing area at a time, so one test a batch) stands the nether in for the ark (no hull needed)
+ * and anchors it over ground millions of blocks out, chosen afresh each run (the GameTest server keeps its world from
+ * run to run), so none of the area exists when the batch starts. The flat test world generates fast; the log line
  * {@code GameTest: pre-generated ...} gives the time, for comparing budgets.
  */
 @GameTestHolder(ApocArk.MODID)
@@ -40,7 +43,8 @@ import org.slf4j.Logger;
 public final class PregenTests {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String ROOM = "gametest/room";
-    static final String PREGEN = "apoc_ark.pregen", BUSY = "apoc_ark.pregen_busy", TURNED_OFF = "apoc_ark.pregen_turned_off";
+    static final String PREGEN = "apoc_ark.pregen", BUSY = "apoc_ark.pregen_busy", TURNED_OFF = "apoc_ark.pregen_turned_off",
+            BORDER = "apoc_ark.pregen_border";
     /** A landing area of 7 by 7 chunks or so. */
     private static final int RADIUS = 48;
     private static final ArkConfig.Pregen BUDGET = new ArkConfig.Pregen(8, 0);
@@ -50,10 +54,15 @@ public final class PregenTests {
 
     /** Anchors the ark over ground nobody has been to, with a landing area of {@code radius}. */
     private static void overFreshGround(int radius) {
+        overFreshGround(Level.OVERWORLD, radius);
+    }
+
+    /** As above, over {@code surface}. */
+    private static void overFreshGround(ResourceKey<Level> surface, int radius) {
         RandomSource random = RandomSource.create();
         anchor = new BlockPos((random.nextBoolean() ? 1 : -1) * (2_500_000 + random.nextInt(20_000_000)), 0,
                 (random.nextBoolean() ? 1 : -1) * (2_500_000 + random.nextInt(20_000_000)));
-        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, anchor.getX(), anchor.getZ(), radius));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(surface, anchor.getX(), anchor.getZ(), radius));
     }
 
     @BeforeBatch(batch = PREGEN)
@@ -75,6 +84,24 @@ public final class PregenTests {
         ArkConfig.overridePregen(new ArkConfig.Pregen(1, 0));
     }
 
+    /**
+     * Over the End: its world border is its own while the server runs (it follows the overworld's only when that one
+     * changes) and is not saved with the world, so the test can move it without it staying moved.
+     */
+    @BeforeBatch(batch = BORDER)
+    public static void beforeBorder(ServerLevel level) {
+        overFreshGround(Level.END, RADIUS);
+        ArkConfig.overridePregen(new ArkConfig.Pregen(1, 0));
+    }
+
+    @AfterBatch(batch = BORDER)
+    public static void afterBorder(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        ServerLevel end = server.getLevel(Level.END);
+        if (end != null) end.getWorldBorder().applySettings(server.overworld().getWorldBorder().createSettings());
+        afterPregen(level);
+    }
+
     @AfterBatch(batch = PREGEN)
     public static void afterPregen(ServerLevel level) {
         ArkConfig.overridePregen(null);
@@ -92,9 +119,10 @@ public final class PregenTests {
         afterPregen(level);
     }
 
+    /** How far the preparation of {@code area} has got; a failed assertion (waited out in a sequence) if it has not started. */
     private static LandingPregen.Progress progress(LandingArea area) {
-        LandingPregen.Progress p = LandingPregen.progress().orElseThrow(() -> new AssertionError("the landing area is not being prepared"));
-        if (!p.area().equals(area)) throw new AssertionError("another area is being prepared: " + p);
+        LandingPregen.Progress p = LandingPregen.progress().orElseThrow(() -> new GameTestAssertException("the landing area is not being prepared"));
+        if (!p.area().equals(area)) throw new GameTestAssertException("another area is being prepared: " + p);
         return p;
     }
 
@@ -200,7 +228,8 @@ public final class PregenTests {
     /**
      * Generation turned off part-way ([pregen] chunksPerTick 0): the chunks asked for finish, what exists is surveyed,
      * and the preparation stops there, the area not noted as ready and the pod screen no longer showing it surveyed.
-     * Turned on again, {@code /apoc_ark landing prepare} finishes it, the chunks there already not done twice.
+     * Turned on again (as a config reload does), it carries on by itself and finishes, the chunks there already not
+     * done twice.
      */
     @GameTest(template = ROOM, batch = TURNED_OFF, timeoutTicks = 2400)
     public static void generationTurnedOffPartWayStops(GameTestHelper h) {
@@ -229,7 +258,6 @@ public final class PregenTests {
                     generatedBefore.set(p.generated());
 
                     ArkConfig.overridePregen(BUDGET);
-                    h.assertTrue(LandingPregen.prepareAgain(server), "the landing area cannot be prepared again");
                 })
                 .thenWaitUntil(() -> {
                     LandingPregen.Progress p = progress(area);
@@ -241,6 +269,44 @@ public final class PregenTests {
                             "finishing the area, " + p.existing() + " chunks were there (" + generatedBefore.get() + " generated before) and "
                                     + p.generated() + " generated, of " + area.chunkCount());
                     h.assertTrue(LandingPregen.ready(server, area), "the finished area is not noted as ready");
+                    assertNothingHeld(h, surface, area);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * The world border moved in while the area is being prepared (as {@code /worldborder} does), cutting off its east
+     * edge: the chunks wholly past it are left out, not generated, and the area is not noted as ready (they are done on
+     * a later start if the border has widened). The border is moved before the preparation gets to that edge: nearest
+     * the anchor first, the 25 chunks within two of the anchor's come before any further out. The End is real terrain,
+     * slower to generate than the flat test overworld, while the GameTest server's ticks are cheap and quick: hence
+     * the long time limit in ticks.
+     */
+    @GameTest(template = ROOM, batch = BORDER, timeoutTicks = 24_000)
+    public static void chunksPastTheWorldBorderAreLeftOut(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.current(server).orElseThrow(() -> new IllegalStateException("no landing area"));
+        ServerLevel surface = server.getLevel(area.surface());
+        // The border's east edge (that column outside) is the west edge of the chunks three east of the anchor's.
+        int edge = (area.centerChunk().x + 3) * 16;
+        List<ChunkPos> past = chunks(area).stream().filter(c -> c.getMinBlockX() >= edge).toList();
+        h.startSequence()
+                .thenWaitUntil(() -> progress(area))
+                .thenExecute(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    h.assertTrue(p.generated() + p.waiting() <= 20, "the preparation got too far before the border moved: " + p);
+                    WorldBorder border = surface.getWorldBorder();
+                    border.setCenter(edge - 1000, area.centerZ());
+                    border.setSize(2000);
+                })
+                .thenWaitUntil(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "not ready yet: " + progress(area)))
+                .thenExecute(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    h.assertTrue(p.pastBorder() == past.size() && p.existing() + p.generated() + p.pastBorder() == area.chunkCount(),
+                            "with " + past.size() + " of the area's " + area.chunkCount() + " chunks past the border, the preparation says " + p);
+                    List<ChunkPos> generatedPast = past.stream().filter(c -> TerrainSummary.surveyed(surface, c)).toList();
+                    h.assertTrue(generatedPast.isEmpty(), "chunks past the world border were generated: " + generatedPast);
+                    h.assertFalse(LandingPregen.ready(server, area), "an area with chunks left out past the border is noted as ready");
                     assertNothingHeld(h, surface, area);
                 })
                 .thenSucceed();

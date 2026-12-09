@@ -182,6 +182,7 @@ public final class ArkCommands {
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.progress", area.centerX(), area.centerZ(), area.radius(), surface,
                 Component.translatable("apoc_ark.command.landing.phase." + phase), p.percent(), p.existing() + p.generated(), p.total(),
                 p.existing(), p.generated(), p.waiting(), p.millis() / 1000), false);
+        if (p.pastBorder() > 0) source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.past_border", p.pastBorder()), false);
         return p.percent();
     }
 

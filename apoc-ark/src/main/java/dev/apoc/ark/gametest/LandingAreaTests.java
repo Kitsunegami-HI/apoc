@@ -10,6 +10,7 @@ import dev.apoc.lib.service.ArkQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -68,6 +69,43 @@ public final class LandingAreaTests {
                 "the anchorage is not the middle of the landing area: " + anchorage + ", " + area);
         h.assertTrue(ArkQuery.get().arkRegion(server).equals(Optional.of(RegionPos.of(new BlockPos(area.centerX(), 0, area.centerZ())))),
                 "the ark's region is not the one its anchor is in");
+        h.succeed();
+    }
+
+    /**
+     * The ark's regions are every region the landing area reaches into, and no other: each column of the area (every
+     * 16th, and the edges) is in one of them, and each of them holds a column of the area. This batch's area, x and z
+     * 0 to 512, reaches just into the next regions east and south.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theArksRegionsAreAllTheLandingAreaReaches(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.current(server).orElseThrow(() -> new IllegalStateException("no landing area"));
+        Set<RegionPos> regions = ArkQuery.get().arkRegions(server);
+        h.assertTrue(regions.contains(ArkQuery.get().arkRegion(server).orElseThrow()), "the ark's regions leave out the anchor's: " + regions);
+        List<Integer> xs = new ArrayList<>(), zs = new ArrayList<>();
+        for (int d = 0; d < 2 * area.radius(); d += 16) {
+            xs.add(area.minX() + d);
+            zs.add(area.minZ() + d);
+        }
+        xs.add(area.maxX());
+        zs.add(area.maxZ());
+        for (int x : xs) {
+            for (int z : zs) {
+                RegionPos region = RegionPos.of(new BlockPos(x, 0, z));
+                h.assertTrue(regions.contains(region), "the area reaches into region " + region + " at " + x + " " + z + ", not in " + regions);
+            }
+        }
+        int side = RegionPos.sizeBlocks();
+        for (RegionPos region : regions) {
+            boolean overlaps = region.minBlockX() <= area.maxX() && region.minBlockX() + side - 1 >= area.minX()
+                    && region.minBlockZ() <= area.maxZ() && region.minBlockZ() + side - 1 >= area.minZ();
+            h.assertTrue(overlaps, "region " + region + " is not under the landing area " + area);
+        }
+        if (side == 512) {
+            h.assertTrue(regions.equals(Set.of(new RegionPos(0, 0), new RegionPos(1, 0), new RegionPos(0, 1), new RegionPos(1, 1))),
+                    "x and z 0 to 512 reach into regions 0 and 1 each way, not " + regions);
+        }
         h.succeed();
     }
 
