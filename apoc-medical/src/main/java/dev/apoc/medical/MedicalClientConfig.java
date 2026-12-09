@@ -19,7 +19,8 @@ public final class MedicalClientConfig {
                     "downed squad mates are.")
             .define("showBodyHud", true);
 
-    static final ModConfigSpec.DoubleValue BODY_HUD_SCALE = BUILDER
+    /** Public so the dev HUD screenshots ({@code gametest/HudShots}) can switch it. */
+    public static final ModConfigSpec.DoubleValue BODY_HUD_SCALE = BUILDER
             .comment("How big the body status HUD's figure (and the panel behind it) is: 1 draws each pixel of its sprites as",
                     "one GUI pixel. Rounded so each sprite pixel covers a whole number of screen pixels, which keeps it sharp.",
                     "The text beside it stays at the game's GUI scale.")
