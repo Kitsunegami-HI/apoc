@@ -408,21 +408,21 @@ public final class PressureGameTests {
      * but none of it; a wave visiting a player here brings it back above the budget, at most waveSpawnsPerPlayer times
      * their count factor in one wave.
      */
-    @GameTest(template = ARENA, batch = "pressure_debt", timeoutTicks = 400)
+    @GameTest(template = ARENA, batch = "pressure_debt", timeoutTicks = 1200)
     public static void debtStaysInItsRegion(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         BlockPos here = h.absolutePos(new BlockPos(8, 0, 8));
         BlockPos elsewhere = pastTheRegion(here);
         List<ChunkPos> forced = force(level, elsewhere, 1);
-        ServerPlayer away = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
-        h.runAfterDelay(40, () -> {
+        // Forced chunks can take many ticks to run on a loaded machine: wait for them, however long, then go on once.
+        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, elsewhere, 1)).thenExecute(() -> {
             GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
             boolean wasSpawning = spawning.get();
             List<Mob> before = List.copyOf(DirectorIndex.in(level.dimension()));
+            ServerPlayer away = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
             ServerPlayer home = null;
             try {
-                h.assertTrue(level.isPositionEntityTicking(elsewhere), "the next region's chunks are not running yet");
                 Surges.force(server, SurgePhase.CALM);
                 // What earlier batches (their arenas are near) left owed in either region.
                 Surges.forgive(level, here);
@@ -464,8 +464,7 @@ public final class PressureGameTests {
                 RaidTestPlayers.leave(away);
                 if (home != null) RaidTestPlayers.leave(home);
             }
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     /**
@@ -473,15 +472,15 @@ public final class PressureGameTests {
      * outside it (its radius, 5 here, is past the nearest spot, 3). With nobody in it, a wave visits the player where
      * they went and brings nothing near it.
      */
-    @GameTest(template = ARENA, batch = "pressure_camp", timeoutTicks = 400)
+    @GameTest(template = ARENA, batch = "pressure_camp", timeoutTicks = 1200)
     public static void aCampIsVisitedOnlyWithPlayersInIt(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         BlockPos camp = h.absolutePos(new BlockPos(8, 0, 8));
         BlockPos elsewhere = pastTheRegion(camp);
         List<ChunkPos> forced = force(level, elsewhere, 1);
-        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
-        h.runAfterDelay(40, () -> {
+        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, elsewhere, 1)).thenExecute(() -> {
+            ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
             int wasRadius = RaidConfig.CAMP_NO_SPAWN_RADIUS.get();
             boolean wasNoSpawn = RaidConfig.CAMP_NO_SPAWN.get();
             GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
@@ -490,7 +489,6 @@ public final class PressureGameTests {
             DirectorSettings s = settings(50, 30);
             int radius = 5;
             try {
-                h.assertTrue(level.isPositionEntityTicking(elsewhere), "the next region's chunks are not running yet");
                 Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
                 RaidConfig.CAMP_NO_SPAWN.set(true);
                 RaidConfig.CAMP_NO_SPAWN_RADIUS.set(radius);
@@ -533,8 +531,7 @@ public final class PressureGameTests {
                 forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
                 RaidTestPlayers.leave(player);
             }
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     /**

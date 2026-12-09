@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.core.BlockPos;
 
 /**
  * The director's M1 rules: entries by surge phase and by indoors or outdoors, roles drawn by share with a cap per
@@ -222,6 +223,8 @@ public final class DirectorRoleGameTests {
      */
     @GameTest(template = ARENA, batch = "director_full_roles")
     public static void rolesAtTheirCapSitOutTheDraw(GameTestHelper h) {
+        // An elite another batch left in this region would fill its cap of one before the test begins.
+        TestWaits.clearDirectorMobs(h.getLevel(), h.absolutePos(BlockPos.ZERO));
         ServerPlayer player = playerAt(h);
         List<Mob> spawned = new ArrayList<>();
         try {

@@ -139,7 +139,8 @@ public final class DisasterGameTests {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         ServerLevel nether = server.getLevel(Level.NETHER);
-        RegionPos eye = new RegionPos(9300, -9300);
+        // Far from every test, and new each run (the GameTest world is kept between runs, and each run adds miasma here).
+        RegionPos eye = RegionPos.of(h.absolutePos(BlockPos.ZERO)).offset(40, 40);
         BlockPos eyePos = eye.center(64);
         BlockPos ringPos = eye.offset(1, 0).center(64);
         BlockPos outside = eye.offset(2, 0).center(64);
@@ -147,6 +148,9 @@ public final class DisasterGameTests {
             stop(server);
             freshCalm(server);
             h.assertTrue(RaidConfig.disasters().enabled(), "the disaster schedule is off in the config");
+            // What an earlier run left (a region it chanced on again): miasma starts from nothing, so the arrival shows.
+            Regions.add(level, eye, -100, 0);
+            Regions.add(level, eye.offset(1, 0), -100, 0);
             int hooks = warningHooks(server);
             long eyeEpoch = RegionQuery.get().at(level, eyePos).epoch();
             long ringEpoch = RegionQuery.get().at(level, ringPos).epoch();
@@ -331,7 +335,7 @@ public final class DisasterGameTests {
      * RegionQuery reports it. On open ground far from every test (their barrier walls hide everything beyond them), once
      * the chunks there are running.
      */
-    @GameTest(template = EMPTY, batch = "disaster_director", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "disaster_director", timeoutTicks = 1200)
     public static void theDirectorInAnAshStorm(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
@@ -341,7 +345,7 @@ public final class DisasterGameTests {
         ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
         player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
         List<ChunkPos> forced = forceChunksAround(level, player, 4);
-        h.runAfterDelay(60, () -> {
+        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, player.blockPosition(), 4)).thenExecute(() -> {
             Zombie zombie = null;
             try {
                 stop(server);
@@ -422,8 +426,7 @@ public final class DisasterGameTests {
                 for (ChunkPos c : forced) level.setChunkForced(c.x, c.z, false);
                 RaidTestPlayers.leave(player);
             }
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     /** Out under the open sky in an ash storm a player tires faster; not with a mask on, nor under a roof. */
