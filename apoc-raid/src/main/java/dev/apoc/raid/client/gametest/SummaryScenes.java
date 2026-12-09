@@ -60,10 +60,11 @@ import org.slf4j.Logger;
  * sortie with a full inventory and field notes, kills a few zombies, stays out a while (the clock is moved on) and dies
  * twelve blocks up in the air; it shoots the death screen (nothing over it), presses respawn as the button does, and
  * shoots the death summary as the client opens it by itself (the corpse has fallen by then), at both sizes and with its
- * list scrolled. Then the same summary as if the corpse were gone, a sortie given up, an extraction, and an extraction
- * whose list was cut short (both made up from the real one); the three real ones again in English. The ark's anchorage
- * is put 300 blocks south-west of the death, as apoc-ark would have one. Pictures go to
- * {@code screenshots/apoc-raid-summary-<shot>.png} in the run directory; then the client quits.
+ * list scrolled. Then the same summary as if the corpse's time were up, and as if it had not been found where it was last
+ * seen; a sortie given up, an extraction, and an extraction whose list was cut short (the three made-up ones from the
+ * real ones); the three real ones again in English. The ark's anchorage is put 300 blocks south-west of the death, as
+ * apoc-ark would have one. Pictures go to {@code screenshots/apoc-raid-summary-<shot>.png} in the run directory; then the
+ * client quits.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
 public final class SummaryScenes {
@@ -78,7 +79,7 @@ public final class SummaryScenes {
     private static final int[] SMALL = {1280, 720};
 
     private enum Stage {
-        TITLE, CHINESE, LOADING, SET_OUT, DIE, DEATH_SCREEN, RESPAWN, DIED, DIED_SMALL, SCROLLED, GONE, GIVE_UP, ABANDONED,
+        TITLE, CHINESE, LOADING, SET_OUT, DIE, DEATH_SCREEN, RESPAWN, DIED, DIED_SMALL, SCROLLED, GONE, MOVED, GIVE_UP, ABANDONED,
         EXTRACT, EXTRACTED, HOVER, MORE, ENGLISH, DIED_EN, ABANDONED_EN, EXTRACTED_EN, DONE
     }
 
@@ -211,6 +212,10 @@ public final class SummaryScenes {
                 to(Stage.GONE);
             }
             case GONE -> {
+                mc.setScreen(new SummaryScreen(moved(died)));
+                to(Stage.MOVED);
+            }
+            case MOVED -> {
                 mc.setScreen(null);
                 window(mc, BIG);
                 server.execute(() -> {
@@ -297,10 +302,17 @@ public final class SummaryScenes {
         }
     }
 
-    /** {@code summary} as if the corpse were gone by the time it was put together. */
+    /** {@code summary} as if the corpse's time had been up by the time it was put together. */
     private static SortieSummary gone(SortieSummary summary) {
         return new SortieSummary(summary.outcome(), summary.sortie(), summary.method(), summary.durationTicks(), summary.kills(), summary.carried(),
-                summary.intel(), summary.corpse().map(c -> new SortieSummary.CorpseReport(c.pos(), c.region(), c.regionType(), c.bearing(), 0, 0)));
+                summary.intel(), summary.corpse().map(c -> new SortieSummary.CorpseReport(c.pos(), false, c.region(), c.regionType(), c.bearing(), 0, 0)));
+    }
+
+    /** {@code summary} as if the corpse had not been where it was last seen, though that was loaded. */
+    private static SortieSummary moved(SortieSummary summary) {
+        return new SortieSummary(summary.outcome(), summary.sortie(), summary.method(), summary.durationTicks(), summary.kills(), summary.carried(),
+                summary.intel(), summary.corpse().map(c -> new SortieSummary.CorpseReport(c.pos(), true, c.region(), c.regionType(), c.bearing(),
+                        c.privateTicks(), c.lifeTicks())));
     }
 
     /** {@code summary} as if far more had been carried home than a list holds. */

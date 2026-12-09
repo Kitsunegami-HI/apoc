@@ -4,7 +4,6 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.raid.RaidConfig;
-import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.extraction.Camps;
 import dev.apoc.raid.region.Regions;
@@ -29,7 +28,9 @@ import net.minecraft.world.level.Level;
  * the intel voided. One that ended in death waits on the player ({@link Sorties#FALLEN}, kept through the death and saved
  * with them) until they respawn, and is then put together with the corpse they left ({@link Corpses#LEFT}) as it is by
  * then: what it holds, this sortie's intel among it, where it lies (coordinates, region, the way from the ark's anchorage
- * or, without the ark, from the world spawn) and how long it has, or that it is gone. The client opens it once they are
+ * or, without the ark, from the world spawn) and how long it has, or that it is gone. Where it is found is noted as where
+ * it was last seen, for a summary sent again later (its chunk may not be loaded then); one not found where it was last
+ * seen may have moved, and is only taken to be gone once its time is up. The client opens it once they are
  * back on their feet, not over the death screen, and says so ({@link SummarySeen}); until it has, both notes stay, and the
  * summary goes again, as things are then, the next time the player logs in alive. Neither grants anything.
  */
@@ -75,7 +76,9 @@ public final class Debriefs {
             player.removeData(Corpses.LEFT);
             return Optional.empty();
         }
-        SortieSummary summary = died(player.server, fallen.get(), player.getExistingData(Corpses.LEFT.get()));
+        Optional<Corpses.Look> look = player.getExistingData(Corpses.LEFT.get()).map(l -> Corpses.look(player.server, l));
+        look.filter(l -> l.sighting() == Corpses.Sighting.FOUND).ifPresent(l -> player.setData(Corpses.LEFT, l.left()));
+        SortieSummary summary = died(player.server, fallen.get(), look);
         summary.sendTo(player);
         if (!SortieSummary.shownTo.test(player)) forget(player);
         return Optional.of(summary);
@@ -92,23 +95,23 @@ public final class Debriefs {
     }
 
     /**
-     * The summary of a sortie that ended in death; {@code left} is the corpse, if there is one. Where it lies and what it
-     * holds are read from it if it is loaded; if it is gone for certain, what it held as noted is listed and its time is
-     * up; otherwise it is as noted.
+     * The summary of a sortie that ended in death; {@code look} is the corpse as it was looked for, if there is one: what
+     * it holds and where it lies as found, or as last seen.
      */
-    static SortieSummary died(MinecraftServer server, Fallen fallen, Optional<Corpses.Left> left) {
-        Optional<CorpseEntity> live = left.flatMap(l -> Corpses.find(server, l));
-        List<ItemStack> items = live.map(Corpses::items).orElseGet(() -> left.map(Corpses.Left::items).orElse(List.of()));
+    static SortieSummary died(MinecraftServer server, Fallen fallen, Optional<Corpses.Look> look) {
+        List<ItemStack> items = look.map(l -> l.left().items()).orElse(List.of());
         List<ItemStack> intel = items.stream().filter(s -> Intel.stampedWith(s, fallen.sortie())).toList();
-        Optional<CorpseReport> report = left.map(l -> live
-                .map(c -> report(server, GlobalPos.of(c.level().dimension(), c.blockPosition()), c.diedAt(), false))
-                .orElseGet(() -> report(server, l.pos(), l.diedAt(), Corpses.gone(server, l))));
+        Optional<CorpseReport> report = look.map(l -> report(server, l.left(), l.sighting() == Corpses.Sighting.MISSING));
         return new SortieSummary(Outcome.DIED, fallen.sortie(), Outcome.DIED.id(), fallen.durationTicks(), fallen.kills(),
                 Settlement.listed(items), Settlement.listed(intel), report);
     }
 
-    /** Where a corpse lies and how long it has, from now; one that is {@code gone} has no time left. */
-    static CorpseReport report(MinecraftServer server, GlobalPos at, long diedAt, boolean gone) {
+    /**
+     * Where the corpse {@code left} was last seen and how long it has from now: gone once its time is up, whether or not
+     * it was {@code missing} where it was last seen (it may only have moved).
+     */
+    static CorpseReport report(MinecraftServer server, Corpses.Left left, boolean missing) {
+        GlobalPos at = left.pos();
         BlockPos pos = at.pos();
         ServerLevel level = server.getLevel(at.dimension());
         Optional<RegionPos> region = Optional.empty();
@@ -117,10 +120,10 @@ public final class Debriefs {
             region = Optional.of(RegionPos.of(pos));
             type = Regions.info(level, pos).regionType();
         }
-        long age = Math.max(0, Regions.now(server) - diedAt);
-        long privateTicks = gone ? 0 : Math.max(0, RaidConfig.corpsePrivateMinutes() * 60L * 20L - age);
-        long lifeTicks = gone ? 0 : Math.max(0, RaidConfig.corpseLifetimeMinutes() * 60L * 20L - age);
-        return new CorpseReport(at, region, type, bearing(server, at), privateTicks, lifeTicks);
+        long age = Math.max(0, Regions.now(server) - left.diedAt());
+        long privateTicks = Math.max(0, RaidConfig.corpsePrivateMinutes() * 60L * 20L - age);
+        long lifeTicks = Math.max(0, RaidConfig.corpseLifetimeMinutes() * 60L * 20L - age);
+        return new CorpseReport(at, missing && lifeTicks > 0, region, type, bearing(server, at), privateTicks, lifeTicks);
     }
 
     /** The way to {@code to} from the ark's anchorage, or without the ark from the world spawn; none from another dimension. */
