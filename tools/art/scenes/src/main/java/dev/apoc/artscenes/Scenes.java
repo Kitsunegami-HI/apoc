@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.minecraft.FileUtil;
@@ -117,9 +118,11 @@ public final class Scenes {
         SCENES.add(new Scene("loot_container", 30, false, 6000, 0.5, 3.6, 0, 32, level -> {
             for (int x : new int[] {-2, 0, 2}) place(level, "apoc_raid:loot_container", x, 6, Direction.NORTH);
         }, null));
-        SCENES.add(new Scene("landing_pod", 30, false, 6000, 0.5, 2.2, 0, 8, level -> {
-            place(level, "apoc_ark:landing_pod", -1, 6, null);
-            place(level, "apoc_ark:landing_pod", 2, 7, null);
+        // The pod stands two blocks tall on its base (#89); a base on its own shows the hatch on top.
+        SCENES.add(new Scene("landing_pod", 40, true, 6000, 0.5, 1.2, 0, 12, level -> {
+            pod(level, 1, 6, Direction.NORTH);
+            pod(level, 4, 8, Direction.WEST);
+            placeAt(level, "apoc_ark:landing_pod_base", -2, 0, 5, Map.of());
         }, null));
         SCENES.add(new Scene("hud", 40, true, 6000, 0.5, 1.5, 0, 6, level -> {
             mob(level, "apoc_mobs:shambler", -1.5, 8.5, 185);
@@ -170,6 +173,32 @@ public final class Scenes {
             }
         }
         level.setBlockAndUpdate(new BlockPos(x, GROUND, z), s);
+    }
+
+    /** A block with the named properties set (values by their names), placed without updates so a half of a
+     * two-block block stands even before its other half. */
+    static void placeAt(ServerLevel level, String id, int x, int dy, int z, Map<String, String> props) {
+        if (!BuiltInRegistries.BLOCK.containsKey(rl(id))) {
+            LOG.warn("apoc-art scenes: no block {} (is its jar in run/mods?)", id);
+            return;
+        }
+        BlockState s = BuiltInRegistries.BLOCK.get(rl(id)).defaultBlockState();
+        for (Property<?> p : s.getProperties()) {
+            if (props.containsKey(p.getName())) s = with(s, p, props.get(p.getName()));
+        }
+        level.setBlock(new BlockPos(x, GROUND + dy, z), s, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String value) {
+        return p.getValue(value).map(v -> s.setValue(p, v)).orElse(s);
+    }
+
+    /** apoc-ark's landing pod on its base: base, lower half, upper half. */
+    static void pod(ServerLevel level, int x, int z, Direction facing) {
+        String f = facing.getSerializedName();
+        placeAt(level, "apoc_ark:landing_pod_base", x, 0, z, Map.of());
+        placeAt(level, "apoc_ark:landing_pod", x, 2, z, Map.of("half", "upper", "facing", f));
+        placeAt(level, "apoc_ark:landing_pod", x, 1, z, Map.of("half", "lower", "facing", f));
     }
 
     static ItemStack stack(String id, int count) {
@@ -380,7 +409,7 @@ public final class Scenes {
                 p.setGameMode(scene.gui() ? GameType.SURVIVAL : GameType.CREATIVE);
                 p.getAbilities().flying = false;
                 p.teleportTo(level, scene.x(), GROUND, scene.z(), scene.yaw(), scene.pitch());
-                if (scene.gui()) stockHotbar(p, scene.name().startsWith("medical"));
+                if (scene.gui()) stockHotbar(p, scene.name());
             }
         });
         if (scene.gui()) hud = scene.name().equals("hud");
@@ -389,8 +418,10 @@ public final class Scenes {
     }
 
     /** The medical samples first, then vanilla items to compare them with; or, for the medical scenes, nine medical items. */
-    static void stockHotbar(ServerPlayer p, boolean medical) {
-        String[] ids = medical ? java.util.Arrays.stream(MEDICAL).limit(9).map(n -> "apoc_medical:" + n).toArray(String[]::new)
+    static void stockHotbar(ServerPlayer p, String scene) {
+        String[] ids = scene.startsWith("medical") ? java.util.Arrays.stream(MEDICAL).limit(9).map(n -> "apoc_medical:" + n).toArray(String[]::new)
+                : scene.startsWith("landing_pod") ? new String[] {"apoc_ark:landing_pod", "apoc_ark:landing_pod_base", "minecraft:lodestone",
+                "minecraft:respawn_anchor", "minecraft:lantern", "minecraft:copper_bulb", "minecraft:calcite", "minecraft:amethyst_shard", "minecraft:compass"}
                 : new String[] {"apoc_medical:bandage", "apoc_medical:tourniquet", "apoc_medical:painkiller", "minecraft:bread",
                 "minecraft:iron_sword", "minecraft:potion", "minecraft:torch", "minecraft:compass", "minecraft:copper_ingot"};
         for (int i = 0; i < ids.length; i++) p.getInventory().setItem(i, stack(ids[i], i == 0 ? 3 : 1));

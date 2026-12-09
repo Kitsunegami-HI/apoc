@@ -1,5 +1,34 @@
 {
   "variants": {
-    "": { "model": "apoc_ark:block/landing_pod" }
+    "facing=north,half=lower": {
+      "model": "apoc_ark:block/landing_pod_lower"
+    },
+    "facing=north,half=upper": {
+      "model": "apoc_ark:block/landing_pod_upper"
+    },
+    "facing=east,half=lower": {
+      "model": "apoc_ark:block/landing_pod_lower",
+      "y": 90
+    },
+    "facing=east,half=upper": {
+      "model": "apoc_ark:block/landing_pod_upper",
+      "y": 90
+    },
+    "facing=south,half=lower": {
+      "model": "apoc_ark:block/landing_pod_lower",
+      "y": 180
+    },
+    "facing=south,half=upper": {
+      "model": "apoc_ark:block/landing_pod_upper",
+      "y": 180
+    },
+    "facing=west,half=lower": {
+      "model": "apoc_ark:block/landing_pod_lower",
+      "y": 270
+    },
+    "facing=west,half=upper": {
+      "model": "apoc_ark:block/landing_pod_upper",
+      "y": 270
+    }
   }
 }

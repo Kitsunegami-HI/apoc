@@ -30,7 +30,9 @@ def build(version: str, root: Path) -> Path:
     ent = a / 'apoc_mobs/textures/entity/infected'
     infected.shambler(look).save(ent / 'shambler.png')
     infected.runner(look).save(ent / 'runner.png')
-    infected.glow(look).save(ent / 'glow.png')
+    for name in ('shambler', 'runner'):
+        infected.glow(look).save(ent / f'{name}_glow.png')
+        infected.flash(look).save(ent / f'{name}_glow_flash.png')
 
     # apoc-raid: the loot container.
     tex = loot.textures(version)

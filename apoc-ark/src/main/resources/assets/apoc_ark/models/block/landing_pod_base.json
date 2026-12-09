@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "apoc_ark:block/landing_pod_base_top",
+    "side": "apoc_ark:block/landing_pod_base_side",
+    "bottom": "apoc_ark:block/landing_pod_base_bottom"
+  }
+}

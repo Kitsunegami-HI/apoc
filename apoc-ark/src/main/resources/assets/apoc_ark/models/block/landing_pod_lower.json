@@ -1,0 +1,92 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/landing_pod/hull",
+    "ring": "apoc_ark:block/landing_pod/ring",
+    "hull": "apoc_ark:block/landing_pod/hull",
+    "upper": "apoc_ark:block/landing_pod/upper",
+    "cap": "apoc_ark:block/landing_pod/cap",
+    "window": "apoc_ark:block/landing_pod/window"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 1, 15],
+      "faces": {
+        "north": {
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
+        },
+        "south": {
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
+        },
+        "east": {
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
+        },
+        "west": {
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
+        },
+        "up": {
+          "texture": "#ring",
+          "uv": [1, 1, 15, 15]
+        },
+        "down": {
+          "texture": "#ring",
+          "uv": [1, 1, 15, 15],
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [2, 1, 2],
+      "to": [14, 16, 14],
+      "faces": {
+        "north": {
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
+        },
+        "south": {
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
+        },
+        "east": {
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
+        },
+        "west": {
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
+        }
+      }
+    },
+    {
+      "from": [5, 9, 1.5],
+      "to": [11, 15, 2],
+      "faces": {
+        "north": {
+          "texture": "#window",
+          "uv": [5, 5, 11, 11]
+        },
+        "east": {
+          "texture": "#window",
+          "uv": [5, 5, 6, 11]
+        },
+        "west": {
+          "texture": "#window",
+          "uv": [10, 5, 11, 11]
+        },
+        "up": {
+          "texture": "#window",
+          "uv": [5, 5, 11, 6]
+        },
+        "down": {
+          "texture": "#window",
+          "uv": [5, 10, 11, 11]
+        }
+      }
+    }
+  ]
+}

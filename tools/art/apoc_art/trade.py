@@ -200,3 +200,10 @@ def grey(c: Canvas) -> None:
             if col[3]:
                 v = round(0.3 * col[0] + 0.59 * col[1] + 0.11 * col[2])
                 c.put(x, y, mix((v, v, v, 255), P.FISSURE[2], 0.25))
+
+
+def export(root) -> list:
+    """apoc-trade's icon items in the chosen money look, C 票据 (decision 34; #91): ``textures/item/icon_<name>.png``."""
+    from .export import assets
+    out = assets(root, 'trade', 'apoc_trade') / 'textures/item'
+    return [icon('C', name).save(out / f'icon_{name}.png') for name, _ in ICONS]

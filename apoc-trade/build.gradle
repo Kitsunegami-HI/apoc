@@ -5,3 +5,12 @@ plugins {
 
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PtradeScenes: the client photographs the trade point screens and quits (see dev.apoc.trade.client.gametest.TradeScenes).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('tradeScenes')) systemProperty 'apoc.trade.scenes', 'all'
+        }
+    }
+}

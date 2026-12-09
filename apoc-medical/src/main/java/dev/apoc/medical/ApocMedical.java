@@ -28,7 +28,10 @@ public final class ApocMedical {
         Bodies.register(modBus);
         MedicalItems.register(modBus);
         modBus.addListener(BodySync::register);
-        if (FMLEnvironment.dist == Dist.CLIENT) modBus.addListener(BodyHud::register);
+        if (FMLEnvironment.dist == Dist.CLIENT) {
+            modBus.addListener(BodyHud::register);
+            modBus.addListener(BodyHud::registerReload);
+        }
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
 

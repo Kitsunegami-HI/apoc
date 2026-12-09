@@ -1,0 +1,240 @@
+package dev.apoc.medical.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalClientConfig;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.injury.Injuries;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.IOException;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * Screenshots of the body HUD for PRs (#90), dev only: {@code ./gradlew :apoc-medical:runClient -PmedicalScenes} starts
+ * the client with {@code -Dapoc.medical.scenes}; this creates a superflat world, gives the player a sample of wounds, and
+ * saves {@code run/screenshots/apoc-medical-hud-<shot>.png} at each of the shots below (HUD scale 1.0; 2.0 with the chat
+ * open, in a 1600x900 window and in a 1280x720 one, where it shrinks to clear the chat; downed and being got up by a
+ * second player; up again with the lethal wound's clock under the wound list), all at GUI scale 3, then quits. The state is the server's own, sent to the HUD as in
+ * play.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
+public final class HudScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = System.getProperty("apoc.medical.scenes") != null;
+    /** Feet on the superflat ground. */
+    private static final int GROUND = -60;
+
+    /**
+     * A shot: its name, the HUD scale, the window's size, whether the chat is open, what to set up on the server first,
+     * and how long to wait before it.
+     */
+    private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {}
+
+    private static final Consumer<ServerPlayer> NOTHING = p -> {};
+    private static final List<Shot> SHOTS = List.of(
+            new Shot("wounded-1.0", 1.0, 1600, 900, false, HudScenes::wound, 60),
+            new Shot("wounded-2.0-chat", 2.0, 1600, 900, true, NOTHING, 20),
+            new Shot("wounded-2.0-chat-720p", 2.0, 1280, 720, true, NOTHING, 30),
+            new Shot("rescue-1.0", 1.0, 1600, 900, false, HudScenes::downAndRescue, 50),
+            // Getting up takes rescueSeconds (5 s by default) from the first interaction.
+            new Shot("lethal-1.0", 1.0, 1600, 900, false, NOTHING, 80));
+    /** What the open chat shows. */
+    private static final List<String> CHAT = List.of(
+            "<Medic> Hold still, tourniquet first.", "<Scout> Two infected by the north wall.", "<Medic> Your leg is gone, no sprinting.",
+            "<Scout> Copy. Pulling back to the crates.", "<Medic> Bandage on the arm next.", "<Scout> Extraction opens in four minutes.");
+
+    private enum Stage { TITLE, LOADING, WARMING, WAITING, SHOOT, DONE }
+
+    private static Stage stage = Stage.TITLE;
+    private static int ticks, index = -1;
+    private static ServerPlayer rescuer, downed;
+
+    private HudScenes() {}
+
+    @SubscribeEvent
+    static void clientTick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
+        Minecraft mc = Minecraft.getInstance();
+        switch (stage) {
+            case TITLE -> {
+                if (mc.screen instanceof AccessibilityOnboardingScreen) {
+                    mc.options.onboardAccessibility = false;
+                    mc.options.save();
+                    mc.setScreen(new TitleScreen());
+                } else if (mc.screen instanceof TitleScreen) {
+                    createWorld(mc);
+                    stage = Stage.LOADING;
+                }
+            }
+            case LOADING -> {
+                if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
+                    mc.getTutorial().setStep(TutorialSteps.NONE);
+                    mc.options.pauseOnLostFocus = false;
+                    mc.options.guiScale().set(3);
+                    mc.resizeDisplay();
+                    stage = Stage.WARMING;
+                    ticks = 0;
+                }
+            }
+            case WARMING -> {
+                if (++ticks >= 60) next(mc);
+            }
+            case WAITING -> {
+                if (++ticks >= SHOTS.get(index).ticks()) {
+                    mc.getToasts().clear();
+                    stage = Stage.SHOOT;
+                }
+            }
+            default -> {}
+        }
+    }
+
+    @SubscribeEvent
+    static void frame(RenderFrameEvent.Post event) {
+        if (!ENABLED || stage != Stage.SHOOT) return;
+        Minecraft mc = Minecraft.getInstance();
+        String name = "apoc-medical-hud-" + SHOTS.get(index).name() + ".png";
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-medical HUD shot {}: {}", name, m.getString()));
+        next(mc);
+    }
+
+    /** Holds the use key on the downed player, as a client would: an interaction every four ticks. */
+    @SubscribeEvent
+    static void serverTick(ServerTickEvent.Post event) {
+        if (!ENABLED || rescuer == null || downed == null) return;
+        if (event.getServer().getTickCount() % 4 == 0) rescuer.interactOn(downed, InteractionHand.MAIN_HAND);
+    }
+
+    private static void next(Minecraft mc) {
+        index++;
+        ticks = 0;
+        if (index >= SHOTS.size()) {
+            stage = Stage.DONE;
+            LOG.info("apoc-medical HUD shots done: {}", mc.gameDirectory.toPath().resolve("screenshots"));
+            mc.stop();
+            return;
+        }
+        Shot shot = SHOTS.get(index);
+        MedicalClientConfig.BODY_HUD_SCALE.set(shot.scale());
+        if (mc.getWindow().getScreenWidth() != shot.width() || mc.getWindow().getScreenHeight() != shot.height()) {
+            mc.getWindow().setWindowed(shot.width(), shot.height());
+            mc.resizeDisplay();
+        }
+        mc.gui.getChat().clearMessages(false);
+        if (shot.chat()) {
+            for (String line : CHAT) mc.gui.getChat().addMessage(Component.literal(line));
+            mc.setScreen(new ChatScreen(""));
+        } else if (mc.screen != null) {
+            mc.setScreen(null);
+        }
+        MinecraftServer server = mc.getSingleplayerServer();
+        server.execute(() -> {
+            // A copy: the rescue shot adds a player.
+            for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) if (p != rescuer) shot.setup().accept(p);
+        });
+        stage = Stage.WAITING;
+    }
+
+    /**
+     * The sample: a sore chest, a bleeding abdomen, a broken left arm, a treated burn on the right arm, a left leg
+     * gone (a heavy bleed and a burn on it), the head and right leg sound or nearly.
+     */
+    private static void wound(ServerPlayer player) {
+        player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 0, 10);
+        // Below 18 food and without saturation nothing heals while the shot waits.
+        player.getFoodData().setFoodLevel(17);
+        player.getFoodData().setSaturation(0);
+        Body body = Bodies.of(player);
+        hp(body, Part.HEAD, 1);
+        hp(body, Part.CHEST, 0.62f);
+        hp(body, Part.ABDOMEN, 0.35f);
+        hp(body, Part.LEFT_ARM, 0.45f);
+        hp(body, Part.RIGHT_ARM, 0.9f);
+        hp(body, Part.LEFT_LEG, 0);
+        hp(body, Part.RIGHT_LEG, 0.75f);
+        body.addWound(Part.CHEST, Injuries.PAIN, 1);
+        body.addWound(Part.ABDOMEN, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.LEFT_ARM, Injuries.FRACTURE, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.BURN, 1);
+        body.wound(Part.RIGHT_ARM, Injuries.BURN).setTreated(true);
+        body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
+        body.addWound(Part.LEFT_LEG, Injuries.BURN, 1);
+        Bodies.apply(player, body);
+    }
+
+    /** Down the player (a hit that empties the chest) and send a second player to get them up. */
+    private static void downAndRescue(ServerPlayer player) {
+        player.invulnerableTime = 0;
+        player.hurt(player.damageSources().magic(), 40);
+        downed = player;
+        rescuer = mockPlayer(player.getServer(), "Medic");
+        rescuer.teleportTo(player.serverLevel(), 0.5, GROUND, 3.4, 180, 30);
+    }
+
+    private static void hp(Body body, Part part, float fraction) {
+        body.set(part, body.max(part) * fraction);
+    }
+
+    /** A second player on the server, as GameTests make one. */
+    private static ServerPlayer mockPlayer(MinecraftServer server, String name) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
+        ServerPlayer player = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    private static void createWorld(Minecraft mc) {
+        String name;
+        try {
+            name = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "apoc-medical-hud", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the HUD shot world", e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        rules.getRule(GameRules.RULE_SENDCOMMANDFEEDBACK).set(false, null);
+        LevelSettings settings = new LevelSettings(name, GameType.SURVIVAL, false, Difficulty.NORMAL, true, rules, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}
