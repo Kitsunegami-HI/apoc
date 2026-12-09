@@ -6,14 +6,21 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.client.SummaryScreen;
 import dev.apoc.raid.extraction.Camps;
 import dev.apoc.raid.sortie.Intel;
+import dev.apoc.raid.sortie.Settlement;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
 import java.io.IOException;
+import java.lang.reflect.Field;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -28,6 +35,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
@@ -45,13 +53,16 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): photographs the summaries of a sortie that failed (#129), for the PR. Runs when the
- * client starts with {@code -Dapoc.raid.scenes=summary} ({@code ./gradlew :apoc-raid:runClient -PraidScenes=summary}).
- * In a superflat world, in Chinese, at GUI scale 3 in a 1600x900 window: the player sets out on a sortie with some kit
- * and field notes, kills a few zombies, stays out a while (the clock is moved on) and dies; it shoots the death screen
- * (nothing over it), presses respawn as the button does, and shoots the death summary as the client opens it by itself.
- * Then a sortie given up, shot the same way. Both again in English, reopened from what the server sent. The ark's
- * anchorage is put 300 blocks south-west of the death, as apoc-ark would have one. Pictures go to
+ * Development only (not in the jar): photographs the sortie summaries, for the PRs (#129, #139's follow-ups). Runs when
+ * the client starts with {@code -Dapoc.raid.scenes=summary} ({@code ./gradlew :apoc-raid:runClient -PraidScenes=summary}).
+ * In a superflat world, in Chinese, at GUI scale 3 in a 1440x810 window (480x270 GUI pixels, what a 1920x1080 window
+ * has at the automatic scale) and a 1280x720 one (426x240, the shortest Minecraft allows): the player sets out on a
+ * sortie with a full inventory and field notes, kills a few zombies, stays out a while (the clock is moved on) and dies
+ * twelve blocks up in the air; it shoots the death screen (nothing over it), presses respawn as the button does, and
+ * shoots the death summary as the client opens it by itself (the corpse has fallen by then), at both sizes and with its
+ * list scrolled. Then the same summary as if the corpse were gone, a sortie given up, an extraction, and an extraction
+ * whose list was cut short (both made up from the real one); the three real ones again in English. The ark's anchorage
+ * is put 300 blocks south-west of the death, as apoc-ark would have one. Pictures go to
  * {@code screenshots/apoc-raid-summary-<shot>.png} in the run directory; then the client quits.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
@@ -63,15 +74,19 @@ public final class SummaryScenes {
     private static final int SETTLE = 30;
     /** Ticks to wait for something before giving up on the run. */
     private static final int PATIENCE = 600;
+    private static final int[] BIG = {1440, 810};
+    private static final int[] SMALL = {1280, 720};
 
     private enum Stage {
-        TITLE, CHINESE, LOADING, SET_OUT, DIE, DEATH_SCREEN, RESPAWN, DIED, GIVE_UP, ABANDONED, ENGLISH, DIED_EN, ABANDONED_EN, DONE
+        TITLE, CHINESE, LOADING, SET_OUT, DIE, DEATH_SCREEN, RESPAWN, DIED, DIED_SMALL, SCROLLED, GONE, GIVE_UP, ABANDONED,
+        EXTRACT, EXTRACTED, HOVER, MORE, ENGLISH, DIED_EN, ABANDONED_EN, EXTRACTED_EN, DONE
     }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
     private static boolean shoot;
-    private static SortieSummary died, abandoned;
+    private static int shots;
+    private static SortieSummary died, abandoned, extracted;
 
     private SummaryScenes() {}
 
@@ -101,21 +116,22 @@ public final class SummaryScenes {
                 if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
                     mc.getTutorial().setStep(TutorialSteps.NONE);
                     mc.options.pauseOnLostFocus = false;
-                    mc.getWindow().setWindowed(1600, 900);
-                    mc.options.guiScale().set(3);
-                    mc.resizeDisplay();
+                    window(mc, BIG);
                     MinecraftServer server = mc.getSingleplayerServer();
-                    server.execute(() -> setOut(server, 3, 12 * 60 + 34, List.of(
-                            new ItemStack(Items.IRON_SWORD), new ItemStack(Items.BOW), new ItemStack(Items.ARROW, 40),
-                            new ItemStack(Items.BREAD, 12), new ItemStack(Items.TORCH, 20), new ItemStack(Items.COBBLESTONE, 64),
-                            new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Intel.FIELD_NOTES.get(), 3))));
+                    server.execute(() -> setOut(server, 3, 12 * 60 + 34, fullKit()));
                     to(Stage.SET_OUT);
                 }
             }
             case SET_OUT -> {
                 if (ticks >= 60) {
                     MinecraftServer server = mc.getSingleplayerServer();
-                    server.execute(() -> player(server).kill());
+                    server.execute(() -> {
+                        // Up in the air, to die there: the corpse falls to the ground before the summary is put together.
+                        ServerPlayer player = player(server);
+                        player.teleportTo(player.serverLevel(), 0.5, GROUND + 12, 0.5, 180, 20);
+                        LOG.info("apoc-raid summary scene: dying at y {}", player.getY());
+                        player.kill();
+                    });
                     to(Stage.DIE);
                 }
             }
@@ -123,36 +139,42 @@ public final class SummaryScenes {
                 if (mc.screen instanceof DeathScreen) to(Stage.DEATH_SCREEN);
                 else patience("the death screen");
             }
-            case DEATH_SCREEN -> {
-                if (ticks >= SETTLE) shootNow(mc);
-            }
             case RESPAWN -> {
                 if (mc.screen instanceof SummaryScreen screen) {
                     died = screen.summary();
-                    LOG.info("apoc-raid summary scene: the death summary opened {} ticks after the respawn", ticks);
+                    LOG.info("apoc-raid summary scene: the death summary opened {} ticks after the respawn; corpse {}", ticks, died.corpse());
                     to(Stage.DIED);
                 } else {
                     patience("the death summary");
                 }
             }
-            case DIED, ABANDONED, DIED_EN, ABANDONED_EN -> {
-                if (ticks >= SETTLE) shootNow(mc);
-            }
-            case GIVE_UP -> {
-                if (mc.screen instanceof SummaryScreen screen && screen.summary().outcome() == SortieSummary.Outcome.ABANDONED) {
-                    abandoned = screen.summary();
-                    to(Stage.ABANDONED);
-                } else {
-                    patience("the summary of the sortie given up");
-                }
-            }
+            case GIVE_UP -> waitFor(mc, SortieSummary.Outcome.ABANDONED, Stage.ABANDONED);
+            case EXTRACT -> waitFor(mc, SortieSummary.Outcome.EXTRACTED, Stage.EXTRACTED);
             case ENGLISH -> {
                 if (mc.getOverlay() == null) {
+                    window(mc, SMALL);
                     mc.setScreen(new SummaryScreen(died));
                     to(Stage.DIED_EN);
                 }
             }
-            default -> {}
+            case DONE -> {}
+            default -> {
+                if (ticks < SETTLE) return;
+                // The mouse out of the way, so no slot shows its tooltip, except in the shot of one that does.
+                if (stage != Stage.HOVER) mouseTo(mc, 0, 0);
+                shootNow(mc);
+            }
+        }
+    }
+
+    /** Waits for the summary {@code outcome} to open by itself, then goes on to {@code next}. */
+    private static void waitFor(Minecraft mc, SortieSummary.Outcome outcome, Stage next) {
+        if (mc.screen instanceof SummaryScreen screen && screen.summary().outcome() == outcome) {
+            if (outcome == SortieSummary.Outcome.ABANDONED) abandoned = screen.summary();
+            else extracted = screen.summary();
+            to(next);
+        } else {
+            patience("the summary " + outcome);
         }
     }
 
@@ -160,16 +182,11 @@ public final class SummaryScenes {
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED || !shoot) return;
         Minecraft mc = Minecraft.getInstance();
-        String name = switch (stage) {
-            case DEATH_SCREEN -> "death-screen";
-            case DIED -> "died";
-            case ABANDONED -> "abandoned";
-            case DIED_EN -> "died-en";
-            case ABANDONED_EN -> "abandoned-en";
-            default -> throw new IllegalStateException("no shot at " + stage);
-        };
+        String name = stage.name().toLowerCase(java.util.Locale.ROOT).replace('_', '-');
         String file = "apoc-raid-summary-" + name + ".png";
         Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), m -> LOG.info("apoc-raid summary scene {}: {}", file, m.getString()));
+        LOG.info("apoc-raid summary scene {} at {}x{} GUI pixels", file, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+        shots++;
         shoot = false;
         MinecraftServer server = mc.getSingleplayerServer();
         switch (stage) {
@@ -179,7 +196,23 @@ public final class SummaryScenes {
                 to(Stage.RESPAWN);
             }
             case DIED -> {
+                // The client said it showed the summary: the server has let go of what it kept to send it again.
+                server.execute(() -> LOG.info("apoc-raid summary scene: after the death summary showed, the server still keeps it: {}",
+                        player(server).hasData(Sorties.FALLEN)));
+                window(mc, SMALL);
+                to(Stage.DIED_SMALL);
+            }
+            case DIED_SMALL -> {
+                scrollLists(mc, 2);
+                to(Stage.SCROLLED);
+            }
+            case SCROLLED -> {
+                mc.setScreen(new SummaryScreen(gone(died)));
+                to(Stage.GONE);
+            }
+            case GONE -> {
                 mc.setScreen(null);
+                window(mc, BIG);
                 server.execute(() -> {
                     setOut(server, 2, 5 * 60 + 7, List.of(new ItemStack(Intel.FIELD_NOTES.get(), 4), new ItemStack(Items.BREAD, 5)));
                     Sorties.abandon(player(server));
@@ -188,18 +221,111 @@ public final class SummaryScenes {
             }
             case ABANDONED -> {
                 mc.setScreen(null);
+                server.execute(() -> {
+                    setOut(server, 5, 21 * 60 + 48, List.of(new ItemStack(Intel.FIELD_NOTES.get(), 3), new ItemStack(Items.IRON_SWORD),
+                            new ItemStack(Items.IRON_INGOT, 12), new ItemStack(Items.DIRT, 64), new ItemStack(Items.BREAD, 4)));
+                    Sorties.extract(player(server), Sorties.BY_COMMAND);
+                });
+                to(Stage.EXTRACT);
+            }
+            case EXTRACTED -> {
+                hoverLastList(mc);
+                to(Stage.HOVER);
+            }
+            case HOVER -> {
+                mc.setScreen(new SummaryScreen(more(extracted)));
+                to(Stage.MORE);
+            }
+            case MORE -> {
+                mc.setScreen(null);
                 language(mc, "en_us");
                 to(Stage.ENGLISH);
             }
             case DIED_EN -> {
+                window(mc, BIG);
                 mc.setScreen(new SummaryScreen(abandoned));
                 to(Stage.ABANDONED_EN);
             }
-            case ABANDONED_EN -> finish(mc, "done: 5 pictures in " + mc.gameDirectory.toPath().resolve("screenshots"));
+            case ABANDONED_EN -> {
+                mc.setScreen(new SummaryScreen(extracted));
+                to(Stage.EXTRACTED_EN);
+            }
+            case EXTRACTED_EN -> finish(mc, "done: " + shots + " pictures in " + mc.gameDirectory.toPath().resolve("screenshots"));
             default -> {}
         }
     }
 
+    /** The window at {@code size} and GUI scale 3. */
+    private static void window(Minecraft mc, int[] size) {
+        mc.getWindow().setWindowed(size[0], size[1]);
+        mc.options.guiScale().set(3);
+        mc.resizeDisplay();
+    }
+
+    /** Scrolls each item list on the screen down {@code rows} rows, as the mouse wheel over it does. */
+    private static void scrollLists(Minecraft mc, int rows) {
+        if (!(mc.screen instanceof SummaryScreen screen)) return;
+        for (GuiEventListener child : List.copyOf(screen.children())) {
+            if (!(child instanceof AbstractWidget widget) || child instanceof AbstractButton) continue;
+            double x = widget.getX() + widget.getWidth() / 2.0, y = widget.getY() + widget.getHeight() / 2.0;
+            for (int i = 0; i < rows; i++) screen.mouseScrolled(x, y, 0, -1);
+        }
+    }
+
+    /** The mouse over the third slot of the last item list on the screen, for its tooltip. */
+    private static void hoverLastList(Minecraft mc) {
+        if (!(mc.screen instanceof SummaryScreen screen)) return;
+        AbstractWidget last = null;
+        for (GuiEventListener child : screen.children()) {
+            if (child instanceof AbstractWidget widget && !(child instanceof AbstractButton)) last = widget;
+        }
+        if (last != null) mouseTo(mc, last.getX() + 2 * 18 + 9, last.getY() + 9);
+    }
+
+    /** Puts the mouse at {@code x, y} in GUI pixels, as if it had moved there (the window's cursor stays where it is). */
+    private static void mouseTo(Minecraft mc, double x, double y) {
+        double scale = mc.getWindow().getGuiScale();
+        try {
+            Field xpos = MouseHandler.class.getDeclaredField("xpos");
+            Field ypos = MouseHandler.class.getDeclaredField("ypos");
+            xpos.setAccessible(true);
+            ypos.setAccessible(true);
+            xpos.setDouble(mc.mouseHandler, x * scale);
+            ypos.setDouble(mc.mouseHandler, y * scale);
+        } catch (ReflectiveOperationException e) {
+            LOG.warn("apoc-raid summary scene: cannot move the mouse", e);
+        }
+    }
+
+    /** {@code summary} as if the corpse were gone by the time it was put together. */
+    private static SortieSummary gone(SortieSummary summary) {
+        return new SortieSummary(summary.outcome(), summary.sortie(), summary.method(), summary.durationTicks(), summary.kills(), summary.carried(),
+                summary.intel(), summary.corpse().map(c -> new SortieSummary.CorpseReport(c.pos(), c.region(), c.regionType(), c.bearing(), 0, 0)));
+    }
+
+    /** {@code summary} as if far more had been carried home than a list holds. */
+    private static SortieSummary more(SortieSummary summary) {
+        List<ItemStack> lots = new ArrayList<>(summary.carried().stacks());
+        for (int i = 0; i < 50; i++) lots.add(new ItemStack(i % 2 == 0 ? Items.IRON_SWORD : Items.BOW));
+        lots.add(new ItemStack(Items.COBBLESTONE, 64));
+        lots.add(new ItemStack(Items.COBBLESTONE, 64));
+        return new SortieSummary(summary.outcome(), summary.sortie(), summary.method(), summary.durationTicks(), summary.kills(),
+                Settlement.listed(lots), summary.intel(), summary.corpse());
+    }
+
+    /** A whole inventory's worth, with armour and a shield: 41 stacks, two of them field notes. */
+    private static List<ItemStack> fullKit() {
+        List<ItemStack> kit = new ArrayList<>(List.of(
+                new ItemStack(Items.IRON_SWORD), new ItemStack(Items.BOW), new ItemStack(Items.ARROW, 40), new ItemStack(Items.BREAD, 12),
+                new ItemStack(Items.TORCH, 20), new ItemStack(Items.COBBLESTONE, 64), new ItemStack(Items.COBBLESTONE, 64),
+                new ItemStack(Intel.FIELD_NOTES.get(), 2), new ItemStack(Items.WATER_BUCKET)));
+        Item[] more = {Items.OAK_PLANKS, Items.IRON_INGOT, Items.GOLD_INGOT, Items.REDSTONE, Items.COAL, Items.STRING, Items.BONE,
+                Items.ROTTEN_FLESH, Items.GUNPOWDER, Items.SPIDER_EYE, Items.ENDER_PEARL, Items.APPLE, Items.CARROT, Items.POTATO,
+                Items.LEATHER, Items.FEATHER, Items.FLINT, Items.CLAY_BALL, Items.GLASS, Items.LADDER, Items.OAK_LOG, Items.DIRT,
+                Items.GRAVEL, Items.SAND, Items.SUGAR_CANE, Items.PAPER, Items.BOOK};
+        for (int i = 0; i < more.length; i++) kit.add(new ItemStack(more[i], Math.min(more[i].getDefaultMaxStackSize(), 3 + i * 5 % 61)));
+        return kit;
+    }
     /** The advancement toasts out of the way, then a picture on the next frame. */
     private static void shootNow(Minecraft mc) {
         mc.getToasts().clear();
@@ -251,7 +377,11 @@ public final class SummaryScenes {
         Inventory inventory = player.getInventory();
         inventory.clearContent();
         for (ItemStack stack : kit) inventory.add(stack.copy());
+        inventory.setItem(36, new ItemStack(Items.IRON_BOOTS));
+        inventory.setItem(37, new ItemStack(Items.LEATHER_LEGGINGS));
         inventory.setItem(38, new ItemStack(Items.IRON_CHESTPLATE));
+        inventory.setItem(39, new ItemStack(Items.IRON_HELMET));
+        inventory.setItem(40, new ItemStack(Items.SHIELD));
         Intel.stampInventory(player);
         for (int i = 0; i < kills; i++) {
             Zombie zombie = EntityType.ZOMBIE.create(level);
