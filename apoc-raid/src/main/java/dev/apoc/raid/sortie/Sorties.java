@@ -7,12 +7,16 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.difficulty.PlayerDifficulty;
+import dev.apoc.raid.difficulty.StayRules;
 import dev.apoc.raid.squad.Squads;
+import dev.apoc.raid.surge.Pursuits;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -86,8 +90,10 @@ public final class Sorties {
     public static Sortie start(ServerPlayer player, BlockPos landing) {
         Sortie running = current(player);
         if (running.active()) return running;
+        // Everything they take out, worn or not, sets the gear part of their difficulty for the whole sortie (#87).
+        float gear = (float) PlayerDifficulty.loadout(player, RaidConfig.difficulty());
         Sortie sortie = new Sortie(UUID.randomUUID(), player.server.overworld().getGameTime(),
-                GlobalPos.of(player.level().dimension(), landing.immutable()), 0);
+                GlobalPos.of(player.level().dimension(), landing.immutable()), 0, 0, gear);
         set(player, sortie);
         Squads.of(player.server).setOut(player.getUUID(), true);
         NeoForge.EVENT_BUS.post(new SortieEvent.Start(player, sortie.id(), landing.immutable()));
@@ -124,6 +130,7 @@ public final class Sorties {
         if (!sortie.active()) return Optional.empty();
         SortieSummary summary = Settlement.settle(player, sortie, method);
         end(player, sortie, SortieLedger.Ending.EXTRACTED);
+        PlayerDifficulty.extracted(player);
         NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
         sendHome(player);
         summary.sendTo(player);
@@ -170,7 +177,30 @@ public final class Sorties {
 
     @SubscribeEvent
     static void onTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % RaidConfig.checkIntervalTicks() == 0) check(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (player.tickCount % RaidConfig.checkIntervalTicks() == 0) check(player);
+        if (player.tickCount % STAY_TICKS == 0) stay(player, STAY_TICKS);
+    }
+
+    /** How often the time a player has stayed out is counted on, in ticks. */
+    static final int STAY_TICKS = 20;
+
+    /**
+     * Counts {@code ticks} more online on the player's sortie, if they are on one: past the grace they are told once, and a
+     * pursuit falling due is called ({@link Pursuits}).
+     *
+     * @return the ticks they have stayed out now; 0 if on no sortie
+     */
+    public static long stay(ServerPlayer player, long ticks) {
+        Sortie sortie = current(player);
+        if (!sortie.active() || ticks <= 0) return 0;
+        long before = sortie.online();
+        long after = before + ticks;
+        set(player, sortie.withOnline(after));
+        StayRules rules = RaidConfig.stay();
+        if (rules.graceEnds(before, after)) player.displayClientMessage(Component.translatable("apoc_raid.stay.long"), true);
+        for (int i = rules.pursuitsBetween(before, after); i > 0; i--) Pursuits.call(player);
+        return after;
     }
 
     @SubscribeEvent

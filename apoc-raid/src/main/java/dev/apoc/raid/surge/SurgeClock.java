@@ -1,13 +1,26 @@
 package dev.apoc.raid.surge;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.lib.region.SurgePhase;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import org.slf4j.Logger;
 
 /**
  * The server-wide surge clock (design doc: corpses and surges): calm, warning, waves, ebb, aftermath, over and over,
@@ -15,6 +28,7 @@ import net.minecraft.world.level.saveddata.SavedData;
  * restart picks up where it stood. {@link #advance} is all a tick costs: one comparison, unless a phase or a wave is due.
  */
 public final class SurgeClock extends SavedData {
+    private static final Logger LOG = LogUtils.getLogger();
     public static final String ID = "apoc_raid_surge";
     /** Most steps one call takes (a safety net: the clock never falls behind by more than a tick or so). */
     private static final int MAX_STEPS = 64;
@@ -40,7 +54,13 @@ public final class SurgeClock extends SavedData {
     private int surge;
     private int wave;
     private long nextWaveAt;
-    private int debt;
+    /**
+     * Surge monsters owed, by the region they withdrew from (#87): only visits to that region bring them back, so what one
+     * player left does not fall on another elsewhere, and nobody's camp is settled while they are away.
+     */
+    private final Map<ResourceKey<Level>, Long2IntOpenHashMap> debts = new HashMap<>();
+    /** The hordes apoc-mobs started for surge waves since the last ebb ended: called back as the next one ends. */
+    private final Map<UUID, ResourceKey<Level>> hordes = new LinkedHashMap<>();
     /** The active tick the clock last ran at; negative until it has (and in saves from before it was kept). */
     private long lastSeen = -1;
 
@@ -62,7 +82,18 @@ public final class SurgeClock extends SavedData {
         c.surge = tag.getInt("surge");
         c.wave = tag.getInt("wave");
         c.nextWaveAt = tag.getLong("next_wave_at");
-        c.debt = tag.getInt("debt");
+        // A save from before debts were kept by region had one number for the server: with no region to owe it in, it is let go.
+        if (tag.getInt("debt") > 0) LOG.info("Surge: {} carried-over monster(s) from an older save had no region and are let go", tag.getInt("debt"));
+        for (Tag t : tag.getList("debts", Tag.TAG_COMPOUND)) {
+            CompoundTag d = (CompoundTag) t;
+            ResourceLocation dimension = ResourceLocation.tryParse(d.getString("dimension"));
+            if (dimension != null) c.addDebt(ResourceKey.create(Registries.DIMENSION, dimension), d.getLong("region"), d.getInt("debt"));
+        }
+        for (Tag t : tag.getList("hordes", Tag.TAG_COMPOUND)) {
+            CompoundTag h = (CompoundTag) t;
+            ResourceLocation dimension = ResourceLocation.tryParse(h.getString("dimension"));
+            if (dimension != null && h.hasUUID("id")) c.hordes.put(h.getUUID("id"), ResourceKey.create(Registries.DIMENSION, dimension));
+        }
         c.lastSeen = tag.contains("last_seen") ? tag.getLong("last_seen") : -1;
         return c;
     }
@@ -80,7 +111,23 @@ public final class SurgeClock extends SavedData {
         tag.putInt("surge", surge);
         tag.putInt("wave", wave);
         tag.putLong("next_wave_at", nextWaveAt);
-        tag.putInt("debt", debt);
+        ListTag list = new ListTag();
+        debts.forEach((dimension, byRegion) -> byRegion.long2IntEntrySet().forEach(e -> {
+            CompoundTag d = new CompoundTag();
+            d.putString("dimension", dimension.location().toString());
+            d.putLong("region", e.getLongKey());
+            d.putInt("debt", e.getIntValue());
+            list.add(d);
+        }));
+        tag.put("debts", list);
+        ListTag hordeList = new ListTag();
+        hordes.forEach((id, dimension) -> {
+            CompoundTag h = new CompoundTag();
+            h.putUUID("id", id);
+            h.putString("dimension", dimension.location().toString());
+            hordeList.add(h);
+        });
+        tag.put("hordes", hordeList);
         tag.putLong("last_seen", lastSeen);
         return tag;
     }
@@ -182,22 +229,62 @@ public final class SurgeClock extends SavedData {
         return wave;
     }
 
-    /** Surge monsters carried over to the next surge's first wave. */
+    /** Surge monsters carried over to later waves, in every region together. */
     public int debt() {
-        return debt;
+        long sum = 0;
+        for (Long2IntOpenHashMap byRegion : debts.values()) for (int n : byRegion.values()) sum += n;
+        return (int) Math.min(Integer.MAX_VALUE, sum);
     }
 
-    public void addDebt(int monsters) {
+    /** Surge monsters owed in one region ({@code RegionPos.asLong}). */
+    public int debt(ResourceKey<Level> dimension, long region) {
+        Long2IntOpenHashMap byRegion = debts.get(dimension);
+        return byRegion == null ? 0 : byRegion.get(region);
+    }
+
+    public void addDebt(ResourceKey<Level> dimension, long region, int monsters) {
+        addDebt(dimension, region, monsters, Integer.MAX_VALUE);
+    }
+
+    /**
+     * Owes {@code monsters} more in a region, up to {@code cap} there in all (the director's cap per region: a region
+     * many players pass through does not run up a debt without end).
+     */
+    public void addDebt(ResourceKey<Level> dimension, long region, int monsters, int cap) {
         if (monsters <= 0) return;
-        debt += monsters;
+        Long2IntOpenHashMap byRegion = debts.computeIfAbsent(dimension, d -> new Long2IntOpenHashMap());
+        int was = byRegion.get(region);
+        int now = (int) Math.min(Math.max(0, cap), (long) was + monsters);
+        if (now > was) byRegion.put(region, now);
+        if (byRegion.isEmpty()) debts.remove(dimension);
         setDirty();
     }
 
-    /** Pays off up to {@code monsters} of the debt (they came, above the budget); returns how many it paid. */
-    public int payDebt(int monsters) {
-        int paid = Math.max(0, Math.min(monsters, debt));
+    /** Notes a horde apoc-mobs started for a surge wave, to call back as the ebb ends. */
+    public void addHorde(ResourceKey<Level> dimension, UUID horde) {
+        hordes.put(horde, dimension);
+        setDirty();
+    }
+
+    /** The hordes noted since the last call, by id, each with its dimension; the list starts again empty. */
+    public Map<UUID, ResourceKey<Level>> takeHordes() {
+        Map<UUID, ResourceKey<Level>> taken = new LinkedHashMap<>(hordes);
+        if (!hordes.isEmpty()) {
+            hordes.clear();
+            setDirty();
+        }
+        return taken;
+    }
+
+    /** Pays off up to {@code monsters} of a region's debt (they came, above the budget); returns how many it paid. */
+    public int payDebt(ResourceKey<Level> dimension, long region, int monsters) {
+        Long2IntOpenHashMap byRegion = debts.get(dimension);
+        int owed = byRegion == null ? 0 : byRegion.get(region);
+        int paid = Math.max(0, Math.min(monsters, owed));
         if (paid == 0) return 0;
-        debt -= paid;
+        if (paid == owed) byRegion.remove(region);
+        else byRegion.put(region, owed - paid);
+        if (byRegion.isEmpty()) debts.remove(dimension);
         setDirty();
         return paid;
     }

@@ -40,6 +40,33 @@ public record SurgeRules(boolean enabled, double calmMinutes, double calmJitterM
         return Math.max(1, Math.round(minutes * TICKS_PER_MINUTE));
     }
 
+    /**
+     * How many of those withdrawn in each region are owed there: {@code carryOver} of the total, rounded once, shared
+     * out by each region's exact part rounded down, the rest one each to the regions with the largest remainders (the
+     * first of equals). Ten players alone in ten regions, one withdrawn each, owe five, not ten.
+     */
+    public int[] carried(int[] withdrawn) {
+        double total = 0;
+        int[] owed = new int[withdrawn.length];
+        double[] rest = new double[withdrawn.length];
+        int given = 0;
+        for (int i = 0; i < withdrawn.length; i++) {
+            double exact = Math.max(0, withdrawn[i]) * carryOver;
+            total += exact;
+            owed[i] = (int) Math.floor(exact);
+            rest[i] = exact - owed[i];
+            given += owed[i];
+        }
+        for (int left = (int) Math.round(total) - given; left > 0; left--) {
+            int best = -1;
+            for (int i = 0; i < rest.length; i++) if (rest[i] > 0 && (best < 0 || rest[i] > rest[best])) best = i;
+            if (best < 0) break;
+            owed[best]++;
+            rest[best] = 0;
+        }
+        return owed;
+    }
+
     public long waveIntervalTicks() {
         return Math.max(1, Math.round(waveIntervalSeconds * 20));
     }

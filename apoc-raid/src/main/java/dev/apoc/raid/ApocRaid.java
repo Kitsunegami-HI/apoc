@@ -1,9 +1,12 @@
 package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.difficulty.PlayerDifficulty;
+import dev.apoc.raid.difficulty.RaidDifficultyQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.PlacedBlocks;
@@ -40,6 +43,7 @@ public final class ApocRaid {
         Loot.register(modBus);
         SearchableBlocks.register(modBus);
         Sorties.register(modBus);
+        PlayerDifficulty.register(modBus);
         Intel.register(modBus);
         Extractions.register(modBus);
         Corpses.register(modBus);
@@ -50,6 +54,8 @@ public final class ApocRaid {
         DirectorIndex.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, Regions::info, MODID);
+        // ...and players' own difficulty (#87, lib 1.2.0).
+        ApocServices.provide(DifficultyQuery.KEY, RaidDifficultyQuery.INSTANCE, MODID);
         PlacedBlocks.register(modBus);
     }
 

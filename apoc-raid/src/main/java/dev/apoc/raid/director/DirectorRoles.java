@@ -52,9 +52,17 @@ public record DirectorRoles(Map<SpawnPool.Role, Double> shares, double surgeElit
      * Empty when no role with a share has an entry.
      */
     public Optional<SpawnPool.Entry> pick(List<SpawnPool.Entry> entries, SurgePhase surge, RandomSource random) {
+        return pick(entries, surge, 1, random);
+    }
+
+    /**
+     * {@link #pick}, the elites' share multiplied by {@code eliteScale} (the players' difficulty and the regional one,
+     * {@code Pressure}); at 0 no elite is drawn.
+     */
+    public Optional<SpawnPool.Entry> pick(List<SpawnPool.Entry> entries, SurgePhase surge, double eliteScale, RandomSource random) {
         EnumMap<SpawnPool.Role, Double> present = new EnumMap<>(SpawnPool.Role.class);
         for (SpawnPool.Entry e : entries) {
-            double share = share(e.role(), surge);
+            double share = share(e.role(), surge) * (e.role() == SpawnPool.Role.ELITE ? Math.max(0, eliteScale) : 1);
             if (share > 0) present.put(e.role(), share);
         }
         if (present.isEmpty()) return Optional.empty();

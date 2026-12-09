@@ -72,8 +72,13 @@ public final class NoSpawnZones extends SavedData {
 
     /** Whether a zone, from the config or the world, or the camp under the ark, covers {@code pos}. */
     public static boolean covers(ServerLevel level, BlockPos pos, List<NoSpawnZone> fromConfig) {
+        return covers(level, pos, fromConfig, true);
+    }
+
+    /** The same; the camp counts only with {@code camp}. */
+    public static boolean covers(ServerLevel level, BlockPos pos, List<NoSpawnZone> fromConfig, boolean camp) {
         for (NoSpawnZone zone : fromConfig) if (zone.covers(level.dimension(), pos)) return true;
         for (NoSpawnZone zone : of(level.getServer()).zones) if (zone.covers(level.dimension(), pos)) return true;
-        return Camps.noSpawnAt(level, pos);
+        return camp && Camps.noSpawnAt(level, pos);
     }
 }
