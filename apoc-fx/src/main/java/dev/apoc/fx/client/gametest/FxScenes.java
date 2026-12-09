@@ -129,6 +129,12 @@ public final class FxScenes {
         SCENES.add(new Scene("dissolve_fallen", FxScenes::dissolveFallenPig, FALLEN_TICKS / 2 + 5));
         // Twenty villagers at once through the server, frame times measured (logged).
         SCENES.add(new Scene("dissolve_mobs_timed", () -> {}, MobScenes.END + 4, MobScenes::tick));
+        // Blocks, north of the player, through the server: the blocks go at once and their ghosts dissolve. The clock is
+        // held halfway; the ticks waited let the ghosts arrive and the chunk be redrawn without the blocks.
+        SCENES.add(new Scene("dissolve_blocks", () -> hold(BlockScenes.TICKS / 2f + 1, BlockScenes::dissolveCube), 6));
+        SCENES.add(new Scene("dissolve_replace", () -> hold(BlockScenes.TICKS / 2f + 1, BlockScenes::replaceWall), 6));
+        // In real time: 1024 blocks dissolve while the frame times are measured (logged), a picture halfway and at the end.
+        SCENES.add(new Scene("dissolve_blocks_timed", () -> {}, BlockScenes.END + 4, BlockScenes::manyTick));
         // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
         SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
         // A white cover over a move to the Nether (#55). Keep it last: it leaves the player in the Nether.
@@ -241,6 +247,7 @@ public final class FxScenes {
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED || stage != Stage.SCENES) return;
         if ("dissolve_mobs_timed".equals(SCENES.get(index).name())) MobScenes.frame(sceneTicks);
+        if ("dissolve_blocks_timed".equals(SCENES.get(index).name())) BlockScenes.manyFrame(sceneTicks);
         boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
         if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
@@ -309,6 +316,7 @@ public final class FxScenes {
             p.teleportTo(level, EYE_BLOCK.getX() + 0.5, EYE_BLOCK.getY(), EYE_BLOCK.getZ() + 0.5, 0, 0);
         }
         addSubjects(level);
+        BlockScenes.build(level);
     }
 
     /** Things to dissolve, to the left of the pillars: no AI, so they stay put and face the camera. */
