@@ -11,6 +11,23 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.event.DisasterEvent;
+import dev.apoc.lib.event.ReinforcementEvent;
+import dev.apoc.lib.service.DifficultyQuery;
+import dev.apoc.lib.service.HordeService;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.ReadOnlyScoreInfo;
+import net.minecraft.world.scores.ScoreHolder;
+import net.minecraft.world.scores.Scoreboard;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
 import dev.apoc.lib.hook.FunctionHooks;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.RegionQuery;
@@ -169,6 +186,100 @@ public final class LibGameTests {
         h.assertTrue(e != null, "the landing did not reach the listener");
         h.assertTrue(e.player() == player && e.landing().equals(spot) && e.pod().equals(pod), "the landing's fields changed on the way");
         h.succeed();
+    }
+
+    /** A call for reinforcements reaches listeners with its fields; what is granted stays between 0 and the size asked. */
+    @GameTest(template = EMPTY)
+    public static void reinforcementCallsCarryTheirAsk(GameTestHelper h) {
+        Zombie caller = h.spawn(EntityType.ZOMBIE, 1, 1, 1);
+        BlockPos at = h.absolutePos(new BlockPos(1, 1, 1));
+        ResourceLocation cause = ApocLib.id("gametest/call");
+        AtomicReference<ReinforcementEvent> seen = new AtomicReference<>();
+        Consumer<ReinforcementEvent> listener = e -> {
+            seen.set(e);
+            e.setGranted(3);
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ReinforcementEvent.class, listener);
+        ReinforcementEvent call = new ReinforcementEvent(h.getLevel(), at, 4, caller, null, cause);
+        try {
+            NeoForge.EVENT_BUS.post(call);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
+        h.assertTrue(seen.get() == call, "the call did not reach the listener");
+        h.assertTrue(call.level() == h.getLevel() && call.pos().equals(at) && call.size() == 4 && call.caller() == caller
+                && call.target() == null && call.cause().equals(cause), "the call's fields changed on the way");
+        h.assertTrue(call.granted() == 3, "granted should be 3, is " + call.granted());
+        call.setGranted(99);
+        h.assertTrue(call.granted() == 4, "granted went past the size asked: " + call.granted());
+        call.setGranted(-2);
+        h.assertTrue(call.granted() == 0, "granted went below 0: " + call.granted());
+        h.succeed();
+    }
+
+    /** Without apoc-raid nothing is eased: 100 for players and places, and vanilla's own regional difficulty. */
+    @GameTest(template = EMPTY)
+    public static void difficultyUneasedWhenAbsent(GameTestHelper h) {
+        if (!ApocServices.present(DifficultyQuery.KEY)) {
+            ServerPlayer player = h.makeMockServerPlayerInLevel();
+            BlockPos at = h.absolutePos(BlockPos.ZERO);
+            DifficultyQuery q = DifficultyQuery.get();
+            h.assertTrue(q.of(player) == 100 && q.near(h.getLevel(), at) == 100 && q.strengthCap(h.getLevel(), at) == 100,
+                    "an absent provider eased something");
+            double vanilla = h.getLevel().getCurrentDifficultyAt(at).getSpecialMultiplier();
+            h.assertTrue(q.regional(h.getLevel(), at) == vanilla, "regional should be vanilla's " + vanilla);
+        }
+        h.succeed();
+    }
+
+    /** A provider written before 1.2.0 still answers the following request, and dismissing does nothing by default. */
+    @GameTest(template = EMPTY)
+    public static void hordeAdditionsDefaultToTheOldRequest(GameTestHelper h) {
+        UUID id = UUID.randomUUID();
+        HordeService old = (level, request) -> Optional.of(id);
+        HordeService.Request request = new HordeService.Request(h.absolutePos(BlockPos.ZERO), 10, 1, Optional.empty(),
+                ApocLib.id("gametest/horde"));
+        h.assertTrue(old.request(h.getLevel(), request, List.of(UUID.randomUUID())).equals(Optional.of(id)),
+                "the following request did not fall back to the plain one");
+        h.assertTrue(!old.dismiss(h.getLevel(), id), "dismissing should do nothing by default");
+        h.assertTrue(HordeService.ABSENT.request(h.getLevel(), request, List.of()).isEmpty(), "the absent service started a horde");
+        h.succeed();
+    }
+
+    /** Without apoc-raid no disaster is on anywhere. */
+    @GameTest(template = EMPTY)
+    public static void noDisastersWhenAbsent(GameTestHelper h) {
+        if (!ApocServices.present(RegionQuery.KEY)) {
+            h.assertTrue(RegionQuery.get().disasters(h.getLevel(), h.absolutePos(BlockPos.ZERO)).isEmpty(),
+                    "an absent region service reported a disaster");
+        }
+        h.succeed();
+    }
+
+    /**
+     * A disaster's phase change runs its own hook: {@code #apoc:hooks/disaster/apoc/gametest/storm/warning} holds one
+     * function, which adds 1 to {@code #disaster} on the {@code apoc_gametest} objective.
+     */
+    @GameTest(template = EMPTY)
+    public static void disasterPhasesRunTheirHooks(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        int before = disasterScore(server);
+        NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, ApocLib.id("gametest/storm"), DisasterEvent.Phase.CALM,
+                DisasterEvent.Phase.WARNING, 1));
+        h.assertTrue(disasterScore(server) == before + 1, "the disaster's warning hook did not run once");
+        NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, ApocLib.id("gametest/storm"), DisasterEvent.Phase.WARNING,
+                DisasterEvent.Phase.ACTIVE, 1));
+        h.assertTrue(disasterScore(server) == before + 1, "a hook ran for a phase that has none");
+        h.assertTrue(DisasterEvent.Phase.CODEC.byName("easing") == DisasterEvent.Phase.EASING, "phase names changed");
+        h.succeed();
+    }
+
+    private static int disasterScore(MinecraftServer server) {
+        Scoreboard board = server.getScoreboard();
+        Objective objective = board.getObjective("apoc_gametest");
+        if (objective == null) return 0;
+        ReadOnlyScoreInfo score = board.getPlayerScoreInfo(ScoreHolder.forNameOnly("#disaster"), objective);
+        return score == null ? 0 : score.value();
     }
 
     /** data/apoc/gametest/samples holds a plain file, one for a mod that is not installed, and one that does not parse. */

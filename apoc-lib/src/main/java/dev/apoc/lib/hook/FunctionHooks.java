@@ -2,6 +2,7 @@ package dev.apoc.lib.hook;
 
 import dev.apoc.lib.ApocLib;
 import dev.apoc.lib.event.AreaStrikeEvent;
+import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.SortieEvent;
@@ -21,7 +22,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * hidden; with the entity concerned as {@code @s} and its position as {@code ~ ~ ~}, or at the world spawn when no
  * entity is concerned.
  *
- * <p>The lib's own events run these hooks: {@code surge/<phase>} and {@code surge/wave}; {@code sortie/start},
+ * <p>The lib's own events run these hooks: {@code surge/<phase>} and {@code surge/wave}; {@code disaster/<phase>},
+ * then {@code disaster/<namespace>/<path>/<phase>} for that disaster alone; {@code landing}; {@code sortie/start},
  * {@code sortie/extract}, {@code sortie/fail}; {@code downed/down}, {@code downed/revive}, {@code downed/die};
  * {@code area_strike}. Other mods run their own through {@link #run}, under their own names (apoc-anomaly's
  * {@code echo_tide/start}, apoc-ark's {@code air_raid/start}…).
@@ -60,6 +62,11 @@ public final class FunctionHooks {
     public static void register() {
         NeoForge.EVENT_BUS.addListener((SurgeEvent.PhaseChanged e) -> run(e.server(), "surge/" + e.to().getSerializedName()));
         NeoForge.EVENT_BUS.addListener((SurgeEvent.Wave e) -> run(e.server(), "surge/wave"));
+        NeoForge.EVENT_BUS.addListener((DisasterEvent.PhaseChanged e) -> {
+            String phase = e.to().getSerializedName();
+            run(e.server(), "disaster/" + phase);
+            run(e.server(), "disaster/" + e.disaster().getNamespace() + "/" + e.disaster().getPath() + "/" + phase);
+        });
         NeoForge.EVENT_BUS.addListener((LandingEvent e) -> run("landing", e.player()));
         NeoForge.EVENT_BUS.addListener((SortieEvent.Start e) -> run("sortie/start", e.player()));
         NeoForge.EVENT_BUS.addListener((SortieEvent.Extract e) -> run("sortie/extract", e.player()));

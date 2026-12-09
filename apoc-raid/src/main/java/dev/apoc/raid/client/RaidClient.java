@@ -2,9 +2,12 @@ package dev.apoc.raid.client;
 
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.loot.ContainerLook;
+import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.sortie.SortieSummary;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -12,7 +15,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
-/** apoc-raid's client side: the screens for its menus, the sortie summary, and how corpses look. */
+/** apoc-raid's client side: the screens for its menus, the sortie summary, how corpses look, and container items' looks. */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: these are mod-bus events
 @EventBusSubscriber(modid = ApocRaid.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RaidClient {
@@ -31,5 +34,10 @@ public final class RaidClient {
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         SortieSummary.clientHandler = summary -> Minecraft.getInstance().setScreen(new SummaryScreen(summary));
+        // A container item shows the look its block_state names: the item model's overrides go by the look's ordinal.
+        event.enqueueWork(() -> ItemProperties.register(Loot.ITEM.get(), ApocRaid.id("look"), (stack, level, entity, seed) -> {
+            ContainerLook look = Loot.look(stack);
+            return look == null ? 0 : look.ordinal();
+        }));
     }
 }
