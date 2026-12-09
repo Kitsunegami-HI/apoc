@@ -3,6 +3,6 @@
   "tier": "standard",
   "use_ticks": 100,
   "target": "part",
-  "animation": "bandage",
+  "animation": "wrap",
   "treats": ["apoc_medical:burn"]
 }

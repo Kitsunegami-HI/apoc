@@ -4,6 +4,8 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.client.BodyHud;
+import dev.apoc.medical.client.DrugHands;
+import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.net.BodySync;
 import net.minecraft.resources.ResourceLocation;
@@ -27,10 +29,12 @@ public final class ApocMedical {
         container.registerConfig(ModConfig.Type.CLIENT, MedicalClientConfig.SPEC);
         Bodies.register(modBus);
         MedicalItems.register(modBus);
+        DrugSounds.register(modBus);
         modBus.addListener(BodySync::register);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modBus.addListener(BodyHud::register);
             modBus.addListener(BodyHud::registerReload);
+            modBus.addListener(DrugHands::registerExtensions);
         }
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
