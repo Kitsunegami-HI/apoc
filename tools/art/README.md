@@ -4,7 +4,7 @@
 
 依赖用 [uv](https://docs.astral.sh/uv/) 管（`pyproject.toml`、`uv.lock`），第一次运行时自动建 `.venv`。命令都在仓库根目录跑。
 
-## 现在有什么（第一阶段：样张，#83）
+## 现在有什么（#83）
 
 | 模块 | 画什么 |
 | --- | --- |
@@ -12,11 +12,13 @@
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
 | `loot.py`、`pod.py` | apoc-raid 搜刮箱、apoc-ark 降落舱：方块模型 JSON 和 16×16 贴图 |
-| `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16） |
+| `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张 |
+| `medical.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条），全部 10 种 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `iso.py`、`models.py` | 预览用的软件渲染：按游戏的模型几何和贴图布局，把皮肤画到模型上、把方块模型按 JSON 画出来 |
 | `sheet.py` | 样张：总览和每样一张放大版 |
 | `pack.py` | 预览资源包：把 A/B/C 三版样张盖在各 mod 自己的资源路径上，像整合包资源包那样覆盖 |
+| `export.py` | 第二阶段：把选定的美术写进各 mod 的 `src/main/resources/assets/`；哪个生成器画哪个 mod 见 `SOURCES` |
 | `ingame.py` | 把游戏内截图拼成 A/B/C 并排的对照图 |
 | `scenes/` | 只在开发环境用的截图工程（独立的 Gradle 构建，不在 `settings.gradle` 里，不进任何 jar） |
 
@@ -27,6 +29,22 @@ uv run --project tools/art apoc-art samples
 ```
 
 写到 `docs/art/samples/`：`overview.png`（总览）、每样一张放大版、`textures/` 下的原始贴图（游戏里实际用的分辨率）。
+
+## 写进各 mod（第二阶段）
+
+```
+uv run --project tools/art apoc-art export            # 全部
+uv run --project tools/art apoc-art export medical    # 只写一个 mod
+```
+
+各生成器模块里的 `export(root)` 只写它自己负责的文件，覆盖原来的占位图；跑两次结果一样。现在接上的：
+
+| mod | 写哪些文件 | 生成器 |
+| --- | --- | --- |
+| apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
+| apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`（小人 32×64 的七个部位遮罩、明暗层、轮廓，伤势记号，底板，进度条）和记号落点 `hud/body.json`（#90） | `hud.py` |
+
+要 mod 先改代码的（新方块、模型部件、精灵、图标物品），等那边的代码合进 main 再接（见 #83 的排期）。按模块分 PR，分支 `art/<模块>-<内容>`。
 
 ## 游戏内截图
 
@@ -46,6 +64,17 @@ uv run --project tools/art apoc-art samples
    uv run --project tools/art apoc-art ingame
    ```
 
-## 第二阶段（量产）怎么接
+### 拍 mod 自带的美术，加光影
 
-负责人选定版本后，各素材的模块直接写进对应 mod 的 `assets/<modid>/...`（替换占位图），按模块分 PR；`pack.py` 里的路径就是写入的目标路径。各模块的占位生成器（`apoc-mobs/tools/PlaceholderTextures.java` 等）到时删掉。
+第二阶段的美术已经在 mod 的 jar 里，不用预览资源包：
+
+```
+uv run --project tools/art apoc-art scenes --no-packs <jar> ...
+./gradlew -p tools/art/scenes runClient -PartScenes=medical_wall,medical_inventory -PartPacks= -PartTag=vanilla
+```
+
+- `-PartScenes`：要拍的场景，逗号分开，默认全部。场景名见 `Scenes.java`。
+- `-PartPacks`：选哪几个预览资源包，默认 `A,B,C`；留空就只拍一遍，用 jar 自带的美术。
+- `-PartTag`：没有资源包时，这一遍的名字，截图存成 `apoc-art-<名字>-<场景>.png`。
+
+在 Iris 光影下拍：`scenes` 加 `--seed <目录>`，把目录里的 `mods/`（Sodium、Iris）、`shaderpacks/`、`config/`（`iris.properties` 选光影包）复制进运行目录，和 apoc-fx 的 `-PfxSeed` 用的是同一种目录。下次不带 `--seed` 运行时会清掉这些。这些第三方文件放在仓库外面，不提交。
