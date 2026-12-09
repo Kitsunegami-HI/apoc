@@ -586,10 +586,10 @@ public final class LootGameTests {
         h.succeed();
     }
 
-    /** The seven kinds load, each with a loot table that exists. */
+    /** The shipped kinds load, each with a loot table that exists. */
     @GameTest(template = EMPTY)
     public static void builtInKindsLoad(GameTestHelper h) {
-        h.assertTrue(ContainerTypes.BUILT_IN.size() == 7, ContainerTypes.BUILT_IN.size() + " built-in kinds, not 7");
+        h.assertTrue(ContainerTypes.BUILT_IN.size() == 12, ContainerTypes.BUILT_IN.size() + " built-in kinds, not 12");
         for (ResourceLocation id : ContainerTypes.BUILT_IN) {
             ContainerType type = ContainerTypes.get(id).orElse(null);
             h.assertTrue(type != null, id + " did not load: " + ContainerTypes.LOADER.entries().keySet());

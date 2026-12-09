@@ -1,0 +1,5 @@
+{
+  "loot_table": "apoc_raid:container/ammo_box",
+  "rows": 1,
+  "search_time": 0.75
+}

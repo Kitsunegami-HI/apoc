@@ -1,8 +1,154 @@
 {
   "variants": {
-    "facing=north": { "model": "apoc_raid:block/loot_container" },
-    "facing=east": { "model": "apoc_raid:block/loot_container", "y": 90 },
-    "facing=south": { "model": "apoc_raid:block/loot_container", "y": 180 },
-    "facing=west": { "model": "apoc_raid:block/loot_container", "y": 270 }
+    "facing=north,look=crate": {
+      "model": "apoc_raid:block/container/crate"
+    },
+    "facing=east,look=crate": {
+      "model": "apoc_raid:block/container/crate",
+      "y": 90
+    },
+    "facing=south,look=crate": {
+      "model": "apoc_raid:block/container/crate",
+      "y": 180
+    },
+    "facing=west,look=crate": {
+      "model": "apoc_raid:block/container/crate",
+      "y": 270
+    },
+    "facing=north,look=locker": {
+      "model": "apoc_raid:block/container/locker"
+    },
+    "facing=east,look=locker": {
+      "model": "apoc_raid:block/container/locker",
+      "y": 90
+    },
+    "facing=south,look=locker": {
+      "model": "apoc_raid:block/container/locker",
+      "y": 180
+    },
+    "facing=west,look=locker": {
+      "model": "apoc_raid:block/container/locker",
+      "y": 270
+    },
+    "facing=north,look=supply": {
+      "model": "apoc_raid:block/container/supply"
+    },
+    "facing=east,look=supply": {
+      "model": "apoc_raid:block/container/supply",
+      "y": 90
+    },
+    "facing=south,look=supply": {
+      "model": "apoc_raid:block/container/supply",
+      "y": 180
+    },
+    "facing=west,look=supply": {
+      "model": "apoc_raid:block/container/supply",
+      "y": 270
+    },
+    "facing=north,look=file_cabinet": {
+      "model": "apoc_raid:block/container/file_cabinet"
+    },
+    "facing=east,look=file_cabinet": {
+      "model": "apoc_raid:block/container/file_cabinet",
+      "y": 90
+    },
+    "facing=south,look=file_cabinet": {
+      "model": "apoc_raid:block/container/file_cabinet",
+      "y": 180
+    },
+    "facing=west,look=file_cabinet": {
+      "model": "apoc_raid:block/container/file_cabinet",
+      "y": 270
+    },
+    "facing=north,look=weapon_crate": {
+      "model": "apoc_raid:block/container/weapon_crate"
+    },
+    "facing=east,look=weapon_crate": {
+      "model": "apoc_raid:block/container/weapon_crate",
+      "y": 90
+    },
+    "facing=south,look=weapon_crate": {
+      "model": "apoc_raid:block/container/weapon_crate",
+      "y": 180
+    },
+    "facing=west,look=weapon_crate": {
+      "model": "apoc_raid:block/container/weapon_crate",
+      "y": 270
+    },
+    "facing=north,look=safe": {
+      "model": "apoc_raid:block/container/safe"
+    },
+    "facing=east,look=safe": {
+      "model": "apoc_raid:block/container/safe",
+      "y": 90
+    },
+    "facing=south,look=safe": {
+      "model": "apoc_raid:block/container/safe",
+      "y": 180
+    },
+    "facing=west,look=safe": {
+      "model": "apoc_raid:block/container/safe",
+      "y": 270
+    },
+    "facing=north,look=wreckage": {
+      "model": "apoc_raid:block/container/wreckage"
+    },
+    "facing=east,look=wreckage": {
+      "model": "apoc_raid:block/container/wreckage",
+      "y": 90
+    },
+    "facing=south,look=wreckage": {
+      "model": "apoc_raid:block/container/wreckage",
+      "y": 180
+    },
+    "facing=west,look=wreckage": {
+      "model": "apoc_raid:block/container/wreckage",
+      "y": 270
+    },
+    "facing=north,look=suitcase": {
+      "model": "apoc_raid:block/container/suitcase"
+    },
+    "facing=east,look=suitcase": {
+      "model": "apoc_raid:block/container/suitcase",
+      "y": 90
+    },
+    "facing=south,look=suitcase": {
+      "model": "apoc_raid:block/container/suitcase",
+      "y": 180
+    },
+    "facing=west,look=suitcase": {
+      "model": "apoc_raid:block/container/suitcase",
+      "y": 270
+    },
+    "facing=north,look=sack": {
+      "model": "apoc_raid:block/container/sack"
+    },
+    "facing=east,look=sack": {
+      "model": "apoc_raid:block/container/sack",
+      "y": 90
+    },
+    "facing=south,look=sack": {
+      "model": "apoc_raid:block/container/sack",
+      "y": 180
+    },
+    "facing=west,look=sack": {
+      "model": "apoc_raid:block/container/sack",
+      "y": 270
+    },
+    "facing=north,look=ammo_box": {
+      "model": "apoc_raid:block/container/ammo_box"
+    },
+    "facing=east,look=ammo_box": {
+      "model": "apoc_raid:block/container/ammo_box",
+      "y": 90
+    },
+    "facing=south,look=ammo_box": {
+      "model": "apoc_raid:block/container/ammo_box",
+      "y": 180
+    },
+    "facing=west,look=ammo_box": {
+      "model": "apoc_raid:block/container/ammo_box",
+      "y": 270
+    }
   }
 }

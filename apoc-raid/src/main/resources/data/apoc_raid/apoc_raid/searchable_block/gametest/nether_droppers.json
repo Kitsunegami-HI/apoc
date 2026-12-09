@@ -1,0 +1,5 @@
+{
+  "blocks": ["minecraft:dropper"],
+  "type": "apoc_raid:gametest/fixed",
+  "dimensions": ["minecraft:the_nether"]
+}

@@ -90,6 +90,11 @@ public final class SearchMenu extends AbstractContainerMenu {
         player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new SearchMenu(id, inventory, rows, target, player), title));
     }
 
+    /** What is open; null on the client. */
+    public @Nullable Searchable target() {
+        return target;
+    }
+
     public int rows() {
         return rows;
     }
