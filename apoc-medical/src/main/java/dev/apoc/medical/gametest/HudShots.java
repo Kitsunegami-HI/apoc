@@ -151,7 +151,9 @@ public final class HudShots {
      */
     private static void wound(ServerPlayer player) {
         player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 0, 10);
-        player.getFoodData().setFoodLevel(20);
+        // Below 18 food and without saturation nothing heals while the shot waits.
+        player.getFoodData().setFoodLevel(17);
+        player.getFoodData().setSaturation(0);
         Body body = Bodies.of(player);
         hp(body, Part.HEAD, 1);
         hp(body, Part.CHEST, 0.62f);
