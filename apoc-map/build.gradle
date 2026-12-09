@@ -16,6 +16,11 @@ neoForge {
             if (project.hasProperty('mapScenes')) systemProperty 'apoc.map.scenes', 'all'
             // -PmapScenesNoFar: the same scenes without the far view, to tell what it changes.
             if (project.hasProperty('mapScenesNoFar')) systemProperty 'apoc.map.scenes.noFar', 'true'
+            // -PmapScenesSize=1920x1080: the window size, for measuring at a given resolution.
+            if (project.hasProperty('mapScenesSize')) {
+                def size = project.property('mapScenesSize').toString().split('x')
+                programArguments.addAll('--width', size[0], '--height', size[1])
+            }
         }
     }
 }
