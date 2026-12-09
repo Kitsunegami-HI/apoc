@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how often they bite, and how much they may break. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how often they bite, how much they may break, and how elites call for help. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -81,6 +81,59 @@ public final class MobsConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("Elites (design decision 40): the corroded infected, after vanilla's zombie leaders. Their core and limbs",
+                "are their anatomy's (data); how often they come is apoc-raid's director's.").push("elites");
+    }
+
+    static final ModConfigSpec.DoubleValue ELITE_HEALTH = BUILDER
+            .comment("An elite's health, times its archetype's (with the threat level's bonus): a shambler's 30 becomes 60.",
+                    "Set when it spawns, at full health.")
+            .defineInRange("health", 2.0, 1.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue ELITE_DAMAGE = BUILDER
+            .comment("An elite's claw, times its archetype's (with the threat level's bonus).")
+            .defineInRange("damage", 1.5, 1.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue ELITE_KNOCKBACK = BUILDER
+            .comment("An elite's knockback resistance (0 none, 1 immovable).")
+            .defineInRange("knockbackResistance", 0.5, 0.0, 1.0);
+
+    static final ModConfigSpec.IntValue ELITE_XP = BUILDER
+            .comment("Experience an elite drops (an infected's is 5).")
+            .defineInRange("experience", 15, 0, 10000);
+
+    static final ModConfigSpec.DoubleValue THREAT_BONUS = BUILDER
+            .comment("How far an elite's threat level is raised when it draws its abilities (it still draws them at no",
+                    "more than 100). Its numbers grow with the threat level where it spawns, as any infected's.")
+            .defineInRange("threatBonus", 15.0, 0.0, 100.0);
+
+    static final ModConfigSpec.DoubleValue CALL_CHANCE = BUILDER
+            .comment("How likely an elite is to call for help when something living hurts it (vanilla's leaders: 0.5 to",
+                    "0.75 more than a zombie's). The call wakes the infected in callRadius and brings them to the fight, and",
+                    "asks apoc-raid's director for a small visit within its own budget and caps.")
+            .defineInRange("callChance", 0.6, 0.0, 1.0);
+
+    static final ModConfigSpec.IntValue CALL_COOLDOWN = BUILDER
+            .comment("Seconds before an elite can call again.")
+            .defineInRange("callCooldownSeconds", 30, 0, 3600);
+
+    static final ModConfigSpec.IntValue CALLS_PER_LIFE = BUILDER
+            .comment("How many times one elite can call in its life.")
+            .defineInRange("callsPerLife", 3, 0, 100);
+
+    static final ModConfigSpec.DoubleValue CALL_RADIUS = BUILDER
+            .comment("How far a call carries to the infected already about, in blocks.")
+            .defineInRange("callRadius", 32.0, 0.0, 128.0);
+
+    static final ModConfigSpec.IntValue CALL_SIZE = BUILDER
+            .comment("How many a call asks the director for, at most (it grants what its budget and caps allow).")
+            .defineInRange("callSize", 4, 0, 64);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MobsConfig() {}
@@ -133,6 +186,67 @@ public final class MobsConfig {
         boolean was = obeyMobGriefing();
         OBEY_MOB_GRIEFING.set(obey);
         return was;
+    }
+
+    public static double eliteHealth() {
+        return value(ELITE_HEALTH);
+    }
+
+    public static double eliteDamage() {
+        return value(ELITE_DAMAGE);
+    }
+
+    public static double eliteKnockbackResistance() {
+        return value(ELITE_KNOCKBACK);
+    }
+
+    public static int eliteExperience() {
+        return SPEC.isLoaded() ? ELITE_XP.getAsInt() : ELITE_XP.getDefault();
+    }
+
+    /** For tests: sets how far a call carries, returning the old value. Only while the config is loaded. */
+    public static double setCallRadiusForTests(double radius) {
+        double was = callRadius();
+        CALL_RADIUS.set(radius);
+        return was;
+    }
+
+    /** For tests: sets the cooldown between calls in seconds, returning the old value. Only while the config is loaded. */
+    public static int setCallCooldownSecondsForTests(int seconds) {
+        int was = callCooldownTicks() / 20;
+        CALL_COOLDOWN.set(seconds);
+        return was;
+    }
+
+    public static float eliteThreatBonus() {
+        return (float) value(THREAT_BONUS);
+    }
+
+    public static double callChance() {
+        return value(CALL_CHANCE);
+    }
+
+    /** For tests: sets the call chance, returning the old value. Only while the config is loaded. */
+    public static double setCallChanceForTests(double chance) {
+        double was = callChance();
+        CALL_CHANCE.set(chance);
+        return was;
+    }
+
+    public static int callCooldownTicks() {
+        return (SPEC.isLoaded() ? CALL_COOLDOWN.getAsInt() : CALL_COOLDOWN.getDefault()) * 20;
+    }
+
+    public static int callsPerLife() {
+        return SPEC.isLoaded() ? CALLS_PER_LIFE.getAsInt() : CALLS_PER_LIFE.getDefault();
+    }
+
+    public static double callRadius() {
+        return value(CALL_RADIUS);
+    }
+
+    public static int callSize() {
+        return SPEC.isLoaded() ? CALL_SIZE.getAsInt() : CALL_SIZE.getDefault();
     }
 
     private static double value(ModConfigSpec.DoubleValue v) {

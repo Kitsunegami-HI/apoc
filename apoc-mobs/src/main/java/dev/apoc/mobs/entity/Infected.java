@@ -1,5 +1,6 @@
 package dev.apoc.mobs.entity;
 
+import dev.apoc.lib.event.ReinforcementEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
@@ -8,6 +9,7 @@ import dev.apoc.mobs.ai.BreachGoal;
 import dev.apoc.mobs.ai.DormantGoal;
 import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
+import dev.apoc.mobs.ai.PlayerSide;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
@@ -56,6 +58,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -65,6 +68,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 
 /**
  * An infected: one class for every {@link Archetype}, which it takes from its entity type. It walks, hunts and claws as
@@ -129,6 +133,10 @@ public class Infected extends Monster {
 
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
+    private Boolean elite;
+    /** How many times it has called for help, and when last (game time). Saved. */
+    private int calls;
+    private long lastCall;
     /** The threat level it spawned at, and whether its abilities have been drawn. Saved. */
     private float threat;
     private boolean drawn;
@@ -143,7 +151,7 @@ public class Infected extends Monster {
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
-        this.xpReward = 5;
+        this.xpReward = isElite() ? MobsConfig.eliteExperience() : 5;
     }
 
     /** What kind of infected it is, from its entity type. */
@@ -153,6 +161,15 @@ public class Infected extends Monster {
             archetype = a == null ? Archetype.SHAMBLER : a;
         }
         return archetype;
+    }
+
+    /** Whether it is its archetype's elite ({@link Elite}), from its entity type. */
+    public boolean isElite() {
+        if (elite == null) {
+            InfectedTypes.Kind kind = InfectedTypes.kindOf(getType());
+            elite = kind != null && kind.elite();
+        }
+        return elite;
     }
 
     @Override
@@ -203,9 +220,10 @@ public class Infected extends Monster {
     @Override
     public void tick() {
         if (!level().isClientSide()) {
-            // Added without spawning rules (a test, a mod's addFreshEntity): draw now, at the threat here. On the first
-            // tick rather than on joining, which may be while its chunk is still loading.
-            if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), false);
+            // Added without spawning rules (a structure, a test, a mod's addFreshEntity): draw now, at the threat here. On
+            // the first tick rather than on joining, which may be while its chunk is still loading. Untouched, it fills
+            // up to its new health (vanilla 1.21.1's leaders kept their old health: design decision 40).
+            if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), getHealth() >= getMaxHealth());
             updatePose();
         }
         super.tick();
@@ -243,15 +261,16 @@ public class Infected extends Monster {
     // --- dormancy
 
     /**
-     * Falls dormant (design doc: every infected outside a horde is born so): against a wall if one is beside it, its back
-     * to it; otherwise lying on the ground playing dead.
+     * Falls dormant (design doc: every infected outside a horde is born so, but elites, design decision 40): against a
+     * wall if one is beside it, its back to it; otherwise lying on the ground playing dead.
      */
     public void fallDormant() {
         fallDormant(level());
     }
 
-    /** As {@link #fallDormant()}, reading the walls from {@code blocks}. */
+    /** As {@link #fallDormant()}, reading the walls from {@code blocks}. An elite never falls dormant. */
     public void fallDormant(BlockGetter blocks) {
+        if (isElite()) return;
         for (Direction d : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
             BlockPos wall = blockPosition().relative(d);
             if (blocks.getBlockState(wall).isFaceSturdy(blocks, wall, d.getOpposite())
@@ -293,24 +312,73 @@ public class Infected extends Monster {
     public boolean hurt(DamageSource source, float amount) {
         boolean hurt = super.hurt(source, amount);
         // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
-        if (hurt && !level().isClientSide() && !isDeadOrDying()) wake();
+        if (hurt && level() instanceof ServerLevel server && !isDeadOrDying()) {
+            wake();
+            // Only the players' side sets it off (the rule its hearing uses), not a skeleton's stray arrow, a golem or a
+            // machine: each call spends one of its few, and the director's budget.
+            if (isElite() && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof Enemy)
+                    && PlayerSide.is(attacker) && mayCall(server) && random.nextDouble() < MobsConfig.callChance()) {
+                callForHelp(server, attacker);
+            }
+        }
         return hurt;
+    }
+
+    // --- elites
+
+    /** Why a call asks for help, for the director's data and logs. */
+    public static final ResourceLocation ELITE_CALL = ApocMobs.id("elite_call");
+
+    /** Whether it may call for help now: calls left in its life, and the last one long enough ago. */
+    private boolean mayCall(ServerLevel server) {
+        return calls < MobsConfig.callsPerLife() && (calls == 0 || server.getGameTime() - lastCall >= MobsConfig.callCooldownTicks());
+    }
+
+    /**
+     * Calls for help, as vanilla's zombie leaders do (design decision 40), but only calls, never conjures: a roar that wakes
+     * the infected within the config's {@code callRadius} and brings them to {@code attacker} (or to it), and a request to
+     * the director ({@link ReinforcementEvent}) for a small visit within its own budget and caps.
+     *
+     * @return how many the director granted (0 without one)
+     */
+    public int callForHelp(ServerLevel server, @Nullable LivingEntity attacker) {
+        calls++;
+        lastCall = server.getGameTime();
+        playSound(MobsSounds.ELITE_CALL.get(), 3.0F, getVoicePitch());
+        ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), MobsConfig.callSize(), this, attacker, ELITE_CALL);
+        NeoForge.EVENT_BUS.post(call);
+        // After the director has answered, so what it sent within reach is woken and led too.
+        Vec3 where = attacker != null ? attacker.position() : position();
+        double r = MobsConfig.callRadius();
+        for (Infected other : server.getEntitiesOfClass(Infected.class, getBoundingBox().inflate(r),
+                o -> o != this && o.isAlive() && o.distanceToSqr(this) <= r * r)) {
+            other.wake();
+            other.follow(where);
+        }
+        return call.granted();
+    }
+
+    /** How many times it has called for help. */
+    public int calls() {
+        return calls;
     }
 
     // --- threat and abilities
 
     /**
-     * Draws its abilities at {@code threat} (design doc: fixed when it spawns) and scales its numbers by it: health,
-     * damage and speed grow, the core does not. {@code heal} fills the health up to the new maximum.
+     * Draws its abilities at {@code threat} (design doc: fixed when it spawns; an elite's raised, {@link #abilityThreat()})
+     * and scales its numbers by it: health, damage and speed grow, the core does not. {@code heal} fills the health up to
+     * the new maximum.
      */
     public void draw(float threat, boolean heal) {
         this.threat = threat;
         this.drawn = true;
         abilities().clear();
-        abilities().addAll(AbilityLadder.draw(getType(), threat, random));
+        abilities().addAll(AbilityLadder.draw(getType(), abilityThreat(), random));
         scale(Attributes.MAX_HEALTH, THREAT_HEALTH, MobsConfig.healthPerLevel());
         scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
         scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
+        if (isElite()) Elite.strengthen(this);
         if (heal) setHealth(getMaxHealth());
         if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
     }
@@ -327,6 +395,11 @@ public class Infected extends Monster {
     /** The threat level it spawned at. */
     public float threat() {
         return threat;
+    }
+
+    /** The threat level it draws its abilities at: where it spawned, raised for an elite (no further than 100). */
+    public float abilityThreat() {
+        return isElite() ? Math.min(100, threat + MobsConfig.eliteThreatBonus()) : threat;
     }
 
     public boolean has(Ability ability) {
@@ -411,9 +484,10 @@ public class Infected extends Monster {
         // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
         // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
         if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
-        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant. Its walls are read from the
-        // level it is being added to (while the world generates, the region being made), never the server level.
-        if (spawnType != MobSpawnType.EVENT) fallDormant(level);
+        // Hordes (M4a) will spawn as events, and reinforcements a leader called for as such (the lib's ReinforcementEvent),
+        // both awake; every other infected is born dormant. Its walls are read from the level it is being added to (while
+        // the world generates, the region being made), never the server level.
+        if (spawnType != MobSpawnType.EVENT && spawnType != MobSpawnType.REINFORCEMENT) fallDormant(level);
         return groupData;
     }
 
@@ -421,6 +495,10 @@ public class Infected extends Monster {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         if (isDormant()) tag.putByte("Dormant", dormancy());
+        if (calls > 0) {
+            tag.putInt("Calls", calls);
+            tag.putLong("LastCall", lastCall);
+        }
         if (!drawn) return;
         tag.putFloat("Threat", threat);
         ListTag list = new ListTag();
@@ -432,7 +510,10 @@ public class Infected extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         byte dormant = tag.getByte("Dormant");
-        entityData.set(DATA_DORMANT, dormant == LEANING || dormant == LYING ? dormant : AWAKE);
+        // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
+        entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
+        calls = tag.getInt("Calls");
+        lastCall = tag.getLong("LastCall");
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;
         drawn = true;
         threat = tag.getFloat("Threat");
@@ -595,9 +676,9 @@ public class Infected extends Monster {
         playSound(MobsSounds.INFECTED_STEP.get(), 0.15F, isLying() ? 0.6F : 1.0F);
     }
 
-    /** Lower and hoarser than a zombie. */
+    /** Lower and hoarser than a zombie; an elite lower still. */
     @Override
     public float getVoicePitch() {
-        return super.getVoicePitch() * 0.85F;
+        return super.getVoicePitch() * (isElite() ? 0.7F : 0.85F);
     }
 }
