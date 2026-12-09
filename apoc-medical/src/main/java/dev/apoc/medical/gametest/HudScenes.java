@@ -42,15 +42,15 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import org.slf4j.Logger;
 
 /**
- * Screenshots of the body HUD for PRs (#90), dev only: {@code ./gradlew :apoc-medical:runClient -PhudShots} starts the
- * client with {@code -Dapoc.medical.hudShots}; this creates a superflat world, gives the player a sample of wounds, and
+ * Screenshots of the body HUD for PRs (#90), dev only: {@code ./gradlew :apoc-medical:runClient -PmedicalScenes} starts
+ * the client with {@code -Dapoc.medical.scenes}; this creates a superflat world, gives the player a sample of wounds, and
  * saves {@code run/screenshots/apoc-medical-hud-<shot>.png} at each of the shots below (two HUD scales, then downed and
  * being got up by a second player), then quits. The state is the server's own, sent to the HUD as in play.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
-public final class HudShots {
+public final class HudScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = System.getProperty("apoc.medical.hudShots") != null;
+    private static final boolean ENABLED = System.getProperty("apoc.medical.scenes") != null;
     /** Feet on the superflat ground. */
     private static final int GROUND = -60;
 
@@ -58,9 +58,9 @@ public final class HudShots {
     private record Shot(String name, double scale, Consumer<ServerPlayer> setup, int ticks) {}
 
     private static final List<Shot> SHOTS = List.of(
-            new Shot("wounded-0.75", 0.75, HudShots::wound, 60),
+            new Shot("wounded-0.75", 0.75, HudScenes::wound, 60),
             new Shot("wounded-1.5", 1.5, p -> {}, 20),
-            new Shot("rescue-0.75", 0.75, HudShots::downAndRescue, 50),
+            new Shot("rescue-0.75", 0.75, HudScenes::downAndRescue, 50),
             new Shot("rescue-1.5", 1.5, p -> {}, 10));
 
     private enum Stage { TITLE, LOADING, WARMING, WAITING, SHOOT, DONE }
@@ -69,7 +69,7 @@ public final class HudShots {
     private static int ticks, index = -1;
     private static ServerPlayer rescuer, downed;
 
-    private HudShots() {}
+    private HudScenes() {}
 
     @SubscribeEvent
     static void clientTick(ClientTickEvent.Post event) {

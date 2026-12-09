@@ -6,9 +6,9 @@ plugins {
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
-// Dev only: `./gradlew :apoc-medical:runClient -PhudShots` saves screenshots of the body HUD at two scales to
-// run/screenshots/apoc-medical-hud-*.png and quits (gametest/HudShots).
-if (project.hasProperty('hudShots')) {
-    neoForge.runs.client.systemProperty 'apoc.medical.hudShots', 'true'
+// Dev only: `./gradlew :apoc-medical:runClient -PmedicalScenes` saves screenshots of the body HUD at two scales to
+// run/screenshots/apoc-medical-hud-*.png and quits (gametest/HudScenes), like the other mods' -P<mod>Scenes.
+if (project.hasProperty('medicalScenes')) {
+    neoForge.runs.client.systemProperty 'apoc.medical.scenes', 'true'
     neoForge.runs.client.programArguments.addAll('--width', '1600', '--height', '900')
 }
