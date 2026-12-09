@@ -1,5 +1,5 @@
 {
   "loot_table": "apoc_raid:container/medical_cabinet",
-  "rows": 2,
+  "rows": 1,
   "search_time": 1.0
 }

@@ -1,3 +1,59 @@
 {
-  "parent": "apoc_raid:block/loot_container"
+  "parent": "apoc_raid:block/container/crate",
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_raid:look": 1
+      },
+      "model": "apoc_raid:block/container/locker"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 2
+      },
+      "model": "apoc_raid:block/container/supply"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 3
+      },
+      "model": "apoc_raid:block/container/file_cabinet"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 4
+      },
+      "model": "apoc_raid:block/container/weapon_crate"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 5
+      },
+      "model": "apoc_raid:block/container/safe"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 6
+      },
+      "model": "apoc_raid:block/container/wreckage"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 7
+      },
+      "model": "apoc_raid:block/container/suitcase"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 8
+      },
+      "model": "apoc_raid:block/container/sack"
+    },
+    {
+      "predicate": {
+        "apoc_raid:look": 9
+      },
+      "model": "apoc_raid:block/container/ammo_box"
+    }
+  ]
 }

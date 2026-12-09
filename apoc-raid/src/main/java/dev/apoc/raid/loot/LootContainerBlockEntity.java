@@ -118,7 +118,7 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
             if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
             SimpleContainer box = new SimpleContainer(kind.rows() * 9);
             long seed = serverLevel.getRandom().nextLong();
-            RegionLootCondition.during(region, () -> {
+            RegionLootCondition.during(kind.rollingIn(region), () -> {
                 table.fill(box, params.create(LootContextParamSets.CHEST), seed);
                 return null;
             });
@@ -193,6 +193,9 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         type = read == null ? ContainerTypes.DEFAULT : read;
         rolled = tag.contains("epoch");
         rolledEpoch = tag.getLong("epoch");
+        // A crate's other blocks hold no loot: one made from a main block's data (a mirrored structure) forgets it.
+        BlockState state = getBlockState();
+        if (state.getBlock() instanceof LargeContainerBlock && state.getValue(LargeContainerBlock.PART) != 0) rolled = false;
         if (rolled) search.load(tag, registries);
         else search.fill(List.of(), 1);
     }
