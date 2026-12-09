@@ -223,7 +223,7 @@ public class Infected extends Monster {
             // Added without spawning rules (a structure, a test, a mod's addFreshEntity): draw now, at the threat here. On
             // the first tick rather than on joining, which may be while its chunk is still loading. Untouched, it fills
             // up to its new health (vanilla 1.21.1's leaders kept their old health: design decision 40).
-            if (!drawn && level() instanceof ServerLevel server) draw(Threat.at(server, blockPosition()), getHealth() >= getMaxHealth());
+            if (!drawn && level() instanceof ServerLevel server) draw(Threat.forSpawn(server, blockPosition()), getHealth() >= getMaxHealth());
             updatePose();
         }
         super.tick();
@@ -483,7 +483,7 @@ public class Infected extends Monster {
         groupData = super.finalizeSpawn(level, difficulty, spawnType, groupData);
         // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
         // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
-        if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
+        if (level instanceof ServerLevel) draw(Threat.forSpawn(level.getLevel(), blockPosition()), true);
         // Hordes (M4a) will spawn as events, and reinforcements a leader called for as such (the lib's ReinforcementEvent),
         // both awake; every other infected is born dormant. Its walls are read from the level it is being added to (while
         // the world generates, the region being made), never the server level.
