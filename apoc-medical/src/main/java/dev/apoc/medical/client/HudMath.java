@@ -84,6 +84,9 @@ public final class HudMath {
         return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 
+    /** The colour of the bars for being got up and getting someone up, ARGB. */
+    public static final int BAR = 0xFF40C040;
+
     /** A treated wound's colour on the HUD, ARGB. */
     public static final int TREATED = 0xFF909090;
 

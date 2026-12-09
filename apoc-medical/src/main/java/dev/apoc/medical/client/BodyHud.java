@@ -203,7 +203,10 @@ public final class BodyHud {
         }
     }
 
-    /** A label and, under it, a bar filled to {@code progress}: the progress sprite cut to length, as vanilla's boss bar. */
+    /**
+     * A label and, under it, a bar filled to {@code progress}: the progress sprite (white, tinted green) cut to length, as
+     * vanilla's boss bar.
+     */
     private static void bar(GuiGraphics g, int cx, int y, float progress, Component label) {
         Minecraft mc = Minecraft.getInstance();
         g.drawCenteredString(mc.font, label, cx, y, 0xFFE0E0E0);
@@ -213,7 +216,11 @@ public final class BodyHud {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         g.blitSprite(HudSprites.BAR_BACKGROUND, x, by, w, h);
-        if (fill > 0) g.blitSprite(HudSprites.BAR_PROGRESS, w, h, 0, 0, x, by, fill, h);
+        if (fill > 0) {
+            tint(g, HudMath.BAR);
+            g.blitSprite(HudSprites.BAR_PROGRESS, w, h, 0, 0, x, by, fill, h);
+            g.setColor(1, 1, 1, 1);
+        }
         RenderSystem.disableBlend();
     }
 
