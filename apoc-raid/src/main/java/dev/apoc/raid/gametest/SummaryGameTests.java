@@ -11,15 +11,19 @@ import dev.apoc.raid.extraction.Camps;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.sortie.Debriefs;
 import dev.apoc.raid.sortie.Intel;
+import dev.apoc.raid.sortie.Settlement;
 import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.SortieSummary.Bearing;
 import dev.apoc.raid.sortie.SortieSummary.CorpseReport;
+import dev.apoc.raid.sortie.SortieSummary.Listing;
 import dev.apoc.raid.sortie.SortieSummary.Outcome;
 import dev.apoc.raid.sortie.Sorties;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -64,6 +68,14 @@ public final class SummaryGameTests {
 
     private static int count(List<ItemStack> stacks, Item item) {
         return stacks.stream().filter(s -> s.is(item)).mapToInt(ItemStack::getCount).sum();
+    }
+
+    private static int count(Listing listing, Item item) {
+        return count(listing.stacks(), item);
+    }
+
+    private static ServerPlayer respawn(ServerPlayer dead) {
+        return dead.server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED);
     }
 
     /** A sortie for {@code player}, with one monster killed on it; the summaries sent from now on are kept. */
@@ -138,7 +150,7 @@ public final class SummaryGameTests {
             h.assertTrue(sent.size() == 1 && sent.getFirst() == summary, "giving up sent " + sent);
             h.assertTrue(summary.outcome() == Outcome.ABANDONED && summary.method().equals(Outcome.ABANDONED.id()), "the summary says " + summary.outcome());
             h.assertTrue(summary.kills() == 1 && summary.durationTicks() >= 0, "kills " + summary.kills() + ", time " + summary.durationTicks());
-            h.assertTrue(summary.intelCount() == 3 && summary.intel().size() == 1, "intel voided: " + summary.intel());
+            h.assertTrue(summary.intelCount() == 3 && summary.intel().stacks().size() == 1, "intel voided: " + summary.intel());
             h.assertTrue(summary.carried().isEmpty() && summary.corpse().isEmpty(), "a sortie given up lists " + summary.carried() + ", " + summary.corpse());
             h.assertTrue(Intel.stamp(inventory.getItem(0)).map(Intel.Stamp::voided).orElse(false), "the intel kept on is not void");
             h.assertTrue(inventory.getItem(2).getCount() == 5, "giving up took the dirt");
@@ -197,7 +209,9 @@ public final class SummaryGameTests {
             SortieSummary summary = sent.getFirst();
             h.assertTrue(summary.outcome() == Outcome.DIED && summary.method().equals(Outcome.DIED.id()), "the summary says " + summary.outcome());
             h.assertTrue(summary.kills() == 1 && summary.durationTicks() == fallen.durationTicks(), "kills " + summary.kills() + ", time " + summary.durationTicks());
-            h.assertTrue(summary.carried().stream().allMatch(s -> s.getCount() <= s.getMaxStackSize()), "a listed stack is over size: " + summary.carried());
+            h.assertTrue(summary.sortie().equals(sortie.id()), "the summary is of sortie " + summary.sortie());
+            h.assertTrue(summary.carried().stacks().stream().allMatch(s -> s.getCount() <= s.getMaxStackSize()) && summary.carried().unlisted() == 0,
+                    "a listed stack is over size, or some are left out: " + summary.carried());
             h.assertTrue(count(summary.carried(), Items.STONE) == 133 && count(summary.carried(), Items.IRON_BOOTS) == 1
                     && count(summary.carried(), Intel.FIELD_NOTES.get()) == 2, "left on the corpse: " + summary.carried());
             h.assertTrue(summary.intelCount() == 2, "this sortie's intel on the corpse: " + summary.intel());
@@ -212,9 +226,11 @@ public final class SummaryGameTests {
             h.assertTrue(report.privateTicks() == RaidConfig.corpsePrivateMinutes() * 1200L && report.lifeTicks() == RaidConfig.corpseLifetimeMinutes() * 1200L,
                     "the corpse's time: private " + report.privateTicks() + ", life " + report.lifeTicks());
             SortieSummary received = overTheWire(h, summary);
-            h.assertTrue(received.outcome() == Outcome.DIED && received.corpse().equals(summary.corpse()) && received.kills() == 1
-                    && count(received.carried(), Items.STONE) == 133 && received.intelCount() == 2, "over the wire it came out as " + received);
-            h.assertFalse(back.hasData(Sorties.FALLEN) || back.hasData(Corpses.LEFT), "the notes stayed on after the summary went");
+            h.assertTrue(received.outcome() == Outcome.DIED && received.sortie().equals(sortie.id()) && received.corpse().equals(summary.corpse())
+                    && received.kills() == 1 && count(received.carried(), Items.STONE) == 133 && received.intelCount() == 2,
+                    "over the wire it came out as " + received);
+            // A test player has no client to say it showed the summary: nothing to wait for.
+            h.assertFalse(back.hasData(Sorties.FALLEN) || back.hasData(Corpses.LEFT), "the notes stayed on a player whose client cannot show the summary");
             h.assertTrue(corpse.isAlive() && corpse.search().item(0).is(Intel.FIELD_NOTES.get()), "the summary changed the corpse");
 
             Camps.setTestAnchorage(null);
@@ -260,6 +276,168 @@ public final class SummaryGameTests {
             RaidTestPlayers.leave(bareBack);
             RaidTestPlayers.leave(idle);
             RaidTestPlayers.leave(idleBack);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A list holds at most {@link Settlement#MAX_LISTED} stacks, in the order given, none bigger than its item stacks to;
+     * the items in the stacks past them are counted, so nothing leaves the list unsaid.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void longListsSayWhatIsLeftOut(GameTestHelper h) {
+        List<ItemStack> many = new ArrayList<>();
+        for (int i = 0; i < 3; i++) many.add(new ItemStack(Items.STONE, 50));
+        for (int i = 0; i < 60; i++) many.add(new ItemStack(Items.IRON_SWORD));
+        many.add(new ItemStack(Items.DIRT, 40));
+        many.add(new ItemStack(Items.DIRT, 40));
+        Listing listing = Settlement.listed(many);
+        // 150 stone as 64, 64 and 22; 60 swords; 80 dirt as 64 and 16: 65 stacks, of which the last 11 are left out.
+        h.assertTrue(listing.stacks().size() == Settlement.MAX_LISTED, "listed " + listing.stacks().size() + " stacks");
+        h.assertTrue(listing.stacks().subList(0, 3).stream().allMatch(st -> st.is(Items.STONE)) && count(listing, Items.STONE) == 150,
+                "the stone first, merged: " + listing.stacks().subList(0, 3));
+        h.assertTrue(listing.stacks().stream().allMatch(st -> st.getCount() <= st.getMaxStackSize()), "a listed stack is over size");
+        h.assertTrue(count(listing, Items.IRON_SWORD) == 51 && count(listing, Items.DIRT) == 0, "listed " + listing.stacks());
+        h.assertTrue(listing.unlisted() == 9 + 80 && listing.count() == 150 + 60 + 80, "left out " + listing.unlisted() + " of " + listing.count());
+        h.assertTrue(many.getFirst().getCount() == 50, "listing changed the stacks it was given");
+        Listing short_ = Settlement.listed(List.of(new ItemStack(Items.STONE, 5), ItemStack.EMPTY));
+        h.assertTrue(short_.stacks().size() == 1 && short_.unlisted() == 0 && short_.count() == 5, "a short list: " + short_);
+        RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+        Listing.STREAM_CODEC.encode(buf, listing);
+        Listing received = Listing.STREAM_CODEC.decode(buf);
+        h.assertTrue(received.stacks().size() == Settlement.MAX_LISTED && received.unlisted() == 89, "over the wire: " + received);
+        h.succeed();
+    }
+
+    /**
+     * The summary says where the corpse lies by the respawn: one left in the air has fallen to the ground since. Open to
+     * the sky, as the test area would otherwise have a barrier ceiling for it to land on.
+     */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200, skyAccess = true)
+    public static void aCorpseIsFoundWhereItFell(GameTestHelper h) {
+        ServerPlayer dead = RaidTestPlayers.at(h, 1.5, 6, 1.5);
+        outWithAKill(h, dead);
+        dead.getInventory().setItem(0, new ItemStack(Items.STONE, 3));
+        CorpseEntity corpse = die(dead);
+        BlockPos noted;
+        try {
+            h.assertTrue(corpse != null, "no corpse");
+            noted = dead.getExistingData(Corpses.LEFT.get()).orElseThrow().pos().pos();
+            h.assertTrue(noted.equals(h.absolutePos(new BlockPos(1, 6, 1))), "the corpse was noted at " + noted + ", not where they died");
+        } catch (RuntimeException e) {
+            RaidTestPlayers.leave(dead);
+            throw e;
+        }
+        h.runAfterDelay(60, () -> {
+            ServerPlayer back = dead;
+            try {
+                BlockPos lies = corpse.blockPosition();
+                h.assertTrue(corpse.onGround() && lies.getY() < noted.getY() - 2, "the corpse has not fallen: it is at " + lies);
+                back = respawn(dead);
+                CorpseReport report = SortieTestHooks.summariesTo(dead.getUUID()).getFirst().corpse().orElseThrow();
+                h.assertTrue(report.pos().equals(GlobalPos.of(h.getLevel().dimension(), lies)), "the summary has the corpse at " + report.pos()
+                        + ", not where it lies, " + lies);
+                h.assertTrue(report.lifeTicks() > 0, "the corpse lying there is said to be gone");
+            } finally {
+                RaidTestPlayers.leave(dead);
+                RaidTestPlayers.leave(back);
+            }
+            h.succeed();
+        });
+    }
+
+    /**
+     * A corpse gone by the respawn (here destroyed; it may have expired or been emptied) is said to be gone: no time left,
+     * what it held when noted. One where nothing is loaded is taken as noted, and as gone once its time would be up.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aCorpseGoneIsSaidToBe(GameTestHelper h) {
+        ServerPlayer dead = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        ServerPlayer back = dead;
+        MinecraftServer server = h.getLevel().getServer();
+        long life = RaidConfig.corpseLifetimeMinutes() * 1200L;
+        long open = RaidConfig.corpsePrivateMinutes() * 1200L;
+        try {
+            outWithAKill(h, dead);
+            dead.getInventory().setItem(0, notes(1));
+            Intel.stampInventory(dead);
+            dead.getInventory().setItem(1, new ItemStack(Items.STONE, 3));
+            CorpseEntity corpse = die(dead);
+            h.assertTrue(corpse != null, "no corpse");
+            BlockPos at = corpse.blockPosition();
+            corpse.discard();
+            back = respawn(dead);
+            SortieSummary summary = SortieTestHooks.summariesTo(dead.getUUID()).getFirst();
+            CorpseReport report = summary.corpse().orElseThrow();
+            h.assertTrue(report.lifeTicks() == 0 && report.privateTicks() == 0, "a corpse gone has time left: " + report);
+            h.assertTrue(report.pos().pos().equals(at), "the corpse gone was at " + report.pos());
+            h.assertTrue(count(summary.carried(), Items.STONE) == 3 && summary.intelCount() == 1, "what it held: " + summary.carried());
+
+            // Far away, where nothing is loaded: as noted, its time counted from the death.
+            GlobalPos far = GlobalPos.of(h.getLevel().dimension(), new BlockPos(1_000_000, 64, 1_000_000));
+            long now = Regions.now(server);
+            report = noted(back, far, now - 1200).corpse().orElseThrow();
+            h.assertTrue(report.pos().equals(far) && report.lifeTicks() == life - 1200 && report.privateTicks() == Math.max(0, open - 1200),
+                    "a corpse far away, a minute old: " + report);
+            report = noted(back, far, now - life - 1).corpse().orElseThrow();
+            h.assertTrue(report.lifeTicks() == 0, "a corpse far away whose time is up: " + report);
+            // Here, where it would be loaded, and it is not.
+            report = noted(back, GlobalPos.of(h.getLevel().dimension(), at), now).corpse().orElseThrow();
+            h.assertTrue(report.lifeTicks() == 0, "a corpse missing where it should be loaded: " + report);
+        } finally {
+            RaidTestPlayers.leave(dead);
+            RaidTestPlayers.leave(back);
+        }
+        h.succeed();
+    }
+
+    /** The summary {@code player} is sent for a death noted with a corpse (that is not there) at {@code at}. */
+    private static SortieSummary noted(ServerPlayer player, GlobalPos at, long diedAt) {
+        player.setData(Sorties.FALLEN, new Debriefs.Fallen(UUID.randomUUID(), 100, 0));
+        player.setData(Corpses.LEFT, new Corpses.Left(UUID.randomUUID(), at, diedAt, List.of(new ItemStack(Items.STONE, 2))));
+        return Debriefs.sendWaiting(player).orElseThrow();
+    }
+
+    /**
+     * A death's summary is kept until the client says it showed that sortie's: it goes again each time the player logs
+     * in (here as the login does), not while they lie dead, and no more once shown. A death puts away one never shown.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aDeathsSummaryWaitsUntilShown(GameTestHelper h) {
+        ServerPlayer dead = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        SortieTestHooks.showsSummaries(dead);
+        ServerPlayer back = dead, again = dead, last = dead;
+        try {
+            Sortie sortie = outWithAKill(h, dead);
+            dead.getInventory().setItem(0, new ItemStack(Items.STONE, 3));
+            h.assertTrue(die(dead) != null, "no corpse");
+            h.assertTrue(Debriefs.sendWaiting(dead).isEmpty(), "a summary went to a dead player");
+            back = respawn(dead);
+            h.assertTrue(SortieTestHooks.summariesTo(dead.getUUID()).size() == 1, "the respawn sent " + SortieTestHooks.summariesTo(dead.getUUID()));
+            h.assertTrue(back.hasData(Sorties.FALLEN) && back.hasData(Corpses.LEFT), "the notes went before the client said it showed the summary");
+            Debriefs.seen(back, UUID.randomUUID());
+            h.assertTrue(back.hasData(Sorties.FALLEN) && back.hasData(Corpses.LEFT), "word of another sortie's summary took the notes");
+            Optional<SortieSummary> resent = Debriefs.sendWaiting(back);
+            h.assertTrue(resent.map(r -> r.sortie().equals(sortie.id()) && r.outcome() == Outcome.DIED).orElse(false)
+                    && SortieTestHooks.summariesTo(dead.getUUID()).size() == 2, "logging in again sent " + resent);
+            Debriefs.seen(back, sortie.id());
+            h.assertFalse(back.hasData(Sorties.FALLEN) || back.hasData(Corpses.LEFT), "the notes stayed after the client showed the summary");
+            h.assertTrue(Debriefs.sendWaiting(back).isEmpty() && SortieTestHooks.summariesTo(dead.getUUID()).size() == 2, "a summary shown went again");
+
+            // Out again and dead again: that summary is never shown, and dying off any sortie after puts it away.
+            outWithAKill(h, back);
+            back.getInventory().setItem(0, new ItemStack(Items.STONE, 3));
+            h.assertTrue(die(back) != null, "no corpse the second time");
+            again = respawn(back);
+            h.assertTrue(again.hasData(Sorties.FALLEN) && SortieTestHooks.summariesTo(dead.getUUID()).size() == 3, "the second death's summary");
+            again.getInventory().setItem(0, new ItemStack(Items.STONE, 3));
+            h.assertTrue(die(again) != null, "no corpse the third time");
+            h.assertFalse(again.hasData(Sorties.FALLEN), "a death off any sortie kept an older summary");
+            last = respawn(again);
+            h.assertTrue(SortieTestHooks.summariesTo(dead.getUUID()).size() == 3, "a death off any sortie sent " + SortieTestHooks.summariesTo(dead.getUUID()));
+            h.assertFalse(last.hasData(Sorties.FALLEN) || last.hasData(Corpses.LEFT), "notes stayed after a respawn off any sortie");
+        } finally {
+            for (ServerPlayer p : List.of(dead, back, again, last)) RaidTestPlayers.leave(p);
         }
         h.succeed();
     }

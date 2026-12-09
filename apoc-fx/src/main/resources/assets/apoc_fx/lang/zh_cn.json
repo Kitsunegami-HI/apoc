@@ -1,0 +1,6 @@
+{
+  "commands.apoc_fx.atmosphere.set": "已给 %3$s 名玩家中的 %2$s 名挂上大气配置 %1$s",
+  "commands.apoc_fx.atmosphere.strength": "已为 %3$s 名玩家中的 %2$s 名改变 %1$s 的大气强度",
+  "commands.apoc_fx.atmosphere.clear": "%3$s 名玩家中的 %2$s 名身上 %1$s 的大气正在淡出",
+  "commands.apoc_fx.atmosphere.clear_all": "%3$s 名玩家中的 %2$s 名身上所有大气正在淡出"
+}

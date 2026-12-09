@@ -3,6 +3,7 @@ package dev.apoc.fx.client;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -73,6 +74,7 @@ public final class FxClientEvents {
     @SubscribeEvent
     static void loggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         FxClient.reset();
+        AtmosphereClient.reset();
         Dissolves.clear();
         CameraView.restore();
     }
@@ -84,6 +86,7 @@ public final class FxClientEvents {
     @SubscribeEvent
     static void loggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         FxClient.reset();
+        AtmosphereClient.reset();
         CameraView.restore();
     }
 

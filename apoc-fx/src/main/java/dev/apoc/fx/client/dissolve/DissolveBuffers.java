@@ -79,7 +79,7 @@ final class DissolveBuffers implements MultiBufferSource {
     }
 
     /** Cuts everything caught, passes on what is left in the order the render types were first asked for, and gives these back. */
-    void flush(Dissolve dissolve, float now, float density, boolean main, double cameraX, double cameraY, double cameraZ, long frame, long tick) {
+    void flush(Dissolve dissolve, double now, float density, boolean main, double cameraX, double cameraY, double cameraZ, long frame, long tick) {
         try {
             for (RenderType type : order) {
                 DissolveCapture capture = captures.get(type);

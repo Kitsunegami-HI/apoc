@@ -1,6 +1,7 @@
 package dev.apoc.fx.net;
 
 import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.Dissolving;
@@ -12,11 +13,13 @@ import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -159,6 +162,56 @@ public final class FxPayloads {
         }
     }
 
+    /** A source puts an atmosphere profile on the player, or changes it ({@link dev.apoc.fx.Atmosphere#set}). */
+    public record SetAtmosphere(ResourceLocation source, ResourceLocation profile, float strength, int ticks, int priority,
+                                AtmosphereOptions options) implements CustomPacketPayload {
+        public static final Type<SetAtmosphere> TYPE = new Type<>(ApocFx.id("set_atmosphere"));
+        public static final StreamCodec<ByteBuf, SetAtmosphere> STREAM_CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, SetAtmosphere::source,
+                ResourceLocation.STREAM_CODEC, SetAtmosphere::profile,
+                ByteBufCodecs.FLOAT, SetAtmosphere::strength,
+                ByteBufCodecs.VAR_INT, SetAtmosphere::ticks,
+                ByteBufCodecs.VAR_INT, SetAtmosphere::priority,
+                AtmosphereOptions.STREAM_CODEC, SetAtmosphere::options,
+                SetAtmosphere::new);
+
+        @Override
+        public Type<SetAtmosphere> type() {
+            return TYPE;
+        }
+    }
+
+    /** A source's atmosphere moves to a new strength, perhaps with new options ({@link dev.apoc.fx.Atmosphere#strength}). */
+    public record AtmosphereStrength(ResourceLocation source, float strength, int ticks, Optional<AtmosphereOptions> options)
+            implements CustomPacketPayload {
+        public static final Type<AtmosphereStrength> TYPE = new Type<>(ApocFx.id("atmosphere_strength"));
+        public static final StreamCodec<ByteBuf, AtmosphereStrength> STREAM_CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC, AtmosphereStrength::source,
+                ByteBufCodecs.FLOAT, AtmosphereStrength::strength,
+                ByteBufCodecs.VAR_INT, AtmosphereStrength::ticks,
+                ByteBufCodecs.optional(AtmosphereOptions.STREAM_CODEC), AtmosphereStrength::options,
+                AtmosphereStrength::new);
+
+        @Override
+        public Type<AtmosphereStrength> type() {
+            return TYPE;
+        }
+    }
+
+    /** One source's atmosphere fades out, or every source's (empty). */
+    public record ClearAtmosphere(Optional<ResourceLocation> source, int ticks) implements CustomPacketPayload {
+        public static final Type<ClearAtmosphere> TYPE = new Type<>(ApocFx.id("clear_atmosphere"));
+        public static final StreamCodec<ByteBuf, ClearAtmosphere> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), ClearAtmosphere::source,
+                ByteBufCodecs.VAR_INT, ClearAtmosphere::ticks,
+                ClearAtmosphere::new);
+
+        @Override
+        public Type<ClearAtmosphere> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Sends {@code payload} to those of {@code players} whose client has the channel; returns how many. A connection
      * without it (a vanilla client, a test's mock player) must not be sent the payload at all: that throws.
@@ -189,5 +242,11 @@ public final class FxPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color(), p.elapsed(), p.takenAway())));
         r.playToClient(DissolveBlocks.TYPE, DissolveBlocks.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
                 () -> FxClient.dissolveBlocks(p.min(), p.max(), p.positions(), p.states(), p.shape(), p.ticks(), p.color(), p.covering())));
+        r.playToClient(SetAtmosphere.TYPE, SetAtmosphere.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
+                () -> FxClient.atmosphere(p.source(), p.profile(), p.strength(), p.ticks(), p.priority(), p.options())));
+        r.playToClient(AtmosphereStrength.TYPE, AtmosphereStrength.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
+                () -> FxClient.atmosphereStrength(p.source(), p.strength(), p.ticks(), p.options().orElse(null))));
+        r.playToClient(ClearAtmosphere.TYPE, ClearAtmosphere.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
+                () -> FxClient.clearAtmosphere(p.source().orElse(null), p.ticks())));
     }
 }

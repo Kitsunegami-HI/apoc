@@ -13,7 +13,6 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.lib.event.LandingEvent;
-import dev.apoc.lib.region.RegionPos;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainSummary;
 import java.util.List;
@@ -40,9 +39,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * The standard pod: a point picked on the map, in batch {@value ArkDimensionTests#SHIP} (the nether is the ark with the
- * placeholder hull; the surface is the flat test overworld, region 0 0). apoc-map surveys a freshly generated chunk only
- * once it is saved, so each test generates and surveys the ground around its point first, as the server does for the
- * ark's region when it starts. Each test has its own point.
+ * placeholder hull; the surface is the flat test overworld, the landing area x and z 0 to 512). apoc-map surveys a
+ * freshly generated chunk only once it is saved, and pre-generation is off in the batch, so each test generates and
+ * surveys the ground around its point first. Each test has its own point.
  */
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
@@ -119,28 +118,29 @@ public final class StandardPodTests {
     }
 
     /**
-     * Batch {@value #UNSURVEYED}: the ark hovers over a region millions of blocks out, chosen afresh each run (the
-     * GameTest server keeps its world from run to run, and anything a run loads there is surveyed when saved), so its
-     * ground cannot have been surveyed by another test, an earlier run, or apoc-map's passive survey.
-     * The nether stands in for the ark again, with the placeholder hull.
+     * Batch {@value #UNSURVEYED}: the ark is anchored millions of blocks out, chosen afresh each run (the GameTest server
+     * keeps its world from run to run, and anything a run loads there is surveyed when saved), so its ground cannot have
+     * been surveyed by another test, an earlier run, or apoc-map's passive survey; pre-generation is off. The nether
+     * stands in for the ark again, with the placeholder hull.
      */
     static final String UNSURVEYED = "apoc_ark.pod_unsurveyed";
     /** Chosen afresh for each run: the GameTest server keeps its world (run/world) from run to run. */
-    static RegionPos farRegion = new RegionPos(3000, -3000);
+    static BlockPos farAnchor = new BlockPos(3_000_000, 0, -3_000_000);
 
     @BeforeBatch(batch = UNSURVEYED)
     public static void overUnsurveyedGround(ServerLevel level) {
         RandomSource random = RandomSource.create();
-        farRegion = new RegionPos((random.nextBoolean() ? 1 : -1) * (5_000 + random.nextInt(50_000)),
-                (random.nextBoolean() ? 1 : -1) * (5_000 + random.nextInt(50_000)));
+        farAnchor = new BlockPos((random.nextBoolean() ? 1 : -1) * (2_500_000 + random.nextInt(20_000_000)), 0,
+                (random.nextBoolean() ? 1 : -1) * (2_500_000 + random.nextInt(20_000_000)));
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
-        ArkConfig.Ship ship = ArkConfig.Ship.DEFAULT;
-        ArkConfig.overrideShip(new ArkConfig.Ship(Level.NETHER, Level.OVERWORLD, farRegion, ship.hullTemplate(), ship.hullCenter()));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, farAnchor.getX(), farAnchor.getZ(), 256));
+        ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         if (!ArkHull.place(level.getServer())) throw new IllegalStateException("could not place the hull in the stand-in ark");
     }
 
     @AfterBatch(batch = UNSURVEYED)
     public static void afterUnsurveyed(ServerLevel level) {
+        ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
     }
@@ -149,7 +149,7 @@ public final class StandardPodTests {
     @GameTest(template = ROOM, batch = UNSURVEYED)
     public static void standardPodNeedsSurveyedGround(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
-        BlockPos pick = farRegion.center(0);
+        BlockPos pick = farAnchor;
         h.assertFalse(surface(h).hasChunk(pick.getX() >> 4, pick.getZ() >> 4), "the test's far ground is loaded: something reached it");
         h.assertFalse(TerrainSummary.surveyed(surface(h), new ChunkPos(pick)), "the test's far ground was surveyed");
         h.assertFalse(PodLaunches.launchStandard(player, pick.getX(), pick.getZ()), "a standard pod launched for unsurveyed ground");
@@ -158,9 +158,9 @@ public final class StandardPodTests {
     }
 
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
-    public static void standardPodNeedsAPointInTheRegion(GameTestHelper h) {
+    public static void standardPodNeedsAPointInTheLandingArea(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
-        h.assertFalse(PodLaunches.launchStandard(player, -100, 100), "a standard pod launched for a point outside the ark's region");
+        h.assertFalse(PodLaunches.launchStandard(player, -100, 100), "a standard pod launched for a point outside the landing area");
         h.assertFalse(PodLaunches.launching(player), "a refused launch is on its way");
         h.succeed();
     }
@@ -187,11 +187,11 @@ public final class StandardPodTests {
     }
 
     /**
-     * Ground to stand on only outside the ark's region, near a pick just inside its edge: the pod does not go there.
-     * The region starts at x = 0; the pick is on that edge and everything within reach on the region's side is water.
+     * Ground to stand on only outside the landing area, near a pick just inside its edge: the pod does not go there.
+     * The area starts at x = 0; the pick is on that edge and everything within reach on the area's side is water.
      */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
-    public static void standardPodNeverLeavesTheRegion(GameTestHelper h) {
+    public static void standardPodNeverLeavesTheLandingArea(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
         BlockPos bay = player.blockPosition();
         BlockPos pick = new BlockPos(0, 0, 400);
@@ -203,12 +203,12 @@ public final class StandardPodTests {
                 h.assertTrue(surveyed.isDone(), "the ground is still being surveyed");
                 ServerLevel surface = surface(h);
                 flood(surface, 0, pick.getZ() - r, r, pick.getZ() + r);
-                h.assertTrue(LandingSites.standable(surface, top(surface, -10, pick.getZ())), "no dry ground just outside the region to tempt the pod");
+                h.assertTrue(LandingSites.standable(surface, top(surface, -10, pick.getZ())), "no dry ground just outside the area to tempt the pod");
                 h.assertTrue(PodLaunches.launchStandard(player, pick.getX(), pick.getZ()), "the standard pod did not launch");
                 launched.set(true);
             }
             h.assertFalse(PodLaunches.launching(player), "the launch is still under way");
-            h.assertTrue(player.blockPosition().equals(bay), "the pod left the ark's region to land");
+            h.assertTrue(player.blockPosition().equals(bay), "the pod left the landing area to land");
         });
     }
 

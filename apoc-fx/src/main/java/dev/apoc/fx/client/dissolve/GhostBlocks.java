@@ -160,7 +160,7 @@ final class GhostBlocks {
         cellsLastFrame = cellsDrawn;
         cellsDrawn = 0;
         if (GROUPS.isEmpty()) return;
-        float now = FxClock.now();
+        double now = FxClock.now();
         long tick = FxClock.tick();
         for (Group g : GROUPS) g.render(buffers, camera, frustum, now, frame, tick);
     }
@@ -191,7 +191,7 @@ final class GhostBlocks {
             for (Ghost g : ghosts) g.refresh(level, covering);
         }
 
-        void render(MultiBufferSource buffers, Vec3 camera, Frustum frustum, float now, long frame, long tick) {
+        void render(MultiBufferSource buffers, Vec3 camera, Frustum frustum, double now, long frame, long tick) {
             if (dissolve.gone(now)) return;
             float threshold = dissolve.threshold(now);
             for (Ghost g : ghosts) {

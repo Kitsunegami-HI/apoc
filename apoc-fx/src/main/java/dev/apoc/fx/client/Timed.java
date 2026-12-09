@@ -10,7 +10,7 @@ public record Timed<T>(T effect, Envelope timing, long start) {
 
     /** Ticks since it started, with this frame's fraction. */
     public float age() {
-        return FxClock.now() - start;
+        return (float) (FxClock.now() - start);
     }
 
     public float weight() {

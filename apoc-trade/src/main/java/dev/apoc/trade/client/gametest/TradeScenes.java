@@ -2,36 +2,59 @@ package dev.apoc.trade.client.gametest;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.data.Condition;
+import dev.apoc.lib.data.Conditions;
+import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.wallet.Accounts;
+import dev.apoc.ui.client.ItemGrid;
+import dev.apoc.ui.client.NumberInput;
+import dev.apoc.ui.client.Rect;
+import dev.apoc.ui.client.ScrollList;
+import dev.apoc.ui.client.TabBar;
+import dev.apoc.ui.client.UiButton;
+import dev.apoc.ui.client.UiDrag;
+import dev.apoc.ui.client.UiScreen;
+import dev.apoc.ui.client.UiSkin;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Function;
+import javax.annotation.Nullable;
 import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -49,61 +72,174 @@ import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): photographs the trade point screens, so a change to the icons or layout can be
- * checked by eye. Runs when the client starts with {@code -Dapoc.trade.scenes} set
- * ({@code ./gradlew :apoc-trade:runClient -PtradeScenes}): it creates a superflat world, and for each scene places a
- * trade point on the integrated server, opens it for the player as a player using the block would, rests the cursor on
- * one slot (so its tooltip shows), saves {@code screenshots/apoc-trade-<scene>.png} in the run directory, and quits.
- * The recycler and the rations shelf are the GameTests' data ({@code gametest/scrap}, {@code gametest/rations}).
+ * Development only (not in the jar): photographs the trade point screens, so a change to them can be checked by eye.
+ * Runs when the client starts with {@code -Dapoc.trade.scenes} set ({@code ./gradlew :apoc-trade:runClient
+ * -PtradeScenes}): it creates a superflat world, and for each scene places a trade point on the integrated server,
+ * fills the player's inventory and account, opens the point as using its block would, does on the screen what a player
+ * would (picks a row, a tab, a quantity, items for the bin, a drag), rests the cursor somewhere, and saves
+ * {@code screenshots/apoc-trade-<scene>-<language>-<width>x<height>-s<scale>.png} in the run directory: in English and
+ * Chinese, at the smallest GUI sizes (427 × 240 and 320 × 240) and at 640 × 360. Then it quits. The data is the
+ * GameTests' ({@code gametest/scrap}, {@code gametest/rations}) and a market shelf made up here.
  */
 @EventBusSubscriber(modid = ApocTrade.MODID, value = Dist.CLIENT)
 public final class TradeScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = System.getProperty("apoc.trade.scenes") != null;
     private static final int WARM_UP_TICKS = 60;
-    /** Ticks for the screen to open on the client and settle before the picture. */
-    private static final int SCENE_TICKS = 15;
+    /** Ticks for a window resize to land. */
+    private static final int RESIZE_TICKS = 40;
+    /** Ticks from asking the server to open the point to the script, and to the picture. */
+    private static final int SCRIPT_TICK = 12, SHOOT_TICK = 20;
     /** The block the points are placed on, in front of the player; the superflat ground is at y = -61. */
     private static final BlockPos BLOCK = new BlockPos(0, -60, 2);
     private static final ResourceLocation SCRAP = ApocTrade.id("gametest/scrap");
     private static final ResourceLocation RATIONS = ApocTrade.id("gametest/rations");
-    private static final ResourceLocation MANY = ApocTrade.id("gametest/scenes_many");
+    private static final ResourceLocation MARKET = ApocTrade.id("gametest/scenes_market");
+    private static final String[] LANGUAGES = {"en_us", "zh_cn"};
+    /** Window size and GUI scale: 427 × 240, 320 × 240 and 640 × 360 GUI pixels. */
+    private static final int[][] SIZES = {{854, 480, 2}, {960, 720, 3}, {1280, 720, 2}};
 
     /**
-     * @param name  the picture's name
-     * @param kind  what the point opens
-     * @param id    its shelf or recycler profile
-     * @param hover the menu slot the cursor rests on, or -1
-     * @param fill  what else to do on the server once the screen is open (put scrap in, turn a page)
+     * @param fill   what to do on the server before the point opens (the inventory, the account)
+     * @param script what to do on the open screen, as the player would
+     * @param cursor where the cursor rests, in GUI pixels, from the open screen
      */
-    record Scene(String name, TradePoints.Kind kind, ResourceLocation id, int hover, Consumer<ServerPlayer> fill) {}
+    record Scene(String name, TradePoints.Kind kind, ResourceLocation id, Consumer<ServerPlayer> fill, Consumer<UiScreen> script,
+                 Function<UiScreen, double[]> cursor) {}
 
-    private enum Stage { TITLE, LOADING, WARMING, RUNNING, SHOOT, DONE }
+    record Shot(Scene scene, String language, int width, int height, int scale) {}
+
+    private enum Stage { TITLE, LOADING, WARMING, RESIZING, OPENING, SHOOT, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, index = -1;
-    private static final List<Scene> SCENES = new ArrayList<>();
+    private static final List<Shot> SHOTS = new ArrayList<>();
 
     static {
-        SCENES.add(new Scene("recycler", TradePoints.Kind.RECYCLER, SCRAP, RecyclerMenu.SELL, player -> {
-            RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
-            menu.input().setItem(0, new ItemStack(Items.IRON_INGOT, 3));
-            menu.input().setItem(1, new ItemStack(Items.IRON_SWORD));
-            menu.input().setItem(2, new ItemStack(Items.DIRT, 12));
-            menu.input().setItem(9, new ItemStack(Items.COBBLESTONE, 30));
-        }));
-        SCENES.add(new Scene("recycler_empty", TradePoints.Kind.RECYCLER, SCRAP, RecyclerMenu.INFO, player -> {}));
-        SCENES.add(new Scene("recycler_nothing", TradePoints.Kind.RECYCLER, SCRAP, RecyclerMenu.SELL, player ->
-                ((RecyclerMenu) player.containerMenu).input().setItem(0, new ItemStack(Items.DIRT, 16))));
-        SCENES.add(new Scene("shelf", TradePoints.Kind.SHELF, RATIONS, 0, player -> {}));
-        SCENES.add(new Scene("shelf_restock", TradePoints.Kind.SHELF, RATIONS, 13, player -> {}));
-        SCENES.add(new Scene("shelf_pages", TradePoints.Kind.SHELF, MANY, 50, player -> {}));
-        SCENES.add(new Scene("shelf_pages_2", TradePoints.Kind.SHELF, MANY, 48, player ->
-                player.containerMenu.clicked(50, 0, net.minecraft.world.inventory.ClickType.PICKUP, player)));
-        SCENES.add(new Scene("shelf_missing", TradePoints.Kind.SHELF, ApocTrade.id("gametest/no_such_shelf"), 0, player -> {}));
+        List<Scene> scenes = List.of(
+                new Scene("shelf", TradePoints.Kind.SHELF, MARKET, p -> money(p, 1234), s -> selectRow(s, 0), s -> rowCentre(s, 2)),
+                new Scene("shelf_tab", TradePoints.Kind.SHELF, MARKET, p -> money(p, 1234), s -> {
+                    clickTab(s, 3);
+                    selectRow(s, 0);
+                    quantity(s, 3);
+                }, s -> centre(widget(s, UiButton.class, 1))),
+                new Scene("shelf_short", TradePoints.Kind.SHELF, RATIONS, p -> {
+                    money(p, 30);
+                    p.getInventory().add(new ItemStack(Items.IRON_INGOT, 1));
+                }, s -> selectRow(s, 1), s -> centre(widget(s, UiButton.class, 1))),
+                new Scene("shelf_missing", TradePoints.Kind.SHELF, ApocTrade.id("gametest/no_such_shelf"), p -> money(p, 50), s -> {},
+                        s -> new double[] {0, 0}),
+                new Scene("recycler", TradePoints.Kind.RECYCLER, SCRAP, TradeScenes::scrap, s -> {
+                    pick(s, 9);
+                    pick(s, 10);
+                    pick(s, 12);
+                    pick(s, 1);
+                }, s -> rowCentre(s, 1)),
+                new Scene("recycler_drag", TradePoints.Kind.RECYCLER, SCRAP, TradeScenes::scrap, s -> {
+                    pick(s, 9);
+                    drag(s, 13);
+                }, s -> centre(widget(s, ScrollList.class, 0))),
+                new Scene("recycler_tooltip", TradePoints.Kind.RECYCLER, SCRAP, TradeScenes::scrap, s -> pick(s, 9),
+                        s -> centre(grid(s).cellRect(1))));
+        for (String language : LANGUAGES) {
+            for (int[] size : SIZES) {
+                for (Scene scene : scenes) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
+            }
+        }
     }
 
     private TradeScenes() {}
+
+    // --- what the scenes do
+
+    private static void money(ServerPlayer player, long amount) {
+        Accounts accounts = Accounts.get(player.server);
+        accounts.adjust(player.getUUID(), amount - accounts.total(player.getUUID()));
+    }
+
+    private static void scrap(ServerPlayer player) {
+        money(player, 520);
+        Inventory inv = player.getInventory();
+        inv.setItem(0, new ItemStack(Items.IRON_SWORD));
+        ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+        worn.setDamageValue(worn.getMaxDamage() / 3);
+        inv.setItem(1, worn);
+        inv.setItem(2, new ItemStack(Items.BREAD, 5));
+        inv.setItem(9, new ItemStack(Items.IRON_INGOT, 14));
+        inv.setItem(10, new ItemStack(Items.COBBLESTONE, 64));
+        inv.setItem(11, new ItemStack(Items.DIRT, 32));
+        inv.setItem(12, new ItemStack(Items.COPPER_INGOT, 9));
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(NonNullList.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND))));
+        inv.setItem(13, box);
+        inv.setItem(18, new ItemStack(Items.ROTTEN_FLESH, 21));
+        inv.setItem(27, new ItemStack(Items.STRING, 6));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T widget(UiScreen s, Class<T> type, int nth) {
+        int n = 0;
+        for (GuiEventListener w : s.children()) {
+            if (type.isInstance(w) && n++ == nth) return (T) w;
+        }
+        throw new IllegalStateException("no " + type.getSimpleName() + " #" + nth + " on " + s);
+    }
+
+    private static ItemGrid grid(UiScreen s) {
+        return widget(s, ItemGrid.class, 0);
+    }
+
+    private static double[] centre(Rect r) {
+        return new double[] {r.centreX(), r.centreY()};
+    }
+
+    private static double[] centre(AbstractWidget w) {
+        return new double[] {w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0};
+    }
+
+    private static double[] rowCentre(UiScreen s, int row) {
+        ScrollList<?> list = widget(s, ScrollList.class, 0);
+        UiSkin skin = UiSkin.get();
+        return new double[] {list.getX() + list.getWidth() / 3.0, list.getY() + skin.metric(UiSkin.HEADER_HEIGHT) + skin.rowHeight() * (row + 0.5)};
+    }
+
+    private static void selectRow(UiScreen s, int row) {
+        double[] at = rowCentre(s, row);
+        click(s, at[0], at[1]);
+    }
+
+    /** Clicks along the tab row until tab {@code tab} is selected (tabs are as wide as their names). */
+    private static void clickTab(UiScreen s, int tab) {
+        TabBar bar = widget(s, TabBar.class, 0);
+        for (int x = bar.getX() + 10; x < bar.getRight() - 10 && bar.selected() != tab; x += 4) bar.mouseClicked(x, bar.getY() + 4, 0);
+    }
+
+    private static void quantity(UiScreen s, long n) {
+        widget(s, NumberInput.class, 0).value(n);
+    }
+
+    /** Clicks inventory slot {@code slot} in the grid, as the player would to put it in the bin. */
+    private static void pick(UiScreen s, int slot) {
+        Rect r = grid(s).cellRect(slot < 9 ? slot + 27 : slot - 9);
+        click(s, r.centreX(), r.centreY());
+    }
+
+    private static void click(UiScreen s, double x, double y) {
+        s.mouseClicked(x, y, 0);
+        s.mouseReleased(x, y, 0);
+    }
+
+    /** Starts dragging inventory slot {@code slot} towards the bin. */
+    private static void drag(UiScreen s, int slot) {
+        ItemGrid inv = grid(s);
+        int cell = slot < 9 ? slot + 27 : slot - 9;
+        Rect from = inv.cellRect(cell);
+        ScrollList<?> bin = widget(s, ScrollList.class, 0);
+        s.ui().press(new UiDrag(inv.stackAt(cell).copy(), slot, inv), from.centreX(), from.centreY(), null);
+        s.ui().mouseDragged(bin.getX() + bin.getWidth() / 2.0, bin.getY() + bin.getHeight() / 2.0, 0);
+    }
+
+    // --- the run
 
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
@@ -111,7 +247,7 @@ public final class TradeScenes {
         Minecraft mc = Minecraft.getInstance();
         switch (stage) {
             case TITLE -> {
-                if (mc.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+                if (mc.screen instanceof AccessibilityOnboardingScreen) {
                     mc.options.onboardAccessibility = false;
                     mc.options.save();
                     mc.setScreen(new TitleScreen());
@@ -133,10 +269,27 @@ public final class TradeScenes {
             case WARMING -> {
                 if (++ticks >= WARM_UP_TICKS) next(mc);
             }
-            case RUNNING -> {
+            case RESIZING -> {
+                Shot shot = SHOTS.get(index);
+                Window window = mc.getWindow();
+                if (window.getWidth() == shot.width() && window.getHeight() == shot.height() || ++ticks >= RESIZE_TICKS) open(mc, shot);
+            }
+            case OPENING -> {
                 ticks++;
-                if (ticks == SCENE_TICKS - 3) hover(mc, SCENES.get(index).hover());
-                if (ticks >= SCENE_TICKS) stage = Stage.SHOOT;
+                Shot shot = SHOTS.get(index);
+                if (ticks == SCRIPT_TICK) {
+                    if (mc.screen instanceof UiScreen screen) {
+                        try {
+                            shot.scene().script().accept(screen);
+                            cursor(mc, shot.scene().cursor().apply(screen));
+                        } catch (RuntimeException e) {
+                            LOG.warn("apoc-trade scene {}: the script failed", shot.scene().name(), e);
+                        }
+                    } else {
+                        LOG.warn("apoc-trade scene {}: no trade screen open ({})", shot.scene().name(), mc.screen);
+                    }
+                }
+                if (ticks >= SHOOT_TICK) stage = Stage.SHOOT;
             }
             default -> {}
         }
@@ -146,42 +299,47 @@ public final class TradeScenes {
     static void frame(RenderFrameEvent.Post event) {
         if (!ENABLED || stage != Stage.SHOOT) return;
         Minecraft mc = Minecraft.getInstance();
-        String name = "apoc-trade-" + SCENES.get(index).name() + ".png";
-        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-trade scene {}: {}", name, m.getString()));
-        next(mc);
-    }
-
-    /** Rests the cursor on the middle of a slot of the open container screen. */
-    private static void hover(Minecraft mc, int slotIndex) {
-        if (slotIndex < 0 || !(mc.screen instanceof AbstractContainerScreen<?> screen)) return;
-        Slot slot = screen.getMenu().getSlot(slotIndex);
+        Shot shot = SHOTS.get(index);
         Window window = mc.getWindow();
-        double scale = (double) window.getScreenWidth() / window.getGuiScaledWidth();
-        double x = (screen.getGuiLeft() + slot.x + 8) * scale;
-        double y = (screen.getGuiTop() + slot.y + 8) * scale;
-        GLFW.glfwSetCursorPos(window.getWindow(), x, y);
-        // The cursor callback does not always follow a programmatic move; set what the screen reads directly.
-        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, x, "xpos");
-        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, y, "ypos");
+        String name = String.format("apoc-trade-%s-%s-%dx%d-s%d.png", shot.scene().name(), shot.language(), window.getWidth(), window.getHeight(),
+                (int) window.getGuiScale());
+        Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> {});
+        LOG.info("apoc-trade scene {} (GUI {} x {})", name, window.getGuiScaledWidth(), window.getGuiScaledHeight());
+        next(mc);
     }
 
     private static void next(Minecraft mc) {
         index++;
         ticks = 0;
-        MinecraftServer server = mc.getSingleplayerServer();
-        if (index >= SCENES.size()) {
+        if (index >= SHOTS.size()) {
             stage = Stage.DONE;
-            LOG.info("apoc-trade scenes done: {} pictures in {}", SCENES.size(), mc.gameDirectory.toPath().resolve("screenshots"));
+            LOG.info("apoc-trade scenes done: {} pictures in {}", SHOTS.size(), mc.gameDirectory.toPath().resolve("screenshots"));
             mc.stop();
             return;
         }
-        Scene scene = SCENES.get(index);
-        LOG.info("apoc-trade scene {}", scene.name());
+        Shot shot = SHOTS.get(index);
+        if (mc.player != null) mc.player.closeContainer();
+        if (!mc.getLanguageManager().getSelected().equals(shot.language())) {
+            mc.options.languageCode = shot.language();
+            mc.getLanguageManager().setSelected(shot.language());
+            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+        }
+        Window window = mc.getWindow();
+        if (window.getWidth() != shot.width() || window.getHeight() != shot.height()) {
+            GLFW.glfwSetWindowSize(window.getWindow(), shot.width(), shot.height());
+        }
+        stage = Stage.RESIZING;
+    }
+
+    private static void open(Minecraft mc, Shot shot) {
+        mc.options.guiScale().set(shot.scale());
+        mc.resizeDisplay();
+        Scene scene = shot.scene();
+        MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
             ServerLevel level = server.overworld();
             ServerPlayer player = server.getPlayerList().getPlayers().get(0);
             player.closeContainer();
-            // What the last recycler gave back would clutter the inventory rows of the next picture.
             player.getInventory().clearContent();
             level.setDayTime(6000);
             level.setBlockAndUpdate(BLOCK, Blocks.CHISELED_TUFF_BRICKS.defaultBlockState());
@@ -189,13 +347,22 @@ public final class TradeScenes {
             TradePoints.Point point = new TradePoints.Point(scene.kind(), scene.id());
             TradePoints.get(server).set(at, point);
             player.teleportTo(level, BLOCK.getX() + 0.5, BLOCK.getY(), BLOCK.getZ() - 1.5, 0, 30);
-            Accounts accounts = Accounts.get(server);
-            accounts.adjust(player.getUUID(), 1234 - accounts.total(player.getUUID()));
+            scene.fill().accept(player);
             if (scene.kind() == TradePoints.Kind.RECYCLER) RecyclerMenu.open(player, at, point);
             else ShelfMenu.open(player, at, point);
-            scene.fill().accept(player);
         });
-        stage = Stage.RUNNING;
+        ticks = 0;
+        stage = Stage.OPENING;
+    }
+
+    /** Rests the cursor at x,y in GUI pixels. */
+    private static void cursor(Minecraft mc, double[] at) {
+        Window window = mc.getWindow();
+        double x = at[0] * window.getGuiScale(), y = at[1] * window.getGuiScale();
+        GLFW.glfwSetCursorPos(window.getWindow(), x, y);
+        // The cursor callback does not always follow a programmatic move; set what the screen reads directly.
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, x, "xpos");
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, y, "ypos");
     }
 
     private static void createWorld(Minecraft mc) {
@@ -206,15 +373,9 @@ public final class TradeScenes {
         } catch (IOException e) {
             throw new IllegalStateException("no folder for the scene world in " + saves, e);
         }
-        // A shelf of 50 offers, for the page buttons; the scene world's own, gone with the client.
-        List<Shelf.Offer> many = new ArrayList<>();
-        ItemStack[] goods = {new ItemStack(Items.BREAD, 3), new ItemStack(Items.TORCH, 16), new ItemStack(Items.COOKED_BEEF, 2),
-                new ItemStack(Items.IRON_INGOT, 4), new ItemStack(Items.ARROW, 16)};
-        for (int i = 0; i < 50; i++) {
-            many.add(new Shelf.Offer(Optional.of("good" + i), Optional.empty(), List.of(new dev.apoc.lib.data.Costs.Money(10 + i)),
-                    new Rewards.Give(goods[i % goods.length].copy()), Optional.of(3), Optional.empty()));
-        }
-        Shelf.LOADER.replace(MANY, new Shelf(Optional.of(net.minecraft.network.chat.Component.literal("Market")), 60, many));
+        // The scene world's own data, gone with the client.
+        Shelf.LOADER.replace(MARKET, market());
+        TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(150));
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
@@ -223,5 +384,31 @@ public final class TradeScenes {
         mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
                 new TitleScreen());
+    }
+
+    /** A market of offers in categories: some limited, two locked with a reason, one paid in items. */
+    private static Shelf market() {
+        List<Shelf.Offer> offers = new ArrayList<>();
+        offers.add(offer("bandage", Items.PAPER, 2, 15, Optional.of(4), "medical", null));
+        offers.add(offer("honey", Items.HONEY_BOTTLE, 1, 25, Optional.of(3), "medical", null));
+        offers.add(offer("golden_apple", Items.GOLDEN_APPLE, 1, 1500, Optional.of(1), "medical", null));
+        offers.add(offer("bread", Items.BREAD, 3, 12, Optional.empty(), "food", null));
+        offers.add(offer("porkchop", Items.COOKED_PORKCHOP, 2, 30, Optional.of(2), "food", null));
+        offers.add(offer("stew", Items.MUSHROOM_STEW, 1, 18, Optional.empty(), "food", null));
+        offers.add(offer("pickaxe", Items.IRON_PICKAXE, 1, 120, Optional.of(2), "tools", null));
+        offers.add(offer("torch", Items.TORCH, 16, 8, Optional.empty(), "tools", null));
+        offers.add(offer("spyglass", Items.SPYGLASS, 1, 90, Optional.of(1), "tools", Component.literal("Needs the quartermaster's trust (level 2)")));
+        offers.add(offer("arrows", Items.ARROW, 32, 40, Optional.of(5), "ammo", null));
+        offers.add(offer("tnt", Items.TNT, 1, 250, Optional.of(1), "ammo", Component.literal("Needs the quartermaster's trust (level 3)")));
+        offers.add(new Shelf.Offer(Optional.of("shield"), Optional.empty(), List.of(new Costs.Items(Ingredient.of(Items.IRON_INGOT), 6)),
+                new Rewards.Give(new ItemStack(Items.SHIELD)), Optional.empty(), Optional.empty(), Optional.of("tools"), Optional.empty()));
+        return new Shelf(Optional.of(Component.literal("Ration office")), 180, offers);
+    }
+
+    private static Shelf.Offer offer(String id, Item item, int count, long price, Optional<Integer> limit, String category, @Nullable Component locked) {
+        Optional<Condition> never = locked == null ? Optional.empty()
+                : Optional.of(new Conditions.Advancement(ResourceLocation.withDefaultNamespace("story/mine_diamond")));
+        return new Shelf.Offer(Optional.of(id), Optional.empty(), List.of(new Costs.Money(price)), new Rewards.Give(new ItemStack(item, count)),
+                limit, never, Optional.of(category), Optional.ofNullable(locked));
     }
 }

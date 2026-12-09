@@ -17,8 +17,11 @@ import net.minecraft.world.item.ItemStack;
  * cleared. What they carry stays with them. The summary lists both, with the kills and the time it took.
  */
 public final class Settlement {
-    /** At most this many stacks of what was carried home go in the summary. */
-    public static final int MAX_LISTED = 36;
+    /**
+     * At most this many stacks go in a summary's list (six rows of nine: a whole inventory with its armour and off hand
+     * fits); what is past them is counted ({@link SortieSummary.Listing#unlisted}).
+     */
+    public static final int MAX_LISTED = 54;
 
     private Settlement() {}
 
@@ -31,7 +34,7 @@ public final class Settlement {
             if (!Intel.stampedWith(stack, sortie.id())) continue;
             ItemStack settled = stack.copy();
             settled.remove(Intel.STAMP.get());
-            merge(intel, settled);
+            intel.add(settled);
             Intel.Definition definition = Intel.definitionOf(stack).orElse(null);
             if (definition == null) {
                 stack.remove(Intel.STAMP.get());
@@ -44,8 +47,8 @@ public final class Settlement {
         for (Reward reward : rewards) reward.grant(player);
         List<ItemStack> carried = new ArrayList<>();
         for (int i = 0; i < inventory.getContainerSize(); i++) carried.add(inventory.getItem(i));
-        return new SortieSummary(SortieSummary.Outcome.EXTRACTED, method, duration(player.server, sortie), sortie.kills(), listed(carried),
-                intel, Optional.empty());
+        return new SortieSummary(SortieSummary.Outcome.EXTRACTED, sortie.id(), method, duration(player.server, sortie), sortie.kills(),
+                listed(carried), listed(intel), Optional.empty());
     }
 
     /** Game ticks from the sortie's start until now. */
@@ -55,12 +58,16 @@ public final class Settlement {
 
     /**
      * {@code stacks} as a summary lists them: copies, those of the same item and components put together into stacks no
-     * bigger than the item stacks to (a count over 99 would run into the slot beside it), at most {@link #MAX_LISTED}.
+     * bigger than the item stacks to (a count over 99 would run into the slot beside it), at most {@link #MAX_LISTED},
+     * in the order given; the items in the stacks past those are counted instead.
      */
-    static List<ItemStack> listed(List<ItemStack> stacks) {
+    public static SortieSummary.Listing listed(List<ItemStack> stacks) {
         List<ItemStack> out = new ArrayList<>();
         for (ItemStack stack : stacks) if (!stack.isEmpty()) merge(out, stack.copy());
-        return out.size() > MAX_LISTED ? new ArrayList<>(out.subList(0, MAX_LISTED)) : out;
+        if (out.size() <= MAX_LISTED) return new SortieSummary.Listing(out, 0);
+        int unlisted = 0;
+        for (ItemStack s : out.subList(MAX_LISTED, out.size())) unlisted += s.getCount();
+        return new SortieSummary.Listing(new ArrayList<>(out.subList(0, MAX_LISTED)), unlisted);
     }
 
     /** Adds {@code stack} to {@code into}: onto stacks of the same item and components while they have room, the rest after. */

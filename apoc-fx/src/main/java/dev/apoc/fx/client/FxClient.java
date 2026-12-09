@@ -1,13 +1,18 @@
 package dev.apoc.fx.client;
 
+import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.client.atmosphere.AtmosphereState;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 
 /**
@@ -72,8 +77,27 @@ public final class FxClient {
     }
 
     /**
+     * From the server, or a client feature for its own player: {@code source} puts the atmosphere {@code profile} on
+     * (see {@link dev.apoc.fx.Atmosphere#set}).
+     */
+    public static void atmosphere(ResourceLocation source, ResourceLocation profile, float strength, int ticks, int priority, AtmosphereOptions options) {
+        Minecraft mc = Minecraft.getInstance();
+        AtmosphereState.set(source, profile, strength, ticks, priority, options, FxClock.now(), mc.level == null ? null : mc.level.dimension());
+    }
+
+    /** {@code source}'s atmosphere moves to {@code strength}; with options that differ, it eases to them in place. */
+    public static void atmosphereStrength(ResourceLocation source, float strength, int ticks, @Nullable AtmosphereOptions options) {
+        AtmosphereState.strength(source, strength, ticks, options, FxClock.now());
+    }
+
+    /** Fades out {@code source}'s atmosphere, or every one (null). */
+    public static void clearAtmosphere(@Nullable ResourceLocation source, int ticks) {
+        AtmosphereState.clear(source, ticks, FxClock.now());
+    }
+
+    /**
      * Ends the camera and screen effects at once: leaving the world, logging in, respawning after death. Dissolves end
-     * with the level.
+     * with the level; atmospheres with the level or the dimension (they outlast a respawn).
      */
     public static void reset() {
         ScreenState.clear();

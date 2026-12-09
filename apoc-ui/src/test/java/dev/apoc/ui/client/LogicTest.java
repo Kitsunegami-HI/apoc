@@ -77,6 +77,21 @@ class LogicTest {
     }
 
     @Test
+    void aLoneMinusSignIsNothingTyped() {
+        NumberField f = new NumberField(-10, 10, -5);
+        assertTrue(f.backspace(), "-5 less its last digit is a lone minus sign");
+        assertEquals("-", f.text());
+        assertEquals(-10, f.value(), "nothing typed yet is the minimum");
+        assertFalse(f.range(-10, 2), "new bounds with a lone minus sign typed");
+        f.type('3');
+        assertEquals(-3, f.value());
+        f.backspace();
+        f.backspace();
+        assertEquals("", f.text());
+        assertEquals(-10, f.value());
+    }
+
+    @Test
     void stepsAndNewBoundsClamp() {
         NumberField f = new NumberField(0, 10, 9);
         assertTrue(f.step(5));

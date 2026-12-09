@@ -6,14 +6,15 @@ plugins {
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
-// -PfxScenes: the client photographs each effect and quits (see dev.apoc.fx.client.gametest.FxScenes).
+// -PfxScenes: the client photographs each effect and quits (see dev.apoc.fx.client.gametest.FxScenes); -PfxScenes=<prefix>
+// only the scenes whose names start with it.
 // -PfxSeed=<dir>: makes the client's run/mods and run/shaderpacks match <dir>/mods and <dir>/shaderpacks, and copies
 // <dir>/config over run/config, to photograph the same scenes over Sodium and Iris with a shader pack
 // (config/iris.properties picks the pack). An empty <dir> takes the extra mods out again.
 neoForge {
     runs {
         client {
-            if (project.hasProperty('fxScenes')) systemProperty 'apoc.fx.scenes', 'all'
+            if (project.hasProperty('fxScenes')) systemProperty 'apoc.fx.scenes', project.property('fxScenes') ?: 'all'
         }
     }
 }

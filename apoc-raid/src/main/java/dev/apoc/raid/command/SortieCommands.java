@@ -164,7 +164,7 @@ public final class SortieCommands {
             c.getSource().sendFailure(Component.translatable("commands.apoc_raid.sortie.none", player.getDisplayName()));
             return 0;
         }
-        int intel = summary.get().intel().stream().mapToInt(s -> s.getCount()).sum();
+        int intel = summary.get().intelCount();
         c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.sortie.extracted", player.getDisplayName(), intel), true);
         return 1;
     }

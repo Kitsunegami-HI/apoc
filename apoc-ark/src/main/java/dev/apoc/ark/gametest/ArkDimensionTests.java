@@ -10,6 +10,7 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import com.google.gson.JsonParser;
@@ -64,6 +65,12 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ArkDimensionTests {
     private static final String ROOM = "gametest/room";
     static final String SHIP = "apoc_ark.ship";
+    /**
+     * Where the stand-in ark is anchored over the flat test overworld, and its landing area's half side: x and z from 0
+     * to 512, the region the pod tests were written for. Pre-generation is off in the batch, so nothing is generated
+     * behind the tests' backs; each test generates what it needs.
+     */
+    static final int ANCHOR = 256, LANDING_RADIUS = 256;
     /** Far out in the stand-in ark's sky (above the nether's roof), away from the hull: fire and lava tests build here. */
     private static final BlockPos FIRE_SPOT = new BlockPos(3000, 210, 3000);
     private static final BlockPos LAVA_SPOT = new BlockPos(3100, 210, 3000);
@@ -77,7 +84,8 @@ public final class ArkDimensionTests {
         MinecraftServer server = level.getServer();
         ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER), false, true,
                 List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
-        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, ANCHOR, ANCHOR, LANDING_RADIUS));
+        ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         server.getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(true, server);
         if (!ArkHull.place(server)) throw new IllegalStateException("could not place the hull in the stand-in ark");
     }
@@ -85,6 +93,7 @@ public final class ArkDimensionTests {
     @AfterBatch(batch = SHIP)
     public static void afterShip(ServerLevel level) {
         level.getServer().getGameRules().getRule(GameRules.RULE_DOFIRETICK).set(false, level.getServer());
+        ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
         ArkConfig.override(null);
     }
@@ -170,11 +179,12 @@ public final class ArkDimensionTests {
         h.assertTrue(ApocServices.present(ArkQuery.KEY), "apoc-ark does not provide ArkQuery");
         ArkQuery query = ArkQuery.get();
         var server = h.getLevel().getServer();
-        h.assertTrue(query.arkRegion(server).equals(Optional.of(ArkConfig.ship().region())), "the ark is not over the configured region");
+        h.assertTrue(query.arkRegion(server).equals(Optional.of(RegionPos.of(new BlockPos(ANCHOR, 0, ANCHOR)))),
+                "the ark's region is not the one its anchor is in: " + query.arkRegion(server));
         Optional<GlobalPos> anchorage = query.anchorage(server);
         h.assertTrue(anchorage.isPresent() && anchorage.get().dimension() == ArkConfig.ship().surface()
-                        && ArkConfig.ship().region().contains(anchorage.get().pos()),
-                "the anchorage is not in the ark's region on the surface: " + anchorage);
+                        && anchorage.get().pos().getX() == ANCHOR && anchorage.get().pos().getZ() == ANCHOR,
+                "the anchorage is not the anchor on the surface: " + anchorage);
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         h.assertTrue(query.returnPoint(player, ArkQuery.Return.EXTRACTED).equals(Optional.of(GlobalPos.of(ArkDimension.key(), spot(h, ArkPoint.ARRIVALS).pos()))),
                 "an extraction does not come back to the arrivals hall");

@@ -1,8 +1,8 @@
 package dev.apoc.ark;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.ark.ship.ArkDimension;
-import dev.apoc.lib.region.RegionPos;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -13,11 +13,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ColumnPos;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
+import org.slf4j.Logger;
 
 /**
  * apoc-ark's server config ({@code serverconfig/apoc_ark-server.toml}; a pack ships its copy in {@code defaultconfigs/}).
@@ -26,6 +28,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class ArkConfig {
+    private static final Logger LOG = LogUtils.getLogger();
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ARK_DIMENSIONS = BUILDER
@@ -46,10 +49,30 @@ public final class ArkConfig {
             .comment("Server: the dimension the ark flies over, where landing pods drop.")
             .define("surface", "minecraft:overworld", ArkConfig::isDimensionId);
 
-    private static final ModConfigSpec.ConfigValue<String> REGION = BUILDER
-            .comment("Server: the surface region the ark hovers over, \"<x> <z>\" in regions (apoc's regionSizeChunks, 512 blocks",
-                    "by default; region 0 0 starts at block 0 0). Until the ark can sail, it stays here.")
-            .define("region", "0 0", ArkConfig::isRegion);
+    /**
+     * The widest {@code landingRadius}: the area is surveyed in one go, and apoc-map surveys at most
+     * {@code TerrainSummary.MAX_SURVEY_CHUNKS} chunks at a time (2000 gives 252 by 252 at worst, 63,504).
+     */
+    public static final int MAX_LANDING_RADIUS = 2000;
+
+    private static final ModConfigSpec.ConfigValue<String> ANCHOR = BUILDER
+            .comment("Server: the point on the surface the ark is anchored over, \"<x> <z>\" in blocks; empty (the default) is the",
+                    "world spawn. Landing pods set people down round it (landingRadius), and apoc-raid's camp is here. Until the ark",
+                    "can sail, it stays here.")
+            .define("anchor", "", ArkConfig::isAnchor);
+
+    private static final ModConfigSpec.IntValue LANDING_RADIUS = BUILDER
+            .comment("Server: half the side of the landing area, in blocks: the square round the anchor where landing pods set",
+                    "people down, at most this far from it along x and along z. It is pre-generated in the background the first",
+                    "time the ark stops here ([pregen]). At most 2000: the area is surveyed in one go, and apoc-map surveys at most",
+                    "65,536 chunks at a time (2000 gives 252 by 252 at worst). Keep the area inside the world border: pods land only",
+                    "inside it.")
+            .defineInRange("landingRadius", 256, 32, MAX_LANDING_RADIUS);
+
+    private static final ModConfigSpec.ConfigValue<String> RETIRED_REGION = BUILDER
+            .comment("Retired (#130): the ark used to hover over a whole region; the landing area is now centred on anchor.",
+                    "Ignored: leave it empty. A value left here only logs a warning when the config loads.")
+            .define("region", "", o -> o instanceof String);
 
     private static final ModConfigSpec.ConfigValue<String> HULL_TEMPLATE = BUILDER
             .comment("Server: the structure template placed as the ark's hull the first time the server starts with the ark.",
@@ -93,6 +116,38 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("pregen");
+    }
+
+    private static final ModConfigSpec.IntValue PREGEN_CHUNKS_PER_TICK = BUILDER
+            .comment("Server: how many chunks of the landing area pre-generation asks for each tick, the first time the ark stops",
+                    "somewhere. Each is generated off the main thread, then loaded and let go (saved) on it; at most 64 wait at",
+                    "once. 0 turns generation off: the area is only surveyed, so the chunks that already exist show on the map.")
+            .defineInRange("chunksPerTick", 4, 0, 64);
+
+    private static final ModConfigSpec.IntValue PREGEN_PAUSE_ABOVE_MSPT = BUILDER
+            .comment("Server: while the server's average tick takes longer than this, in milliseconds, pre-generation slows to one",
+                    "chunk a second, so a server that is always busy still gets there. 0: it never slows.")
+            .defineInRange("pauseAboveMspt", 25, 0, 1000);
+
+    static {
+        BUILDER.pop();
+        BUILDER.push("aboard");
+    }
+
+    private static final ModConfigSpec.BooleanValue RESPAWN_ABOARD = BUILDER
+            .comment("Server, a pack rule: a player with no valid respawn point (no bed, the bed gone, or a respawn point outside",
+                    "the ark's dimensions) respawns aboard: in the infirmary, or in the arrivals hall while the infirmary is out of",
+                    "action. Off (the default): the world spawn, as in vanilla.")
+            .define("respawnAboard", false);
+
+    private static final ModConfigSpec.BooleanValue START_ABOARD = BUILDER
+            .comment("Server, a pack rule: a player joining the server for the first time starts aboard, in the arrivals hall.",
+                    "Off (the default): at the world spawn, as in vanilla.")
+            .define("startAboard", false);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -121,26 +176,58 @@ public final class ArkConfig {
     /**
      * Where the ark is and what it is made of.
      *
-     * @param dimension    the dimension its hull is placed in
-     * @param surface      the dimension it flies over
-     * @param region       the surface region it hovers over
-     * @param hullTemplate the structure template placed as its hull
-     * @param hullCenter   where the template goes: centred on x and z, its bottom at y
+     * @param dimension     the dimension its hull is placed in
+     * @param surface       the dimension it flies over
+     * @param anchor        the surface column it is anchored over; empty for the world spawn
+     * @param landingRadius half the side of the landing area round the anchor, in blocks
+     * @param hullTemplate  the structure template placed as its hull
+     * @param hullCenter    where the template goes: centred on x and z, its bottom at y
      */
-    public record Ship(ResourceKey<Level> dimension, ResourceKey<Level> surface, RegionPos region, ResourceLocation hullTemplate,
-                       BlockPos hullCenter) {
-        public static final Ship DEFAULT = new Ship(ArkDimension.ARK, Level.OVERWORLD, new RegionPos(0, 0),
+    public record Ship(ResourceKey<Level> dimension, ResourceKey<Level> surface, Optional<ColumnPos> anchor, int landingRadius,
+                       ResourceLocation hullTemplate, BlockPos hullCenter) {
+        public static final Ship DEFAULT = new Ship(ArkDimension.ARK, Level.OVERWORLD, Optional.empty(), 256,
                 ApocArk.id("ark/placeholder_hull"), new BlockPos(0, 200, 0));
 
         public Ship inDimension(ResourceKey<Level> other) {
-            return new Ship(other, surface, region, hullTemplate, hullCenter);
+            return new Ship(other, surface, anchor, landingRadius, hullTemplate, hullCenter);
         }
+
+        /** The same ship over {@code surface}, anchored at {@code x, z} with a landing area of {@code radius}. */
+        public Ship over(ResourceKey<Level> otherSurface, int x, int z, int radius) {
+            return new Ship(dimension, otherSurface, Optional.of(new ColumnPos(x, z)), radius, hullTemplate, hullCenter);
+        }
+    }
+
+    /**
+     * Pre-generating the landing area.
+     *
+     * @param chunksPerTick  chunks asked for each tick; 0 surveys what exists and generates nothing
+     * @param pauseAboveMspt waits while the average tick takes longer than this, in milliseconds; 0 never waits
+     */
+    public record Pregen(int chunksPerTick, int pauseAboveMspt) {
+        public static final Pregen DEFAULT = new Pregen(4, 25);
+        /** Generates nothing: the area is only surveyed. */
+        public static final Pregen OFF = new Pregen(0, 25);
+    }
+
+    /**
+     * The pack's rules for coming aboard (both off on their own).
+     *
+     * @param respawnAboard a player with no valid respawn point respawns aboard
+     * @param startAboard   a player joining for the first time starts aboard
+     */
+    public record Aboard(boolean respawnAboard, boolean startAboard) {
+        public static final Aboard DEFAULT = new Aboard(false, false);
     }
 
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
     private static volatile Ship loadedShip = Ship.DEFAULT;
     private static volatile @Nullable Ship shipOverride;
+    private static volatile Pregen loadedPregen = Pregen.DEFAULT;
+    private static volatile @Nullable Pregen pregenOverride;
+    private static volatile Aboard loadedAboard = Aboard.DEFAULT;
+    private static volatile @Nullable Aboard aboardOverride;
 
     private ArkConfig() {}
 
@@ -164,6 +251,26 @@ public final class ArkConfig {
         shipOverride = ship;
     }
 
+    public static Pregen pregen() {
+        Pregen o = pregenOverride;
+        return o != null ? o : loadedPregen;
+    }
+
+    /** For GameTests: go by {@code pregen} instead of the config until called again with null. */
+    public static void overridePregen(@Nullable Pregen pregen) {
+        pregenOverride = pregen;
+    }
+
+    public static Aboard aboard() {
+        Aboard o = aboardOverride;
+        return o != null ? o : loadedAboard;
+    }
+
+    /** For GameTests: go by {@code aboard} instead of the config until called again with null. */
+    public static void overrideAboard(@Nullable Aboard aboard) {
+        aboardOverride = aboard;
+    }
+
     @SubscribeEvent
     static void onLoad(ModConfigEvent.Loading event) {
         if (event.getConfig().getSpec() == SPEC) reload();
@@ -179,12 +286,22 @@ public final class ArkConfig {
         if (event.getConfig().getSpec() == SPEC) {
             loaded = Rules.DEFAULT;
             loadedShip = Ship.DEFAULT;
+            loadedPregen = Pregen.DEFAULT;
+            loadedAboard = Aboard.DEFAULT;
         }
     }
 
     private static void reload() {
         loaded = rulesFrom(ARK_DIMENSIONS.get(), DIMENSION.get(), PERMIT_ONLY_TRAVEL.get(), PROTECT_BLOCKS.get(), FREE_BUILD_ZONES.get());
-        loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), REGION.get(), HULL_TEMPLATE.get(), HULL_CENTER.get());
+        loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), ANCHOR.get(), LANDING_RADIUS.get(), HULL_TEMPLATE.get(), HULL_CENTER.get());
+        loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
+        loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
+        String region = RETIRED_REGION.get();
+        if (!region.isBlank()) {
+            LOG.warn("apoc_ark-server.toml: [ark] region = \"{}\" is retired and ignored (#130). The landing area is now the square of"
+                    + " landingRadius ({}) blocks round [ark] anchor (empty: the world spawn). Clear region to silence this.",
+                    region, LANDING_RADIUS.get());
+        }
     }
 
     /**
@@ -199,7 +316,18 @@ public final class ArkConfig {
 
     /** The ship a freshly written config gives (see {@link #defaultRules}). */
     public static Ship defaultShip() {
-        return shipFrom(DIMENSION.getDefault(), SURFACE.getDefault(), REGION.getDefault(), HULL_TEMPLATE.getDefault(), HULL_CENTER.getDefault());
+        return shipFrom(DIMENSION.getDefault(), SURFACE.getDefault(), ANCHOR.getDefault(), LANDING_RADIUS.getDefault(), HULL_TEMPLATE.getDefault(),
+                HULL_CENTER.getDefault());
+    }
+
+    /** The pre-generation budget a freshly written config gives. */
+    public static Pregen defaultPregen() {
+        return new Pregen(PREGEN_CHUNKS_PER_TICK.getDefault(), PREGEN_PAUSE_ABOVE_MSPT.getDefault());
+    }
+
+    /** The rules for coming aboard a freshly written config gives: both off, for the pack to turn on. */
+    public static Aboard defaultAboard() {
+        return new Aboard(RESPAWN_ABOARD.getDefault(), START_ABOARD.getDefault());
     }
 
     private static Rules rulesFrom(List<? extends String> arkDimensions, String hullDimension, boolean permitOnly, boolean protect,
@@ -208,8 +336,8 @@ public final class ArkConfig {
         return new Rules(arkDimensions(arkDimensions, dimension(hullDimension)), permitOnly, protect, parsed);
     }
 
-    private static Ship shipFrom(String hullDimension, String surface, String region, String template, String center) {
-        return new Ship(dimension(hullDimension), dimension(surface), parseRegion(region).orElse(Ship.DEFAULT.region()),
+    private static Ship shipFrom(String hullDimension, String surface, String anchor, int landingRadius, String template, String center) {
+        return new Ship(dimension(hullDimension), dimension(surface), parseAnchor(anchor).orElse(Optional.empty()), landingRadius,
                 ResourceLocation.parse(template), parseBlockPos(center).orElse(Ship.DEFAULT.hullCenter()));
     }
 
@@ -225,10 +353,14 @@ public final class ArkConfig {
         return ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id));
     }
 
-    /** {@code "<x> <z>"}, two integers. */
-    static Optional<RegionPos> parseRegion(String s) {
+    /**
+     * The anchor: {@code "<x> <z>"}, two integers, or blank for the world spawn ({@code Optional.of(Optional.empty())}).
+     * Empty if it is neither.
+     */
+    static Optional<Optional<ColumnPos>> parseAnchor(String s) {
+        if (s.isBlank()) return Optional.of(Optional.empty());
         int[] v = ints(s, 2);
-        return v == null ? Optional.empty() : Optional.of(new RegionPos(v[0], v[1]));
+        return v == null ? Optional.empty() : Optional.of(Optional.of(new ColumnPos(v[0], v[1])));
     }
 
     /** {@code "<x> <y> <z>"}, three integers. */
@@ -261,8 +393,8 @@ public final class ArkConfig {
         return o instanceof String s && ResourceLocation.tryParse(s) != null;
     }
 
-    private static boolean isRegion(Object o) {
-        return o instanceof String s && parseRegion(s).isPresent();
+    private static boolean isAnchor(Object o) {
+        return o instanceof String s && parseAnchor(s).isPresent();
     }
 
     private static boolean isBlockPos(Object o) {

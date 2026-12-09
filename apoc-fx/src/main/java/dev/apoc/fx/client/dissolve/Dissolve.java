@@ -19,7 +19,7 @@ public final class Dissolve {
 
     final DissolveShape shape;
     /** In ticks of {@link dev.apoc.fx.client.FxClock}. */
-    final float start;
+    final double start;
     final int ticks, color;
     /** How big the target is next to a mob (1): small things throw fewer, smaller sparks. */
     float scale = 1;
@@ -36,24 +36,24 @@ public final class Dissolve {
     private long sampleFrame = -1;
     private long seen = Long.MIN_VALUE;
 
-    public Dissolve(DissolveShape shape, float start, int ticks, int color) {
+    public Dissolve(DissolveShape shape, double start, int ticks, int color) {
         this.shape = shape;
         this.start = start;
         this.ticks = Math.max(1, ticks);
         this.color = color & 0xFFFFFF;
     }
 
-    public float progress(float now) {
-        return (now - start) / ticks;
+    public float progress(double now) {
+        return (float) ((now - start) / ticks);
     }
 
     /** Nothing is left. */
-    public boolean gone(float now) {
+    public boolean gone(double now) {
         return progress(now) >= 1;
     }
 
     /** The threshold: from just under every value (no glowing band yet) to over all of them. */
-    public float threshold(float now) {
+    public float threshold(double now) {
         return Mth.lerp(Mth.clamp(progress(now), 0, 1), -WIDTH, 1);
     }
 

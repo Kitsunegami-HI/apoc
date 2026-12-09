@@ -1,7 +1,12 @@
 package dev.apoc.trade.shelf;
 
+import dev.apoc.lib.data.Cost;
+import dev.apoc.lib.data.Costs;
+import dev.apoc.lib.data.Reward;
+import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.wallet.Accounts;
+import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
@@ -43,6 +48,28 @@ public final class Transaction implements AutoCloseable {
         this.progress = player.experienceProgress;
         this.total = player.totalExperience;
         this.account = Accounts.get(player.server).snapshot(player.getUUID());
+    }
+
+    /**
+     * Whether a rollback undoes everything {@code cost} can change: the lib's money, items and levels, and its
+     * combinations of them. Another mod's cost type may change things elsewhere.
+     */
+    public static boolean undoes(Cost cost) {
+        if (cost instanceof Costs.Money || cost instanceof Costs.Items || cost instanceof Costs.ExperienceLevels) return true;
+        if (cost instanceof Costs.AllOf all) return all.costs().stream().allMatch(Transaction::undoes);
+        if (cost instanceof Costs.AnyOf any) return any.costs().stream().allMatch(Transaction::undoes);
+        if (cost instanceof Costs.Fallback fallback) return undoes(fallback.primary()) && undoes(fallback.fallback());
+        return false;
+    }
+
+    /**
+     * Whether a rollback undoes everything {@code reward} can change: items, experience and money, and the lib's
+     * {@code apoc:all} of them. Not {@code apoc:function} (what a function runs stays done), nor another mod's type.
+     */
+    public static boolean undoes(Reward reward) {
+        if (reward instanceof Rewards.Give || reward instanceof Rewards.Experience || reward instanceof TradeRewards.Money) return true;
+        if (reward instanceof Rewards.All all) return all.rewards().stream().allMatch(Transaction::undoes);
+        return false;
     }
 
     static Transaction begin(ServerPlayer player) {

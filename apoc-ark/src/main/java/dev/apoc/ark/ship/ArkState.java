@@ -1,6 +1,5 @@
 package dev.apoc.ark.ship;
 
-import dev.apoc.lib.region.RegionPos;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -37,8 +36,11 @@ public final class ArkState extends SavedData {
     private @Nullable ResourceKey<Level> dimension;
     private final Map<ArkPoint, Spot> points = new EnumMap<>(ArkPoint.class);
     private @Nullable BoundingBox infirmary;
-    /** Surface regions the ark's map has been surveyed for, as {@code <dimension> <x> <z>}. */
-    private final Set<String> surveyedRegions = new HashSet<>();
+    /**
+     * Landing areas made ready (generated and surveyed, {@code LandingPregen}), as {@code <surface> <x> <z> <radius>}:
+     * each is done once per world.
+     */
+    private final Set<String> readyLandingAreas = new HashSet<>();
 
     public static ArkState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -76,17 +78,14 @@ public final class ArkState extends SavedData {
         return infirmary != null && where.equals(dimension) && infirmary.isInside(pos);
     }
 
-    /** Whether the ark's map has been surveyed for {@code region} of {@code surface} in this world. */
-    public boolean regionSurveyed(ResourceKey<Level> surface, RegionPos region) {
-        return surveyedRegions.contains(regionKey(surface, region));
+    /** Whether the landing area noted as {@code key} has been made ready in this world. */
+    public boolean landingAreaReady(String key) {
+        return readyLandingAreas.contains(key);
     }
 
-    public void markRegionSurveyed(ResourceKey<Level> surface, RegionPos region) {
-        if (surveyedRegions.add(regionKey(surface, region))) setDirty();
-    }
-
-    private static String regionKey(ResourceKey<Level> surface, RegionPos region) {
-        return surface.location() + " " + region.x() + " " + region.z();
+    /** Notes the landing area {@code key} as ready ({@code ready}), or forgets it, to have it done again. */
+    public void markLandingAreaReady(String key, boolean ready) {
+        if (ready ? readyLandingAreas.add(key) : readyLandingAreas.remove(key)) setDirty();
     }
 
     /** Records a freshly placed hull, forgetting the last one's points. */
@@ -111,9 +110,9 @@ public final class ArkState extends SavedData {
             list.put(point.serializedName(), s);
         });
         tag.put("points", list);
-        ListTag surveyed = new ListTag();
-        surveyedRegions.forEach(r -> surveyed.add(StringTag.valueOf(r)));
-        tag.put("surveyed_regions", surveyed);
+        ListTag ready = new ListTag();
+        readyLandingAreas.forEach(a -> ready.add(StringTag.valueOf(a)));
+        tag.put("ready_landing_areas", ready);
         if (infirmary != null) {
             tag.putIntArray("infirmary", new int[] {infirmary.minX(), infirmary.minY(), infirmary.minZ(),
                     infirmary.maxX(), infirmary.maxY(), infirmary.maxZ()});
@@ -134,8 +133,9 @@ public final class ArkState extends SavedData {
             CompoundTag s = list.getCompound(key);
             ArkPoint.byName(key).ifPresent(p -> state.points.put(p, new Spot(BlockPos.of(s.getLong("pos")), s.getFloat("yaw"))));
         }
-        ListTag surveyed = tag.getList("surveyed_regions", Tag.TAG_STRING);
-        for (int i = 0; i < surveyed.size(); i++) state.surveyedRegions.add(surveyed.getString(i));
+        // Worlds from before #130 noted surveyed regions ("surveyed_regions"); the landing area replaced them, so they are dropped.
+        ListTag ready = tag.getList("ready_landing_areas", Tag.TAG_STRING);
+        for (int i = 0; i < ready.size(); i++) state.readyLandingAreas.add(ready.getString(i));
         int[] box = tag.getIntArray("infirmary");
         if (box.length == 6) state.infirmary = new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]);
         return state;

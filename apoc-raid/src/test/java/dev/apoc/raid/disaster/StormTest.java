@@ -10,6 +10,7 @@ import dev.apoc.lib.event.DisasterEvent.Phase;
 import dev.apoc.lib.region.RegionPos;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -135,6 +136,29 @@ class StormTest {
     }
 
     @Test
+    void itFitsItsCalm() {
+        Storm s = storm(); // over at 22 minutes, the eye clearing from 18
+        assertFalse(s.fit(30 * MIN, 5 * MIN), "it fits already");
+        assertTrue(s.fit(20 * MIN, 5 * MIN));
+        assertEquals(16 * MIN, s.easeStart(0), "it begins clearing an easing before the deadline");
+        assertEquals(20 * MIN, s.end());
+        assertFalse(s.fit(20 * MIN, 6 * MIN), "fitting again changes nothing");
+        assertTrue(s.fit(5 * MIN, 8 * MIN), "past it already: it clears now");
+        assertEquals(8 * MIN, s.easeStart(0));
+        assertEquals(12 * MIN, s.end());
+    }
+
+    @Test
+    void easingCanBeSetAhead() {
+        Storm s = storm();
+        assertTrue(s.easeBy(12 * MIN));
+        assertEquals(Storm.Stage.ACTIVE, s.stage(11 * MIN));
+        assertEquals(Storm.Stage.EASING, s.stage(12 * MIN));
+        assertFalse(s.easeBy(14 * MIN), "a later time does not put it off");
+        assertEquals(12 * MIN, s.easeStart(0));
+    }
+
+    @Test
     void stopsAndSkipsEndIt() {
         Storm s = storm();
         s.endNow();
@@ -167,6 +191,10 @@ class StormTest {
         s.easeNow(12 * MIN);
         s.arrived.add(EYE.asLong());
         s.posted = Storm.Stage.EASING;
+        UUID told = UUID.randomUUID();
+        UUID hinted = UUID.randomUUID();
+        s.told.add(told);
+        s.hinted.add(hinted);
         Storm back = Storm.load(s.save());
         assertNotNull(back);
         assertEquals(s.kind(), back.kind());
@@ -181,5 +209,7 @@ class StormTest {
         }
         assertTrue(back.arrived.contains(EYE.asLong()));
         assertEquals(Storm.Stage.EASING, back.posted);
+        assertTrue(back.told.contains(told) && back.told.size() == 1, "who was told it arrived was not kept");
+        assertTrue(back.hinted.contains(hinted) && back.hinted.size() == 1, "who was told about the open sky was not kept");
     }
 }
