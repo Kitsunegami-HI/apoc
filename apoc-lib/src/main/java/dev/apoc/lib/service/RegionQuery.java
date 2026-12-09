@@ -3,7 +3,9 @@ package dev.apoc.lib.service;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.ApocLib;
+import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.region.SurgePhase;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -15,6 +17,21 @@ import net.minecraft.server.level.ServerLevel;
  */
 public interface RegionQuery {
     Info at(ServerLevel level, BlockPos pos);
+
+    /**
+     * The disasters on at {@code pos} (not the surge, which is in {@link Info#surge()}), each with its phase and its
+     * strength there. None by default. Lib 1.2.0, contract request #111.
+     */
+    default List<ActiveDisaster> disasters(ServerLevel level, BlockPos pos) {
+        return List.of();
+    }
+
+    /**
+     * @param disaster  which disaster, such as {@code apoc_raid:ash_storm}
+     * @param phase     where it stands
+     * @param intensity 0–1, by the region type here
+     */
+    record ActiveDisaster(ResourceLocation disaster, DisasterEvent.Phase phase, float intensity) {}
 
     /**
      * @param miasma     0–100: drives the spawn budget, elite odds and fog (浊气浓度 standalone, 瘴气 in the pack)
