@@ -65,7 +65,10 @@ public final class Sorties {
     /** On players: their sortie, {@link Sortie#NONE} when they are on none. Saved while one runs; not kept through death. */
     public static final Supplier<AttachmentType<Sortie>> SORTIE = ATTACHMENTS.register("sortie",
             () -> AttachmentType.builder(() -> Sortie.NONE).serialize(Sortie.CODEC, Sortie::active).build());
-    /** On players: the sortie they died on, from the death until they respawn and are shown its summary ({@link Debriefs}). */
+    /**
+     * On players: the sortie they died on, from the death until their client has shown its summary ({@link Debriefs}).
+     * Each final death takes the last one off first.
+     */
     public static final Supplier<AttachmentType<Debriefs.Fallen>> FALLEN = ATTACHMENTS.register("fallen",
             () -> AttachmentType.builder(() -> new Debriefs.Fallen(Sortie.NONE.id(), 0, 0)).serialize(Debriefs.Fallen.CODEC).copyOnDeath().build());
 
@@ -223,13 +226,16 @@ public final class Sorties {
     @SubscribeEvent
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
-        if (!event.isEndConquered()) Debriefs.respawned(player);
+        if (!event.isEndConquered()) Debriefs.sendWaiting(player);
         check(player);
     }
 
+    /** Logged in: a death's summary their client has not shown yet goes again, if they are alive. */
     @SubscribeEvent
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) check(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Debriefs.sendWaiting(player);
+        check(player);
     }
 
     /** Final death ends the dead player's sortie; a kill counts towards the killer's. */
@@ -241,7 +247,11 @@ public final class Sorties {
             Sortie sortie = current(killer);
             if (sortie.active()) set(killer, sortie.withKills(sortie.kills() + 1));
         }
-        if (dead instanceof ServerPlayer player) died(player);
+        if (dead instanceof ServerPlayer player) {
+            // A summary from an earlier death never shown is past: this death's corpse note replaces its own.
+            player.removeData(FALLEN);
+            died(player);
+        }
     }
 
     /**
