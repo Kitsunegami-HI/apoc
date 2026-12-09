@@ -98,7 +98,7 @@ public final class BodyHud {
         if (state == null || hidden() || mc.getDebugOverlay().showDebugScreen()) return;
         GuiSpriteManager sprites = mc.getGuiSprites();
         HudLayout layout = HudLayout.current();
-        SpriteContents figure = sprites.getSprite(HudSprites.CONTOUR).contents();
+        SpriteContents figure = sprites.getSprite(HudSprites.OUTLINE).contents();
         int w = figure.width(), h = figure.height(), pad = layout.padding();
         float scale = HudMath.texelScale(mc.getWindow().getGuiScale(), MedicalClientConfig.bodyHudScale());
         RenderSystem.enableBlend();
@@ -107,22 +107,19 @@ public final class BodyHud {
         g.pose().translate(MARGIN, MARGIN, 0);
         g.pose().scale(scale, scale, 1);
         g.blitSprite(HudSprites.PANEL, 0, 0, w + 2 * pad, h + 2 * pad);
-        g.blitSprite(HudSprites.CONTOUR, pad, pad, w, h);
         for (Part p : Part.ALL) {
-            int c = HudMath.partColor(state.parts().get(p.ordinal()), p == Part.CHEST && state.down().lethal());
-            g.setColor(((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f, 1);
+            tint(g, HudMath.partColor(state.parts().get(p.ordinal()), p == Part.CHEST && state.down().lethal()));
             g.blitSprite(HudSprites.part(p), pad, pad, w, h);
         }
         g.setColor(1, 1, 1, 1);
-        g.blitSprite(HudSprites.SHADING, pad, pad, w, h);
+        g.blitSprite(HudSprites.SHADE, pad, pad, w, h);
+        g.blitSprite(HudSprites.OUTLINE, pad, pad, w, h);
         for (Part p : Part.ALL) {
-            HudLayout.Anchor anchor = layout.marks().get(p);
-            if (anchor == null) continue;
-            List<HudMath.Mark> marks = HudMath.marks(state.parts().get(p.ordinal()), layout.maxMarks());
+            List<HudLayout.Spot> spots = layout.spots(p);
+            List<HudMath.Mark> marks = HudMath.marks(state.parts().get(p.ordinal()), spots.size());
             for (int i = 0; i < marks.size(); i++) {
                 HudMath.Mark m = marks.get(i);
-                int[] at = anchor.at(i);
-                sprite(g, sprites, HudSprites.mark(m.injury(), m.treated()), HudSprites.mark(HudSprites.UNKNOWN, m.treated()), pad + at[0], pad + at[1]);
+                mark(g, sprites, m.injury(), m.treated(), pad + spots.get(i).x(), pad + spots.get(i).y());
             }
         }
         g.pose().popPose();
@@ -138,13 +135,13 @@ public final class BodyHud {
             String key = injury.getNamespace() + ".injury." + injury.getPath().replace('/', '.');
             int[] c = e.getValue();
             if (c[0] > 0) {
-                sprite(g, sprites, HudSprites.wound(injury, false), HudSprites.wound(HudSprites.UNKNOWN, false), tx, ty);
+                mark(g, sprites, injury, false, tx, ty);
                 g.drawString(font, Component.translatable("apoc_medical.hud.wound", Component.translatable(key), c[0]), tx + MARK_COLUMN, ty, HudMath.injuryColor(injury));
                 ty += 10;
             }
             if (c[1] > 0) {
-                sprite(g, sprites, HudSprites.wound(injury, true), HudSprites.wound(HudSprites.UNKNOWN, true), tx, ty);
-                g.drawString(font, Component.translatable("apoc_medical.hud.wound.treated", Component.translatable(key), c[1]), tx + MARK_COLUMN, ty, 0xFF909090);
+                mark(g, sprites, injury, true, tx, ty);
+                g.drawString(font, Component.translatable("apoc_medical.hud.wound.treated", Component.translatable(key), c[1]), tx + MARK_COLUMN, ty, HudMath.TREATED);
                 ty += 10;
             }
         }
@@ -169,14 +166,25 @@ public final class BodyHud {
         }
     }
 
-    /** Draws a sprite at its own size, or {@code fallback} when the resource packs have no {@code id}. */
-    private static void sprite(GuiGraphics g, GuiSpriteManager sprites, ResourceLocation id, ResourceLocation fallback, int x, int y) {
+    /**
+     * Draws {@code injury}'s mark at its own size, tinted with the injury's colour (grey once treated); the unknown mark
+     * when the resource packs have none for it.
+     */
+    private static void mark(GuiGraphics g, GuiSpriteManager sprites, ResourceLocation injury, boolean treated, int x, int y) {
+        ResourceLocation id = HudSprites.wound(injury);
         TextureAtlasSprite sprite = sprites.getSprite(id);
         if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
-            id = fallback;
-            sprite = sprites.getSprite(fallback);
+            id = HudSprites.UNKNOWN;
+            sprite = sprites.getSprite(id);
         }
+        tint(g, treated ? HudMath.TREATED : HudMath.injuryColor(injury));
         g.blitSprite(id, x, y, sprite.contents().width(), sprite.contents().height());
+        g.setColor(1, 1, 1, 1);
+    }
+
+    /** Multiplies what is drawn next by an ARGB colour's red, green and blue. */
+    private static void tint(GuiGraphics g, int argb) {
+        g.setColor(((argb >> 16) & 0xFF) / 255f, ((argb >> 8) & 0xFF) / 255f, (argb & 0xFF) / 255f, 1);
     }
 
     private static void downed(GuiGraphics g, DeltaTracker delta) {

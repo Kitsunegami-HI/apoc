@@ -27,41 +27,36 @@ import org.slf4j.Logger;
  * replace it). The art session draws the figure's sprites and writes this file to match them (#90); the sprites' size
  * comes from the sprites themselves.
  *
- * @param padding  how far the panel reaches past the figure on every side, in figure pixels
- * @param maxMarks the most wound marks drawn on one part
- * @param marks    per part, where its first wound mark goes and how far each next one moves
+ * @param padding how far the panel reaches past the figure on every side, in figure pixels
+ * @param marks   per part, where its wound marks go (each mark's top left, in figure pixels), one kind of wound to a
+ *                spot; a part has as many spots as it can show marks
  */
-public record HudLayout(int padding, int maxMarks, Map<Part, Anchor> marks) {
+public record HudLayout(int padding, Map<Part, List<Spot>> marks) {
     public static final ResourceLocation FILE = ApocMedical.id("hud/body.json");
     /** Used while the file is missing or broken: no marks on the figure. */
-    public static final HudLayout NONE = new HudLayout(3, 3, Map.of());
+    public static final HudLayout NONE = new HudLayout(3, Map.of());
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final Codec<int[]> PAIR = Codec.INT.listOf().comapFlatMap(
-            l -> l.size() == 2 ? DataResult.success(new int[] {l.get(0), l.get(1)}) : DataResult.error(() -> "expected [x, y], got " + l),
-            a -> List.of(a[0], a[1]));
     private static final Codec<Part> PART = Codec.STRING.comapFlatMap(
             s -> Optional.ofNullable(Part.byId(s)).map(DataResult::success).orElseGet(() -> DataResult.error(() -> "no part " + s)),
             Part::id);
 
-    /** A part's first mark goes at {@code (x, y)} (the mark's top left, in figure pixels); each next one {@code (dx, dy)} on. */
-    public record Anchor(int x, int y, int dx, int dy) {
-        static final Codec<Anchor> CODEC = RecordCodecBuilder.create(i -> i.group(
-                PAIR.fieldOf("at").forGetter(a -> new int[] {a.x, a.y}),
-                PAIR.fieldOf("step").forGetter(a -> new int[] {a.dx, a.dy})
-        ).apply(i, (at, step) -> new Anchor(at[0], at[1], step[0], step[1])));
-
-        /** Where the {@code n}th mark (from 0) goes. */
-        public int[] at(int n) {
-            return new int[] {x + n * dx, y + n * dy};
-        }
+    /** Where a mark goes: its top left, in figure pixels. Written {@code [x, y]}. */
+    public record Spot(int x, int y) {
+        static final Codec<Spot> CODEC = Codec.INT.listOf().comapFlatMap(
+                l -> l.size() == 2 ? DataResult.success(new Spot(l.get(0), l.get(1))) : DataResult.error(() -> "expected [x, y], got " + l),
+                s -> List.of(s.x, s.y));
     }
 
     public static final Codec<HudLayout> CODEC = RecordCodecBuilder.create(i -> i.group(
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("padding", 3).forGetter(HudLayout::padding),
-            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("max_marks", 3).forGetter(HudLayout::maxMarks),
-            Codec.unboundedMap(PART, Anchor.CODEC).fieldOf("marks").forGetter(HudLayout::marks)
-    ).apply(i, (padding, max, marks) -> new HudLayout(padding, max, marks.isEmpty() ? Map.of() : new EnumMap<>(marks))));
+            Codec.unboundedMap(PART, Spot.CODEC.listOf()).fieldOf("marks").forGetter(HudLayout::marks)
+    ).apply(i, (padding, marks) -> new HudLayout(padding, marks.isEmpty() ? Map.of() : new EnumMap<>(marks))));
+
+    /** {@code part}'s spots; none when the layout gives it none. */
+    public List<Spot> spots(Part part) {
+        return marks.getOrDefault(part, List.of());
+    }
 
     private static volatile HudLayout current = NONE;
 

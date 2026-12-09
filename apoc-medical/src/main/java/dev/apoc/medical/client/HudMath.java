@@ -84,6 +84,9 @@ public final class HudMath {
         return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
 
+    /** A treated wound's colour on the HUD, ARGB. */
+    public static final int TREATED = 0xFF909090;
+
     /** An injury's colour on the HUD, ARGB, by id; grey for one it does not know. */
     public static int injuryColor(ResourceLocation injury) {
         return switch (injury.getPath()) {

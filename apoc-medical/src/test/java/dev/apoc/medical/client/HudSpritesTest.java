@@ -24,10 +24,10 @@ class HudSpritesTest {
     @Test
     void markIdsFollowTheInjury() {
         ResourceLocation frostbite = ResourceLocation.fromNamespaceAndPath("somepack", "cold/frostbite");
-        assertEquals(ResourceLocation.fromNamespaceAndPath("somepack", "hud/mark/cold/frostbite"), HudSprites.mark(frostbite, false));
-        assertEquals(ResourceLocation.fromNamespaceAndPath("somepack", "hud/wound/cold/frostbite_treated"), HudSprites.wound(frostbite, true));
-        assertEquals(ResourceLocation.fromNamespaceAndPath("apoc_medical", "hud/mark/unknown_treated"), HudSprites.mark(HudSprites.UNKNOWN, true));
-        assertEquals(ResourceLocation.fromNamespaceAndPath("apoc_medical", "hud/figure/left_leg"), HudSprites.part(Part.LEFT_LEG));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("somepack", "hud/wound/cold/frostbite"), HudSprites.wound(frostbite));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("apoc_medical", "hud/wound/burn"),
+                HudSprites.wound(ResourceLocation.fromNamespaceAndPath("apoc_medical", "burn")));
+        assertEquals(ResourceLocation.fromNamespaceAndPath("apoc_medical", "hud/body/left_leg"), HudSprites.part(Part.LEFT_LEG));
     }
 
     @Test
@@ -41,13 +41,13 @@ class HudSpritesTest {
 
     @Test
     void figureLayersShareOneCanvas() throws IOException {
-        List<ResourceLocation> layers = new ArrayList<>(List.of(HudSprites.CONTOUR, HudSprites.SHADING));
+        List<ResourceLocation> layers = new ArrayList<>(List.of(HudSprites.SHADE));
         for (Part p : Part.ALL) layers.add(HudSprites.part(p));
-        BufferedImage contour = ImageIO.read(file(HudSprites.CONTOUR).toFile());
+        BufferedImage outline = ImageIO.read(file(HudSprites.OUTLINE).toFile());
         for (ResourceLocation layer : layers) {
             BufferedImage image = ImageIO.read(file(layer).toFile());
-            assertEquals(contour.getWidth(), image.getWidth(), layer + " is not as wide as the contour");
-            assertEquals(contour.getHeight(), image.getHeight(), layer + " is not as tall as the contour");
+            assertEquals(outline.getWidth(), image.getWidth(), layer + " is not as wide as the outline");
+            assertEquals(outline.getHeight(), image.getHeight(), layer + " is not as tall as the outline");
         }
         BufferedImage track = ImageIO.read(file(HudSprites.BAR_BACKGROUND).toFile());
         BufferedImage fill = ImageIO.read(file(HudSprites.BAR_PROGRESS).toFile());
