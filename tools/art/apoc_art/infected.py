@@ -563,3 +563,24 @@ def glow(look: Look) -> Canvas:
             if shade >= 4:
                 put(c, cube, face, x, y, P.MANA[1])
     return c
+
+
+def flash(look: Look) -> Canvas:
+    """The white flash of a shattering core: every texel the glow lights, white (CoreGlowLayer fades it out)."""
+    g = glow(look)
+    c = Canvas(g.w, g.h)
+    for y in range(g.h):
+        for x in range(g.w):
+            if g.opaque(x, y):
+                c.put(x, y, (255, 255, 255, 255))
+    return c
+
+
+def export(root) -> list:
+    """apoc-mobs' infected, the plain look A 素净 (decision 34): ``textures/entity/infected/`` shambler, runner, and the
+    glow and its flash, which both archetypes share until mobs gives each its own (#88)."""
+    from .export import assets
+    out = assets(root, 'mobs', 'apoc_mobs') / 'textures/entity/infected'
+    a = next(l for l in LOOKS if l.key == 'A')
+    return [shambler(a).save(out / 'shambler.png'), runner(a).save(out / 'runner.png'),
+            glow(a).save(out / 'glow.png'), flash(a).save(out / 'glow_flash.png')]
