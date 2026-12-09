@@ -9,6 +9,7 @@ import dev.apoc.mobs.ai.BreachGoal;
 import dev.apoc.mobs.ai.DormantGoal;
 import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
+import dev.apoc.mobs.ai.PlayerSide;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.anatomy.Anatomies;
 import dev.apoc.mobs.anatomy.Anatomy;
@@ -57,6 +58,7 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -149,7 +151,7 @@ public class Infected extends Monster {
 
     public Infected(EntityType<? extends Infected> type, Level level) {
         super(type, level);
-        this.xpReward = isElite() ? Elite.XP : 5;
+        this.xpReward = isElite() ? MobsConfig.eliteExperience() : 5;
     }
 
     /** What kind of infected it is, from its entity type. */
@@ -312,8 +314,10 @@ public class Infected extends Monster {
         // Not a killing blow: one playing dead stays down, and a shattered one does not spring up before it crumbles.
         if (hurt && level() instanceof ServerLevel server && !isDeadOrDying()) {
             wake();
-            if (isElite() && source.getEntity() instanceof LivingEntity attacker && attacker != this && mayCall(server)
-                    && random.nextDouble() < MobsConfig.callChance()) {
+            // Only the players' side sets it off (the rule its hearing uses), not a skeleton's stray arrow, a golem or a
+            // machine: each call spends one of its few, and the director's budget.
+            if (isElite() && source.getEntity() instanceof LivingEntity attacker && !(attacker instanceof Enemy)
+                    && PlayerSide.is(attacker) && mayCall(server) && random.nextDouble() < MobsConfig.callChance()) {
                 callForHelp(server, attacker);
             }
         }
@@ -341,6 +345,9 @@ public class Infected extends Monster {
         calls++;
         lastCall = server.getGameTime();
         playSound(MobsSounds.ELITE_CALL.get(), 3.0F, getVoicePitch());
+        ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), MobsConfig.callSize(), this, attacker, ELITE_CALL);
+        NeoForge.EVENT_BUS.post(call);
+        // After the director has answered, so what it sent within reach is woken and led too.
         Vec3 where = attacker != null ? attacker.position() : position();
         double r = MobsConfig.callRadius();
         for (Infected other : server.getEntitiesOfClass(Infected.class, getBoundingBox().inflate(r),
@@ -348,8 +355,6 @@ public class Infected extends Monster {
             other.wake();
             other.follow(where);
         }
-        ReinforcementEvent call = new ReinforcementEvent(server, blockPosition(), MobsConfig.callSize(), this, attacker, ELITE_CALL);
-        NeoForge.EVENT_BUS.post(call);
         return call.granted();
     }
 
@@ -373,6 +378,7 @@ public class Infected extends Monster {
         scale(Attributes.MAX_HEALTH, THREAT_HEALTH, MobsConfig.healthPerLevel());
         scale(Attributes.ATTACK_DAMAGE, THREAT_DAMAGE, MobsConfig.damagePerLevel());
         scale(Attributes.MOVEMENT_SPEED, THREAT_SPEED, MobsConfig.speedPerLevel());
+        if (isElite()) Elite.strengthen(this);
         if (heal) setHealth(getMaxHealth());
         if (getNavigation() instanceof GroundPathNavigation ground) ground.setCanOpenDoors(has(Ability.BREAK_DOORS));
     }
@@ -478,9 +484,10 @@ public class Infected extends Monster {
         // Structure pieces finalize their mobs while the world generates, off the main thread: reading the level from
         // there waits on the main thread for a chunk still being made, and never returns. Those draw on their first tick.
         if (level instanceof ServerLevel) draw(Threat.at(level.getLevel(), blockPosition()), true);
-        // Hordes (M4a) will spawn as events, awake; every other infected is born dormant. Its walls are read from the
-        // level it is being added to (while the world generates, the region being made), never the server level.
-        if (spawnType != MobSpawnType.EVENT) fallDormant(level);
+        // Hordes (M4a) will spawn as events, and reinforcements a leader called for as such (the lib's ReinforcementEvent),
+        // both awake; every other infected is born dormant. Its walls are read from the level it is being added to (while
+        // the world generates, the region being made), never the server level.
+        if (spawnType != MobSpawnType.EVENT && spawnType != MobSpawnType.REINFORCEMENT) fallDormant(level);
         return groupData;
     }
 
@@ -503,7 +510,8 @@ public class Infected extends Monster {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         byte dormant = tag.getByte("Dormant");
-        entityData.set(DATA_DORMANT, dormant == LEANING || dormant == LYING ? dormant : AWAKE);
+        // An elite never sleeps, whatever its data says (a /summon, a structure's copy).
+        entityData.set(DATA_DORMANT, !isElite() && (dormant == LEANING || dormant == LYING) ? dormant : AWAKE);
         calls = tag.getInt("Calls");
         lastCall = tag.getLong("LastCall");
         if (!tag.contains("Abilities", Tag.TAG_LIST)) return;

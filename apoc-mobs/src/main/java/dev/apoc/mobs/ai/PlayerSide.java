@@ -14,13 +14,13 @@ import net.neoforged.neoforge.common.util.FakePlayer;
  * here because mods share rules through the lib, not each other's classes. Monsters and what they own or shoot are not;
  * nor are fake players (machines acting as one), nor a sound with no one behind it.
  */
-final class PlayerSide {
+public final class PlayerSide {
     /** How far a chain of owners is followed. */
     private static final int MAX_DEPTH = 8;
 
     private PlayerSide() {}
 
-    static boolean is(@Nullable Entity entity) {
+    public static boolean is(@Nullable Entity entity) {
         return is(entity, 0);
     }
 

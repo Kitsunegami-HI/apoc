@@ -82,9 +82,26 @@ public final class MobsConfig {
     }
 
     static {
-        BUILDER.comment("Elites (design decision 40): the corroded infected, after vanilla's zombie leaders. Their health,",
-                "claw and core are fixed by their entity type and anatomy; how often they come is apoc-raid's director's.").push("elites");
+        BUILDER.comment("Elites (design decision 40): the corroded infected, after vanilla's zombie leaders. Their core and limbs",
+                "are their anatomy's (data); how often they come is apoc-raid's director's.").push("elites");
     }
+
+    static final ModConfigSpec.DoubleValue ELITE_HEALTH = BUILDER
+            .comment("An elite's health, times its archetype's (with the threat level's bonus): a shambler's 30 becomes 60.",
+                    "Set when it spawns, at full health.")
+            .defineInRange("health", 2.0, 1.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue ELITE_DAMAGE = BUILDER
+            .comment("An elite's claw, times its archetype's (with the threat level's bonus).")
+            .defineInRange("damage", 1.5, 1.0, 20.0);
+
+    static final ModConfigSpec.DoubleValue ELITE_KNOCKBACK = BUILDER
+            .comment("An elite's knockback resistance (0 none, 1 immovable).")
+            .defineInRange("knockbackResistance", 0.5, 0.0, 1.0);
+
+    static final ModConfigSpec.IntValue ELITE_XP = BUILDER
+            .comment("Experience an elite drops (an infected's is 5).")
+            .defineInRange("experience", 15, 0, 10000);
 
     static final ModConfigSpec.DoubleValue THREAT_BONUS = BUILDER
             .comment("How far an elite's threat level is raised when it draws its abilities (it still draws them at no",
@@ -168,6 +185,36 @@ public final class MobsConfig {
     public static boolean setObeyMobGriefing(boolean obey) {
         boolean was = obeyMobGriefing();
         OBEY_MOB_GRIEFING.set(obey);
+        return was;
+    }
+
+    public static double eliteHealth() {
+        return value(ELITE_HEALTH);
+    }
+
+    public static double eliteDamage() {
+        return value(ELITE_DAMAGE);
+    }
+
+    public static double eliteKnockbackResistance() {
+        return value(ELITE_KNOCKBACK);
+    }
+
+    public static int eliteExperience() {
+        return SPEC.isLoaded() ? ELITE_XP.getAsInt() : ELITE_XP.getDefault();
+    }
+
+    /** For tests: sets how far a call carries, returning the old value. Only while the config is loaded. */
+    public static double setCallRadiusForTests(double radius) {
+        double was = callRadius();
+        CALL_RADIUS.set(radius);
+        return was;
+    }
+
+    /** For tests: sets the cooldown between calls in seconds, returning the old value. Only while the config is loaded. */
+    public static int setCallCooldownSecondsForTests(int seconds) {
+        int was = callCooldownTicks() / 20;
+        CALL_COOLDOWN.set(seconds);
         return was;
     }
 

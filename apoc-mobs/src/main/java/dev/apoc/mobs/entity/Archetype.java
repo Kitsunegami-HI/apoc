@@ -60,16 +60,14 @@ public enum Archetype {
     }
 
     /**
-     * The attributes. No armour: a hit lands as the weapon deals it, so the benchmarks (design doc: five iron-sword hits
-     * to the trunk) hold. An elite has {@link Elite#HEALTH} times the health, {@link Elite#DAMAGE} times the claw and
-     * {@link Elite#KNOCKBACK_RESISTANCE}.
+     * The attributes, an elite's too (it is strengthened when it draws: {@link Elite}). No armour: a hit lands as the
+     * weapon deals it, so the benchmarks (design doc: five iron-sword hits to the trunk) hold.
      */
-    public AttributeSupplier.Builder attributes(boolean elite) {
+    public AttributeSupplier.Builder attributes() {
         return Monster.createMonsterAttributes()
-                .add(Attributes.MAX_HEALTH, elite ? health * Elite.HEALTH : health)
+                .add(Attributes.MAX_HEALTH, health)
                 .add(Attributes.MOVEMENT_SPEED, speed)
-                .add(Attributes.ATTACK_DAMAGE, elite ? damage * Elite.DAMAGE : damage)
-                .add(Attributes.KNOCKBACK_RESISTANCE, elite ? Elite.KNOCKBACK_RESISTANCE : 0)
+                .add(Attributes.ATTACK_DAMAGE, damage)
                 .add(Attributes.ARMOR, 0)
                 .add(Attributes.FOLLOW_RANGE, 32);
     }

@@ -104,7 +104,7 @@ public final class InfectedTypes {
     }
 
     private static void attributes(EntityAttributeCreationEvent event) {
-        KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes(kind.elite()).build()));
+        KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes().build()));
     }
 
     /**
