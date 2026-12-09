@@ -1,6 +1,8 @@
 package dev.apoc.medical.client;
 
 import dev.apoc.medical.net.BodyState;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -50,11 +52,56 @@ public final class HudMath {
         return Mth.clamp(v, 0, 1);
     }
 
+    /**
+     * How many GUI pixels one pixel of the figure's sprites covers: the configured {@code hudScale}, rounded so that it
+     * covers a whole number of screen pixels (at least one), which keeps the pixel art sharp at every GUI scale.
+     */
+    public static float texelScale(double guiScale, double hudScale) {
+        long screenPixels = Math.max(1, Math.round(guiScale * hudScale));
+        return (float) (screenPixels / guiScale);
+    }
+
+    /**
+     * {@link #texelScale}, made smaller (a screen pixel per sprite pixel at a time, never below one) until a panel
+     * {@code height} sprite pixels tall fits in {@code room} GUI pixels.
+     */
+    public static float figureScale(double guiScale, double hudScale, int height, double room) {
+        long screenPixels = Math.max(1, Math.round(guiScale * hudScale));
+        while (screenPixels > 1 && height * screenPixels / guiScale > room) screenPixels--;
+        return (float) (screenPixels / guiScale);
+    }
+
+    /** A mark on the figure: a kind of wound on a part, treated once every wound of that kind there is. */
+    public record Mark(ResourceLocation injury, boolean treated) {}
+
+    /** A part's marks, one per kind of wound on it, in the order the kinds first appear, at most {@code max}. */
+    public static List<Mark> marks(BodyState.PartState part, int max) {
+        if (part.wounds().isEmpty() || max <= 0) return List.of();
+        // A part has a handful of wounds at most, so a scan beats a map.
+        List<Mark> out = new ArrayList<>(Math.min(max, part.wounds().size()));
+        for (BodyState.WoundState w : part.wounds()) {
+            int at = -1;
+            for (int i = 0; i < out.size(); i++) if (out.get(i).injury().equals(w.injury())) at = i;
+            if (at >= 0) {
+                if (!w.treated() && out.get(at).treated()) out.set(at, new Mark(w.injury(), false));
+            } else if (out.size() < max) {
+                out.add(new Mark(w.injury(), w.treated()));
+            }
+        }
+        return out;
+    }
+
     /** Seconds as m:ss. */
     public static String clock(int seconds) {
         seconds = Math.max(0, seconds);
         return seconds / 60 + ":" + (seconds % 60 < 10 ? "0" : "") + seconds % 60;
     }
+
+    /** The colour of the bars for being got up and getting someone up, ARGB. */
+    public static final int BAR = 0xFF40C040;
+
+    /** A treated wound's colour on the HUD, ARGB. */
+    public static final int TREATED = 0xFF909090;
 
     /** An injury's colour on the HUD, ARGB, by id; grey for one it does not know. */
     public static int injuryColor(ResourceLocation injury) {

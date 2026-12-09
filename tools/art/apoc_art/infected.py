@@ -577,10 +577,15 @@ def flash(look: Look) -> Canvas:
 
 
 def export(root) -> list:
-    """apoc-mobs' infected, the plain look A 素净 (decision 34): ``textures/entity/infected/`` shambler, runner, and the
-    glow and its flash, which both archetypes share until mobs gives each its own (#88)."""
+    """apoc-mobs' infected, the plain look A 素净 (decision 34), per entity type as the renderer reads them (#88):
+    ``textures/entity/infected/<id>.png``, ``<id>_glow.png`` and ``<id>_glow_flash.png`` for shambler and runner. Both
+    get the same glow: A's cracks sit on skin both outfits leave bare. The outer layers (``<id>_outer.png``) stay
+    mobs' transparent placeholders for now."""
     from .export import assets
     out = assets(root, 'mobs', 'apoc_mobs') / 'textures/entity/infected'
     a = next(l for l in LOOKS if l.key == 'A')
-    return [shambler(a).save(out / 'shambler.png'), runner(a).save(out / 'runner.png'),
-            glow(a).save(out / 'glow.png'), flash(a).save(out / 'glow_flash.png')]
+    files = []
+    for name, skin in (('shambler', shambler), ('runner', runner)):
+        files += [skin(a).save(out / f'{name}.png'), glow(a).save(out / f'{name}_glow.png'),
+                  flash(a).save(out / f'{name}_glow_flash.png')]
+    return files
