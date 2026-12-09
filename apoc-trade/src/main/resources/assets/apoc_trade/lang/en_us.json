@@ -114,5 +114,6 @@
   "apoc_trade.category.armor": "Armour",
   "apoc_trade.category.misc": "Other",
   "apoc_trade.category.buyback": "Buy-back",
-  "apoc_trade.category.services": "Services"
+  "apoc_trade.category.services": "Services",
+  "apoc_trade.shelf.outcome.one_at_a_time": "This one is bought one at a time"
 }

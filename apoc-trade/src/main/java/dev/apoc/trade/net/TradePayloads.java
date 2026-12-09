@@ -7,6 +7,8 @@ import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.shelf.ShelfMenu;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
@@ -120,6 +122,30 @@ public final class TradePayloads {
         }
     }
 
+    /** The server tick each player last acted at (weak: a player who leaves is forgotten). */
+    private static final Map<ServerPlayer, Integer> LAST_ACTION = new WeakHashMap<>();
+
+    /**
+     * Whether {@code player} may act now: one trade action per player per tick, the rest ignored. Each action posts a
+     * {@code PlayerActionEvent}, a purchase snapshots the inventory, and each answers with a notice, so a client sending
+     * a flood of them gets no more done than one a tick.
+     */
+    public static boolean allow(ServerPlayer player) {
+        int tick = player.server.getTickCount();
+        Integer last = LAST_ACTION.put(player, tick);
+        return last == null || last != tick;
+    }
+
+    /** A purchase from the network: at most one action a tick, then {@link #handle(ServerPlayer, Buy)}. */
+    public static void receive(ServerPlayer player, Buy p) {
+        if (allow(player)) handle(player, p);
+    }
+
+    /** A sale from the network: at most one action a tick, then {@link #handle(ServerPlayer, Recycle)}. */
+    public static void receive(ServerPlayer player, Recycle p) {
+        if (allow(player)) handle(player, p);
+    }
+
     /** Handles a purchase on the server thread: only for the shelf menu the player has open, while it is still valid. */
     public static void handle(ServerPlayer player, Buy p) {
         if (player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
@@ -137,8 +163,8 @@ public final class TradePayloads {
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("1");
-        r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> handle((ServerPlayer) ctx.player(), p)));
-        r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> handle((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToClient(View.TYPE, View.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
         r.playToClient(Notice.TYPE, Notice.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
     }

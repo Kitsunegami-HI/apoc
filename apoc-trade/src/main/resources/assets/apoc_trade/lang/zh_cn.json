@@ -114,5 +114,6 @@
   "apoc_trade.category.armor": "护甲",
   "apoc_trade.category.misc": "杂项",
   "apoc_trade.category.buyback": "回购",
-  "apoc_trade.category.services": "服务"
+  "apoc_trade.category.services": "服务",
+  "apoc_trade.shelf.outcome.one_at_a_time": "这件一次只能买一份"
 }

@@ -438,6 +438,109 @@ public final class ShelfTests {
         h.succeed();
     }
 
+    /**
+     * A reward a transaction cannot undo ({@code apoc:function}, another mod's type) is bought one at a time: asked for
+     * two with money for one, nothing is paid and nothing is given (the second payment failing would have left the
+     * first reward done and unpaid). One at a time still works, and the view offers no more than one.
+     */
+    @GameTest(template = EMPTY)
+    public static void undoableRewardsSellOneAtATime(GameTestHelper h) {
+        int[] granted = {0};
+        Reward counted = new Reward() {
+            @Override
+            public MapCodec<? extends Reward> codec() {
+                return Rewards.Give.CODEC; // never encoded
+            }
+
+            @Override
+            public void grant(ServerPlayer player) {
+                granted[0]++;
+            }
+        };
+        ResourceLocation id = ApocTrade.id("gametest/functions");
+        Shelf shelf = new Shelf(Optional.empty(), 60, List.of(
+                offer(Optional.of("function"), List.of(new Costs.Money(10)), new Rewards.RunFunction(ApocTrade.id("gametest/nothing")), Optional.empty()),
+                offer(Optional.of("counted"), List.of(new Costs.Money(10)), counted, Optional.empty()),
+                offer(Optional.of("bread"), List.of(new Costs.Money(10)), new Rewards.Give(new ItemStack(Items.BREAD)), Optional.empty())));
+        h.assertTrue(shelf.offers().get(0).oneAtATime() && shelf.offers().get(1).oneAtATime(), "a function and another mod's reward go one at a time");
+        h.assertFalse(shelf.offers().get(2).oneAtATime(), "bread for money can be undone, so several at once are fine");
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 15, REASON);
+            for (int index : new int[] {0, 1}) {
+                ShelfTrade.Result two = ShelfTrade.buy(player, id, shelf, index, 2);
+                h.assertTrue(two.outcome() == ShelfTrade.Outcome.ONE_AT_A_TIME, "two at once should be refused: " + two);
+            }
+            h.assertTrue(balance(player) == 15 && granted[0] == 0, "a refused purchase paid or gave something: " + balance(player) + ", " + granted[0]);
+            h.assertTrue(ShelfLedger.get(player.server).bought(id, TradeClock.period(shelf.restockMillis()), "counted", player.getUUID()) == 0,
+                    "a refused purchase counted");
+            ShelfTrade.Result one = ShelfTrade.buy(player, id, shelf, 1, 1);
+            h.assertTrue(one.outcome() == ShelfTrade.Outcome.BOUGHT && granted[0] == 1 && balance(player) == 5, "one at a time should work: " + one);
+
+            Wallet.get().deposit(player.getUUID(), 95, REASON);
+            ShelfView view = ShelfView.build(player, id, shelf, 1);
+            h.assertTrue(offer(view, "counted").maxCount() == 1, "the view should offer one at a time: " + offer(view, "counted"));
+            h.assertTrue(offer(view, "bread").maxCount() == 10, "100 buys ten bread at 10: " + offer(view, "bread"));
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Two offers with one key: the later is left out, so a purchase of that key is always the first offer. A written id
+     * such as "#2" that is another offer's place counts too.
+     */
+    @GameTest(template = EMPTY)
+    public static void duplicateKeysAreLeftOut(GameTestHelper h) {
+        Reward stick = new Rewards.Give(new ItemStack(Items.STICK));
+        Reward diamond = new Rewards.Give(new ItemStack(Items.DIAMOND));
+        Shelf shelf = Shelf.checked(ApocTrade.id("gametest/twins"), new Shelf(Optional.empty(), 60, List.of(
+                offer(Optional.of("a"), List.of(), stick, Optional.of(1)),
+                offer(Optional.of("a"), List.of(), diamond, Optional.of(1)),
+                offer(Optional.empty(), List.of(), stick, Optional.of(1)),
+                offer(Optional.of("#2"), List.of(), diamond, Optional.of(1))))).orElseThrow();
+        h.assertTrue(shelf.offers().size() == 2, "the two repeated keys should be left out, have " + shelf.offers().size());
+        h.assertTrue(shelf.indexOf("a") == 0 && shelf.indexOf("#2") == 1, "the first offer of each key stays");
+        h.assertTrue(shelf.offers().stream().noneMatch(o -> o.reward() == diamond), "a later offer with a taken key was kept");
+        h.succeed();
+    }
+
+    /** A client sending many actions in one tick gets one done; the next tick it may act again. */
+    @GameTest(template = EMPTY)
+    public static void oneActionPerTick(GameTestHelper h) {
+        BlockPos rel = new BlockPos(1, 1, 1);
+        h.setBlock(rel, Blocks.STONE);
+        BlockPos pos = h.absolutePos(rel);
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), pos);
+        ServerPlayer player = TestPlayers.join(h);
+        TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.SHELF, RATIONS));
+        Wallet.get().deposit(player.getUUID(), 100, REASON);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        player.gameMode.useItemOn(player, h.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+        ShelfMenu menu = (ShelfMenu) player.containerMenu;
+        TradePayloads.Buy bread = new TradePayloads.Buy(menu.containerId, menu.view().generation(), "bread", 1);
+        for (int i = 0; i < 5; i++) TradePayloads.receive(player, bread);
+        try {
+            h.assertTrue(balance(player) == 80 && player.getInventory().countItem(Items.BREAD) == 3, "five purchases in one tick bought "
+                    + player.getInventory().countItem(Items.BREAD) / 3);
+        } catch (RuntimeException e) {
+            TradePoints.get(player.server).remove(at);
+            TestPlayers.leave(player);
+            throw e;
+        }
+        h.runAfterDelay(1, () -> {
+            try {
+                TradePayloads.receive(player, bread);
+                h.assertTrue(balance(player) == 60 && player.getInventory().countItem(Items.BREAD) == 6, "the next tick should buy again");
+            } finally {
+                TradePoints.get(player.server).remove(at);
+                TestPlayers.leave(player);
+            }
+            h.succeed();
+        });
+    }
+
     /** The view travels whole: what is read back writes the same bytes. */
     @GameTest(template = EMPTY)
     public static void viewSurvivesTheWire(GameTestHelper h) {

@@ -140,7 +140,7 @@ public record ShelfView(Component title, long balance, boolean accountUsable, lo
         } else {
             status = Status.OK;
         }
-        int max = status == Status.OK ? maxCount(costs, left) : 0;
+        int max = status != Status.OK ? 0 : offer.oneAtATime() ? Math.min(1, maxCount(costs, left)) : maxCount(costs, left);
         return new OfferView(shelf.key(index), icon, icon.getHoverName(), offer.category(), cap(rewards), cap(costs), left, limit, max,
                 status, reason);
     }

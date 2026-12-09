@@ -68,6 +68,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
             case CANT_AFFORD -> Component.translatable("apoc_trade.shelf.outcome.cant_afford");
             case FAILED -> Component.translatable("apoc_trade.shelf.outcome.failed");
             case NO_SUCH_OFFER -> Component.translatable("apoc_trade.shelf.outcome.no_such_offer");
+            case ONE_AT_A_TIME -> Component.translatable("apoc_trade.shelf.outcome.one_at_a_time");
         };
         TradePayloads.notice(viewer, this, r.outcome() == ShelfTrade.Outcome.BOUGHT, text);
         return r;

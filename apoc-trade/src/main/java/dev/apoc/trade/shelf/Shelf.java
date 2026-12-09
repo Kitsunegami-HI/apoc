@@ -14,10 +14,12 @@ import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -108,6 +110,14 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             return reward instanceof Rewards.All all && all.rewards().stream().anyMatch(Offer::paysMoney);
         }
 
+        /**
+         * Whether the offer is bought one at a time: its price or goods include a type a {@link Transaction} cannot
+         * undo ({@code apoc:function}, another mod's type), so several at once could not be put back if one failed.
+         */
+        public boolean oneAtATime() {
+            return !price.stream().allMatch(Transaction::undoes) || !Transaction.undoes(reward);
+        }
+
         /** Whether {@code player} meets the offer's condition, so may buy it. */
         public boolean unlockedFor(ServerPlayer player) {
             return condition.isEmpty() || condition.get().test(player);
@@ -181,15 +191,23 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
 
     /**
      * The shelf as it is sold: each offer keyed (by its place in the file, when it has no {@code id}), offers that pay
-     * money without a limit left out with a warning; empty, with a warning, if no offer is left.
+     * money without a limit left out with a warning, and so is an offer whose key an earlier one already has (the same
+     * {@code id}, or an {@code id} such as {@code "#3"} that is another offer's place); empty, with a warning, if no
+     * offer is left.
      */
     public static Optional<Shelf> checked(ResourceLocation id, Shelf shelf) {
         List<Offer> kept = new ArrayList<>(shelf.offers().size());
+        Set<String> keys = new HashSet<>();
         for (int i = 0; i < shelf.offers().size(); i++) {
             Offer offer = shelf.offers().get(i);
             Offer keyed = offer.id().isPresent() ? offer : offer.withId("#" + i);
             if (offer.limit().isEmpty() && offer.paysMoney()) {
                 LOG.warn("Shelf {}: offer {} pays money but has no limit; it is left out (give it a \"limit\")", id, keyed.id().get());
+                continue;
+            }
+            if (!keys.add(keyed.id().get())) {
+                LOG.warn("Shelf {}: offer {} (#{} in the file) has the key of an earlier offer; it is left out (give it an \"id\" of its own)",
+                        id, keyed.id().get(), i);
                 continue;
             }
             kept.add(keyed);
