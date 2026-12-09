@@ -237,3 +237,236 @@ def mock(scheme: str) -> Canvas:
             c.rect(x, y, x + 1, y + 1, col)
             c.put(x, y, mix(col, WHITE, 0.4))
     return c
+
+
+# --- The body HUD's sprites, as apoc-medical draws them (decision 34: A 常规, larger and more detailed; #90) -----------
+#
+# GUI sprites, 1 texel = 1 GUI pixel, in the sprite atlas (textures/gui/sprites/hud/...). The figure is seen from behind
+# (your left arm on the left) on a 32x64 canvas; its seven part masks, the shade and the outline share that canvas and
+# origin, and are drawn in that order: masks tinted with HudMath.partColor, the shade over them, the outline last. The
+# part bounds and the wound marks' places are fixed in #90 (and in hud/body.json, which the code reads).
+
+FW, FH = 32, 64
+DARK: Colour = (12, 12, 16, 235)
+
+# Rows of each part: half-widths either side of the centre line (x 15.5) for the trunk and head, and (inner, outer)
+# offsets from it for a limb, on the limb's side. Offsets count from 1 (1 is the column next to the centre line).
+_HEAD = {0: 2, 1: 3, 2: 4, 3: 4, 4: 4, 5: 4, 6: 4, 7: 4, 8: 3, 9: 3, 10: 2, 11: 1, 12: 1}
+_CHEST = {14: 5, 15: 7, 16: 8, 17: 8, 18: 8, 19: 8, 20: 8, 21: 7, 22: 7, 23: 7, 24: 6, 25: 6, 26: 6}
+_ABDOMEN = {28: 5, 29: 5, 30: 5, 31: 5, 32: 6, 33: 6, 34: 6, 35: 6}
+_ARM = {15: (10, 12), **{y: (10, 13) for y in range(16, 26)}, 26: (10, 12), 27: (11, 12),
+        **{y: (11, 14) for y in range(28, 32)}, **{y: (11, 13) for y in range(32, 37)}, 37: (12, 13),
+        **{y: (12, 14) for y in range(38, 42)}, 42: (13, 14)}
+_LEG = {**{y: (2, 7) for y in range(37, 43)}, **{y: (2, 6) for y in range(43, 54)}, 54: (3, 6), 55: (3, 6),
+        **{y: (3, 5) for y in range(56, 61)}, 61: (2, 6), 62: (2, 6), 63: (2, 6)}
+
+MARKS = {
+    'head': [(12, 2)],
+    'chest': [(9, 15), (16, 15), (12, 20)],
+    'abdomen': [(9, 28), (16, 28)],
+    'left_arm': [(1, 16), (1, 24), (2, 32)],
+    'right_arm': [(24, 16), (24, 24), (23, 32)],
+    'left_leg': [(8, 38), (8, 46), (9, 54)],
+    'right_leg': [(17, 38), (17, 46), (16, 54)],
+}
+"""Where each part's wound marks go: the top-left corner of a 7x7 mark, on the figure's canvas (#90)."""
+PADDING = 3
+"""How far the panel reaches past the figure on every side (#90)."""
+
+
+def body_mask(name: str) -> Canvas:
+    """A part's mask: white where the part is."""
+    c = Canvas(FW, FH)
+
+    def both(y, k):
+        c.put(15 - k, y, WHITE)
+        c.put(16 + k, y, WHITE)
+
+    def one(y, k, right):
+        c.put(16 + k if right else 15 - k, y, WHITE)
+
+    rows = {'head': _HEAD, 'chest': _CHEST, 'abdomen': _ABDOMEN}.get(name)
+    if rows:
+        for y, r in rows.items():
+            for k in range(r):
+                both(y, k)
+    else:
+        right = name.startswith('right')
+        for y, (a, b) in (_ARM if name.endswith('arm') else _LEG).items():
+            for k in range(a - 1, b):
+                one(y, k, right)
+    return c
+
+
+def _union() -> Canvas:
+    u = Canvas(FW, FH)
+    for p in PARTS:
+        u.paste(body_mask(p), 0, 0)
+    return u
+
+
+def body_shade() -> Canvas:
+    """The form over the tinted parts: light from the top left, shadow on the bottom right of every part, and the
+    anatomy of a back seen from behind (skull and neck, shoulder blades and spine, the small of the back, elbows and
+    wrists, the backs of the knees, calves and heels)."""
+    lo, hi = (0, 0, 0, 0), (255, 255, 255, 0)
+
+    def a(c, alpha):
+        return c[:3] + (alpha,)
+
+    out = Canvas(FW, FH)
+    masks = {p: body_mask(p) for p in PARTS}
+    for m in masks.values():
+        for y in range(FH):
+            for x in range(FW):
+                if not m.opaque(x, y):
+                    continue
+                left, up = not m.opaque(x - 1, y), not m.opaque(x, y - 1)
+                right, down = not m.opaque(x + 1, y), not m.opaque(x, y + 1)
+                if left or up:
+                    out.put(x, y, a(hi, 80))
+                elif right or down:
+                    out.put(x, y, a(lo, 95))
+                elif not m.opaque(x + 2, y):
+                    out.put(x, y, a(lo, 40))
+
+    def shadow(pts, alpha=70):
+        for x, y in pts:
+            out.put(x, y, a(lo, alpha))
+
+    def light(pts, alpha=55):
+        for x, y in pts:
+            out.put(x, y, a(hi, alpha))
+
+    # Head: the back of the skull lit high on the left, the neck in its shadow.
+    light([(13, 2), (14, 2), (13, 3), (13, 4)], 70)
+    shadow([(14, 10), (15, 10), (16, 10), (17, 10), (15, 11), (16, 11)], 80)
+    shadow([(18, 5), (18, 6), (18, 7)], 45)
+    # Chest (the upper back): the trapezius sloping to the shoulders, the shoulder blades, the spine.
+    light([(11, 15), (12, 15), (10, 16), (11, 16)], 65)
+    for y in range(16, 27):
+        out.put(15, y, a(lo, 85))
+        out.put(16, y, a(lo, 45))
+    for x0, s in ((10, 1), (17, 1)):
+        light([(x0 + 1, 18), (x0 + 2, 18), (x0 + 3, 18), (x0 + 1, 19)], 50)
+        shadow([(x0, 21), (x0 + 1, 22), (x0 + 2, 22), (x0 + 3, 21)], 75)
+    shadow([(10, 25), (11, 26), (20, 25), (21, 26)], 50)
+    # Abdomen (the small of the back): the spine running on, the hollow above the hips, the waist in shade.
+    for y in range(28, 34):
+        out.put(15, y, a(lo, 70))
+        out.put(16, y, a(lo, 35))
+    shadow([(13, 33), (14, 34), (17, 34), (18, 33)], 60)
+    light([(11, 29), (12, 29), (11, 30)], 50)
+    # Arms: the shoulder cap lit, the elbow's crease, the wrist, the hand a shade darker.
+    for right in (False, True):
+        def m(x):
+            return 31 - x if right else x
+        light([(m(5), 16), (m(5), 17), (m(4), 17)], 60)
+        shadow([(m(4), 27), (m(5), 27), (m(5), 28)], 80)
+        shadow([(m(2), 37), (m(3), 37), (m(4), 37)], 85)
+        shadow([(m(3), 40), (m(3), 41)], 45)
+    # Legs: the fold under the seat, the backs of the knees, the calves lit, the heels.
+    for right in (False, True):
+        def m(x):
+            return 31 - x if right else x
+        shadow([(m(10), 38), (m(11), 38), (m(12), 38), (m(13), 38)], 55)
+        shadow([(m(11), 48), (m(12), 48), (m(13), 48)], 85)
+        light([(m(10), 50), (m(10), 51), (m(10), 52), (m(11), 50)], 60)
+        shadow([(m(12), 59), (m(12), 60)], 55)
+        shadow([(m(10), 61), (m(11), 61), (m(12), 61), (m(13), 61)], 70)
+    return out
+
+
+def body_outline() -> Canvas:
+    """A dark line round every part, in the gaps between them; where a part meets the canvas's edge (the top of the
+    head, the soles), the line takes the part's own edge row."""
+    out = Canvas(FW, FH)
+    masks = [body_mask(p) for p in PARTS]
+    union = _union()
+    for y in range(FH):
+        for x in range(FW):
+            if union.opaque(x, y):
+                if y in (0, FH - 1):
+                    out.put(x, y, DARK)
+                continue
+            if any(m.opaque(x + dx, y + dy) for m in masks for dx in (-1, 0, 1) for dy in (-1, 0, 1)):
+                out.put(x, y, DARK)
+    return out
+
+
+WOUND_GLYPHS = {
+    'light_bleed': ['..X..', '.XX..', 'XXXX.', 'XXXXX', '.XXX.'],
+    'heavy_bleed': ['..X..', '.XXX.', '.XXX.', '.....', 'XXXXX'],
+    'fracture': ['...XX', '..XX.', '.XXX.', '.XX..', 'XX...'],
+    'burn': ['..X..', '.XX.X', '.XXXX', 'XXXXX', '.XXX.'],
+    'pain': ['X.X.X', '.XXX.', 'XXXXX', '.XXX.', 'X.X.X'],
+    'unknown': ['.XXX.', 'X...X', '..XX.', '.....', '..X..'],
+}
+"""The wound marks, 5x5 inside the 7x7 sprite (apoc-medical's five injuries, and one for any injury a pack adds)."""
+
+
+def wound_mark(kind: str) -> Canvas:
+    """A 7x7 mark for the code to tint: light grey, white on its top-left edges, a dark ring that tinting keeps dark."""
+    rows = WOUND_GLYPHS[kind]
+    body, top = (214, 214, 214, 255), WHITE
+    c = Canvas(7, 7)
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != 'X':
+                continue
+            lit = (x == 0 or row[x - 1] != 'X') or (y == 0 or rows[y - 1][x] != 'X')
+            c.put(x + 1, y + 1, top if lit else body)
+    ring = Canvas(7, 7)
+    for y in range(7):
+        for x in range(7):
+            if not c.opaque(x, y) and any(c.opaque(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                ring.put(x, y, (10, 9, 14, 235))
+    ring.paste(c, 0, 0)
+    return ring
+
+
+def bar_background() -> Canvas:
+    """82x5: the track a progress bar runs in, with copper end caps."""
+    c = Canvas(82, 5)
+    c.rect(1, 0, 80, 4, (10, 10, 14, 225))
+    c.rect(1, 1, 80, 3, (32, 34, 40, 255))
+    c.rect(1, 1, 80, 1, (40, 42, 49, 255))
+    for x in (0, 81):
+        c.rect(x, 0, x, 4, P.COPPER[4])
+        c.put(x, 0, P.COPPER[6])
+        c.put(x, 4, P.COPPER[2])
+    return c
+
+
+def bar_progress() -> Canvas:
+    """82x5, the same place as the background: the fill, white for the code to tint, only inside the track (the code
+    shows its left part, so it has no end caps)."""
+    c = Canvas(82, 5)
+    c.rect(1, 1, 80, 1, WHITE)
+    c.rect(1, 2, 80, 2, (222, 222, 222, 255))
+    c.rect(1, 3, 80, 3, (170, 170, 170, 255))
+    return c
+
+
+PANEL_MCMETA = {'gui': {'scaling': {'type': 'nine_slice', 'width': 16, 'height': 16, 'border': 4}}}
+
+
+def export(root) -> list:
+    """apoc-medical's body HUD sprites (#90): ``textures/gui/sprites/hud/...`` and ``hud/body.json``."""
+    import json
+    from .export import assets
+    a = assets(root, 'medical', 'apoc_medical')
+    s = a / 'textures/gui/sprites/hud'
+    out = [body_mask(p).save(s / 'body' / f'{p}.png') for p in PARTS]
+    out += [body_shade().save(s / 'body/shade.png'), body_outline().save(s / 'body/outline.png')]
+    out += [wound_mark(k).save(s / 'wound' / f'{k}.png') for k in WOUND_GLYPHS]
+    out += [panel().save(s / 'panel.png'), bar_background().save(s / 'bar_background.png'),
+            bar_progress().save(s / 'bar_progress.png')]
+    marks = ',' .join(chr(10) + f'    "{p}": ' + json.dumps([list(xy) for xy in MARKS[p]]) for p in PARTS)
+    texts = {s / 'panel.png.mcmeta': json.dumps(PANEL_MCMETA, indent=2),
+             a / 'hud/body.json': '{' + chr(10) + f'  "padding": {PADDING},' + chr(10) + '  "marks": {' + marks + chr(10) + '  }' + chr(10) + '}'}
+    for path, text in texts.items():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text + chr(10), encoding='utf-8')
+        out.append(path)
+    return out
