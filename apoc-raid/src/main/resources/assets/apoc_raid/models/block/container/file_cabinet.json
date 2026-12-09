@@ -1,8 +1,74 @@
 {
-  "parent": "minecraft:block/orientable",
+  "parent": "minecraft:block/block",
   "textures": {
-    "side": "minecraft:block/light_gray_concrete",
-    "front": "minecraft:block/bookshelf",
-    "top": "minecraft:block/light_gray_concrete"
-  }
+    "particle": "apoc_raid:block/container/file_cabinet/side",
+    "front": "apoc_raid:block/container/file_cabinet/front",
+    "side": "apoc_raid:block/container/file_cabinet/side",
+    "top": "apoc_raid:block/container/file_cabinet/top",
+    "inner": "apoc_raid:block/container/file_cabinet/inner"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#front",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#side",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#side",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#side",
+          "cullface": "west"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#top",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#side",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [1, 6, -2],
+      "to": [15, 10, 0],
+      "faces": {
+        "north": {
+          "uv": [1, 6, 15, 10],
+          "texture": "#front"
+        },
+        "east": {
+          "uv": [1, 6, 3, 10],
+          "texture": "#front"
+        },
+        "west": {
+          "uv": [13, 6, 15, 10],
+          "texture": "#front"
+        },
+        "up": {
+          "uv": [1, 0, 15, 2],
+          "texture": "#inner"
+        },
+        "down": {
+          "uv": [1, 0, 15, 2],
+          "texture": "#side"
+        }
+      }
+    }
+  ]
 }

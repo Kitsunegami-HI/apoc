@@ -11,13 +11,13 @@ import json
 import re
 from pathlib import Path
 
-from . import hud, infected, loot, medical, pod, trade
+from . import containers, hud, infected, loot, medical, pod, trade
 
 SOURCES = {
     'ark': (pod,),
     'medical': (medical, hud),
     'mobs': (infected,),
-    'raid': (loot,),
+    'raid': (loot, containers),
     'trade': (trade,),
 }
 """Which generators draw each mod's art."""

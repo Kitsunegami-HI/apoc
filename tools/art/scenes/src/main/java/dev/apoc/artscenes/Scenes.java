@@ -31,6 +31,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.decoration.ItemFrame;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
@@ -124,6 +125,17 @@ public final class Scenes {
             pod(level, 4, 8, Direction.WEST);
             placeAt(level, "apoc_ark:landing_pod_base", -2, 0, 5, Map.of());
         }, null));
+        // apoc-raid's container looks (#86): the full-block ones in a row, the small ones in front, the first-aid box
+        // on the wall; the 2x2 crate at noon from the front and side, then from the back and the other side.
+        SCENES.add(new Scene("containers", 40, false, 6000, 0.5, 0.6, 0, 18, level -> {
+            String[] full = {"crate", "locker", "supply", "file_cabinet", "weapon_crate", "safe", "wreckage"};
+            for (int i = 0; i < full.length; i++) container(level, 6 - 2 * i, 0, 6, full[i]);
+            String[] small = {"suitcase", "sack", "ammo_box"};
+            for (int i = 0; i < small.length; i++) container(level, 3 - 3 * i, 0, 3, small[i]);
+            placeAt(level, "apoc_raid:wall_container", 0, 2, 10, Map.of("facing", "north"));
+        }, null));
+        SCENES.add(new Scene("large_crate_front", 60, false, 6000, 3.8, 1.5, 38.7f, 22, Scenes::largeCrate, null));
+        SCENES.add(new Scene("large_crate_back", 60, false, 6000, -1.8, 8.5, -141.3f, 22, Scenes::largeCrate, null));
         SCENES.add(new Scene("hud", 40, true, 6000, 0.5, 1.5, 0, 6, level -> {
             mob(level, "apoc_mobs:shambler", -1.5, 8.5, 185);
             mob(level, "apoc_mobs:runner", 2.5, 9.5, 170);
@@ -191,6 +203,19 @@ public final class Scenes {
 
     private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String value) {
         return p.getValue(value).map(v -> s.setValue(p, v)).orElse(s);
+    }
+
+    /** A loot container in the given look, facing north. */
+    static void container(ServerLevel level, int x, int dy, int z, String look) {
+        placeAt(level, "apoc_raid:loot_container", x, dy, z, Map.of("look", look, "facing", "north"));
+    }
+
+    /** apoc-raid's 2x2 crate facing north, its main block (part 0) at 1, 4: it runs to -x and +z from there. */
+    static void largeCrate(ServerLevel level) {
+        int[][] at = {{1, 4}, {0, 4}, {1, 5}, {0, 5}};
+        for (int part = 0; part < 4; part++) {
+            placeAt(level, "apoc_raid:large_container", at[part][0], 0, at[part][1], Map.of("facing", "north", "part", String.valueOf(part)));
+        }
     }
 
     /** apoc-ark's landing pod on its base: base, lower half, upper half. */
@@ -348,7 +373,13 @@ public final class Scenes {
                 }
             }
             case RUNNING -> {
-                if (++ticks >= SCENES.get(index).ticks()) {
+                if (++ticks % 5 == 0) {
+                    // Drops from the blocks cleared for this scene can come later than the clear: keep sweeping.
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> server.overworld().getEntities((Entity) null, PROPS.inflate(4), e -> e instanceof ItemEntity)
+                            .forEach(Entity::discard));
+                }
+                if (ticks >= SCENES.get(index).ticks()) {
                     mc.getToasts().clear();
                     mc.gui.getChat().clearMessages(false);
                     stage = Stage.SHOOT;
@@ -396,7 +427,6 @@ public final class Scenes {
         server.execute(() -> {
             ServerLevel level = server.overworld();
             level.setDayTime(scene.time());
-            level.getEntities((Entity) null, PROPS, e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
             BlockPos.betweenClosed(-9, GROUND, 2, 9, GROUND + 3, 10).forEach(p -> {
                 if (!level.getBlockState(p).isAir() && !level.getBlockState(p).is(Blocks.AMETHYST_BLOCK)
                         && !level.getBlockState(p).is(Blocks.AMETHYST_CLUSTER) && !level.getBlockState(p).is(Blocks.CUT_COPPER)
@@ -404,6 +434,8 @@ public final class Scenes {
                     level.setBlockAndUpdate(p, Blocks.AIR.defaultBlockState());
                 }
             });
+            // After the blocks: clearing a container drops what it held, and those drops go too.
+            level.getEntities((Entity) null, PROPS, e -> !(e instanceof ServerPlayer)).forEach(Entity::discard);
             scene.setup().accept(level);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.setGameMode(scene.gui() ? GameType.SURVIVAL : GameType.CREATIVE);

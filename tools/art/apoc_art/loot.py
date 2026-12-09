@@ -296,12 +296,12 @@ def calcite() -> dict[str, Canvas]:
 
 
 def export(root: Path) -> list[Path]:
-    """apoc-raid's loot container, A 铜箍木箱 (decision 34), for every container type until raid splits looks from
-    types (#86): ``models/block/loot_container.json`` and ``textures/block/loot_container/<face>.png``."""
+    """apoc-raid's crate look, A 铜箍木箱 (decision 34): ``models/block/container/crate.json`` (#100 moved it there)
+    and ``textures/block/loot_container/<face>.png``. The other looks are in containers.py."""
     from .export import assets, model_json
     a = assets(root, 'raid', 'apoc_raid')
     tex = textures('A')
     out = [c.save(a / 'textures/block/loot_container' / f'{n}.png') for n, c in tex.items()]
-    m = a / 'models/block/loot_container.json'
+    m = a / 'models/block/container/crate.json'
     m.write_text(model_json(model({n: f'apoc_raid:block/loot_container/{n}' for n in tex})), encoding='utf-8')
     return out + [m]
