@@ -1,0 +1,227 @@
+package dev.apoc.fx.client.atmosphere;
+
+import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.atmosphere.AtmosphereMix;
+import dev.apoc.fx.atmosphere.AtmosphereProfile;
+import dev.apoc.fx.client.CameraView;
+import dev.apoc.fx.client.FxClock;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.material.FogType;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.ViewportEvent;
+
+/**
+ * What the atmosphere does between the server's messages and the passes: each frame it mixes the sources
+ * ({@link AtmosphereMix}) and moves the particles with the wind; each tick it follows the camera in and out of doors
+ * and water, builds up and clears the lens, and rolls for flashes; and it sways the camera with the wind.
+ */
+@EventBusSubscriber(modid = ApocFx.MODID, value = Dist.CLIENT)
+public final class AtmosphereClient {
+    /** Ticks for the haze to follow the camera indoors or out, and in or out of water. */
+    private static final float INDOOR_TICKS = 20, FLUID_TICKS = 10;
+    /** Sky light at the camera at which it counts as indoors (fully below the first, not at all from the second). */
+    private static final float INDOOR_LIGHT = 8, OUTDOOR_LIGHT = 14;
+
+    private static AtmosphereMix.Mixed mixed = new AtmosphereMix.Mixed();
+    private static float indoor, indoorBefore, inAir = 1, inAirBefore = 1;
+    private static final Map<AtmosphereProfile.LensKind, float[]> LENS = new EnumMap<>(AtmosphereProfile.LensKind.class);
+    private static final Map<AtmosphereProfile.LensKind, AtmosphereMix.LensTarget> LENS_LOOK = new EnumMap<>(AtmosphereProfile.LensKind.class);
+    private static final dev.apoc.fx.atmosphere.FlashSchedule FLASH = new dev.apoc.fx.atmosphere.FlashSchedule();
+    private static final RandomSource RANDOM = RandomSource.create();
+    /** How far each particle layer has drifted, in blocks, by layer. */
+    private static final Map<LayerKey, double[]> DRIFT = new HashMap<>();
+    private static double lastFrame = Double.NaN;
+    private static float gust;
+
+    record LayerKey(Object key, int index) {}
+
+    private AtmosphereClient() {}
+
+    /** The mix for this frame. */
+    public static AtmosphereMix.Mixed mixed() {
+        return mixed;
+    }
+
+    /**
+     * Before each frame (from the passes): mixes what shows now and moves the particles. Returns whether there is
+     * anything to draw.
+     */
+    public static boolean frame() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || !AtmosphereState.any()) {
+            mixed = new AtmosphereMix.Mixed();
+            lastFrame = Double.NaN;
+            return lensShowing();
+        }
+        double now = FxClock.now();
+        mixed = AtmosphereMix.mix(AtmosphereState.layers(now), mc.level.getSeaLevel());
+        float dt = Double.isNaN(lastFrame) ? 0 : (float) Math.clamp(now - lastFrame, 0, 10) / 20f;
+        lastFrame = now;
+        gust = mixed.gust <= 0 ? 0 : Gusts.at(now / Math.max(20, mixed.gustPeriod));
+        float windFactor = 1 + mixed.gust * gust;
+        for (AtmosphereMix.ParticleLayer p : mixed.particles) {
+            double[] d = DRIFT.computeIfAbsent(new LayerKey(p.key(), p.index()), k -> new double[3]);
+            d[0] += mixed.windX * windFactor * p.particles().wind() * dt;
+            d[1] -= p.particles().fall() * dt;
+            d[2] += mixed.windZ * windFactor * p.particles().wind() * dt;
+        }
+        return mixed.any() || lensShowing();
+    }
+
+    /** How far a particle layer has drifted (blocks): x, y, z. */
+    static double[] drift(AtmosphereMix.ParticleLayer p) {
+        return DRIFT.getOrDefault(new LayerKey(p.key(), p.index()), new double[3]);
+    }
+
+    /** The gust of the moment, −1 to 1. */
+    static float gust() {
+        return gust;
+    }
+
+    /** 0 outdoors to 1 indoors, for this frame. */
+    static float indoor(float partialTick) {
+        return Mth.lerp(partialTick, indoorBefore, indoor);
+    }
+
+    /** 1 with the camera in the open air, 0 in water, lava or powder snow. */
+    static float inAir(float partialTick) {
+        return Mth.lerp(partialTick, inAirBefore, inAir);
+    }
+
+    /** How much of each kind of lens surface shows now. */
+    static float lens(AtmosphereProfile.LensKind kind) {
+        float[] a = LENS.get(kind);
+        return a == null ? 0 : a[0];
+    }
+
+    /** The look of a lens surface (its colour), from the last profile that had it. */
+    static int lensColor(AtmosphereProfile.LensKind kind) {
+        AtmosphereMix.LensTarget t = LENS_LOOK.get(kind);
+        return t == null ? 0x808080 : t.color();
+    }
+
+    /** How much of a flash shows now, 0–1 (times the mix's brightness for the lift). */
+    static float flash() {
+        return FLASH.amount(FxClock.now());
+    }
+
+    private static boolean lensShowing() {
+        for (float[] a : LENS.values()) if (a[0] > 0) return true;
+        return false;
+    }
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        Minecraft mc = Minecraft.getInstance();
+        double now = FxClock.now();
+        AtmosphereState.tick(now, mc.level == null ? null : mc.level.dimension());
+        if (mc.level == null) {
+            reset();
+            return;
+        }
+        if (mc.isPaused()) return;
+        Camera camera = mc.gameRenderer.getMainCamera();
+        follow(mc, camera, false);
+        FLASH.tick(FxClock.tick(), mixed.flashRate, !mc.options.hideLightningFlash().get(), RANDOM::nextDouble);
+        AtmosphereRenderer.tickHeights(mc, camera, !mixed.particles.isEmpty());
+        // Layers no longer drawn forget their drift.
+        if (DRIFT.size() > mixed.particles.size() + 8) {
+            DRIFT.keySet().removeIf(k -> mixed.particles.stream().noneMatch(p -> Objects.equals(p.key(), k.key()) && p.index() == k.index()));
+        }
+    }
+
+    /**
+     * Follows the camera in and out of doors and water, and builds up or clears the lens: a step a tick, or all the way
+     * at once ({@code jump}).
+     */
+    private static void follow(Minecraft mc, Camera camera, boolean jump) {
+        indoorBefore = indoor;
+        inAirBefore = inAir;
+        float light = mc.level.getBrightness(LightLayer.SKY, BlockPos.containing(camera.getPosition()));
+        float indoorTarget = 1 - Mth.clamp((light - INDOOR_LIGHT) / (OUTDOOR_LIGHT - INDOOR_LIGHT), 0, 1);
+        float inAirTarget = camera.getFluidInCamera() == FogType.NONE ? 1 : 0;
+        indoor = jump ? indoorTarget : approach(indoor, indoorTarget, 1 / INDOOR_TICKS);
+        inAir = jump ? inAirTarget : approach(inAir, inAirTarget, 1 / FLUID_TICKS);
+        if (jump) {
+            indoorBefore = indoor;
+            inAirBefore = inAir;
+        }
+
+        // The lens builds up out in the open, facing into the wind, and clears indoors or as the atmosphere goes.
+        Vec3 look = Vec3.directionFromRotation(0, camera.getYRot());
+        float windLength = Mth.sqrt(mixed.windX * mixed.windX + mixed.windZ * mixed.windZ);
+        float into = windLength < 1e-3f ? 1 : (float) Math.max(0, -(look.x * mixed.windX + look.z * mixed.windZ) / windLength);
+        for (AtmosphereProfile.LensKind kind : AtmosphereProfile.LensKind.values()) {
+            AtmosphereMix.LensTarget t = mixed.lens.get(kind);
+            if (t != null) LENS_LOOK.put(kind, t);
+            AtmosphereMix.LensTarget look2 = LENS_LOOK.get(kind);
+            if (look2 == null) continue;
+            float target = t == null ? 0 : t.amount() * (1 - indoor) * inAir * (1 - t.facing() + t.facing() * into);
+            float[] a = LENS.computeIfAbsent(kind, k -> new float[1]);
+            if (jump) a[0] = target;
+            else a[0] = target > a[0] ? Math.min(target, a[0] + 1f / look2.build()) : Math.max(target, a[0] - 1f / look2.clear());
+            if (a[0] <= 0 && t == null) {
+                LENS.remove(kind);
+                LENS_LOOK.remove(kind);
+            }
+        }
+    }
+
+    /** The camera sways with the wind: a little, slowly, scaled by vanilla's distortion effects setting. */
+    @SubscribeEvent
+    static void sway(ViewportEvent.ComputeCameraAngles event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mixed.shake <= 0 || mc.level == null || CameraView.away()) return;
+        float scale = mc.options.screenEffectScale().get().floatValue();
+        if (scale <= 0) return;
+        float a = mixed.shake * scale * (0.6f + 0.4f * Math.max(0, gust));
+        double t = FxClock.now() / 20;
+        event.setYaw(event.getYaw() + a * 0.3f * Gusts.at(t * 0.8));
+        event.setPitch(event.getPitch() + a * 0.3f * Gusts.at(t * 0.9 + 17));
+        event.setRoll(event.getRoll() + a * 0.5f * Gusts.at(t * 0.6 + 31));
+    }
+
+    /**
+     * For development scenes only: the slow-following state (indoors or out, the lens building up) jumps to where it is
+     * heading, so a picture shows it without waiting half a minute.
+     */
+    public static void settle() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != null) follow(mc, mc.gameRenderer.getMainCamera(), true);
+    }
+
+    /** For development scenes only: a flash starts now if the rules allow one. */
+    public static void flashNow() {
+        FLASH.tick(FxClock.tick(), 1, !Minecraft.getInstance().options.hideLightningFlash().get(), () -> 0);
+    }
+
+    /** Everything gone: leaving the world. */
+    public static void reset() {
+        AtmosphereState.clearNow();
+        mixed = new AtmosphereMix.Mixed();
+        LENS.clear();
+        LENS_LOOK.clear();
+        DRIFT.clear();
+        FLASH.reset();
+        indoor = indoorBefore = 0;
+        inAir = inAirBefore = 1;
+        lastFrame = Double.NaN;
+    }
+
+    private static float approach(float from, float to, float step) {
+        return from < to ? Math.min(to, from + step) : Math.max(to, from - step);
+    }
+}

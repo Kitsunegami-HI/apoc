@@ -12,6 +12,8 @@ import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFocus;
+import dev.apoc.fx.client.atmosphere.AtmosphereClient;
+import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import dev.apoc.fx.client.dissolve.DissolveOverlay;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import javax.annotation.Nullable;
@@ -33,6 +35,7 @@ import org.lwjgl.opengl.GL30;
  * take the same path. First the glow and sparks of things dissolving ({@link DissolveOverlay}) are added to the picture,
  * as if the world had drawn them; then the passes, in order, each working on what the one before left:
  * <ol>
+ *     <li>the atmosphere ({@link AtmosphereRenderer}): haze and flashes, particles, its grade and lens surface;</li>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
  *     <li>the film grade of a camera shot ({@link CameraShot#cinema()}).</li>
@@ -48,9 +51,10 @@ public final class FxPasses {
     /** A blur of strength 1 reaches this share of the screen height. */
     static final float MAX_BLUR = 0.02f;
 
-    private static @Nullable TextureTarget copy, halfA, halfB, depth;
+    /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere. */
+    private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
-    private static boolean wantDepth, depthValid, dissolving;
+    private static boolean wantDepth, depthValid, dissolving, atmosphere, atmosphereDepth;
 
     private FxPasses() {}
 
@@ -59,7 +63,9 @@ public final class FxPasses {
     static void framePre(RenderFrameEvent.Pre event) {
         depthValid = false;
         dissolving = Dissolves.active();
-        wantDepth = ScreenState.focus() != null || dissolving;
+        atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
+        atmosphereDepth = atmosphere && AtmosphereRenderer.needsDepth();
+        wantDepth = ScreenState.focus() != null || dissolving || atmosphereDepth;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (anyActive()) {
@@ -70,11 +76,12 @@ public final class FxPasses {
             halfB.setFilterMode(GL11.GL_LINEAR);
         }
         if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
+        if (atmosphereDepth) near = fit(near, main.width, main.height, true, main.isStencilEnabled());
         main.bindWrite(true);
     }
 
     private static boolean anyActive() {
-        return ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return atmosphere || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -100,7 +107,7 @@ public final class FxPasses {
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
-        if (ScreenState.focus() == null && !Dissolves.overlayNeeded()) return;
+        if (ScreenState.focus() == null && !Dissolves.overlayNeeded() && !atmosphereDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (depth.width != main.width || depth.height != main.height) return;
         int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -125,6 +132,16 @@ public final class FxPasses {
         if (!anyActive() || copy == null || halfA == null || halfB == null || copy.width != main.width || copy.height != main.height) {
             if (drew) restore(main);
             return;
+        }
+
+        if (atmosphere) {
+            // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
+            boolean nearValid = atmosphereDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
+            if (nearValid) {
+                near.copyDepthFrom(main);
+                main.bindWrite(true);
+            }
+            AtmosphereRenderer.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
         }
 
         Timed<ScreenFocus> focus = ScreenState.focus();
@@ -194,14 +211,15 @@ public final class FxPasses {
         quad(sh, halfA);
     }
 
-    private static void blit(RenderTarget from, RenderTarget to, int filter) {
+    /** Copies colour from one target to another. For apoc-fx's own passes. */
+    public static void blit(RenderTarget from, RenderTarget to, int filter) {
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, from.frameBufferId);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, to.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, from.width, from.height, 0, 0, to.width, to.height, GL11.GL_COLOR_BUFFER_BIT, filter);
     }
 
     /** One quad over {@code into} with {@code sh}: no blending, no depth. */
-    private static void quad(ShaderInstance sh, RenderTarget into) {
+    public static void quad(ShaderInstance sh, RenderTarget into) {
         into.bindWrite(true);
         RenderSystem.disableBlend();
         RenderSystem.disableDepthTest();

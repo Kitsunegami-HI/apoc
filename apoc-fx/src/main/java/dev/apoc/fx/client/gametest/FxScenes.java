@@ -11,6 +11,7 @@ import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import dev.apoc.fx.client.FxClock;
+import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -75,7 +76,7 @@ public final class FxScenes {
      */
     private static final int REDRAW_AFTER_TICKS = 40;
 
-    private static final BlockPos EYE_BLOCK = new BlockPos(0, -60, 0);
+    static final BlockPos EYE_BLOCK = new BlockPos(0, -60, 0);
     private static final Vec3 NEAR = new Vec3(-2.5, -58, 4.5), MIDDLE = new Vec3(0.5, -58, 12.5), FAR = new Vec3(3.5, -58, 30.5);
     /** Things to dissolve, left of the pillars, and how long their dissolve takes. */
     private static final Vec3 STAND = new Vec3(4.5, -60, 7.5), SHEEP = new Vec3(2.5, -60, 9.5), ITEMS = new Vec3(3.5, -60, 5);
@@ -135,10 +136,24 @@ public final class FxScenes {
         SCENES.add(new Scene("dissolve_replace", () -> hold(BlockScenes.TICKS / 2f + 1, BlockScenes::replaceWall), 6));
         // In real time: 1024 blocks dissolve while the frame times are measured (logged), a picture halfway and at the end.
         SCENES.add(new Scene("dissolve_blocks_timed", () -> {}, BlockScenes.END + 4, BlockScenes::manyTick));
+        // The atmosphere (the sample profiles, not in the jar), in real time: the ash storm through the server by day, at
+        // night and from indoors; the storm's warning with its own wind and the horizon darkening towards its eye; two
+        // atmospheres mixed; snow with frost on the lens; rain with water on the lens and a flash. Then the frame times.
+        SCENES.add(new Scene("atmosphere_ash", AtmosphereScenes::ash, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("atmosphere_night", AtmosphereScenes::night, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("atmosphere_indoor", AtmosphereScenes::indoor, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("atmosphere_warning", AtmosphereScenes::warning, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("atmosphere_blend", AtmosphereScenes::blend, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("atmosphere_cold", AtmosphereScenes::cold, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("atmosphere_rain", AtmosphereScenes::rain, AtmosphereScenes.WAIT, AtmosphereScenes::rainTick));
+        SCENES.add(new Scene("atmosphere_timed", AtmosphereScenes::timedStart, AtmosphereScenes.TIMED_END + 4, AtmosphereScenes::timedTick));
         // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
         SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
         // A white cover over a move to the Nether (#55). Keep it last: it leaves the player in the Nether.
         SCENES.add(new Scene("cover_dimension", CrossingScene::start, CrossingScene.MIN_WAIT, CrossingScene::tick));
+        // -PfxScenes=<prefix>: only the scenes whose names start with it.
+        String only = System.getProperty("apoc.fx.scenes", "all");
+        if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
     }
 
     private static void dissolveFallenPig() {
@@ -248,6 +263,7 @@ public final class FxScenes {
         if (!ENABLED || stage != Stage.SCENES) return;
         if ("dissolve_mobs_timed".equals(SCENES.get(index).name())) MobScenes.frame(sceneTicks);
         if ("dissolve_blocks_timed".equals(SCENES.get(index).name())) BlockScenes.manyFrame(sceneTicks);
+        if ("atmosphere_timed".equals(SCENES.get(index).name())) AtmosphereScenes.timedFrame(sceneTicks);
         boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
         if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
@@ -266,6 +282,7 @@ public final class FxScenes {
     private static void next() {
         FxClient.reset();
         FxClient.clearDissolves();
+        AtmosphereClient.reset();
         FxClock.hold(null);
         frames = 0;
         sceneTicks = 0;
@@ -317,6 +334,7 @@ public final class FxScenes {
         }
         addSubjects(level);
         BlockScenes.build(level);
+        AtmosphereScenes.build(level);
     }
 
     /** Things to dissolve, to the left of the pillars: no AI, so they stay put and face the camera. */

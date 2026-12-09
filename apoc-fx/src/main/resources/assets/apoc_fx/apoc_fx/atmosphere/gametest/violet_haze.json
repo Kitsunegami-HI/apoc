@@ -1,0 +1,5 @@
+{
+  "grade": {"tint": "#E8E0F0", "saturation": 0.8},
+  "haze": {"color": "#5C5468", "visibility": 40, "falloff": 60},
+  "particles": [{"shape": "flake", "color": "#8A7FA0", "alpha": 0.5, "size": [0.03, 0.06], "count": 600, "radius": 16, "fall": 0.2, "flutter": 0.8}]
+}

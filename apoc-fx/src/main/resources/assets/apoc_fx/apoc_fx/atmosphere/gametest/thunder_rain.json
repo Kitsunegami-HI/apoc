@@ -1,0 +1,8 @@
+{
+  "grade": {"saturation": 0.8, "contrast": 1.05, "exposure": -0.4},
+  "haze": {"color": "#59606B", "visibility": 60, "falloff": 50},
+  "particles": [{"shape": "streak", "color": "#A8B4C4", "alpha": 0.45, "size": [0.015, 0.025], "count": 6000, "radius": 20, "fall": 12, "wind": 0.4}],
+  "wind": {"direction": 200, "speed": 3},
+  "lens": [{"kind": "water", "amount": 0.7, "color": "#C8D4E0", "build": 100, "clear": 200}],
+  "flash": {"per_minute": 6, "brightness": 0.45, "color": "#DDE6FF"}
+}

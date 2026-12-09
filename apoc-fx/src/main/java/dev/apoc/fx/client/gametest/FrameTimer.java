@@ -70,7 +70,7 @@ final class FrameTimer {
                 cellFrames == 0 ? 0 : cellSum / cellFrames, peakCells);
     }
 
-    private static String stats(List<Long> frames) {
+    static String stats(List<Long> frames) {
         if (frames.isEmpty()) return "no frames";
         long[] f = frames.stream().mapToLong(Long::longValue).sorted().toArray();
         double avg = Arrays.stream(f).average().orElse(0) / 1e6;
