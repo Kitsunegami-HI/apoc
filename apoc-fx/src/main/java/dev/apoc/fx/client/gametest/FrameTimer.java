@@ -11,7 +11,9 @@ import net.minecraft.client.Minecraft;
  * how many cells were cut per frame meanwhile.
  */
 final class FrameTimer {
-    private final List<Long> before = new ArrayList<>(), during = new ArrayList<>();
+    /** Ticks counted as the start: the server's message arriving and the client setting up for it. */
+    static final int STARTING = 4;
+    private final List<Long> before = new ArrayList<>(), starting = new ArrayList<>(), during = new ArrayList<>();
     private final IntSupplier cells;
     private long lastFrame, cellSum, cellFrames;
     private int peakCells;
@@ -31,16 +33,22 @@ final class FrameTimer {
         mc.options.enableVsync().set(false);
         mc.options.framerateLimit().set(260);
         before.clear();
+        starting.clear();
         during.clear();
         cellSum = cellFrames = peakCells = 0;
         lastFrame = 0;
     }
 
-    /** Each frame: counted as before the effect, during it, or not at all. */
-    void frame(boolean isBefore, boolean isDuring) {
+    /**
+     * Each frame, by the scene tick {@code t}: before the effect from {@code from}, while it starts (the message
+     * arriving, everything set up for it) for {@link #STARTING} ticks from {@code start}, during it after that until {@code end}.
+     */
+    void frame(int t, int from, int start, int end) {
+        boolean isBefore = t >= from && t < start, isStarting = t >= start && t < start + STARTING, isDuring = t >= start + STARTING && t < end;
         long now = System.nanoTime();
         if (lastFrame != 0) {
             if (isBefore) before.add(now - lastFrame);
+            else if (isStarting) starting.add(now - lastFrame);
             else if (isDuring) {
                 during.add(now - lastFrame);
                 int c = cells.getAsInt();
@@ -57,7 +65,8 @@ final class FrameTimer {
         Minecraft mc = Minecraft.getInstance();
         mc.options.enableVsync().set(vsync);
         mc.options.framerateLimit().set(frameCap);
-        return String.format("without it %s; with it %s; cells cut per frame %d on average, %d at most", stats(before), stats(during),
+        return String.format("without it %s; starting (the first %d ticks) %s; with it %s; cells per frame %d on average, %d at most",
+                stats(before), STARTING, stats(starting), stats(during),
                 cellFrames == 0 ? 0 : cellSum / cellFrames, peakCells);
     }
 
