@@ -29,7 +29,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * Downed and the lethal wound (design doc, medical: downed and lethal wounds; decision 22). A player is downed when their
  * chest gives out, or by a death apoc-medical did not decide, and with it takes a lethal wound. Down, they crawl (vanilla's
- * one-block crawling pose, forced on land as well, on the server and on every client: {@link #crawl}) and bleed out
+ * one-block crawling pose, forced on land as well, on the server and on every client: {@link #crawl}; a player on two
+ * disabled legs crawls the same way without being downed) and bleed out
  * after {@code downedSeconds} (90 by default) unless got up first: someone holds the use key on them for
  * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts. Getting up only stands them up: the
  * lethal wound stays, the chest a hidden tenth that drains away over {@code lethalWoundSeconds} (about ten minutes), and
@@ -48,8 +49,13 @@ public final class Downed {
     /** No jumping: the crawling pose alone does not stop a jump in the open (in vanilla only a low ceiling does). */
     static final AttributeModifier NO_JUMP = new AttributeModifier(ApocMedical.id("downed_no_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
-    /** Players whose crawl apoc-medical forced, so that only that forced pose is ever let go. Server and client alike. */
-    private static final Set<Player> CRAWLING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    /**
+     * Players whose crawl apoc-medical forced, so that only that forced pose is ever let go: one set for each side. In
+     * single player both sides run in one process, and players are equal by entity id, so the server's player and the
+     * client's would otherwise be one entry, and whichever side let go first would leave the other one crawling.
+     */
+    private static final Set<Player> CRAWLING_SERVER = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<Player> CRAWLING_CLIENT = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Downed() {}
 
@@ -89,7 +95,7 @@ public final class Downed {
         Rescue.forget(player);
         body.set(Part.CHEST, Math.max(body.hp(Part.CHEST), body.max(Part.CHEST) * REVIVED_CHEST));
         Bodies.apply(player, body);
-        crawl(player, false);
+        crawl(player, crawls(player));
         Bodies.sync(player);
         NeoForge.EVENT_BUS.post(new DownedEvent.Revive(player, rescuer));
     }
@@ -98,6 +104,15 @@ public final class Downed {
     public static boolean is(Player player) {
         Body body = Bodies.peek(player);
         return body != null && body.downed();
+    }
+
+    /**
+     * Whether the player crawls: downed, or unable to stand on two disabled legs (#112) while not riding anything (a
+     * mount or a seat carries them as it is). Either side; dead or alive.
+     */
+    public static boolean crawls(Player player) {
+        Body body = Bodies.peek(player);
+        return body != null && (body.downed() || body.cannotStand() && !player.isPassenger());
     }
 
     /**
@@ -130,7 +145,7 @@ public final class Downed {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
-            crawl(player, body.downed());
+            crawl(player, crawls(player));
             if (body.downed()) {
                 if (Rescue.tick(player)) continue;
                 if (body.tickDowned()) bleedOut(player);
@@ -156,25 +171,27 @@ public final class Downed {
     }
 
     /**
-     * Puts the crawl on or takes it off, on either side. On: the forced crawling pose ({@link Pose#SWIMMING}, which on
-     * land is vanilla's one-block crawl: the client slows the player to sneaking speed, too slow to start a sprint by key
-     * or double tap), and as a fallback any sprint stopped; on the server, no jumping. Off (got up or dead): the forced
+     * Puts the crawl on or takes it off, on either side: for the downed, and for players who cannot stand on two disabled
+     * legs ({@link #crawls}). On: the forced crawling pose ({@link Pose#SWIMMING}, which on land is vanilla's one-block
+     * crawl: the client slows the player to sneaking speed, too slow to start a sprint by key or double tap), and as a
+     * fallback any sprint stopped; on the server, no jumping. Off (got up, a painkiller at work, or dead): the forced
      * pose let go, and the player's own tick picks their pose again. The server's pose reaches every client; each client
      * forces it too, as a player's own tick would otherwise stand them back up.
      */
-    public static void crawl(Player player, boolean downed) {
-        if (downed) {
+    public static void crawl(Player player, boolean on) {
+        Set<Player> crawling = player.level().isClientSide ? CRAWLING_CLIENT : CRAWLING_SERVER;
+        if (on) {
             if (player.getForcedPose() != Pose.SWIMMING) {
                 player.setForcedPose(Pose.SWIMMING);
-                CRAWLING.add(player);
+                crawling.add(player);
             }
             if (!player.hasPose(Pose.SWIMMING)) player.setPose(Pose.SWIMMING);
             if (player.isSprinting()) player.setSprinting(false);
-        } else if (CRAWLING.remove(player)) {
+        } else if (crawling.remove(player)) {
             player.setForcedPose(null);
             if (player.hasPose(Pose.SWIMMING)) player.setPose(Pose.STANDING);
         }
-        if (!player.level().isClientSide) hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, downed);
+        if (!player.level().isClientSide) hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, on);
     }
 
     private static void hold(@Nullable AttributeInstance attribute, AttributeModifier modifier, boolean on) {

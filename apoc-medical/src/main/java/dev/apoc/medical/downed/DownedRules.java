@@ -128,26 +128,26 @@ public final class DownedRules {
 
     /**
      * The crawl, on both sides and for every player a client can see, before the player's tick picks their pose: forced
-     * while downed, let go once up or dead.
+     * while downed or unable to stand ({@link Downed#crawls}), let go once up or dead.
      */
     @SubscribeEvent
     static void holdCrawl(PlayerTickEvent.Pre event) {
         Player player = event.getEntity();
-        Downed.crawl(player, Downed.is(player) && player.isAlive());
+        Downed.crawl(player, Downed.crawls(player) && player.isAlive());
     }
 
     /**
      * After the player's tick, on both sides: the crawl forced again (another mod's own crawl, such as TaCZ's, lets go of
-     * a forced crawling pose when it stops), no sprinting (a fallback: the crawl already keeps one from starting), and
-     * off any mount (one the rider steers would carry them about).
+     * a forced crawling pose when it stops), no sprinting (a fallback: the crawl already keeps one from starting), and,
+     * for the downed, off any mount (one the rider steers would carry them about).
      */
     @SubscribeEvent
     static void afterTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (!Downed.is(player) || !player.isAlive()) return;
+        if (!Downed.crawls(player) || !player.isAlive()) return;
         Downed.crawl(player, true);
         if (player.isSprinting()) player.setSprinting(false);
-        if (player.isPassenger()) player.stopRiding();
+        if (player.isPassenger() && Downed.is(player)) player.stopRiding();
     }
 
     /** No mounting while downed, on either side. Getting off is always allowed. */

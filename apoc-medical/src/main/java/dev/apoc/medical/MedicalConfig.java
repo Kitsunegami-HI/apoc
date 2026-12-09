@@ -19,6 +19,11 @@ public final class MedicalConfig {
                     "times this. A first guess, to be tuned in M1 play.")
             .defineInRange("limbOverflow", 0.7, 0.0, 1.0);
 
+    static final ModConfigSpec.DoubleValue ABDOMEN_OVERFLOW = BUILDER
+            .comment("Damage an empty abdomen cannot take (its own and what empty limbs pass on to it) goes on to the chest",
+                    "times this: the belly spreads damage rather than soaking it (decision 15).")
+            .defineInRange("abdomenOverflow", 1.5, 1.0, 3.0);
+
     static final ModConfigSpec.IntValue DOWNED_SECONDS = BUILDER
             .comment("How long a downed player lasts before bleeding out, in seconds (design doc: 90).")
             .defineInRange("downedSeconds", 90, 1, 3600);
@@ -51,22 +56,17 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
-        BUILDER.comment("What a hurt part does to the player. Heavily hurt: below half (and not full again since); disabled: at zero.",
-                "A fracture doubles its part's debuffs and makes it count as heavily hurt; splinted, it counts once. First guesses.").push("debuffs");
+        BUILDER.comment("What a hurt part does to the player. Heavily hurt: below half (and not full again since); disabled: at zero,",
+                "which counts as heavily hurt too. A fracture doubles its part's debuffs and makes it count as heavily hurt;",
+                "splinted, it counts once. First guesses.").push("debuffs");
     }
 
     public static final ModConfigSpec.DoubleValue ARM_HEAVY = BUILDER
-            .comment("Attack speed lost for each heavily hurt arm, as a share.")
+            .comment("Attack speed lost for each heavily hurt (or disabled) arm, as a share.")
             .defineInRange("armHeavy", 0.15, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue ARM_DISABLED = BUILDER
-            .comment("Attack speed lost for each disabled arm, as a share.")
-            .defineInRange("armDisabled", 0.4, 0.0, 1.0);
     public static final ModConfigSpec.DoubleValue LEG_HEAVY = BUILDER
-            .comment("Walking speed lost for each heavily hurt leg, as a share.")
+            .comment("Walking speed lost for each heavily hurt (or disabled) leg, as a share.")
             .defineInRange("legHeavy", 0.1, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue LEG_DISABLED = BUILDER
-            .comment("Walking speed lost for each disabled leg, as a share. A disabled leg also stops sprinting.")
-            .defineInRange("legDisabled", 0.25, 0.0, 1.0);
     public static final ModConfigSpec.DoubleValue ABDOMEN_HEAVY_HUNGER = BUILDER
             .comment("Hunger (food exhaustion) times this while the abdomen is heavily hurt.")
             .defineInRange("abdomenHeavyHunger", 1.5, 1.0, 10.0);
@@ -82,6 +82,42 @@ public final class MedicalConfig {
     public static final ModConfigSpec.IntValue BREATHLESS_FOR = BUILDER
             .comment("How long out of breath lasts, in seconds: no sprinting.")
             .defineInRange("breathlessSeconds", 3, 0, 600);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Disabled arms and legs (#112). A disabled leg limps and a disabled arm trembles, as strong as vanilla's",
+                "slowness, and weakness with mining fatigue, at the levels below. A wound with a grade on a disabled limb (an",
+                "unsplinted fracture: 1) puts its limp or tremor that many levels up. First guesses, to be tuned in play.").push("limbs");
+    }
+
+    public static final ModConfigSpec.IntValue LIMP_ONE_LEG = BUILDER
+            .comment("Slowness level of the limp with one leg disabled. The player can still sprint and jump, at a cost (strain).")
+            .defineInRange("limpOneLeg", 1, 0, 10);
+    public static final ModConfigSpec.IntValue LIMP_BOTH_LEGS = BUILDER
+            .comment("Slowness level with both legs disabled while a painkiller lets the player stand. Without one they crawl.",
+                    "Either way, no sprinting and no jumping.")
+            .defineInRange("limpBothLegs", 3, 0, 10);
+    public static final ModConfigSpec.DoubleValue STRAIN_DAMAGE = BUILDER
+            .comment("Damage to a disabled leg for each jump and each second of sprinting on it. The leg is empty, so it goes",
+                    "on to the trunk as any other hit on it does.")
+            .defineInRange("strainDamage", 0.5, 0.0, 20.0);
+    public static final ModConfigSpec.DoubleValue STRAIN_PAIN = BUILDER
+            .comment("Pain each strain adds to the leg, building up to 2 and fading a minute after the last.")
+            .defineInRange("strainPain", 0.5, 0.0, 2.0);
+    public static final ModConfigSpec.IntValue TREMOR_ONE_ARM = BUILDER
+            .comment("Weakness and mining fatigue level of the tremor with one arm disabled.")
+            .defineInRange("tremorOneArm", 1, 0, 10);
+    public static final ModConfigSpec.IntValue TREMOR_BOTH_ARMS = BUILDER
+            .comment("Weakness and mining fatigue level of the tremor with both arms disabled.")
+            .defineInRange("tremorBothArms", 4, 0, 10);
+    public static final ModConfigSpec.DoubleValue DROP_ONE_ARM = BUILDER
+            .comment("Chance that a trembling hand lets go of what it holds: the main hand on each attack, the off hand on each use",
+                    "(raising a shield, placing or using what it holds), when that hand's arm is the one disabled. Which arm is the",
+                    "main one goes by the player's main hand setting.")
+            .defineInRange("dropOneArm", 0.1, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue DROP_BOTH_ARMS = BUILDER
+            .comment("The same chance with both arms disabled.")
+            .defineInRange("dropBothArms", 0.4, 0.0, 1.0);
 
     static {
         BUILDER.pop();
@@ -147,6 +183,11 @@ public final class MedicalConfig {
     /** The share of what an empty limb cannot take that goes on to the abdomen and the chest. */
     public static float limbOverflow() {
         return (float) (SPEC.isLoaded() ? LIMB_OVERFLOW.getAsDouble() : LIMB_OVERFLOW.getDefault());
+    }
+
+    /** What an empty abdomen cannot take goes on to the chest times this. */
+    public static float abdomenOverflow() {
+        return (float) (SPEC.isLoaded() ? ABDOMEN_OVERFLOW.getAsDouble() : ABDOMEN_OVERFLOW.getDefault());
     }
 
     /** How long a downed player lasts before bleeding out, in ticks. */

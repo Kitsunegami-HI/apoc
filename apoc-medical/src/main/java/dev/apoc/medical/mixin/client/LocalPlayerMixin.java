@@ -8,8 +8,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Sprinting is the client's to start and stop. When the server says the body does not allow it (a disabled leg, out of
- * breath), the client treats it as it treats an empty stomach: no sprint starts, and one under way stops.
+ * Sprinting is the client's to start and stop. When the server says the body does not allow it (both legs disabled, out
+ * of breath), the client treats it as it treats an empty stomach: no sprint starts, and one under way stops.
  */
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {

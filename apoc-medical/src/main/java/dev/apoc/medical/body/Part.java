@@ -47,8 +47,8 @@ public enum Part {
 
     /**
      * Arms and legs. Once one is empty, what it cannot take (now and from later hits) goes on to the abdomen and the
-     * chest, scaled by the limb overflow ratio; what the abdomen cannot take goes on to the chest; what the head or the
-     * chest cannot take is lost.
+     * chest, scaled by the limb overflow ratio; what the abdomen cannot take goes on to the chest, scaled up by the
+     * abdomen overflow ratio; what the head or the chest cannot take is lost.
      */
     public boolean limb() {
         return this == LEFT_ARM || this == RIGHT_ARM || this == LEFT_LEG || this == RIGHT_LEG;

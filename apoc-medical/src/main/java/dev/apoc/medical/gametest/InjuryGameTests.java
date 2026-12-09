@@ -240,16 +240,20 @@ public final class InjuryGameTests {
         body.wound(Part.LEFT_ARM, Injuries.FRACTURE).setTreated(true);
         Conditions.applyDebuffs(player);
         expectModifier(h, player, Conditions.ARM_DEBUFF, true, -0.15);
-        // A fracture on a sound part makes it count as heavily hurt.
+        // A fracture on a sound part makes it count as heavily hurt; a disabled part counts as heavily hurt too (its
+        // limp and tremor come on top: LimbGameTests).
         body.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1);
         body.set(Part.LEFT_LEG, 0);
         Conditions.applyDebuffs(player);
-        expectModifier(h, player, Conditions.LEG_DEBUFF, false, -0.25 - 0.1 * 2);
-        h.assertFalse(Conditions.canSprint(player), "a disabled leg still lets the player sprint");
+        expectModifier(h, player, Conditions.LEG_DEBUFF, false, -0.1 - 0.1 * 2);
+        body.set(Part.RIGHT_LEG, 0);
+        Conditions.applyDebuffs(player);
+        h.assertFalse(Conditions.canSprint(player), "two disabled legs still let the player sprint");
         h.assertFalse(BodySync.state(player, body).canSprint(), "the client is not told the player cannot sprint");
         body.removeWoundsIf((id, w) -> true);
         body.set(Part.LEFT_ARM, 9);
         body.set(Part.LEFT_LEG, 10);
+        body.set(Part.RIGHT_LEG, 10);
         Conditions.applyDebuffs(player);
         h.assertTrue(player.getAttribute(Attributes.ATTACK_SPEED).getModifier(Conditions.ARM_DEBUFF) == null, "a sound body kept the arm debuff");
         h.assertTrue(player.getAttribute(Attributes.MOVEMENT_SPEED).getModifier(Conditions.LEG_DEBUFF) == null, "a sound body kept the leg debuff");

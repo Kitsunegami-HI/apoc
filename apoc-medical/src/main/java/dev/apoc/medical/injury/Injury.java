@@ -64,13 +64,16 @@ public record Injury(Effects effects, Optional<Effects> treated, List<Cause> cau
      * @param pain   added to the body's pain
      * @param debuff the part's debuffs, multiplied (a fracture: 2); any above 0 makes the part count as heavily hurt for
      *               them. 0: none of its own
+     * @param grade  levels added to the limp or tremor of a disabled arm or leg it is on (a fracture: 1; splinted: 0).
+     *               Whatever the severity, and not added up: the most among the disabled limbs' wounds counts
      */
-    public record Effects(float bleed, float pain, float debuff) {
-        public static final Effects NONE = new Effects(0, 0, 0);
+    public record Effects(float bleed, float pain, float debuff, int grade) {
+        public static final Effects NONE = new Effects(0, 0, 0, 0);
         public static final MapCodec<Effects> MAP_CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.floatRange(0, Float.MAX_VALUE).optionalFieldOf("bleed", 0f).forGetter(Effects::bleed),
                 Codec.FLOAT.optionalFieldOf("pain", 0f).forGetter(Effects::pain),
-                Codec.floatRange(0, 100).optionalFieldOf("debuff", 0f).forGetter(Effects::debuff)
+                Codec.floatRange(0, 100).optionalFieldOf("debuff", 0f).forGetter(Effects::debuff),
+                Codec.intRange(0, 10).optionalFieldOf("grade", 0).forGetter(Effects::grade)
         ).apply(i, Effects::new));
         public static final Codec<Effects> CODEC = MAP_CODEC.codec();
     }

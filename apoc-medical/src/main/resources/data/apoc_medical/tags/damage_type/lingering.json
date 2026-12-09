@@ -1,6 +1,7 @@
 {
   "values": [
     "apoc_medical:bleeding",
+    "apoc_medical:strain",
     "minecraft:starve",
     "minecraft:magic",
     "minecraft:wither",

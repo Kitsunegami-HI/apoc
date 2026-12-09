@@ -1,6 +1,7 @@
 {
   "pain": 2,
   "debuff": 2,
+  "grade": 1,
   "treated": {"pain": 1, "debuff": 1},
   "parts": ["chest", "left_arm", "right_arm", "left_leg", "right_leg"],
   "causes": [
