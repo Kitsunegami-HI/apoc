@@ -4,11 +4,15 @@ import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.region.RegionPos;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtUtils;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -57,6 +61,9 @@ public final class Storm {
     final int index;
     /** The regions it has reached (what it leaves there is left once). */
     final LongOpenHashSet arrived = new LongOpenHashSet();
+    /** The players told it has reached them, and those told what the open sky costs in it (each once a disaster). */
+    final Set<UUID> told = new HashSet<>();
+    final Set<UUID> hinted = new HashSet<>();
     /** The stage last told to everyone. */
     Stage posted = Stage.WARNING;
     /** Stopped by command: it ends without what its end would do. */
@@ -259,12 +266,31 @@ public final class Storm {
 
     /** Everything begins clearing at {@code now}, if it was not already. */
     public void easeNow(long now) {
-        if (forcedEase < 0 || forcedEase > now) forcedEase = now;
+        easeBy(now);
+    }
+
+    /**
+     * Everything begins clearing at {@code at} at the latest (it may lie ahead); returns whether that is sooner than it
+     * would have.
+     */
+    public boolean easeBy(long at) {
+        if (forcedEase >= 0 && forcedEase <= at) return false;
+        forcedEase = at;
+        return true;
     }
 
     /** The warning ends now: it reaches the eye at once, and the rest of its time line moves up with it. */
     public void arriveNow(long now) {
         if (now < activeAt) activeAt = now;
+    }
+
+    /**
+     * Makes it over everywhere by {@code deadline} if it would last longer: it begins clearing {@code easingTicks} before
+     * (or at {@code now}, if that is already past). Returns whether it changed anything.
+     */
+    public boolean fit(long deadline, long now) {
+        if (ended || end() <= deadline) return false;
+        return easeBy(Math.max(now, deadline - easingTicks));
     }
 
     /** It is over now, everywhere. */
@@ -304,10 +330,18 @@ public final class Storm {
         tag.putFloat("wind", wind);
         tag.putInt("index", index);
         tag.putLongArray("arrived", arrived.toLongArray());
+        tag.put("told", uuids(told));
+        tag.put("hinted", uuids(hinted));
         tag.putString("posted", posted.name());
         tag.putBoolean("stopped", stopped);
         tag.putBoolean("ended", ended);
         return tag;
+    }
+
+    private static ListTag uuids(Set<UUID> ids) {
+        ListTag list = new ListTag();
+        for (UUID id : ids) list.add(NbtUtils.createUUID(id));
+        return list;
     }
 
     public static @Nullable Storm load(CompoundTag tag) {
@@ -325,6 +359,8 @@ public final class Storm {
                 tag.getInt("index"));
         storm.forcedEase = tag.getLong("forced_ease");
         for (long r : tag.getLongArray("arrived")) storm.arrived.add(r);
+        for (Tag t : tag.getList("told", Tag.TAG_INT_ARRAY)) storm.told.add(NbtUtils.loadUUID(t));
+        for (Tag t : tag.getList("hinted", Tag.TAG_INT_ARRAY)) storm.hinted.add(NbtUtils.loadUUID(t));
         try {
             storm.posted = Stage.valueOf(tag.getString("posted"));
         } catch (IllegalArgumentException e) {

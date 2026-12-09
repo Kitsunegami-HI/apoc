@@ -50,6 +50,7 @@ import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraft.world.level.LightLayer;
 
 /**
  * The spawn director. The tests shrink its distances (3-7 blocks instead of 24-64) so everything happens inside a
@@ -313,26 +314,30 @@ public final class DirectorGameTests {
      * doMobSpawning goes back to what it was, and every mob that joined any level meanwhile is removed (the server's
      * other players, left over from the lib's tests, get monsters too).
      */
-    @GameTest(template = ARENA, batch = "director_live", timeoutTicks = 300)
+    @GameTest(template = ARENA, batch = "director_live", timeoutTicks = 1200)
     public static void runsOnTheServerTick(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         h.assertTrue(RaidConfig.directorEnabled(), "the director is off in the config");
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
-        DirectorTestHooks.recordJoins();
         List<ChunkPos> forced = forceChunksAround(level, player, 5);
         GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
         boolean spawningWas = spawning.get();
-        spawning.set(true, server);
         DirectorSettings s = RaidConfig.director();
-        boolean nightAtStart = level.isNight();
-        h.runAfterDelay(160, () -> {
+        boolean[] nightAtStart = new boolean[1];
+        // Spawning goes on only once the chunks the director spawns into are running (on a loaded machine that can
+        // take long); from then on the director has 160 ticks.
+        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, player.blockPosition(), 4)).thenExecute(() -> {
+            DirectorTestHooks.recordJoins();
+            spawning.set(true, server);
+            nightAtStart[0] = level.isNight();
+        }).thenExecuteAfter(160, () -> {
             spawning.set(spawningWas, server);
             double reach = s.maxDistance() + 16;
             List<Mob> ours = DirectorIndex.in(level.dimension()).stream().filter(m -> m.distanceToSqr(player) <= reach * reach).toList();
             double heat = NoiseHeat.heatNear(level.dimension(), player.position(), s.clusterRadius() / 2 + s.maxDistance(), server.getTickCount());
             RegionQuery.Info region = RegionQuery.get().at(level, player.blockPosition());
-            int budget = Math.max(Director.budget(s, 1, 1, nightAtStart, region, heat), Director.budget(s, 1, 1, level.isNight(), region, heat));
+            int budget = Math.max(Director.budget(s, 1, 1, nightAtStart[0], region, heat), Director.budget(s, 1, 1, level.isNight(), region, heat));
             try {
                 h.assertTrue(!ours.isEmpty(), "the director spawned nothing around the player in 160 ticks");
                 // (Not their distance: they have been walking about for 160 ticks. Spawn distances are checked as they spawn.)
@@ -352,12 +357,24 @@ public final class DirectorGameTests {
      * floor, zombies still find spots. Turned on, lightRules keeps monsters out of block light above the dimension's
      * limit (0 in the overworld); animals still come.
      */
-    @GameTest(template = ARENA, batch = "director_light", timeoutTicks = 60)
+    @GameTest(template = ARENA, batch = "director_light", timeoutTicks = 600)
     public static void lightKeepsNothingAwayUnlessConfigured(GameTestHelper h) {
         for (int x = 0; x <= 16; x += 4) for (int z = 0; z <= 16; z += 4) h.setBlock(x, -1, z, Blocks.GLOWSTONE);
-        ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
-        h.runAfterDelay(10, () -> { // light spreads over a few ticks
+        // Light spreads on its own thread, a few ticks behind, or many on a loaded machine: wait until every open spot on
+        // the floor a spawn could take (3-7 blocks from the middle, so 1-15 across) is lit, then look.
+        h.startSequence().thenWaitUntil(() -> {
             ServerLevel level = h.getLevel();
+            int limit = level.dimensionType().monsterSpawnBlockLightLimit();
+            for (int x = 1; x <= 15; x++) {
+                for (int z = 1; z <= 15; z++) {
+                    BlockPos at = h.absolutePos(new BlockPos(x, 0, z));
+                    if (!level.getBlockState(at).isAir()) continue;
+                    h.assertTrue(level.getBrightness(LightLayer.BLOCK, at) > limit, "the floor is not lit yet at " + x + ", " + z);
+                }
+            }
+        }).thenExecute(() -> {
+            ServerLevel level = h.getLevel();
+            ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
             try {
                 h.assertTrue(Director.findSpawnPos(level, List.of(player), EntityType.ZOMBIE, settings(50, 50, 60, 300, 96),
                         level.getRandom(), null).isPresent(), "by default, no zombie spot in a lit arena");
@@ -371,8 +388,7 @@ public final class DirectorGameTests {
             } finally {
                 leave(h, player);
             }
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     /**
