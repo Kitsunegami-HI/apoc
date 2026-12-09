@@ -13,8 +13,9 @@ import javax.imageio.ImageIO;
  *
  * The layout is the one {@code InfectedModel} builds: a 64×64 humanoid sheet (head at 0,0; body 16,16; right arm 40,16;
  * left arm 32,48; right leg 0,16; left leg 16,48) and the core, a 4×3×1 box at 0,32. Each entity type has four sheets in
- * it, named after its id (#88): the body, its outer layer ({@code _outer}: no core; hair, a hood, a jacket, clear in
- * front of the core), its glow layer and the glow's white flash. Fixed seeds: running it again writes the same files.
+ * it, named after its id (#88): the body, its outer layer ({@code _outer}, left blank here: whatever it held would cover
+ * the art's bodies until the art draws its own), its glow layer and the glow's white flash. Fixed seeds: running it again
+ * writes the same files.
  */
 public final class PlaceholderTextures {
     private static final int SIZE = 64;
@@ -31,11 +32,11 @@ public final class PlaceholderTextures {
         File out = new File(args.length > 0 ? args[0] : ".");
         if (!out.isDirectory() && !out.mkdirs()) throw new IOException("cannot create " + out);
         write(skin(new Outfit(0x6B5A45, 0x584A39, 0x3E4A5C, 0x333C4A, true), 11), new File(out, "shambler.png"));
-        write(hair(12), new File(out, "shambler_outer.png"));
+        write(blank(), new File(out, "shambler_outer.png"));
         write(glow(true), new File(out, "shambler_glow.png"));
         write(whiten(glow(true)), new File(out, "shambler_glow_flash.png"));
         write(skin(new Outfit(0x3A3D42, 0x2E3135, 0x26282B, 0x1F2023, false), 23), new File(out, "runner.png"));
-        write(hoodedJacket(24), new File(out, "runner_outer.png"));
+        write(blank(), new File(out, "runner_outer.png"));
         write(glow(false), new File(out, "runner_glow.png"));
         write(whiten(glow(false)), new File(out, "runner_glow_flash.png"));
     }
@@ -87,46 +88,9 @@ public final class PlaceholderTextures {
         return img;
     }
 
-    /** An outer layer of lank hair: over the crown, the sides and the back, a fringe only along the top of the face. */
-    static BufferedImage hair(long seed) {
-        BufferedImage img = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-        Random r = new Random(seed);
-        int hair = 0x4A4238, shade = 0x3A332B;
-        box(img, 0, 0, 8, 8, 8, (f, x, y, w, h) -> switch (f) {
-            case TOP -> noisy(r, hair, shade);
-            case RIGHT, LEFT -> y < 4 || (y < 6 && r.nextBoolean()) ? noisy(r, hair, shade) : 0;
-            case BACK -> y < 6 || (y < 7 && r.nextBoolean()) ? noisy(r, hair, shade) : 0;
-            case FRONT -> y == 0 && r.nextInt(3) > 0 ? noisy(r, hair, shade) : 0;
-            case BOTTOM -> 0;
-        });
-        return img;
-    }
-
-    /**
-     * An outer layer of a hood framing the face (the front only along its rim, clear of the core) and a jacket worn open
-     * over the shirt, its sleeves to the wrist and its hem over the top of the trousers.
-     */
-    static BufferedImage hoodedJacket(long seed) {
-        BufferedImage img = new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
-        Random r = new Random(seed);
-        int cloth = 0x4A5A4E, shade = 0x3C4A40;
-        box(img, 0, 0, 8, 8, 8, (f, x, y, w, h) -> switch (f) {
-            case TOP, RIGHT, LEFT, BACK -> noisy(r, cloth, shade);
-            case FRONT -> y == 0 || x == 0 || x == w - 1 ? noisy(r, shade, 0x2F3A33) : 0;
-            case BOTTOM -> 0;
-        });
-        box(img, 16, 16, 8, 12, 4, (f, x, y, w, h) -> switch (f) {
-            case FRONT -> x < 2 || x >= w - 2 ? noisy(r, cloth, shade) : 0;
-            case BOTTOM -> 0;
-            default -> noisy(r, cloth, shade);
-        });
-        Painter sleeve = (f, x, y, w, h) -> f == Face.BOTTOM || y >= h - 2 ? 0 : noisy(r, cloth, shade);
-        box(img, 40, 16, 4, 12, 4, sleeve);
-        box(img, 32, 48, 4, 12, 4, sleeve);
-        Painter hem = (f, x, y, w, h) -> f != Face.TOP && f != Face.BOTTOM && y < 2 ? noisy(r, cloth, shade) : 0;
-        box(img, 0, 16, 4, 12, 4, hem);
-        box(img, 16, 48, 4, 12, 4, hem);
-        return img;
+    /** A sheet with nothing on it: an outer layer that draws nothing. */
+    static BufferedImage blank() {
+        return new BufferedImage(SIZE, SIZE, BufferedImage.TYPE_INT_ARGB);
     }
 
     /**

@@ -1,11 +1,14 @@
 package dev.apoc.mobs.client;
 
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import net.minecraft.world.entity.EntityType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** Client registration: the infected's model layers and renderer. */
 @EventBusSubscriber(modid = ApocMobs.MODID, value = Dist.CLIENT)
@@ -20,7 +23,8 @@ public final class MobsClient {
 
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
-        event.registerEntityRenderer(InfectedTypes.SHAMBLER.get(), InfectedRenderer::new);
-        event.registerEntityRenderer(InfectedTypes.RUNNER.get(), InfectedRenderer::new);
+        for (DeferredHolder<EntityType<?>, EntityType<Infected>> type : InfectedTypes.all()) {
+            event.registerEntityRenderer(type.get(), context -> new InfectedRenderer(context, type.getId()));
+        }
     }
 }

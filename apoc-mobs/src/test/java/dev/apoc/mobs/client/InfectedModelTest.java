@@ -12,11 +12,16 @@ import dev.apoc.mobs.entity.InfectedTypes;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.imageio.ImageIO;
+import net.minecraft.client.animation.AnimationDefinition;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -43,6 +48,27 @@ class InfectedModelTest {
         for (String part : PARTS) {
             assertTrue(faces(InfectedModel.createOuterLayer()).stream().anyMatch(f -> f.part().equals(part)), "outer " + part);
         }
+    }
+
+    /**
+     * The outer layer takes its pose from the body part by part ({@link OuterLayer#PARTS}): those must be all its parts,
+     * and every bone an animation moves (the core aside, which the outer layer lacks).
+     */
+    @Test
+    void theOuterLayerCopiesEveryPartThatMoves() throws IllegalAccessException {
+        Set<String> copied = Set.of(OuterLayer.PARTS), parts = new HashSet<>();
+        for (Face f : faces(InfectedModel.createOuterLayer())) parts.add(f.part().substring(f.part().lastIndexOf('/') + 1));
+        assertEquals(parts, copied);
+        int animations = 0;
+        for (Field field : InfectedAnimations.class.getDeclaredFields()) {
+            if (field.getType() != AnimationDefinition.class || !Modifier.isStatic(field.getModifiers())) continue;
+            field.setAccessible(true);
+            animations++;
+            for (String bone : ((AnimationDefinition) field.get(null)).boneAnimations().keySet()) {
+                assertTrue(copied.contains(bone) || bone.equals("core"), field.getName() + " moves " + bone + ", which the outer layer does not copy");
+            }
+        }
+        assertTrue(animations > 0);
     }
 
     /** Both layers lay their boxes out where they always were (the art is drawn to it): the core at 0,32. */

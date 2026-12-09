@@ -89,7 +89,7 @@ public final class MobsScenes {
             still(level, InfectedTypes.SHAMBLER.get(), 0.5, 2.5, 180);
             still(level, InfectedTypes.RUNNER.get(), 0.5, 5.5, 180);
         }));
-        // The outer layers (#88): hair and a hood from behind, and up close, the hood left clear in front of the core.
+        // The outer layers (#88), once drawn: hair and hoods from behind, and up close, the hood clear in front of the core.
         SCENES.add(new Scene("idle_back", 20, front, 0, 12, level -> {
             still(level, InfectedTypes.SHAMBLER.get(), -0.5, 3.5, 0);
             still(level, InfectedTypes.RUNNER.get(), 1.5, 3.5, 0);
@@ -116,7 +116,7 @@ public final class MobsScenes {
         }));
         SCENES.add(new Scene("armless_front", 10, front, 0, 12, level -> {
             body(still(level, InfectedTypes.SHAMBLER.get(), -0.5, 3.5, 180), 2, 2, 0, 0);
-            // The jacket's sleeve goes with the arm.
+            // An outer layer's sleeve goes with the arm.
             body(still(level, InfectedTypes.RUNNER.get(), 1.5, 3.5, 180), 2, 0, 0, 0);
         }));
         SCENES.add(new Scene("dormant", 20, new Vec3(4.5, GROUND, 3.5), 70, 15, level -> {

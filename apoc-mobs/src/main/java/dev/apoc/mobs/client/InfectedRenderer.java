@@ -4,13 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.apoc.mobs.anatomy.HitLocator;
 import dev.apoc.mobs.entity.Infected;
-import java.util.IdentityHashMap;
-import java.util.Map;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EntityType;
 
 /**
  * Draws the infected: one model for every kind, and each entity type's own textures, named after its id in
@@ -20,7 +16,7 @@ import net.minecraft.world.entity.EntityType;
  * other entity type of this class (an elite variant, say) gets textures of its own by the same rule.
  */
 public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
-    private static final Map<EntityType<?>, Textures> TEXTURES = new IdentityHashMap<>();
+    private final Textures textures;
 
     /** An entity type's textures. */
     public record Textures(ResourceLocation skin, ResourceLocation outer, ResourceLocation glow, ResourceLocation flash) {
@@ -31,15 +27,12 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
         }
     }
 
-    public InfectedRenderer(EntityRendererProvider.Context context) {
+    /** A renderer for the entity type with this id: one per type, so each knows its textures from the start. */
+    public InfectedRenderer(EntityRendererProvider.Context context, ResourceLocation type) {
         super(context, new InfectedModel(context.bakeLayer(InfectedModel.LAYER)), 0.5F);
-        addLayer(new OuterLayer(this, context.getModelSet(), entity -> textures(entity).outer()));
-        addLayer(new CoreGlowLayer(this, entity -> textures(entity).glow(), entity -> textures(entity).flash()));
-    }
-
-    /** The textures {@code entity} is drawn with. */
-    static Textures textures(Infected entity) {
-        return TEXTURES.computeIfAbsent(entity.getType(), type -> Textures.of(BuiltInRegistries.ENTITY_TYPE.getKey(type)));
+        this.textures = Textures.of(type);
+        addLayer(new OuterLayer(this, context.getModelSet(), textures.outer()));
+        addLayer(new CoreGlowLayer(this, textures.glow(), textures.flash()));
     }
 
     /**
@@ -65,7 +58,7 @@ public class InfectedRenderer extends MobRenderer<Infected, InfectedModel> {
 
     @Override
     public ResourceLocation getTextureLocation(Infected entity) {
-        return textures(entity).skin();
+        return textures.skin();
     }
 
     private static ResourceLocation texture(String namespace, String name) {

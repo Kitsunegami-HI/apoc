@@ -2,33 +2,47 @@ package dev.apoc.mobs.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.apoc.mobs.entity.Infected;
-import java.util.function.Function;
 import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.resources.ResourceLocation;
 
 /**
  * The outer layer (#88): hair, hoods and hems, drawn as a second body a little larger than the first, as the drowned's
- * outer layer is. It is posed by the same animations, hides the same severed limbs, reddens when hurt, and does not glow.
+ * outer layer is. It takes the body's pose as the body was just drawn, so it hides the same severed limbs, reddens when
+ * hurt, and does not glow.
  */
 public class OuterLayer extends RenderLayer<Infected, InfectedModel> {
-    private final InfectedModel model;
-    private final Function<Infected, ResourceLocation> texture;
+    /** The parts the outer layer copies from the body: every part the animations and {@code setupAnim} move or hide. */
+    static final String[] PARTS = {"body", "head", "right_arm", "left_arm", "right_leg", "left_leg"};
 
-    /** {@code texture} gives each entity its outer texture. */
-    public OuterLayer(RenderLayerParent<Infected, InfectedModel> parent, EntityModelSet models, Function<Infected, ResourceLocation> texture) {
+    private final InfectedModel model;
+    private final ModelPart[] outer = new ModelPart[PARTS.length], body = new ModelPart[PARTS.length];
+    private final RenderType renderType;
+
+    public OuterLayer(RenderLayerParent<Infected, InfectedModel> parent, EntityModelSet models, ResourceLocation texture) {
         super(parent);
         this.model = new InfectedModel(models.bakeLayer(InfectedModel.OUTER));
-        this.texture = texture;
+        for (int i = 0; i < PARTS.length; i++) {
+            outer[i] = model.getAnyDescendantWithName(PARTS[i]).orElseThrow();
+            body[i] = parent.getModel().getAnyDescendantWithName(PARTS[i]).orElseThrow();
+        }
+        this.renderType = RenderType.entityCutoutNoCull(texture);
     }
 
     @Override
     public void render(PoseStack pose, MultiBufferSource buffers, int light, Infected entity, float limbSwing, float limbSwingAmount,
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
-        // Skips the invisible; poses the outer model as the body (setupAnim reads the entity, so both come out alike).
-        coloredCutoutModelCopyLayerRender(getParentModel(), model, texture.apply(entity), pose, buffers, light, entity,
-                limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, partialTick, -1);
+        if (entity.isInvisible()) return;
+        // The body has been posed (and drawn) for this frame already: copy it rather than animate a second time.
+        for (int i = 0; i < PARTS.length; i++) {
+            outer[i].copyFrom(body[i]);
+            outer[i].visible = body[i].visible;
+        }
+        model.renderToBuffer(pose, buffers.getBuffer(renderType), light, LivingEntityRenderer.getOverlayCoords(entity, 0), -1);
     }
 }
