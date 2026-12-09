@@ -55,6 +55,7 @@ public final class ExtractionGameTests {
     private static boolean wasEnabled;
     private static List<? extends String> wasDimensions;
     private static double wasDistance;
+    private static RaidConfig.SortieStart wasStart;
 
     private ExtractionGameTests() {}
 
@@ -66,6 +67,9 @@ public final class ExtractionGameTests {
         RaidConfig.SORTIE_ENABLED.set(true);
         RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
         RaidConfig.RISK_MIN_DISTANCE.set(0.0);
+        // Being found in the risk zone starts the sortie here, as without apoc-ark: with it, auto would wait for a landing.
+        wasStart = RaidConfig.SORTIE_START.get();
+        RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.ZONE);
     }
 
     @AfterBatch(batch = BATCH)
@@ -74,6 +78,7 @@ public final class ExtractionGameTests {
         RaidConfig.SORTIE_ENABLED.set(wasEnabled);
         RaidConfig.RISK_DIMENSIONS.set(wasDimensions);
         RaidConfig.RISK_MIN_DISTANCE.set(wasDistance);
+        RaidConfig.SORTIE_START.set(wasStart);
     }
 
     /** Takes the test's marker out again, so its point leaves the index. */
