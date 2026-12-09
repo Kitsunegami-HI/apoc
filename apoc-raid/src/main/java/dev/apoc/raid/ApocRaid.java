@@ -2,6 +2,7 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.director.DirectorIndex;
@@ -38,6 +39,7 @@ public final class ApocRaid {
         Loot.register(modBus);
         Sorties.register(modBus);
         Intel.register(modBus);
+        Extractions.register(modBus);
         Corpses.register(modBus);
         modBus.addListener(SortieSummary::register);
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
