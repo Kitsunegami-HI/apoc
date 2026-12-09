@@ -1,0 +1,13 @@
+{
+  "padding": 3,
+  "max_marks": 3,
+  "marks": {
+    "head": {"at": [12, 3], "step": [6, 0]},
+    "chest": {"at": [9, 16], "step": [6, 0]},
+    "abdomen": {"at": [12, 27], "step": [6, 0]},
+    "left_arm": {"at": [3, 17], "step": [0, 6]},
+    "right_arm": {"at": [24, 17], "step": [0, 6]},
+    "left_leg": {"at": [10, 38], "step": [0, 6]},
+    "right_leg": {"at": [17, 38], "step": [0, 6]}
+  }
+}

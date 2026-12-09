@@ -1,6 +1,10 @@
 package dev.apoc.medical.client;
 
 import dev.apoc.medical.net.BodyState;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
@@ -48,6 +52,30 @@ public final class HudMath {
         if (state.feel().overdose() >= 3) v = Math.max(v, 0.6f);
         if (state.downed()) v = Math.max(v, 0.7f);
         return Mth.clamp(v, 0, 1);
+    }
+
+    /**
+     * How many GUI pixels one pixel of the figure's sprites covers: the configured {@code hudScale}, rounded so that it
+     * covers a whole number of screen pixels (at least one), which keeps the pixel art sharp at every GUI scale.
+     */
+    public static float texelScale(double guiScale, double hudScale) {
+        long screenPixels = Math.max(1, Math.round(guiScale * hudScale));
+        return (float) (screenPixels / guiScale);
+    }
+
+    /** A mark on the figure: a kind of wound on a part, treated once every wound of that kind there is. */
+    public record Mark(ResourceLocation injury, boolean treated) {}
+
+    /** A part's marks, one per kind of wound on it, in the order the kinds first appear, at most {@code max}. */
+    public static List<Mark> marks(BodyState.PartState part, int max) {
+        Map<ResourceLocation, Boolean> kinds = new LinkedHashMap<>();
+        for (BodyState.WoundState w : part.wounds()) kinds.merge(w.injury(), w.treated(), Boolean::logicalAnd);
+        List<Mark> out = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, Boolean> e : kinds.entrySet()) {
+            if (out.size() >= max) break;
+            out.add(new Mark(e.getKey(), e.getValue()));
+        }
+        return out;
     }
 
     /** Seconds as m:ss. */

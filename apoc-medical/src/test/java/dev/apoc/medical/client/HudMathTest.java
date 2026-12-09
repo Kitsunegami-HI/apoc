@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.apoc.medical.net.BodyState;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** The body HUD's arithmetic. */
@@ -50,6 +51,39 @@ class HudMathTest {
         BodyState down = new BodyState(parts, new BodyState.Feel(0, false, false, 0, 0, 1), new BodyState.DownState(true, 80, true, 0, false, 0));
         assertEquals(0.7f, HudMath.vignette(down), 1e-6);
         assertTrue(HudMath.vignette(down) <= 1);
+    }
+
+    @Test
+    void scaleKeepsSpritePixelsWhole() {
+        // A sprite pixel always covers a whole number of screen pixels, at least one.
+        for (int gui = 1; gui <= 6; gui++) {
+            for (double hud : new double[] {0.5, 0.75, 1, 1.5, 2, 3}) {
+                double screen = HudMath.texelScale(gui, hud) * gui;
+                assertEquals(Math.rint(screen), screen, 1e-4, "gui " + gui + ", hud " + hud);
+                assertTrue(screen >= 1);
+            }
+        }
+        assertEquals(1, HudMath.texelScale(2, 1), 1e-6);
+        assertEquals(0.75f, HudMath.texelScale(4, 0.75), 1e-6);
+        assertEquals(2 / 3f, HudMath.texelScale(3, 0.75), 1e-6);
+        assertEquals(1, HudMath.texelScale(1, 0.5), 1e-6, "never below one screen pixel");
+        assertEquals(2, HudMath.texelScale(3, 2), 1e-6);
+    }
+
+    @Test
+    void oneMarkPerKindOfWound() {
+        ResourceLocation bleed = ResourceLocation.fromNamespaceAndPath("apoc_medical", "light_bleed");
+        ResourceLocation burn = ResourceLocation.fromNamespaceAndPath("apoc_medical", "burn");
+        ResourceLocation fracture = ResourceLocation.fromNamespaceAndPath("apoc_medical", "fracture");
+        BodyState.PartState arm = new BodyState.PartState(4, 9, true, List.of(
+                new BodyState.WoundState(bleed, 1, true),
+                new BodyState.WoundState(burn, 1, true),
+                new BodyState.WoundState(bleed, 1, false),
+                new BodyState.WoundState(fracture, 1, false)));
+        assertEquals(List.of(new HudMath.Mark(bleed, false), new HudMath.Mark(burn, true), new HudMath.Mark(fracture, false)),
+                HudMath.marks(arm, 3), "a kind is treated only once all its wounds are");
+        assertEquals(List.of(new HudMath.Mark(bleed, false), new HudMath.Mark(burn, true)), HudMath.marks(arm, 2));
+        assertEquals(List.of(), HudMath.marks(new BodyState.PartState(9, 9, false, List.of()), 3));
     }
 
     @Test

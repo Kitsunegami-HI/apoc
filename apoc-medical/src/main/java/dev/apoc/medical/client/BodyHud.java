@@ -9,14 +9,21 @@ import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.ClientBody;
 import dev.apoc.medical.net.DownedAllies;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiSpriteManager;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
@@ -24,9 +31,11 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  * The body status HUD (design doc, medical; #38), drawn from the {@link BodyState} the server sends:
  *
  * <ul>
- *   <li>top left, a figure of the seven parts coloured by how hurt each is (dark grey: disabled; dark red: the lethal
- *       wound's chest), a dot on a part for each kind of wound on it, and beside it the wounds by name (treated ones
- *       grey), the pain in words, being out of breath, an overdose's symptom, and the lethal wound's clock;</li>
+ *   <li>top left, a figure of the seven parts on a panel, drawn from the art session's sprites ({@link HudSprites},
+ *       laid out by {@link HudLayout}, scaled by the client config): each part tinted by how hurt it is (dark grey:
+ *       disabled; dark red: the lethal wound's chest), a mark on a part for each kind of wound on it; beside it the
+ *       wounds by name with their marks (treated ones grey), the pain in words, being out of breath, an overdose's
+ *       symptom; under it the lethal wound's clock;</li>
  *   <li>below the crosshair while down: the clock and the rescue's progress; while getting someone up: its progress;</li>
  *   <li>along the top: where each downed squad mate is (name, distance, seconds left);</li>
  *   <li>the edge of sight darkened, steadily, for a heavily hurt head, drowsiness, a faltering heart or being down.</li>
@@ -43,6 +52,11 @@ public final class BodyHud {
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ApocMedical.id("downed_status"), BodyHud::downed);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, ApocMedical.id("downed_allies"), BodyHud::allies);
         event.registerAbove(VanillaGuiLayers.EFFECTS, ApocMedical.id("body_status"), BodyHud::body);
+    }
+
+    /** On the mod bus, client only: the figure's layout is a resource. */
+    public static void registerReload(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(new HudLayout.Loader());
     }
 
     private static boolean hidden() {
@@ -69,75 +83,100 @@ public final class BodyHud {
         RenderSystem.disableBlend();
     }
 
-    /** Where each part sits in the figure: x, y, width, height, from the figure's top left. */
-    private static final int[][] LAYOUT = {
-            {4, 0, 8, 8},    // head
-            {4, 9, 8, 7},    // chest
-            {4, 17, 8, 5},   // abdomen
-            {0, 9, 3, 12},   // left arm (drawn on the left, as the player sees their own body from behind)
-            {13, 9, 3, 12},  // right arm
-            {4, 23, 3, 12},  // left leg
-            {9, 23, 3, 12},  // right leg
-    };
+    /** How far the panel sits from the screen's top left, and how far the text beside it starts. */
+    private static final int MARGIN = 4, GAP = 4;
+    /** The column the wound list's marks take before their text. */
+    private static final int MARK_COLUMN = 10;
 
+    /**
+     * The figure on its panel, scaled by the client config, with a mark per kind of wound on each part; beside it the
+     * wound list and the rest in the game's font; under it the lethal wound's clock.
+     */
     private static void body(GuiGraphics g, DeltaTracker delta) {
         BodyState state = ClientBody.get();
         Minecraft mc = Minecraft.getInstance();
         if (state == null || hidden() || mc.getDebugOverlay().showDebugScreen()) return;
-        int x0 = 4, y0 = 4;
-        Map<ResourceLocation, int[]> wounds = new LinkedHashMap<>();
+        GuiSpriteManager sprites = mc.getGuiSprites();
+        HudLayout layout = HudLayout.current();
+        SpriteContents figure = sprites.getSprite(HudSprites.CONTOUR).contents();
+        int w = figure.width(), h = figure.height(), pad = layout.padding();
+        float scale = HudMath.texelScale(mc.getWindow().getGuiScale(), MedicalClientConfig.bodyHudScale());
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.pose().pushPose();
+        g.pose().translate(MARGIN, MARGIN, 0);
+        g.pose().scale(scale, scale, 1);
+        g.blitSprite(HudSprites.PANEL, 0, 0, w + 2 * pad, h + 2 * pad);
+        g.blitSprite(HudSprites.CONTOUR, pad, pad, w, h);
         for (Part p : Part.ALL) {
-            BodyState.PartState part = state.parts().get(p.ordinal());
-            int[] r = LAYOUT[p.ordinal()];
-            int x = x0 + r[0], y = y0 + r[1];
-            g.fill(x - 1, y - 1, x + r[2] + 1, y + r[3] + 1, 0xC0000000);
-            g.fill(x, y, x + r[2], y + r[3], HudMath.partColor(part, p == Part.CHEST && state.down().lethal()));
-            int dot = 0;
-            for (BodyState.WoundState w : part.wounds()) {
-                if (dot < 3) {
-                    // Side by side in a wide part, one under another in a narrow one (arms, legs).
-                    boolean wide = r[2] >= 8;
-                    int dx = x + (wide ? 1 + dot * 3 : (r[2] - 2) / 2), dy = y + (wide ? 1 : 1 + dot * 3);
-                    g.fill(dx, dy, dx + 2, dy + 2, w.treated() ? 0xFF808080 : HudMath.injuryColor(w.injury()));
-                }
-                dot++;
-                int[] count = wounds.computeIfAbsent(w.injury(), k -> new int[2]);
-                count[w.treated() ? 1 : 0]++;
+            int c = HudMath.partColor(state.parts().get(p.ordinal()), p == Part.CHEST && state.down().lethal());
+            g.setColor(((c >> 16) & 0xFF) / 255f, ((c >> 8) & 0xFF) / 255f, (c & 0xFF) / 255f, 1);
+            g.blitSprite(HudSprites.part(p), pad, pad, w, h);
+        }
+        g.setColor(1, 1, 1, 1);
+        g.blitSprite(HudSprites.SHADING, pad, pad, w, h);
+        for (Part p : Part.ALL) {
+            HudLayout.Anchor anchor = layout.marks().get(p);
+            if (anchor == null) continue;
+            List<HudMath.Mark> marks = HudMath.marks(state.parts().get(p.ordinal()), layout.maxMarks());
+            for (int i = 0; i < marks.size(); i++) {
+                HudMath.Mark m = marks.get(i);
+                int[] at = anchor.at(i);
+                sprite(g, sprites, HudSprites.mark(m.injury(), m.treated()), HudSprites.mark(HudSprites.UNKNOWN, m.treated()), pad + at[0], pad + at[1]);
             }
+        }
+        g.pose().popPose();
+
+        Map<ResourceLocation, int[]> wounds = new LinkedHashMap<>();
+        for (BodyState.PartState part : state.parts()) {
+            for (BodyState.WoundState wound : part.wounds()) wounds.computeIfAbsent(wound.injury(), k -> new int[2])[wound.treated() ? 1 : 0]++;
         }
         Font font = mc.font;
-        int tx = x0 + 20, ty = y0;
+        int tx = MARGIN + (int) Math.ceil((w + 2 * pad) * scale) + GAP, ty = MARGIN + Math.round(pad * scale);
         for (Map.Entry<ResourceLocation, int[]> e : wounds.entrySet()) {
-            String key = e.getKey().getNamespace() + ".injury." + e.getKey().getPath().replace('/', '.');
+            ResourceLocation injury = e.getKey();
+            String key = injury.getNamespace() + ".injury." + injury.getPath().replace('/', '.');
             int[] c = e.getValue();
             if (c[0] > 0) {
-                g.drawString(font, Component.translatable("apoc_medical.hud.wound", Component.translatable(key), c[0]), tx, ty, HudMath.injuryColor(e.getKey()));
-                ty += 9;
+                sprite(g, sprites, HudSprites.wound(injury, false), HudSprites.wound(HudSprites.UNKNOWN, false), tx, ty);
+                g.drawString(font, Component.translatable("apoc_medical.hud.wound", Component.translatable(key), c[0]), tx + MARK_COLUMN, ty, HudMath.injuryColor(injury));
+                ty += 10;
             }
             if (c[1] > 0) {
-                g.drawString(font, Component.translatable("apoc_medical.hud.wound.treated", Component.translatable(key), c[1]), tx, ty, 0xFF909090);
-                ty += 9;
+                sprite(g, sprites, HudSprites.wound(injury, true), HudSprites.wound(HudSprites.UNKNOWN, true), tx, ty);
+                g.drawString(font, Component.translatable("apoc_medical.hud.wound.treated", Component.translatable(key), c[1]), tx + MARK_COLUMN, ty, 0xFF909090);
+                ty += 10;
             }
         }
+        RenderSystem.disableBlend();
         int pain = HudMath.painLevel(state.pain());
         if (pain > 0) {
-            g.drawString(font, Component.translatable("apoc_medical.hud.pain." + pain), tx, ty, 0xFFB070E0);
-            ty += 9;
+            g.drawString(font, Component.translatable("apoc_medical.hud.pain." + pain), tx + MARK_COLUMN, ty, 0xFFB070E0);
+            ty += 10;
         }
         if (state.breathless()) {
-            g.drawString(font, Component.translatable("apoc_medical.hud.breathless"), tx, ty, 0xFFD0D0D0);
-            ty += 9;
+            g.drawString(font, Component.translatable("apoc_medical.hud.breathless"), tx + MARK_COLUMN, ty, 0xFFD0D0D0);
+            ty += 10;
         }
         if (state.feel().overdose() > 0) {
-            g.drawString(font, Component.translatable("apoc_medical.hud.overdose." + Math.min(3, state.feel().overdose())), tx, ty, 0xFF80C060);
-            ty += 9;
+            g.drawString(font, Component.translatable("apoc_medical.hud.overdose." + Math.min(3, state.feel().overdose())), tx + MARK_COLUMN, ty, 0xFF80C060);
         }
         BodyState.DownState down = state.down();
         if (down.lethal() && !down.downed()) {
             Component text = down.stabilized() ? Component.translatable("apoc_medical.hud.lethal.stabilized")
                     : Component.translatable("apoc_medical.hud.lethal", HudMath.clock(down.lethalSeconds()));
-            g.drawString(font, text, x0, y0 + 38, 0xFFE03030);
+            g.drawString(font, text, MARGIN, MARGIN + (int) Math.ceil((h + 2 * pad) * scale) + 3, 0xFFE03030);
         }
+    }
+
+    /** Draws a sprite at its own size, or {@code fallback} when the resource packs have no {@code id}. */
+    private static void sprite(GuiGraphics g, GuiSpriteManager sprites, ResourceLocation id, ResourceLocation fallback, int x, int y) {
+        TextureAtlasSprite sprite = sprites.getSprite(id);
+        if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
+            id = fallback;
+            sprite = sprites.getSprite(fallback);
+        }
+        g.blitSprite(id, x, y, sprite.contents().width(), sprite.contents().height());
     }
 
     private static void downed(GuiGraphics g, DeltaTracker delta) {
@@ -156,12 +195,18 @@ public final class BodyHud {
         }
     }
 
+    /** A label and, under it, a bar filled to {@code progress}: the progress sprite cut to length, as vanilla's boss bar. */
     private static void bar(GuiGraphics g, int cx, int y, float progress, Component label) {
-        Font font = Minecraft.getInstance().font;
-        g.drawCenteredString(font, label, cx, y, 0xFFE0E0E0);
-        int w = 80, x = cx - w / 2, by = y + 10;
-        g.fill(x - 1, by - 1, x + w + 1, by + 4, 0xC0000000);
-        g.fill(x, by, x + Math.round(w * Math.min(1, progress)), by + 3, 0xFF40C040);
+        Minecraft mc = Minecraft.getInstance();
+        g.drawCenteredString(mc.font, label, cx, y, 0xFFE0E0E0);
+        SpriteContents track = mc.getGuiSprites().getSprite(HudSprites.BAR_BACKGROUND).contents();
+        int w = track.width(), h = track.height(), x = cx - w / 2, by = y + 10;
+        int fill = Math.round(w * Mth.clamp(progress, 0, 1));
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        g.blitSprite(HudSprites.BAR_BACKGROUND, x, by, w, h);
+        if (fill > 0) g.blitSprite(HudSprites.BAR_PROGRESS, w, h, 0, 0, x, by, fill, h);
+        RenderSystem.disableBlend();
     }
 
     private static void allies(GuiGraphics g, DeltaTracker delta) {

@@ -19,6 +19,12 @@ public final class MedicalClientConfig {
                     "downed squad mates are.")
             .define("showBodyHud", true);
 
+    static final ModConfigSpec.DoubleValue BODY_HUD_SCALE = BUILDER
+            .comment("How big the body status HUD's figure (and the panel behind it) is: 1 draws each pixel of its sprites as",
+                    "one GUI pixel. Rounded so each sprite pixel covers a whole number of screen pixels, which keeps it sharp.",
+                    "The text beside it stays at the game's GUI scale.")
+            .defineInRange("bodyHudScale", 0.75, 0.5, 3.0);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MedicalClientConfig() {}
@@ -37,6 +43,10 @@ public final class MedicalClientConfig {
 
     public static boolean showBodyHud() {
         return !SPEC.isLoaded() || SHOW_BODY_HUD.getAsBoolean();
+    }
+
+    public static double bodyHudScale() {
+        return SPEC.isLoaded() ? BODY_HUD_SCALE.getAsDouble() : BODY_HUD_SCALE.getDefault();
     }
 
     public static List<? extends String> keysWhileDowned() {
