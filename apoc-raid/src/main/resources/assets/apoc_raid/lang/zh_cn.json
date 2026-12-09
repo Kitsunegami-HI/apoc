@@ -79,5 +79,15 @@
   "apoc_raid.surge.no_sleep": "浊潮将至，睡不着",
   "commands.apoc_raid.surge.info": "第 %s 次浊潮：%s，还剩 %s（第 %s 波，结转 %s 只）",
   "commands.apoc_raid.surge.off": "浊潮时钟关着（见 apoc_raid-server.toml 的 surge.enabled）",
-  "commands.apoc_raid.surge.stopped_off": "浊潮时钟关着；现已回到平静，重新打开后从这里接着走"
+  "commands.apoc_raid.surge.stopped_off": "浊潮时钟关着；现已回到平静，重新打开后从这里接着走",
+  "apoc_raid.stay.long": "在外面待得够久了。待得越久，追来的就越多。",
+  "commands.apoc_raid.difficulty.show": "%s：难度 %s",
+  "commands.apoc_raid.difficulty.parts": "游戏天数 %s（%s%%），撤离 %s 次（%s%%），装备 %s%%（%s）",
+  "commands.apoc_raid.difficulty.gear_sortie": "本局出发时带的",
+  "commands.apoc_raid.difficulty.gear_live": "最近的平均",
+  "commands.apoc_raid.difficulty.fixed": "由管理员指定；按公式算是 %s",
+  "commands.apoc_raid.difficulty.stay": "本局已在外 %s 分钟：×%s",
+  "commands.apoc_raid.difficulty.here": "朝他来的数量 ×%s；%s（×%s），区域难度 %s",
+  "commands.apoc_raid.difficulty.set": "%s 的难度已指定为 %s",
+  "commands.apoc_raid.difficulty.auto": "%s 的难度恢复按公式计算：%s"
 }

@@ -685,7 +685,7 @@ public final class DirectorGameTests {
     }
 
     private static ServerPlayer playerAt(GameTestHelper h, double x, double z, float yRot) {
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         Vec3 at = h.absoluteVec(new Vec3(x, 0, z));
         player.moveTo(at.x, at.y, at.z, yRot, 0);
         return player;

@@ -130,7 +130,7 @@ public final class RegionGameTests {
     @GameTest(template = EMPTY, timeoutTicks = 60)
     public static void playersOccupyTheirRegion(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         Vec3 at = h.absoluteVec(new Vec3(1, 1, 1));
         player.moveTo(at.x, at.y, at.z);
         long region = RegionPos.of(player.blockPosition()).asLong();
@@ -149,7 +149,7 @@ public final class RegionGameTests {
         RegionPos region = farRegion(6);
         clear(level, region);
         Zombie zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(1, 1, 1));
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         try {
             Vec3 at = Vec3.atCenterOf(region.center(64));
             NoiseEvent.post(level, at, 1000, ApocRaid.id("gametest"), zombie);

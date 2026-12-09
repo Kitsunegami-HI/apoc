@@ -7,13 +7,18 @@ import dev.apoc.lib.region.SurgePhase;
 import io.netty.buffer.Unpooled;
 import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.Level;
 import org.junit.jupiter.api.Test;
 
 class SurgeClockTest {
     private static final SurgeRules R = SurgeRules.DEFAULT;
+    private static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("overworld"));
+    private static final ResourceKey<Level> NETHER = ResourceKey.create(Registries.DIMENSION, ResourceLocation.withDefaultNamespace("the_nether"));
     private static final long MINUTE = SurgeRules.TICKS_PER_MINUTE;
 
     /** Runs the clock tick by tick from {@code from} to {@code to}, collecting what it did. */
@@ -141,16 +146,23 @@ class SurgeClockTest {
         RandomSource random = RandomSource.create(6);
         clock.advance(0, R, random);
         clock.force(SurgePhase.WAVE, 50, R, random);
-        clock.addDebt(7);
+        clock.addDebt(OVERWORLD, 3L, 7);
+        clock.addDebt(OVERWORLD, -4L, 2);
+        clock.addDebt(NETHER, 3L, 1);
         SurgeClock back = SurgeClock.load(clock.save(new CompoundTag(), null), null);
         assertEquals(SurgePhase.WAVE, back.phase());
         assertEquals(clock.left(60), back.left(60));
         assertEquals(1, back.surge());
         assertEquals(1, back.wave());
-        assertEquals(7, back.debt());
-        assertEquals(5, back.payDebt(5));
-        assertEquals(2, back.payDebt(9), "paid off more than was owed");
-        assertEquals(0, back.debt());
+        assertEquals(10, back.debt());
+        assertEquals(7, back.debt(OVERWORLD, 3L));
+        assertEquals(1, back.debt(NETHER, 3L), "the same region in another dimension is owed apart");
+        assertEquals(5, back.payDebt(OVERWORLD, 3L, 5));
+        assertEquals(2, back.payDebt(OVERWORLD, 3L, 9), "paid off more than was owed");
+        assertEquals(0, back.payDebt(OVERWORLD, 5L, 9), "paid off where nothing was owed");
+        assertEquals(0, back.debt(OVERWORLD, 3L));
+        assertEquals(2, back.debt(OVERWORLD, -4L), "paying one region paid another");
+        assertEquals(3, back.debt());
         assertTrue(back.advance(60, R, random).isEmpty() && back.left(60) == clock.left(60), "a reload read as a pause");
     }
 

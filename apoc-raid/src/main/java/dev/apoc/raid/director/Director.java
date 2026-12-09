@@ -6,6 +6,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.difficulty.RegionalDifficulty;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -22,7 +23,6 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -67,11 +67,13 @@ import org.slf4j.Logger;
 /**
  * The spawn director, M0 prototype (design doc: apoc-raid, spawn director and gate). Players near each other form a
  * cluster. Each cluster is looked at every 20-40 ticks (each draws its own interval, so clusters fall on different
- * ticks): its budget follows the number of active players, day or night, and the region's miasma and surge phase (from
- * {@link RegionQuery}; neutral until raid provides region state in M1) and the noise heat around it. Monsters from the
- * matching spawn pools appear 24-64 blocks away where no player sees them (monsters, by default, only where block light
- * allows monster spawns; other mods can refuse a spot), leaning towards the hottest noise, within
- * the caps per cluster, region and server. Director monsters far from every player and doing nothing are reclaimed.
+ * ticks): its budget follows its active players, each weighed by their own difficulty, how long they have stayed out and
+ * the world's setting ({@link Pressure}), day or night, and the region's miasma and surge phase (from {@link RegionQuery})
+ * and the noise heat around it. Monsters from the matching spawn pools appear 24-64 blocks away where no player sees them
+ * (monsters, by default, only where block light allows monster spawns; other mods can refuse a spot), around the players
+ * by their share and leaning towards the hottest noise, within the caps per cluster, region and server; around newcomers
+ * the pools are read as if miasma were lower and fewer elites come. Director monsters far from every player and not
+ * fighting one are reclaimed.
  *
  * <p>Nothing scans the world: players are read each tick only to see whose cluster is due, the director's own monsters
  * are kept in {@link DirectorIndex}, and spawn spots are probed a few blocks at a time.
@@ -92,8 +94,6 @@ public final class Director {
     static final int VERTICAL_REACH = 12;
     /** How often idle director monsters far from everyone are reclaimed. */
     static final int RECLAIM_EVERY_TICKS = 40;
-    /** An idle player counts as this much of a player. */
-    static final double IDLE_WEIGHT = 0.3;
     /** How often a spawn leans towards the hottest noise near the cluster, when there is one. */
     static final double NOISE_LEAN = 0.6;
     /** Director monsters this much beyond {@code maxDistance} from a cluster's players still count against it. */
@@ -178,14 +178,27 @@ public final class Director {
     }
 
     /**
-     * How many director monsters a cluster should have around it.
+     * How many director monsters a cluster of plain players should have around it.
      *
      * @param players       players in the cluster
-     * @param activePlayers the same, with idle players counting {@link #IDLE_WEIGHT}
+     * @param activePlayers the same, with idle players counting 0.3
      * @param heat          noise heat around the cluster
      */
     public static int budget(DirectorSettings settings, int players, double activePlayers, boolean night, RegionQuery.Info region,
                              double heat) {
+        return budget(settings, activePlayers, players, night, region, heat);
+    }
+
+    /**
+     * How many director monsters a cluster should have around it, its players weighed by {@link Pressure}: the budget
+     * counts {@code pressure.count()} players, the cap per player {@code pressure.capacity()}.
+     */
+    public static int budget(DirectorSettings settings, Pressure pressure, boolean night, RegionQuery.Info region, double heat) {
+        return budget(settings, pressure.count(), pressure.capacity(), night, region, heat);
+    }
+
+    private static int budget(DirectorSettings settings, double count, double capacity, boolean night, RegionQuery.Info region,
+                              double heat) {
         double perPlayer = night ? settings.perPlayerNight() : settings.perPlayerDay();
         double miasma = 1 + Mth.clamp(region.miasma(), 0, 100) / 100.0;
         double surge = switch (region.surge()) {
@@ -194,8 +207,8 @@ public final class Director {
             default -> 1;
         };
         double noise = 1 + Math.min(heat / 64.0, 1);
-        long wanted = Math.round(perPlayer * activePlayers * miasma * surge * noise);
-        return (int) Math.min(wanted, (long) settings.capPerPlayer() * players);
+        long wanted = Math.round(perPlayer * count * miasma * surge * noise);
+        return (int) Math.min(wanted, Math.round(settings.capPerPlayer() * capacity));
     }
 
     /**
@@ -216,10 +229,24 @@ public final class Director {
 
     /** {@link #veto} for anything of {@code category}: a surge's horde asks it for {@link MobCategory#MONSTER}. */
     public static Veto veto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category, BlockPos at) {
+        return veto(serverSpawnsMonsters, settings, level, category, at, true);
+    }
+
+    /**
+     * {@link #veto} for a visit (a surge's wave, a pursuit) to players standing at {@code at}: the same, except that the
+     * camp under the ark does not turn it away. The camp is a no-spawn zone, not a place they cannot be reached (decided
+     * item 37): what comes is still placed outside it and walks in.
+     */
+    public static Veto visitVeto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, BlockPos at) {
+        return veto(serverSpawnsMonsters, settings, level, MobCategory.MONSTER, at, false);
+    }
+
+    private static Veto veto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category, BlockPos at,
+                             boolean camp) {
         if (!serverSpawnsMonsters && category == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
         if (!settings.enabled()) return Veto.DIRECTOR_OFF;
         if (!settings.dimensions().contains(level.dimension().location())) return Veto.DIMENSION_OFF;
-        if (NoSpawnZones.covers(level, at, settings.noSpawnZones())) return Veto.NO_SPAWN_ZONE;
+        if (NoSpawnZones.covers(level, at, settings.noSpawnZones(), camp)) return Veto.NO_SPAWN_ZONE;
         if (settings.respectSafeZones() && RegionQuery.get().at(level, at).safeZone()) return Veto.SAFE_ZONE;
         return Veto.NONE;
     }
@@ -283,8 +310,12 @@ public final class Director {
         Vec3 centre = Vec3.ZERO;
         for (Player p : cluster) centre = centre.add(p.position());
         centre = centre.scale(1.0 / cluster.size());
-        RegionQuery.Info region = RegionQuery.get().at(level, BlockPos.containing(centre));
+        BlockPos middle = BlockPos.containing(centre);
+        RegionQuery.Info region = RegionQuery.get().at(level, middle);
         if (settings.respectSafeZones() && region.safeZone()) return Look.NONE;
+        // Who the players are and how long they have stayed out: how many come, and how strong (#87).
+        Pressure pressure = Pressure.of(level, cluster, middle, region, settings);
+        float miasma = Math.min(region.miasma(), pressure.miasmaCap());
 
         boolean night = level.isNight();
         // The server's spawn-monsters=false keeps the director's monsters out too.
@@ -294,7 +325,7 @@ public final class Director {
             if (!pool.appliesIn(level.dimension(), region)) continue;
             for (SpawnPool.Entry e : pool.entries()) {
                 Optional<EntityType<?>> type = e.type();
-                if (type.isEmpty() || !e.matches(night, region)) continue;
+                if (type.isEmpty() || !e.matches(night, region, miasma)) continue;
                 if (!monsters && type.get().getCategory() == MobCategory.MONSTER) continue;
                 entries.add(e);
             }
@@ -304,7 +335,7 @@ public final class Director {
         long now = level.getServer().getTickCount();
         double reach = settings.maxDistance() + COUNT_MARGIN;
         double heat = NoiseHeat.heatNear(level.dimension(), centre, settings.clusterRadius() / 2 + settings.maxDistance(), now);
-        int target = budget(settings, cluster.size(), activeWeight(cluster, settings), night, region, heat);
+        int target = budget(settings, pressure, night, region, heat);
 
         int near = 0;
         Map<Long, Integer> perRegion = new HashMap<>();
@@ -332,12 +363,12 @@ public final class Director {
             // A role full in the cluster's region sits out the draw, its share going to the others.
             List<SpawnPool.Entry> open = new ArrayList<>(entries.size());
             for (SpawnPool.Entry e : entries) if (!placeless.contains(e) && !full(capsOf.get(e), home, capped, roles)) open.add(e);
-            Optional<SpawnPool.Entry> drawn = roles.pick(open, region.surge(), random);
+            Optional<SpawnPool.Entry> drawn = roles.pick(open, region.surge(), pressure.eliteScale(), random);
             if (drawn.isEmpty()) break; // no role with a share has an entry that fits
             SpawnPool.Entry entry = drawn.get();
             EntityType<?> type = entry.type().orElseThrow();
             Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot));
-            Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells, place);
+            Optional<BlockPos> first = findSpawnPos(level, cluster, type, settings, random, hotspot, cells, place, pressure.weights());
             if (first.isEmpty()) {
                 // Out of the shut-in walk's budget every spot reads as shut in; and a few misses in a row mean no room now.
                 if (settings.enclosedCheck() && cells[0] <= 0 || ++misses >= MAX_MISSES) break;
@@ -395,16 +426,6 @@ public final class Director {
         return false;
     }
 
-    private static double activeWeight(List<? extends Player> cluster, DirectorSettings settings) {
-        long now = Util.getMillis();
-        double weight = 0;
-        for (Player p : cluster) {
-            boolean idle = p instanceof ServerPlayer sp && now - sp.getLastActionTime() > settings.idleMillis();
-            weight += idle ? IDLE_WEIGHT : 1;
-        }
-        return weight;
-    }
-
     /** Whether a spot is under a roof: below the highest block in its column that stops movement. */
     public static boolean indoors(ServerLevel level, BlockPos spot) {
         return spot.getY() < level.getHeight(Heightmap.Types.MOTION_BLOCKING, spot.getX(), spot.getZ());
@@ -436,16 +457,17 @@ public final class Director {
 
     private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                    DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells) {
-        return findSpawnPos(level, cluster, type, settings, random, hotspot, cells, spot -> true);
+        return findSpawnPos(level, cluster, type, settings, random, hotspot, cells, spot -> true, null);
     }
 
+    /** ...placed around a player of the cluster drawn by {@code weights} (their {@link Pressure} shares), or any alike. */
     private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                    DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells,
-                                                   Predicate<BlockPos> place) {
+                                                   Predicate<BlockPos> place, @Nullable List<Double> weights) {
         List<ServerPlayer> everyone = activePlayers(level);
         double sight = sightRange(level);
         for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
-            Player anchor = cluster.get(random.nextInt(cluster.size()));
+            Player anchor = anchor(cluster, weights, random);
             double angle = hotspot != null && random.nextDouble() < NOISE_LEAN
                     ? Math.atan2(hotspot.z - anchor.getZ(), hotspot.x - anchor.getX()) + (random.nextDouble() - 0.5) * Math.PI / 2
                     : random.nextDouble() * Math.PI * 2;
@@ -455,6 +477,25 @@ public final class Director {
             if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
+    }
+
+    /**
+     * The cluster's player a spawn is placed around: drawn by {@code weights} (a newcomer's share is smaller, so less comes
+     * near them), or any alike without weights or when they add up to nothing.
+     */
+    static Player anchor(List<? extends Player> cluster, @Nullable List<Double> weights, RandomSource random) {
+        if (weights != null && weights.size() == cluster.size()) {
+            double total = 0;
+            for (double w : weights) total += Math.max(0, w);
+            if (total > 0) {
+                double roll = random.nextDouble() * total;
+                for (int i = 0; i < cluster.size(); i++) {
+                    roll -= Math.max(0, weights.get(i));
+                    if (roll < 0) return cluster.get(i);
+                }
+            }
+        }
+        return cluster.get(random.nextInt(cluster.size()));
     }
 
     /** A spot next to {@code first} for the next one of a group, or null. */
@@ -639,8 +680,9 @@ public final class Director {
         MobSpawnEvent.PositionCheck check = new MobSpawnEvent.PositionCheck(mob, level, MobSpawnType.NATURAL, null);
         NeoForge.EVENT_BUS.post(check);
         if (check.getResult() == MobSpawnEvent.PositionCheck.Result.FAIL || !mob.checkSpawnObstruction(level)) return List.of();
-        // Finalized as a natural spawn: the director stands in for natural spawning (equipment, variants, jockeys).
-        EventHooks.finalizeMobSpawn(mob, level, level.getCurrentDifficultyAt(at), MobSpawnType.NATURAL, null);
+        // Finalized as a natural spawn: the director stands in for natural spawning (equipment, variants, jockeys), at the
+        // regional difficulty raid works out (#87: miasma in place of the chunk's inhabited time, by default).
+        EventHooks.finalizeMobSpawn(mob, level, RegionalDifficulty.at(level, at, RaidConfig.difficulty()), MobSpawnType.NATURAL, null);
         // A jockey's rider is not in the level yet; its mount may be (vanilla adds a chicken while finalizing).
         List<Mob> stack = new ArrayList<>();
         mob.getRootVehicle().getSelfAndPassengers().forEach(e -> {
@@ -657,9 +699,10 @@ public final class Director {
 
     /**
      * Removes the director's monsters in {@code level} that are farther than {@code reclaimDistance} from every player and
-     * that vanilla would let despawn too: no target, not persistent, no name, not on a leash, no owner. A rider goes with
-     * its mount, and only if every mob on it is the director's and may go; one riding something that is not the
-     * director's stays.
+     * that vanilla would let despawn too: not persistent, no name, not on a leash, no owner. A target keeps one only if it
+     * is a player: one chasing a villager, a maid or a pet with no player near is taken too, so nothing goes on breaking
+     * into a camp (kept loaded) when nobody is there (#87). A rider goes with its mount, and only if every mob on it is the
+     * director's and may go; one riding something that is not the director's stays.
      *
      * @return how many were removed
      */
@@ -682,11 +725,12 @@ public final class Director {
     }
 
     /**
-     * What keeps vanilla from despawning a mob, and a fight. Vanilla keeps every rider ({@code requiresCustomPersistence}
-     * is true for a passenger); here the rider goes with its mount, so only the mount is asked that.
+     * What keeps vanilla from despawning a mob, and a fight with a player. Vanilla keeps every rider
+     * ({@code requiresCustomPersistence} is true for a passenger); here the rider goes with its mount, so only the mount is
+     * asked that.
      */
     private static boolean mayGo(Mob mob, double nearestSqr, boolean root) {
-        return mob.getTarget() == null && mob.removeWhenFarAway(nearestSqr) && unclaimed(mob, root);
+        return !(mob.getTarget() instanceof Player) && mob.removeWhenFarAway(nearestSqr) && unclaimed(mob, root);
     }
 
     /**

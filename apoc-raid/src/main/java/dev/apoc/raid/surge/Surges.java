@@ -11,16 +11,21 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.client.SurgeSky;
+import dev.apoc.raid.difficulty.DifficultyRules;
+import dev.apoc.raid.difficulty.PlayerDifficulty;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.Pressure;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.director.SpawnPools;
 import dev.apoc.raid.region.Regions;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -38,7 +43,6 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -70,9 +74,9 @@ import org.slf4j.Logger;
  * <li>waves, every 45 seconds: each cluster of players gets a visit, a few clusters a tick: a horde from apoc-mobs
  *     ({@link HordeService}), or without it bursts from the director; both only where the director's vetoes allow. The
  *     director's budget is tripled meanwhile (it reads the phase from {@link RegionQuery});
- * <li>end of the ebb: surge monsters not fighting and not anyone's withdraw; half of them are owed to the next surge's
- *     waves, which bring them above the budget as far as there is room (what does not come stays owed), and each leaves
- *     miasma in its region;
+ * <li>end of the ebb: surge monsters not fighting and not anyone's withdraw; half of them are owed in the region they
+ *     withdrew from, to later waves visiting players there, which bring them above the budget as far as there is room
+ *     (what does not come stays owed: no region is settled while nobody is in it), and each leaves miasma in its region;
  * <li>aftermath: every region's epoch ticks over; the director's budget is halved; the fog clears.
  * </ul>
  * Switched off in the config, the clock stands still and the clients see the calm; switched on again, it goes on
@@ -100,11 +104,13 @@ public final class Surges {
     /**
      * One cluster's part of a wave, still to come.
      *
+     * @param region the region the cluster stood in as the wave came ({@code RegionPos.asLong}): what was carried over
+     *               there is what it brings back
      * @param wanted monsters still to bring
      * @param share  how many of them may come above the budget in all (its part of what earlier surges carried over)
      * @param paid   how many of those came already (they count among the monsters near the cluster now)
      */
-    record Visit(ResourceKey<Level> dimension, List<UUID> players, int wanted, int share, int paid) {}
+    record Visit(ResourceKey<Level> dimension, long region, List<UUID> players, int wanted, int share, int paid) {}
 
     private Surges() {}
 
@@ -212,28 +218,46 @@ public final class Surges {
 
     /**
      * One wave: each cluster of players in the dimensions cut into regions where natural spawning runs gets a visit of
-     * {@code waveSpawnsPerPlayer} per player, plus a share of what earlier surges carried over. The first
-     * {@link #VISITS_PER_TICK} come now, the rest over the next ticks; what the last wave had not brought yet gives way.
+     * {@code waveSpawnsPerPlayer} per player, each player weighed by their difficulty, how long they have stayed out and
+     * the world's setting ({@link Pressure#factor}), plus what earlier surges carried over in the region it stands in: at
+     * most {@code waveSpawnsPerPlayer} per player in it (times their difficulty's count factor) each wave, the clusters of
+     * one region taking it in turn. The first {@link #VISITS_PER_TICK} come now, the rest over the next ticks; what the
+     * last wave had not brought yet gives way.
      */
     public static void wave(MinecraftServer server, DirectorSettings settings) {
         VISITS.clear();
         SurgeClock c = clock(server);
-        int debt = c == null ? 0 : c.debt();
         double radius = settings.clusterRadius();
         int perPlayer = RaidConfig.surge().waveSpawnsPerPlayer();
-        List<Visit> visits = new ArrayList<>();
+        DifficultyRules rules = RaidConfig.difficulty();
+        // What each region still owes to this wave's visits, as they take it.
+        Map<ResourceKey<Level>, Map<Long, Integer>> owed = new HashMap<>();
         for (ServerLevel level : server.getAllLevels()) {
             if (!Regions.tracks(level) || !Director.mobsSpawn(level)) continue;
             for (List<ServerPlayer> cluster : Director.clusters(surfacePlayers(level), Entity::position, radius)) {
-                visits.add(new Visit(level.dimension(), cluster.stream().map(Entity::getUUID).toList(), perPlayer * cluster.size(), 0, 0));
+                double wanted = 0;
+                double mostOwed = 0;
+                for (ServerPlayer p : cluster) {
+                    wanted += perPlayer * Pressure.factor(p);
+                    mostOwed += perPlayer * rules.countFactor(PlayerDifficulty.breakdown(p, rules).d());
+                }
+                long region = RegionPos.of(centre(cluster)).asLong();
+                Map<Long, Integer> left = owed.computeIfAbsent(level.dimension(), d -> new HashMap<>());
+                int debt = left.computeIfAbsent(region, r -> c == null ? 0 : c.debt(level.dimension(), r));
+                int share = Math.min(debt, (int) Math.round(mostOwed));
+                left.put(region, debt - share);
+                VISITS.add(new Visit(level.dimension(), region, cluster.stream().map(Entity::getUUID).toList(),
+                        (int) Math.round(wanted) + share, share, 0));
             }
         }
-        for (int i = 0; i < visits.size(); i++) {
-            int share = debt / visits.size() + (i < debt % visits.size() ? 1 : 0);
-            Visit v = visits.get(i);
-            VISITS.add(new Visit(v.dimension(), v.players(), v.wanted() + share, share, 0));
-        }
         visit(server, VISITS_PER_TICK, settings);
+    }
+
+    /** Where a cluster's players stand, on average. */
+    static BlockPos centre(List<? extends Player> cluster) {
+        Vec3 centre = Vec3.ZERO;
+        for (Player p : cluster) centre = centre.add(p.position());
+        return BlockPos.containing(centre.scale(1.0 / cluster.size()));
     }
 
     /** How many visits of this wave are still waiting their turn. */
@@ -257,13 +281,13 @@ public final class Surges {
                 if (p != null && p.level() == level && p.isAlive() && !p.isSpectator()) cluster.add(p);
             }
             // What this visit brought above the budget is near the cluster now, so the allowance counts it again.
-            int extra = Math.min(v.share(), v.paid() + (c == null ? 0 : c.debt()));
+            int extra = Math.min(v.share(), v.paid() + (c == null ? 0 : c.debt(v.dimension(), v.region())));
             Burst b = burst(level, cluster, settings, SpawnPools.all(), level.getRandom(), v.wanted(), extra);
             int paid = Math.min(b.aboveBudget(), v.share() - v.paid());
-            if (c != null) c.payDebt(paid);
+            if (c != null) paid = c.payDebt(v.dimension(), v.region(), paid);
             int wanted = v.wanted() - b.spawned().size();
             if (!b.horde() && !b.spawned().isEmpty() && wanted > 0) {
-                VISITS.add(new Visit(v.dimension(), v.players(), wanted, v.share(), v.paid() + paid));
+                VISITS.add(new Visit(v.dimension(), v.region(), v.players(), wanted, v.share(), v.paid() + paid));
             }
         }
     }
@@ -279,23 +303,28 @@ public final class Surges {
 
     /**
      * One look of a wave around one cluster (the wave has already left out levels where natural spawning is off). Nothing
-     * comes where the director's vetoes say no at the cluster's centre ({@link Director#veto}, in its order: spawn-monsters,
-     * the director's switch and dimensions, no-spawn zones, safe zones). Else a horde for all of {@code wanted} if
+     * comes where the director's vetoes say no at the cluster's centre ({@link Director#visitVeto}, in its order:
+     * spawn-monsters, the director's switch and dimensions, no-spawn zones, safe zones; the camp under the ark is no
+     * reason: players there are visited, and what comes is placed outside it). Else a horde for all of {@code wanted} if
      * apoc-mobs takes the request, or the director spawns up to {@code wanted} ({@code maxSpawnsPerEvaluation} in this
      * look at most), {@code extra} of them allowed above its budget.
      */
     public static Burst burst(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
                               RandomSource random, int wanted, int extra) {
+        return burst(level, cluster, settings, pools, random, wanted, extra, CAUSE);
+    }
+
+    /** {@link #burst}, asking for the horde as {@code cause} (a surge's wave, a pursuit). */
+    public static Burst burst(ServerLevel level, List<? extends Player> cluster, DirectorSettings settings, List<SpawnPool> pools,
+                              RandomSource random, int wanted, int extra, ResourceLocation cause) {
         if (wanted <= 0 || cluster.isEmpty()) return Burst.NONE;
-        Vec3 centre = Vec3.ZERO;
-        for (Player p : cluster) centre = centre.add(p.position());
-        BlockPos target = BlockPos.containing(centre.scale(1.0 / cluster.size()));
-        if (Director.veto(level.getServer().isSpawningMonsters(), settings, level, MobCategory.MONSTER, target) != Director.Veto.NONE) {
+        BlockPos target = centre(cluster);
+        if (Director.visitVeto(level.getServer().isSpawningMonsters(), settings, level, target) != Director.Veto.NONE) {
             return Burst.NONE;
         }
         if (ApocServices.present(HordeService.KEY)) {
             int tier = RegionQuery.get().at(level, target).tier();
-            Optional<UUID> horde = HordeService.get().request(level, new HordeService.Request(target, wanted, tier, Optional.empty(), CAUSE));
+            Optional<UUID> horde = HordeService.get().request(level, new HordeService.Request(target, wanted, tier, Optional.empty(), cause));
             if (horde.isPresent()) return new Burst(true, List.of(), Math.max(0, extra));
         }
         int max = Math.min(wanted, settings.maxSpawnsPerEvaluation());
@@ -307,13 +336,15 @@ public final class Surges {
      * The surge monsters still in the world withdraw, each with what rides it, unless one of them is fighting or the
      * stack is someone's (named, on a leash, made persistent, owned, or carrying something that is not the director's:
      * a player, say); those stay, no longer the surge's. Each that withdraws leaves miasma in its region, and
-     * {@code carryOver} of them are owed to the next surge.
+     * {@code carryOver} of those in each region (rounded) are owed there, to later waves that visit it.
      *
      * @return how many withdrew
      */
     public static int withdraw(MinecraftServer server, SurgeRules rules) {
         int withdrawn = 0;
+        SurgeClock c = clock(server);
         for (ServerLevel level : server.getAllLevels()) {
+            Map<Long, Integer> byRegion = new HashMap<>();
             for (Mob mob : List.copyOf(DirectorIndex.in(level.dimension()))) {
                 if (mob.isRemoved() || mob.isPassenger() || !mob.hasData(SURGE) || mob.getData(SURGE) == 0) continue;
                 List<Entity> stack = mob.getSelfAndPassengers().toList();
@@ -322,15 +353,28 @@ public final class Surges {
                     stack.forEach(e -> e.removeData(SURGE));
                     continue;
                 }
-                Regions.add(level, RegionPos.of(mob.blockPosition()), (float) (rules.miasmaPerWithdrawn() * stack.size()), 0);
+                RegionPos region = RegionPos.of(mob.blockPosition());
+                Regions.add(level, region, (float) (rules.miasmaPerWithdrawn() * stack.size()), 0);
+                byRegion.merge(region.asLong(), stack.size(), Integer::sum);
                 stack.forEach(Entity::discard);
                 withdrawn += stack.size();
             }
+            if (c != null) byRegion.forEach((region, n) -> c.addDebt(level.dimension(), region, (int) Math.round(n * rules.carryOver())));
         }
-        SurgeClock c = clock(server);
-        if (c != null) c.addDebt((int) Math.round(withdrawn * rules.carryOver()));
-        if (withdrawn > 0) LOG.info("Surge: {} monster(s) withdrew; {} carried over", withdrawn, c == null ? 0 : c.debt());
+        if (withdrawn > 0) LOG.info("Surge: {} monster(s) withdrew; {} carried over in all", withdrawn, c == null ? 0 : c.debt());
         return withdrawn;
+    }
+
+    /** What is owed in the region at {@code pos}, for commands and tests. */
+    public static int debtAt(ServerLevel level, BlockPos pos) {
+        SurgeClock c = clock(level.getServer());
+        return c == null ? 0 : c.debt(level.dimension(), RegionPos.of(pos).asLong());
+    }
+
+    /** Lets go of what is owed in the region at {@code pos} (for tests, which leave the server as they found it); returns how much. */
+    public static int forgive(ServerLevel level, BlockPos pos) {
+        SurgeClock c = clock(level.getServer());
+        return c == null ? 0 : c.payDebt(level.dimension(), RegionPos.of(pos).asLong(), Integer.MAX_VALUE);
     }
 
     /** Director monsters that come in during the waves are the surge's. */

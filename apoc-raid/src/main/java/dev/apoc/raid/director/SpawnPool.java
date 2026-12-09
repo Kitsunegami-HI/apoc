@@ -100,7 +100,15 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
 
         /** Whether it may come now in this region (its place is checked against each spot: {@link #indoor}). */
         public boolean matches(boolean night, RegionQuery.Info region) {
-            return time.allows(night) && region.miasma() >= minMiasma && region.miasma() <= maxMiasma
+            return matches(night, region, region.miasma());
+        }
+
+        /**
+         * The same, reading the region's miasma as {@code miasma}: around newcomers the director chooses entries as if it
+         * were lower (#87, {@code Pressure.miasmaCap}).
+         */
+        public boolean matches(boolean night, RegionQuery.Info region, float miasma) {
+            return time.allows(night) && miasma >= minMiasma && miasma <= maxMiasma
                     && (surge.isEmpty() || surge.contains(region.surge()));
         }
     }

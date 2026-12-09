@@ -251,7 +251,7 @@ public final class DirectorRoleGameTests {
 
     @SuppressWarnings("removal")
     private static ServerPlayer playerAt(GameTestHelper h) {
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ServerPlayer player = RaidTestPlayers.neutral(h.makeMockServerPlayerInLevel());
         Vec3 at = h.absoluteVec(new Vec3(CENTRE, 0, CENTRE));
         player.moveTo(at.x, at.y, at.z, 0, 0);
         return player;

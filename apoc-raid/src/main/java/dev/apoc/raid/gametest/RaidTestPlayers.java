@@ -1,9 +1,12 @@
 package dev.apoc.raid.gametest;
 
 import com.mojang.authlib.GameProfile;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.difficulty.PlayerDifficulty;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashSet;
 import java.util.List;
+import java.util.OptionalDouble;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -43,6 +46,15 @@ final class RaidTestPlayers {
         LIVE.add(player);
         Vec3 at = h.absoluteVec(new Vec3(x, y, z));
         player.moveTo(at.x, at.y, at.z, 0, 0);
+        return neutral(player);
+    }
+
+    /**
+     * Fixes a test player's difficulty where they count as one plain player (#87: count factor 1, elites at their full
+     * share), so the director's numbers come out as the tests expect. Tests of difficulty itself set their own.
+     */
+    static ServerPlayer neutral(ServerPlayer player) {
+        PlayerDifficulty.fix(player, OptionalDouble.of(RaidConfig.difficulty().neutral()));
         return player;
     }
 

@@ -1,0 +1,387 @@
+package dev.apoc.raid.gametest;
+
+import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.difficulty.DifficultyRules;
+import dev.apoc.raid.difficulty.PlayerDifficulty;
+import dev.apoc.raid.director.Director;
+import dev.apoc.raid.director.DirectorIndex;
+import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.Pressure;
+import dev.apoc.raid.director.SpawnPool;
+import dev.apoc.raid.extraction.Camps;
+import dev.apoc.raid.region.Regions;
+import dev.apoc.raid.sortie.Sortie;
+import dev.apoc.raid.sortie.Sorties;
+import dev.apoc.raid.surge.Pursuits;
+import dev.apoc.raid.surge.Surges;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Player difficulty and staying out (#87, decided item 39), and the camp's rules from it: what D is made of, how it and
+ * the time out scale what the director brings, pursuits, reclaiming monsters that chase anything but players, debts kept
+ * by region, and camps visited only with players in them. Distances are shrunk to the arena (3-7 blocks), as in
+ * {@link DirectorGameTests}; each test has a batch of its own.
+ */
+@GameTestHolder(ApocRaid.MODID)
+@PrefixGameTestTemplate(false)
+public final class PressureGameTests {
+    private static final String ARENA = "gametest/arena";
+    private static final String EMPTY = "gametest/empty";
+    private static final double CENTRE = 8.5;
+    private static final long MINUTE = 1200;
+    private static final ResourceLocation SKELETON = ResourceLocation.withDefaultNamespace("skeleton");
+    private static final List<SpawnPool> SKELETONS = pool(SpawnPool.Entry.of(SKELETON, 1));
+    private static final List<SpawnPool> ELITES = pool(SpawnPool.Entry.of(SKELETON, 1).withRole(SpawnPool.Role.ELITE));
+    /** Skeletons that come only at miasma 50 and up. */
+    private static final List<SpawnPool> THICK = pool(new SpawnPool.Entry(SKELETON, 1, SpawnPool.Role.MAIN, SpawnPool.Time.ANY, 50, 100,
+            1, 1, List.of(), SpawnPool.Indoor.ANY, Optional.empty()));
+
+    private PressureGameTests() {}
+
+    private static List<SpawnPool> pool(SpawnPool.Entry entry) {
+        return List.of(new SpawnPool(List.of(), List.of(), 1, 5, List.of(entry)));
+    }
+
+    /** The defaults' switches and checks, with the arena's distances, {@code perPlayer} by day and night, and reclaiming past 8. */
+    private static DirectorSettings settings(double perPlayer, int capPerPlayer) {
+        DirectorSettings d = DirectorSettings.DEFAULT;
+        return new DirectorSettings(20, 40, 16, 3, 7, perPlayer, perPlayer, 4, capPerPlayer, 60, 300, 8,
+                5 * 60_000L, 64, d.lightRules(), d.enabled(), d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(),
+                d.enclosedMaxCells(), 1_000_000, d.enclosedPlayerShare());
+    }
+
+    private static void wear(ServerPlayer player, boolean diamond) {
+        player.setItemSlot(EquipmentSlot.HEAD, diamond ? new ItemStack(Items.DIAMOND_HELMET) : ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.CHEST, diamond ? new ItemStack(Items.DIAMOND_CHESTPLATE) : ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.LEGS, diamond ? new ItemStack(Items.DIAMOND_LEGGINGS) : ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.FEET, diamond ? new ItemStack(Items.DIAMOND_BOOTS) : ItemStack.EMPTY);
+        player.getInventory().setItem(0, diamond ? new ItemStack(Items.DIAMOND_SWORD) : ItemStack.EMPTY);
+    }
+
+    private static Mob directorZombie(GameTestHelper h, double x, double z) {
+        Mob mob = EntityType.ZOMBIE.create(h.getLevel());
+        Vec3 at = h.absoluteVec(new Vec3(x + 0.5, 0, z + 0.5));
+        mob.moveTo(at.x, at.y, at.z, 0, 0);
+        SpawnOrigin.mark(mob, Director.ORIGIN);
+        h.getLevel().addFreshEntity(mob);
+        return mob;
+    }
+
+    private static List<Mob> newSince(ServerLevel level, List<Mob> before) {
+        return DirectorIndex.in(level.dimension()).stream().filter(m -> !before.contains(m)).toList();
+    }
+
+    private static void discard(List<? extends Entity> entities) {
+        for (Entity e : entities) e.getRootVehicle().getSelfAndPassengers().toList().forEach(Entity::discard);
+    }
+
+    /**
+     * D is days played (0.4), extractions (0.3) and gear (0.3; without the extraction layer, days take the extractions'
+     * share): a newcomer is near 0; sixty days, 25 extractions and diamond gear come to the formula's number. An admin can
+     * fix it, and let it be worked out again.
+     */
+    @GameTest(template = EMPTY, batch = "pressure_parts")
+    public static void difficultyIsMadeOfDaysExtractionsAndGear(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        DifficultyRules rules = DifficultyRules.DEFAULT;
+        try {
+            PlayerDifficulty.fix(player, OptionalDouble.empty());
+            PlayerDifficulty.Breakdown fresh = PlayerDifficulty.breakdown(player, rules);
+            h.assertTrue(fresh.d() < 1, "a newcomer with nothing has difficulty " + fresh.d());
+
+            player.getStats().setValue(player, Stats.CUSTOM.get(Stats.PLAY_TIME), 60 * 24000);
+            player.setData(PlayerDifficulty.EXTRACTIONS, 25);
+            wear(player, true);
+            PlayerDifficulty.Breakdown b = PlayerDifficulty.breakdown(player, rules);
+            h.assertTrue(Math.abs(b.days() - 60) < 1e-6, "60 days played read as " + b.days());
+            double gear = rules.gearPart(20 + 8, rules.weaponPart(7));
+            h.assertTrue(Math.abs(b.gear() - gear) < 1e-3, "diamond gear counted " + b.gear() + ", expected " + gear);
+            double expected = rules.difficulty(1, 1, gear, RaidConfig.sortieEnabled());
+            h.assertTrue(Math.abs(b.d() - expected) < 1e-3 && b.d() > 90, "a veteran's difficulty is " + b.d() + ", expected " + expected);
+
+            PlayerDifficulty.fix(player, OptionalDouble.of(30));
+            b = PlayerDifficulty.breakdown(player, rules);
+            h.assertTrue(b.d() == 30 && Math.abs(b.worked() - expected) < 1e-3, "fixed at 30, it reads " + b.d() + " (worked out " + b.worked() + ")");
+            PlayerDifficulty.fix(player, OptionalDouble.empty());
+            h.assertTrue(Math.abs(PlayerDifficulty.breakdown(player, rules).d() - expected) < 1e-3, "set back to auto, it is not worked out again");
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * What a player takes out on a sortie is their gear for all of it: taking it off on the way changes nothing. Their
+     * extraction counts towards D, and after it their gear is what they carry again.
+     */
+    @GameTest(template = EMPTY, batch = "pressure_sortie_gear")
+    public static void aSortieKeepsTheGearItSetOutWith(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        DifficultyRules rules = DifficultyRules.DEFAULT;
+        try {
+            PlayerDifficulty.fix(player, OptionalDouble.empty());
+            wear(player, true);
+            double gear = PlayerDifficulty.gear(player, rules);
+            Sortie sortie = Sorties.start(player, player.blockPosition());
+            h.assertTrue(Math.abs(sortie.gear() - gear) < 1e-3, "the sortie kept gear " + sortie.gear() + ", carried " + gear);
+            wear(player, false);
+            PlayerDifficulty.Breakdown out = PlayerDifficulty.breakdown(player, rules);
+            h.assertTrue(out.fromSortie() && Math.abs(out.gear() - gear) < 1e-3, "taking the gear off on the sortie changed it to " + out.gear());
+
+            int extractions = player.getData(PlayerDifficulty.EXTRACTIONS);
+            h.assertTrue(Sorties.extract(player, Sorties.BY_COMMAND).isPresent(), "the sortie did not extract");
+            h.assertTrue(player.getData(PlayerDifficulty.EXTRACTIONS) == extractions + 1, "the extraction was not counted");
+            PlayerDifficulty.Breakdown home = PlayerDifficulty.breakdown(player, rules);
+            h.assertTrue(!home.fromSortie() && home.gear() < 1e-6, "back home, the gear still reads " + home.gear());
+        } finally {
+            Sorties.abandon(player);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * How many come is each player's own (D 0 half, D 100 a quarter more), spawns are placed around players by it, and
+     * how strong is the group's: no elites and none of the pools' thick-miasma entries around a newcomer, both around a
+     * veteran.
+     */
+    @GameTest(template = ARENA, batch = "pressure_newcomers")
+    public static void newcomersDrawFewerAndWeaker(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer newcomer = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        ServerPlayer veteran = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        BlockPos at = newcomer.blockPosition();
+        RegionPos region = RegionPos.of(at);
+        DirectorSettings s = settings(50, 8);
+        DifficultyRules rules = RaidConfig.difficulty();
+        double setting = rules.settingFactor(level.getDifficulty());
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            PlayerDifficulty.fix(newcomer, OptionalDouble.of(0));
+            PlayerDifficulty.fix(veteran, OptionalDouble.of(100));
+            RegionQuery.Info info = RegionQuery.get().at(level, at);
+            Pressure alone = Pressure.of(level, List.of(newcomer), at, info, s);
+            Pressure both = Pressure.of(level, List.of(veteran, newcomer), at, info, s);
+            h.assertTrue(Math.abs(alone.capacity() - 0.5 * setting) < 1e-6, "a newcomer counts as " + alone.capacity() + " players");
+            h.assertTrue(Math.abs(both.capacity() - 1.75 * setting) < 1e-6, "a veteran and a newcomer count as " + both.capacity());
+            h.assertTrue(Math.abs(both.weights().get(0) / both.weights().get(1) - 2.5) < 1e-6, "spawns lean to them as " + both.weights());
+            h.assertTrue(Math.abs(both.groupD() - 75) < 1e-6, "a veteran of 100 with a newcomer of 0 make a group of " + both.groupD());
+            int cap = (int) Math.round(8 * 0.5 * setting);
+            h.assertTrue(Director.budget(s, alone, false, info, 0) == cap, "a newcomer's budget is not capped at " + cap);
+            h.assertTrue(alone.eliteScale() == 0, "elites come around a newcomer: x" + alone.eliteScale());
+
+            for (int i = 0; i < 3; i++) spawned.addAll(Director.evaluate(level, List.of(newcomer), s, ELITES, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), spawned.size() + " elite(s) came around a newcomer");
+            for (int i = 0; i < 3 && spawned.isEmpty(); i++) spawned.addAll(Director.evaluate(level, List.of(veteran), s, ELITES, level.getRandom()));
+            h.assertTrue(!spawned.isEmpty(), "no elite came around a veteran");
+            discard(spawned);
+            spawned.clear();
+
+            Regions.add(level, region, 100, 0);
+            info = RegionQuery.get().at(level, at);
+            float newcomerCap = Pressure.of(level, List.of(newcomer), at, info, s).miasmaCap();
+            float veteranCap = Pressure.of(level, List.of(veteran), at, info, s).miasmaCap();
+            h.assertTrue(newcomerCap < 50 && veteranCap >= 50, "miasma read at " + newcomerCap + " and " + veteranCap + " in a region at " + info.miasma());
+            for (int i = 0; i < 3; i++) spawned.addAll(Director.evaluate(level, List.of(newcomer), s, THICK, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "a thick-miasma entry came around a newcomer");
+            for (int i = 0; i < 3 && spawned.isEmpty(); i++) spawned.addAll(Director.evaluate(level, List.of(veteran), s, THICK, level.getRandom()));
+            h.assertTrue(!spawned.isEmpty(), "a thick-miasma entry did not come around a veteran");
+        } finally {
+            Regions.add(level, region, -100, 0);
+            discard(spawned);
+            RaidTestPlayers.leave(newcomer);
+            RaidTestPlayers.leave(veteran);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Time on a sortie counts: x1 through the first 20 minutes, x1.5 at 40, x2 at 60. At 40 minutes a pursuit comes,
+     * above the director's budget; none during a surge's waves, and none without a sortie.
+     */
+    @GameTest(template = ARENA, batch = "pressure_pursuit", timeoutTicks = 200)
+    public static void stayingOutBringsMoreAndPursuits(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean wasSpawning = spawning.get();
+        List<Mob> before = List.copyOf(DirectorIndex.in(level.dimension()));
+        try {
+            Surges.force(server, SurgePhase.CALM);
+            h.assertTrue(Sorties.stay(player, 60 * MINUTE) == 0, "time out counted with no sortie");
+            Sorties.start(player, player.blockPosition());
+            Sorties.stay(player, 19 * MINUTE);
+            h.assertTrue(RaidConfig.stay().factor(Sorties.current(player).online()) == 1, "19 minutes out already counts");
+
+            // Natural spawning on for this tick only, so the director's own looks never see it.
+            spawning.set(true, server);
+            int waiting = Pursuits.waiting();
+            Sorties.stay(player, 21 * MINUTE);
+            h.assertTrue(Math.abs(RaidConfig.stay().factor(Sorties.current(player).online()) - 1.5) < 1e-6, "40 minutes out is not x1.5");
+            h.assertTrue(Pursuits.waiting() == waiting + 1, "no pursuit was sent at 40 minutes");
+            Pursuits.run(server, 4, settings(0, 30));
+            int came = newSince(level, before).size();
+            h.assertTrue(came > 0, "the pursuit brought nothing above a budget of nothing");
+            spawning.set(false, server);
+
+            Surges.force(server, SurgePhase.WAVE); // spawning is off, so the wave itself brings nothing
+            spawning.set(true, server);
+            h.assertFalse(Pursuits.call(player), "a pursuit came during a surge's waves");
+            spawning.set(false, server);
+            Sorties.stay(player, 20 * MINUTE);
+            h.assertTrue(Math.abs(RaidConfig.stay().factor(Sorties.current(player).online()) - 2) < 1e-6, "60 minutes out is not x2");
+        } finally {
+            spawning.set(wasSpawning, server);
+            Surges.force(server, SurgePhase.CALM);
+            Sorties.abandon(player);
+            discard(newSince(level, before));
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Far from every player, a director monster chasing a villager (or a maid, or a pet) is reclaimed as an idle one is,
+     * so nothing goes on breaking into an empty camp; one chasing a player stays.
+     */
+    @GameTest(template = ARENA, batch = "pressure_reclaim")
+    public static void reclaimTakesThoseChasingAnythingButPlayers(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 0, 1.5);
+        Mob villagerChaser = directorZombie(h, 15, 15);
+        Villager villager = h.spawn(EntityType.VILLAGER, 15, 0, 12);
+        villagerChaser.setTarget(villager);
+        Mob playerChaser = directorZombie(h, 15, 1);
+        playerChaser.setTarget(player);
+        try {
+            Director.reclaim(level, settings(4, 30));
+            h.assertTrue(villagerChaser.isRemoved(), "a director monster chasing a villager far from every player stayed");
+            h.assertFalse(playerChaser.isRemoved(), "a director monster chasing a player was reclaimed");
+        } finally {
+            discard(List.of(villagerChaser, villager, playerChaser));
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * What withdraws is owed in its own region: a wave visiting players in another region does not bring it there, and
+     * nothing settles it while nobody is in its region.
+     */
+    @GameTest(template = ARENA, batch = "pressure_debt", timeoutTicks = 200)
+    public static void debtStaysInItsRegion(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        BlockPos here = h.absolutePos(new BlockPos(8, 0, 8));
+        BlockPos elsewhere = here.offset(RegionPos.sizeBlocks() + 64, 0, 0);
+        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean wasSpawning = spawning.get();
+        List<Mob> before = List.copyOf(DirectorIndex.in(level.dimension()));
+        try {
+            Surges.force(server, SurgePhase.CALM);
+            int owedBefore = Surges.debtAt(level, here);
+            // Close to the middle, so all six are in the middle's region.
+            for (int i = 0; i < 6; i++) directorZombie(h, 6 + (i % 3) * 2, 6 + (i / 3) * 4).setData(Surges.SURGE, 1);
+            Surges.withdraw(server, RaidConfig.surge());
+            int owed = Surges.debtAt(level, here);
+            h.assertTrue(owed - owedBefore >= 3, "six withdrew here but " + (owed - owedBefore) + " are owed here");
+            h.assertTrue(Surges.debtAt(level, elsewhere) == 0, "what withdrew here is owed elsewhere");
+
+            player.moveTo(elsewhere.getX() + 0.5, elsewhere.getY(), elsewhere.getZ() + 0.5);
+            spawning.set(true, server);
+            Surges.wave(server, settings(0, 30));
+            for (int t = 0; t < 10 && Surges.waiting() > 0; t++) Surges.visit(server, 2, settings(0, 30));
+            spawning.set(false, server);
+            h.assertTrue(Surges.debtAt(level, here) == owed, "a wave to another region paid off " + (owed - Surges.debtAt(level, here)) + " owed here");
+        } finally {
+            spawning.set(wasSpawning, server);
+            Surges.forgive(level, here);
+            discard(newSince(level, before));
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * The camp is a no-spawn zone, not a place out of reach: a wave visits a player in it, and what comes is placed
+     * outside it. With nobody in it, a wave brings nothing near it.
+     */
+    @GameTest(template = ARENA, batch = "pressure_camp", timeoutTicks = 200)
+    public static void aCampIsVisitedOnlyWithPlayersInIt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        BlockPos camp = h.absolutePos(new BlockPos(8, 0, 8));
+        ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
+        int wasRadius = RaidConfig.CAMP_NO_SPAWN_RADIUS.get();
+        boolean wasNoSpawn = RaidConfig.CAMP_NO_SPAWN.get();
+        GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean wasSpawning = spawning.get();
+        List<Mob> before = List.copyOf(DirectorIndex.in(level.dimension()));
+        DirectorSettings s = settings(50, 30);
+        try {
+            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
+            RaidConfig.CAMP_NO_SPAWN.set(true);
+            RaidConfig.CAMP_NO_SPAWN_RADIUS.set(2);
+            h.assertTrue(Director.veto(true, s, level, EntityType.SKELETON, camp) == Director.Veto.NO_SPAWN_ZONE, "the camp is not a no-spawn zone");
+            h.assertTrue(Director.visitVeto(true, s, level, camp) == Director.Veto.NONE, "the camp turns a visit away");
+            List<Mob> came = new ArrayList<>();
+            for (int look = 0; look < 4 && came.isEmpty(); look++) {
+                came.addAll(Surges.burst(level, List.of(player), s, SKELETONS, level.getRandom(), 3, 0).spawned());
+            }
+            h.assertTrue(!came.isEmpty(), "a wave brought nothing to a player in the camp");
+            for (Mob m : came) {
+                double dx = m.getX() - camp.getX();
+                double dz = m.getZ() - camp.getZ();
+                h.assertTrue(dx * dx + dz * dz > 2 * 2, "a wave's monster was placed in the camp at " + m.blockPosition().toShortString());
+            }
+            discard(came);
+
+            BlockPos away = camp.offset(RegionPos.sizeBlocks() + 64, 0, 0);
+            player.moveTo(away.getX() + 0.5, away.getY(), away.getZ() + 0.5);
+            spawning.set(true, server);
+            Surges.wave(server, s);
+            for (int t = 0; t < 10 && Surges.waiting() > 0; t++) Surges.visit(server, 2, s);
+            spawning.set(false, server);
+            List<Mob> near = newSince(level, before).stream().filter(m -> m.distanceToSqr(Vec3.atCenterOf(camp)) < 32 * 32).toList();
+            h.assertTrue(near.isEmpty(), near.size() + " monster(s) came to the camp with nobody in it");
+        } finally {
+            spawning.set(wasSpawning, server);
+            RaidConfig.CAMP_NO_SPAWN_RADIUS.set(wasRadius);
+            RaidConfig.CAMP_NO_SPAWN.set(wasNoSpawn);
+            Camps.setTestAnchorage(null);
+            discard(newSince(level, before));
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+}

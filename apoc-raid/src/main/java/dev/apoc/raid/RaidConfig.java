@@ -1,5 +1,7 @@
 package dev.apoc.raid;
 
+import dev.apoc.raid.difficulty.DifficultyRules;
+import dev.apoc.raid.difficulty.StayRules;
 import dev.apoc.raid.director.DirectorRoles;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoSpawnZone;
@@ -307,6 +309,138 @@ public final class RaidConfig {
     }
 
     static {
+        BUILDER.comment("Difficulty. Each player has their own, D from 0 to 100: days played (vanilla's play time), extractions and the",
+                "gear they took out (armor plus toughness, and the best weapon on the hotbar or in the off hand; a pack ranks guns and",
+                "staves with #apoc_raid:loadout/tier_1 to tier_5). Death resets none of it. D decides how many come for each player",
+                "(the director's budget, the cap per player, each wave and pursuit), summed over a cluster; a cluster's D, the strongest",
+                "player's less half the gap to the average, holds back how strong (the elites' share, the miasma the pools are read at).",
+                "Vanilla's difficulty counts too: the world's setting scales how many; the regional difficulty where they stand, how",
+                "strong. /apoc_raid difficulty shows a player's.").push("difficulty");
+    }
+
+    static final ModConfigSpec.BooleanValue DIFFICULTY_ENABLED = BUILDER
+            .comment("Count players' own difficulty. Off, everyone counts as a plain player and only the world's difficulty scales.")
+            .define("enabled", DifficultyRules.DEFAULT.enabled());
+
+    static final ModConfigSpec.DoubleValue DAYS_WEIGHT = BUILDER
+            .comment("D's weights: days played...")
+            .defineInRange("daysWeight", DifficultyRules.DEFAULT.daysWeight(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue EXTRACTIONS_WEIGHT = BUILDER
+            .comment("...extractions (while the extraction layer is off, this goes to days)...")
+            .defineInRange("extractionsWeight", DifficultyRules.DEFAULT.extractionsWeight(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue GEAR_WEIGHT = BUILDER
+            .comment("...and gear (on a sortie, what was taken out; otherwise about the last ten minutes' average).")
+            .defineInRange("gearWeight", DifficultyRules.DEFAULT.gearWeight(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue FULL_DAYS = BUILDER
+            .comment("Days played (play time / 24000 ticks) at which that part is full.")
+            .defineInRange("fullDays", DifficultyRules.DEFAULT.fullDays(), 0.1, 100_000.0);
+
+    static final ModConfigSpec.IntValue FULL_EXTRACTIONS = BUILDER
+            .comment("Extractions at which that part is full.")
+            .defineInRange("fullExtractions", DifficultyRules.DEFAULT.fullExtractions(), 1, 100_000);
+
+    static final ModConfigSpec.DoubleValue FULL_ARMOR = BUILDER
+            .comment("Armor plus toughness at which the armor half of gear is full (full netherite: 32).")
+            .defineInRange("fullArmor", DifficultyRules.DEFAULT.fullArmor(), 1.0, 1000.0);
+
+    static final ModConfigSpec.DoubleValue FULL_WEAPON_DAMAGE = BUILDER
+            .comment("A weapon's attack damage at which the weapon half is full (bare hands are 1, a netherite sword 8).")
+            .defineInRange("fullWeaponDamage", DifficultyRules.DEFAULT.fullWeaponDamage(), 1.5, 1000.0);
+
+    static final ModConfigSpec.DoubleValue COUNT_AT_ZERO = BUILDER
+            .comment("How many come for a player of D 0, as a share of the director's own numbers...")
+            .defineInRange("countAtZero", DifficultyRules.DEFAULT.countAtZero(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue COUNT_AT_FULL = BUILDER
+            .comment("...and of D 100 (linearly between).")
+            .defineInRange("countAtFull", DifficultyRules.DEFAULT.countAtFull(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue ELITE_FULL_AT = BUILDER
+            .comment("A cluster's D from which elites come at their full share; below it proportionally fewer, none at 0.")
+            .defineInRange("eliteFullAt", DifficultyRules.DEFAULT.eliteFullAt(), 0.0, 100.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_CAP_BASE = BUILDER
+            .comment("Spawn pool entries are chosen as if the region's miasma were at most this...")
+            .defineInRange("miasmaCapBase", DifficultyRules.DEFAULT.miasmaCapBase(), 0.0, 100.0);
+
+    static final ModConfigSpec.DoubleValue MIASMA_CAP_PER_POINT = BUILDER
+            .comment("...plus this per point of the cluster's D (times the regional scale, below).")
+            .defineInRange("miasmaCapPerPoint", DifficultyRules.DEFAULT.miasmaCapPerPoint(), 0.0, 10.0);
+
+    static final ModConfigSpec.EnumValue<DifficultyRules.Regional> REGIONAL = BUILDER
+            .comment("Vanilla's regional difficulty (the setting, the world's age, the moon, how long the chunk has been lived in) and",
+                    "how long players stayed: miasma = the region's miasma stands in for the chunk's inhabited time (miasma 100 = vanilla's",
+                    "50 hours), so staying counts once; world = the setting, the world's age and the moon only; off = not used (strength",
+                    "follows D alone, monsters finalize as vanilla). Its special multiplier (0-1) where they stand scales the elites'",
+                    "share and the pools' miasma cap; the director's monsters finalize with it (vanilla's equipment chances).")
+            .defineEnum("regional", DifficultyRules.DEFAULT.regional());
+
+    static final ModConfigSpec.DoubleValue EASY_FACTOR = BUILDER
+            .comment("How many come on easy...")
+            .defineInRange("easyFactor", DifficultyRules.DEFAULT.easyFactor(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue NORMAL_FACTOR = BUILDER
+            .comment("...on normal...")
+            .defineInRange("normalFactor", DifficultyRules.DEFAULT.normalFactor(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue HARD_FACTOR = BUILDER
+            .comment("...and on hard (peaceful: nothing, as ever).")
+            .defineInRange("hardFactor", DifficultyRules.DEFAULT.hardFactor(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue REGIONAL_ELITE_AT_ZERO = BUILDER
+            .comment("The elites' share at regional difficulty 0...")
+            .defineInRange("regionalEliteAtZero", DifficultyRules.DEFAULT.regionalEliteAtZero(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue REGIONAL_ELITE_AT_FULL = BUILDER
+            .comment("...and at 1 (linearly between).")
+            .defineInRange("regionalEliteAtFull", DifficultyRules.DEFAULT.regionalEliteAtFull(), 0.0, 10.0);
+
+    static final ModConfigSpec.DoubleValue REGIONAL_CAP_AT_ZERO = BUILDER
+            .comment("The share of miasmaCapPerPoint that counts at regional difficulty 0 (all of it at 1).")
+            .defineInRange("regionalCapAtZero", DifficultyRules.DEFAULT.regionalCapAtZero(), 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
+        BUILDER.comment("Staying out: each player's time on their sortie while online raises what comes for them, and past a while",
+                "pursuits follow them. Without the extraction layer there are no sorties, so none of this happens.").push("stay");
+    }
+
+    static final ModConfigSpec.BooleanValue STAY_ENABLED = BUILDER
+            .comment("Count how long players stay out.")
+            .define("enabled", StayRules.DEFAULT.enabled());
+
+    static final ModConfigSpec.DoubleValue STAY_GRACE = BUILDER
+            .comment("Minutes on a sortie before it counts (the player is told once as it starts)...")
+            .defineInRange("graceMinutes", StayRules.DEFAULT.graceMinutes(), 0.0, 10_000.0);
+
+    static final ModConfigSpec.DoubleValue STAY_RAMP = BUILDER
+            .comment("...minutes from there to the most...")
+            .defineInRange("rampMinutes", StayRules.DEFAULT.rampMinutes(), 0.0, 10_000.0);
+
+    static final ModConfigSpec.DoubleValue STAY_MAX = BUILDER
+            .comment("...which is this many times as many (on the player's budget, cap per player and wave size).")
+            .defineInRange("maxFactor", StayRules.DEFAULT.maxFactor(), 1.0, 100.0);
+
+    static final ModConfigSpec.DoubleValue PURSUIT_AFTER = BUILDER
+            .comment("Minutes on a sortie before the first pursuit: a visit to the player's cluster of waveSpawnsPerPlayer (times their",
+                    "factor), above the director's budget, or a horde with apoc-mobs. None during a surge's waves.")
+            .defineInRange("pursuitAfterMinutes", StayRules.DEFAULT.pursuitAfterMinutes(), 0.0, 10_000.0);
+
+    static final ModConfigSpec.DoubleValue PURSUIT_EVERY = BUILDER
+            .comment("Minutes between pursuits after that.")
+            .defineInRange("pursuitEveryMinutes", StayRules.DEFAULT.pursuitEveryMinutes(), 0.5, 10_000.0);
+
+    static {
+        BUILDER.pop();
+    }
+
+    static {
         BUILDER.comment("Loot containers: rolled when opened (and again once the region's epoch has changed), searched slot by slot",
                 "while open, 0.5 to 5 seconds a slot by quality. Their kinds are data (apoc_raid/container_type).").push("loot");
     }
@@ -416,7 +550,8 @@ public final class RaidConfig {
                     "fights, casting and mobs breaking in go on as anywhere, and what comes in from outside can overrun it.")
             .define("campNoSpawn", true);
 
-    static final ModConfigSpec.IntValue CAMP_NO_SPAWN_RADIUS = BUILDER
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.IntValue CAMP_NO_SPAWN_RADIUS = BUILDER
             .comment("How far around the camp (in blocks, level distance, all heights) the no-spawn zone reaches.")
             .defineInRange("campNoSpawnRadius", 48, 1, 512);
 
@@ -621,6 +756,24 @@ public final class RaidConfig {
                 SURGE_WARNING.getAsDouble(), SURGE_WAVES.getAsDouble(), SURGE_WAVE_INTERVAL.getAsDouble(), SURGE_EBB.getAsDouble(),
                 aftermathMin, Math.max(aftermathMin, SURGE_AFTERMATH_MAX.getAsDouble()), SURGE_CARRY_OVER.getAsDouble(),
                 SURGE_DEBT_MIASMA.getAsDouble(), SURGE_WAVE_SPAWNS.getAsInt());
+    }
+
+    /** How difficulty scales the director and the surge; the defaults until the config has loaded. */
+    public static DifficultyRules difficulty() {
+        if (!SPEC.isLoaded()) return DifficultyRules.DEFAULT;
+        return new DifficultyRules(DIFFICULTY_ENABLED.getAsBoolean(), DAYS_WEIGHT.getAsDouble(), EXTRACTIONS_WEIGHT.getAsDouble(),
+                GEAR_WEIGHT.getAsDouble(), FULL_DAYS.getAsDouble(), FULL_EXTRACTIONS.getAsInt(), FULL_ARMOR.getAsDouble(),
+                FULL_WEAPON_DAMAGE.getAsDouble(), COUNT_AT_ZERO.getAsDouble(), COUNT_AT_FULL.getAsDouble(), ELITE_FULL_AT.getAsDouble(),
+                MIASMA_CAP_BASE.getAsDouble(), MIASMA_CAP_PER_POINT.getAsDouble(), REGIONAL.get(), EASY_FACTOR.getAsDouble(),
+                NORMAL_FACTOR.getAsDouble(), HARD_FACTOR.getAsDouble(), REGIONAL_ELITE_AT_ZERO.getAsDouble(),
+                REGIONAL_ELITE_AT_FULL.getAsDouble(), REGIONAL_CAP_AT_ZERO.getAsDouble());
+    }
+
+    /** How staying out raises the pressure; the defaults until the config has loaded. */
+    public static StayRules stay() {
+        if (!SPEC.isLoaded()) return StayRules.DEFAULT;
+        return new StayRules(STAY_ENABLED.getAsBoolean(), STAY_GRACE.getAsDouble(), STAY_RAMP.getAsDouble(), STAY_MAX.getAsDouble(),
+                PURSUIT_AFTER.getAsDouble(), PURSUIT_EVERY.getAsDouble());
     }
 
     /** Region state's numbers from the config; the defaults until it has loaded. */
