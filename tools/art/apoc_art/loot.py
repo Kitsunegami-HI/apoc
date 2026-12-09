@@ -13,6 +13,8 @@ The seal, lamp or rune is the box's "searchable" cue and stays amethyst in every
 """
 from __future__ import annotations
 
+from pathlib import Path
+
 from . import palette as P
 from .blocks import bevel, metal, planks, rivet, weather
 from .px import Canvas, h01, mix
@@ -124,11 +126,12 @@ def wooden() -> dict[str, Canvas]:
     for x, y in ((1, 1), (13, 1), (1, 13), (13, 13)):
         rivet(top, cu, x, y)
     weather(top, 1, 1, 14, 14, P.VERDIGRIS[3], 0.12, 'top-patina')
-    # A worn stencil: a chevron pointing to the front (the side that opens).
+    # A worn stencil: a chevron pointing to the front (the side that opens). The top face's first row is its north
+    # edge, the front, so the chevron's point is at the top of the texture.
     for x, y in ((4, 6), (5, 7), (6, 8), (7, 9), (8, 9), (9, 8), (10, 7), (11, 6),
                  (4, 7), (5, 8), (6, 9), (7, 10), (8, 10), (9, 9), (10, 8), (11, 7)):
         if h01('arrow', x, y) > 0.2:
-            top.put(x, y, mix(top.get(x, y), P.CALCITE[4], 0.65))
+            top.put(x, 15 - y, mix(top.get(x, 15 - y), P.CALCITE[4], 0.65))
 
     bottom = Canvas(16, 16)
     planks(bottom, wood, 0, 0, 15, 15, 4, 'crate-bottom', base=2)
@@ -290,3 +293,15 @@ def calcite() -> dict[str, Canvas]:
     bottom = Canvas(16, 16)
     metal(bottom, ca, 0, 0, 15, 15, 'cal-bottom', base=2)
     return {'front': front, 'side': side, 'top': top, 'bottom': bottom}
+
+
+def export(root: Path) -> list[Path]:
+    """apoc-raid's loot container, A 铜箍木箱 (decision 34), for every container type until raid splits looks from
+    types (#86): ``models/block/loot_container.json`` and ``textures/block/loot_container/<face>.png``."""
+    from .export import assets, model_json
+    a = assets(root, 'raid', 'apoc_raid')
+    tex = textures('A')
+    out = [c.save(a / 'textures/block/loot_container' / f'{n}.png') for n, c in tex.items()]
+    m = a / 'models/block/loot_container.json'
+    m.write_text(model_json(model({n: f'apoc_raid:block/loot_container/{n}' for n in tex})), encoding='utf-8')
+    return out + [m]
