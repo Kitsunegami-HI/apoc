@@ -140,7 +140,7 @@ final class DissolveCapture implements VertexConsumer {
      * @param main    the picture (true) or a shader pack's shadow pass; only the picture glows, and when it does the
      *                positions are camera-relative world coordinates, {@code cameraX…} being the camera
      */
-    void cut(Dissolve dissolve, @Nullable DissolveSkin skin, Matrix4f toPattern, float now, VertexConsumer out, float density, boolean main,
+    void cut(Dissolve dissolve, @Nullable DissolveSkin skin, Matrix4f toPattern, double now, VertexConsumer out, float density, boolean main,
              double cameraX, double cameraY, double cameraZ, long frame, long tick) {
         try {
             float threshold = dissolve.threshold(now);
@@ -217,7 +217,7 @@ final class DissolveCapture implements VertexConsumer {
     }
 
     /** Not cut: the faces as they were until halfway, nothing after. */
-    private void whole(Dissolve dissolve, float now, VertexConsumer out) {
+    private void whole(Dissolve dissolve, double now, VertexConsumer out) {
         if (dissolve.progress(now) >= 0.5f) return;
         for (int q = 0; q + 3 < vertices; q += 4) {
             for (int k = q * STRIDE; k < (q + 4) * STRIDE; k += STRIDE) emit(out, in, k);

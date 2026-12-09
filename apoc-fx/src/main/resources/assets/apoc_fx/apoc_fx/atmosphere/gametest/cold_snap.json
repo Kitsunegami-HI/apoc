@@ -1,0 +1,8 @@
+{
+  "grade": {"tint": "#E4EEFF", "saturation": 0.75, "exposure": 0.1},
+  "haze": {"color": "#D8E0EA", "visibility": 48, "falloff": 30, "sky": 0.9},
+  "particles": [{"shape": "flake", "color": "#F4F8FF", "alpha": 0.9, "size": [0.04, 0.09], "count": 3000, "radius": 20, "fall": 1.2, "wind": 0.7,
+                 "flutter": 0.7}],
+  "wind": {"direction": 30, "speed": 4, "gust": 0.4},
+  "lens": [{"kind": "frost", "amount": 0.8, "color": "#E8F0FF", "build": 600, "clear": 400}]
+}

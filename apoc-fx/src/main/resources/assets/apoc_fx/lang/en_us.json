@@ -1,0 +1,6 @@
+{
+  "commands.apoc_fx.atmosphere.set": "Atmosphere %s put on %s of %s players",
+  "commands.apoc_fx.atmosphere.strength": "Atmosphere of %s changed for %s of %s players",
+  "commands.apoc_fx.atmosphere.clear": "Atmosphere of %s fading out for %s of %s players",
+  "commands.apoc_fx.atmosphere.clear_all": "Every atmosphere fading out for %2$s of %3$s players"
+}
