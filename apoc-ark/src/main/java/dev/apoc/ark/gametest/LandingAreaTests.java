@@ -4,11 +4,13 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingSites;
+import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,6 +19,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -85,6 +88,42 @@ public final class LandingAreaTests {
         }
         h.assertTrue(outside.isEmpty(), "sites outside the landing area: " + outside);
         h.assertFalse(unbounded.isEmpty(), "no site would have been outside the area anyway: the test shows nothing");
+        h.succeed();
+    }
+
+    /** An anchor too near the edge of the world for its landing area is moved in, so all of the area is in the world. */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theLandingAreaStaysInsideTheWorld(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.of(server, ArkConfig.Ship.DEFAULT.over(Level.OVERWORLD, 30_000_000, -29_999_900, 256)).orElseThrow();
+        int limit = LandingArea.WORLD_EDGE - 256;
+        h.assertTrue(area.centerX() == limit && area.centerZ() == -limit, "an anchor at the edge of the world was not moved in: " + area);
+        h.assertTrue(area.within(new WorldBorder()), "the landing area reaches past the widest world border: " + area);
+        h.succeed();
+    }
+
+    /**
+     * Where the world border cuts the landing area, sites are found only inside the border. The border here is one of
+     * the test's own, ending half way through a chunk the area holds whole; with the area alone, some would be past it.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void sitesAreFoundOnlyInsideTheWorldBorder(GameTestHelper h) {
+        ServerLevel surface = h.getLevel().getServer().getLevel(Level.OVERWORLD);
+        LandingArea area = new LandingArea(Level.OVERWORLD, 5000, 700, 64);
+        WorldBorder border = new WorldBorder();
+        // x 3984 to 4984 (that column outside): through the middle of chunk 311 (x 4976 to 4991).
+        border.setCenter(4484, 700);
+        border.setSize(1000);
+        LevelChunk chunk = surface.getChunk(311, 43);
+        Predicate<BlockPos> landable = PodLaunches.landable(area, border);
+        List<BlockPos> outside = new ArrayList<>(), unbounded = new ArrayList<>();
+        for (int seed = 0; seed < 32; seed++) {
+            LandingSites.find(chunk, RandomSource.create(seed), landable).filter(p -> !border.isWithinBounds(p)).ifPresent(outside::add);
+            LandingSites.find(chunk, RandomSource.create(seed), area::contains).filter(p -> !border.isWithinBounds(p)).ifPresent(unbounded::add);
+        }
+        h.assertTrue(outside.isEmpty(), "sites past the world border: " + outside);
+        h.assertFalse(unbounded.isEmpty(), "no site would have been past the border anyway: the test shows nothing");
+        h.assertFalse(area.within(border), "the landing area is taken as inside a border that cuts it");
         h.succeed();
     }
 }

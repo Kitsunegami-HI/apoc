@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -34,6 +35,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -69,6 +71,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   and goes down; the white stays over the change of dimension (apoc-fx #78) and fades out on the ground.</li>
  *   <li>Landed: the lib's {@link LandingEvent}, where apoc-raid starts the sortie.</li>
  * </ol>
+ *
+ * Either kind lands only inside the surface's world border too ({@link #landable}).
  *
  * Followers come along by the companion rules. Someone who dies, logs out or leaves the ark before the drop is not
  * launched.
@@ -172,7 +176,9 @@ public final class PodLaunches {
         ServerLevel surface = surface(server);
         if (!ArkQuery.get().moduleAvailable(server, ArkQueryImpl.POD_BAY)) return refuse(player, Component.translatable("apoc_ark.pod.bay_down"));
         BlockPos pick = new BlockPos(x, 0, z);
-        if (!LandingArea.current(server).map(a -> a.contains(pick)).orElse(false)) return refuse(player, Component.translatable("apoc_ark.pod.outside_area"));
+        boolean landable = LandingArea.current(server).map(a -> a.contains(pick)).orElse(false)
+                && (surface == null || surface.getWorldBorder().isWithinBounds(pick));
+        if (!landable) return refuse(player, Component.translatable("apoc_ark.pod.outside_area"));
         if (surface != null && !TerrainSummary.surveyed(surface, new ChunkPos(pick))) return refuse(player, Component.translatable("apoc_ark.pod.not_surveyed"));
         return start(player, STANDARD, pick);
     }
@@ -201,6 +207,11 @@ public final class PodLaunches {
     private static boolean refuse(ServerPlayer player, Component why) {
         player.displayClientMessage(why, true);
         return false;
+    }
+
+    /** Where a pod may set someone down: in the landing area, and inside the surface's world border. */
+    public static Predicate<BlockPos> landable(LandingArea area, WorldBorder border) {
+        return p -> area.contains(p) && border.isWithinBounds(p);
     }
 
     static @Nullable ServerLevel surface(MinecraftServer server) {
@@ -251,7 +262,7 @@ public final class PodLaunches {
             LevelChunk chunk = surface.getChunkSource().getChunkNow(pos.x, pos.z);
             if (chunk == null) continue;
             it.remove();
-            Optional<BlockPos> site = LandingSites.find(chunk, random, area::contains);
+            Optional<BlockPos> site = LandingSites.find(chunk, random, landable(area, surface.getWorldBorder()));
             if (site.isPresent()) {
                 launch.site = site.get();
                 launch.siteChunk = pos;
@@ -268,7 +279,8 @@ public final class PodLaunches {
             for (int i = 0; i < BATCH; i++) {
                 ChunkPos pos = new ChunkPos(new BlockPos(area.minX() + margin + random.nextInt(span), 0,
                         area.minZ() + margin + random.nextInt(span)));
-                if (launch.loading.contains(pos)) continue;
+                // A chunk past the world border would be generated for nothing.
+                if (launch.loading.contains(pos) || !surface.getWorldBorder().isWithinBounds(pos.getMiddleBlockPosition(0))) continue;
                 hold(launch, surface, pos);
             }
         }
@@ -297,7 +309,8 @@ public final class PodLaunches {
         for (ChunkPos pos : launch.loading) {
             if (surface.getChunkSource().getChunkNow(pos.x, pos.z) == null) return;
         }
-        Optional<BlockPos> site = LandingSites.nearest(surface, pick, NEAR, p -> area.contains(p) && launch.surveyedNear.contains(new ChunkPos(p)));
+        Predicate<BlockPos> landable = landable(area, surface.getWorldBorder());
+        Optional<BlockPos> site = LandingSites.nearest(surface, pick, NEAR, p -> landable.test(p) && launch.surveyedNear.contains(new ChunkPos(p)));
         if (site.isPresent()) {
             launch.site = site.get();
             launch.siteChunk = new ChunkPos(site.get());

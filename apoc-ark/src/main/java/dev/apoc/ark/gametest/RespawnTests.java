@@ -4,18 +4,23 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
+import dev.apoc.ark.ship.ArkRespawns;
 import dev.apoc.ark.ship.ArkState;
 import java.util.Set;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -54,10 +59,19 @@ public final class RespawnTests {
 
     /** {@code player} respawns under {@code rules}, with {@code outOfAction} modules down; the player who comes back. */
     private static ServerPlayer respawn(ServerPlayer player, ArkConfig.Aboard rules, Set<ResourceLocation> outOfAction) {
+        return respawn(player, rules, outOfAction, false);
+    }
+
+    /**
+     * As above; {@code fromTheEnd}: not after death but out of the End, through the exit portal once the credits have
+     * rolled (what the client asks for when they end), keeping everything.
+     */
+    private static ServerPlayer respawn(ServerPlayer player, ArkConfig.Aboard rules, Set<ResourceLocation> outOfAction, boolean fromTheEnd) {
         ArkConfig.overrideAboard(rules);
         ArkQueryImpl.outOfActionForTests(outOfAction);
         try {
-            return player.server.getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+            return player.server.getPlayerList().respawn(player, fromTheEnd,
+                    fromTheEnd ? Entity.RemovalReason.CHANGED_DIMENSION : Entity.RemovalReason.KILLED);
         } finally {
             ArkConfig.overrideAboard(null);
             ArkQueryImpl.outOfActionForTests(Set.of());
@@ -126,6 +140,27 @@ public final class RespawnTests {
         h.succeed();
     }
 
+    /**
+     * The way out of the End is no way aboard: a player with a bed on the surface who goes through the exit portal comes
+     * out at that bed with what they carry, not in the infirmary (a free way off the surface, loot and all).
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theEndExitIsNoWayAboard(GameTestHelper h) {
+        BlockPos foot = h.absolutePos(new BlockPos(1, 1, 1)), head = foot.relative(Direction.SOUTH);
+        BlockState bed = Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, Direction.SOUTH);
+        h.getLevel().setBlock(foot, bed.setValue(BedBlock.PART, BedPart.FOOT), 3);
+        h.getLevel().setBlock(head, bed.setValue(BedBlock.PART, BedPart.HEAD), 3);
+        ServerPlayer player = onTheSurface(h);
+        player.setRespawnPosition(Level.OVERWORLD, head, 0, false, false);
+        player.getInventory().add(new ItemStack(Items.DIAMOND, 7));
+        ServerPlayer out = respawn(player, RESPAWN_ABOARD, Set.of(), true);
+        h.assertTrue(out.level().dimension() == Level.OVERWORLD && out.blockPosition().distManhattan(head) <= 3,
+                "out of the End, the player came back at " + out.blockPosition() + " in " + out.level().dimension().location() + ", not at their bed");
+        h.assertTrue(out.getInventory().countItem(Items.DIAMOND) == 7, "the player came out of the End without what they carried");
+        TestPlayers.leave(out);
+        h.succeed();
+    }
+
     /** A respawn point aboard whose block is gone (no bed there now): the infirmary. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void aRespawnPointWithItsBedGoneRespawnsInTheInfirmary(GameTestHelper h) {
@@ -159,29 +194,48 @@ public final class RespawnTests {
         h.assertTrue(outside.level().dimension() == Level.OVERWORLD, "with the rule off, a new player started in " + outside.level().dimension().location());
         TestPlayers.leave(outside);
 
-        ArkConfig.overrideAboard(START_ABOARD);
-        ServerPlayer newcomer;
-        try {
-            newcomer = TestPlayers.join(surface, p -> {});
-        } finally {
-            ArkConfig.overrideAboard(null);
-        }
+        ServerPlayer newcomer = joinWithStartAboard(h, p -> {});
         assertAboardAt(h, newcomer, ArkPoint.ARRIVALS, "a first-time player");
+        h.assertTrue(outside.getData(ArkRespawns.BEEN_HERE) && newcomer.getData(ArkRespawns.BEEN_HERE),
+                "a player who joined is not marked as having been here");
         TestPlayers.leave(newcomer);
         h.succeed();
     }
 
-    /** A player who has been on the server before (they left it once) starts where they were, not aboard. */
-    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
-    public static void returningPlayersAreNotBroughtAboard(GameTestHelper h) {
+    /** {@code player} joins under {@link #START_ABOARD}. */
+    private static ServerPlayer joinWithStartAboard(GameTestHelper h, Consumer<ServerPlayer> beforeJoining) {
         ArkConfig.overrideAboard(START_ABOARD);
-        ServerPlayer returning;
         try {
-            returning = TestPlayers.join(h.getLevel(), p -> p.getStats().setValue(p, Stats.CUSTOM.get(Stats.LEAVE_GAME), 1));
+            return TestPlayers.join(h.getLevel(), beforeJoining);
         } finally {
             ArkConfig.overrideAboard(null);
         }
-        h.assertTrue(returning.level().dimension() == Level.OVERWORLD, "a returning player was brought aboard");
+    }
+
+    /**
+     * A player whose data was saved (an autosave) comes back where they were, not aboard, even if the server went down
+     * before they could leave it: vanilla's leave-game count is still 0, and with no play time recorded either, only
+     * the mark saved with their data tells.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void playersWhoseDataWasSavedAreNotBroughtAboard(GameTestHelper h) {
+        ServerPlayer before = TestPlayers.join(h.getLevel(), p -> {});
+        CompoundTag saved = before.saveWithoutId(new CompoundTag());
+        saved.remove("UUID");
+        TestPlayers.leave(before);
+        ServerPlayer returning = joinWithStartAboard(h, p -> p.load(saved));
+        h.assertTrue(returning.getStats().getValue(Stats.CUSTOM.get(Stats.LEAVE_GAME)) == 0
+                && returning.getStats().getValue(Stats.CUSTOM.get(Stats.PLAY_TIME)) == 0, "the returning player has statistics");
+        h.assertTrue(returning.level().dimension() == Level.OVERWORLD, "a player whose data was saved was brought aboard");
+        TestPlayers.leave(returning);
+        h.succeed();
+    }
+
+    /** A player who played here before apoc-ark was added (no mark, but play time) starts where they were. */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void playersFromBeforeTheArkAreNotBroughtAboard(GameTestHelper h) {
+        ServerPlayer returning = joinWithStartAboard(h, p -> p.getStats().setValue(p, Stats.CUSTOM.get(Stats.PLAY_TIME), 72_000));
+        h.assertTrue(returning.level().dimension() == Level.OVERWORLD, "a player from before the ark was brought aboard");
         TestPlayers.leave(returning);
         h.succeed();
     }

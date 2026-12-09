@@ -10,6 +10,9 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -26,9 +29,10 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
 
 /**
- * Pre-generating the landing area (#130). Batch {@value #PREGEN} stands the nether in for the ark (no hull needed) and
- * anchors it over ground millions of blocks out, chosen afresh each run (the GameTest server keeps its world from run
- * to run), so none of the area exists when the batch starts. The flat test world generates fast; the log line
+ * Pre-generating the landing area (#130). Each batch here ({@value #PREGEN}, {@value #BUSY}, {@value #TURNED_OFF}; one
+ * landing area at a time, so one test a batch) stands the nether in for the ark (no hull needed) and anchors it over
+ * ground millions of blocks out, chosen afresh each run (the GameTest server keeps its world from run to run), so none
+ * of the area exists when the batch starts. The flat test world generates fast; the log line
  * {@code GameTest: pre-generated ...} gives the time, for comparing budgets.
  */
 @GameTestHolder(ApocArk.MODID)
@@ -36,7 +40,7 @@ import org.slf4j.Logger;
 public final class PregenTests {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String ROOM = "gametest/room";
-    static final String PREGEN = "apoc_ark.pregen";
+    static final String PREGEN = "apoc_ark.pregen", BUSY = "apoc_ark.pregen_busy", TURNED_OFF = "apoc_ark.pregen_turned_off";
     /** A landing area of 7 by 7 chunks or so. */
     private static final int RADIUS = 48;
     private static final ArkConfig.Pregen BUDGET = new ArkConfig.Pregen(8, 0);
@@ -44,19 +48,61 @@ public final class PregenTests {
 
     private PregenTests() {}
 
-    @BeforeBatch(batch = PREGEN)
-    public static void overFreshGround(ServerLevel level) {
+    /** Anchors the ark over ground nobody has been to, with a landing area of {@code radius}. */
+    private static void overFreshGround(int radius) {
         RandomSource random = RandomSource.create();
         anchor = new BlockPos((random.nextBoolean() ? 1 : -1) * (2_500_000 + random.nextInt(20_000_000)), 0,
                 (random.nextBoolean() ? 1 : -1) * (2_500_000 + random.nextInt(20_000_000)));
-        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, anchor.getX(), anchor.getZ(), RADIUS));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, anchor.getX(), anchor.getZ(), radius));
+    }
+
+    @BeforeBatch(batch = PREGEN)
+    public static void beforePregen(ServerLevel level) {
+        overFreshGround(RADIUS);
         ArkConfig.overridePregen(BUDGET);
+    }
+
+    @BeforeBatch(batch = BUSY)
+    public static void beforeBusy(ServerLevel level) {
+        overFreshGround(16);
+        ArkConfig.overridePregen(new ArkConfig.Pregen(8, 25));
+        LandingPregen.busyForTests(true);
+    }
+
+    @BeforeBatch(batch = TURNED_OFF)
+    public static void beforeTurnedOff(ServerLevel level) {
+        overFreshGround(RADIUS);
+        ArkConfig.overridePregen(new ArkConfig.Pregen(1, 0));
     }
 
     @AfterBatch(batch = PREGEN)
     public static void afterPregen(ServerLevel level) {
         ArkConfig.overridePregen(null);
         ArkConfig.overrideShip(null);
+    }
+
+    @AfterBatch(batch = BUSY)
+    public static void afterBusy(ServerLevel level) {
+        LandingPregen.busyForTests(false);
+        afterPregen(level);
+    }
+
+    @AfterBatch(batch = TURNED_OFF)
+    public static void afterTurnedOff(ServerLevel level) {
+        afterPregen(level);
+    }
+
+    private static LandingPregen.Progress progress(LandingArea area) {
+        LandingPregen.Progress p = LandingPregen.progress().orElseThrow(() -> new AssertionError("the landing area is not being prepared"));
+        if (!p.area().equals(area)) throw new AssertionError("another area is being prepared: " + p);
+        return p;
+    }
+
+    /** Asserts nothing of {@code area} is held loaded by the preparation. */
+    private static void assertNothingHeld(GameTestHelper h, ServerLevel surface, LandingArea area) {
+        h.assertTrue(LandingPregen.ticketChunks().isEmpty(), "the preparation still holds " + LandingPregen.ticketChunks());
+        List<ChunkPos> held = chunks(area).stream().filter(c -> PodDropTests.holdsTicket(surface, c)).toList();
+        h.assertTrue(held.isEmpty(), "chunks still held loaded after the preparation: " + held);
     }
 
     private static List<ChunkPos> chunks(LandingArea area) {
@@ -93,9 +139,7 @@ public final class PregenTests {
                     h.assertTrue(LandingPregen.ready(server, area), "the ready area is not noted in the world's ark data");
                     float coverage = TerrainSummary.coverage(surface, area.fromChunk(), area.toChunk());
                     h.assertTrue(coverage == 1f, "only " + coverage + " of the area shows on the map");
-                    h.assertTrue(LandingPregen.ticketChunks().isEmpty(), "the preparation still holds " + LandingPregen.ticketChunks());
-                    List<ChunkPos> held = chunks(area).stream().filter(c -> PodDropTests.holdsTicket(surface, c)).toList();
-                    h.assertTrue(held.isEmpty(), "chunks still held loaded after the preparation: " + held);
+                    assertNothingHeld(h, surface, area);
 
                     // The ark moves to fresh ground 4096 blocks east.
                     elsewhere.set(new LandingArea(area.surface(), area.centerX() + 4096, area.centerZ(), RADIUS));
@@ -114,6 +158,90 @@ public final class PregenTests {
                     h.assertTrue(LandingPregen.ticketChunks().isEmpty(), "the half-done preparation still holds " + LandingPregen.ticketChunks());
                     List<ChunkPos> held = heldElsewhere.stream().filter(c -> PodDropTests.holdsTicket(surface, c)).toList();
                     h.assertTrue(held.isEmpty(), "chunks the half-done preparation held are still loaded: " + held);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A server that is always busy (its average tick longer than pauseAboveMspt) still gets the area ready: generation
+     * slows to a chunk every {@value LandingPregen#BUSY_EVERY} ticks, and no faster, but goes on.
+     */
+    @GameTest(template = ROOM, batch = BUSY, timeoutTicks = 1200)
+    public static void aBusyServerStillGetsTheAreaReady(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.current(server).orElseThrow(() -> new IllegalStateException("no landing area"));
+        AtomicLong firstAsked = new AtomicLong(-1);
+        AtomicInteger mostAhead = new AtomicInteger(Integer.MIN_VALUE);
+        AtomicBoolean slowed = new AtomicBoolean();
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    long now = server.getTickCount();
+                    int asked = p.generated() + p.waiting();
+                    if (asked > 0 && firstAsked.get() < 0) firstAsked.set(now);
+                    // One at first, one more every BUSY_EVERY ticks (and one for the tick the test may see it late).
+                    if (firstAsked.get() >= 0) mostAhead.accumulateAndGet(asked - (int) (2 + (now - firstAsked.get()) / LandingPregen.BUSY_EVERY), Math::max);
+                    if (p.phase() == LandingPregen.Phase.GENERATING && p.paused()) slowed.set(true);
+                    h.assertTrue(p.phase() == LandingPregen.Phase.READY, "not ready yet: " + p);
+                })
+                .thenExecute(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    LOG.info("GameTest: pre-generated {} chunks on a busy server in {} ms", p.generated(), p.millis());
+                    h.assertTrue(slowed.get(), "generation was never shown as slowed by the busy server");
+                    h.assertTrue(mostAhead.get() <= 0, "on a busy server, generation got " + mostAhead.get() + " chunks ahead of one every "
+                            + LandingPregen.BUSY_EVERY + " ticks");
+                    h.assertTrue(p.generated() == area.chunkCount() && LandingPregen.ready(server, area),
+                            "the busy server did not get the whole area ready: " + p);
+                    assertNothingHeld(h, h.getLevel().getServer().overworld(), area);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Generation turned off part-way ([pregen] chunksPerTick 0): the chunks asked for finish, what exists is surveyed,
+     * and the preparation stops there, the area not noted as ready and the pod screen no longer showing it surveyed.
+     * Turned on again, {@code /apoc_ark landing prepare} finishes it, the chunks there already not done twice.
+     */
+    @GameTest(template = ROOM, batch = TURNED_OFF, timeoutTicks = 2400)
+    public static void generationTurnedOffPartWayStops(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.current(server).orElseThrow(() -> new IllegalStateException("no landing area"));
+        ServerLevel surface = server.getLevel(area.surface());
+        AtomicInteger generatedBefore = new AtomicInteger();
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    // Off as soon as the first chunk is asked for (one a tick): it applies from the next tick, with nearly
+                    // all of the area still to do however fast the chunks come in.
+                    LandingPregen.Progress p = progress(area);
+                    h.assertTrue(p.phase() == LandingPregen.Phase.GENERATING && p.generated() + p.waiting() > 0, "not generating yet: " + p);
+                })
+                .thenExecute(() -> ArkConfig.overridePregen(ArkConfig.Pregen.OFF))
+                .thenWaitUntil(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "turned off, it has not stopped: " + progress(area)))
+                .thenExecute(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    h.assertTrue(p.generated() > 0 && p.generated() < area.chunkCount() && !p.generating() && p.percent() < 100,
+                            "turned off part-way, the preparation says " + p);
+                    h.assertFalse(LandingPregen.ready(server, area), "an area left part-done is noted as ready");
+                    h.assertTrue(LandingPregen.surveyingPercent(area) == -1, "the pod screen still shows the area being surveyed");
+                    assertNothingHeld(h, surface, area);
+                    float coverage = TerrainSummary.coverage(surface, area.fromChunk(), area.toChunk());
+                    h.assertTrue(coverage > 0 && coverage < 1, coverage + " of the area shows on the map: not the part generated");
+                    generatedBefore.set(p.generated());
+
+                    ArkConfig.overridePregen(BUDGET);
+                    h.assertTrue(LandingPregen.prepareAgain(server), "the landing area cannot be prepared again");
+                })
+                .thenWaitUntil(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    h.assertTrue(p.phase() == LandingPregen.Phase.READY && p.generating(), "not ready yet: " + p);
+                })
+                .thenExecute(() -> {
+                    LandingPregen.Progress p = progress(area);
+                    h.assertTrue(p.existing() >= generatedBefore.get() && p.existing() + p.generated() == area.chunkCount(),
+                            "finishing the area, " + p.existing() + " chunks were there (" + generatedBefore.get() + " generated before) and "
+                                    + p.generated() + " generated, of " + area.chunkCount());
+                    h.assertTrue(LandingPregen.ready(server, area), "the finished area is not noted as ready");
+                    assertNothingHeld(h, surface, area);
                 })
                 .thenSucceed();
     }

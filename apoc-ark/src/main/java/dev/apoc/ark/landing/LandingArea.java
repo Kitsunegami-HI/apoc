@@ -13,13 +13,17 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.border.WorldBorder;
 
 /**
  * Where landing pods set people down (#130): the square round the ark's anchor on the surface, {@code radius} blocks
  * from it each way along x and along z, both edges included. The anchor is {@code [ark] anchor}, or the world spawn
- * when that is empty, so the ground players first see is in the middle of it. Both kinds of pod land only inside it.
+ * when that is empty, so the ground players first see is in the middle of it. Both kinds of pod land only inside it,
+ * and inside the surface's world border. An anchor too near the edge of the world for the radius is moved in
+ * ({@link #around}).
  *
  * @param surface the dimension the ark flies over
  * @param centerX the anchor's x
@@ -34,6 +38,21 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
             ByteBufCodecs.VAR_INT, LandingArea::radius,
             LandingArea::new);
 
+    /**
+     * The furthest a block can be from 0 along x or z and still be inside the world: the widest world border runs from
+     * -29,999,984 to 29,999,984, that last column outside.
+     */
+    public static final int WORLD_EDGE = 29_999_983;
+
+    /**
+     * The landing area of {@code radius} round {@code x, z}, the anchor moved in (along x, along z or both) as far as it
+     * takes for the whole area to be inside the world: at most {@link #WORLD_EDGE} less the radius from 0.
+     */
+    public static LandingArea around(ResourceKey<Level> surface, int x, int z, int radius) {
+        int limit = Math.max(0, WORLD_EDGE - radius);
+        return new LandingArea(surface, Mth.clamp(x, -limit, limit), Mth.clamp(z, -limit, limit), radius);
+    }
+
     /** The landing area now: empty without an ark (its dimension missing) or without its surface. */
     public static Optional<LandingArea> current(MinecraftServer server) {
         if (ArkDimension.level(server) == null) return Optional.empty();
@@ -47,7 +66,7 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
             BlockPos spawn = server.overworld().getSharedSpawnPos();
             return new ColumnPos(spawn.getX(), spawn.getZ());
         });
-        return Optional.of(new LandingArea(ship.surface(), anchor.x(), anchor.z(), ship.landingRadius()));
+        return Optional.of(around(ship.surface(), anchor.x(), anchor.z(), ship.landingRadius()));
     }
 
     public int minX() {
@@ -73,6 +92,11 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
     /** Whether the column of {@code pos} is in the area (its y does not count). */
     public boolean contains(BlockPos pos) {
         return contains(pos.getX(), pos.getZ());
+    }
+
+    /** Whether the whole area is inside {@code border} (as it is now: a border on the move is taken where it stands). */
+    public boolean within(WorldBorder border) {
+        return border.isWithinBounds(new BlockPos(minX(), 0, minZ())) && border.isWithinBounds(new BlockPos(maxX(), 0, maxZ()));
     }
 
     /** The north-west chunk the area reaches into. */

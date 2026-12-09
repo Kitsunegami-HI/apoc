@@ -49,6 +49,12 @@ public final class ArkConfig {
             .comment("Server: the dimension the ark flies over, where landing pods drop.")
             .define("surface", "minecraft:overworld", ArkConfig::isDimensionId);
 
+    /**
+     * The widest {@code landingRadius}: the area is surveyed in one go, and apoc-map surveys at most
+     * {@code TerrainSummary.MAX_SURVEY_CHUNKS} chunks at a time (2000 gives 252 by 252 at worst, 63,504).
+     */
+    public static final int MAX_LANDING_RADIUS = 2000;
+
     private static final ModConfigSpec.ConfigValue<String> ANCHOR = BUILDER
             .comment("Server: the point on the surface the ark is anchored over, \"<x> <z>\" in blocks; empty (the default) is the",
                     "world spawn. Landing pods set people down round it (landingRadius), and apoc-raid's camp is here. Until the ark",
@@ -58,8 +64,10 @@ public final class ArkConfig {
     private static final ModConfigSpec.IntValue LANDING_RADIUS = BUILDER
             .comment("Server: half the side of the landing area, in blocks: the square round the anchor where landing pods set",
                     "people down, at most this far from it along x and along z. It is pre-generated in the background the first",
-                    "time the ark stops here ([pregen]).")
-            .defineInRange("landingRadius", 256, 32, 2000);
+                    "time the ark stops here ([pregen]). At most 2000: the area is surveyed in one go, and apoc-map surveys at most",
+                    "65,536 chunks at a time (2000 gives 252 by 252 at worst). Keep the area inside the world border: pods land only",
+                    "inside it.")
+            .defineInRange("landingRadius", 256, 32, MAX_LANDING_RADIUS);
 
     private static final ModConfigSpec.ConfigValue<String> RETIRED_REGION = BUILDER
             .comment("Retired (#130): the ark used to hover over a whole region; the landing area is now centred on anchor.",
@@ -118,8 +126,8 @@ public final class ArkConfig {
             .defineInRange("chunksPerTick", 4, 0, 64);
 
     private static final ModConfigSpec.IntValue PREGEN_PAUSE_ABOVE_MSPT = BUILDER
-            .comment("Server: pre-generation waits while the server's average tick takes longer than this, in milliseconds. 0: it",
-                    "never waits.")
+            .comment("Server: while the server's average tick takes longer than this, in milliseconds, pre-generation slows to one",
+                    "chunk a second, so a server that is always busy still gets there. 0: it never slows.")
             .defineInRange("pauseAboveMspt", 25, 0, 1000);
 
     static {
