@@ -1,14 +1,31 @@
 package dev.apoc.ui.client;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.ui.SkinSpec;
+import dev.apoc.ui.Skins;
+import java.util.ArrayDeque;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
 
 /**
- * The skin in use: the colours and sizes from every resource pack's {@code assets/apoc_ui/ui_style.json}, over the
- * library's own values ({@link SkinSpec#STANDARD}). Replaced on each resource reload. The sprites are in
- * {@link UiSprites}.
+ * A skin: colours, sizes and sprites, by name. There are several, by id ({@link Skins}); a screen or a panel says which
+ * it draws in ({@link UiScreen#skin(ResourceLocation)}, {@link Panel#skin(ResourceLocation)}), and the widgets use the
+ * skin in effect ({@link #get}). Each skin is its style json from every resource pack (bottom of the pack list first)
+ * over the default skin, the default over the library's own values ({@link SkinSpec#STANDARD}); the sprites are the
+ * skin's own where a pack has them, else the default's. All of it is read again on each resource reload.
  *
- * <p>A mod may keep colours and sizes of its own in the skin, so packs restyle them too: it reads them with a default,
- * as in {@code skin.colour("apoc_medical.wound_severe", 0xFFC04040)} (section {@code apoc_medical}, key {@code wound_severe}), and names them in its own README.
+ * <p>A mod may keep colours and sizes of its own in a skin, so packs restyle them too: it reads them with a default,
+ * as in {@code skin.colour("apoc_medical.wound_severe", 0xFFC04040)} (section {@code apoc_medical}, key
+ * {@code wound_severe}), and names them in its own README. Likewise sprites of its own: {@code new UiSprite("body")}
+ * draws {@code skin/<skin>/body} of the skin in effect.
  */
 public final class UiSkin {
     // Colours the library uses (all in the shipped ui_style.json): text, lines, fills.
@@ -64,21 +81,127 @@ public final class UiSkin {
     /** What a missing colour looks like, so it is noticed. */
     static final int MISSING_COLOUR = 0xFFFF00FF;
 
-    private static volatile UiSkin current = new UiSkin(SkinSpec.STANDARD);
+    private static final Logger LOG = LogUtils.getLogger();
 
+    private static volatile Map<ResourceLocation, UiSkin> skins = Map.of(Skins.DEFAULT, new UiSkin(Skins.DEFAULT, SkinSpec.STANDARD, null, Set.of()));
+    /** Unknown ids already reported since the skins were last loaded. */
+    private static final Set<ResourceLocation> reported = ConcurrentHashMap.newKeySet();
+    /** The skins set for a stretch of code ({@link #use}), innermost first. Render thread only. */
+    private static final Deque<UiSkin> scopes = new ArrayDeque<>();
+    /** The skin of the screen showing, if it is an apoc-ui screen; set by the client hooks (nothing in unit tests). */
+    private static Supplier<UiSkin> screenSkin = () -> null;
+
+    private final ResourceLocation id;
     private final SkinSpec spec;
+    /** Where sprites this skin lacks come from: the default skin; null for the default itself. */
+    @Nullable
+    private final UiSkin below;
+    /** Every skin sprite the packs have. */
+    private final Set<ResourceLocation> sprites;
+    private final Map<String, ResourceLocation> resolved = new ConcurrentHashMap<>();
 
-    private UiSkin(SkinSpec spec) {
+    private UiSkin(ResourceLocation id, SkinSpec spec, @Nullable UiSkin below, Set<ResourceLocation> sprites) {
+        this.id = id;
         this.spec = spec;
+        this.below = below;
+        this.sprites = sprites;
     }
 
+    /**
+     * The skin in effect: the one set for the code running now ({@link #use}), else the skin of the apoc-ui screen
+     * showing, else the default. Widgets draw, size themselves and take input in it.
+     */
     public static UiSkin get() {
-        return current;
+        UiSkin scoped = scopes.peek();
+        if (scoped != null) return scoped;
+        UiSkin screen = screenSkin.get();
+        return screen != null ? screen : byDefault();
     }
 
-    /** Uses {@code spec} over the library's own values; the reload listener calls this, and tests may. */
-    public static void set(SkinSpec spec) {
-        current = new UiSkin(spec.over(SkinSpec.STANDARD));
+    /** The default skin, {@link Skins#DEFAULT}. */
+    public static UiSkin byDefault() {
+        return skins.get(Skins.DEFAULT);
+    }
+
+    /**
+     * The skin named {@code id}; the default for null, and for an id no resource pack has (reported once in the log,
+     * until the skins are next loaded).
+     */
+    public static UiSkin of(@Nullable ResourceLocation id) {
+        if (id == null) return byDefault();
+        UiSkin skin = skins.get(id);
+        if (skin != null) return skin;
+        if (reported.add(id)) LOG.warn("apoc-ui: no skin {} (no pack has {}); using {}", id, Skins.styleFile(id), Skins.DEFAULT);
+        return byDefault();
+    }
+
+    /** The unknown ids reported since the skins were last loaded (tests). */
+    static Set<ResourceLocation> reportedUnknown() {
+        return Set.copyOf(reported);
+    }
+
+    /** Whether a resource pack has skin {@code id}. */
+    public static boolean exists(ResourceLocation id) {
+        return skins.containsKey(id);
+    }
+
+    /** The ids of every skin the packs have. */
+    public static Set<ResourceLocation> ids() {
+        return skins.keySet();
+    }
+
+    /**
+     * Sets {@code skin} as the one in effect until the scope closes; use with try:
+     * {@code try (UiSkin.Scope s = UiSkin.use(skin)) { ... }}.
+     */
+    public static Scope use(UiSkin skin) {
+        return use(skin, null);
+    }
+
+    static Scope use(UiSkin skin, @Nullable Runnable then) {
+        int depth = scopes.size();
+        scopes.push(skin);
+        return new Scope(depth, then);
+    }
+
+    /** Where the client hooks say which skin the screen showing has. */
+    static void screenSkin(Supplier<UiSkin> skin) {
+        screenSkin = skin;
+    }
+
+    /**
+     * Uses the skins read from the packs: each over the default (whatever a skin leaves out comes from the default
+     * skin), the default over the library's own values ({@link SkinSpec#STANDARD}). {@code sprites} is every skin sprite
+     * the packs have. The reload listener calls this, and tests may.
+     */
+    public static void load(Map<ResourceLocation, SkinSpec> specs, Set<ResourceLocation> sprites) {
+        Set<ResourceLocation> have = Set.copyOf(sprites);
+        UiSkin base = new UiSkin(Skins.DEFAULT, specs.getOrDefault(Skins.DEFAULT, SkinSpec.EMPTY).over(SkinSpec.STANDARD), null, have);
+        Map<ResourceLocation, UiSkin> loaded = new LinkedHashMap<>();
+        loaded.put(Skins.DEFAULT, base);
+        specs.forEach((id, spec) -> {
+            if (!id.equals(Skins.DEFAULT)) loaded.put(id, new UiSkin(id, spec.over(base.spec), base, have));
+        });
+        skins = Collections.unmodifiableMap(loaded);
+        reported.clear();
+    }
+
+    /** The skin's id. */
+    public ResourceLocation id() {
+        return id;
+    }
+
+    /**
+     * The id (in the GUI atlas) of this skin's sprite {@code name}: its own if a pack has it, else the default skin's
+     * (and if neither has it, its own, which draws as the missing texture).
+     */
+    public ResourceLocation sprite(String name) {
+        return resolved.computeIfAbsent(name, n -> {
+            ResourceLocation own = Skins.sprite(id, n);
+            if (below == null || sprites.contains(own)) return own;
+            ResourceLocation fallback = below.sprite(n);
+            return sprites.contains(fallback) ? fallback : own;
+        });
     }
 
     public SkinSpec spec() {
@@ -127,5 +250,23 @@ public final class UiSkin {
 
     public int buttonHeight() {
         return Math.max(10, metric(BUTTON_HEIGHT));
+    }
+
+    /** A stretch of code with a skin set ({@link #use}); closing it puts back what was in effect before. */
+    public static final class Scope implements AutoCloseable {
+        private final int depth;
+        @Nullable
+        private final Runnable then;
+
+        private Scope(int depth, @Nullable Runnable then) {
+            this.depth = depth;
+            this.then = then;
+        }
+
+        @Override
+        public void close() {
+            while (scopes.size() > depth) scopes.pop();
+            if (then != null) then.run();
+        }
     }
 }

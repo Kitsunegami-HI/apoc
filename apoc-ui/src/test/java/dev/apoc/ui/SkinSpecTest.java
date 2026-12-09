@@ -8,6 +8,7 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
@@ -73,11 +74,23 @@ class SkinSpecTest {
     }
 
     @Test
-    void shippedStyleIsCompleteAndClean() throws IOException {
-        SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/apoc_ui/ui_style.json"))));
+    void theDefaultSkinsStyleIsCompleteAndClean() throws IOException {
+        SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(
+                RESOURCES.resolve("assets/apoc_ui/" + Skins.styleFile(Skins.DEFAULT).getPath()))));
         assertTrue(parsed.problems().isEmpty(), parsed.problems().toString());
         assertEquals(SkinSpec.STANDARD_COLOURS.keySet(), parsed.spec().colours().keySet());
         assertEquals(SkinSpec.STANDARD_METRICS.keySet(), parsed.spec().metrics().keySet());
-        assertTrue(parsed.spec().shadow().isPresent());
+        assertEquals(List.of(), parsed.spec().leftOut());
+    }
+
+    @Test
+    void leftOutNamesWhatACompleteSkinWouldList() {
+        SkinSpec some = SkinSpec.parse(JsonParser.parseString("""
+                {"text": {"body": "#111111"}}""")).spec();
+        assertTrue(some.leftOut().contains("shadow"));
+        assertTrue(some.leftOut().contains("text.title"));
+        assertTrue(some.leftOut().contains("spacing.padding"));
+        assertFalse(some.leftOut().contains("text.body"));
+        assertEquals(List.of(), SkinSpec.STANDARD.leftOut());
     }
 }

@@ -1,0 +1,11 @@
+{
+  "title": "Arcane stall",
+  "style": "apoc_ui:arcane",
+  "offers": [
+    {
+      "id": "bottle",
+      "price": [{"type": "apoc:money", "amount": 5}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:glass_bottle"}}
+    }
+  ]
+}

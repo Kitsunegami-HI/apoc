@@ -7,4 +7,9 @@ package dev.apoc.ui.client;
  */
 public interface UiHost {
     UiLayer ui();
+
+    /** The skin the screen draws in, while no part of it sets another ({@link UiSkin#use}); by default the default. */
+    default UiSkin skin() {
+        return UiSkin.byDefault();
+    }
 }

@@ -11,9 +11,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What a skin's style json says ({@code assets/apoc_ui/ui_style.json}, the format of art's style samples for #133):
- * named colours and named sizes in sections, and whether text has a shadow. The look itself is the sprites beside it
- * ({@code assets/apoc_ui/textures/gui/sprites/ui/}); a resource pack replaces either or both.
+ * What a skin's style json says ({@code assets/<namespace>/apoc_ui/skin/<path>.json}, see {@link Skins}; the format of
+ * art's style samples for #133): named colours and named sizes in sections, and whether text has a shadow. The look
+ * itself is the skin's sprites ({@code textures/gui/sprites/skin/<path>/}); a resource pack replaces either or both.
  *
  * <pre>{@code
  * {
@@ -33,7 +33,7 @@ import java.util.Optional;
  * changes. Unknown sections and keys are kept, so a mod can keep colours and sizes of its own in the skin (read with a
  * default of its own). A bad entry is skipped and reported; the rest still loads.
  *
- * <p>Common code (no client classes), so a server-side test can check the file the library ships.
+ * <p>Common code (no client classes), so a server-side test can check the files the library ships.
  */
 public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<String, Integer> colours, Map<String, Integer> metrics) {
     /** The largest size accepted (timings are in milliseconds). */
@@ -102,6 +102,15 @@ public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<Stri
         Map<String, Integer> m = new LinkedHashMap<>(below.metrics);
         m.putAll(metrics);
         return new SkinSpec(name.isPresent() ? name : below.name, shadow.isPresent() ? shadow : below.shadow, c, m);
+    }
+
+    /** What of the library's own ({@code shadow}, and each standard colour and size) this skin does not give. */
+    public List<String> leftOut() {
+        List<String> out = new ArrayList<>();
+        if (shadow.isEmpty()) out.add("shadow");
+        for (String key : STANDARD_COLOURS.keySet()) if (!colours.containsKey(key)) out.add(key);
+        for (String key : STANDARD_METRICS.keySet()) if (!metrics.containsKey(key)) out.add(key);
+        return out;
     }
 
     /** A skin read from json, and what was wrong with it (entries skipped). */

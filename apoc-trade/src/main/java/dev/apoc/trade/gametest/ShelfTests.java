@@ -1,5 +1,7 @@
 package dev.apoc.trade.gametest;
 
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Costs;
@@ -17,6 +19,7 @@ import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
 import dev.apoc.trade.wallet.TradeRewards;
+import dev.apoc.ui.Skins;
 import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Optional;
@@ -57,6 +60,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class ShelfTests {
     private static final String EMPTY = "gametest/empty";
     static final ResourceLocation RATIONS = ApocTrade.id("gametest/rations");
+    /** A shelf with a {@code style}: {@code data/apoc_trade/apoc_trade/shelf/gametest/arcane_stall.json}. */
+    static final ResourceLocation ARCANE_STALL = ApocTrade.id("gametest/arcane_stall");
     private static final ResourceLocation REASON = ApocTrade.id("gametest");
     private static final int BREAD = 0;
     private static final int KIT = 1;
@@ -554,6 +559,38 @@ public final class ShelfTests {
             h.assertTrue(java.util.Arrays.equals(once, encode(h, back)), "the view changed on the wire");
             h.assertTrue(back.offers().size() == view.offers().size() && back.generation() == 3, "offers or generation lost");
             h.assertTrue(offer(back, "buyback").category().equals(Optional.of("buyback")), "the category was lost");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A shelf that names a skin ({@code style}) and one that does not both load, and the view takes the style to the
+     * client; a skin no pack has is still a style (the client draws it in the default skin), and so is no style at all.
+     */
+    @GameTest(template = EMPTY)
+    public static void styledAndPlainShelvesBothLoad(GameTestHelper h) {
+        Shelf stall = Shelf.LOADER.get(ARCANE_STALL).orElse(null);
+        h.assertTrue(stall != null, "the shelf with a style did not load");
+        h.assertTrue(stall.style().equals(Optional.of(Skins.ARCANE)), "its style is " + stall.style());
+        h.assertTrue(rations().style().isEmpty(), "the shelf without a style has one: " + rations().style());
+
+        Shelf unknown = Shelf.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("""
+                {"style": "somepack:no_such_skin", "offers": [{"reward": {"type": "apoc:item", "item": {"id": "minecraft:stick"}}}]}"""))
+                .getOrThrow(e -> new AssertionError("a shelf naming an unknown skin did not load: " + e));
+        h.assertTrue(unknown.style().equals(Optional.of(ResourceLocation.fromNamespaceAndPath("somepack", "no_such_skin"))), "unknown style lost");
+        h.assertTrue(Shelf.checked(ApocTrade.id("gametest/unknown_style"), unknown).flatMap(Shelf::style).equals(unknown.style()),
+                "checking the shelf dropped its style");
+
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            for (Shelf shelf : List.of(stall, rations())) {
+                ShelfView view = ShelfView.build(player, ARCANE_STALL, shelf, 1);
+                h.assertTrue(view.style().equals(shelf.style()), "the view's style is " + view.style());
+                RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.wrappedBuffer(encode(h, view)), h.getLevel().registryAccess());
+                h.assertTrue(ShelfView.STREAM_CODEC.decode(buf).style().equals(shelf.style()), "the style changed on the wire");
+            }
         } finally {
             TestPlayers.leave(player);
         }
