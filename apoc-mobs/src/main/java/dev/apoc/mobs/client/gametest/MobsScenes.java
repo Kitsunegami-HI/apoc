@@ -89,6 +89,15 @@ public final class MobsScenes {
             still(level, InfectedTypes.SHAMBLER.get(), 0.5, 2.5, 180);
             still(level, InfectedTypes.RUNNER.get(), 0.5, 5.5, 180);
         }));
+        // The outer layers (#88): hair and a hood from behind, and up close, the hood left clear in front of the core.
+        SCENES.add(new Scene("idle_back", 20, front, 0, 12, level -> {
+            still(level, InfectedTypes.SHAMBLER.get(), -0.5, 3.5, 0);
+            still(level, InfectedTypes.RUNNER.get(), 1.5, 3.5, 0);
+        }));
+        SCENES.add(new Scene("faces_close", 20, new Vec3(0.5, GROUND, 1.6), 0, 4, level -> {
+            still(level, InfectedTypes.SHAMBLER.get(), 0.0, 3.1, 180);
+            still(level, InfectedTypes.RUNNER.get(), 1.0, 3.1, 180);
+        }));
         SCENES.add(new Scene("shamble", 50, new Vec3(5.5, GROUND, 4.5), 90, 12, level -> {
             Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 10.5, 180);
             s.setNoAi(false);
@@ -105,8 +114,11 @@ public final class MobsScenes {
             body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 0, 0, 0, 2);
             body(still(level, InfectedTypes.RUNNER.get(), -1.5, 5.5, 200), 2, 0, 2, 0);
         }));
-        SCENES.add(new Scene("armless_front", 10, front, 0, 12, level ->
-                body(still(level, InfectedTypes.SHAMBLER.get(), 0.5, 3.5, 180), 2, 2, 0, 0)));
+        SCENES.add(new Scene("armless_front", 10, front, 0, 12, level -> {
+            body(still(level, InfectedTypes.SHAMBLER.get(), -0.5, 3.5, 180), 2, 2, 0, 0);
+            // The jacket's sleeve goes with the arm.
+            body(still(level, InfectedTypes.RUNNER.get(), 1.5, 3.5, 180), 2, 0, 0, 0);
+        }));
         SCENES.add(new Scene("dormant", 20, new Vec3(4.5, GROUND, 3.5), 70, 15, level -> {
             for (int y = 0; y < 3; y++) level.setBlockAndUpdate(BlockPos.containing(-1.5, GROUND + y, 2.5), Blocks.STONE_BRICKS.defaultBlockState());
             still(level, InfectedTypes.SHAMBLER.get(), -0.5, 2.5, 0).fallDormant();

@@ -7,7 +7,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-/** Client registration: the infected's model layer and renderer. */
+/** Client registration: the infected's model layers and renderer. */
 @EventBusSubscriber(modid = ApocMobs.MODID, value = Dist.CLIENT)
 public final class MobsClient {
     private MobsClient() {}
@@ -15,6 +15,7 @@ public final class MobsClient {
     @SubscribeEvent
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(InfectedModel.LAYER, InfectedModel::createBodyLayer);
+        event.registerLayerDefinition(InfectedModel.OUTER, InfectedModel::createOuterLayer);
     }
 
     @SubscribeEvent
