@@ -23,7 +23,10 @@ neoForge {
         client {
             client()
             gameDirectory = file('run')
-            systemProperty 'apoc.art.scenes', 'all'
+            // -PartScenes=a,b (default all), -PartPacks=A,B,C (empty: no pack, the art the jars ship), -PartTag=<pass name>.
+            systemProperty 'apoc.art.scenes', providers.gradleProperty('artScenes').getOrElse('all')
+            systemProperty 'apoc.art.packs', providers.gradleProperty('artPacks').getOrElse('A,B,C')
+            systemProperty 'apoc.art.tag', providers.gradleProperty('artTag').getOrElse('main')
             programArguments.addAll('--width', '1600', '--height', '900')
         }
         configureEach {
