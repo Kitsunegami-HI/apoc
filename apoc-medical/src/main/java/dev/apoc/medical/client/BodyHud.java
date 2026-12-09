@@ -85,6 +85,13 @@ public final class BodyHud {
 
     /** How far the panel sits from the screen's top left, and how far the text beside it starts. */
     private static final int MARGIN = 4, GAP = 4;
+    /**
+     * GUI pixels kept clear at the bottom of the screen: the chat (ten lines above the input) and the hotbar. The panel
+     * and the lethal clock under it shrink to stay above them.
+     */
+    private static final int CHAT_ROOM = 130;
+    /** The lethal clock's line under the panel: a gap and the font's height. */
+    private static final int CLOCK_ROOM = 3 + 9;
     /** The column the wound list's marks take before their text. */
     private static final int MARK_COLUMN = 10;
 
@@ -100,7 +107,8 @@ public final class BodyHud {
         HudLayout layout = HudLayout.current();
         SpriteContents figure = sprites.getSprite(HudSprites.OUTLINE).contents();
         int w = figure.width(), h = figure.height(), pad = layout.padding();
-        float scale = HudMath.texelScale(mc.getWindow().getGuiScale(), MedicalClientConfig.bodyHudScale());
+        float scale = HudMath.figureScale(mc.getWindow().getGuiScale(), MedicalClientConfig.bodyHudScale(), h + 2 * pad,
+                g.guiHeight() - CHAT_ROOM - MARGIN - CLOCK_ROOM);
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         g.pose().pushPose();
@@ -157,12 +165,15 @@ public final class BodyHud {
         }
         if (state.feel().overdose() > 0) {
             g.drawString(font, Component.translatable("apoc_medical.hud.overdose." + Math.min(3, state.feel().overdose())), tx + MARK_COLUMN, ty, 0xFF80C060);
+            ty += 10;
         }
         BodyState.DownState down = state.down();
         if (down.lethal() && !down.downed()) {
             Component text = down.stabilized() ? Component.translatable("apoc_medical.hud.lethal.stabilized")
                     : Component.translatable("apoc_medical.hud.lethal", HudMath.clock(down.lethalSeconds()));
-            g.drawString(font, text, MARGIN, MARGIN + (int) Math.ceil((h + 2 * pad) * scale) + 3, 0xFFE03030);
+            // Under whichever ends lower, the panel or the lines beside it (each line is 10 high, the last ends at ty - 1).
+            int panelBottom = MARGIN + (int) Math.ceil((h + 2 * pad) * scale);
+            g.drawString(font, text, MARGIN, Math.max(panelBottom, ty - 1) + 3, 0xFFE03030);
         }
     }
 
@@ -177,6 +188,9 @@ public final class BodyHud {
             id = HudSprites.UNKNOWN;
             sprite = sprites.getSprite(id);
         }
+        // Text drawn between marks leaves blending off, so turn it on for each mark.
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
         tint(g, treated ? HudMath.TREATED : HudMath.injuryColor(injury));
         g.blitSprite(id, x, y, sprite.contents().width(), sprite.contents().height());
         g.setColor(1, 1, 1, 1);

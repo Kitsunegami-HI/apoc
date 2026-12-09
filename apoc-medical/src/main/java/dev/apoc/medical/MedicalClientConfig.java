@@ -22,9 +22,10 @@ public final class MedicalClientConfig {
     /** Public so the dev HUD screenshots ({@code gametest/HudScenes}) can switch it. */
     public static final ModConfigSpec.DoubleValue BODY_HUD_SCALE = BUILDER
             .comment("How big the body status HUD's figure (and the panel behind it) is: 1 draws each pixel of its sprites as",
-                    "one GUI pixel. Rounded so each sprite pixel covers a whole number of screen pixels, which keeps it sharp.",
-                    "The text beside it stays at the game's GUI scale.")
-            .defineInRange("bodyHudScale", 0.75, 0.5, 3.0);
+                    "one GUI pixel. Rounded so each sprite pixel covers a whole number of screen pixels, which keeps it sharp,",
+                    "and made smaller where the screen is too short to keep it clear of the chat. The text beside it stays at the",
+                    "game's GUI scale.")
+            .defineInRange("bodyHudScale", 1.0, 0.5, 2.0);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 

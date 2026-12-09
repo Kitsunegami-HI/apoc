@@ -17,10 +17,12 @@ import net.minecraft.FileUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,8 +46,10 @@ import org.slf4j.Logger;
 /**
  * Screenshots of the body HUD for PRs (#90), dev only: {@code ./gradlew :apoc-medical:runClient -PmedicalScenes} starts
  * the client with {@code -Dapoc.medical.scenes}; this creates a superflat world, gives the player a sample of wounds, and
- * saves {@code run/screenshots/apoc-medical-hud-<shot>.png} at each of the shots below (two HUD scales, then downed and
- * being got up by a second player), then quits. The state is the server's own, sent to the HUD as in play.
+ * saves {@code run/screenshots/apoc-medical-hud-<shot>.png} at each of the shots below (HUD scale 1.0; 2.0 with the chat
+ * open, in a 1600x900 window and in a 1280x720 one, where it shrinks to clear the chat; downed and being got up by a
+ * second player; up again with the lethal wound's clock under the wound list), all at GUI scale 3, then quits. The state is the server's own, sent to the HUD as in
+ * play.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class HudScenes {
@@ -54,14 +58,24 @@ public final class HudScenes {
     /** Feet on the superflat ground. */
     private static final int GROUND = -60;
 
-    /** A shot: its name, the HUD scale, what to set up on the server first, and how long to wait before it. */
-    private record Shot(String name, double scale, Consumer<ServerPlayer> setup, int ticks) {}
+    /**
+     * A shot: its name, the HUD scale, the window's size, whether the chat is open, what to set up on the server first,
+     * and how long to wait before it.
+     */
+    private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {}
 
+    private static final Consumer<ServerPlayer> NOTHING = p -> {};
     private static final List<Shot> SHOTS = List.of(
-            new Shot("wounded-0.75", 0.75, HudScenes::wound, 60),
-            new Shot("wounded-1.5", 1.5, p -> {}, 20),
-            new Shot("rescue-0.75", 0.75, HudScenes::downAndRescue, 50),
-            new Shot("rescue-1.5", 1.5, p -> {}, 10));
+            new Shot("wounded-1.0", 1.0, 1600, 900, false, HudScenes::wound, 60),
+            new Shot("wounded-2.0-chat", 2.0, 1600, 900, true, NOTHING, 20),
+            new Shot("wounded-2.0-chat-720p", 2.0, 1280, 720, true, NOTHING, 30),
+            new Shot("rescue-1.0", 1.0, 1600, 900, false, HudScenes::downAndRescue, 50),
+            // Getting up takes rescueSeconds (5 s by default) from the first interaction.
+            new Shot("lethal-1.0", 1.0, 1600, 900, false, NOTHING, 80));
+    /** What the open chat shows. */
+    private static final List<String> CHAT = List.of(
+            "<Medic> Hold still, tourniquet first.", "<Scout> Two infected by the north wall.", "<Medic> Your leg is gone, no sprinting.",
+            "<Scout> Copy. Pulling back to the crates.", "<Medic> Bandage on the arm next.", "<Scout> Extraction opens in four minutes.");
 
     private enum Stage { TITLE, LOADING, WARMING, WAITING, SHOOT, DONE }
 
@@ -101,7 +115,6 @@ public final class HudScenes {
             }
             case WAITING -> {
                 if (++ticks >= SHOTS.get(index).ticks()) {
-                    mc.gui.getChat().clearMessages(false);
                     mc.getToasts().clear();
                     stage = Stage.SHOOT;
                 }
@@ -137,6 +150,17 @@ public final class HudScenes {
         }
         Shot shot = SHOTS.get(index);
         MedicalClientConfig.BODY_HUD_SCALE.set(shot.scale());
+        if (mc.getWindow().getScreenWidth() != shot.width() || mc.getWindow().getScreenHeight() != shot.height()) {
+            mc.getWindow().setWindowed(shot.width(), shot.height());
+            mc.resizeDisplay();
+        }
+        mc.gui.getChat().clearMessages(false);
+        if (shot.chat()) {
+            for (String line : CHAT) mc.gui.getChat().addMessage(Component.literal(line));
+            mc.setScreen(new ChatScreen(""));
+        } else if (mc.screen != null) {
+            mc.setScreen(null);
+        }
         MinecraftServer server = mc.getSingleplayerServer();
         server.execute(() -> {
             // A copy: the rescue shot adds a player.

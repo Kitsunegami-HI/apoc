@@ -3,7 +3,10 @@ package dev.apoc.medical.client;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Part;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.resources.ResourceLocation;
 
 /**
@@ -21,16 +24,24 @@ public final class HudSprites {
     /** The mark for an injury that has none of its own. */
     public static final ResourceLocation UNKNOWN = ApocMedical.id("hud/wound/unknown");
 
+    private static final Map<Part, ResourceLocation> PARTS = new EnumMap<>(Part.class);
+    /** Injury id to mark id, so the HUD does not build ids every frame. */
+    private static final Map<ResourceLocation, ResourceLocation> WOUNDS = new ConcurrentHashMap<>();
+
+    static {
+        for (Part p : Part.ALL) PARTS.put(p, ApocMedical.id("hud/body/" + p.id()));
+    }
+
     private HudSprites() {}
 
     /** A part's mask. */
     public static ResourceLocation part(Part part) {
-        return ApocMedical.id("hud/body/" + part.id());
+        return PARTS.get(part);
     }
 
     /** {@code injury}'s mark, on the figure and before its line in the wound list. */
     public static ResourceLocation wound(ResourceLocation injury) {
-        return injury.withPath("hud/wound/" + injury.getPath());
+        return WOUNDS.computeIfAbsent(injury, i -> i.withPath("hud/wound/" + i.getPath()));
     }
 
     /** Every sprite apoc-medical itself needs: the figure, the panel, the bar, and the marks of the injuries it ships. */

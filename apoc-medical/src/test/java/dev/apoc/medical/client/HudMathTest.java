@@ -71,6 +71,26 @@ class HudMathTest {
     }
 
     @Test
+    void figureShrinksToClearTheChat() {
+        // 1280x720 at GUI scale 3 is 240 high, which leaves 94 for a 70-pixel panel above the chat: 1.5 drops to 4/3.
+        assertEquals(4 / 3f, HudMath.figureScale(3, 1.5, 70, 94), 1e-6);
+        assertEquals(1, HudMath.figureScale(3, 1, 70, 94), 1e-6, "1.0 fits as it is");
+        assertEquals(2, HudMath.figureScale(3, 2, 70, 154), 1e-6, "room to spare: as configured");
+        assertEquals(1 / 3f, HudMath.figureScale(3, 1, 70, 5), 1e-6, "never below one screen pixel per sprite pixel");
+        for (int gui = 1; gui <= 6; gui++) {
+            for (double hud : new double[] {0.5, 1, 1.5, 2}) {
+                for (double room : new double[] {40, 94, 154, 400}) {
+                    float s = HudMath.figureScale(gui, hud, 70, room);
+                    double screen = s * gui;
+                    assertEquals(Math.rint(screen), screen, 1e-4, "gui " + gui + ", hud " + hud + ", room " + room);
+                    assertTrue(70 * s <= room + 1e-4 || screen == 1, "gui " + gui + ", hud " + hud + ", room " + room);
+                    assertTrue(s <= HudMath.texelScale(gui, hud) + 1e-6, "never larger than configured");
+                }
+            }
+        }
+    }
+
+    @Test
     void oneMarkPerKindOfWound() {
         ResourceLocation bleed = ResourceLocation.fromNamespaceAndPath("apoc_medical", "light_bleed");
         ResourceLocation burn = ResourceLocation.fromNamespaceAndPath("apoc_medical", "burn");
