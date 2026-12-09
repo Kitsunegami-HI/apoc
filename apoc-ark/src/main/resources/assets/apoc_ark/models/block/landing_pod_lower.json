@@ -1,97 +1,90 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "minecraft:block/calcite",
-    "ring": "minecraft:block/lodestone_top",
-    "hull": "minecraft:block/calcite",
-    "glass": "minecraft:block/amethyst_block"
+    "particle": "apoc_ark:block/landing_pod/hull",
+    "ring": "apoc_ark:block/landing_pod/ring",
+    "hull": "apoc_ark:block/landing_pod/hull",
+    "upper": "apoc_ark:block/landing_pod/upper",
+    "cap": "apoc_ark:block/landing_pod/cap",
+    "window": "apoc_ark:block/landing_pod/window"
   },
   "elements": [
     {
-      "from": [
-        1,
-        0,
-        1
-      ],
-      "to": [
-        15,
-        1,
-        15
-      ],
+      "from": [1, 0, 1],
+      "to": [15, 1, 15],
       "faces": {
         "north": {
-          "texture": "#ring"
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
         },
         "south": {
-          "texture": "#ring"
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
         },
         "east": {
-          "texture": "#ring"
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
         },
         "west": {
-          "texture": "#ring"
+          "texture": "#ring",
+          "uv": [1, 0, 15, 1]
         },
         "up": {
-          "texture": "#ring"
+          "texture": "#ring",
+          "uv": [1, 1, 15, 15]
         },
         "down": {
           "texture": "#ring",
+          "uv": [1, 1, 15, 15],
           "cullface": "down"
         }
       }
     },
     {
-      "from": [
-        2,
-        1,
-        2
-      ],
-      "to": [
-        14,
-        16,
-        14
-      ],
+      "from": [2, 1, 2],
+      "to": [14, 16, 14],
       "faces": {
         "north": {
-          "texture": "#hull"
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
         },
         "south": {
-          "texture": "#hull"
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
         },
         "east": {
-          "texture": "#hull"
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
         },
         "west": {
-          "texture": "#hull"
+          "texture": "#hull",
+          "uv": [2, 1, 14, 16]
         }
       }
     },
     {
-      "from": [
-        5,
-        9,
-        1.5
-      ],
-      "to": [
-        11,
-        15,
-        2
-      ],
+      "from": [5, 9, 1.5],
+      "to": [11, 15, 2],
       "faces": {
         "north": {
-          "texture": "#glass"
+          "texture": "#window",
+          "uv": [5, 5, 11, 11]
         },
         "east": {
-          "texture": "#glass"
+          "texture": "#window",
+          "uv": [5, 5, 6, 11]
         },
         "west": {
-          "texture": "#glass"
+          "texture": "#window",
+          "uv": [10, 5, 11, 11]
         },
         "up": {
-          "texture": "#glass"
+          "texture": "#window",
+          "uv": [5, 5, 11, 6]
         },
         "down": {
-          "texture": "#glass"
+          "texture": "#window",
+          "uv": [5, 10, 11, 11]
         }
       }
     }
