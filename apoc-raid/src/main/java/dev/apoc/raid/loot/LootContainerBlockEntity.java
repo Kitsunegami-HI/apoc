@@ -203,6 +203,9 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         type = read == null ? ContainerTypes.DEFAULT : read;
         rolled = tag.contains("epoch");
         rolledEpoch = tag.getLong("epoch");
+        // A crate's other blocks hold no loot: one made from a main block's data (a mirrored structure) forgets it.
+        BlockState state = getBlockState();
+        if (state.getBlock() instanceof LargeContainerBlock && state.getValue(LargeContainerBlock.PART) != 0) rolled = false;
         if (rolled) search.load(tag, registries);
         else search.fill(List.of(), 1);
     }
