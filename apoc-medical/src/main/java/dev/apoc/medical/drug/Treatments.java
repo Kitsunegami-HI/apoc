@@ -1,0 +1,276 @@
+package dev.apoc.medical.drug;
+
+import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.net.TreatPackets;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.stats.Stats;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Using a drug from an inventory slot on a part the player picks, on themselves or anyone near (#135; design: medical,
+ * M2 plan). The medical screen asks ({@link #request}), and the server checks that the slot holds a drug, that the
+ * patient is in reach, and that the drug can go on that part ({@link Drugs#chooseOn}). The use then runs on the server's
+ * own clock (the drug need not be in hand), for as long as using it in hand would take the user, with the motion's beats;
+ * doing anything else, going down, parting from the patient or moving the drug stops it. When it is done the part is
+ * checked again, and only then is the item spent and the drug put to work.
+ *
+ * <p>Nobody is asked or protected: a patient who minds walks off, and an overdose is the players' own business (the
+ * owner's rule, #152: what players should mind themselves is left to them).
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class Treatments {
+    /** The action posted before any of it. */
+    public static final ResourceLocation ACTION = ApocMedical.id("use_on_part");
+
+    /** A use under way, by its user. */
+    private static final class Treatment {
+        /** The user's entity id, which the clients know them by: kept for telling the patient once they have left. */
+        final int userId;
+        final UUID patient;
+        final int slot;
+        final Item item;
+        final ResourceLocation drug;
+        final Part part;
+        final int length;
+        int done;
+
+        Treatment(ServerPlayer user, ServerPlayer patient, int slot, Item item, ResourceLocation drug, Part part, int length) {
+            this.userId = user.getId();
+            this.patient = patient.getUUID();
+            this.slot = slot;
+            this.item = item;
+            this.drug = drug;
+            this.part = part;
+            this.length = length;
+        }
+    }
+
+    private static final Map<UUID, Treatment> UNDER_WAY = new HashMap<>();
+
+    private Treatments() {}
+
+    /**
+     * {@code user} uses the drug in their inventory {@code slot} on {@code part} of the player with entity id
+     * {@code patientId} (their own for themselves). A new use replaces one under way.
+     *
+     * @return why it did not start, also shown in the user's action bar; null if it did
+     */
+    public static @Nullable Component request(ServerPlayer user, int patientId, int slot, @Nullable Part part) {
+        PlayerActionEvent action = PlayerActionEvent.check(user, ACTION);
+        if (action.isCanceled()) {
+            return refuse(user, action.reason() != null ? action.reason() : Component.translatable("apoc_medical.treat.refused"));
+        }
+        ItemStack stack = slot(user, slot);
+        ResourceLocation id = stack.isEmpty() ? null : Drugs.idOf(stack.getItem());
+        Drug drug = id == null ? null : Drugs.get(id);
+        if (drug == null) return refuse(user, Component.translatable("apoc_medical.treat.not_a_drug"));
+        ServerPlayer patient = user.getId() == patientId ? user
+                : user.serverLevel().getEntity(patientId) instanceof ServerPlayer p ? p : null;
+        if (patient == null || !near(user, patient) || patient != user && !user.hasLineOfSight(patient)) {
+            return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
+        }
+        if (part == null) return refuse(user, Component.translatable("apoc_medical.drug.wrong_part"));
+        if (Drugs.chooseOn(Reconciler.settle(patient), id, drug, part) instanceof Drugs.Nothing nothing) {
+            return refuse(user, nothing.reason());
+        }
+        cancel(user);
+        user.stopUsingItem();
+        Treatment treatment = new Treatment(user, patient, slot, stack.getItem(), id, part,
+                Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user)));
+        UNDER_WAY.put(user.getUUID(), treatment);
+        tell(user.server, user, treatment, treatment.length);
+        return null;
+    }
+
+    /** Stops {@code user}'s use under way, if any, without spending the drug. */
+    public static void cancel(ServerPlayer user) {
+        Treatment t = UNDER_WAY.remove(user.getUUID());
+        if (t != null) tell(user.server, user, t, 0);
+    }
+
+    /** Whether {@code user} has a use under way from the screen. */
+    public static boolean underWay(ServerPlayer user) {
+        return UNDER_WAY.containsKey(user.getUUID());
+    }
+
+    private static ItemStack slot(ServerPlayer user, int slot) {
+        boolean valid = slot >= 0 && slot < Inventory.INVENTORY_SIZE || slot == Inventory.SLOT_OFFHAND;
+        return valid ? user.getInventory().getItem(slot) : ItemStack.EMPTY;
+    }
+
+    /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@code treatRange}. */
+    private static boolean near(ServerPlayer user, ServerPlayer patient) {
+        if (!user.isAlive() || user.isSpectator() || !patient.isAlive() || patient.isSpectator()) return false;
+        return patient.level() == user.level() && user.distanceTo(patient) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE);
+    }
+
+    private static Component refuse(ServerPlayer user, Component reason) {
+        user.displayClientMessage(reason, true);
+        return reason;
+    }
+
+    /** Tells the user and the patient, whichever are still here, that a use began ({@code length} ticks) or ended (0). */
+    private static void tell(MinecraftServer server, @Nullable ServerPlayer user, Treatment t, int length) {
+        ServerPlayer patient = server.getPlayerList().getPlayer(t.patient);
+        TreatPackets.Under under = new TreatPackets.Under(t.userId, patient == null ? -1 : patient.getId(), t.item, t.part.id(), length);
+        if (user != null) BodySync.sendTo(user, under);
+        if (patient != null && patient != user) BodySync.sendTo(patient, under);
+    }
+
+    /** Every server tick: each use goes on, stops, or is done. */
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        // A copy: putting a drug to work can hurt someone, which stops their own use (hurt).
+        for (UUID id : List.copyOf(UNDER_WAY.keySet())) {
+            Treatment t = UNDER_WAY.get(id);
+            if (t == null) continue;
+            ServerPlayer user = server.getPlayerList().getPlayer(id);
+            ServerPlayer patient = server.getPlayerList().getPlayer(t.patient);
+            boolean goes = user != null && patient != null && near(user, patient) && !user.isSprinting() && slot(user, t.slot).is(t.item);
+            if (goes) {
+                t.done++;
+                beat(user, t);
+                if (t.done < t.length) continue;
+            }
+            UNDER_WAY.remove(id);
+            if (goes) finish(user, patient, t);
+            tell(server, user, t, 0);
+        }
+    }
+
+    /** The sound of the drug's motion, on its beats. */
+    private static void beat(ServerPlayer user, Treatment t) {
+        Drug drug = Drugs.get(t.drug);
+        if (drug == null || !DrugMotion.soundsNow(drug.animation(), t.length, t.length - t.done)) return;
+        SoundEvent sound = DrugSounds.of(drug.animation());
+        if (sound != null) {
+            user.level().playSound(null, user.getX(), user.getY(), user.getZ(), sound, user.getSoundSource(), 0.8f,
+                    0.95f + user.getRandom().nextFloat() * 0.1f);
+        }
+    }
+
+    /** The use is done: the part checked once more, the drug goes on and the item is spent (not a tourniquet taken off). */
+    private static void finish(ServerPlayer user, ServerPlayer patient, Treatment t) {
+        Drug drug = Drugs.get(t.drug);
+        if (drug == null) return;
+        if (Drugs.chooseOn(Reconciler.settle(patient), t.drug, drug, t.part) instanceof Drugs.Nothing nothing) {
+            user.displayClientMessage(nothing.reason(), true);
+            return;
+        }
+        if (Drugs.administer(user, patient, t.drug, t.part) != Drugs.Result.USED || user.getAbilities().instabuild) return;
+        ItemStack stack = slot(user, t.slot);
+        ItemStack whole = stack.copy();
+        if (stack.isDamageableItem()) stack.hurtAndBreak(1, user.serverLevel(), user, item -> breaks(user, whole));
+        else stack.shrink(1);
+    }
+
+    /**
+     * The last of an item that wears out goes: its sound and crumbs, and the statistic. Vanilla's own show the item in a
+     * hand, and this one need not be in one.
+     */
+    private static void breaks(ServerPlayer user, ItemStack stack) {
+        user.level().playSound(null, user.getX(), user.getY(), user.getZ(), stack.getBreakingSound(), user.getSoundSource(), 0.8f,
+                0.8f + user.getRandom().nextFloat() * 0.4f);
+        Vec3 at = user.getEyePosition().add(user.getLookAngle().scale(0.6)).add(0, -0.4, 0);
+        user.serverLevel().sendParticles(new ItemParticleOption(ParticleTypes.ITEM, stack), at.x, at.y, at.z, 5, 0.1, 0.1, 0.1, 0.05);
+        user.awardStat(Stats.ITEM_BROKEN.get(stack.getItem()));
+    }
+
+    /** Being hurt stops the user's use of an interruptible drug, as it does a use in hand. */
+    @SubscribeEvent
+    static void hurt(LivingDamageEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer user) || event.getOriginalDamage() <= 0) return;
+        Treatment t = UNDER_WAY.get(user.getUUID());
+        Drug drug = t == null ? null : Drugs.get(t.drug);
+        if (drug != null && drug.interruptible()) cancel(user);
+    }
+
+    /** Going down stops it. */
+    @SubscribeEvent
+    static void down(DownedEvent.Down event) {
+        act(event.entity());
+    }
+
+    /**
+     * Doing anything else stops the use: both hands are busy. Starting to use something in hand, an attack, a click on a
+     * block, an entity or the air, refused by someone else's rule or not. Not what a machine does in its owner's name (a
+     * fake player with their id).
+     */
+    private static void act(Entity entity) {
+        if (entity instanceof ServerPlayer user && !(user instanceof FakePlayer)) cancel(user);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void startUsing(LivingEntityUseItemEvent.Start event) {
+        act(event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void attack(AttackEntityEvent event) {
+        act(event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void hitBlock(PlayerInteractEvent.LeftClickBlock event) {
+        act(event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void useBlock(PlayerInteractEvent.RightClickBlock event) {
+        act(event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void useItem(PlayerInteractEvent.RightClickItem event) {
+        act(event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void useEntity(PlayerInteractEvent.EntityInteract event) {
+        act(event.getEntity());
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
+    static void useEntityAt(PlayerInteractEvent.EntityInteractSpecific event) {
+        act(event.getEntity());
+    }
+
+    /** The table belongs to the server that kept it: a single player client keeps running after it stops. */
+    @SubscribeEvent
+    static void stopped(ServerStoppedEvent event) {
+        UNDER_WAY.clear();
+    }
+}

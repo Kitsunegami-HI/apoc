@@ -130,7 +130,7 @@ public final class Drugs {
                 score = woundScore(body, drug, part);
                 if (score == Float.NEGATIVE_INFINITY) continue;
             } else {
-                if (body.disabled(part) || part == Part.CHEST && body.lethal() || body.hp(part) >= body.max(part) - 1e-3f) continue;
+                if (unfillable(body, part) != null) continue;
                 score = -body.fraction(part);
             }
             if (score > bestScore) {
@@ -143,6 +143,39 @@ public final class Drugs {
             for (Part part : Part.ALL) if (on(body, id, part)) return new On(part, true);
         }
         return new Nothing(Component.translatable("apoc_medical.drug.nothing_to_treat"));
+    }
+
+    /**
+     * Whether a use of {@code drug} can go on {@code part}, chosen by the player (the medical screen, #135): the rules
+     * {@link #choose} picks a part by, for that part alone. A body or self drug goes on the person wherever it is put. A
+     * drug that stays on until taken off (a tourniquet), put on the part it is on, comes off.
+     */
+    public static Choice chooseOn(Body body, ResourceLocation id, Drug drug, Part part) {
+        if (drug.has(Drug.EffectTypes.STABILIZE) && (!body.lethal() || body.stabilized())) {
+            return new Nothing(Component.translatable("apoc_medical.drug.no_lethal_wound"));
+        }
+        if (drug.target() != Drug.Target.PART) return new On(null, false);
+        if (!drug.allows(part)) return new Nothing(Component.translatable("apoc_medical.drug.wrong_part"));
+        if (on(body, id, part)) {
+            return drug.curve().indefinite() ? new On(part, true) : new Nothing(Component.translatable("apoc_medical.drug.already_on"));
+        }
+        if (!drug.treats().isEmpty() || !drug.seeks().isEmpty()) {
+            if (woundScore(body, drug, part) == Float.NEGATIVE_INFINITY) {
+                return new Nothing(Component.translatable("apoc_medical.drug.nothing_here"));
+            }
+        } else {
+            Component why = unfillable(body, part);
+            if (why != null) return new Nothing(why);
+        }
+        return new On(part, false);
+    }
+
+    /** Why a drug that looks for no wound (a field kit) cannot fill {@code part}; null if it can. */
+    private static @Nullable Component unfillable(Body body, Part part) {
+        if (body.disabled(part)) return Component.translatable("apoc_medical.drug.part_disabled");
+        if (part == Part.CHEST && body.lethal()) return Component.translatable("apoc_medical.drug.lethal_chest");
+        if (body.hp(part) >= body.max(part) - 1e-3f) return Component.translatable("apoc_medical.drug.part_full");
+        return null;
     }
 
     /** How much a part needs the drug: by which of its wounds it looks for (earlier first), then severity, then emptiness. */
@@ -184,11 +217,25 @@ public final class Drugs {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(player);
-        Choice choice = choose(body, id, drug);
+        return administer(player, player, body, id, drug, choose(body, id, drug));
+    }
+
+    /**
+     * {@code user} uses the drug {@code id} on {@code patient}'s {@code part}, as chosen on the medical screen (#135),
+     * if it can go there now ({@link #chooseOn}); a drug taken off goes back to the user.
+     */
+    public static Result administer(ServerPlayer user, ServerPlayer patient, ResourceLocation id, Part part) {
+        Drug drug = byId.get(id);
+        if (drug == null) return Result.NOTHING;
+        Body body = Reconciler.settle(patient);
+        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part));
+    }
+
+    private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
         if (!(choice instanceof On on)) return Result.NOTHING;
         if (on.takeOff()) {
             body.drugs().removeIf(d -> d.same(id, on.part()));
-            giveBack(player, drug);
+            giveBack(user, drug);
             return Result.TAKEN_OFF;
         }
         body.setDrugLoad(body.drugLoad() + drug.load());
@@ -200,7 +247,7 @@ public final class Drugs {
             body.drugs().add(new Dose(id, on.part()));
         }
         // Instant drugs (a bandage) work this very tick.
-        work(player, body);
+        work(patient, body);
         return Result.USED;
     }
 
