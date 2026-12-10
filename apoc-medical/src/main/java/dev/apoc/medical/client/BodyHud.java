@@ -115,8 +115,9 @@ public final class BodyHud {
         g.pose().translate(MARGIN, MARGIN, 0);
         g.pose().scale(scale, scale, 1);
         g.blitSprite(HudSprites.PANEL, 0, 0, w + 2 * pad, h + 2 * pad);
+        boolean colorBlind = MedicalClientConfig.bodyHudColorBlind();
         for (Part p : Part.ALL) {
-            tint(g, HudMath.partColor(state.parts().get(p.ordinal()), p == Part.CHEST && state.down().lethal()));
+            tint(g, HudMath.partColor(state.parts().get(p.ordinal()), p == Part.CHEST && state.down().lethal(), colorBlind));
             g.blitSprite(HudSprites.part(p), pad, pad, w, h);
         }
         g.setColor(1, 1, 1, 1);

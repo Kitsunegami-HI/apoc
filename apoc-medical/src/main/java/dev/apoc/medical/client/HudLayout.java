@@ -24,8 +24,8 @@ import org.slf4j.Logger;
 
 /**
  * Where the body HUD puts things on its figure, read from {@code assets/apoc_medical/hud/body.json} (a resource pack can
- * replace it). The art session draws the figure's sprites and writes this file to match them (#90); the sprites' size
- * comes from the sprites themselves.
+ * replace it). Written to match the figure the art session draws (#90, #131): a mark between the lines of its part, over
+ * none of them ({@code HudLayoutTest}). The sprites' size comes from the sprites themselves.
  *
  * @param padding how far the panel reaches past the figure on every side, in figure pixels
  * @param marks   per part, where its wound marks go (each mark's top left, in figure pixels), one kind of wound to a
