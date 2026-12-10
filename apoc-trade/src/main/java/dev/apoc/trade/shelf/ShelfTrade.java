@@ -84,7 +84,7 @@ public final class ShelfTrade {
         Shelf.Offer offer = shelf.offers().get(index);
         // The condition first: a hidden offer answers HIDDEN to anything, so a made-up request learns nothing about it.
         if (!offer.unlockedFor(player)) {
-            return offer.lockedText().isPresent() ? new Result(Outcome.LOCKED, 0, offer.lockedText()) : Result.of(Outcome.HIDDEN);
+            return offer.lockedReason().isPresent() ? new Result(Outcome.LOCKED, 0, offer.lockedReason()) : Result.of(Outcome.HIDDEN);
         }
         if (count > 1 && offer.oneAtATime()) return Result.of(Outcome.ONE_AT_A_TIME);
         long period = TradeClock.period(shelf.restockMillis());

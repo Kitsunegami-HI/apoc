@@ -148,5 +148,14 @@
   "apoc_trade.merchant.farm.greeting.1": "瞧你瘦的，赶紧拿点垫肚子。",
   "apoc_trade.merchant.farm.greeting.2": "刚出锅还烫手，来得真巧。",
   "apoc_trade.merchant.farm.greeting.3": "上面风透骨，先捂捂手再挑。",
-  "apoc_trade.merchant.farm.greeting.4": "今早地里刚收的，新鲜着呢。"
+  "apoc_trade.merchant.farm.greeting.4": "今早地里刚收的，新鲜着呢。",
+  "apoc_trade.faction.military": "军务处",
+  "apoc_trade.faction.mages": "魔术结社",
+  "apoc_trade.faction.clinic": "教会医疗团",
+  "apoc_trade.faction.scavengers": "拾荒者工会",
+  "apoc_trade.faction.farm": "后勤农场",
+  "apoc_trade.trust.next": "%s：信任 %s 级 · 还差 %s",
+  "apoc_trade.trust.top": "%s：信任 %s 级，已是最高",
+  "apoc_trade.trust.up": "%s的信任升到 %s 级",
+  "apoc_trade.trust.wanting": "需要%s信任 %s 级"
 }

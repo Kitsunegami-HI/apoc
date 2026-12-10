@@ -23,7 +23,8 @@ import net.minecraft.resources.ResourceLocation;
  * }</pre>
  *
  * {@code name} and {@code shelf} (a {@link dev.apoc.trade.shelf.Shelf}'s id) are required. {@code skin} is a picture in
- * the layout of a player's skin (wide arms). {@code greetings} are text components; using the merchant shows one.
+ * the layout of a player's skin (wide arms). Trading with a merchant of a {@link dev.apoc.trade.trust.Faction} earns that
+ * faction's trust. {@code greetings} are text components; using the merchant shows one.
  */
 public record MerchantProfile(Component name, ResourceLocation skin, ResourceLocation shelf, Optional<ResourceLocation> faction,
                               List<Component> greetings) {

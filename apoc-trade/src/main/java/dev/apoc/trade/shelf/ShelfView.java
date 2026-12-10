@@ -6,6 +6,7 @@ import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.point.TradeIcon;
+import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
@@ -35,9 +36,10 @@ import net.minecraft.world.item.Items;
  * @param generation which load of the shelf's data this was drawn from: a purchase from an older one is refused
  * @param restockAt  when the shelf restocks, on the server's clock ({@link TradeClock#millis()})
  * @param missing    the trade point names a shelf the data packs do not have
+ * @param trust      how far the merchant's faction trusts the player, in words
  */
 public record ShelfView(Component title, Optional<ResourceLocation> style, long balance, boolean accountUsable, long restockAt, int generation, boolean missing,
-                        List<OfferView> offers) {
+                        Optional<Component> trust, List<OfferView> offers) {
     /** The most offers sent; a shelf with more shows the first ones. */
     public static final int MAX_OFFERS = 512;
     static final int MAX_LINES = 16;
@@ -94,11 +96,17 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
     // --- building it
 
     public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation) {
+        return build(player, shelfId, shelf, generation, Optional.empty());
+    }
+
+    /** @param faction whose merchant the shelf is */
+    public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation,
+                                  Optional<ResourceLocation> faction) {
         long balance = Accounts.get(player.server).total(player.getUUID());
         boolean usable = TradeWallet.canSpendHere(player);
         if (shelf == null) {
             return new ShelfView(Component.translatable("apoc_trade.shelf.missing", shelfId.toString()), Optional.empty(), balance, usable, 0,
-                    generation, true, List.of());
+                    generation, true, Optional.empty(), List.of());
         }
         long restockAt = TradeClock.millis() + TradeClock.untilNextPeriod(shelf.restockMillis());
         List<OfferView> offers = new ArrayList<>();
@@ -108,7 +116,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
             offers.add(offer(player, shelfId, shelf, i, usable ? balance : 0));
         }
         return new ShelfView(shelf.title().orElse(Component.translatable("apoc_trade.shelf.title")), shelf.style(), balance, usable, restockAt,
-                generation, false, offers);
+                generation, false, faction.flatMap(f -> Trust.line(player, f)), offers);
     }
 
     private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, long spendable) {
@@ -129,7 +137,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
         Optional<Component> reason = Optional.empty();
         if (!offer.unlockedFor(player)) {
             status = Status.LOCKED;
-            reason = offer.lockedText();
+            reason = offer.lockedReason();
         } else if (left == 0) {
             status = Status.SOLD_OUT;
             reason = Optional.of(Component.translatable("apoc_trade.shelf.sold_out"));
@@ -298,6 +306,8 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 buf.writeLong(v.restockAt());
                 buf.writeVarInt(v.generation());
                 buf.writeBoolean(v.missing());
+                buf.writeBoolean(v.trust().isPresent());
+                v.trust().ifPresent(t -> TEXT.encode(buf, t));
                 buf.writeVarInt(v.offers().size());
                 for (OfferView o : v.offers()) writeOffer(buf, o);
             },
@@ -309,10 +319,11 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 long restockAt = buf.readLong();
                 int generation = buf.readVarInt();
                 boolean missing = buf.readBoolean();
+                Optional<Component> trust = buf.readBoolean() ? Optional.of(TEXT.decode(buf)) : Optional.empty();
                 int n = buf.readVarInt();
                 if (n < 0 || n > MAX_OFFERS) throw new IllegalArgumentException("too many offers: " + n);
                 List<OfferView> offers = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) offers.add(readOffer(buf));
-                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, offers);
+                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, offers);
             });
 }

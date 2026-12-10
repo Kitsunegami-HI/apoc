@@ -10,6 +10,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.point.TradeIcon;
+import dev.apoc.trade.trust.TrustCondition;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
@@ -61,7 +62,7 @@ import org.slf4j.Logger;
  * all of them paid (none: free); {@code limit} is how many times one player may buy the offer per restock (none: no
  * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
  * whose {@code condition} fails is shown greyed out with {@code locked_text} (a text component) as the reason, or, with no
- * {@code locked_text}, not shown to that player at all. {@code category} (a word such as {@code food}) puts the offer
+ * {@code locked_text}, not shown to that player at all ({@code apoc_trade:trust} conditions have a reason of their own). {@code category} (a word such as {@code food}) puts the offer
  * under a tab of that name ({@code apoc_trade.category.<category>} in the language files, else the word itself); offers
  * without one appear only under "All". {@code id} keeps a player's count when offers are added or reordered (default:
  * the offer's place in the list). {@code icon} defaults to the first item the reward gives; an offer
@@ -133,7 +134,12 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
 
         /** Whether {@code player} sees the offer: they meet its condition, or it says why they do not. */
         public boolean shownTo(ServerPlayer player) {
-            return lockedText.isPresent() || unlockedFor(player);
+            return lockedReason().isPresent() || unlockedFor(player);
+        }
+
+        /** Why a player who does not meet the condition may not buy it: the locked text, or the trust it takes. */
+        public Optional<Component> lockedReason() {
+            return lockedText.or(() -> condition.map(c -> c instanceof TrustCondition trust ? trust.wanting() : null));
         }
 
         /**

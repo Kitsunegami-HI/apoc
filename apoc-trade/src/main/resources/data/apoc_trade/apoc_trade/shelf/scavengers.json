@@ -14,13 +14,15 @@
     {
       "id": "spyglass",
       "price": [{"type": "apoc:money", "amount": 90}],
-      "reward": {"type": "apoc:item", "item": {"id": "minecraft:spyglass"}}
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:spyglass"}},
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
     },
     {
       "id": "recovery_compass",
       "price": [{"type": "apoc:money", "amount": 300}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:recovery_compass"}},
-      "limit": 1
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 3}
     }
   ]
 }

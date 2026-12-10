@@ -4,6 +4,9 @@ import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.point.TradeMenus;
 import dev.apoc.trade.point.TradePoints;
+import dev.apoc.trade.trust.Trust;
+import dev.apoc.trade.wallet.Accounts;
+import java.util.Optional;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
@@ -21,30 +24,35 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
     /** Server: the shelf's id; null on the client. */
     @Nullable
     private final ResourceLocation shelf;
+    /** Server: the faction whose merchant opened it. */
+    private final Optional<ResourceLocation> faction;
     /** Server: the shelf data the last view was drawn from, and how many times that has changed. */
     @Nullable
     private Shelf shown;
     private int generation;
 
-    private ShelfMenu(int containerId, ServerPlayer viewer, ResourceLocation shelf, Predicate<ServerPlayer> valid) {
+    private ShelfMenu(int containerId, ServerPlayer viewer, ResourceLocation shelf, Optional<ResourceLocation> faction,
+                      Predicate<ServerPlayer> valid) {
         super(TradeMenus.SHELF.get(), containerId, viewer, valid, ShelfView.STREAM_CODEC);
         this.shelf = shelf;
+        this.faction = faction;
     }
 
     /** On the client. */
     public ShelfMenu(int containerId, Inventory inventory, ShelfView view, long serverTime) {
         super(TradeMenus.SHELF.get(), containerId, inventory, ShelfView.STREAM_CODEC, view, serverTime);
         this.shelf = null;
+        this.faction = Optional.empty();
     }
 
     public static void open(ServerPlayer player, GlobalPos at, TradePoints.Point point) {
-        open(player, point.id(), near(at, point));
+        open(player, point.id(), Optional.empty(), near(at, point));
     }
 
-    /** Opens {@code shelf} for {@code player}, until {@code valid} says no. */
-    public static void open(ServerPlayer player, ResourceLocation shelf, Predicate<ServerPlayer> valid) {
+    /** Opens {@code shelf} for {@code player}, until {@code valid} says no; what is bought earns {@code faction}'s trust. */
+    public static void open(ServerPlayer player, ResourceLocation shelf, Optional<ResourceLocation> faction, Predicate<ServerPlayer> valid) {
         Component title = Shelf.LOADER.get(shelf).flatMap(Shelf::title).orElse(Component.translatable("apoc_trade.shelf.title"));
-        PointMenu.open(player, title, id -> new ShelfMenu(id, player, shelf, valid));
+        PointMenu.open(player, title, id -> new ShelfMenu(id, player, shelf, faction, valid));
     }
 
     @Override
@@ -54,7 +62,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
             shown = current;
             generation++;
         }
-        return ShelfView.build(viewer, shelf, current, generation);
+        return ShelfView.build(viewer, shelf, current, generation, faction);
     }
 
     /**
@@ -66,9 +74,10 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         Shelf current = Shelf.LOADER.get(shelf).orElse(null);
         if (current == null || current != shown || drawnFrom != generation) {
             TradePayloads.notice(viewer, this, false, Component.translatable("apoc_trade.shelf.changed"));
-            return new ShelfTrade.Result(ShelfTrade.Outcome.NO_SUCH_OFFER, 0, java.util.Optional.empty());
+            return new ShelfTrade.Result(ShelfTrade.Outcome.NO_SUCH_OFFER, 0, Optional.empty());
         }
         int index = current.indexOf(key);
+        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
         ShelfTrade.Result r = ShelfTrade.buy(viewer, shelf, current, index, count);
         Component text = switch (r.outcome()) {
             case BOUGHT -> Component.translatable("apoc_trade.shelf.bought", r.count(), current.offers().get(index).iconStack().getHoverName());
@@ -82,7 +91,15 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
             case NO_SUCH_OFFER -> Component.translatable("apoc_trade.shelf.outcome.no_such_offer");
             case ONE_AT_A_TIME -> Component.translatable("apoc_trade.shelf.outcome.one_at_a_time");
         };
-        TradePayloads.notice(viewer, this, r.outcome() == ShelfTrade.Outcome.BOUGHT, text);
+        boolean bought = r.outcome() == ShelfTrade.Outcome.BOUGHT;
+        if (bought && faction.isPresent()) {
+            int before = Trust.level(viewer, faction.get());
+            // The money that changed hands, paid or earned.
+            Trust.get(viewer.server).add(viewer.getUUID(), faction.get(), Math.abs(Accounts.get(viewer.server).total(viewer.getUUID()) - balance));
+            int now = Trust.level(viewer, faction.get());
+            if (now > before) text = text.copy().append("\n").append(Component.translatable("apoc_trade.trust.up", Trust.name(faction.get()), now));
+        }
+        TradePayloads.notice(viewer, this, bought, text);
         return r;
     }
 
