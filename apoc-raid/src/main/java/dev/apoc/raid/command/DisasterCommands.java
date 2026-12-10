@@ -30,10 +30,12 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code /apoc_raid disaster}, for admins (permission level 2), after the surge's:
  * <ul>
  * <li>{@code disaster}: what is on, where its eye is, and its phase and strength where you stand;
- * <li>{@code disaster start [<kind>] [<pos>] [keep_plan]}: its warning begins now, the eye over {@code pos} (or you);
+ * <li>{@code disaster start [<kind> [<pos>]] [keep_plan]}: its warning begins now, the eye over {@code pos} (or you);
  *     without a kind, one by the data's weights; whatever was on stops first. Chance and the calm's window do not count,
- *     but it is this calm's disaster: what was planned is dropped and the calm is not rolled for again ({@code keep_plan}
- *     keeps the plan, which then comes after it if it still fits). Like any other it clears in time for the next surge;
+ *     but it is this calm's disaster: what was planned is dropped and the calm is not rolled for again ({@code keep_plan},
+ *     last, with or without a kind and a place, keeps the plan, which then comes after it if it still fits). Like any
+ *     other it is over in time for the next surge: the reply says when it will clear early for that, and it is refused
+ *     when it could not even reach its eye first, or while a surge is on;
  * <li>{@code disaster next}: the next phase now (from the warning it arrives, from full force everything clears, from
  *     clearing it is over);
  * <li>{@code disaster stop}: over now, without what its end does; its phases still come out in order;
@@ -55,9 +57,13 @@ public final class DisasterCommands {
                         .executes(DisasterCommands::show)
                         .then(Commands.literal("start")
                                 .executes(c -> start(c, Optional.empty(), c.getSource().getPosition(), false))
+                                // A literal wins over the kind argument, so "start keep_plan" is not read as a kind.
+                                .then(Commands.literal("keep_plan").executes(c -> start(c, Optional.empty(), c.getSource().getPosition(), true)))
                                 .then(Commands.argument("kind", ResourceLocationArgument.id())
                                         .suggests((c, b) -> SharedSuggestionProvider.suggestResource(Disasters.kinds().keySet(), b))
                                         .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")), c.getSource().getPosition(), false))
+                                        .then(Commands.literal("keep_plan")
+                                                .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")), c.getSource().getPosition(), true)))
                                         .then(Commands.argument("pos", BlockPosArgument.blockPos())
                                                 .executes(c -> start(c, Optional.of(ResourceLocationArgument.getId(c, "kind")),
                                                         Vec3.atCenterOf(BlockPosArgument.getBlockPos(c, "pos")), false))
@@ -108,12 +114,17 @@ public final class DisasterCommands {
             return 0;
         }
         ServerLevel level = c.getSource().getLevel();
-        Optional<Storm> started = Disasters.startByCommand(server, id.get(), level, RegionPos.of(BlockPos.containing(at)), keepPlan);
-        if (started.isEmpty()) {
-            c.getSource().sendFailure(Component.translatable("commands.apoc_raid.disaster.not_there", id.get().toString()));
+        Disasters.CommandStart started = Disasters.startByCommand(server, id.get(), level, RegionPos.of(BlockPos.containing(at)), keepPlan);
+        if (started.refusal() != null) {
+            c.getSource().sendFailure(started.refusal());
             return 0;
         }
-        return show(c);
+        int shown = show(c);
+        if (started.shortened()) {
+            c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_raid.disaster.shortened",
+                    Math.round(RaidConfig.disasters().beforeSurgeMinutes())), false);
+        }
+        return shown;
     }
 
     private static int next(CommandContext<CommandSourceStack> c) {

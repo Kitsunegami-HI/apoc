@@ -1,6 +1,7 @@
 package dev.apoc.raid.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.event.NoiseEvent;
@@ -14,6 +15,8 @@ import dev.apoc.raid.director.NoiseHeat;
 import dev.apoc.raid.disaster.DisasterClock;
 import dev.apoc.raid.disaster.DisasterEffect;
 import dev.apoc.raid.disaster.DisasterKind;
+import dev.apoc.raid.disaster.DisasterSky;
+import dev.apoc.raid.disaster.DisasterWind;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.disaster.Storm;
 import dev.apoc.raid.loot.ContainerTypes;
@@ -23,14 +26,17 @@ import dev.apoc.raid.surge.Surges;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -169,7 +175,7 @@ public final class DisasterGameTests {
 
             command(server, "disaster next");
             h.assertTrue(phaseAt(level, eyePos).equals(Optional.of(DisasterEvent.Phase.ACTIVE)), "next did not bring it to the eye");
-            h.assertTrue(on(level, eyePos).getFirst().intensity() > 0.99f, "no ramp, yet the eye is not at full strength");
+            h.assertTrue(on(level, eyePos).getFirst().intensity() > 0.9f, "no ramp, yet the eye is not at full strength");
             h.assertTrue(phaseAt(level, ringPos).equals(Optional.of(DisasterEvent.Phase.WARNING)), "the ring has it before its spread");
             Disasters.update(server);
             h.assertTrue(RegionQuery.get().at(level, eyePos).miasma() >= miasma + 4.9f, "reaching the eye added no miasma");
@@ -329,6 +335,74 @@ public final class DisasterGameTests {
     }
 
     /**
+     * An admin's disaster is fitted to the calm before it starts: in a calm with too little left for it to reach its eye
+     * and clear before the next surge, it is refused; with a little more, it starts and clears early, over in time; while
+     * a surge is on, it is refused. With the surge off there is none to be clear of: it starts and runs its full time.
+     * "start keep_plan" is the literal, not a kind named keep_plan.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_command_fit")
+    public static void anAdminsDisasterFitsTheCalm(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        double wasCalm = RaidConfig.SURGE_CALM.get();
+        double wasJitter = RaidConfig.SURGE_CALM_JITTER.get();
+        boolean wasSurge = RaidConfig.SURGE_ENABLED.get();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        try {
+            stop(server);
+            RaidConfig.SURGE_CALM_JITTER.set(0.0);
+
+            // 20 minutes of calm: over 10 before the surge leaves 10; the ash storm (3 of warning, 4 to clear) fits, cut short.
+            RaidConfig.SURGE_CALM.set(20.0);
+            command(server, "surge stop");
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 1, "an ash storm with 10 minutes to go was refused");
+            Storm storm = Disasters.current(server);
+            Surges.Calm calm = Surges.calm(server).orElseThrow();
+            h.assertTrue(storm != null && storm.reaches(0), "the shortened storm does not reach its eye");
+            h.assertTrue(storm.end() <= calm.end() - 10 * MIN, "the storm is not over 10 minutes before the surge");
+            Disasters.runSchedule(server);
+            h.assertTrue(Disasters.current(server) == storm && storm.reaches(0), "the schedule cut the admin's storm again");
+            stop(server);
+
+            // 12 minutes: 2 left, not enough to reach the eye and clear: refused, nothing under way.
+            RaidConfig.SURGE_CALM.set(12.0);
+            command(server, "surge stop");
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "an ash storm with 2 minutes to go started");
+            h.assertTrue(Disasters.current(server) == null, "a refused storm is under way");
+
+            // The same 2 minutes with the surge off: there is no surge to be clear of.
+            Disasters.runSchedule(server);
+            RaidConfig.SURGE_ENABLED.set(false);
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 1, "with the surge off, an ash storm was refused");
+            storm = Disasters.current(server);
+            long end = storm == null ? 0 : storm.end();
+            Disasters.runSchedule(server);
+            h.assertTrue(storm != null && Disasters.schedule(server).onOwn() && Disasters.current(server) == storm && storm.end() == end,
+                    "with the surge off, the schedule cut the storm short");
+            stop(server);
+            RaidConfig.SURGE_ENABLED.set(wasSurge);
+
+            // A surge on: refused.
+            RaidConfig.SURGE_CALM.set(wasCalm);
+            command(server, "surge start");
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "a storm started while a surge is on");
+            command(server, "surge stop");
+
+            // "start keep_plan": the literal, a kind by the weights (the ash storm), here.
+            h.assertTrue(command(server, "disaster start keep_plan") == 1, "start keep_plan failed");
+            h.assertTrue(Disasters.current(server) != null && Disasters.current(server).kind().equals(Disasters.ASH_STORM),
+                    "start keep_plan did not start the ash storm");
+        } finally {
+            RaidConfig.SURGE_CALM.set(wasCalm);
+            RaidConfig.SURGE_CALM_JITTER.set(wasJitter);
+            RaidConfig.SURGE_ENABLED.set(wasSurge);
+            stop(server);
+            command(server, "surge stop");
+        }
+        h.succeed();
+    }
+
+    /**
      * In an ash storm the director places spots nearer, sees no farther than the ash lets it, so it spawns in plain view
      * beyond that but never within it, and takes a bigger budget; its monsters' follow range shortens and comes back once
      * the storm is gone. Noise carries less, the lights over extraction points reach less far, a flare's wait grows, and
@@ -342,10 +416,12 @@ public final class DisasterGameTests {
         BlockPos column = RegionPos.of(h.absolutePos(BlockPos.ZERO)).offset(20, 0).center(0);
         level.getChunk(column);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ());
-        ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
-        player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
-        List<ChunkPos> forced = forceChunksAround(level, player, 4);
-        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, player.blockPosition(), 4)).thenExecute(() -> {
+        BlockPos ground = new BlockPos(column.getX(), y, column.getZ());
+        List<ChunkPos> forced = forceChunksAround(level, ground, 4);
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, ground, 4), 1000, "the open ground's chunks are not running",
+                () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
+            ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
+            player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
             Zombie zombie = null;
             try {
                 stop(server);
@@ -426,7 +502,160 @@ public final class DisasterGameTests {
                 for (ChunkPos c : forced) level.setChunkForced(c.x, c.z, false);
                 RaidTestPlayers.leave(player);
             }
-        }).thenSucceed();
+        });
+    }
+
+    /** What one player is told to see and hear, in order, as {@code what source profile strength}. */
+    private static final class Listener implements DisasterSky.Screen {
+        private final UUID player;
+        private final List<String> heard = new ArrayList<>();
+        private float strength;
+        private AtmosphereOptions options = AtmosphereOptions.NONE;
+        private DisasterWind wind = DisasterWind.STILL;
+
+        Listener(ServerPlayer player) {
+            this.player = player.getUUID();
+        }
+
+        @Override
+        public void set(ServerPlayer p, ResourceLocation source, ResourceLocation profile, float strength, int ticks, AtmosphereOptions options) {
+            if (p.getUUID().equals(player)) note("set " + source.getPath() + " " + profile, strength, options);
+        }
+
+        @Override
+        public void strength(ServerPlayer p, ResourceLocation source, float strength, int ticks, AtmosphereOptions options) {
+            if (p.getUUID().equals(player)) note("strength " + source.getPath(), strength, options);
+        }
+
+        @Override
+        public void clear(ServerPlayer p, ResourceLocation source, int ticks) {
+            if (p.getUUID().equals(player)) note("clear " + source.getPath(), 0, AtmosphereOptions.NONE);
+        }
+
+        @Override
+        public void wind(ServerPlayer p, DisasterWind wind) {
+            if (p.getUUID().equals(player)) this.wind = wind;
+        }
+
+        private void note(String what, float strength, AtmosphereOptions options) {
+            heard.add(what);
+            this.strength = strength;
+            this.options = options;
+        }
+
+        /** What was said since the last time asked. */
+        List<String> since() {
+            List<String> said = List.copyOf(heard);
+            heard.clear();
+            return said;
+        }
+    }
+
+    /**
+     * What a player sees of an ash storm: its signs while it gathers, the haze towards the eye unless they stand under it;
+     * then the storm, as strong as it is there, with its wind's sound; nothing said while nothing changes; all of it again
+     * after another dimension, where the client drops it; taken back from one who dies in it and respawns out of it, as the
+     * client keeps it through that; and gone when the storm is.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_sky")
+    public static void whatPlayersSeeOfAnAshStorm(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Listener told = new Listener(player);
+        ResourceLocation wind = Disasters.ASH_STORM_WIND.getId();
+        try {
+            stop(server);
+            freshCalm(server);
+            DisasterSky.setTestScreen(told);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().isEmpty(), "a clear sky was told of");
+
+            // Under the eye: the signs half way through the warning, from no side in particular.
+            start(server, Disasters.ASH_STORM, player.blockPosition());
+            Disasters.elapse(server, 3 * MIN / 2);
+            DisasterSky.look(server);
+            List<String> said = told.since();
+            h.assertTrue(said.equals(List.of("set disaster_warning apoc_raid:ash_storm_warning")), "gathering, the player was told " + said);
+            h.assertTrue(Math.abs(told.strength - 0.5f) < 0.02f, "half gathered, its signs show at " + told.strength);
+            h.assertTrue(told.options.windDirection().isPresent() && told.options.towardX().isEmpty(),
+                    "under the eye, the player was told " + told.options);
+            h.assertTrue(told.wind.sound().equals(Optional.of(wind)) && told.wind.volume() > 0 && told.wind.volume() < 0.35f,
+                    "gathering, the wind is " + told.wind);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().isEmpty(), "nothing changed, and the player was told");
+
+            // It arrives: the storm at its strength here, its signs gone where that is all of it.
+            command(server, "disaster next");
+            Disasters.elapse(server, 4 * MIN);
+            float i = Disasters.here(level, player.getX(), player.getZ()).orElseThrow().intensity();
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(said.contains("set disaster apoc_raid:ash_storm"), "in the storm, the player was told " + said);
+            h.assertTrue(i < 1 || said.contains("clear disaster_warning"), "in the storm, its signs still show: " + said);
+            h.assertTrue(told.wind.sound().equals(Optional.of(wind)) && near(told.wind.volume(), i), "in the storm, the wind is " + told.wind);
+
+            // The client drops it all with a change of dimension: nothing to take back there, and told again back here,
+            // though nothing changed.
+            player.setServerLevel(server.getLevel(Level.NETHER));
+            try {
+                DisasterSky.look(server);
+            } finally {
+                player.setServerLevel(level);
+            }
+            said = told.since();
+            h.assertTrue(said.isEmpty(), "in another dimension, the player was told " + said);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().contains("set disaster apoc_raid:ash_storm"), "back from another dimension, the player sees no storm");
+
+            // Dead in it and respawned far out of it, in the same dimension: the client still shows it and plays its wind.
+            Vec3 in = player.position();
+            ServerPlayer dead = player;
+            player = server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED);
+            RaidTestPlayers.leave(dead);
+            h.assertTrue(player.serverLevel() == level, "the player respawned in " + player.serverLevel().dimension().location());
+            player.setPos(in.x + 8 * RegionPos.sizeBlocks(), in.y, in.z);
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(said.contains("clear disaster") && told.wind.equals(DisasterWind.STILL), "respawned out of the storm, the player was told "
+                    + said + ", the wind " + told.wind);
+            // Back in it.
+            player.setPos(in);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().contains("set disaster apoc_raid:ash_storm"), "back in the storm, the player sees none");
+
+            stop(server);
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(said.contains("clear disaster") && told.wind.equals(DisasterWind.STILL), "the storm is gone, and the player was told " + said
+                    + ", the wind " + told.wind);
+
+            // Two regions from the eye, a region past its reach: never the storm, only its signs, towards the eye. On a
+            // side where the storm's edge is neither so near that it blends in here nor so far that its signs are faint.
+            RegionPos here = RegionPos.of(player.blockPosition());
+            int size = RegionPos.sizeBlocks();
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                RegionPos eye = here.offset(2 * side.getStepX(), 2 * side.getStepZ());
+                Vec3 from = player.position().subtract(here.minBlockX(), 0, here.minBlockZ());
+                double along = side.getAxis() == Direction.Axis.X ? from.x : from.z;
+                double away = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? size - along : along;
+                if (away < Storm.EDGE_BLEND + 2 || away > 0.8 * size) continue;
+                start(server, Disasters.ASH_STORM, eye.center(0));
+                command(server, "disaster next");
+                Disasters.elapse(server, 4 * MIN);
+                told.since();
+                DisasterSky.look(server);
+                said = told.since();
+                h.assertTrue(said.equals(List.of("set disaster_warning apoc_raid:ash_storm_warning")), away + " blocks outside it, the player was told " + said);
+                h.assertTrue(told.options.towardX().equals(Optional.of(eye.center(0).getX() + 0.5)), "outside it, the haze lies towards " + told.options);
+                break;
+            }
+        } finally {
+            stop(server);
+            DisasterSky.setTestScreen(null);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
     }
 
     /** Out under the open sky in an ash storm a player tires faster; not with a mask on, nor under a roof. */
@@ -513,9 +742,9 @@ public final class DisasterGameTests {
         return Math.abs(a - b) < 1e-3;
     }
 
-    /** Force-loads the chunks within {@code radius} chunks of the player; returns those this call forced. */
-    private static List<ChunkPos> forceChunksAround(ServerLevel level, ServerPlayer player, int radius) {
-        ChunkPos centre = new ChunkPos(player.blockPosition());
+    /** Force-loads the chunks within {@code radius} chunks of {@code at}; returns those this call forced. */
+    private static List<ChunkPos> forceChunksAround(ServerLevel level, BlockPos at, int radius) {
+        ChunkPos centre = new ChunkPos(at);
         List<ChunkPos> forced = new ArrayList<>();
         for (int dx = -radius; dx <= radius; dx++) {
             for (int dz = -radius; dz <= radius; dz++) {

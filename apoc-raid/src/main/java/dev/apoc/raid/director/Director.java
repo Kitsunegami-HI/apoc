@@ -6,6 +6,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.RaidSounds;
 import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.RegionalDifficulty;
 import dev.apoc.raid.disaster.DisasterEffect;
@@ -29,7 +30,6 @@ import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -418,7 +418,7 @@ public final class Director {
                 if (stack.isEmpty()) continue;
                 // The entry's own mob takes its role; whatever came with it (a jockey's mount or rider) is plain.
                 for (Mob m : stack) DirectorIndex.setRole(m, m.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
-                entry.sound().flatMap(BuiltInRegistries.SOUND_EVENT::getOptional)
+                entry.sound().map(RaidSounds::event)
                         .ifPresent(sound -> level.playSound(null, at, sound, SoundSource.HOSTILE, ENTRANCE_VOLUME, 1));
                 spawned.addAll(stack);
                 perRegion.merge(key, stack.size(), Integer::sum);

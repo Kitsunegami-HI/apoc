@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.apoc.raid.RaidSounds;
 import dev.apoc.raid.surge.Surges;
 import java.util.Optional;
 import net.minecraft.nbt.CompoundTag;
@@ -99,6 +100,44 @@ class DisasterClockTest {
     }
 
     @Test
+    void aPlanOfTheScheduleOwnCalmDoesNotComeIntoARolledSurgeCalm() {
+        ResourceLocation ash = ResourceLocation.fromNamespaceAndPath("apoc_raid", "ash_storm");
+        DisasterClock c = new DisasterClock();
+        Surges.Calm seven = new Surges.Calm(7, 0, 100 * MIN);
+        surge(c, 10 * MIN, seven);
+        c.markRolled();
+        own(c, 20 * MIN); // goes on with calm 7
+        own(c, 100 * MIN); // a calm of its own
+        c.markRolled();
+        c.plannedKind = ash;
+        surge(c, 110 * MIN, new Surges.Calm(7, 110 * MIN, 210 * MIN)); // the surge back on, still in calm 7
+        assertEquals(null, c.plannedKind(), "a plan of the schedule's own calm came into calm 7, which had its roll");
+
+        // A plan made in the calm that went on with calm 7 is calm 7's own, and stays.
+        DisasterClock d = new DisasterClock();
+        surge(d, 10 * MIN, seven);
+        own(d, 20 * MIN);
+        d.markRolled();
+        d.plannedKind = ash;
+        surge(d, 30 * MIN, new Surges.Calm(7, 30 * MIN, 120 * MIN));
+        assertEquals(ash, d.plannedKind(), "calm 7's own plan was dropped as the surge came back on");
+    }
+
+    @Test
+    void theFirstSavesWithACalmOfTheirOwnGoOnWithIt() {
+        CompoundTag old = new CompoundTag();
+        old.putLong("rolled_for", -2);
+        old.putLong("own_calms", 2);
+        old.putLong("own_calm_start", 10 * MIN);
+        old.putLong("own_calm_end", 110 * MIN);
+        DisasterClock c = DisasterClock.load(old, null);
+        assertTrue(c.onOwn());
+        DisasterClock.Calm calm = own(c, 20 * MIN).orElseThrow();
+        assertEquals(110 * MIN, calm.end(), "the saved calm was not gone on with");
+        assertTrue(calm.rolled(), "the saved calm was rolled for again");
+    }
+
+    @Test
     void theFirstSavesStillLoad() {
         CompoundTag old = new CompoundTag();
         old.putLong("rolled_for", 5);
@@ -112,10 +151,10 @@ class DisasterClockTest {
 
     @Test
     void aWarningSoundOnlyAResourcePackNamesStillPlays() {
-        assertTrue(Disasters.soundEvent(SoundEvents.RAID_HORN.value().getLocation()) == SoundEvents.RAID_HORN.value(),
+        assertTrue(RaidSounds.event(SoundEvents.RAID_HORN.value().getLocation()) == SoundEvents.RAID_HORN.value(),
                 "a registered sound is not the registered event");
         ResourceLocation packOnly = ResourceLocation.fromNamespaceAndPath("somepack", "disaster/howl");
-        SoundEvent made = Disasters.soundEvent(packOnly);
+        SoundEvent made = RaidSounds.event(packOnly);
         assertEquals(packOnly, made.getLocation());
     }
 }

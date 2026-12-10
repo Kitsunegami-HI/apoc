@@ -23,14 +23,15 @@ import net.minecraft.resources.ResourceLocation;
  * @param spread           minutes each ring further out is reached later, and cleared earlier
  * @param defaultIntensity full strength in a region whose type is not in {@code regionTypes}
  * @param regionTypes      full strength by region type, 0-1
- * @param atmosphere       what the client shows (an apoc-fx atmosphere, from the resource packs)
+ * @param atmosphere       what players see of it, as strong as it is where they stand (an apoc-fx atmosphere, from the resource packs)
+ * @param warningAtmosphere what they see while it gathers, and from just outside it, its directional haze towards the eye
  * @param sounds           its sound events
  * @param effects          what it does
  */
 public record DisasterKind(int weight, List<ResourceLocation> dimensions, double warning, double activeMin, double activeMax,
                            double easing, double ramp, int reach, double spread, float defaultIntensity,
-                           Map<ResourceLocation, Float> regionTypes, Optional<ResourceLocation> atmosphere, Sounds sounds,
-                           List<DisasterEffect> effects) {
+                           Map<ResourceLocation, Float> regionTypes, Optional<ResourceLocation> atmosphere,
+                           Optional<ResourceLocation> warningAtmosphere, Sounds sounds, List<DisasterEffect> effects) {
     /**
      * @param warning played to the players it warns, and as it reaches them
      * @param loop    the sound it keeps up while on (drawn by the client)
@@ -57,6 +58,7 @@ public record DisasterKind(int weight, List<ResourceLocation> dimensions, double
             Codec.unboundedMap(ResourceLocation.CODEC, Codec.floatRange(0, 1)).optionalFieldOf("region_types", Map.of())
                     .forGetter(DisasterKind::regionTypes),
             ResourceLocation.CODEC.optionalFieldOf("atmosphere").forGetter(DisasterKind::atmosphere),
+            ResourceLocation.CODEC.optionalFieldOf("warning_atmosphere").forGetter(DisasterKind::warningAtmosphere),
             Sounds.CODEC.optionalFieldOf("sounds", Sounds.NONE).forGetter(DisasterKind::sounds),
             DisasterEffect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(DisasterKind::effects)
     ).apply(i, DisasterKind::new)).validate(k -> k.activeMax() >= k.activeMin() ? DataResult.success(k)

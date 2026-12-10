@@ -415,8 +415,9 @@ public final class PressureGameTests {
         BlockPos here = h.absolutePos(new BlockPos(8, 0, 8));
         BlockPos elsewhere = pastTheRegion(here);
         List<ChunkPos> forced = force(level, elsewhere, 1);
-        // Forced chunks can take many ticks to run on a loaded machine: wait for them, however long, then go on once.
-        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, elsewhere, 1)).thenExecute(() -> {
+        // Forced chunks can take many ticks to run on a loaded machine: wait for them, then go on once.
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, elsewhere, 1), 1000, "the next region's chunks are not running",
+                () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
             GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
             boolean wasSpawning = spawning.get();
             List<Mob> before = List.copyOf(DirectorIndex.in(level.dimension()));
@@ -428,8 +429,8 @@ public final class PressureGameTests {
                 Surges.forgive(level, here);
                 Surges.forgive(level, elsewhere);
                 int owedBefore = Surges.debtAt(level, here);
-                // Right by the middle, so all twelve are in the middle's region.
-                for (int i = 0; i < 12; i++) directorZombie(h, 7 + i % 3, 7 + i / 3).setData(Surges.SURGE, 1);
+                // All in the middle's own column: a region's edge may run through the arena.
+                for (int i = 0; i < 12; i++) directorZombie(h, 8, 8).setData(Surges.SURGE, 1);
                 Surges.withdraw(server, RaidConfig.surge());
                 int owed = Surges.debtAt(level, here);
                 h.assertTrue(owed - owedBefore == 6, "twelve withdrew here but " + (owed - owedBefore) + " are owed here");
@@ -464,7 +465,7 @@ public final class PressureGameTests {
                 RaidTestPlayers.leave(away);
                 if (home != null) RaidTestPlayers.leave(home);
             }
-        }).thenSucceed();
+        });
     }
 
     /**
@@ -479,7 +480,8 @@ public final class PressureGameTests {
         BlockPos camp = h.absolutePos(new BlockPos(8, 0, 8));
         BlockPos elsewhere = pastTheRegion(camp);
         List<ChunkPos> forced = force(level, elsewhere, 1);
-        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, elsewhere, 1)).thenExecute(() -> {
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, elsewhere, 1), 1000, "the next region's chunks are not running",
+                () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
             ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
             int wasRadius = RaidConfig.CAMP_NO_SPAWN_RADIUS.get();
             boolean wasNoSpawn = RaidConfig.CAMP_NO_SPAWN.get();
@@ -531,7 +533,7 @@ public final class PressureGameTests {
                 forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
                 RaidTestPlayers.leave(player);
             }
-        }).thenSucceed();
+        });
     }
 
     /**

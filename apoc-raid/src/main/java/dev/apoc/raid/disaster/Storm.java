@@ -51,19 +51,20 @@ public final class Storm {
     final long spreadTicks;
     final long rampTicks;
     final long easingTicks;
-    /** When everything began clearing at once (the surge came, or an admin's command); negative if not. */
-    long forcedEase = -1;
+    /** {@link #forcedEase} when nothing made it clear. Not a negative time: the tests, making time pass, get to those. */
+    private static final long UNFORCED = Long.MAX_VALUE;
+    /** When everything began clearing at once (the surge came, or an admin's command), or {@link #UNFORCED}. */
+    long forcedEase = UNFORCED;
     /** Full strength by region ({@link RegionPos#asLong}), for each region it covers. */
     final Long2FloatOpenHashMap strengths;
-    /** The wind's direction, degrees clockwise from north. */
+    /** Which way the wind blows, as a vanilla yaw (0 towards the south, 90 towards the west); it veers a little about this. */
     final float wind;
     /** Which disaster this is since the world began, from 1. */
     final int index;
     /** The regions it has reached (what it leaves there is left once). */
     final LongOpenHashSet arrived = new LongOpenHashSet();
-    /** The players told it has reached them, and those told what the open sky costs in it (each once a disaster). */
-    final Set<UUID> told = new HashSet<>();
-    final Set<UUID> hinted = new HashSet<>();
+    /** The players who have heard it reach them (once each). */
+    final Set<UUID> heard = new HashSet<>();
     /** The stage last told to everyone. */
     Stage posted = Stage.WARNING;
     /** Stopped by command: it ends without what its end would do. */
@@ -132,8 +133,7 @@ public final class Storm {
 
     /** When ring {@code ring} begins to clear: the outer rings first, or all at once if it was made to. */
     public long easeStart(int ring) {
-        long natural = activeAt + activeTicks - ring * spreadTicks;
-        return forcedEase >= 0 ? Math.min(forcedEase, natural) : natural;
+        return Math.min(forcedEase, activeAt + activeTicks - ring * spreadTicks);
     }
 
     /** Whether it reaches ring {@code ring} at all (it may begin clearing first). */
@@ -261,6 +261,38 @@ public final class Storm {
         return new Here(phase, (float) Mth.clamp(sum, 0, 1));
     }
 
+    /** The wind swings this many degrees either way, once in {@link #VEER_TICKS}. */
+    private static final double VEER = 20;
+    private static final double VEER_TICKS = 5 * DisasterKind.TICKS_PER_MINUTE;
+
+    /** Which way the wind blows at {@code now}, as a vanilla yaw. */
+    public float wind(long now) {
+        return (float) (wind + VEER * Math.sin(2 * Math.PI * (now - warningAt) / VEER_TICKS));
+    }
+
+    /**
+     * How strongly its signs show at block column {@code x, z} at {@code now}, 0-1 (the dark band on the horizon, the
+     * wind rising): more and more through the warning, over all it will reach, thinning out over one region past that;
+     * giving way to the disaster itself as that comes up; gone as the whole clears.
+     */
+    public float signs(double x, double z, long now, int regionSize) {
+        if (stage(now) == Stage.OVER) return 0;
+        int size = Math.max(1, regionSize);
+        double gathered = activeAt <= warningAt ? 1 : Mth.clamp((double) (now - warningAt) / (activeAt - warningAt), 0, 1);
+        long easing = easeStart(reach);
+        double left = now <= easing ? 1 : Mth.clamp(1 - (double) (now - easing) / Math.max(1, end() - easing), 0, 1);
+        double outside = Math.max(outside(x, eye.x(), size), outside(z, eye.z(), size));
+        double near = Mth.clamp(1 - outside / size, 0, 1);
+        return (float) (gathered * gathered * (3 - 2 * gathered) * left * near * (1 - intensity(x, z, now, size)));
+    }
+
+    /** How far {@code at} lies outside the regions covered, along one axis, in blocks. */
+    private double outside(double at, int eyeRegion, int size) {
+        double from = (double) (eyeRegion - reach) * size;
+        double to = (double) (eyeRegion + reach + 1) * size;
+        return Math.max(0, Math.max(from - at, at - to));
+    }
+
     /** Its phase and strength at one place. */
     public record Here(DisasterEvent.Phase phase, float intensity) {}
 
@@ -274,7 +306,7 @@ public final class Storm {
      * would have.
      */
     public boolean easeBy(long at) {
-        if (forcedEase >= 0 && forcedEase <= at) return false;
+        if (forcedEase <= at) return false;
         forcedEase = at;
         return true;
     }
@@ -302,7 +334,7 @@ public final class Storm {
     public void shift(long ticks) {
         warningAt += ticks;
         activeAt += ticks;
-        if (forcedEase >= 0) forcedEase += ticks;
+        if (forcedEase != UNFORCED) forcedEase += ticks;
     }
 
     public CompoundTag save() {
@@ -318,7 +350,7 @@ public final class Storm {
         tag.putLong("spread_ticks", spreadTicks);
         tag.putLong("ramp_ticks", rampTicks);
         tag.putLong("easing_ticks", easingTicks);
-        tag.putLong("forced_ease", forcedEase);
+        if (forcedEase != UNFORCED) tag.putLong("forced_ease", forcedEase);
         ListTag list = new ListTag();
         strengths.long2FloatEntrySet().forEach(e -> {
             CompoundTag s = new CompoundTag();
@@ -330,8 +362,7 @@ public final class Storm {
         tag.putFloat("wind", wind);
         tag.putInt("index", index);
         tag.putLongArray("arrived", arrived.toLongArray());
-        tag.put("told", uuids(told));
-        tag.put("hinted", uuids(hinted));
+        tag.put("told", uuids(heard));
         tag.putString("posted", posted.name());
         tag.putBoolean("stopped", stopped);
         tag.putBoolean("ended", ended);
@@ -357,10 +388,10 @@ public final class Storm {
                 tag.getInt("reach"), tag.getLong("warning_at"), tag.getLong("active_at"), tag.getLong("active_ticks"),
                 tag.getLong("spread_ticks"), tag.getLong("ramp_ticks"), tag.getLong("easing_ticks"), strengths, tag.getFloat("wind"),
                 tag.getInt("index"));
-        storm.forcedEase = tag.getLong("forced_ease");
+        // The first saves wrote -1 for none.
+        if (tag.contains("forced_ease") && tag.getLong("forced_ease") != -1) storm.forcedEase = tag.getLong("forced_ease");
         for (long r : tag.getLongArray("arrived")) storm.arrived.add(r);
-        for (Tag t : tag.getList("told", Tag.TAG_INT_ARRAY)) storm.told.add(NbtUtils.loadUUID(t));
-        for (Tag t : tag.getList("hinted", Tag.TAG_INT_ARRAY)) storm.hinted.add(NbtUtils.loadUUID(t));
+        for (Tag t : tag.getList("told", Tag.TAG_INT_ARRAY)) storm.heard.add(NbtUtils.loadUUID(t));
         try {
             storm.posted = Stage.valueOf(tag.getString("posted"));
         } catch (IllegalArgumentException e) {

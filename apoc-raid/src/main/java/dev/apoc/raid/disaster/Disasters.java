@@ -8,6 +8,7 @@ import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.RaidSounds;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.region.RegionProfile;
 import dev.apoc.raid.region.RegionProfiles;
@@ -21,7 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -101,6 +101,7 @@ public final class Disasters {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
+        DisasterSky.register(modBus);
         modBus.addListener(Disasters::addToCreativeTab);
     }
 
@@ -148,6 +149,7 @@ public final class Disasters {
         MinecraftServer server = event.getServer();
         long tick = server.getTickCount();
         if (tick % FOLLOW_EVERY == 0) follow(server);
+        if (tick % DisasterSky.EVERY == 0) DisasterSky.look(server);
         DisasterRules rules = RaidConfig.disasters();
         DisasterClock c = clock(server);
         if (!rules.enabled() || c == null) return; // it stands still; resume() takes the gap as a pause
@@ -177,13 +179,18 @@ public final class Disasters {
                 () -> surge.length(SurgePhase.CALM, server.overworld().getRandom()), notBefore);
     }
 
+    /** When what is under way in {@code calm} has to be over: before the next surge, so never while the surge is off. */
+    private static long deadline(DisasterRules rules, DisasterClock.Calm calm) {
+        return RaidConfig.surge().enabled() ? calm.end() - DisasterKind.ticks(rules.beforeSurgeMinutes()) : Long.MAX_VALUE;
+    }
+
     /**
-     * What is under way is over at least {@code beforeSurgeMinutes} before the calm ends, whatever started it: one an admin
+     * What is under way is over at least {@code beforeSurgeMinutes} before the next surge, whatever started it: one an admin
      * started late, or one pushed back by a pause of the schedule, begins clearing in time.
      */
     private static void fit(DisasterClock c, DisasterRules rules, DisasterClock.Calm calm, long now) {
         Storm s = c.storm;
-        if (s != null && s.fit(calm.end() - DisasterKind.ticks(rules.beforeSurgeMinutes()), now)) {
+        if (s != null && s.fit(deadline(rules, calm), now)) {
             c.setDirty();
             LOG.info("Disaster {} ({}): clears in time for the next surge", s.index(), s.kind());
         }
@@ -270,15 +277,43 @@ public final class Disasters {
      * dropped and the calm counts as rolled for, unless {@code keepPlan} (then the plan still comes once this is over, if it
      * still fits). It clears in time for the next surge like any other.
      */
-    public static Optional<Storm> startByCommand(MinecraftServer server, ResourceLocation id, ServerLevel level, RegionPos eye,
-                                                 boolean keepPlan) {
-        Optional<Storm> started = start(server, id, level, eye);
+    public static CommandStart startByCommand(MinecraftServer server, ResourceLocation id, ServerLevel level, RegionPos eye,
+                                              boolean keepPlan) {
         DisasterClock c = clock(server);
-        if (started.isPresent() && c != null && !keepPlan) {
-            c.dropPlan();
-            if (RaidConfig.disasters().enabled() && calm(server, c, Regions.now(server)).isPresent()) c.markRolled();
+        Optional<DisasterKind> found = kind(id);
+        if (c == null || found.isEmpty() || !Regions.tracks(level) || !found.get().comesIn(level.dimension().location())) {
+            return CommandStart.refused(Component.translatable("commands.apoc_raid.disaster.not_there", id.toString()));
         }
-        return started;
+        DisasterKind kind = found.get();
+        long now = Regions.now(server);
+        Optional<DisasterClock.Calm> calm = calm(server, c, now);
+        if (calm.isEmpty()) return CommandStart.refused(Component.translatable("commands.apoc_raid.disaster.surge_on"));
+        // Fitted to the calm before anything is said, as the schedule would fit it the next tick: one that could not
+        // reach its eye before it had to clear is refused, one cut short is started and said to be.
+        Storm storm = create(server, c, id, kind, level, eye, now);
+        long natural = storm.end();
+        long deadline = deadline(RaidConfig.disasters(), calm.get());
+        storm.fit(deadline, now);
+        if (!storm.reaches(0)) {
+            return CommandStart.refused(Component.translatable("commands.apoc_raid.disaster.too_late", name(id),
+                    Math.max(0, (deadline - now) / DisasterKind.TICKS_PER_MINUTE), Math.round(Math.ceil(kind.warning() + kind.easing()))));
+        }
+        launch(server, c, level, storm, kind);
+        if (!keepPlan) {
+            c.dropPlan();
+            c.markRolled();
+        }
+        return new CommandStart(storm, storm.end() < natural, null);
+    }
+
+    /**
+     * What an admin's start came to: the disaster begun (and whether it clears early, to be over in time for the next
+     * surge), or why it was not.
+     */
+    public record CommandStart(@Nullable Storm storm, boolean shortened, @Nullable Component refusal) {
+        static CommandStart refused(Component why) {
+            return new CommandStart(null, false, why);
+        }
     }
 
     /**
@@ -289,9 +324,14 @@ public final class Disasters {
         DisasterClock c = clock(server);
         Optional<DisasterKind> found = kind(id);
         if (c == null || found.isEmpty() || !Regions.tracks(level) || !found.get().comesIn(level.dimension().location())) return Optional.empty();
-        if (c.storm != null) stop(server);
-        DisasterKind kind = found.get();
-        long now = Regions.now(server);
+        Storm storm = create(server, c, id, found.get(), level, eye, Regions.now(server));
+        launch(server, c, level, storm, found.get());
+        return Optional.of(storm);
+    }
+
+    /** A disaster of {@code kind} gathering from {@code now} over {@code eye}, not yet under way: nothing is told or kept. */
+    private static Storm create(MinecraftServer server, DisasterClock c, ResourceLocation id, DisasterKind kind, ServerLevel level,
+                                RegionPos eye, long now) {
         RandomSource random = server.overworld().getRandom();
         Long2FloatOpenHashMap strengths = new Long2FloatOpenHashMap();
         for (int dx = -kind.reach(); dx <= kind.reach(); dx++) {
@@ -301,16 +341,21 @@ public final class Disasters {
             }
         }
         long active = DisasterKind.ticks(kind.activeMin() + random.nextDouble() * (kind.activeMax() - kind.activeMin()));
-        c.count++;
-        Storm storm = new Storm(id, level.dimension(), eye, kind.reach(), now, now + DisasterKind.ticks(kind.warning()), active,
+        return new Storm(id, level.dimension(), eye, kind.reach(), now, now + DisasterKind.ticks(kind.warning()), active,
                 DisasterKind.ticks(kind.spread()), DisasterKind.ticks(kind.ramp()), DisasterKind.ticks(kind.easing()), strengths,
-                random.nextFloat() * 360, c.count);
+                random.nextFloat() * 360, c.count + 1);
+    }
+
+    /** Puts {@code storm} under way, in place of any (which is stopped first): it is kept, the players warned, the warning posted. */
+    private static void launch(MinecraftServer server, DisasterClock c, ServerLevel level, Storm storm, DisasterKind kind) {
+        if (c.storm != null) stop(server);
+        c.count = storm.index();
         c.storm = storm;
         c.setDirty();
         warn(level, storm, kind);
-        LOG.info("Disaster {} ({}): warning, eye at region {},{} in {}", storm.index(), id, eye.x(), eye.z(), level.dimension().location());
+        LOG.info("Disaster {} ({}): warning, eye at region {},{} in {}", storm.index(), storm.kind(), storm.eye().x(), storm.eye().z(),
+                level.dimension().location());
         post(server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING);
-        return Optional.of(storm);
     }
 
     /** Ends what is under way now, without what its end would do; its phases still come out in order. */
@@ -395,17 +440,12 @@ public final class Disasters {
             if (player.isSpectator()) continue;
             Storm.Here h = s.here(player.getX(), player.getZ(), now, RegionPos.sizeBlocks());
             if (h == null || h.intensity() <= 0) continue;
-            if (h.phase() == DisasterEvent.Phase.ACTIVE && s.told.add(player.getUUID())) {
+            if (h.phase() == DisasterEvent.Phase.ACTIVE && s.heard.add(player.getUUID())) {
                 c.setDirty();
-                player.displayClientMessage(text(s.kind(), "arrived", "apoc_raid.disaster.arrived"), true);
                 playWarning(player, kind.get());
             }
             if (exposure.isPresent() && exposed(player, exposure.get())) {
                 player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * CHECK_EVERY / 20.0));
-                if (s.hinted.add(player.getUUID())) {
-                    c.setDirty();
-                    player.displayClientMessage(text(s.kind(), "exposed", "apoc_raid.disaster.exposed"), true);
-                }
             }
         }
     }
@@ -441,13 +481,8 @@ public final class Disasters {
      * is not in the registry: it goes as a direct sound, which the client plays by its id all the same.
      */
     private static void playWarning(ServerPlayer player, DisasterKind kind) {
-        kind.sounds().warning().map(Disasters::soundEvent)
+        kind.sounds().warning().map(RaidSounds::event)
                 .ifPresent(sound -> player.playNotifySound(sound, SoundSource.WEATHER, 1, 1));
-    }
-
-    /** The registered sound event of {@code id}, or one made for it. */
-    static SoundEvent soundEvent(ResourceLocation id) {
-        return BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
     }
 
     private static final String[] DIRECTIONS = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
@@ -462,12 +497,6 @@ public final class Disasters {
     /** A disaster's name: {@code disaster.<namespace>.<path>} in the language files. */
     public static Component name(ResourceLocation id) {
         return Component.translatableWithFallback("disaster." + id.getNamespace() + "." + id.getPath().replace('/', '.'), id.toString());
-    }
-
-    /** The kind's own line for {@code what}, or the general one with its name. */
-    private static Component text(ResourceLocation id, String what, String general) {
-        String own = "disaster." + id.getNamespace() + "." + id.getPath().replace('/', '.') + "." + what;
-        return Component.translatableWithFallback(own, "%s", Component.translatable(general, name(id)));
     }
 
     // ---- what others ask ----
