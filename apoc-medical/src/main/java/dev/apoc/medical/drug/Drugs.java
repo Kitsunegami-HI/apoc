@@ -1,7 +1,9 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Firsts;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
@@ -264,12 +266,15 @@ public final class Drugs {
             }
             if (!dose.treated() && dose.age() >= drug.curve().full()) {
                 dose.setTreated(true);
-                changed |= treat(body, drug, dose.part());
+                changed |= treat(player, body, drug, dose.part());
+                if (!drug.cures().isEmpty()) Milestones.grant(player, Firsts.SURGERY);
+                boolean infected = body.infected();
                 boolean chest = dose.part() == null || dose.part() == Part.CHEST;
                 if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal() && chest) body.setStabilized(true);
                 if (drug.has(Drug.EffectTypes.CLEAN_INFECTION)) Infection.clean(body);
                 if (drug.has(Drug.EffectTypes.SUPPRESS_INFECTION)) Infection.suppress(body);
                 if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
+                if (infected && !body.infected() && !body.carrier()) Milestones.grant(player, Firsts.CURE);
             }
             float strength = drug.curve().strength(dose.age());
             if (dose.age() >= drug.curve().length()) it.remove();
@@ -320,17 +325,22 @@ public final class Drugs {
     }
 
     /** Takes off the wounds the drug cures and treats those it treats, on the part (or everywhere, for a body drug); whether any changed. */
-    private static boolean treat(Body body, Drug drug, @Nullable Part part) {
+    private static boolean treat(ServerPlayer patient, Body body, Drug drug, @Nullable Part part) {
         boolean changed = false;
         for (Part p : Part.ALL) {
             if (part != null && p != part) continue;
-            for (ResourceLocation injury : drug.cures()) changed |= body.removeWound(p, injury);
+            for (ResourceLocation injury : drug.cures()) {
+                if (!body.removeWound(p, injury)) continue;
+                Firsts.treated(patient, injury);
+                changed = true;
+            }
             for (ResourceLocation injury : drug.treats()) {
                 Wound wound = body.wound(p, injury);
                 if (wound == null || wound.treated()) continue;
                 Injury def = Injuries.get(injury);
                 if (def != null && def.treated().isPresent()) wound.setTreated(true);
                 else body.removeWound(p, injury);
+                Firsts.treated(patient, injury);
                 changed = true;
                 // One wound per part drug: a bandage stops one bleed.
                 if (part != null) return true;

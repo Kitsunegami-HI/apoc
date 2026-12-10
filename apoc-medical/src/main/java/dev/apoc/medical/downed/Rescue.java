@@ -1,10 +1,13 @@
 package dev.apoc.medical.downed;
 
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Firsts;
 import dev.apoc.medical.MedicalConfig;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import javax.annotation.Nullable;
@@ -81,7 +84,12 @@ public final class Rescue {
             return false;
         }
         effort.progress += effort.rescuers.size();
-        if (effort.progress >= MedicalConfig.rescueTicks()) Downed.revive(downed, effort.rescuers.keySet().iterator().next());
+        if (effort.progress >= MedicalConfig.rescueTicks()) {
+            List<ServerPlayer> rescuers = List.copyOf(effort.rescuers.keySet());
+            Downed.revive(downed, rescuers.getFirst());
+            // The revive event names the first alone.
+            for (ServerPlayer rescuer : rescuers) Milestones.grant(rescuer, Firsts.HELP_UP);
+        }
         return true;
     }
 
