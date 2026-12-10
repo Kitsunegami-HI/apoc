@@ -38,7 +38,7 @@ public final class ExtractionPoints extends SavedData {
         ).apply(i, Marker::new));
 
         ExtractionPoint point() {
-            return new ExtractionPoint(pos, ExtractionPoint.Kind.MARKER, Math.min(radius, MAX_RADIUS), requires);
+            return new ExtractionPoint(pos, Math.min(radius, MAX_RADIUS), requires);
         }
     }
 

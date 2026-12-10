@@ -237,7 +237,7 @@ public final class RaidConfig {
             .defineInRange("miasmaPerDepletion", RegionRules.DEFAULT.miasmaPerDepletion(), 0.0, 10.0);
 
     static final ModConfigSpec.DoubleValue EMPTY_EPOCH_HOURS = BUILDER
-            .comment("Active hours a region must stand empty for its epoch to tick over (containers and extraction points reset).")
+            .comment("Active hours a region must stand empty for its epoch to tick over (containers reset).")
             .defineInRange("emptyEpochHours", RegionRules.DEFAULT.emptyEpochHours(), 0.1, 10_000.0);
 
     static final ModConfigSpec.ConfigValue<List<? extends Number>> TIER_DISTANCES = BUILDER
@@ -553,32 +553,14 @@ public final class RaidConfig {
     }
 
     static {
-        BUILDER.comment("The ways out of a sortie. Fixed points: scattered over each region of a risk dimension (how many by region type:",
-                "apoc_raid/extraction_density data, else pointsPerRegion), and marker blocks the pack or an admin placed.",
-                "By default all are open; a pack can make some want a key (#apoc_raid:extraction_keys, one used up) or intel",
-                "from the sortie (carried, kept). Stand in the circle to extract; any point can be used any time, never used up. Signal:",
+        BUILDER.comment("The ways out of a sortie. Fixed points: marker blocks the pack or an admin placed. They are open unless told to",
+                "want a key (#apoc_raid:extraction_keys, one used up) or intel from the sortie (carried, kept). Stand in the circle",
+                "to extract; any point can be used any time, never used up. Signal:",
                 "a flare fired under open sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed",
                 "near it. Either way the squadmates in the circle, or near the flare, go along, downed or not. Pickup: at the camp under",
                 "the ark, and in safehouses (apoc-facility's), someone on a sortie uses the pickup beacon, and everyone on a sortie who is",
                 "in the craft that comes (apoc-ark's; with none, on the pad round the beacon) as the pickup leaves goes along.").push("extraction");
     }
-
-    static final ModConfigSpec.IntValue POINTS_PER_REGION = BUILDER
-            .comment("Extraction points scattered over each region of a risk dimension, where no extraction_density data says otherwise.")
-            .defineInRange("pointsPerRegion", 4, 0, 32);
-
-    /** Public for the GameTests. */
-    public static final ModConfigSpec.DoubleValue KEY_SHARE = BUILDER
-            .comment("The share of scattered points that want a key (#apoc_raid:extraction_keys, one used up); 0 = none...")
-            .defineInRange("keyShare", 0.0, 0.0, 1.0);
-
-    public static final ModConfigSpec.DoubleValue INTEL_SHARE = BUILDER
-            .comment("...and the share that want intel from the sortie (carried, not used up); 0 = none. The rest are open.")
-            .defineInRange("intelShare", 0.0, 0.0, 1.0);
-
-    static final ModConfigSpec.IntValue SCATTER_RADIUS = BUILDER
-            .comment("The circle's radius at a scattered point.")
-            .defineInRange("scatterRadius", 4, 1, 16);
 
     static final ModConfigSpec.IntValue PAD_RADIUS = BUILDER
             .comment("How far the landing pad reaches to each side of its pickup beacon, in blocks: 3 is 7 by 7.")
@@ -739,22 +721,6 @@ public final class RaidConfig {
 
     public static int maxSquadSize() {
         return SPEC.isLoaded() ? MAX_SQUAD_SIZE.getAsInt() : MAX_SQUAD_SIZE.getDefault();
-    }
-
-    public static int pointsPerRegion() {
-        return SPEC.isLoaded() ? POINTS_PER_REGION.getAsInt() : POINTS_PER_REGION.getDefault();
-    }
-
-    public static double keyShare() {
-        return SPEC.isLoaded() ? KEY_SHARE.getAsDouble() : KEY_SHARE.getDefault();
-    }
-
-    public static double intelShare() {
-        return SPEC.isLoaded() ? INTEL_SHARE.getAsDouble() : INTEL_SHARE.getDefault();
-    }
-
-    public static int scatterRadius() {
-        return SPEC.isLoaded() ? SCATTER_RADIUS.getAsInt() : SCATTER_RADIUS.getDefault();
     }
 
     public static int padRadius() {
