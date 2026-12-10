@@ -19,7 +19,7 @@ import org.slf4j.Logger;
 /**
  * The no-spawn zones admins set with {@code /apoc_raid nospawn}, kept with the world (in the overworld's saved data, for
  * every dimension). The config's zones come in through {@link DirectorSettings#noSpawnZones()}; the camp under the ark
- * ({@link Camps#noSpawnAt}) and the safehouses ({@link Safehouses#noSpawnAt}) are some too.
+ * ({@link Camps#noSpawnAt}) and the safehouses ({@link Safehouses#covers}) are some too.
  */
 public final class NoSpawnZones extends SavedData {
     private static final Logger LOG = LogUtils.getLogger();
@@ -80,6 +80,6 @@ public final class NoSpawnZones extends SavedData {
     public static boolean covers(ServerLevel level, BlockPos pos, List<NoSpawnZone> fromConfig, boolean camp) {
         for (NoSpawnZone zone : fromConfig) if (zone.covers(level.dimension(), pos)) return true;
         for (NoSpawnZone zone : of(level.getServer()).zones) if (zone.covers(level.dimension(), pos)) return true;
-        return camp && (Camps.noSpawnAt(level, pos) || Safehouses.noSpawnAt(level, pos));
+        return camp && (Camps.noSpawnAt(level, pos) || Safehouses.covers(level, pos));
     }
 }

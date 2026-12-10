@@ -8,10 +8,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The camp on the ground under the ark (decided item 28): where apoc-ark says the ark is anchored
- * ({@link ArkQuery#anchorage}), an extraction point that is always open. Without apoc-ark there is no camp. The camp is
+ * ({@link ArkQuery#anchorage}), a pad people call a pickup to ({@link Pickups}). Without apoc-ark there is no camp. It is
  * a no-spawn zone, not a safe zone (owner, 2026-12-09): within {@code campNoSpawnRadius} the director spawns nothing
  * (the same veto as the no-spawn zones, unless {@code campNoSpawn} is off), but region queries report the region as it
  * is, so fights, casting and mobs breaking in go on, and what walks in from outside can overrun it.
@@ -31,10 +33,19 @@ public final class Camps {
         return testAnchorage != null ? Optional.of(testAnchorage) : ArkQuery.get().anchorage(server);
     }
 
-    /** The camp's extraction point, if there is an ark. */
-    public static Optional<ExtractionPoint> point(MinecraftServer server) {
-        return anchorage(server).map(a -> new ExtractionPoint(GlobalPos.of(a.dimension(), new BlockPos(a.pos().getX(), 0, a.pos().getZ())),
-                ExtractionPoint.Kind.CAMP, RaidConfig.campRadius(), Requirement.NONE));
+    /**
+     * Sees that the camp has a pickup beacon: if none stands within {@link ExtractionPoint#SETTLE} blocks of the anchorage
+     * (the camp's buildings bring their own), one is put on the ground there, once it is loaded.
+     */
+    public static void keepABeacon(MinecraftServer server) {
+        Optional<GlobalPos> camp = anchorage(server);
+        ServerLevel level = camp.map(c -> server.getLevel(c.dimension())).orElse(null);
+        if (level == null) return;
+        BlockPos at = camp.get().pos();
+        int reach = ExtractionPoint.SETTLE;
+        if (PickupBeacons.of(level).anyNear(at, reach) || !level.hasChunksAt(at.offset(-reach, 0, -reach), at.offset(reach, 0, reach))) return;
+        Vec3 ground = ExtractionPoint.settle(level, at, BlockState::canBeReplaced);
+        if (ground != null) level.setBlockAndUpdate(BlockPos.containing(ground), Extractions.PICKUP_BEACON.get().defaultBlockState());
     }
 
     /** Whether {@code pos} lies in the camp's no-spawn zone: a column of {@code campNoSpawnRadius} round the anchorage. */

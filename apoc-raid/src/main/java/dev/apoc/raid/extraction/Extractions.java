@@ -27,6 +27,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -65,13 +66,13 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The two M1 ways out of a sortie (design doc: apoc-raid, sortie and extraction).
+ * The ways out of a sortie (design doc: apoc-raid, sortie and extraction); the third, a pickup at the camp or a
+ * safehouse, is {@link Pickups}.
  * <ul>
  * <li><b>Fixed points</b> (decided item 28): points scattered over each region of a risk dimension
  *     ({@link ScatteredPoints}, how many by {@link ExtractionDensity}), marker blocks the pack or an admin placed
- *     ({@link ExtractionPoints}), the camp under the ark ({@link Camps}) and the safehouses ({@link Safehouses}). A point
- *     may want a key ({@code #apoc_raid:extraction_keys}, one used up) or intel stamped with the sortie (carried, kept);
- *     the camp and the safehouses want nothing. Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. Using a point is
+ *     ({@link ExtractionPoints}). A point may want a key ({@code #apoc_raid:extraction_keys}, one used up) or intel
+ *     stamped with the sortie (carried, kept). Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. Using a point is
  *     no one else's loss: each sortie may use each point once, which its ending by extraction makes so. A column of
  *     light marks each point for players on a sortie nearby.
  * <li><b>Signal</b>: a flare fired during a sortie under open sky makes a great noise and calls a wave (a horde from
@@ -111,6 +112,13 @@ public final class Extractions {
     @SuppressWarnings("DataFlowIssue") // the block entity type's data fixer type is null, as for every modded one
     public static final Supplier<BlockEntityType<ExtractionMarkerBlockEntity>> MARKER_ENTITY = BLOCK_ENTITIES.register("extraction_marker",
             () -> BlockEntityType.Builder.of(ExtractionMarkerBlockEntity::new, MARKER.get()).build(null));
+    public static final DeferredBlock<PickupBeaconBlock> PICKUP_BEACON = BLOCKS.register("pickup_beacon",
+            () -> new PickupBeaconBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1, 3_600_000).sound(SoundType.METAL)
+                    .noOcclusion().noLootTable()));
+    public static final DeferredItem<BlockItem> PICKUP_BEACON_ITEM = ITEMS.registerSimpleBlockItem(PICKUP_BEACON);
+    @SuppressWarnings("DataFlowIssue") // as above
+    public static final Supplier<BlockEntityType<PickupBeaconBlockEntity>> PICKUP_BEACON_ENTITY = BLOCK_ENTITIES.register("pickup_beacon",
+            () -> BlockEntityType.Builder.of(PickupBeaconBlockEntity::new, PICKUP_BEACON.get()).build(null));
     public static final DeferredItem<SignalFlareItem> SIGNAL_FLARE = ITEMS.registerItem("signal_flare", SignalFlareItem::new, new Item.Properties().stacksTo(4));
     public static final DeferredItem<Item> EXTRACTION_KEY = ITEMS.registerSimpleItem("extraction_key", new Item.Properties().rarity(Rarity.UNCOMMON));
 
@@ -131,7 +139,10 @@ public final class Extractions {
     }
 
     private static void addToCreativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) event.accept(MARKER_ITEM.get());
+        if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
+            event.accept(MARKER_ITEM.get());
+            event.accept(PICKUP_BEACON_ITEM.get());
+        }
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
             event.accept(SIGNAL_FLARE.get());
             event.accept(EXTRACTION_KEY.get());
@@ -140,20 +151,17 @@ public final class Extractions {
 
     /**
      * The points whose circles may reach {@code pos}: the scattered points of its region (they keep a margin from the
-     * edges), the markers of every region within the widest circle's reach of it, and the camp and the safehouses of the
-     * dimension.
+     * edges), and the markers of every region within the widest circle's reach of it.
      */
     public static List<ExtractionPoint> pointsAround(ServerLevel level, BlockPos pos) {
         List<ExtractionPoint> out = new ArrayList<>(ScatteredPoints.in(level, RegionPos.of(pos)));
-        int reach = Math.max(ExtractionPoints.MAX_RADIUS, RaidConfig.campRadius());
+        int reach = ExtractionPoints.MAX_RADIUS;
         RegionPos low = RegionPos.of(pos.offset(-reach, 0, -reach));
         RegionPos high = RegionPos.of(pos.offset(reach, 0, reach));
         ExtractionPoints markers = ExtractionPoints.of(level.getServer());
         for (int x = low.x(); x <= high.x(); x++) {
             for (int z = low.z(); z <= high.z(); z++) out.addAll(markers.markersIn(level.dimension(), new RegionPos(x, z)));
         }
-        Camps.point(level.getServer()).filter(c -> c.id().dimension().equals(level.dimension())).ifPresent(out::add);
-        out.addAll(Safehouses.points(level));
         return out;
     }
 
@@ -201,21 +209,27 @@ public final class Extractions {
     }
 
     /**
-     * A column of light over each point of the player's region, sent to them alone; in a disaster that hides it (an ash
-     * storm) only from nearer, the camp's and the safehouses' from farther than the rest.
+     * A column of light over each point of the player's region and each pickup beacon that works, sent to them alone; in a
+     * disaster that hides it (an ash storm) only from nearer, the beacons' from farther than the rest.
      */
     private static void showLights(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         double range = Disasters.beamRange(level, player.getX(), player.getZ(), false, LIGHT_RANGE);
-        double campRange = Disasters.beamRange(level, player.getX(), player.getZ(), true, LIGHT_RANGE);
         for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
             Vec3 c = p.centre(level);
-            boolean camp = p.kind() == ExtractionPoint.Kind.CAMP || p.kind() == ExtractionPoint.Kind.SAFEHOUSE;
-            double r = camp ? campRange : range;
-            if (c == null || c.distanceToSqr(player.position()) > r * r) continue;
-            for (int y = 0; y < 24; y += 2) {
-                level.sendParticles(player, camp ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.END_ROD, true, c.x, c.y + y, c.z, 1, 0.05, 0.2, 0.05, 0);
-            }
+            if (c != null) showLight(player, c, range, ParticleTypes.END_ROD);
+        }
+        double beaconRange = Disasters.beamRange(level, player.getX(), player.getZ(), true, LIGHT_RANGE);
+        PickupBeacons beacons = PickupBeacons.of(level);
+        for (BlockPos at : beacons.around(player.blockPosition(), (int) LIGHT_RANGE)) {
+            if (beacons.works(level, at)) showLight(player, Vec3.atBottomCenterOf(at.above()), beaconRange, ParticleTypes.HAPPY_VILLAGER);
+        }
+    }
+
+    private static void showLight(ServerPlayer player, Vec3 foot, double range, ParticleOptions light) {
+        if (foot.distanceToSqr(player.position()) > range * range) return;
+        for (int y = 0; y < 24; y += 2) {
+            player.serverLevel().sendParticles(player, light, true, foot.x, foot.y + y, foot.z, 1, 0.05, 0.2, 0.05, 0);
         }
     }
 

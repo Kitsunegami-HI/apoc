@@ -54,7 +54,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ExtractionGameTests {
     private static final String EMPTY = "gametest/empty";
-    private static final String BATCH = "apoc_raid_extraction";
+    static final String BATCH = "apoc_raid_extraction";
     private static final BlockPos MARKER = new BlockPos(1, 0, 1);
     private static boolean wasEnabled;
     private static List<? extends String> wasDimensions;
@@ -91,7 +91,7 @@ public final class ExtractionGameTests {
     }
 
     /** A player on a fresh sortie that landed at {@code landing} (absolute), standing at {@code x, y, z} in the test. */
-    private static ServerPlayer onSortie(GameTestHelper h, BlockPos landing, double x, double y, double z) {
+    static ServerPlayer onSortie(GameTestHelper h, BlockPos landing, double x, double y, double z) {
         ServerPlayer player = RaidTestPlayers.at(h, x, y, z);
         Sorties.abandon(player);
         Sorties.start(player, landing);
@@ -101,6 +101,21 @@ public final class ExtractionGameTests {
     private static void squad(Squads squads, ServerPlayer a, ServerPlayer b) {
         squads.invite(a.getUUID(), b.getUUID(), 0, 4);
         squads.accept(b.getUUID(), 0, 4);
+    }
+
+    /** Safehouses that are on in {@code level}: those of {@code on}, whenever asked. */
+    static SafehouseQuery safehouses(ServerLevel level, List<SafehouseQuery.Safehouse> on) {
+        return new SafehouseQuery() {
+            @Override
+            public List<Safehouse> active(ServerLevel in) {
+                return in == level ? on : List.of();
+            }
+
+            @Override
+            public boolean hit(ServerLevel in, BlockPos at, float damage, Entity by) {
+                return false;
+            }
+        };
     }
 
     private static void cleanUp(Squads squads, ServerPlayer... players) {
@@ -288,33 +303,19 @@ public final class ExtractionGameTests {
     }
 
     /**
-     * The camp under the ark: always open, any number of times; the director spawns nothing within campNoSpawnRadius
-     * (campNoSpawn), but region queries do not report it as a safe zone (owner, 2026-12-09).
+     * The camp under the ark: the director spawns nothing within campNoSpawnRadius (campNoSpawn), but region queries do
+     * not report it as a safe zone (owner, 2026-12-09).
      */
     @GameTest(template = EMPTY, batch = BATCH)
-    public static void campIsAlwaysOpenAndSpawnsNothing(GameTestHelper h) {
+    public static void campSpawnsNothing(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos camp = h.absolutePos(MARKER);
-        Squads squads = Squads.of(level.getServer());
-        ServerPlayer first = onSortie(h, camp, 1.5, 0, 1.5);
-        ServerPlayer second = onSortie(h, camp, 1.5, 0, 1.5);
         boolean wasNoSpawn = RaidConfig.CAMP_NO_SPAWN.get();
         DirectorSettings director = DirectorSettings.DEFAULT.withNoSpawnZones(List.of());
         BlockPos outside = camp.offset(RaidConfig.campNoSpawnRadius() + 2, 0, 0);
         try {
-            h.assertTrue(Camps.point(level.getServer()).isEmpty(), "a camp without an ark");
             h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, camp) == Director.Veto.NONE, "no ark, and still no spawns");
             Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
-            ExtractionPoint point = Camps.point(level.getServer()).orElseThrow();
-            Vec3 centre = point.centre(level);
-            first.moveTo(centre.x, centre.y, centre.z);
-            second.moveTo(centre.x, centre.y, centre.z);
-            Extractions.tick(first, 0);
-            Extractions.tick(first, RaidConfig.fixedSeconds() * 20L);
-            h.assertFalse(Sorties.current(first).active(), "the camp did not extract");
-            Extractions.tick(second, 1_000);
-            h.assertTrue(Extractions.countingDown(second), "the camp was used up by one extraction");
-
             h.assertFalse(RegionQuery.get().at(level, camp).safeZone(), "the camp is reported as a safe zone");
             Director.Veto inCamp = Director.veto(true, director, level, EntityType.ZOMBIE, camp.above(20));
             h.assertTrue(inCamp == Director.Veto.NO_SPAWN_ZONE, "the director may spawn in the camp: " + inCamp);
@@ -325,54 +326,25 @@ public final class ExtractionGameTests {
         } finally {
             RaidConfig.CAMP_NO_SPAWN.set(wasNoSpawn);
             Camps.setTestAnchorage(null);
-            cleanUp(squads, first, second);
         }
         h.succeed();
     }
 
     /**
-     * A safehouse that is on, as the camp: by its generator it extracts, any number of times, and the director spawns
-     * nothing in it, though it does come for the players there. Once it has fallen it is a place like any other.
+     * A safehouse that is on, as the camp: the director spawns nothing in it, though it does come for the players there.
+     * Once it has fallen it is a place like any other.
      */
     @GameTest(template = EMPTY, batch = BATCH)
-    public static void safehousesAreOpenAndSpawnNothing(GameTestHelper h) {
+    public static void safehousesSpawnNothing(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        BlockPos generator = h.absolutePos(new BlockPos(1, 8, 1)); // clear of the scattered points, on the ground
+        BlockPos generator = h.absolutePos(MARKER);
         int radius = 20;
         List<SafehouseQuery.Safehouse> on = new ArrayList<>();
-        Squads squads = Squads.of(level.getServer());
-        ServerPlayer first = onSortie(h, generator, 1.5, 0, 1.5);
-        ServerPlayer second = onSortie(h, generator, 1.5, 0, 1.5);
         DirectorSettings director = DirectorSettings.DEFAULT.withNoSpawnZones(List.of());
         try {
-            Safehouses.setTestQuery(new SafehouseQuery() {
-                @Override
-                public List<Safehouse> active(ServerLevel in) {
-                    return in == level ? on : List.of();
-                }
-
-                @Override
-                public boolean hit(ServerLevel in, BlockPos at, float damage, Entity by) {
-                    return false;
-                }
-            });
+            Safehouses.setTestQuery(safehouses(level, on));
             h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator) == Director.Veto.NONE, "none on, and still no spawns");
             on.add(new SafehouseQuery.Safehouse(generator, radius));
-
-            // On the floor the generator stands on, a few blocks from it; not a floor up or down.
-            Vec3 by = Vec3.atBottomCenterOf(generator).add(RaidConfig.campRadius() - 1, 0, 0);
-            first.moveTo(by.x, by.y + 4, by.z);
-            h.assertTrue(Extractions.pointAt(first) == null, "a floor up is in the circle");
-            first.moveTo(by.x, by.y - 4, by.z);
-            h.assertTrue(Extractions.pointAt(first) == null, "a floor down is in the circle");
-            first.moveTo(by.x, by.y, by.z);
-            second.moveTo(by.x, by.y, by.z);
-            Extractions.tick(first, 0);
-            Extractions.tick(first, RaidConfig.fixedSeconds() * 20L);
-            h.assertFalse(Sorties.current(first).active(), "the safehouse did not extract");
-            Extractions.tick(second, 1_000);
-            h.assertTrue(Extractions.countingDown(second), "the safehouse was used up by one extraction");
-
             h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator.offset(radius, 30, 0)) == Director.Veto.NO_SPAWN_ZONE,
                     "the director may spawn in the safehouse");
             h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator.offset(radius + 1, 0, 0)) == Director.Veto.NONE,
@@ -380,12 +352,9 @@ public final class ExtractionGameTests {
             h.assertTrue(Director.visitVeto(true, director, level, generator) == Director.Veto.NONE, "the safehouse turns a visit away");
 
             on.clear();
-            Extractions.tick(second, 1_000 + RaidConfig.fixedSeconds() * 20L);
-            h.assertTrue(Sorties.current(second).active() && !Extractions.countingDown(second), "fallen, the safehouse still extracts");
             h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator) == Director.Veto.NONE, "fallen, and still no spawns");
         } finally {
             Safehouses.setTestQuery(null);
-            cleanUp(squads, first, second);
         }
         h.succeed();
     }
@@ -416,37 +385,32 @@ public final class ExtractionGameTests {
         h.succeed();
     }
 
-    /** A circle that crosses into the next region counts there too: the camp near a region's edge. */
+    /** A circle that crosses into the next region counts there too: a marker near a region's edge. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void circlesReachAcrossRegionEdges(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Squads squads = Squads.of(level.getServer());
-        // Far from every test's structures: the camp's ground is looked for around its column, and a pit another test
-        // left within reach would draw it across the edge.
         RegionPos region = RegionPos.of(h.absolutePos(MARKER)).offset(20, 0);
-        BlockPos camp = new BlockPos(region.minBlockX() + 2, 0, h.absolutePos(MARKER).getZ());
-        BlockPos across = camp.offset(-5, 0, 0);
+        BlockPos marker = new BlockPos(region.minBlockX() + 2, h.absolutePos(MARKER).getY() + 20, h.absolutePos(MARKER).getZ());
+        BlockPos across = marker.offset(-5, 1, 0);
         ServerPlayer player = onSortie(h, h.absolutePos(MARKER), 1.5, 1, 1.5);
         try {
-            level.getChunk(camp.getX() >> 4, camp.getZ() >> 4);
-            level.getChunk(across.getX() >> 4, across.getZ() >> 4);
-            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
-            Vec3 centre = Camps.point(level.getServer()).orElseThrow().centre(level);
-            h.assertTrue(centre != null, "the camp's ground is not there");
-            player.moveTo(across.getX() + 0.5, centre.y, centre.z);
-            h.assertFalse(RegionPos.of(player.blockPosition()).equals(RegionPos.of(BlockPos.containing(centre))), "the player is not across the edge");
+            level.setBlockAndUpdate(marker, Extractions.MARKER.get().defaultBlockState());
+            if (level.getBlockEntity(marker) instanceof ExtractionMarkerBlockEntity m) m.setRadius(8);
+            player.moveTo(across.getX() + 0.5, across.getY(), across.getZ() + 0.5);
+            h.assertFalse(RegionPos.of(player.blockPosition()).equals(RegionPos.of(marker)), "the player is not across the edge");
             Extractions.tick(player, 0);
-            h.assertTrue(Extractions.countingDown(player), "standing in the camp's circle across a region edge started nothing");
+            h.assertTrue(Extractions.countingDown(player), "standing in the marker's circle across a region edge started nothing");
         } finally {
-            Camps.setTestAnchorage(null);
+            level.removeBlock(marker, false);
             cleanUp(squads, player);
         }
         h.succeed();
     }
 
     /**
-     * A scattered point or the camp stands on dry, solid ground, not on water; and a player counts only standing about
-     * on that ground, not three blocks under it.
+     * A scattered point stands on dry, solid ground, not on water; and a player counts only standing about on that
+     * ground, not three blocks under it.
      */
     @GameTest(template = EMPTY, batch = BATCH, skyAccess = true)
     public static void pointsStandOnDryGround(GameTestHelper h) {
@@ -454,18 +418,18 @@ public final class ExtractionGameTests {
         BlockPos column = h.absolutePos(MARKER);
         try {
             h.setBlock(MARKER, Blocks.WATER);
-            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), column));
-            ExtractionPoint camp = Camps.point(level.getServer()).orElseThrow();
-            Vec3 centre = camp.centre(level);
-            h.assertTrue(centre != null, "no dry ground near the camp");
+            ExtractionPoint point = new ExtractionPoint(GlobalPos.of(level.dimension(), column.atY(0)), ExtractionPoint.Kind.SCATTERED, 8,
+                    Requirement.NONE);
+            Vec3 centre = point.centre(level);
+            h.assertTrue(centre != null, "no dry ground near the point");
             BlockPos under = BlockPos.containing(centre).below();
-            h.assertTrue(level.getBlockState(under).getFluidState().isEmpty(), "the camp stands on " + level.getBlockState(under));
-            h.assertFalse(under.getX() == column.getX() && under.getZ() == column.getZ(), "the camp stayed on its water column");
-            h.assertTrue(camp.holds(level, centre), "standing at the centre is not in the circle");
-            h.assertFalse(camp.holds(level, centre.add(0, -3, 0)), "three blocks under the ground is in the circle");
-            h.assertFalse(camp.holds(level, centre.add(0, 4, 0)), "four blocks over the ground is in the circle");
+            h.assertTrue(level.getBlockState(under).getFluidState().isEmpty(), "the point stands on " + level.getBlockState(under));
+            h.assertFalse(under.getX() == column.getX() && under.getZ() == column.getZ(), "the point stayed on its water column");
+            h.assertTrue(point.holds(level, centre), "standing at the centre is not in the circle");
+            h.assertFalse(point.holds(level, centre.add(0, -3, 0)), "three blocks under the ground is in the circle");
+            h.assertFalse(point.holds(level, centre.add(0, 4, 0)), "four blocks over the ground is in the circle");
         } finally {
-            Camps.setTestAnchorage(null);
+            removeMarker(h);
         }
         h.succeed();
     }

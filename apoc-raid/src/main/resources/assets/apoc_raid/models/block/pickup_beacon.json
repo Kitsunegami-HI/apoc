@@ -1,0 +1,31 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "minecraft:block/iron_block",
+    "base": "minecraft:block/smooth_stone",
+    "post": "minecraft:block/iron_block",
+    "head": "minecraft:block/redstone_lamp_on"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2], "to": [14, 2, 14],
+      "faces": {
+        "up": { "texture": "#base" }, "down": { "texture": "#base", "cullface": "down" },
+        "north": { "texture": "#base" }, "south": { "texture": "#base" }, "east": { "texture": "#base" }, "west": { "texture": "#base" }
+      }
+    },
+    {
+      "from": [5, 2, 5], "to": [11, 10, 11],
+      "faces": {
+        "north": { "texture": "#post" }, "south": { "texture": "#post" }, "east": { "texture": "#post" }, "west": { "texture": "#post" }
+      }
+    },
+    {
+      "from": [3, 10, 3], "to": [13, 14, 13],
+      "faces": {
+        "up": { "texture": "#head" }, "down": { "texture": "#head" },
+        "north": { "texture": "#head" }, "south": { "texture": "#head" }, "east": { "texture": "#head" }, "west": { "texture": "#head" }
+      }
+    }
+  ]
+}
