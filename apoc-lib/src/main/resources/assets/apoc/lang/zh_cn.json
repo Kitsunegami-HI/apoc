@@ -3,5 +3,7 @@
   "apoc.cost.experience_levels": "%s 级经验",
   "apoc.cost.money": "%s 币",
   "apoc.cost.and": " + ",
-  "apoc.cost.or": " 或 "
+  "apoc.cost.or": " 或 ",
+  "apoc.advancement.root": "末日求生",
+  "apoc.advancement.root.description": "在这个世界里走到了哪一步"
 }
