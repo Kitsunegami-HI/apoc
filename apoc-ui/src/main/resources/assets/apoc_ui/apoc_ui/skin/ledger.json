@@ -1,3 +1,70 @@
 {
-  "name": "ledger (placeholder: everything from copper until the real skin lands)"
+  "name": "配给票据",
+  "shadow": false,
+  "text": {
+    "title": "#2B2622",
+    "body": "#2B2622",
+    "muted": "#7B7062",
+    "header": "#6B6054",
+    "price": "#2B2622",
+    "price_short": "#A3322A",
+    "limit": "#4E5F3A",
+    "limit_out": "#A3322A",
+    "positive": "#3E6A34",
+    "negative": "#A3322A",
+    "button": "#2B2622",
+    "button_hover": "#A3322A",
+    "button_disabled": "#8C8170",
+    "tab": "#5A5046",
+    "tab_selected": "#2B2622",
+    "tooltip_title": "#F2A08E",
+    "warning": "#94600E"
+  },
+  "tooltip": {
+    "title": "#ECE5D2",
+    "body": "#ECE5D2",
+    "muted": "#B3A893",
+    "header": "#B3A893",
+    "price": "#E8D6A0",
+    "price_short": "#F08A78",
+    "limit": "#B4CC94",
+    "limit_out": "#F08A78",
+    "positive": "#B4CC94",
+    "negative": "#F08A78",
+    "tooltip_title": "#F2A08E",
+    "warning": "#E8B860"
+  },
+  "lines": {
+    "divider": "#2B2622",
+    "strike": "#A3322A",
+    "focus": "#2F4C8A"
+  },
+  "fills": {
+    "backdrop": "#9C14110E",
+    "slot_dim": "#B4E2D9C3",
+    "drop_hint": "#303E6A34",
+    "drop_ok": "#5C3E6A34",
+    "drop_denied": "#5CA3322A"
+  },
+  "spacing": {
+    "frame": 4,
+    "padding": 8,
+    "gap": 4,
+    "title_height": 16,
+    "tab_height": 15,
+    "row_height": 20,
+    "header_height": 12,
+    "button_height": 16,
+    "slot": 18,
+    "scrollbar": 6,
+    "close_size": 11,
+    "field_height": 14,
+    "progress_height": 7,
+    "icon_gap": 4,
+    "pressed_dy": 1
+  },
+  "timing": {
+    "transition_ms": 450,
+    "delta_ms": 1400
+  }
 }

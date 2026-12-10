@@ -73,7 +73,7 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 | `apoc_ui:ledger` | B 配给票据 | 医疗的伤情详细界面（#135） |
 | `apoc_ui:arcane` | C 魔导终端 | 魔法侧商人的货架（货架 JSON 写 `"style": "apoc_ui:arcane"`） |
 
-现在 copper 是占位皮肤（铁灰加铜边）；ledger 和 arcane 只有一份写了名字的样式 json，其余全部沿用 copper，所以现在就能引用这两个 ID，art 的正式皮肤到了直接放进去。
+三套都由 `tools/art/apoc_art/ui.py` 画，在仓库根目录用 `uv run --project tools/art apoc-art export ui` 导出；要改就改那里，不要直接改导出的文件。
 
 ### 文件位置
 
@@ -178,8 +178,6 @@ public UiSkin skin() {
 | `progress_track`、`progress_fill` | 16 × 7 | 3、2 | 进度条的槽和填充（填充画在同一矩形上，按进度截短；着色时乘上颜色） |
 | `field` | 16 × 14 | 3 | 输入框 |
 | `tooltip` | 16 × 16 | 4 | apoc-ui 屏幕上的提示框背景（原版仍负责摆位置和画字，自己的背景变透明） |
-
-占位皮肤是铁灰加铜边（取自调色板），由 `tools/PlaceholderSkin.java` 生成（在仓库根目录 `java apoc-ui/tools/PlaceholderSkin.java apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/skin/copper`）。art 的正式皮肤到了连同这个工具一起换掉。
 
 ## 核对和测试
 

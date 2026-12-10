@@ -1,3 +1,56 @@
 {
-  "name": "arcane (placeholder: everything from copper until the real skin lands)"
+  "name": "魔导终端",
+  "shadow": false,
+  "text": {
+    "title": "#C3CEFF",
+    "body": "#D8DCF0",
+    "muted": "#7F86A8",
+    "header": "#7F86A8",
+    "price": "#7FE0D0",
+    "price_short": "#FF6A7A",
+    "limit": "#A8B0D0",
+    "limit_out": "#FF6A7A",
+    "positive": "#7FE0A0",
+    "negative": "#FF6A7A",
+    "button": "#E8ECFF",
+    "button_hover": "#FFFFFF",
+    "button_disabled": "#6C7190",
+    "tab": "#7A80A0",
+    "tab_selected": "#EEF2FF",
+    "tooltip_title": "#98A3FF",
+    "warning": "#FFC86A"
+  },
+  "lines": {
+    "divider": "#2A2E48",
+    "strike": "#FF6A7A",
+    "focus": "#98A3FF"
+  },
+  "fills": {
+    "backdrop": "#B0060710",
+    "slot_dim": "#B807080D",
+    "drop_hint": "#307FE0A0",
+    "drop_ok": "#5C7FE0A0",
+    "drop_denied": "#5CFF6A7A"
+  },
+  "spacing": {
+    "frame": 4,
+    "padding": 8,
+    "gap": 4,
+    "title_height": 16,
+    "tab_height": 15,
+    "row_height": 20,
+    "header_height": 12,
+    "button_height": 16,
+    "slot": 18,
+    "scrollbar": 6,
+    "close_size": 11,
+    "field_height": 14,
+    "progress_height": 7,
+    "icon_gap": 4,
+    "pressed_dy": 0
+  },
+  "timing": {
+    "transition_ms": 300,
+    "delta_ms": 1200
+  }
 }
