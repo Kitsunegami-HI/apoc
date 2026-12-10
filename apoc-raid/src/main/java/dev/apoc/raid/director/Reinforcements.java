@@ -18,7 +18,7 @@ import org.slf4j.Logger;
 /**
  * Answers a leader's call for reinforcements (lib {@link ReinforcementEvent}, #106; apoc-mobs' elites call). The
  * director takes it as one small visit: the players within {@link #NEAR} of the call are the cluster, the director's
- * vetoes are asked where the call was made (the camp is no reason, as for any visit), and one look spawns up to the
+ * vetoes are asked where the call was made (the camp and the safehouses are no reason, as for any visit), and one look spawns up to the
  * call's size, within the budget (nothing above it) and every cap, by the director's own rules for spots. As vanilla's
  * zombies' reinforcements are, they are finalized as {@code REINFORCEMENT} (so apoc-mobs' infected come awake, not lying
  * dormant) and set on the caller's target. With no player near, nothing comes: a call nobody hears adds nothing

@@ -221,7 +221,7 @@ public final class Director {
      * <ol>
      * <li>the server's {@code spawn-monsters} (monsters only);
      * <li>the director's switches: {@code enabled}, then {@code dimensions};
-     * <li>no-spawn zones: the config's, the admins' and the camp's ({@link NoSpawnZones}), then the safe zones regions report;
+     * <li>no-spawn zones: the config's, the admins', the camp's and the safehouses' ({@link NoSpawnZones}), then the safe zones regions report;
      * <li>the spot itself, checked by {@link #findSpawnPos} afterwards (ground, distance, sight, light, shut-in spaces,
      *     other mods' {@code PositionCheck}).
      * </ol>
@@ -239,8 +239,8 @@ public final class Director {
 
     /**
      * {@link #veto} for a visit (a surge's wave, a pursuit) to players standing at {@code at}: the same, except that the
-     * camp under the ark does not turn it away. The camp is a no-spawn zone, not a place they cannot be reached (decided
-     * item 37): what comes is still placed outside it and walks in.
+     * camp under the ark and the safehouses do not turn it away. They are no-spawn zones, not places players cannot be
+     * reached (decided items 37 and 51): what comes is still placed outside and walks in.
      */
     public static Veto visitVeto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, BlockPos at) {
         return veto(serverSpawnsMonsters, settings, level, MobCategory.MONSTER, at, false);

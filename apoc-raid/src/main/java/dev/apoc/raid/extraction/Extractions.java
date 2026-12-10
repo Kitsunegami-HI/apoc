@@ -69,9 +69,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * <ul>
  * <li><b>Fixed points</b> (decided item 28): points scattered over each region of a risk dimension
  *     ({@link ScatteredPoints}, how many by {@link ExtractionDensity}), marker blocks the pack or an admin placed
- *     ({@link ExtractionPoints}), and the camp under the ark ({@link Camps}). A point may want a key
- *     ({@code #apoc_raid:extraction_keys}, one used up) or intel stamped with the sortie (carried, kept); the camp wants
- *     nothing. Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. Using a point is
+ *     ({@link ExtractionPoints}), the camp under the ark ({@link Camps}) and the safehouses ({@link Safehouses}). A point
+ *     may want a key ({@code #apoc_raid:extraction_keys}, one used up) or intel stamped with the sortie (carried, kept);
+ *     the camp and the safehouses want nothing. Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. Using a point is
  *     no one else's loss: each sortie may use each point once, which its ending by extraction makes so. A column of
  *     light marks each point for players on a sortie nearby.
  * <li><b>Signal</b>: a flare fired during a sortie under open sky makes a great noise and calls a wave (a horde from
@@ -140,7 +140,8 @@ public final class Extractions {
 
     /**
      * The points whose circles may reach {@code pos}: the scattered points of its region (they keep a margin from the
-     * edges), and the markers and the camp of every region within the widest circle's reach of it.
+     * edges), the markers of every region within the widest circle's reach of it, and the camp and the safehouses of the
+     * dimension.
      */
     public static List<ExtractionPoint> pointsAround(ServerLevel level, BlockPos pos) {
         List<ExtractionPoint> out = new ArrayList<>(ScatteredPoints.in(level, RegionPos.of(pos)));
@@ -152,6 +153,7 @@ public final class Extractions {
             for (int z = low.z(); z <= high.z(); z++) out.addAll(markers.markersIn(level.dimension(), new RegionPos(x, z)));
         }
         Camps.point(level.getServer()).filter(c -> c.id().dimension().equals(level.dimension())).ifPresent(out::add);
+        out.addAll(Safehouses.points(level));
         return out;
     }
 
@@ -200,7 +202,7 @@ public final class Extractions {
 
     /**
      * A column of light over each point of the player's region, sent to them alone; in a disaster that hides it (an ash
-     * storm) only from nearer, the camp's from farther than the rest.
+     * storm) only from nearer, the camp's and the safehouses' from farther than the rest.
      */
     private static void showLights(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
@@ -208,11 +210,11 @@ public final class Extractions {
         double campRange = Disasters.beamRange(level, player.getX(), player.getZ(), true, LIGHT_RANGE);
         for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
             Vec3 c = p.centre(level);
-            double r = p.kind() == ExtractionPoint.Kind.CAMP ? campRange : range;
+            boolean camp = p.kind() == ExtractionPoint.Kind.CAMP || p.kind() == ExtractionPoint.Kind.SAFEHOUSE;
+            double r = camp ? campRange : range;
             if (c == null || c.distanceToSqr(player.position()) > r * r) continue;
             for (int y = 0; y < 24; y += 2) {
-                level.sendParticles(player, p.kind() == ExtractionPoint.Kind.CAMP ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.END_ROD,
-                        true, c.x, c.y + y, c.z, 1, 0.05, 0.2, 0.05, 0);
+                level.sendParticles(player, camp ? ParticleTypes.HAPPY_VILLAGER : ParticleTypes.END_ROD, true, c.x, c.y + y, c.z, 1, 0.05, 0.2, 0.05, 0);
             }
         }
     }

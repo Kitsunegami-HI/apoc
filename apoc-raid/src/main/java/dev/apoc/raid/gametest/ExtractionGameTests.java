@@ -5,11 +5,13 @@ import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.extraction.Camps;
 import dev.apoc.raid.extraction.ExtractionDensity;
 import dev.apoc.raid.extraction.ExtractionMarkerBlockEntity;
 import dev.apoc.raid.extraction.ExtractionPoint;
 import dev.apoc.raid.extraction.Requirement;
+import dev.apoc.raid.extraction.Safehouses;
 import dev.apoc.raid.extraction.ScatteredPoints;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -20,6 +22,7 @@ import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.Sorties;
 import dev.apoc.raid.squad.Squads;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
@@ -32,6 +35,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -321,6 +325,66 @@ public final class ExtractionGameTests {
         } finally {
             RaidConfig.CAMP_NO_SPAWN.set(wasNoSpawn);
             Camps.setTestAnchorage(null);
+            cleanUp(squads, first, second);
+        }
+        h.succeed();
+    }
+
+    /**
+     * A safehouse that is on, as the camp: by its generator it extracts, any number of times, and the director spawns
+     * nothing in it, though it does come for the players there. Once it has fallen it is a place like any other.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void safehousesAreOpenAndSpawnNothing(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos generator = h.absolutePos(new BlockPos(1, 8, 1)); // clear of the scattered points, on the ground
+        int radius = 20;
+        List<SafehouseQuery.Safehouse> on = new ArrayList<>();
+        Squads squads = Squads.of(level.getServer());
+        ServerPlayer first = onSortie(h, generator, 1.5, 0, 1.5);
+        ServerPlayer second = onSortie(h, generator, 1.5, 0, 1.5);
+        DirectorSettings director = DirectorSettings.DEFAULT.withNoSpawnZones(List.of());
+        try {
+            Safehouses.setTestQuery(new SafehouseQuery() {
+                @Override
+                public List<Safehouse> active(ServerLevel in) {
+                    return in == level ? on : List.of();
+                }
+
+                @Override
+                public boolean hit(ServerLevel in, BlockPos at, float damage, Entity by) {
+                    return false;
+                }
+            });
+            h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator) == Director.Veto.NONE, "none on, and still no spawns");
+            on.add(new SafehouseQuery.Safehouse(generator, radius));
+
+            // On the floor the generator stands on, a few blocks from it; not a floor up or down.
+            Vec3 by = Vec3.atBottomCenterOf(generator).add(RaidConfig.campRadius() - 1, 0, 0);
+            first.moveTo(by.x, by.y + 4, by.z);
+            h.assertTrue(Extractions.pointAt(first) == null, "a floor up is in the circle");
+            first.moveTo(by.x, by.y - 4, by.z);
+            h.assertTrue(Extractions.pointAt(first) == null, "a floor down is in the circle");
+            first.moveTo(by.x, by.y, by.z);
+            second.moveTo(by.x, by.y, by.z);
+            Extractions.tick(first, 0);
+            Extractions.tick(first, RaidConfig.fixedSeconds() * 20L);
+            h.assertFalse(Sorties.current(first).active(), "the safehouse did not extract");
+            Extractions.tick(second, 1_000);
+            h.assertTrue(Extractions.countingDown(second), "the safehouse was used up by one extraction");
+
+            h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator.offset(radius, 30, 0)) == Director.Veto.NO_SPAWN_ZONE,
+                    "the director may spawn in the safehouse");
+            h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator.offset(radius + 1, 0, 0)) == Director.Veto.NONE,
+                    "the director may not spawn outside the safehouse");
+            h.assertTrue(Director.visitVeto(true, director, level, generator) == Director.Veto.NONE, "the safehouse turns a visit away");
+
+            on.clear();
+            Extractions.tick(second, 1_000 + RaidConfig.fixedSeconds() * 20L);
+            h.assertTrue(Sorties.current(second).active() && !Extractions.countingDown(second), "fallen, the safehouse still extracts");
+            h.assertTrue(Director.veto(true, director, level, EntityType.ZOMBIE, generator) == Director.Veto.NONE, "fallen, and still no spawns");
+        } finally {
+            Safehouses.setTestQuery(null);
             cleanUp(squads, first, second);
         }
         h.succeed();
