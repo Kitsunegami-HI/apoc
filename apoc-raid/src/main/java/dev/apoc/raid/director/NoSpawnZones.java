@@ -3,6 +3,7 @@ package dev.apoc.raid.director;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import dev.apoc.raid.extraction.Camps;
+import dev.apoc.raid.extraction.Safehouses;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,7 +19,7 @@ import org.slf4j.Logger;
 /**
  * The no-spawn zones admins set with {@code /apoc_raid nospawn}, kept with the world (in the overworld's saved data, for
  * every dimension). The config's zones come in through {@link DirectorSettings#noSpawnZones()}; the camp under the ark
- * is one too ({@link Camps#noSpawnAt}).
+ * ({@link Camps#noSpawnAt}) and the safehouses ({@link Safehouses#noSpawnAt}) are some too.
  */
 public final class NoSpawnZones extends SavedData {
     private static final Logger LOG = LogUtils.getLogger();
@@ -70,15 +71,15 @@ public final class NoSpawnZones extends SavedData {
         return Optional.empty();
     }
 
-    /** Whether a zone, from the config or the world, or the camp under the ark, covers {@code pos}. */
+    /** Whether a zone, from the config or the world, or the camp under the ark or a safehouse, covers {@code pos}. */
     public static boolean covers(ServerLevel level, BlockPos pos, List<NoSpawnZone> fromConfig) {
         return covers(level, pos, fromConfig, true);
     }
 
-    /** The same; the camp counts only with {@code camp}. */
+    /** The same; the camp and the safehouses count only with {@code camp}. */
     public static boolean covers(ServerLevel level, BlockPos pos, List<NoSpawnZone> fromConfig, boolean camp) {
         for (NoSpawnZone zone : fromConfig) if (zone.covers(level.dimension(), pos)) return true;
         for (NoSpawnZone zone : of(level.getServer()).zones) if (zone.covers(level.dimension(), pos)) return true;
-        return camp && Camps.noSpawnAt(level, pos);
+        return camp && (Camps.noSpawnAt(level, pos) || Safehouses.noSpawnAt(level, pos));
     }
 }

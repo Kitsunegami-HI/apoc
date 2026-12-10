@@ -12,8 +12,10 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One way out (decided item 28): a marker block an admin or the pack placed, a point scattered over the surface, or the
- * camp under the ark. Its id is where it is: the marker's block, or the column (y 0) of a scattered point or the camp.
+ * One way out (decided item 28): a marker block an admin or the pack placed, a point scattered over the surface, the
+ * camp under the ark, or a safehouse. Its id is where it is: the marker's block or the safehouse's generator, or the
+ * column (y 0) of a scattered point or the camp. A marker's circle lies on its block, a safehouse's on the floor its
+ * generator stands on.
  *
  * <p>A scattered point or the camp stands on the ground near its column: of the columns within {@link #SETTLE}
  * blocks, the lowest whose top is solid and dry (not water or lava), the nearest of those; so not on a lake, and off a
@@ -33,7 +35,7 @@ public record ExtractionPoint(GlobalPos id, Kind kind, int radius, Requirement r
     /** Ticks a settled centre is kept before it is looked for again. */
     private static final long SETTLED_FOR = 200;
 
-    public enum Kind { MARKER, SCATTERED, CAMP }
+    public enum Kind { MARKER, SCATTERED, CAMP, SAFEHOUSE }
 
     private record Settled(@Nullable Vec3 centre, long until) {}
 
@@ -43,6 +45,7 @@ public record ExtractionPoint(GlobalPos id, Kind kind, int radius, Requirement r
     public @Nullable Vec3 centre(ServerLevel level) {
         BlockPos p = id.pos();
         if (kind == Kind.MARKER) return Vec3.atBottomCenterOf(p.above());
+        if (kind == Kind.SAFEHOUSE) return Vec3.atBottomCenterOf(p);
         if (!level.hasChunkAt(p)) return null;
         long now = level.getGameTime();
         Settled settled = SETTLED.get(this);
