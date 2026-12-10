@@ -408,7 +408,7 @@ public final class PressureGameTests {
      * but none of it; a wave visiting a player here brings it back above the budget, at most waveSpawnsPerPlayer times
      * their count factor in one wave.
      */
-    @GameTest(template = ARENA, batch = "pressure_debt", timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = "pressure_debt", timeoutTicks = TestWaits.TIMEOUT)
     public static void debtStaysInItsRegion(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
@@ -416,7 +416,7 @@ public final class PressureGameTests {
         BlockPos elsewhere = pastTheRegion(here);
         List<ChunkPos> forced = force(level, elsewhere, 1);
         // Forced chunks can take many ticks to run on a loaded machine: wait for them, then go on once.
-        TestWaits.waitThen(h, () -> TestWaits.ticking(level, elsewhere, 1), 1000, "the next region's chunks are not running",
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, elsewhere, 1), "the next region's chunks are not running",
                 () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
             GameRules.BooleanValue spawning = level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
             boolean wasSpawning = spawning.get();
@@ -473,14 +473,14 @@ public final class PressureGameTests {
      * outside it (its radius, 5 here, is past the nearest spot, 3). With nobody in it, a wave visits the player where
      * they went and brings nothing near it.
      */
-    @GameTest(template = ARENA, batch = "pressure_camp", timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = "pressure_camp", timeoutTicks = TestWaits.TIMEOUT)
     public static void aCampIsVisitedOnlyWithPlayersInIt(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         BlockPos camp = h.absolutePos(new BlockPos(8, 0, 8));
         BlockPos elsewhere = pastTheRegion(camp);
         List<ChunkPos> forced = force(level, elsewhere, 1);
-        TestWaits.waitThen(h, () -> TestWaits.ticking(level, elsewhere, 1), 1000, "the next region's chunks are not running",
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, elsewhere, 1), "the next region's chunks are not running",
                 () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
             ServerPlayer player = RaidTestPlayers.at(h, CENTRE, 0, CENTRE);
             int wasRadius = RaidConfig.CAMP_NO_SPAWN_RADIUS.get();
