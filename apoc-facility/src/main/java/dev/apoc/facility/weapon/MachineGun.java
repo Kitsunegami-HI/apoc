@@ -14,6 +14,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -25,6 +26,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -47,7 +49,8 @@ public final class MachineGun {
         BlockPos gun = seat.gun();
         double range = FacilityConfig.machineGunRange();
         Vec3 pivot = Vec3.atLowerCornerOf(gun).add(PIVOT), aim = aim(level, gunner, seat, pivot, range);
-        Vec3 muzzle = pivot.add(aim.scale(BARREL)), to = muzzle.add(aim.scale(range)), from = muzzle, end = null;
+        // Looked for from where the gun turns: what its barrel is in, it hits.
+        Vec3 muzzle = pivot.add(aim.scale(BARREL)), to = muzzle.add(aim.scale(range)), from = pivot, end = null;
         boolean block = false;
         int targets = FacilityConfig.machineGunTargets();
         float damage = FacilityConfig.machineGunDamage();
@@ -80,8 +83,8 @@ public final class MachineGun {
     }
 
     /**
-     * Which way the barrel points: at what is in the gunner's sights, who looks over it. At anything all but touching it,
-     * the way they look.
+     * Which way the barrel points: at what is in the gunner's sights, who looks over it, as far as it turns. At anything
+     * all but touching it, the way they look.
      */
     private static Vec3 aim(ServerLevel level, ServerPlayer gunner, GunSeat seat, Vec3 pivot, double range) {
         Vec3 look = Vec3.directionFromRotation(GunSeat.arcPitch(gunner.getXRot()), seat.arcYaw(gunner.getYRot()));
@@ -90,7 +93,10 @@ public final class MachineGun {
         Vec3 sighted = wall == null ? far : wall.getLocation();
         List<Struck> seen = struck(level, gunner, eye, sighted);
         if (!seen.isEmpty()) sighted = seen.getFirst().at;
-        return sighted.distanceToSqr(pivot) < 4 ? look : sighted.subtract(pivot).normalize();
+        if (sighted.distanceToSqr(pivot) < 4) return look;
+        Vec3 to = sighted.subtract(pivot).normalize();
+        float yaw = (float) (Mth.atan2(-to.x, to.z) * Mth.RAD_TO_DEG), pitch = (float) (-Math.asin(to.y) * Mth.RAD_TO_DEG);
+        return Vec3.directionFromRotation(GunSeat.arcPitch(pitch), seat.arcYaw(yaw));
     }
 
     /**
@@ -99,7 +105,10 @@ public final class MachineGun {
      */
     private static @Nullable BlockHitResult wall(ServerLevel level, BlockPos gun, Vec3 from, Vec3 to) {
         return BlockGetter.traverseBlocks(from, to, level, (l, at) -> {
-            if (!l.isLoaded(at)) return BlockHitResult.miss(Vec3.atCenterOf(at), Direction.UP, at.immutable());
+            if (!l.isLoaded(at)) {
+                BlockHitResult edge = Shapes.block().clip(from, to, at);
+                return BlockHitResult.miss(edge == null ? from : edge.getLocation(), Direction.UP, at.immutable());
+            }
             BlockState state = l.getBlockState(at);
             if (at.equals(gun) || state.getBlock() instanceof SandbagBlock && at.closerThan(gun, COVER)) return null;
             return state.getCollisionShape(l, at).clip(from, to, at.immutable());
@@ -130,10 +139,11 @@ public final class MachineGun {
 
     /** Breaks the glass a round came to, if it is and the gunner could. */
     private static boolean shatter(ServerLevel level, ServerPlayer gunner, BlockHitResult wall) {
+        if (wall.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = wall.getBlockPos();
         BlockState state = level.getBlockState(pos);
-        if (wall.getType() != HitResult.Type.BLOCK || !state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)) return false;
-        if (state.getDestroySpeed(level, pos) < 0) return false;
+        if (!state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)) return false;
+        if (state.getDestroySpeed(level, pos) < 0 || !level.mayInteract(gunner, pos)) return false;
         if (CommonHooks.fireBlockBreak(level, gunner.gameMode.getGameModeForPlayer(), gunner, pos, state).isCanceled()) return false;
         return level.destroyBlock(pos, false, gunner);
     }

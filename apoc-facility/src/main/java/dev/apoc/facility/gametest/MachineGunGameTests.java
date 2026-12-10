@@ -30,9 +30,12 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -103,7 +106,7 @@ public final class MachineGunGameTests {
         });
     }
 
-    /** It is not manned when a rule refuses it ({@link PlayerActionEvent}), nor with no room to stand behind it. */
+    /** It is not manned from in front, nor when a rule refuses it ({@link PlayerActionEvent}), nor with no room to stand behind it. */
     @GameTest(template = RANGE, batch = "gun-refused")
     public static void itMayBeRefused(GameTestHelper h) {
         place(h, false);
@@ -116,6 +119,11 @@ public final class MachineGunGameTests {
             use(h, player);
             h.assertFalse(player.isPassenger(), "refused, they man it");
             NeoForge.EVENT_BUS.unregister(refuse);
+            Vec3 before = h.absoluteVec(new Vec3(25.5, 0, 38.5)), behind = player.position();
+            player.moveTo(before);
+            use(h, player);
+            h.assertFalse(player.isPassenger(), "they man it from in front");
+            player.moveTo(behind);
             h.setBlock(GUN.south(), Blocks.STONE);
             use(h, player);
             h.assertFalse(player.isPassenger(), "they stand in a wall behind it");
@@ -250,6 +258,83 @@ public final class MachineGunGameTests {
                     leave(gunner);
                 })
                 .thenSucceed();
+    }
+
+    /** The seat kept out of the world (by a mod), nobody is left riding it. */
+    @GameTest(template = RANGE, batch = "gun-no-seat")
+    public static void withoutASeatNobodyRides(GameTestHelper h) {
+        place(h, false);
+        ServerPlayer player = player(h);
+        Consumer<EntityJoinLevelEvent> refuse = e -> {
+            if (e.getEntity() instanceof GunSeat) e.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(refuse);
+        try {
+            use(h, player);
+            h.assertFalse(player.isPassenger(), "they ride what is not there");
+        } finally {
+            NeoForge.EVENT_BUS.unregister(refuse);
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** One placed before guns had block entities has one once its chunk loads. */
+    @GameTest(template = RANGE)
+    public static void anOldOneIsDrawn(GameTestHelper h) {
+        place(h, false);
+        BlockPos at = h.absolutePos(GUN);
+        LevelChunk chunk = h.getLevel().getChunkAt(at);
+        chunk.removeBlockEntity(at);
+        h.assertTrue(chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK) == null, "it still has one");
+        NeoForge.EVENT_BUS.post(new ChunkEvent.Load(chunk, false));
+        h.assertTrue(chunk.getBlockEntity(at, LevelChunk.EntityCreationType.CHECK) instanceof MachineGunBlockEntity, "it has none");
+        h.succeed();
+    }
+
+    /** A block its barrel is in stops its rounds, though the muzzle is out beyond its edge. */
+    @GameTest(template = RANGE, batch = "gun-barrel")
+    public static void whatItsBarrelIsInStopsIt(GameTestHelper h) {
+        place(h, false);
+        h.setBlock(GUN.north(), Blocks.STONE);
+        IronGolem golem = h.spawn(EntityType.IRON_GOLEM, new Vec3(24.5, 1.5, 34.5));
+        golem.setNoAi(true);
+        golem.setNoGravity(true);
+        ServerPlayer gunner = gunner(h, golem, 5);
+        aim(gunner, h.absoluteVec(new Vec3(24.5, 2.8, 35.2)));
+        seat(gunner).pull(gunner, true);
+        h.runAfterDelay(4, () -> {
+            try {
+                Vec3 eye = gunner.getEyePosition();
+                h.assertTrue(golem.getBoundingBox().clip(eye, eye.add(gunner.getLookAngle().scale(10))).isPresent(), "it is not in their sights");
+                h.assertTrue(gun(h).ammo() < 5 && lost(golem) == 0, "past the stone the barrel is in, it lost " + lost(golem));
+            } finally {
+                leave(gunner);
+            }
+            h.succeed();
+        });
+    }
+
+    /** At its furthest round, what is in the gunner's sights but further round from the gun itself it cannot hit. */
+    @GameTest(template = RANGE, batch = "gun-beside")
+    public static void whatIsTooFarRoundItMisses(GameTestHelper h) {
+        place(h, false);
+        IronGolem beside = h.spawn(EntityType.IRON_GOLEM, new Vec3(28.3, 0, 40.1));
+        beside.setNoAi(true);
+        ServerPlayer gunner = gunner(h, beside, 5);
+        gunner.setYRot(180 + 70);
+        gunner.setXRot(5);
+        seat(gunner).pull(gunner, true);
+        h.runAfterDelay(4, () -> {
+            try {
+                Vec3 eye = gunner.getEyePosition();
+                h.assertTrue(beside.getBoundingBox().clip(eye, eye.add(gunner.getLookAngle().scale(10))).isPresent(), "it is not in their sights");
+                h.assertTrue(gun(h).ammo() < 5 && lost(beside) == 0, "84 degrees round, it lost " + lost(beside));
+            } finally {
+                leave(gunner);
+            }
+            h.succeed();
+        });
     }
 
     /** It turns 70 degrees to either side, 45 up and 25 down, and fires no further round than that. */

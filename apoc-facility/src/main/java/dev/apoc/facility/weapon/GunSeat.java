@@ -49,13 +49,17 @@ public final class GunSeat extends Entity {
         noPhysics = true;
     }
 
-    /** {@code gunner} mans the gun at {@code pos}, unless someone does, there is no room to stand behind it, or they may not. */
+    /**
+     * {@code gunner} mans the gun at {@code pos}, unless someone does, there is no room to stand behind it, or they may
+     * not; nor from in front of it, or one in a window would be a way in.
+     */
     public static void man(ServerPlayer gunner, BlockPos pos, BlockState state) {
         ServerLevel level = gunner.serverLevel();
         if (gunner instanceof FakePlayer || gunner.isPassenger()) return;
         if (!(level.getBlockEntity(pos) instanceof MachineGunBlockEntity gun) || gun.seat() != null) return;
         Direction facing = state.getValue(FixedWeaponBlock.FACING);
         Vec3 behind = Vec3.atBottomCenterOf(pos.relative(facing.getOpposite()));
+        if (gunner.position().subtract(Vec3.atBottomCenterOf(pos)).dot(Vec3.atLowerCornerOf(facing.getNormal())) > 0.5) return;
         if (!level.noCollision(gunner, gunner.getDimensions(Pose.STANDING).makeBoundingBox(behind))) return;
         if (!PlayerActionEvent.allowed(gunner, FixedWeapons.ACTION)) return;
         gun.roll(level);
@@ -63,7 +67,8 @@ public final class GunSeat extends Entity {
         seat.entityData.set(GUN, pos);
         seat.entityData.set(AMMO, gun.ammo());
         seat.moveTo(behind.x, behind.y, behind.z, facing.toYRot(), 0);
-        level.addFreshEntity(seat);
+        // Riding something that is not in the world (a mod refused it), they could not move.
+        if (!level.addFreshEntity(seat)) return;
         if (gunner.startRiding(seat)) gun.setSeat(seat);
         else seat.discard();
     }
