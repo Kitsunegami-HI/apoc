@@ -709,6 +709,8 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
         for vy in (-39, -38):
             b.set(34, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
             b.set(35, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
+    # What it contains: radiation, from under the floor, which reaches all of the vault and no floor above it.
+    b.set(48, -42, 47, "apoc_facility:radiation_source", {"waterlogged": "false"}, {"id": "apoc_facility:radiation_source", "radius": nbt_int(13)})
     # Monumental glowing containment chamber ringed by magitech_conduit columns, diagnostic gear, & top-tier vault crates
     for cx, cz in ((44, 43), (52, 43), (44, 51), (52, 51)):
         for cy in range(-40, -34):

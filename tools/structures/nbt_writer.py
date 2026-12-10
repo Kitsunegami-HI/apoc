@@ -19,6 +19,7 @@ import struct
 DATA_VERSION = 3955
 
 INDESTRUCTIBLE_BLOCKS = {
+    "apoc_facility:radiation_source",
     "apoc_facility:reinforced_bunker_concrete",
     "apoc_facility:reinforced_armor_lining",
     "apoc_facility:reinforced_floor_plate",

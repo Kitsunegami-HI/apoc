@@ -196,6 +196,11 @@ public final class BunkerGameTests {
                 StructureTestHelper.assertLockedRoomSealed(h, relBase, BUNKER_SIZE, seed);
             }
 
+            // What gives off the radiation in the deepest vault: under its floor, as far as its walls
+            h.assertBlockPresent(FacilityBlocks.RADIATION_SOURCE.get(), relBase.offset(gp(48, -42, 47)));
+            h.assertTrue(level.getBlockEntity(absBase.offset(gp(48, -42, 47))).saveWithoutMetadata(registries).getDouble("radius") == 13,
+                    "The radiation does not reach as far as the deepest vault does");
+
             // Walkability from surface entrance across all 3 stairs down to B1, B2, B3 rooms & all 4 locked entrances
             StructureTestHelper.assertReachable(h, relBase, BUNKER_SIZE, gp(15, 1, 1), List.of(
                     gp(15, 1, 8), gp(26, -18, 13), gp(6, -18, 22), gp(25, -18, 7), gp(38, -18, 8),
