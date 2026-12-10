@@ -436,17 +436,12 @@ public final class Disasters {
             if (player.isSpectator()) continue;
             Storm.Here h = s.here(player.getX(), player.getZ(), now, RegionPos.sizeBlocks());
             if (h == null || h.intensity() <= 0) continue;
-            if (h.phase() == DisasterEvent.Phase.ACTIVE && s.told.add(player.getUUID())) {
+            if (h.phase() == DisasterEvent.Phase.ACTIVE && s.heard.add(player.getUUID())) {
                 c.setDirty();
-                player.displayClientMessage(text(s.kind(), "arrived", "apoc_raid.disaster.arrived"), true);
                 playWarning(player, kind.get());
             }
             if (exposure.isPresent() && exposed(player, exposure.get())) {
                 player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * CHECK_EVERY / 20.0));
-                if (s.hinted.add(player.getUUID())) {
-                    c.setDirty();
-                    player.displayClientMessage(text(s.kind(), "exposed", "apoc_raid.disaster.exposed"), true);
-                }
             }
         }
     }
@@ -500,12 +495,6 @@ public final class Disasters {
     /** A disaster's name: {@code disaster.<namespace>.<path>} in the language files. */
     public static Component name(ResourceLocation id) {
         return Component.translatableWithFallback("disaster." + id.getNamespace() + "." + id.getPath().replace('/', '.'), id.toString());
-    }
-
-    /** The kind's own line for {@code what}, or the general one with its name. */
-    private static Component text(ResourceLocation id, String what, String general) {
-        String own = "disaster." + id.getNamespace() + "." + id.getPath().replace('/', '.') + "." + what;
-        return Component.translatableWithFallback(own, "%s", Component.translatable(general, name(id)));
     }
 
     // ---- what others ask ----

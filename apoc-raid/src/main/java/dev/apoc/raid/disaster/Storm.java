@@ -63,9 +63,8 @@ public final class Storm {
     final int index;
     /** The regions it has reached (what it leaves there is left once). */
     final LongOpenHashSet arrived = new LongOpenHashSet();
-    /** The players told it has reached them, and those told what the open sky costs in it (each once a disaster). */
-    final Set<UUID> told = new HashSet<>();
-    final Set<UUID> hinted = new HashSet<>();
+    /** The players who have heard it reach them (once each). */
+    final Set<UUID> heard = new HashSet<>();
     /** The stage last told to everyone. */
     Stage posted = Stage.WARNING;
     /** Stopped by command: it ends without what its end would do. */
@@ -363,8 +362,7 @@ public final class Storm {
         tag.putFloat("wind", wind);
         tag.putInt("index", index);
         tag.putLongArray("arrived", arrived.toLongArray());
-        tag.put("told", uuids(told));
-        tag.put("hinted", uuids(hinted));
+        tag.put("told", uuids(heard));
         tag.putString("posted", posted.name());
         tag.putBoolean("stopped", stopped);
         tag.putBoolean("ended", ended);
@@ -393,8 +391,7 @@ public final class Storm {
         // The first saves wrote -1 for none.
         if (tag.contains("forced_ease") && tag.getLong("forced_ease") != -1) storm.forcedEase = tag.getLong("forced_ease");
         for (long r : tag.getLongArray("arrived")) storm.arrived.add(r);
-        for (Tag t : tag.getList("told", Tag.TAG_INT_ARRAY)) storm.told.add(NbtUtils.loadUUID(t));
-        for (Tag t : tag.getList("hinted", Tag.TAG_INT_ARRAY)) storm.hinted.add(NbtUtils.loadUUID(t));
+        for (Tag t : tag.getList("told", Tag.TAG_INT_ARRAY)) storm.heard.add(NbtUtils.loadUUID(t));
         try {
             storm.posted = Stage.valueOf(tag.getString("posted"));
         } catch (IllegalArgumentException e) {

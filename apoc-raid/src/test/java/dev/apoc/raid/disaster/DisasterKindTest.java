@@ -76,7 +76,8 @@ class DisasterKindTest {
             try (InputStream in = DisasterKindTest.class.getResourceAsStream(file)) {
                 JsonElement json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
                 AtmosphereProfile profile = AtmosphereProfile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
-                assertTrue(profile.haze().orElseThrow().directional() > 0, id + " has no haze towards the eye");
+                // Only its signs point the way: in the storm itself a dark side to the sky would show up what stands before it.
+                assertEquals(id.equals(k.warningAtmosphere().get()), profile.haze().orElseThrow().directional() > 0, id + "'s haze towards the eye");
                 assertTrue(profile.flash().isEmpty(), id + " flashes");
                 // Written back and read again it is the same: nothing was clamped into range on the way in.
                 JsonElement back = AtmosphereProfile.CODEC.encodeStart(JsonOps.INSTANCE, profile).getOrThrow();

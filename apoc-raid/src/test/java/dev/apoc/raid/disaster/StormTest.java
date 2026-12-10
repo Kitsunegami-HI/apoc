@@ -245,10 +245,8 @@ class StormTest {
         s.easeNow(12 * MIN);
         s.arrived.add(EYE.asLong());
         s.posted = Storm.Stage.EASING;
-        UUID told = UUID.randomUUID();
-        UUID hinted = UUID.randomUUID();
-        s.told.add(told);
-        s.hinted.add(hinted);
+        UUID heard = UUID.randomUUID();
+        s.heard.add(heard);
         Storm back = Storm.load(s.save());
         assertNotNull(back);
         assertEquals(s.kind(), back.kind());
@@ -263,7 +261,6 @@ class StormTest {
         }
         assertTrue(back.arrived.contains(EYE.asLong()));
         assertEquals(Storm.Stage.EASING, back.posted);
-        assertTrue(back.told.contains(told) && back.told.size() == 1, "who was told it arrived was not kept");
-        assertTrue(back.hinted.contains(hinted) && back.hinted.size() == 1, "who was told about the open sky was not kept");
+        assertTrue(back.heard.contains(heard) && back.heard.size() == 1, "who has heard it arrive was not kept");
     }
 }

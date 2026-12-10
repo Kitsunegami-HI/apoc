@@ -182,7 +182,9 @@ public final class AshStormScenes {
         if (mc.player == null) return;
         mc.player.setPos(RUN_FROM + (sceneTicks - 100) * RUN_SPEED, Y, Z + 0.5);
         AtmosphereMix.Mixed m = AtmosphereClient.mixed();
-        TRACE.add(new float[] {m.density, m.directional, m.washAmount, m.windX, m.windZ, m.bearingX, m.bearingZ, DisasterWindSound.loudness()});
+        // The way to the eye as it shows: there is one before there is any haze that way.
+        TRACE.add(new float[] {m.density, m.washAmount, m.windX, m.windZ, m.directional * m.bearingX, m.directional * m.bearingZ,
+                DisasterWindSound.loudness()});
     }
 
     @SubscribeEvent
@@ -218,7 +220,7 @@ public final class AshStormScenes {
 
     /** Where each thing drawn began and ended over the run, and the most it moved from one tick to the next. */
     private static void logTrace() {
-        String[] what = {"haze", "towards the eye", "washed", "wind x", "wind z", "eye x", "eye z", "heard"};
+        String[] what = {"haze", "washed", "wind x", "wind z", "towards the eye x", "towards the eye z", "heard"};
         for (int k = 0; k < what.length; k++) {
             float most = 0;
             int at = 0;
