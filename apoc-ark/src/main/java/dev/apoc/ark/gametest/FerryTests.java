@@ -148,9 +148,10 @@ public final class FerryTests {
                     h.assertTrue(pose(h).up() > 0.5 && pose(h).doors() == 0, "it does not fly off: " + pose(h));
                     h.assertTrue(PickupCraft.get().aboard(pad(h), stays), "they have fallen out");
                     NeoForge.EVENT_BUS.post(new PickupEvent.Departed(h.getLevel(), pad(h), List.of(stays)));
-                    stays.stopRiding();
                 })
                 .thenWaitUntil(() -> h.assertTrue(ferries(h).isEmpty(), "it is still there"))
+                // Nobody took them home.
+                .thenExecuteAfter(2, () -> h.assertTrue(stays.getVehicle() == null, "someone still sits in a ferry that is gone"))
                 .thenSucceed();
     }
 

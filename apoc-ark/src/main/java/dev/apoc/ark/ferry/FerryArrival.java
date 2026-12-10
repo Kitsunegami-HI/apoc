@@ -23,8 +23,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public record FerryArrival(Vec3 pad, Vec3 spot) implements CustomPacketPayload {
     /** The middle of the side doors, from the middle of the pad in blocks: to the ferry's left or right, up, towards its nose. */
     private static final double DOOR = 1.5, DOOR_UP = 2.25, DOOR_AHEAD = 1.3;
-    /** How far outside the door the camera stands. */
+    /** How far outside the door the camera stands, or from someone beside the ferry. */
     private static final double OUTSIDE = 7;
+    /** Whoever is further to the side than this is not in the ferry, but beside it. */
+    private static final double BESIDE = 2;
 
     private static final StreamCodec<ByteBuf, Vec3> VEC3 = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
@@ -51,10 +53,12 @@ public record FerryArrival(Vec3 pad, Vec3 spot) implements CustomPacketPayload {
     static void show(ServerPlayer player, BlockPos beacon, Direction facing) {
         Vec3 pad = Vec3.atBottomCenterOf(beacon.above()), eyes = player.getEyePosition();
         Vec3 left = Vec3.atLowerCornerOf(facing.getCounterClockWise().getNormal()), ahead = Vec3.atLowerCornerOf(facing.getNormal());
-        // By the door across from them: the way in is the longer, and the straighter.
-        double side = eyes.subtract(pad).dot(left) > 0 ? -DOOR : DOOR;
-        Vec3 door = pad.add(left.scale(side)).add(ahead.scale(DOOR_AHEAD)).add(0, DOOR_UP, 0);
-        Vec3 spot = CameraShots.reach(player.level(), door, door.add(door.subtract(eyes).normalize().scale(OUTSIDE)));
+        double side = eyes.subtract(pad).dot(left);
+        // By the door across from them: the way in is the longer, and the straighter. Beside the ferry, from behind them.
+        Vec3 door = pad.add(left.scale(side > 0 ? -DOOR : DOOR)).add(ahead.scale(DOOR_AHEAD)).add(0, DOOR_UP, 0);
+        boolean beside = Math.abs(side) > BESIDE;
+        Vec3 from = beside ? eyes : door, out = beside ? left.scale(Math.signum(side)).add(ahead.scale(0.5)).add(0, 0.2, 0) : door.subtract(eyes);
+        Vec3 spot = CameraShots.reach(player.level(), from, from.add(out.normalize().scale(OUTSIDE)));
         // The GameTests' players have no client to show it.
         if (player.connection.hasChannel(TYPE)) PacketDistributor.sendToPlayer(player, new FerryArrival(pad, spot));
     }

@@ -21,7 +21,7 @@ import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 
 /**
  * Where someone sits in a ferry as it takes off, or stands once the benches are full: nothing to see, and gone as soon
- * as they leave it. On clients it goes with the ferry, and so do they; on the server both stay where the ferry stood, but
+ * as they leave it, or the ferry is. On clients it goes with the ferry, and so do they; on the server both stay where the ferry stood, but
  * nothing there hurts them.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -81,7 +81,7 @@ public final class FerrySeat extends Entity {
     @Override
     public void tick() {
         if (!level().isClientSide()) {
-            if (getPassengers().isEmpty()) discard();
+            if (getPassengers().isEmpty() || !(level().getEntity(entityData.get(FERRY)) instanceof Ferry)) discard();
             return;
         }
         if (home == null) home = position();

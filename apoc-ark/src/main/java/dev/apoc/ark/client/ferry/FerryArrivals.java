@@ -53,6 +53,7 @@ public final class FerryArrivals {
         if (mc.level != level) {
             arrival = null;
             level = null;
+            left = 0;
         } else if (arrival != null) {
             if (mc.screen instanceof ReceivingLevelScreen) return;
             boolean there = !level.getEntitiesOfClass(Ferry.class, AABB.ofSize(arrival.pad(), 2, 2, 2)).isEmpty();
