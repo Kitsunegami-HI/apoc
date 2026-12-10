@@ -25,9 +25,9 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * The screen of a {@link Searchable}: its slots above, the player's inventory below, laid out as a chest of one to six
  * rows. Things only come out: nothing can be put into its slots, by hand, shift-click, drag or swap. A slot the player
- * cannot see yet (see {@link SearchState}) reaches the client as empty and cannot be taken; the client learns which slots
- * are hidden, which one is being searched and how far, through data slots. The search moves as the server sends the
- * menu's changes, once each tick while it is open.
+ * cannot see into yet (see {@link SearchState}) reaches the client as hidden, with nothing in it, and cannot be taken;
+ * the client learns which slots are hidden, which one is being searched and how far, through data slots. The search
+ * moves as the server sends the menu's changes, once each tick while it is open.
  */
 public final class SearchMenu extends AbstractContainerMenu {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ApocRaid.MODID);
@@ -99,7 +99,7 @@ public final class SearchMenu extends AbstractContainerMenu {
         return rows;
     }
 
-    /** Whether the player cannot see slot {@code slot} of the container yet. */
+    /** Whether slot {@code slot} of the container holds something the player cannot see yet. */
     public boolean isHidden(int slot) {
         if (slot < 0 || slot >= rows * 9) return false;
         return ((hidden[slot / 16].get() & 0xFFFF) >> (slot % 16) & 1) != 0;
@@ -135,7 +135,7 @@ public final class SearchMenu extends AbstractContainerMenu {
         SearchState search = target.search();
         int[] words = new int[MASK_WORDS];
         for (int i = 0; i < rows * 9; i++) {
-            if (i >= search.size() || !search.visibleTo(i, player)) words[i / 16] |= 1 << (i % 16);
+            if (i < search.size() && !search.visibleTo(i, player)) words[i / 16] |= 1 << (i % 16);
         }
         for (int w = 0; w < MASK_WORDS; w++) hidden[w].set((short) words[w]);
         cursor.set(search.cursor());

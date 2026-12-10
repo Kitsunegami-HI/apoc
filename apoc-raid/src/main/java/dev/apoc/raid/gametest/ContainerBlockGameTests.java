@@ -106,7 +106,7 @@ public final class ContainerBlockGameTests {
     }
 
     private static boolean allRevealed(LootContainerBlockEntity container) {
-        for (int i = 0; i < container.search().size(); i++) if (!container.search().revealed(i)) return false;
+        for (int i = 0; i < container.search().size(); i++) if (!container.search().visibleTo(i, null)) return false;
         return true;
     }
 

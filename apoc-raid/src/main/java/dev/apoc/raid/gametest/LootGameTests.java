@@ -82,19 +82,29 @@ public final class LootGameTests {
         return n;
     }
 
-    /** Searches until every slot is revealed; returns the game time it got to. */
+    /** Searches until everything in it is revealed; returns the game time it got to. */
     private static long searchAll(SearchState search, List<? extends Player> searchers, long from) {
         long now = from;
-        for (int guard = 0; guard < 10_000; guard++) {
-            boolean all = true;
-            for (int i = 0; i < search.size(); i++) all &= search.revealed(i);
-            if (all) break;
-            search.advance(now++, searchers);
-        }
+        for (int guard = 0; guard < 10_000 && !allSearched(search); guard++) search.advance(now++, searchers);
         return now;
     }
 
-    /** Nothing is rolled until a player opens it; then the loot is there but hidden, from the player and from the world. */
+    private static boolean allSearched(SearchState search) {
+        for (int i = 0; i < search.size(); i++) if (!search.visibleTo(i, null)) return false;
+        return true;
+    }
+
+    private static int firstStone(SearchState search) {
+        for (int i = 0; i < search.size(); i++) if (search.item(i).is(Items.STONE)) return i;
+        return -1;
+    }
+
+    private static int firstEmpty(SearchState search) {
+        for (int i = 0; i < search.size(); i++) if (search.item(i).isEmpty()) return i;
+        return -1;
+    }
+
+    /** Nothing is rolled until a player opens it; then the loot is there but hidden, from the player and from the world; empty slots are not. */
     @GameTest(template = EMPTY)
     public static void rollsWhenOpenedAndHides(GameTestHelper h) {
         LootContainerBlockEntity container = container(h, FIXED);
@@ -115,8 +125,9 @@ public final class LootGameTests {
             menu.broadcastChanges();
             for (int i = 0; i < 9; i++) {
                 h.assertTrue(menu.getSlot(i).getItem().isEmpty(), "slot " + i + " shows " + menu.getSlot(i).getItem() + " before it was searched");
-                h.assertFalse(menu.getSlot(i).mayPickup(player), "slot " + i + " can be taken before it was searched");
-                h.assertTrue(menu.isHidden(i), "slot " + i + " is not marked hidden");
+                boolean holds = !search.item(i).isEmpty();
+                h.assertTrue(menu.getSlot(i).mayPickup(player) != holds, "slot " + i + " can be taken before it was searched");
+                h.assertTrue(menu.isHidden(i) == holds, "slot " + i + " holds " + search.item(i) + ", and is marked hidden: " + menu.isHidden(i));
             }
             h.assertTrue(container.isEmpty(), "the world sees items before the search");
             h.assertTrue(h.getBlockState(AT).getAnalogOutputSignal(h.getLevel(), h.absolutePos(AT)) == 0, "a comparator reads the unsearched loot");
@@ -126,7 +137,7 @@ public final class LootGameTests {
         h.succeed();
     }
 
-    /** The search goes slot by slot in order, each slot taking its quality's time (an empty one two ticks). */
+    /** The search goes in order through the slots that hold something, each taking its quality's time, and past the empty ones at once. */
     @GameTest(template = EMPTY)
     public static void searchRevealsInOrder(GameTestHelper h) {
         LootContainerBlockEntity container = container(h, FIXED);
@@ -138,8 +149,9 @@ public final class LootGameTests {
             h.assertTrue(searchers.equals(List.of(player)), "the searchers are " + searchers);
             long now = 1_000;
             for (int i = 0; i < search.size(); i++) {
+                if (search.item(i).isEmpty()) continue;
                 int ticks = search.ticksToReveal(i);
-                int expected = search.item(i).isEmpty() ? SearchState.EMPTY_SLOT_TICKS : Quality.of(search.item(i)).ticks();
+                int expected = Quality.of(search.item(i)).ticks();
                 h.assertTrue(ticks == expected, "slot " + i + " takes " + ticks + " ticks, not " + expected);
                 for (int t = 1; t < ticks; t++) {
                     h.assertFalse(search.advance(now++, searchers), "slot " + i + " revealed after " + t + " of " + ticks + " ticks");
@@ -147,8 +159,13 @@ public final class LootGameTests {
                     h.assertFalse(search.advance(now - 1, searchers), "a second step in the same tick moved the search");
                 }
                 h.assertTrue(search.advance(now++, searchers), "slot " + i + " not revealed after " + ticks + " ticks");
-                for (int j = 0; j < search.size(); j++) h.assertTrue(search.revealed(j) == (j <= i), "after slot " + i + ", slot " + j + " revealed: " + search.revealed(j));
+                for (int j = 0; j < search.size(); j++) {
+                    h.assertTrue(search.visibleTo(j, player) == (j <= i || search.item(j).isEmpty()), "after slot " + i + ", slot " + j + " shows: "
+                            + search.visibleTo(j, player));
+                }
             }
+            h.assertFalse(search.advance(now, searchers), "something was revealed after the last");
+            h.assertTrue(search.cursor() == -1, "with everything searched, slot " + search.cursor() + " is being searched");
             SearchMenu menu = (SearchMenu) player.containerMenu;
             menu.broadcastChanges();
             for (int i = 0; i < 9; i++) {
@@ -159,6 +176,45 @@ public final class LootGameTests {
             h.assertTrue(Quality.COMMON.ticks() == 10 && Quality.LEGENDARY.ticks() == 100, "qualities take " + Quality.COMMON.ticks() + "-" + Quality.LEGENDARY.ticks() + " ticks, not 0.5-5 s");
             for (int q = 1; q < Quality.values().length; q++) {
                 h.assertTrue(Quality.values()[q].ticks() > Quality.values()[q - 1].ticks(), Quality.values()[q] + " is not slower than " + Quality.values()[q - 1]);
+            }
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Empty slots show as empty at once, to anyone, with nothing to search: in what was rolled, in a save from when they
+     * had to be searched, and those past the end of what a container holds.
+     */
+    @GameTest(template = EMPTY)
+    public static void emptySlotsShowAtOnce(GameTestHelper h) {
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            SearchState search = new SearchState();
+            List<ItemStack> loot = new ArrayList<>(Collections.nCopies(9, ItemStack.EMPTY));
+            loot.set(7, new ItemStack(Items.STONE));
+            search.fill(loot, 1);
+            CompoundTag saved = new CompoundTag();
+            search.save(saved, h.getLevel().registryAccess());
+            h.assertTrue(saved.getLongArray("revealed").length == 0, "slots not searched were saved as searched");
+            SearchState loaded = new SearchState();
+            loaded.load(saved, h.getLevel().registryAccess());
+            for (SearchState s : List.of(search, loaded)) {
+                for (int i = 0; i < 9; i++) h.assertTrue(s.visibleTo(i, player) == (i != 7), "slot " + i + " shows: " + s.visibleTo(i, player));
+                h.assertFalse(s.advance(1, List.of(player)), "the stone took no time");
+                h.assertTrue(s.cursor() == 7, "the first slot searched is " + s.cursor() + ", not the stone's");
+            }
+
+            TestSearchable nothing = new TestSearchable();
+            for (int size : new int[] {0, 9}) {
+                nothing.search().fill(Collections.nCopies(size, ItemStack.EMPTY), 1);
+                SearchMenu.open(player, nothing, net.minecraft.network.chat.Component.literal("nothing"));
+                SearchMenu menu = (SearchMenu) player.containerMenu;
+                menu.broadcastChanges();
+                h.assertTrue(menu.searchCursor() == -1, size + " empty slots: searching slot " + menu.searchCursor());
+                for (int i = 0; i < 9; i++) h.assertFalse(menu.isHidden(i), size + " empty slots: slot " + i + " is marked hidden");
+                player.closeContainer();
             }
         } finally {
             RaidTestPlayers.leave(player);
@@ -177,12 +233,8 @@ public final class LootGameTests {
             searchAll(search, search.searchers(), 0);
             SearchMenu menu = (SearchMenu) player.containerMenu;
             menu.broadcastChanges();
-            int stone = -1;
-            int empty = -1;
-            for (int i = 0; i < 9; i++) {
-                if (search.item(i).is(Items.STONE) && stone < 0) stone = i;
-                if (search.item(i).isEmpty() && empty < 0) empty = i;
-            }
+            int stone = firstStone(search);
+            int empty = firstEmpty(search);
             menu.clicked(stone, 0, ClickType.PICKUP, player);
             h.assertTrue(menu.getCarried().is(Items.STONE), "could not take a searched stone: carrying " + menu.getCarried());
             menu.clicked(empty, 0, ClickType.PICKUP, player);
@@ -232,9 +284,7 @@ public final class LootGameTests {
                 .thenExecute(() -> h.assertTrue(comparatorOutput(h, comparator) == 0, "the comparator reads unsearched loot"))
                 .thenWaitUntil(() -> {
                     menu.broadcastChanges();
-                    boolean all = true;
-                    for (int i = 0; i < search.size(); i++) all &= search.revealed(i);
-                    h.assertTrue(all, "the search is not done");
+                    h.assertTrue(allSearched(search), "the search is not done");
                 })
                 .thenExecute(() -> RaidTestPlayers.leave(player))
                 .thenWaitUntil(() -> h.assertTrue(comparatorOutput(h, comparator) > 0, "the comparator does not see the searched stone"))
@@ -259,9 +309,7 @@ public final class LootGameTests {
         SearchState search = container.search();
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
         container.open(player);
-        int firstStone = -1;
-        for (int i = 0; i < search.size() && firstStone < 0; i++) if (search.item(i).is(Items.STONE)) firstStone = i;
-        int stone = firstStone;
+        int stone = firstStone(search);
         h.startSequence()
                 .thenWaitUntil(() -> {
                     ((SearchMenu) player.containerMenu).broadcastChanges();
@@ -305,9 +353,7 @@ public final class LootGameTests {
         container.open(b);
         SearchMenu menuA = (SearchMenu) a.containerMenu;
         SearchMenu menuB = (SearchMenu) b.containerMenu;
-        int firstStone = -1;
-        for (int i = 0; i < search.size() && firstStone < 0; i++) if (search.item(i).is(Items.STONE)) firstStone = i;
-        int stone = firstStone;
+        int stone = firstStone(search);
         Runnable both = () -> {
             menuA.broadcastChanges();
             menuB.broadcastChanges();
@@ -343,7 +389,7 @@ public final class LootGameTests {
         return search.cursor() < 0 ? 0 : Math.round(search.progress() * search.ticksToReveal(search.cursor()));
     }
 
-    /** Neither a number-key swap nor a drag puts anything in, into a searched empty slot or an unsearched one. */
+    /** Neither a number-key swap nor a drag puts anything in, into an empty slot or an unsearched one. */
     @GameTest(template = EMPTY)
     public static void swapAndDragPutNothingIn(GameTestHelper h) {
         LootContainerBlockEntity container = container(h, FIXED);
@@ -353,8 +399,7 @@ public final class LootGameTests {
             container.open(player);
             SearchMenu menu = (SearchMenu) player.containerMenu;
             searchAll(search, List.of(player), 0);
-            int empty = -1;
-            for (int i = 0; i < search.size() && empty < 0; i++) if (search.item(i).isEmpty()) empty = i;
+            int empty = firstEmpty(search);
             player.getInventory().setItem(0, new ItemStack(Items.DIRT, 3));
             menu.clicked(empty, 0, ClickType.SWAP, player);
             h.assertTrue(count(search, Items.DIRT) == 0, "a number-key swap put dirt in");
@@ -372,9 +417,11 @@ public final class LootGameTests {
             other.setType(FIXED);
             other.open(player);
             SearchMenu hiddenMenu = (SearchMenu) player.containerMenu;
-            hiddenMenu.clicked(0, 0, ClickType.SWAP, player);
-            h.assertTrue(count(other.search(), Items.DIRT) == 0, "a swap into an unsearched slot put dirt in");
-            h.assertTrue(player.getInventory().getItem(0).getCount() == 3, "a swap with an unsearched slot moved the dirt");
+            for (int slot : new int[] {firstStone(other.search()), firstEmpty(other.search())}) {
+                hiddenMenu.clicked(slot, 0, ClickType.SWAP, player);
+                h.assertTrue(count(other.search(), Items.DIRT) == 0, "a swap into slot " + slot + " of an unsearched container put dirt in");
+                h.assertTrue(player.getInventory().getItem(0).getCount() == 3, "a swap with slot " + slot + " of an unsearched container moved the dirt");
+            }
         } finally {
             RaidTestPlayers.leave(player);
         }
@@ -387,9 +434,7 @@ public final class LootGameTests {
         LootContainerBlockEntity container = container(h, FIXED);
         SearchState search = container.search();
         h.assertTrue(container.prepare(region(1, 0, 0), null), "the first opening did not roll");
-        int first = -1;
-        for (int i = 0; i < search.size() && first < 0; i++) if (search.item(i).is(Items.STONE)) first = i;
-        search.setItem(first, ItemStack.EMPTY);
+        search.setItem(firstStone(search), ItemStack.EMPTY);
         h.assertFalse(container.prepare(region(1, 0, 0), null), "rolled again in the same epoch");
         h.assertTrue(count(search, Items.STONE) == 2, "the taken stone came back in the same epoch");
         h.assertTrue(container.prepare(region(1, 0, 1), null), "did not roll again in a new epoch");
@@ -449,10 +494,9 @@ public final class LootGameTests {
         SearchState search = container.search();
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
         List<ServerPlayer> searchers = List.of(player);
-        int firstStone = -1;
-        for (int i = 0; i < search.size() && firstStone < 0; i++) if (search.item(i).is(Items.STONE)) firstStone = i;
+        int stone = firstStone(search);
         long now = 0;
-        while (!search.revealed(firstStone)) search.advance(now++, searchers);
+        while (!search.revealed(stone)) search.advance(now++, searchers);
         RaidTestPlayers.leave(player);
         h.getLevel().destroyBlock(h.absolutePos(AT), false);
         h.assertItemEntityCountIs(Items.STONE, AT, 2, 1);
