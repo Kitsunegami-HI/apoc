@@ -1,0 +1,17 @@
+{
+  "values": [
+    "apoc_facility:weathered_concrete",
+    "apoc_facility:weathered_concrete_wall",
+    "apoc_facility:corrugated_sheet",
+    "apoc_facility:wire_mesh_fence",
+    "apoc_facility:wire_mesh_top",
+    "apoc_facility:gabion_barrier",
+    "apoc_facility:boarded_window",
+    "minecraft:sandstone",
+    "minecraft:smooth_sandstone",
+    "minecraft:cut_sandstone",
+    "minecraft:sandstone_wall",
+    "minecraft:spruce_fence",
+    "minecraft:acacia_fence"
+  ]
+}
