@@ -51,6 +51,7 @@
   "block.apoc_facility.exhaust_fan": "Industrial Exhaust Fan",
   "block.apoc_facility.field_generator": "Portable Field Generator",
   "block.apoc_facility.trailer_generator": "Heavy Trailer Generator",
+  "block.apoc_facility.safehouse_generator": "Safehouse Generator",
   "block.apoc_facility.radio_station": "Tactical Radio Station",
   "block.apoc_facility.comms_antenna": "Communications Mast Antenna",
   "block.apoc_facility.broadcast_speaker": "Base Broadcast Speaker",

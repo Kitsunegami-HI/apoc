@@ -51,6 +51,7 @@
   "block.apoc_facility.exhaust_fan": "工业排风扇",
   "block.apoc_facility.field_generator": "便携野战发电机",
   "block.apoc_facility.trailer_generator": "重型拖车发电机",
+  "block.apoc_facility.safehouse_generator": "安全屋发电机",
   "block.apoc_facility.radio_station": "野战电台台站",
   "block.apoc_facility.comms_antenna": "通讯桅杆天线",
   "block.apoc_facility.broadcast_speaker": "基地广播喇叭",
