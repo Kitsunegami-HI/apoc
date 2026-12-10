@@ -154,12 +154,12 @@ public final class TradeScenes {
                 new Scene("merchant_trusted", TradePoints.Kind.SHELF, ApocTrade.id("farm"), p -> {
                     money(p, 900);
                     Trust trust = Trust.get(p.server);
-                    trust.add(p.getUUID(), ApocTrade.id("farm"), 480 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
+                    trust.add(p.getUUID(), ApocTrade.id("farm"), 230 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
                 }, s -> buy(s), s -> new double[] {0, 0}),
                 new Scene("merchant_commissions", TradePoints.Kind.SHELF, ApocTrade.id("farm"), p -> {
                     money(p, 900);
                     Trust trust = Trust.get(p.server);
-                    trust.add(p.getUUID(), ApocTrade.id("farm"), 600 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
+                    trust.add(p.getUUID(), ApocTrade.id("farm"), 300 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
                     // One under way, one ready.
                     for (String id : new String[] {"farm_melons", "farm_breed"}) {
                         if (!Commissions.accepted(p, ApocTrade.id(id))) Commissions.act(p, ApocTrade.id("farm"), ApocTrade.id(id));

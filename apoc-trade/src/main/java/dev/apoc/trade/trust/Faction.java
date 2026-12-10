@@ -12,7 +12,7 @@ import net.minecraft.network.chat.ComponentSerialization;
  * {@code data/<namespace>/apoc_trade/faction/<path>.json}.
  *
  * <pre>{@code
- * {"name": "Supply Farm", "trust": [500, 2000, 6000]}
+ * {"name": "Supply Farm", "trust": [250, 1000, 3000]}
  * }</pre>
  *
  * {@code trust} is how much money a player must have traded with it, in all, for level 2, level 3 and so on; everyone
