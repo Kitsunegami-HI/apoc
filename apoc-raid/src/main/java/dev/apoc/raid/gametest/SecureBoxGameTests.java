@@ -6,6 +6,9 @@ import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.secure.SecureBox;
 import dev.apoc.raid.secure.SecureBoxMenu;
+import dev.apoc.raid.sortie.Intel;
+import dev.apoc.raid.sortie.Sortie;
+import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
 import java.util.List;
 import java.util.Map;
@@ -298,6 +301,51 @@ public final class SecureBoxGameTests {
             open(h, player);
         } finally {
             SortieTestHooks.refuse = null;
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Intel in the box is settled on extracting, as in the inventory: this sortie's, and what outlasted one that ended in
+     * death. Giving the sortie up voids it there too.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void extractingSettlesTheIntelInTheBox(GameTestHelper h) {
+        ServerPlayer dead = player(h);
+        ServerPlayer player = dead;
+        try {
+            Sorties.start(dead, dead.blockPosition());
+            put(dead, 1, Intel.FIELD_NOTES.get(), 2);
+            dead.closeContainer();
+            h.assertTrue(Intel.stampedWith(inBox(dead, 1), Sorties.current(dead).id()), "intel in the box is not stamped");
+            dead.kill();
+            player = respawn(dead);
+
+            Sortie sortie = Sorties.start(player, player.blockPosition());
+            put(player, 0, Intel.FIELD_NOTES.get(), 1);
+            put(player, 2, Items.NETHER_STAR, 3);
+            player.closeContainer();
+            int xp = player.totalExperience;
+            SortieSummary summary = Sorties.extract(player, Sorties.BY_COMMAND).orElseThrow();
+            h.assertTrue(summary.sortie().equals(sortie.id()) && summary.intel().stacks().size() == 1 && holds(summary.intel().stacks().getFirst(),
+                    Intel.FIELD_NOTES.get(), 3), "settled " + summary.intel());
+            h.assertTrue(player.totalExperience - xp == 90, "three field notes gave " + (player.totalExperience - xp) + " experience, not 3 x 30");
+            h.assertTrue(inBox(player, 0).isEmpty() && inBox(player, 1).isEmpty() && holds(inBox(player, 2), Items.NETHER_STAR, 3), "left in the box: "
+                    + inBox(player, 0) + ", " + inBox(player, 1) + ", " + inBox(player, 2));
+
+            Sorties.start(player, player.blockPosition());
+            put(player, 0, Intel.FIELD_NOTES.get(), 1);
+            player.closeContainer();
+            summary = Sorties.abandon(player).orElseThrow();
+            h.assertTrue(summary.intel().stacks().size() == 1 && Intel.stamp(inBox(player, 0)).map(Intel.Stamp::voided).orElse(false),
+                    "giving up voided " + summary.intel() + ", in the box: " + inBox(player, 0).getComponents());
+            Sorties.start(player, player.blockPosition());
+            player.closeContainer();
+            summary = Sorties.extract(player, Sorties.BY_COMMAND).orElseThrow();
+            h.assertTrue(summary.intel().stacks().isEmpty() && holds(inBox(player, 0), Intel.FIELD_NOTES.get(), 1), "void intel was settled");
+        } finally {
+            RaidTestPlayers.leave(dead);
             RaidTestPlayers.leave(player);
         }
         h.succeed();
