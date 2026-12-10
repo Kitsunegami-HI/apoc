@@ -1,5 +1,7 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.radiation.RadiationSourceBlock;
+import dev.apoc.facility.radiation.RadiationSourceBlockEntity;
 import dev.apoc.facility.safehouse.SafehouseGeneratorBlock;
 import dev.apoc.facility.safehouse.SafehouseGeneratorBlockEntity;
 import dev.apoc.facility.security.EmergencyExitButtonBlock;
@@ -13,6 +15,7 @@ import dev.apoc.facility.security.SecurityShutterTopBlock;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -20,11 +23,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Registry of Phase-1 restricted-zone enclosure blocks, security doors/shutters, access terminals, and the safehouse generator. */
+/** Registry of Phase-1 restricted-zone enclosure blocks, security doors/shutters, access terminals, the safehouse generator, and the radiation source. */
 public final class FacilityBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocFacility.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
@@ -71,6 +75,14 @@ public final class FacilityBlocks {
     public static final Supplier<BlockEntityType<SafehouseGeneratorBlockEntity>> SAFEHOUSE_GENERATOR_ENTITY = BLOCK_ENTITIES.register(
             "safehouse_generator", () -> BlockEntityType.Builder.of(SafehouseGeneratorBlockEntity::new, SAFEHOUSE_GENERATOR.get()).build(null));
 
+    // --- 4. The radiation source (seen only by who builds with it) ---------------------------------------------------
+    public static final DeferredBlock<RadiationSourceBlock> RADIATION_SOURCE = registerSimple("radiation_source",
+            () -> new RadiationSourceBlock(indestructible(MapColor.NONE, SoundType.STONE).noCollission().noOcclusion()));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<RadiationSourceBlockEntity>> RADIATION_SOURCE_ENTITY = BLOCK_ENTITIES.register(
+            "radiation_source", () -> BlockEntityType.Builder.of(RadiationSourceBlockEntity::new, RADIATION_SOURCE.get()).build(null));
+
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<SecurityLockBlockEntity>> LOCK_BLOCK_ENTITY = BLOCK_ENTITIES.register(
             "security_lock",
@@ -88,6 +100,9 @@ public final class FacilityBlocks {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) event.accept(RADIATION_SOURCE.get());
+        });
     }
 
     private static BlockBehaviour.Properties indestructible(MapColor color, SoundType sound) {

@@ -16,6 +16,7 @@
     "apoc_facility:keycard_reader",
     "apoc_facility:emergency_exit_button",
     "apoc_facility:safehouse_generator",
+    "apoc_facility:radiation_source",
     "apoc_facility:ammo_crate",
     "apoc_facility:equipment_crate",
     "apoc_facility:weapon_case_left",
