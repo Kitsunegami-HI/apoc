@@ -48,6 +48,9 @@ public final class Ferries {
     public static final Supplier<EntityType<FerryHull>> HULL = TYPES.register("ferry_hull", () -> EntityType.Builder.<FerryHull>of(FerryHull::new, MobCategory.MISC)
             .sized(1, 1).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_hull"));
+    public static final Supplier<EntityType<FerrySeat>> SEAT = TYPES.register("ferry_seat", () -> EntityType.Builder.<FerrySeat>of(FerrySeat::new, MobCategory.MISC)
+            .sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
+            .build("ferry_seat"));
 
     /** How long a ferry waits at most for those it has brought to see it. */
     private static final int MAX_UNSEEN = 400;
@@ -86,6 +89,18 @@ public final class Ferries {
     /** The ferry visiting the pad over the block at {@code beacon}: the newest, if one is still flying off. */
     public static Optional<FerryFlight> visiting(GlobalPos beacon) {
         return VISITS.reversed().stream().filter(v -> v.beacon.equals(beacon)).findFirst().map(v -> v.flight);
+    }
+
+    /** The ferry over the block at {@code beacon}, if it is loaded: the newest, if one is still flying off. */
+    static Optional<Ferry> ferry(GlobalPos beacon) {
+        return VISITS.reversed().stream().filter(v -> v.beacon.equals(beacon)).findFirst().map(v -> v.ferry).filter(f -> !f.isRemoved());
+    }
+
+    /** The ferry there, which stands, shuts its doors {@code now} and lifts off at {@code liftsOff}. */
+    static void takeOff(GlobalPos beacon, long now, long liftsOff) {
+        for (Visit visit : VISITS) {
+            if (visit.beacon.equals(beacon) && visit.flight.leaves() == FerryFlight.STAYS) visit.fly(visit.flight.leaving(now, liftsOff));
+        }
     }
 
     /** A ferry visits the pad over the block at {@code beacon}, coming down facing {@code facing} (a yaw). */

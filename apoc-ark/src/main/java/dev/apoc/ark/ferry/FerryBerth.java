@@ -9,8 +9,6 @@ import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.Safehouses;
-import dev.apoc.fx.ScreenCover;
-import dev.apoc.fx.ScreenFx;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.service.PickupQuery;
@@ -47,7 +45,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * (#222). A ferry stands there. Someone picks where to at the ferry desk, the camp under the ark or a safehouse that is
  * on; {@link #COUNTDOWN} ticks later everyone who stands on the berth goes, for free, whoever picked: not in squads,
  * and whoever has stepped off stays. Each is asked for as a pod launch is ({@link PodLaunches#LAUNCH_ACTION}); one
- * refused stays.
+ * refused stays. They watch themselves take off ({@link FerryTakeOff}), and whoever is still in their seat as the
+ * screen goes white is set down; one who has logged out, died or been teleported away meanwhile is not.
  *
  * <p>They are set down on the pad there ({@link PickupQuery}), a block each, aboard a ferry that stands there for a moment
  * before it flies off, or beside it once that is full. One that has come there for a pickup does for both. With no pad it is where a pod would come down: at the camp, or by the safehouse's generator. The ferry at
@@ -64,8 +63,6 @@ public final class FerryBerth {
     private static final int RADIUS = 3, SIDE = 2 * RADIUS + 1;
     /** How much longer it waits for the ground to load there before it gives up. */
     private static final int MAX_WAIT = 600;
-    /** The white the passengers see, over the change of dimension. */
-    private static final int COVER_IN = 15, COVER_HOLD = 20, COVER_OUT = 20;
     /** Ticks the ferry stands on the pad it has brought people to, once they see it, and takes to come down to its berth again. */
     private static final int STANDS = 120, BACK_IN = 160;
     /** How far below the berth's floor and above it someone still stands on it. */
@@ -90,13 +87,12 @@ public final class FerryBerth {
         final long leavesAt;
         /** The surface chunks it holds loaded. */
         final Set<ChunkPos> held = new HashSet<>();
-        /** Once it has left: who is aboard, and where each is set down, when. */
+        /** Once it has left: who is aboard, and since when. */
         final List<UUID> aboard = new ArrayList<>();
-        final List<BlockPos> places = new ArrayList<>();
+        long leftAt = -1;
         @Nullable BlockPos pad;
         /** The way the ferry on the pad over {@link #pad} faces; no pad if none is to come there, or one has already. */
         Direction facing = Direction.NORTH;
-        long downAt = -1;
 
         Trip(ResourceLocation to, BlockPos target, Component name, long leavesAt) {
             this.to = to;
@@ -202,8 +198,10 @@ public final class FerryBerth {
         keepBerthed(server);
         if (trip == null) return;
         long now = server.getTickCount();
-        if (trip.downAt >= 0) {
-            if (now >= trip.downAt) setDown(server, trip);
+        if (trip.leftAt >= 0) {
+            int tick = (int) (now - trip.leftAt);
+            if (tick >= FerryTakeOff.OVER) setDown(server, trip);
+            else Ferries.ferry(berthed).ifPresent(ferry -> FerryTakeOff.tick(ferry, passengers(server, trip, tick), tick));
         } else if (now >= trip.leavesAt) {
             leave(server, trip, now);
         } else if ((trip.leavesAt - now) % 20 == 0) {
@@ -228,29 +226,40 @@ public final class FerryBerth {
             else going.add(player);
         }
         if (!going.isEmpty()) trip.facing = going.getFirst().getDirection();
-        if (!waits && !going.isEmpty()) trip.places.addAll(places(surface, area, trip, going.size()));
-        if (trip.places.isEmpty()) {
+        if (waits || going.isEmpty() || places(surface, area, trip, going.size()).isEmpty()) {
             callOff(server, going.isEmpty() ? null : Component.translatable("apoc_ark.ferry.no_site"));
             return;
         }
-        for (ServerPlayer player : going) {
-            trip.aboard.add(player.getUUID());
-            ScreenFx.cover(player, ScreenCover.white(COVER_IN, COVER_HOLD, COVER_OUT));
-        }
-        trip.downAt = now + COVER_IN;
-        if (berthed != null) Ferries.leave(berthed, ArkDimension.level(server).getGameTime(), false);
+        for (ServerPlayer player : going) trip.aboard.add(player.getUUID());
+        trip.leftAt = now + 1;
+        long time = ArkDimension.level(server).getGameTime() + 1;
+        if (berthed != null) Ferries.takeOff(berthed, time, time + FerryTakeOff.LIFTS_OFF);
         away = true;
+    }
+
+    /** Those still aboard, {@code tick} ticks after it has left: from when they sit, those in their seats. */
+    private static List<ServerPlayer> passengers(MinecraftServer server, Trip trip, int tick) {
+        return trip.aboard.stream().map(server.getPlayerList()::getPlayer)
+                .filter(p -> p != null && p.isAlive() && (tick > FerryTakeOff.SITS ? p.getVehicle() instanceof FerrySeat : p.level().dimension().equals(ArkDimension.key()))).toList();
     }
 
     /** The passengers' screens are white: down they go, and a ferry stands on the pad there. */
     private static void setDown(MinecraftServer server, Trip trip) {
         ServerLevel surface = PodLaunches.surface(server);
+        LandingArea area = LandingArea.current(server).orElse(null);
+        List<ServerPlayer> passengers = passengers(server, trip, FerryTakeOff.OVER);
+        // It may look different there by now.
+        List<BlockPos> places = surface == null || area == null ? List.of() : places(surface, area, trip, passengers.size());
+        if (places.isEmpty()) {
+            passengers.forEach(ServerPlayer::stopRiding);
+            callOff(server, passengers.isEmpty() ? null : Component.translatable("apoc_ark.ferry.no_site"));
+            return;
+        }
         // First the ferry, so they have a floor to stand on.
-        if (surface != null && trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), trip.aboard, STANDS);
-        for (int i = 0; surface != null && i < trip.aboard.size(); i++) {
-            ServerPlayer player = server.getPlayerList().getPlayer(trip.aboard.get(i));
-            if (player == null || !player.isAlive() || !player.level().dimension().equals(ArkDimension.key())) continue;
-            BlockPos place = trip.places.get(i);
+        if (trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), passengers.stream().map(ServerPlayer::getUUID).toList(), STANDS);
+        for (int i = 0; i < passengers.size(); i++) {
+            ServerPlayer player = passengers.get(i);
+            BlockPos place = places.get(i);
             if (!PodLaunches.bringDown(player, surface, place)) continue;
             NeoForge.EVENT_BUS.post(new LandingEvent(player, place, trip.to));
             Milestones.grant(player, ArkMilestones.FERRY);
@@ -293,9 +302,11 @@ public final class FerryBerth {
     /**
      * A place each for {@code count} people: on the pad, aboard the ferry and then beside it; with no pad, or no room on
      * it, where a pod would come down. They share only when there are more people than places; empty if there is none.
+     * It also says on which pad a ferry is to stand, if any.
      */
     private static List<BlockPos> places(ServerLevel surface, LandingArea area, Trip trip, int count) {
         List<BlockPos> free = new ArrayList<>();
+        trip.pad = null;
         pad(surface, trip).filter(p -> surface.hasChunksAt(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius()))).ifPresent(p -> {
             Optional<Direction> there = Ferries.holding(GlobalPos.of(surface.dimension(), p.beacon()));
             there.ifPresent(facing -> trip.facing = facing);

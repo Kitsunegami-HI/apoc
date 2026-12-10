@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryBerth;
+import dev.apoc.ark.ferry.FerrySeat;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.ship.ArkTravel;
@@ -40,8 +41,8 @@ import org.slf4j.Logger;
  * shows: there chunks and packets come late. One client hosts ({@code ./gradlew :apoc-ark:runClient -ParkScenes=trip}),
  * on this machine only, at port {@value #PORT}; another ({@code :apoc-ark:runGuest -ParkScenes=trip_guest}) joins it at
  * port {@value #GUEST_PORT}, where something must pass the two on to each other, late ({@code apoc-ark/tools/late.py}).
- * The host sends the guest down to a pad; the guest walks out by the ramp. Both log where the guest is, from the pad's
- * middle, tick by tick: no jumps should show.
+ * The host sends both down to a pad; they watch the take-off, with pictures of it from either, and the guest walks out
+ * by the ramp. Both log where the guest is, from the pad's middle, tick by tick: no jumps should show.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class TripScenes {
@@ -87,6 +88,7 @@ public final class TripScenes {
                 if (host) host(MC.getSingleplayerServer());
             }
             case RUNNING -> {
+                if (MC.player != null && MC.player.getVehicle() instanceof FerrySeat seat) seated(seat);
                 if (!host) guest();
             }
             default -> {}
@@ -130,11 +132,15 @@ public final class TripScenes {
             beacon = new BlockPos(area.centerX(), 150, area.centerZ());
             for (BlockPos p : BlockPos.betweenClosed(beacon.offset(-16, 0, -16), beacon.offset(16, 0, 16))) surface.setBlockAndUpdate(p, Blocks.SMOOTH_STONE.defaultBlockState());
             FerryBerth.setTestPads(in -> in == surface ? List.of(new PickupQuery.Pad(beacon, 3)) : List.of());
-            guest.setGameMode(GameType.SURVIVAL);
-            ArkTravel.bringAboard(guest, FerryBerth.berth(server).orElseThrow(), ApocArk.id("scenes"));
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                p.setGameMode(GameType.SURVIVAL);
+                ArkTravel.bringAboard(p, FerryBerth.berth(server).orElseThrow(), ApocArk.id("scenes"));
+            }
         } else if (hosted == 100) {
             BlockPos berth = FerryBerth.berth(server).orElseThrow().pos();
-            guest.teleportTo(guest.serverLevel(), berth.getX() + 0.5, berth.getY() + 1, berth.getZ() + 0.5, Set.of(), 180, 0);
+            for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+                p.teleportTo(p.serverLevel(), berth.getX() + 0.5, berth.getY() + 1, berth.getZ() + 0.5, Set.of(), 180, 0);
+            }
         } else if (hosted == 140) {
             LOG.info("apoc-ark trip: sent off: {}", FerryBerth.depart(guest, PodLaunches.CAMP, BlockPos.ZERO));
         }
@@ -154,6 +160,18 @@ public final class TripScenes {
     private static String from(Vec3 at, BlockPos beacon) {
         Vec3 off = at.subtract(Vec3.atBottomCenterOf(beacon.above()));
         return String.format("%.2f %.2f %.2f", off.x, off.y, off.z);
+    }
+
+    // ---- Either, in their seat as the ferry takes off.
+
+    private static int seated;
+
+    private static void seated(FerrySeat seat) {
+        seated++;
+        if (seated % 10 == 1) {
+            LOG.info("apoc-ark trip: {} seated {} at {}, the seat at {}", MODE, seated, MC.player.position(), seat.position());
+        }
+        if (seated % 25 == 0) Screenshot.grab(MC.gameDirectory, "apoc-ark-" + MODE + "_seated_" + seated + ".png", MC.getMainRenderTarget(), m -> {});
     }
 
     // ---- The guest.

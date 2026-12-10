@@ -35,6 +35,7 @@ public final class Ferry extends Entity {
     private static final EntityDataAccessor<Long> SET_OUT = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> DOWN = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> LEAVES = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> LIFTS_OFF = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> TURNS = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.BOOLEAN);
     /** How low over the pad it stirs up dust. */
     private static final double DUST_BELOW = 10;
@@ -56,17 +57,18 @@ public final class Ferry extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(SET_OUT, 0L).define(DOWN, 0L).define(LEAVES, FerryFlight.STAYS).define(TURNS, false);
+        builder.define(SET_OUT, 0L).define(DOWN, 0L).define(LEAVES, FerryFlight.STAYS).define(LIFTS_OFF, FerryFlight.STAYS).define(TURNS, false);
     }
 
     public FerryFlight flight() {
-        return new FerryFlight(entityData.get(SET_OUT), entityData.get(DOWN), entityData.get(LEAVES), entityData.get(TURNS));
+        return new FerryFlight(entityData.get(SET_OUT), entityData.get(DOWN), entityData.get(LEAVES), entityData.get(LIFTS_OFF), entityData.get(TURNS));
     }
 
     void fly(FerryFlight flight) {
         entityData.set(SET_OUT, flight.setOut());
         entityData.set(DOWN, flight.down());
         entityData.set(LEAVES, flight.leaves());
+        entityData.set(LIFTS_OFF, flight.liftsOff());
         entityData.set(TURNS, flight.turns());
     }
 
@@ -139,7 +141,7 @@ public final class Ferry extends Entity {
         if (flewIn && passed(flight.down() + 8)) play(SoundEvents.IRON_DOOR_OPEN, 2, 0.5f);
         if (flight.leaves() != FerryFlight.STAYS && flight.leaves() >= flight.down()) {
             if (passed(flight.leaves())) play(SoundEvents.IRON_DOOR_CLOSE, 2, 0.5f);
-            if (passed(flight.leaves() + FerryFlight.SHUTTING)) play(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3, 0.5f);
+            if (passed(flight.liftsOff())) play(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3, 0.5f);
         }
     }
 

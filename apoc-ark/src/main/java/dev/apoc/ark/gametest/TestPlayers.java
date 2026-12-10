@@ -17,7 +17,7 @@ import net.minecraft.world.level.GameType;
  * Players who really join the server, in survival: {@code GameTestHelper}'s mock players always answer that they are in
  * creative. Their connection is an embedded channel, so whatever the server sends them is kept, not sent anywhere.
  */
-final class TestPlayers {
+public final class TestPlayers {
     private TestPlayers() {}
 
     /**
@@ -26,8 +26,12 @@ final class TestPlayers {
      *
      * @param beforeJoining run on the player before they join: to make them a returning player, say
      */
-    static ServerPlayer join(ServerLevel level, Consumer<ServerPlayer> beforeJoining) {
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-player"), false);
+    public static ServerPlayer join(ServerLevel level, Consumer<ServerPlayer> beforeJoining) {
+        return join(level, new GameProfile(UUID.randomUUID(), "test-player"), beforeJoining);
+    }
+
+    private static ServerPlayer join(ServerLevel level, GameProfile profile, Consumer<ServerPlayer> beforeJoining) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         beforeJoining.accept(player);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -42,6 +46,11 @@ final class TestPlayers {
         AdvancementHolder milestone = player.server.getAdvancements().get(id);
         if (milestone == null) throw new IllegalStateException("there is no milestone " + id);
         return player.getAdvancements().getOrStartProgress(milestone).isDone();
+    }
+
+    /** One who has logged out logs in again. */
+    static ServerPlayer rejoin(ServerPlayer left) {
+        return join(left.serverLevel(), left.getGameProfile(), p -> {});
     }
 
     /** The player logs out. */
