@@ -98,7 +98,8 @@ public final class WarehouseScenes {
             case SCENES -> {
                 MinecraftServer server = mc.getSingleplayerServer();
                 if (++ticks == 0) {
-                    server.execute(() -> SCENES.get(index).set().accept(server.getPlayerList().getPlayers().getFirst()));
+                    Scene scene = SCENES.get(index);
+                    server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
                 } else if (ticks >= SETTLE_TICKS) {
                     String name = "apoc-ark-" + SCENES.get(index).name() + ".png";
                     Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-ark scene {}: {}", name, m.getString()));

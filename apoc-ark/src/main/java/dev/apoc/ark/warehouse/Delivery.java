@@ -67,10 +67,11 @@ public final class Delivery {
         if (stacks.isEmpty()) return Outcome.NONE;
         if (PlayerActionEvent.check(player, ACTION).isCanceled()) return Outcome.REFUSED;
         Warehouse warehouse = Warehouse.of(player);
-        if (!warehouse.fits(stacks)) return Outcome.NO_ROOM;
+        Optional<Warehouse> after = warehouse.with(stacks);
+        if (after.isEmpty()) return Outcome.NO_ROOM;
         long price = price(stacks.size());
         if (price > 0 && !wallet().orElseThrow().withdraw(player.getUUID(), price, ACTION)) return Outcome.CANNOT_PAY;
-        warehouse.add(stacks);
+        warehouse.become(after.get());
         machine.clearContent();
         return Outcome.SENT;
     }

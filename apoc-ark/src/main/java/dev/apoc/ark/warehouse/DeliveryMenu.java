@@ -72,7 +72,7 @@ public final class DeliveryMenu extends StorageMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ArkBlocks.DELIVERY_MACHINE.get());
+        return player.isAlive() && stillValid(access, player, ArkBlocks.DELIVERY_MACHINE.get());
     }
 
     @Override

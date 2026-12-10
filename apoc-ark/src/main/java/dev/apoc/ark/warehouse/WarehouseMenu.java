@@ -31,7 +31,7 @@ public final class WarehouseMenu extends StorageMenu {
 
     @Override
     public boolean stillValid(Player player) {
-        return stillValid(access, player, ArkBlocks.WAREHOUSE_CABINET.get())
+        return player.isAlive() && stillValid(access, player, ArkBlocks.WAREHOUSE_CABINET.get())
                 && access.evaluate((level, pos) -> Warehouse.opensAt((ServerLevel) level, pos), true);
     }
 

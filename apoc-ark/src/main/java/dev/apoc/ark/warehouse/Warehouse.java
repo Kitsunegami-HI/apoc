@@ -4,6 +4,7 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.lib.service.SafehouseQuery;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -83,18 +84,19 @@ public final class Warehouse extends ItemStackHandler {
         return slot < ArkConfig.storage().slots() && !holdsThings(stack);
     }
 
-    /** Whether all of {@code stacks} fit in. */
-    public boolean fits(List<ItemStack> stacks) {
-        Warehouse trial = new Warehouse();
-        for (int i = 0; i < MAX_SLOTS; i++) trial.setStackInSlot(i, getStackInSlot(i).copy());
-        return trial.add(stacks);
+    /** What this would be with all of {@code stacks} put in; empty if they do not all fit. Changes nothing. */
+    Optional<Warehouse> with(List<ItemStack> stacks) {
+        Warehouse after = new Warehouse();
+        after.become(this);
+        for (ItemStack stack : stacks) {
+            if (!ItemHandlerHelper.insertItemStacked(after, stack.copy(), false).isEmpty()) return Optional.empty();
+        }
+        return Optional.of(after);
     }
 
-    /** Puts {@code stacks} in, as far as they fit; whether they all did. */
-    boolean add(List<ItemStack> stacks) {
-        boolean all = true;
-        for (ItemStack stack : stacks) all &= ItemHandlerHelper.insertItemStacked(this, stack.copy(), false).isEmpty();
-        return all;
+    /** Takes on what is in {@code other}. */
+    void become(Warehouse other) {
+        for (int i = 0; i < MAX_SLOTS; i++) setStackInSlot(i, other.getStackInSlot(i).copy());
     }
 
     /**

@@ -217,6 +217,11 @@ public final class WarehouseTests {
             h.assertTrue(player.containerMenu instanceof WarehouseMenu && player.containerMenu.stillValid(player), "a cabinet in a safehouse did not open");
             Warehouse.setTestSafehouses(safehouse(null));
             h.assertFalse(player.containerMenu.stillValid(player), "the cabinet stayed open when the safehouse fell");
+            Warehouse.setTestSafehouses(safehouse(h.absolutePos(AT)));
+            h.assertTrue(player.containerMenu.stillValid(player), "the cabinet is shut in a safehouse");
+            player.setHealth(0);
+            h.assertFalse(player.containerMenu.stillValid(player), "the cabinet stayed open for a dead player");
+            player.setHealth(20);
         } finally {
             Warehouse.setTestSafehouses(null);
         }
