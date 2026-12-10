@@ -56,7 +56,7 @@ public final class MilitaryBlocks {
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TRAFFIC_BARRIER,
                     prop(MapColor.COLOR_YELLOW, 1.0f, 3.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<Block> WARNING_BLOCK = reg("warning_block",
-            () -> new Block(prop(MapColor.COLOR_YELLOW, 2.5f, 6.0f, SoundType.STONE)));
+            () -> new Block(material(MapColor.COLOR_YELLOW, 2.5f, 6.0f, SoundType.STONE)));
     public static final DeferredBlock<HorizontalPropBlock> BALLISTIC_SHIELD_WALL = reg("ballistic_shield_wall",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.BALLISTIC_SHIELD,
                     prop(MapColor.METAL, 2.5f, 8.0f, SoundType.METAL).noOcclusion()));
@@ -94,14 +94,14 @@ public final class MilitaryBlocks {
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.THIN_WALL,
                     prop(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<Block> WEATHERED_CONCRETE = reg("weathered_concrete",
-            () -> new Block(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+            () -> new Block(material(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
     public static final DeferredBlock<SlabBlock> WEATHERED_CONCRETE_SLAB = reg("weathered_concrete_slab",
-            () -> new SlabBlock(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+            () -> new SlabBlock(material(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
     public static final DeferredBlock<StairBlock> WEATHERED_CONCRETE_STAIRS = reg("weathered_concrete_stairs",
             () -> new StairBlock(WEATHERED_CONCRETE.get().defaultBlockState(),
-                    prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+                    material(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
     public static final DeferredBlock<WallBlock> WEATHERED_CONCRETE_WALL = reg("weathered_concrete_wall",
-            () -> new WallBlock(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+            () -> new WallBlock(material(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
     public static final DeferredBlock<HorizontalPropBlock> METAL_CATWALK = reg("metal_catwalk",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CATWALK,
                     prop(MapColor.METAL, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
@@ -263,12 +263,18 @@ public final class MilitaryBlocks {
         }
     }
 
-    private static BlockBehaviour.Properties prop(MapColor color, float hardness, float blast, SoundType sound) {
+    /** What buildings are made of. */
+    private static BlockBehaviour.Properties material(MapColor color, float hardness, float blast, SoundType sound) {
         return BlockBehaviour.Properties.of()
                 .mapColor(color)
                 .strength(hardness, blast)
                 .sound(sound)
                 .noLootTable();
+    }
+
+    /** What stands in them: nothing spawns on it, or the director would put infected on the crates in a locked room. */
+    private static BlockBehaviour.Properties prop(MapColor color, float hardness, float blast, SoundType sound) {
+        return material(color, hardness, blast, sound).isValidSpawn((state, level, pos, type) -> false);
     }
 
     private static BlockBehaviour.Properties litProp(
