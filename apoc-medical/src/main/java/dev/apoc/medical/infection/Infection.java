@@ -15,7 +15,6 @@ import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.injury.Bleeding;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,12 +23,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.MobSpawnType;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
@@ -39,7 +34,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>the window, in which a disinfectant or an antibiotic ends it ({@link #clean});</li>
  *   <li>a quiet while, then four stages as long as each other, from the third on losing health all the time. What each
  *       feels like is data ({@link dev.apoc.medical.illness.Illnesses#INFECTION});</li>
- *   <li>death, and one of the infected gets up where the player fell.</li>
+ *   <li>the last minute of the fourth is a stage of its own, in which the player can bite others for more time
+ *       ({@link Biting});</li>
+ *   <li>death, and apoc-mobs has what is left of the player get up.</li>
  * </ol>
  *
  * <p>An inhibitor stops it at any time, and leaves the player a carrier: the next infection starts at the first stage,
@@ -49,11 +46,16 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Infection {
-    /** What the infection deals while wasting, and the death it ends in: whoever dies of it turns. */
+    /** What the infection deals while wasting, and the death it ends in. Whoever dies of it turns, with apoc-mobs. */
     public static final ResourceKey<DamageType> INFECTION = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("infection"));
     private static final int STAGES = 4;
-    /** The stage from which it eats at the body. */
+    /** The stage from which it eats at the body, up to the last. */
     private static final int WASTING = 3;
+    /** The last minute. */
+    public static final int LAST = 5;
+    private static final int LAST_TICKS = 20 * 60;
+    /** What each bite gains, and all of them together at most. */
+    private static final int BITE_TICKS = 20 * 20, MOST_RESPITE = 20 * 120;
 
     private Infection() {}
 
@@ -142,9 +144,19 @@ public final class Infection {
         return window() + 20 * MedicalConfig.value(MedicalConfig.INCUBATION_SECONDS);
     }
 
-    /** When it kills. */
+    /** When it kills, without any bites. */
     public static int end() {
         return onset() + STAGES * stage();
+    }
+
+    /** When it kills this body. */
+    public static int end(Body body) {
+        return end() + body.respite();
+    }
+
+    /** A bite: more time, up to the most. */
+    public static void prolong(Body body) {
+        body.setRespite(Math.min(MOST_RESPITE, body.respite() + BITE_TICKS));
     }
 
     /** How long each stage lasts. */
@@ -152,9 +164,10 @@ public final class Infection {
         return 20 * MedicalConfig.value(MedicalConfig.STAGE_SECONDS);
     }
 
-    /** The stage it is in, 1–4; 0 for none yet. */
+    /** The stage it is in, 1–4, then {@link #LAST}; 0 for none yet. */
     public static int stageOf(Body body) {
-        return body.infection() < onset() ? 0 : Math.min(STAGES, 1 + (body.infection() - onset()) / stage());
+        if (body.infection() < onset()) return 0;
+        return body.infection() >= end() - LAST_TICKS ? LAST : 1 + (body.infection() - onset()) / stage();
     }
 
     @SubscribeEvent
@@ -170,33 +183,21 @@ public final class Infection {
         if (!Subsystem.INFECTION.on()) body.setInfection(Body.NOT_INFECTED);
         if (body.infected() && !player.getAbilities().invulnerable) {
             body.setInfection(body.infection() + 1);
-            if (body.infection() >= end()) {
+            if (body.infection() >= end(body)) {
                 DamagePipeline.kill(player, source(player));
                 return;
             }
             // Not while downed: then the downed clock is the bleeding.
-            if (stageOf(body) >= WASTING && body.infection() % 20 == 0 && !body.downed()) {
+            int stage = stageOf(body);
+            if (stage == LAST && body.infection() % 10 == 0) Biting.ash(player);
+            if (stage >= WASTING && stage < LAST && body.infection() % 20 == 0 && !body.downed()) {
                 DamagePipeline.hurtDirectly(player, Reconciler.settle(player), source(player), HitLocation.WHOLE_BODY,
                         (float) (double) MedicalConfig.value(MedicalConfig.WASTING_DAMAGE));
             }
         }
     }
 
-    /** Whoever dies of it turns: one of the infected gets up where they fell. Without any (no mod adds them), nothing does. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    static void turn(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getSource().is(INFECTION)) return;
-        BuiltInRegistries.ENTITY_TYPE.getRandomElementOf(ApocTags.Entities.INFECTED, player.getRandom())
-                .ifPresent(type -> rise(type.value(), player));
-    }
-
-    /** Spawned as an event, as hordes are, so apoc-mobs' infected come up awake. */
-    private static <T extends Entity> void rise(EntityType<T> type, ServerPlayer player) {
-        type.spawn(player.serverLevel(), e -> e.moveTo(player.getX(), player.getY(), player.getZ(), player.getYRot(), 0),
-                player.blockPosition(), MobSpawnType.EVENT, false, false);
-    }
-
-    private static DamageSource source(ServerPlayer player) {
-        return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(INFECTION));
+    static DamageSource source(Entity dying) {
+        return new DamageSource(dying.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(INFECTION));
     }
 }

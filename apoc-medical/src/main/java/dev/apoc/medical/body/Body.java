@@ -81,6 +81,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private float drugLoad;
     /** Ticks since the player was infected; {@link #NOT_INFECTED} otherwise. */
     private int infection = NOT_INFECTED;
+    /** Ticks the infection kills later for, by the bites of its last minute. */
+    private int respite;
     /** An infection was stopped with an inhibitor: the next one skips its quiet beginning. */
     private boolean carrier;
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
@@ -494,6 +496,16 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     public void setInfection(int ticks) {
         this.infection = Math.max(NOT_INFECTED, ticks);
+        if (!infected()) respite = 0;
+    }
+
+    /** How many ticks later than it would the infection kills ({@link dev.apoc.medical.infection.Biting}). */
+    public int respite() {
+        return respite;
+    }
+
+    public void setRespite(int ticks) {
+        this.respite = Math.max(0, ticks);
     }
 
     /** A carrier: an infection was stopped with an inhibitor, and the next one starts at its first stage. */
@@ -553,6 +565,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.put("drugs", drugList);
         tag.putFloat("drug_load", drugLoad);
         if (infected()) tag.putInt("infection", infection);
+        if (respite > 0) tag.putInt("respite", respite);
         if (carrier) tag.putBoolean("carrier", true);
         return tag;
     }
@@ -605,6 +618,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         }
         setDrugLoad(tag.getFloat("drug_load"));
         setInfection(tag.contains("infection", Tag.TAG_INT) ? tag.getInt("infection") : NOT_INFECTED);
+        setRespite(tag.getInt("respite"));
         carrier = tag.getBoolean("carrier");
     }
 

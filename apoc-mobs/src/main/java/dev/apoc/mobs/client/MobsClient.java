@@ -19,6 +19,7 @@ public final class MobsClient {
     static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(InfectedModel.LAYER, InfectedModel::createBodyLayer);
         event.registerLayerDefinition(InfectedModel.OUTER, InfectedModel::createOuterLayer);
+        event.registerLayerDefinition(RisenRenderer.CORE, RisenRenderer::createCore);
     }
 
     @SubscribeEvent
@@ -26,5 +27,6 @@ public final class MobsClient {
         for (DeferredHolder<EntityType<?>, EntityType<Infected>> type : InfectedTypes.all()) {
             event.registerEntityRenderer(type.get(), context -> new InfectedRenderer(context, type.getId()));
         }
+        event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
     }
 }

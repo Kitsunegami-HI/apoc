@@ -15,11 +15,13 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.illness.Suffering;
 import dev.apoc.medical.illness.Symptom;
+import dev.apoc.medical.infection.Biting;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Scent;
 import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.scan.Scan;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -36,10 +38,12 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -178,17 +182,18 @@ public final class InfectionGameTests {
         h.succeed();
     }
 
-    /** The stages, by the clock: nothing up to 7 minutes in, then slower, then losing health, then weak and unable to sprint. */
+    /** The stages, by the clock: nothing up to 7 minutes in, then slower, then losing health, then weak and unable to sprint, then no colour. */
     @GameTest(template = EMPTY)
     public static void stages(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         double walk = player.getAttributeValue(Attributes.MOVEMENT_SPEED), strike = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
-        int[] seconds = {0, 60, 300, 419, 420, 539, 540, 659, 660, 779};
-        int[] symptoms = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3};
+        int[] seconds = {0, 60, 300, 419, 420, 539, 540, 659, 660, 719, 720, 779};
+        int[] symptoms = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4};
         List<Map<Symptom, Integer>> expected = List.of(Map.of(), Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 1),
                 Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 1, Symptom.GRAY_SKIN, 1),
-                Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 2, Symptom.GRAY_SKIN, 1, Symptom.FAINTNESS, 1));
+                Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 2, Symptom.GRAY_SKIN, 1, Symptom.FAINTNESS, 1),
+                Map.of(Symptom.FEVER, 2, Symptom.WEAKNESS, 1, Symptom.GRAY_SKIN, 1, Symptom.COLORLESS, 1));
         for (int i = 0; i < seconds.length; i++) {
             heal(player);
             body.setInfection(20 * seconds[i]);
@@ -201,12 +206,13 @@ public final class InfectionGameTests {
             h.assertTrue(felt.equals(expected.get(symptoms[i])), when + ": symptoms " + felt + ", expected " + expected.get(symptoms[i]));
             is(h, symptoms[i] == 0 ? 1 : symptoms[i] == 3 ? 0.7 : 0.85, player.getAttributeValue(Attributes.MOVEMENT_SPEED) / walk, when + ": walking speed");
             is(h, symptoms[i] == 3 ? 0.7 : 1, player.getAttributeValue(Attributes.ATTACK_DAMAGE) / strike, when + ": attack damage");
-            h.assertTrue(Conditions.canSprint(player) == symptoms[i] < 3, when + ": can sprint " + Conditions.canSprint(player));
+            h.assertTrue(Conditions.canSprint(player) == (symptoms[i] != 3), when + ": can sprint " + Conditions.canSprint(player));
             is(h, 0, before - body.total(), when + ": health lost before the second is up");
             if (seconds[i] == 779) break;
             Infection.tick(player, body);
             // The twentieth tick may be the first of the next stage.
-            is(h, Infection.stageOf(body) >= 3 ? 0.25 : 0, before - body.total(), when + ": health lost in a second");
+            int stage = Infection.stageOf(body);
+            is(h, stage == 3 || stage == 4 ? 0.25 : 0, before - body.total(), when + ": health lost in a second");
         }
         Infection.cure(body);
         Suffering.tick(player, body);
@@ -215,9 +221,9 @@ public final class InfectionGameTests {
         h.succeed();
     }
 
-    /** At the end it kills, and one of the infected gets up on the spot. */
+    /** At the end it kills. */
     @GameTest(template = EMPTY)
-    public static void turns(GameTestHelper h) {
+    public static void kills(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         body.setInfection(Infection.end() - 1);
@@ -225,20 +231,70 @@ public final class InfectionGameTests {
         h.assertTrue(player.isDeadOrDying(), "the infection ran out and did not kill");
         TestEvents.Death death = TestEvents.death(player);
         h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.infection"), "died of " + death);
-        List<Husk> risen = husks(h, player);
-        h.assertTrue(risen.size() == 1 && risen.getFirst().position().distanceTo(player.position()) < 0.01, "expected one of the infected on the spot, found " + risen);
-        risen.forEach(Entity::discard);
         leave(player);
         h.succeed();
     }
 
-    /** Dying of anything else while infected turns nobody. */
+    /** In the last minute, an empty hand bites: whoever is bitten is infected, and each bite is 20 seconds more, up to two minutes. */
     @GameTest(template = EMPTY)
-    public static void othersDoNotTurn(GameTestHelper h) {
+    public static void biting(GameTestHelper h) {
+        h.getLevel().getServer().setPvpAllowed(true);
+        ServerPlayer player = survivor(h), other = survivor(h);
+        Body body = Bodies.of(player), bitten = Bodies.of(other);
+        // Not before the last minute, and not with something in hand.
+        body.setInfection(Infection.end() - 20 * 60 - 1);
+        strike(player, other);
+        body.setInfection(Infection.end() - 20 * 60);
+        player.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+        strike(player, other);
+        h.assertTrue(!bitten.infected() && body.respite() == 0, "bitten too early, or with a stick");
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        strike(player, other);
+        h.assertTrue(bitten.infected() && body.respite() == 400, "a bite: infected " + bitten.infected() + ", " + body.respite() + " ticks more");
+        Cow cow = h.spawn(EntityType.COW, new Vec3(1.5, 1, 1.5));
+        strike(player, cow);
+        h.assertTrue(cow.hasData(Biting.DIES_AT) && body.respite() == 800, "a cow: " + body.respite() + " ticks more");
+        Husk husk = h.spawn(EntityType.HUSK, new Vec3(1.5, 1, 1.5));
+        strike(player, husk);
+        h.assertTrue(body.respite() == 800, "biting one of the infected helped");
+        for (int i = 0; i < 5; i++) {
+            cow.setHealth(cow.getMaxHealth());
+            strike(player, cow);
+        }
+        h.assertTrue(body.respite() == 2400, "seven bites: " + body.respite() + " ticks more");
+        // So much later it kills.
+        body.setInfection(Infection.end() + 2398);
+        Infection.tick(player, body);
+        h.assertFalse(player.isDeadOrDying(), "it killed early");
+        Infection.tick(player, body);
+        h.assertTrue(player.isDeadOrDying(), "it did not kill in the end");
+        // The cow has its ten minutes.
+        cow.setHealth(cow.getMaxHealth());
+        cow.setData(Biting.DIES_AT, h.getLevel().getGameTime() + 30);
+        husk.discard();
+        leave(player);
+        leave(other);
+        h.runAfterDelay(8, () -> h.assertTrue(cow.isAlive(), "the cow died early"));
+        h.runAfterDelay(60, () -> {
+            h.assertTrue(cow.isDeadOrDying() && cow.getLastDamageSource().is(Infection.INFECTION), "the cow lives");
+            h.succeed();
+        });
+    }
+
+    /** Cured in the last minute, there is nothing left of it, the time gained included. */
+    @GameTest(template = EMPTY)
+    public static void curedInTheLastMinute(GameTestHelper h) {
         ServerPlayer player = survivor(h);
-        Bodies.of(player).setInfection(Infection.end() - 100);
-        hurt(player, player.damageSources().genericKill(), Float.MAX_VALUE);
-        h.assertTrue(player.isDeadOrDying() && husks(h, player).isEmpty(), "an infected player killed by something else turned");
+        Body body = Bodies.of(player);
+        body.setInfection(Infection.end() - 100);
+        Infection.prolong(body);
+        Body loaded = new Body();
+        loaded.deserializeNBT(h.getLevel().registryAccess(), body.serializeNBT(h.getLevel().registryAccess()));
+        h.assertTrue(loaded.respite() == 400 && Infection.stageOf(loaded) == Infection.LAST, "saved as " + loaded.respite() + " ticks more");
+        h.assertTrue(Scan.of(7, body).stage() == 5 && Scan.of(7, body).seconds() == 25, "scanned as " + Scan.of(7, body));
+        use(h, player, MedicalItems.INHIBITOR.get());
+        Infection.infect(player, body);
+        h.assertTrue(body.respite() == 0, "the next infection has the last one's time");
         leave(player);
         h.succeed();
     }
@@ -310,8 +366,10 @@ public final class InfectionGameTests {
         for (int i = 0; i < slots.length; i++) player.setItemSlot(slots[i], new ItemStack(pieces[i]));
     }
 
-    private static List<Husk> husks(GameTestHelper h, ServerPlayer player) {
-        return h.getLevel().getEntitiesOfClass(Husk.class, player.getBoundingBox().inflate(1));
+    /** As a player strikes what is in front of them, past the half-second after the last hit. */
+    private static void strike(ServerPlayer player, LivingEntity victim) {
+        victim.invulnerableTime = 0;
+        player.attack(victim);
     }
 
     private static void is(GameTestHelper h, double expected, double actual, String what) {

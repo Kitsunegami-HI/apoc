@@ -43,6 +43,11 @@ public final class InfectedTypes {
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> SHAMBLER_ELITE = type(Archetype.SHAMBLER, true, 0x5E6A78, 0x7A62D8);
     public static final DeferredHolder<EntityType<?>, EntityType<Infected>> RUNNER_ELITE = type(Archetype.RUNNER, true, 0x5E6A78, 0x2E3A52);
 
+    /** What gets up of a player ({@link Risen}): a shambler of its own kind, which nothing else spawns. */
+    public static final DeferredHolder<EntityType<?>, EntityType<Risen>> RISEN = TYPES.register("risen", () ->
+            EntityType.Builder.<Risen>of(Risen::new, MobCategory.MONSTER).sized(0.6F, 1.95F).eyeHeight(1.74F).clientTrackingRange(8)
+                    .build(ApocMobs.MODID + ":risen"));
+
     /** An infected entity type's archetype, and whether it is that archetype's elite. */
     public record Kind(Archetype archetype, boolean elite) {}
 
@@ -105,6 +110,7 @@ public final class InfectedTypes {
 
     private static void attributes(EntityAttributeCreationEvent event) {
         KINDS.forEach((type, kind) -> event.put(type.get(), kind.archetype().attributes().build()));
+        event.put(RISEN.get(), Archetype.SHAMBLER.attributes().build());
     }
 
     /**

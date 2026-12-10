@@ -24,9 +24,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
@@ -140,7 +142,9 @@ public final class IllnessGameTests {
             player.setTicksFrozen(0);
             h.assertTrue(player.isInWater(), "not in the water");
             h.assertFalse(catches(player, Catching.COLD), "a cold from bathing in the plains");
-            h.setBiome(Biomes.SNOWY_PLAINS);
+            // All around as well: which biome a block is in is blurred over a few blocks.
+            FillBiomeCommand.fill(h.getLevel(), player.blockPosition().offset(-8, -8, -8), player.blockPosition().offset(8, 8, 8),
+                    h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SNOWY_PLAINS));
             h.assertTrue(catches(player, Catching.COLD), "no cold from bathing in the snow");
             h.setBlock(1, 1, 1, Blocks.AIR);
             player.doTick();

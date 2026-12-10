@@ -48,7 +48,7 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
     /** What is in {@code body} now, of the player with entity id {@code patient}. */
     public static Scan of(int patient, Body body) {
         int stage = body.infected() ? Infection.stageOf(body) : NOT_INFECTED;
-        int ticks = !body.infected() ? 0 : (stage == 0 ? Infection.onset() : Infection.end()) - body.infection();
+        int ticks = !body.infected() ? 0 : (stage == 0 ? Infection.onset() : Infection.end(body)) - body.infection();
         return new Scan(patient, Math.round(body.drugLoad()), Overdose.stage(body.drugLoad()), stage, (ticks + 19) / 20, body.carrier(),
                 List.copyOf(body.illnesses().keySet()));
     }
