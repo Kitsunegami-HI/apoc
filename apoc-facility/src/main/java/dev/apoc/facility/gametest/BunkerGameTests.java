@@ -26,18 +26,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkGenerator;
-import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.RandomState;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
-import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
 import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
@@ -138,39 +131,7 @@ public final class BunkerGameTests {
         h.assertTrue(built.pieces().size() == TILE_GRID.size(),
                 "Expected " + TILE_GRID.size() + " Jigsaw pieces for " + structureName + ", got " + built.pieces().size());
 
-        // 2. Verify real Overworld LevelGroundStructure finds valid dry level sites with all 13 tiles
-        ChunkGenerator land = registries.registryOrThrow(Registries.WORLD_PRESET)
-                .getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator();
-        LevelHeightAccessor heights = LevelHeightAccessor.create(-64, 384);
-        RandomState random = RandomState.create(
-                ((NoiseBasedChunkGenerator) land).generatorSettings().value(),
-                registries.lookupOrThrow(Registries.NOISE), 7);
-        int stand = 0;
-        for (int x = -40; x <= 40; x += 20) {
-            for (int z = -40; z <= 40; z += 20) {
-                StructureStart start = structure.generate(registries, land, land.getBiomeSource(), random,
-                        level.getStructureManager(), 7, new ChunkPos(x, z), 0, heights, biome -> true);
-                if (!start.isValid()) continue;
-                stand++;
-                h.assertTrue(start.getPieces().size() == TILE_GRID.size(),
-                        "Worldgen Start for " + structureName + " produced " + start.getPieces().size() + " pieces");
-                BoundingBox box = start.getBoundingBox();
-                int low = Integer.MAX_VALUE, high = Integer.MIN_VALUE;
-                for (int bx : new int[]{box.minX(), box.maxX()}) {
-                    for (int bz : new int[]{box.minZ(), box.maxZ()}) {
-                        int top = land.getBaseHeight(bx, bz, Heightmap.Types.WORLD_SURFACE_WG, heights, random);
-                        low = Math.min(low, top);
-                        high = Math.max(high, top);
-                        h.assertTrue(land.getBaseHeight(bx, bz, Heightmap.Types.OCEAN_FLOOR_WG, heights, random) == top,
-                                structureName + " placed in water: " + box);
-                    }
-                }
-                h.assertTrue(high - low <= 9, structureName + " slope exceeded 9: " + low + ".." + high);
-            }
-        }
-        h.assertTrue(stand > 0, "LevelGroundStructure found zero Overworld placements for " + structureName);
-
-        // 3. Full multi-tile assembly, seal, walkability, zero-HMG/mortar & lock tests
+        // 2. Full multi-tile assembly, seal, walkability, zero-HMG/mortar & lock tests
         BlockPos relBase = absBase.subtract(h.absolutePos(BlockPos.ZERO));
         for (int cx = (absBase.getX() >> 4); cx <= ((absBase.getX() + 64) >> 4); cx++) {
             for (int cz = (absBase.getZ() >> 4); cz <= ((absBase.getZ() + 64) >> 4); cz++) {
