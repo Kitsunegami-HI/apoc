@@ -150,6 +150,7 @@
   "structure.apoc_facility.safehouse": "Safehouse",
   "structure.apoc_facility.small_camp": "Field Camp",
   "structure.apoc_facility.strongpoint": "Strongpoint",
+  "structure.apoc_facility.bunker": "Underground Bunker",
   "apoc_facility.advancement.site": "No Answer",
   "apoc_facility.advancement.site.description": "Set foot in an abandoned military building",
   "apoc_facility.advancement.key": "It Fits",
