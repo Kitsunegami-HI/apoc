@@ -38,8 +38,12 @@ public final class AnatomyEvents {
             state.pending = null;
             return;
         }
-        Hit hit = HitLocator.locate(target, anatomy, state, event.getSource());
-        state.pending = hit;
+        // The rest of a round lands where the first of it did, though that woke it and it is on its feet now.
+        long now = target.level().getGameTime();
+        Hit hit = state.last != null && state.lastAt == now ? state.last.rest(event.getSource()) : null;
+        if (hit == null) hit = HitLocator.locate(target, anatomy, state, event.getSource());
+        state.pending = state.last = hit;
+        state.lastAt = now;
         if (hit.where() == Hit.Where.CORE) event.setAmount(event.getAmount() * anatomy.core().multiplier());
     }
 
@@ -75,10 +79,11 @@ public final class AnatomyEvents {
                     state.setShattered();
                     shattered = true;
                 }
-                Feedback.core(target, anatomy, shattered);
+                if (shattered || !hit.rest()) Feedback.core(target, anatomy, shattered);
             }
             case LIMB -> {
                 Limb limb = hit.limb();
+                if (state.limb(limb) == Limb.State.SEVERED) return false; // by the first of the same round
                 float left = state.limbHealth(anatomy, limb) - damage * anatomy.limbFactors().of(hit.category());
                 state.setLimbHealth(limb, left);
                 if (left <= 0) {

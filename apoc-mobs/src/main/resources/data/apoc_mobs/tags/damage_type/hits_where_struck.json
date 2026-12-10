@@ -1,0 +1,11 @@
+{
+  "values": [
+    "#minecraft:is_projectile",
+    {"id": "#tacz:bullets", "required": false},
+    {"id": "#superbwarfare:sbw_gun_fire_damage", "required": false},
+    {"id": "superbwarfare:projectile_hit", "required": false},
+    {"id": "superbwarfare:projectile_hit_headshot", "required": false},
+    {"id": "superbwarfare:grapeshot_hit", "required": false},
+    {"id": "#apoc_mobs:gametest/bullets", "required": false}
+  ]
+}

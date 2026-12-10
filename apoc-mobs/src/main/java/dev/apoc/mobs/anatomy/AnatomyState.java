@@ -32,6 +32,9 @@ public final class AnatomyState {
     private boolean shattered;
     /** Between the incoming-damage event and the damage event of one hit: where it landed. Not saved. */
     @Nullable Hit pending;
+    /** The last hit, and the game time it came at. Not saved. */
+    @Nullable Hit last;
+    long lastAt;
 
     /** The core's health now. */
     public float core(Anatomy anatomy) {

@@ -1,0 +1,6 @@
+{
+  "values": [
+    "apoc_mobs:gametest/bullet",
+    "apoc_mobs:gametest/bullet_through"
+  ]
+}
