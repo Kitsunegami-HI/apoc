@@ -598,6 +598,108 @@ def export(root: Path) -> list[Path]:
     write_cube_bs('weathered_concrete')
     write_json('models/item/weathered_concrete.json', item_block(f'{BLK}weathered_concrete'))
 
+    # 3.5a weathered_concrete_slab / stairs / wall
+    wc_tex_id = f'{BLK}weathered_concrete'
+    wc_tex_map = {'bottom': wc_tex_id, 'side': wc_tex_id, 'top': wc_tex_id}
+    write_json('models/block/weathered_concrete_slab.json', {'parent': 'minecraft:block/slab', 'textures': wc_tex_map})
+    write_json('models/block/weathered_concrete_slab_top.json', {'parent': 'minecraft:block/slab_top', 'textures': wc_tex_map})
+    write_json('blockstates/weathered_concrete_slab.json', {
+        'variants': {
+            'type=bottom': {'model': f'{BLK}weathered_concrete_slab'},
+            'type=double': {'model': f'{BLK}weathered_concrete'},
+            'type=top': {'model': f'{BLK}weathered_concrete_slab_top'},
+        }
+    })
+    write_json('models/item/weathered_concrete_slab.json', item_block(f'{BLK}weathered_concrete_slab'))
+
+    for suffix, parent in (('', 'minecraft:block/stairs'), ('_inner', 'minecraft:block/inner_stairs'), ('_outer', 'minecraft:block/outer_stairs')):
+        write_json(f'models/block/weathered_concrete_stairs{suffix}.json', {'parent': parent, 'textures': wc_tex_map})
+
+    def stair_variant(facing: str, half: str, shape: str) -> dict:
+        base_y = {'east': 0, 'south': 90, 'west': 180, 'north': 270}[facing]
+        if shape == 'straight':
+            sub, y = '', base_y
+        elif shape == 'inner_left':
+            sub, y = '_inner', (base_y + (270 if half == 'bottom' else 0)) % 360
+        elif shape == 'inner_right':
+            sub, y = '_inner', (base_y + (0 if half == 'bottom' else 90)) % 360
+        elif shape == 'outer_left':
+            sub, y = '_outer', (base_y + (270 if half == 'bottom' else 0)) % 360
+        else:  # outer_right
+            sub, y = '_outer', (base_y + (0 if half == 'bottom' else 90)) % 360
+        entry = {'model': f'{BLK}weathered_concrete_stairs{sub}'}
+        if half == 'top':
+            entry['x'] = 180
+        if y:
+            entry['y'] = y
+        if half == 'top' or y:
+            entry['uvlock'] = True
+        return entry
+
+    write_json('blockstates/weathered_concrete_stairs.json', {
+        'variants': {
+            f'facing={f},half={h},shape={sh}': stair_variant(f, h, sh)
+            for f in ('east', 'west', 'south', 'north')
+            for h in ('bottom', 'top')
+            for sh in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right')
+        }
+    })
+    write_json('models/item/weathered_concrete_stairs.json', item_block(f'{BLK}weathered_concrete_stairs'))
+
+    wall_map = {'wall': wc_tex_id}
+    for suffix, parent in (('_post', 'minecraft:block/template_wall_post'),
+                           ('_side', 'minecraft:block/template_wall_side'),
+                           ('_side_tall', 'minecraft:block/template_wall_side_tall'),
+                           ('_inventory', 'minecraft:block/wall_inventory')):
+        write_json(f'models/block/weathered_concrete_wall{suffix}.json', {'parent': parent, 'textures': wall_map})
+    write_json('blockstates/weathered_concrete_wall.json', {
+        'multipart': [
+            {'when': {'up': 'true'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_post'}},
+            {'when': {'north': 'low'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side', 'uvlock': True}},
+            {'when': {'east': 'low'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side', 'y': 90, 'uvlock': True}},
+            {'when': {'south': 'low'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side', 'y': 180, 'uvlock': True}},
+            {'when': {'west': 'low'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side', 'y': 270, 'uvlock': True}},
+            {'when': {'north': 'tall'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side_tall', 'uvlock': True}},
+            {'when': {'east': 'tall'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side_tall', 'y': 90, 'uvlock': True}},
+            {'when': {'south': 'tall'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side_tall', 'y': 180, 'uvlock': True}},
+            {'when': {'west': 'tall'}, 'apply': {'model': f'{BLK}weathered_concrete_wall_side_tall', 'y': 270, 'uvlock': True}},
+        ]
+    })
+    write_json('models/item/weathered_concrete_wall.json', item_block(f'{BLK}weathered_concrete_wall_inventory'))
+
+    # 3.5b metal_catwalk & catwalk_railing
+    cw_tex = Canvas(16, 16, fill=P.CHARCOAL[1])
+    for y in range(16):
+        for x in range(16):
+            if x in (0, 1, 14, 15) or y in (0, 15):
+                cw_tex.put(x, y, P.IRON[4 if (x == 0 or y == 0) else 2])
+            elif (x % 3 != 0) and (y % 3 != 0):
+                cw_tex.put(x, y, (0, 0, 0, 0))
+            else:
+                cw_tex.put(x, y, P.IRON[4 if (x + y) % 2 == 0 else 3])
+    write_tex('block/metal_catwalk', cw_tex)
+    write_json('models/block/metal_catwalk.json', block_model(
+        {'g': f'{BLK}metal_catwalk', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((0, 14, 0), (16, 16, 16), 'd', 'd', 'g', 'g', uv=(0, 0, 16, 16), uv_top=(0, 0, 16, 16)),
+            box_el((0, 13.5, 0), (1.5, 16, 16), 'd', 'd', 'd', 'd'),
+            box_el((14.5, 13.5, 0), (16, 16, 16), 'd', 'd', 'd', 'd'),
+        ],
+        render_type='minecraft:cutout'))
+    write_horizontal_bs('metal_catwalk')
+    write_json('models/item/metal_catwalk.json', item_block(f'{BLK}metal_catwalk'))
+
+    write_json('models/block/catwalk_railing.json', block_model(
+        {'h': f'{BLK}hazard', 'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((0.5, 0, 14.2), (2, 14, 15.8), 'i', 'i', 'i', 'i'),
+            box_el((14, 0, 14.2), (15.5, 14, 15.8), 'i', 'i', 'i', 'i'),
+            box_el((0, 7, 14.5), (16, 8.5, 15.5), 'd', 'd', 'd', 'd'),
+            box_el((0, 14, 14), (16, 16, 16), 'h', 'h', 'h', 'h'),
+        ]))
+    write_horizontal_bs('catwalk_railing')
+    write_json('models/item/catwalk_railing.json', item_block(f'{BLK}catwalk_railing'))
+
     # 3.6 boarded_window
     plank_tex = Canvas(16, 16)
     planks(plank_tex, P.WOOD, 0, 0, 15, 15, 5, 'bw-plank', base=4)
@@ -1254,6 +1356,133 @@ def export(root: Path) -> list[Path]:
         ]))
     write_horizontal_bs('medical_screen')
     write_json('models/item/medical_screen.json', item_block(f'{BLK}medical_screen'))
+
+    # 5.19..5.26 extra small props: hazmat_rack, iv_stand, ration_box, water/fuel jerrycan, sleeping_bag,
+    # first_aid_kit (stripe band, NO red cross), steel_footlocker
+    hz_suit = Canvas(16, 16)
+    soft_burlap(hz_suit, HAZARD, 0, 0, 15, 15, 'haz-suit', base=3.6, contrast=0.22)
+    hz_suit.vline(7, 2, 13, HAZARD[1])
+    hz_suit.vline(8, 2, 13, HAZARD[5])
+    hz_suit.hline(2, 13, 9, P.CHARCOAL[1])
+    write_tex('block/hazmat_suit', hz_suit)
+    write_json('models/block/hazmat_rack.json', block_model(
+        {'h': f'{BLK}hazmat_suit', 'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((2, 13.5, 14), (14, 15, 16), 'i', 'i', 'i', 'i'),
+            box_el((5.5, 11.5, 11), (10.5, 15.5, 14.5), 'h', 'h', 'h', 'h'),
+            box_el((6.2, 12.2, 10.6), (9.8, 14.2, 11.2), 'd', 'd', 'd', 'd'),
+            box_el((4.5, 4.5, 11.5), (11.5, 11.5, 14.5), 'h', 'h', 'h', 'h'),
+            box_el((2.5, 5.5, 12), (4.5, 11, 14), 'h', 'h', 'h', 'h'),
+            box_el((11.5, 5.5, 12), (13.5, 11, 14), 'h', 'h', 'h', 'h'),
+            box_el((5, 0, 11.5), (7.5, 4.5, 14.5), 'd', 'd', 'd', 'd'),
+            box_el((8.5, 0, 11.5), (11, 4.5, 14.5), 'd', 'd', 'd', 'd'),
+        ]))
+    write_horizontal_bs('hazmat_rack')
+    write_json('models/item/hazmat_rack.json', item_block(f'{BLK}hazmat_rack'))
+
+    iv_bag = Canvas(16, 16, fill=(145, 215, 228, 195))
+    bevel(iv_bag, P.CALCITE, 0, 0, 15, 15, 6, 4)
+    iv_bag.hline(3, 12, 8, (220, 248, 252, 220))
+    write_tex('block/iv_fluid_bag', iv_bag)
+    write_json('models/block/iv_stand.json', block_model(
+        {'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron', 'b': f'{BLK}iv_fluid_bag'},
+        [
+            box_el((5, 0, 7.2), (11, 1.2, 8.8), 'd', 'd', 'd', 'd'),
+            box_el((7.2, 0, 5), (8.8, 1.2, 11), 'd', 'd', 'd', 'd'),
+            box_el((7.3, 1.2, 7.3), (8.7, 15.5, 8.7), 'i', 'i', 'i', 'i'),
+            box_el((5.5, 14.8, 7.4), (10.5, 15.8, 8.6), 'i', 'i', 'i', 'i'),
+            box_el((5.2, 10, 7), (7.2, 14.2, 9), 'b', 'b', 'b', 'b'),
+        ],
+        render_type='minecraft:translucent'))
+    write_horizontal_bs('iv_stand')
+    write_json('models/item/iv_stand.json', item_block(f'{BLK}iv_stand'))
+
+    rat = Canvas(16, 16)
+    soft_burlap(rat, P.WOOD, 0, 0, 15, 15, 'ration', base=4.0, contrast=0.20)
+    bevel(rat, P.WOOD, 0, 0, 15, 15, 5, 2)
+    rat.hline(0, 15, 5, P.CHARCOAL[2])
+    rat.hline(0, 15, 10, P.CHARCOAL[2])
+    rat.hline(4, 11, 8, P.OLIVE[4])
+    write_tex('block/ration_box', rat)
+    write_json('models/block/ration_box.json', block_model(
+        {'r': f'{BLK}ration_box'},
+        [box_el((3, 0, 4), (13, 7, 12), 'r', 'r', 'r', 'r', uv=(0, 0, 16, 16))]))
+    write_horizontal_bs('ration_box')
+    write_json('models/item/ration_box.json', item_block(f'{BLK}ration_box'))
+
+    for name, ramp_j, cap_col in (
+        ('water_jerrycan', P.TEAL, P.CALCITE[5]),
+        ('fuel_jerrycan', P.RUST, HAZARD[4]),
+    ):
+        jc = Canvas(16, 16)
+        metal(jc, ramp_j, 0, 0, 15, 15, f'jc-{name}', base=3, scratches=0.03)
+        bevel(jc, ramp_j, 0, 0, 15, 15, 5, 1)
+        for k in range(3, 13):
+            jc.put(k, k, ramp_j[1])
+            jc.put(15 - k, k, ramp_j[1])
+        jc.put(13, 1, cap_col)
+        write_tex(f'block/{name}', jc)
+        write_json(f'models/block/{name}.json', block_model(
+            {'j': f'{BLK}{name}', 'd': f'{BLK}dark_iron'},
+            [
+                box_el((5, 0, 4), (11, 8.5, 12), 'j', 'j', 'j', 'j', uv=(0, 0, 16, 16)),
+                box_el((5.5, 8.5, 5.5), (10.5, 10, 10.5), 'j', 'j', 'j', 'j'),
+                box_el((6.8, 8.5, 4.2), (9.2, 10.2, 6), 'd', 'd', 'd', 'd'),
+            ]))
+        write_horizontal_bs(name)
+        write_json(f'models/item/{name}.json', item_block(f'{BLK}{name}'))
+
+    slp = Canvas(16, 16)
+    soft_burlap(slp, P.OLIVE, 0, 0, 15, 15, 'sleep-b', base=3.4, contrast=0.22)
+    for y in (4, 8, 12):
+        slp.hline(1, 14, y, P.OLIVE[2])
+    pil = Canvas(16, 16)
+    soft_burlap(pil, P.LINEN, 0, 0, 15, 15, 'sleep-p', base=4.2, contrast=0.16)
+    bevel(pil, P.LINEN, 0, 0, 15, 15, 5, 2)
+    write_tex('block/sleeping_bag', slp)
+    write_tex('block/sleeping_pillow', pil)
+    write_json('models/block/sleeping_bag.json', block_model(
+        {'b': f'{BLK}sleeping_bag', 'p': f'{BLK}sleeping_pillow'},
+        [
+            box_el((2, 0, 0), (14, 2.5, 16), 'b', 'b', 'b', 'b'),
+            box_el((3, 2.5, 1), (13, 4, 5), 'p', 'p', 'p', 'p'),
+        ]))
+    write_horizontal_bs('sleeping_bag')
+    write_json('models/item/sleeping_bag.json', item_block(f'{BLK}sleeping_bag'))
+
+    # First-aid kit: clean white enamel box with horizontal red band (no red cross)
+    fak = Canvas(16, 16, fill=P.CALCITE[5])
+    bevel(fak, P.CALCITE, 0, 0, 15, 15, 6, 3)
+    fak.hline(1, 14, 7, LED_RED[3])
+    fak.hline(1, 14, 8, LED_RED[3])
+    fak.rect(6, 12, 9, 13, P.IRON[3])
+    write_tex('block/first_aid_kit', fak)
+    write_json('models/block/first_aid_kit.json', block_model(
+        {'k': f'{BLK}first_aid_kit', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((3, 0, 5), (13, 4.8, 11), 'k', 'k', 'k', 'k', uv=(0, 0, 16, 16)),
+            box_el((6.5, 4.8, 7), (9.5, 5.5, 9), 'd', 'd', 'd', 'd'),
+        ]))
+    write_horizontal_bs('first_aid_kit')
+    write_json('models/item/first_aid_kit.json', item_block(f'{BLK}first_aid_kit'))
+
+    # Steel footlocker
+    flk = Canvas(16, 16)
+    metal(flk, P.OLIVE, 0, 0, 15, 15, 'flk', base=2, scratches=0.04)
+    bevel(flk, P.IRON, 0, 0, 15, 15, 4, 1)
+    flk.hline(1, 14, 4, P.IRON[1])
+    flk.hline(1, 14, 5, P.OLIVE[4])
+    flk.rect(3, 3, 4, 7, P.IRON[4])
+    flk.rect(11, 3, 12, 7, P.IRON[4])
+    write_tex('block/steel_footlocker', flk)
+    write_json('models/block/steel_footlocker.json', block_model(
+        {'f': f'{BLK}steel_footlocker', 'o': f'{BLK}olive_plate', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((1, 0, 3), (15, 6.5, 13), 'f', 'o', 'o', 'd', uv=(0, 0, 16, 16)),
+            box_el((0.8, 6.5, 2.8), (15.2, 8, 13.2), 'd', 'd', 'o', 'd'),
+        ]))
+    write_horizontal_bs('steel_footlocker')
+    write_json('models/item/steel_footlocker.json', item_block(f'{BLK}steel_footlocker'))
 
     # ==================================================================================================================
     # 6. Overrun / fallen damage & replaceable no-collision decals (6 IDs)

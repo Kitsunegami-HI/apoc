@@ -20,6 +20,11 @@
     "apoc_facility:transit_case",
     "apoc_facility:corrugated_sheet",
     "apoc_facility:weathered_concrete",
+    "apoc_facility:weathered_concrete_slab",
+    "apoc_facility:weathered_concrete_stairs",
+    "apoc_facility:weathered_concrete_wall",
+    "apoc_facility:metal_catwalk",
+    "apoc_facility:catwalk_railing",
     "apoc_facility:vent_duct",
     "apoc_facility:vent_grate",
     "apoc_facility:exhaust_fan",
@@ -49,6 +54,12 @@
     "apoc_facility:fire_extinguisher",
     "apoc_facility:military_sign",
     "apoc_facility:magitech_conduit",
+    "apoc_facility:hazmat_rack",
+    "apoc_facility:iv_stand",
+    "apoc_facility:water_jerrycan",
+    "apoc_facility:fuel_jerrycan",
+    "apoc_facility:first_aid_kit",
+    "apoc_facility:steel_footlocker",
     "apoc_facility:fallen_door"
   ]
 }

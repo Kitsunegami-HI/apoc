@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:block/template_wall_post",
+  "textures": {
+    "wall": "apoc_facility:block/weathered_concrete"
+  }
+}

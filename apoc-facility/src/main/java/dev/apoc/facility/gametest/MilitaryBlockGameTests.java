@@ -100,6 +100,12 @@ public final class MilitaryBlockGameTests {
                 MilitaryBlocks.FIELD_GENERATOR.get(),
                 MilitaryBlocks.TALL_LOCKER_BOTTOM.get(),
                 MilitaryBlocks.BULLET_HOLES.get(),
+                MilitaryBlocks.WEATHERED_CONCRETE_SLAB.get(),
+                MilitaryBlocks.METAL_CATWALK.get(),
+                MilitaryBlocks.HAZMAT_RACK.get(),
+                MilitaryBlocks.IV_STAND.get(),
+                MilitaryBlocks.STEEL_FOOTLOCKER.get(),
+                MilitaryBlocks.FIRST_AID_KIT.get(),
         };
         ItemStack pickaxe = new ItemStack(Items.NETHERITE_PICKAXE);
         for (Block block : noDropBlocks) {
@@ -139,6 +145,10 @@ public final class MilitaryBlockGameTests {
                 MilitaryBlocks.CAMOUFLAGE_NET.get(),
                 MilitaryBlocks.MILITARY_TENT_ROOF.get(),
                 MilitaryBlocks.MILITARY_TENT_WALL.get(),
+                MilitaryBlocks.METAL_CATWALK.get(),
+                MilitaryBlocks.WEATHERED_CONCRETE_SLAB.get(),
+                MilitaryBlocks.WEATHERED_CONCRETE_STAIRS.get(),
+                MilitaryBlocks.WEATHERED_CONCRETE_WALL.get(),
         };
         for (int i = 0; i < shelterBlocks.length; i++) {
             BlockPos rel = new BlockPos(1 + i, 2, 2);

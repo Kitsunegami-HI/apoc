@@ -3,6 +3,7 @@
   "values": [
     "apoc_facility:boarded_window",
     "apoc_facility:supply_pallet",
-    "apoc_facility:briefing_board"
+    "apoc_facility:briefing_board",
+    "apoc_facility:ration_box"
   ]
 }

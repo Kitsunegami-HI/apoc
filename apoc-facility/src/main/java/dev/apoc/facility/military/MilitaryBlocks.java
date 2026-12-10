@@ -7,7 +7,10 @@ import java.util.function.Supplier;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -92,6 +95,19 @@ public final class MilitaryBlocks {
                     prop(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<Block> WEATHERED_CONCRETE = reg("weathered_concrete",
             () -> new Block(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<SlabBlock> WEATHERED_CONCRETE_SLAB = reg("weathered_concrete_slab",
+            () -> new SlabBlock(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<StairBlock> WEATHERED_CONCRETE_STAIRS = reg("weathered_concrete_stairs",
+            () -> new StairBlock(WEATHERED_CONCRETE.get().defaultBlockState(),
+                    prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<WallBlock> WEATHERED_CONCRETE_WALL = reg("weathered_concrete_wall",
+            () -> new WallBlock(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<HorizontalPropBlock> METAL_CATWALK = reg("metal_catwalk",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CATWALK,
+                    prop(MapColor.METAL, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> CATWALK_RAILING = reg("catwalk_railing",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CATWALK_RAILING,
+                    prop(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<BoardedWindowBlock> BOARDED_WINDOW = reg("boarded_window",
             () -> new BoardedWindowBlock(prop(MapColor.WOOD, 1.5f, 3.0f, SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> VENT_DUCT = reg("vent_duct",
@@ -194,6 +210,30 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<HorizontalPropBlock> MEDICAL_SCREEN = reg("medical_screen",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.THIN_WALL,
                     prop(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> HAZMAT_RACK = reg("hazmat_rack",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.HAZMAT_RACK, true,
+                    prop(MapColor.COLOR_YELLOW, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> IV_STAND = reg("iv_stand",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.IV_STAND,
+                    prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> RATION_BOX = reg("ration_box",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.RATION_BOX,
+                    prop(MapColor.WOOD, 0.6f, 1.5f, SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WATER_JERRYCAN = reg("water_jerrycan",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERRYCAN,
+                    prop(MapColor.COLOR_GREEN, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FUEL_JERRYCAN = reg("fuel_jerrycan",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERRYCAN,
+                    prop(MapColor.COLOR_RED, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> SLEEPING_BAG = reg("sleeping_bag",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.SLEEPING_BAG,
+                    prop(MapColor.COLOR_GREEN, 0.5f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FIRST_AID_KIT = reg("first_aid_kit",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FIRST_AID_KIT,
+                    prop(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> STEEL_FOOTLOCKER = reg("steel_footlocker",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FOOTLOCKER,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
 
     // --- 6. Overrun / fallen damage & decals (all decals are noCollission + replaceable + noLootTable) ---------------
     public static final DeferredBlock<HorizontalPropBlock> FALLEN_DOOR = reg("fallen_door",
