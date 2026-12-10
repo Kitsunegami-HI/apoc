@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/oil_drum",
+    "r": "apoc_facility:block/oil_drum",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2],
+      "to": [14, 16, 14],
+      "faces": {
+        "north": {
+          "uv": [2, 0, 14, 16],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [2, 0, 14, 16],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [2, 0, 14, 16],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [2, 0, 14, 16],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

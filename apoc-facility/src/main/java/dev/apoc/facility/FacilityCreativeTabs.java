@@ -1,5 +1,6 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.military.MilitaryBlocks;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -40,6 +41,7 @@ public final class FacilityCreativeTabs {
                 output.accept(FacilityItems.BASE_BLUE_KEYCARD.get());
                 output.accept(FacilityItems.BUNKER_RED_KEYCARD.get());
                 output.accept(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get());
+                MilitaryBlocks.appendCreativeTab(output);
             })
             .build());
 

@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,symbol=hazard": {
+      "model": "apoc_facility:block/military_sign_hazard",
+      "y": 0
+    },
+    "facing=north,symbol=restricted": {
+      "model": "apoc_facility:block/military_sign_restricted",
+      "y": 0
+    },
+    "facing=north,symbol=shield": {
+      "model": "apoc_facility:block/military_sign_shield",
+      "y": 0
+    },
+    "facing=north,symbol=radiation": {
+      "model": "apoc_facility:block/military_sign_radiation",
+      "y": 0
+    },
+    "facing=east,symbol=hazard": {
+      "model": "apoc_facility:block/military_sign_hazard",
+      "y": 90
+    },
+    "facing=east,symbol=restricted": {
+      "model": "apoc_facility:block/military_sign_restricted",
+      "y": 90
+    },
+    "facing=east,symbol=shield": {
+      "model": "apoc_facility:block/military_sign_shield",
+      "y": 90
+    },
+    "facing=east,symbol=radiation": {
+      "model": "apoc_facility:block/military_sign_radiation",
+      "y": 90
+    },
+    "facing=south,symbol=hazard": {
+      "model": "apoc_facility:block/military_sign_hazard",
+      "y": 180
+    },
+    "facing=south,symbol=restricted": {
+      "model": "apoc_facility:block/military_sign_restricted",
+      "y": 180
+    },
+    "facing=south,symbol=shield": {
+      "model": "apoc_facility:block/military_sign_shield",
+      "y": 180
+    },
+    "facing=south,symbol=radiation": {
+      "model": "apoc_facility:block/military_sign_radiation",
+      "y": 180
+    },
+    "facing=west,symbol=hazard": {
+      "model": "apoc_facility:block/military_sign_hazard",
+      "y": 270
+    },
+    "facing=west,symbol=restricted": {
+      "model": "apoc_facility:block/military_sign_restricted",
+      "y": 270
+    },
+    "facing=west,symbol=shield": {
+      "model": "apoc_facility:block/military_sign_shield",
+      "y": 270
+    },
+    "facing=west,symbol=radiation": {
+      "model": "apoc_facility:block/military_sign_radiation",
+      "y": 270
+    }
+  }
+}

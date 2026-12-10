@@ -1,0 +1,114 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/rust_metal",
+    "r": "apoc_facility:block/rust_metal"
+  },
+  "elements": [
+    {
+      "from": [6.5, 0, 1],
+      "to": [9.5, 3, 15],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "x",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [6.5, 1, 9.5, 15],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [6.5, 1, 9.5, 15],
+          "texture": "#r"
+        }
+      }
+    },
+    {
+      "from": [1, 6.5, 6.5],
+      "to": [15, 9.5, 9.5],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "z",
+        "angle": -45
+      },
+      "faces": {
+        "north": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [1, 6.5, 15, 9.5],
+          "texture": "#r"
+        }
+      }
+    },
+    {
+      "from": [6.5, 1, 6.5],
+      "to": [9.5, 15, 9.5],
+      "rotation": {
+        "origin": [8, 8, 8],
+        "axis": "y",
+        "angle": 45
+      },
+      "faces": {
+        "north": {
+          "uv": [6.5, 1, 9.5, 15],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [6.5, 1, 9.5, 15],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [6.5, 1, 9.5, 15],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [6.5, 1, 9.5, 15],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [6.5, 6.5, 9.5, 9.5],
+          "texture": "#r"
+        }
+      }
+    }
+  ]
+}

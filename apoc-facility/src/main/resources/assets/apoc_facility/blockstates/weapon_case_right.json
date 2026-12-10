@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/weapon_case_right",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/weapon_case_right",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/weapon_case_right",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/weapon_case_right",
+      "y": 270
+    }
+  }
+}

@@ -1,5 +1,6 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.security.SurgeRelockTracker;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -19,6 +20,7 @@ public final class ApocFacility {
         container.registerConfig(ModConfig.Type.SERVER, FacilityConfig.SPEC);
         FacilityItems.register(modBus);
         FacilityBlocks.register(modBus);
+        MilitaryBlocks.register(modBus);
         FacilityCreativeTabs.register(modBus);
         SurgeRelockTracker.register();
     }

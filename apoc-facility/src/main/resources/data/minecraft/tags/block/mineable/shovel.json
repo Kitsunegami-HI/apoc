@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_facility:sandbag",
+    "apoc_facility:gabion_barrier"
+  ]
+}

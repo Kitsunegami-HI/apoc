@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/scattered_papers",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/scattered_papers",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/scattered_papers",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/scattered_papers",
+      "y": 270
+    }
+  }
+}

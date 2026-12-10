@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,display=empty": {
+      "model": "apoc_facility:block/weapon_rack_empty",
+      "y": 0
+    },
+    "facing=north,display=rifle": {
+      "model": "apoc_facility:block/weapon_rack_rifle",
+      "y": 0
+    },
+    "facing=north,display=shotgun": {
+      "model": "apoc_facility:block/weapon_rack_shotgun",
+      "y": 0
+    },
+    "facing=north,display=smg": {
+      "model": "apoc_facility:block/weapon_rack_smg",
+      "y": 0
+    },
+    "facing=east,display=empty": {
+      "model": "apoc_facility:block/weapon_rack_empty",
+      "y": 90
+    },
+    "facing=east,display=rifle": {
+      "model": "apoc_facility:block/weapon_rack_rifle",
+      "y": 90
+    },
+    "facing=east,display=shotgun": {
+      "model": "apoc_facility:block/weapon_rack_shotgun",
+      "y": 90
+    },
+    "facing=east,display=smg": {
+      "model": "apoc_facility:block/weapon_rack_smg",
+      "y": 90
+    },
+    "facing=south,display=empty": {
+      "model": "apoc_facility:block/weapon_rack_empty",
+      "y": 180
+    },
+    "facing=south,display=rifle": {
+      "model": "apoc_facility:block/weapon_rack_rifle",
+      "y": 180
+    },
+    "facing=south,display=shotgun": {
+      "model": "apoc_facility:block/weapon_rack_shotgun",
+      "y": 180
+    },
+    "facing=south,display=smg": {
+      "model": "apoc_facility:block/weapon_rack_smg",
+      "y": 180
+    },
+    "facing=west,display=empty": {
+      "model": "apoc_facility:block/weapon_rack_empty",
+      "y": 270
+    },
+    "facing=west,display=rifle": {
+      "model": "apoc_facility:block/weapon_rack_rifle",
+      "y": 270
+    },
+    "facing=west,display=shotgun": {
+      "model": "apoc_facility:block/weapon_rack_shotgun",
+      "y": 270
+    },
+    "facing=west,display=smg": {
+      "model": "apoc_facility:block/weapon_rack_smg",
+      "y": 270
+    }
+  }
+}
