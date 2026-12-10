@@ -4,20 +4,26 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.corpse.MobCorpse;
+import dev.apoc.raid.loot.CorpseLoot;
+import dev.apoc.raid.loot.LootPool;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -31,15 +37,15 @@ public final class MobCorpseGameTests {
 
     private MobCorpseGameTests() {}
 
-    /** Kills one of a {@code kind}, which also drops a diamond another mod put among its drops, and returns the corpses it left. */
+    /** Kills one of a {@code kind}, which also drops what another mod put among its drops, and returns the corpses it left. */
     private static List<MobCorpse> die(GameTestHelper h, EntityType<? extends Mob> kind) {
         for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, 2, 0, 2)) h.setBlock(p, Blocks.STONE);
         Mob mob = h.spawnWithNoFreeWill(kind, 1, 1, 1);
-        CorpseTestHooks.addDiamond = true;
+        CorpseTestHooks.addDrop = true;
         try {
             mob.kill();
         } finally {
-            CorpseTestHooks.addDiamond = false;
+            CorpseTestHooks.addDrop = false;
         }
         return h.getLevel().getEntitiesOfClass(MobCorpse.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(3));
     }
@@ -50,10 +56,10 @@ public final class MobCorpseGameTests {
         return corpses.getFirst();
     }
 
-    /** The slot it holds a diamond in, or -1. */
-    private static int diamond(MobCorpse corpse) {
+    /** The slot it holds what another mod had it drop in, or -1. */
+    private static int dropped(MobCorpse corpse) {
         SearchState search = corpse.search();
-        for (int i = 0; i < search.size(); i++) if (search.item(i).is(Items.DIAMOND)) return i;
+        for (int i = 0; i < search.size(); i++) if (search.item(i).is(CorpseTestHooks.DROP)) return i;
         return -1;
     }
 
@@ -64,14 +70,14 @@ public final class MobCorpseGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public static void anEliteLeavesACorpse(GameTestHelper h) {
         h.assertTrue(die(h, EntityType.ZOMBIE).isEmpty(), "a zombie left a corpse");
-        h.assertItemEntityCountIs(Items.DIAMOND, new BlockPos(1, 1, 1), 3, 1);
+        h.assertItemEntityCountIs(CorpseTestHooks.DROP, new BlockPos(1, 1, 1), 3, 1);
         h.killAllEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class);
 
         MobCorpse corpse = eliteCorpse(h);
         h.assertTrue(corpse.mob().filter(EntityType.STRAY::equals).isPresent(), "it is the corpse of " + corpse.mob());
-        int slot = diamond(corpse);
-        h.assertTrue(slot >= 0, "the diamond is not in it");
-        h.assertItemEntityNotPresent(Items.DIAMOND);
+        int slot = dropped(corpse);
+        h.assertTrue(slot >= 0, "what another mod had it drop is not in it");
+        h.assertItemEntityNotPresent(CorpseTestHooks.DROP);
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
         corpse.interact(player, InteractionHand.MAIN_HAND);
         h.assertTrue(!corpse.isPickable() && player.containerMenu == player.inventoryMenu, "it opens while the elite is still falling");
@@ -86,6 +92,38 @@ public final class MobCorpseGameTests {
             }
             h.succeed();
         });
+    }
+
+    /**
+     * Besides what it dropped, it holds things worth a budget of its own: an elite's twice a plain container's, more or
+     * less by the place, of weapons, gear, goods and valuables. Of two files that name it the better counts.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void anElitesCorpseIsWorthSearching(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        CorpseLoot elite = CorpseLoot.of(EntityType.STRAY).orElseThrow();
+        h.assertTrue(elite.value() == 2 && elite.sorts().equals(List.of("weapon", "gear", "goods", "valuables")), "an elite's corpse holds " + elite);
+        h.assertTrue(CorpseLoot.of(EntityType.HUSK).orElseThrow().value() == 1, "a husk's corpse holds " + CorpseLoot.of(EntityType.HUSK));
+        h.assertTrue(CorpseLoot.of(EntityType.ZOMBIE).isEmpty() && CorpseLoot.roll(level, at, EntityType.ZOMBIE, 1, RandomSource.create(1)).isEmpty(), "a zombie's holds something");
+
+        Set<Item> may = LootPool.LOADER.entries().values().stream().filter(pool -> elite.sorts().contains(pool.sort())).flatMap(pool -> pool.items().stream())
+                .map(e -> e.item().getItem()).collect(Collectors.toSet());
+        RandomSource random = RandomSource.create(1);
+        double sum = 0;
+        for (int i = 0; i < 200; i++) {
+            List<ItemStack> loot = CorpseLoot.roll(level, at, EntityType.STRAY, 1, random);
+            h.assertTrue(!loot.isEmpty() && loot.stream().allMatch(s -> may.contains(s.getItem())), "an elite's corpse held " + loot);
+            sum += LootValueGameTests.worth(loot, LootPool.LOADER.entries().values().stream().flatMap(pool -> pool.items().stream()).toList());
+        }
+        // Forty, in the wilds.
+        h.assertTrue(sum / 200 > 40 * 0.7 * 0.7 && sum / 200 < 40 * 0.7 * 1.1, "an elite's corpse is worth " + sum / 200 + " on average");
+
+        SearchState search = eliteCorpse(h).search();
+        int things = 0;
+        for (int i = 0; i < search.size(); i++) if (may.contains(search.item(i).getItem())) things++;
+        h.assertTrue(things > 0, "besides what it dropped, an elite's corpse holds nothing");
+        h.succeed();
     }
 
     /** It is gone once it is emptied, and not before. */
@@ -115,7 +153,7 @@ public final class MobCorpseGameTests {
             corpse.backdate(10 * 20);
             h.runAfterDelay(25, () -> {
                 h.assertTrue(corpse.isRemoved(), "it outlived its time");
-                h.assertItemEntityNotPresent(Items.DIAMOND);
+                h.assertItemEntityNotPresent(CorpseTestHooks.DROP);
                 h.succeed();
             });
         });
@@ -143,7 +181,7 @@ public final class MobCorpseGameTests {
         MobCorpse copy = new MobCorpse(Corpses.MOB.get(), h.getLevel());
         copy.load(saved);
         h.assertTrue(copy.saveWithoutId(new CompoundTag()).equals(saved), "read and saved again it is " + copy.saveWithoutId(new CompoundTag()) + ", not " + saved);
-        h.assertTrue(copy.mob().equals(corpse.mob()) && ItemStack.matches(copy.search().item(diamond(corpse)), new ItemStack(Items.DIAMOND)), "it is not what it was");
+        h.assertTrue(copy.mob().equals(corpse.mob()) && ItemStack.matches(copy.search().item(dropped(corpse)), new ItemStack(CorpseTestHooks.DROP)), "it is not what it was");
         h.succeed();
     }
 }

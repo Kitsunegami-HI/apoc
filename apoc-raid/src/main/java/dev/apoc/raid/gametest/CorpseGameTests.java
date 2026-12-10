@@ -89,16 +89,16 @@ public final class CorpseGameTests {
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
         try {
             player.getInventory().setItem(0, new ItemStack(Items.STONE));
-            CorpseTestHooks.addDiamond = true;
+            CorpseTestHooks.addDrop = true;
             CorpseEntity corpse;
             try {
                 corpse = die(player);
             } finally {
-                CorpseTestHooks.addDiamond = false;
+                CorpseTestHooks.addDrop = false;
             }
             h.assertTrue(corpse != null, "no corpse");
-            h.assertTrue(corpse.search().item(CorpseEntity.INVENTORY_SLOTS).is(Items.DIAMOND), "the added drop is not in the corpse");
-            h.assertItemEntityCountIs(Items.DIAMOND, h.relativePos(player.blockPosition()), 4, 0);
+            h.assertTrue(corpse.search().item(CorpseEntity.INVENTORY_SLOTS).is(CorpseTestHooks.DROP), "the added drop is not in the corpse");
+            h.assertItemEntityCountIs(CorpseTestHooks.DROP, h.relativePos(player.blockPosition()), 4, 0);
         } finally {
             RaidTestPlayers.leave(player);
         }

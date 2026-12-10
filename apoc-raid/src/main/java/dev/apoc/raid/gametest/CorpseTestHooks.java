@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.neoforged.bus.api.EventPriority;
@@ -21,7 +22,9 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 @EventBusSubscriber(modid = ApocRaid.MODID)
 final class CorpseTestHooks {
     static boolean cancelDeaths;
-    static boolean addDiamond;
+    /** Another mod's drop: something no pool of loot has. */
+    static final Item DROP = Items.SNIFFER_EGG;
+    static boolean addDrop;
     private static @Nullable List<CorpseEvent> events;
 
     private CorpseTestHooks() {}
@@ -42,10 +45,10 @@ final class CorpseTestHooks {
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
-    static void diamond(LivingDropsEvent event) {
-        if (addDiamond) {
+    static void drop(LivingDropsEvent event) {
+        if (addDrop) {
             event.getDrops().add(new ItemEntity(event.getEntity().level(), event.getEntity().getX(), event.getEntity().getY(),
-                    event.getEntity().getZ(), new ItemStack(Items.DIAMOND)));
+                    event.getEntity().getZ(), new ItemStack(DROP)));
         }
     }
 

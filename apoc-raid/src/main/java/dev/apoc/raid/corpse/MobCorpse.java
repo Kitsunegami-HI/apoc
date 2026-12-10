@@ -1,7 +1,9 @@
 package dev.apoc.raid.corpse;
 
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.loot.CorpseLoot;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
@@ -29,11 +31,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 
 /**
- * What a monster of {@link Corpses#LEAVES_CORPSE} leaves (decided item 58: elites and bosses; others drop things as
- * ever): its body, with all it dropped in it, for anyone to search. It is gone after {@code mobLifetimeMinutes} of active
+ * What a monster of {@link ApocTags.Entities#LEAVES_CORPSE} leaves (decided item 58: elites and bosses; others drop things as
+ * ever): its body, with all it dropped in it and more ({@link CorpseLoot}), for anyone to search. It is gone after {@code mobLifetimeMinutes} of active
  * time, and as a surge ends (the region's epoch ticks over: what else was searched there is new again too).
  *
  * <p>For as long as the dead monster itself is still to be seen, falling over or crumbling to ash, the corpse is not.
@@ -51,7 +54,7 @@ public class MobCorpse extends Corpse {
         super(type, level);
     }
 
-    /** Leaves one where {@code dead} died, with {@code drops} in it as far as they fit; those are taken out of there. */
+    /** Leaves one where {@code dead} died, with {@code drops} in it as far as they fit; those are taken out of there. And with what its kind has on it. */
     static void leave(ServerLevel level, LivingEntity dead, Collection<ItemEntity> drops) {
         MobCorpse corpse = new MobCorpse(Corpses.MOB.get(), level);
         corpse.moveTo(dead.getX(), dead.getY(), dead.getZ(), dead.yBodyRot, 0);
@@ -61,6 +64,10 @@ public class MobCorpse extends Corpse {
         corpse.diedAt = Regions.now(level.getServer());
         List<ItemEntity> taken = drops.stream().limit(SearchState.MAX_SLOTS).toList();
         List<ItemStack> loot = new ArrayList<>(taken.stream().map(ItemEntity::getItem).toList());
+        if (level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) {
+            int tier = RegionQuery.get().at(level, corpse.blockPosition()).tier();
+            CorpseLoot.roll(level, corpse.blockPosition(), dead.getType(), tier, level.getRandom()).stream().limit(SearchState.MAX_SLOTS - loot.size()).forEach(loot::add);
+        }
         while (loot.isEmpty() || loot.size() % 9 != 0) loot.add(ItemStack.EMPTY);
         corpse.search().fill(loot, 1);
         corpse.lay();

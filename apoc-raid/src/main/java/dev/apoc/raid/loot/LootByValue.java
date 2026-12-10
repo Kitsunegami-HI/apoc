@@ -26,8 +26,12 @@ public final class LootByValue {
 
     /** The budget of a container of {@code kind} at {@code pos}, in a region of {@code tier}. */
     public static double budget(ServerLevel level, BlockPos pos, ContainerType kind, int tier) {
-        return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * LootValues.behind(LockQuery.get().locksRound(level, pos)) * kind.value()
-                * danger(level, pos) * (1 + PER_TIER * (tier - 1));
+        return budget(level, pos, tier) * LootValues.behind(LockQuery.get().locksRound(level, pos)) * kind.value();
+    }
+
+    /** What the place alone makes the budget at {@code pos}, in a region of {@code tier}. */
+    static double budget(ServerLevel level, BlockPos pos, int tier) {
+        return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * danger(level, pos) * (1 + PER_TIER * (tier - 1));
     }
 
     /** How many times as much there is to be had for the danger of the place. Radiation is to have its say here (M2.5); until then nothing has. */
@@ -38,7 +42,12 @@ public final class LootByValue {
     /** What a container of {@code kind} at {@code pos} holds. */
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, RandomSource random) {
         if (kind.value() <= 0 || kind.sorts().isEmpty()) return List.of();
-        return spend(budget(level, pos, kind, tier), LootPool.of(LootValues.at(level, pos).theme(), kind.sorts()), random);
+        return roll(level, pos, budget(level, pos, kind, tier), kind.sorts(), random);
+    }
+
+    /** What {@code budget} buys of these {@code sorts} at {@code pos}. */
+    static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
+        return spend(budget, LootPool.of(LootValues.at(level, pos).theme(), sorts), random);
     }
 
     /** What one of it is worth: where nobody knows, what the pool says, or else a guess by its quality. */
