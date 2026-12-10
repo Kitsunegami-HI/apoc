@@ -5,6 +5,9 @@
     "apoc_facility:military_green_keycard",
     "apoc_facility:base_blue_keycard",
     "apoc_facility:bunker_red_keycard",
-    "apoc_facility:containment_purple_keycard"
+    "apoc_facility:containment_purple_keycard",
+    "apoc_facility:hospital_yellow_keycard",
+    "apoc_facility:underground_black_keycard",
+    "apoc_facility:underground_white_keycard"
   ]
 }

@@ -25,6 +25,13 @@ CONCRETE = ramp('concrete', '#383c40', '#4b5055', '#5f6469', '#73787d', '#868b90
 HAZARD = ramp('hazard', '#3f2e0c', '#664912', '#916919', '#bc8d24', '#dfb238', '#f3ce5e')
 LED_RED = ramp('led_red', '#3e0d12', '#6e151d', '#a8242e', '#e03c45', '#ff7d7f')
 LED_GREEN = ramp('led_green', '#0e351c', '#185d30', '#278d48', '#3ec464', '#89f0a1')
+# The keycards' colours: far apart, so that a card is told from the others at a glance in the inventory.
+CARD_GREEN = ramp('card_green', '#0c2415', '#143a20', '#1d5a30', '#2b7d42', '#40a05a', '#67c47e', '#9be0a9')
+CARD_YELLOW = ramp('card_yellow', '#3a2a06', '#5e450a', '#8f6a10', '#d0a020', '#e8bc35', '#f8db6b', '#fdf0a8')
+CARD_BLUE = ramp('card_blue', '#0c1a3a', '#14295c', '#1d3d8a', '#2a57bb', '#4478dc', '#76a2f0', '#aecbfa')
+CARD_RED = ramp('card_red', '#2e0a0c', '#4d1013', '#7d181c', '#b3242a', '#d8434a', '#ef7a7c', '#f9b1b0')
+CARD_BLACK = ramp('card_black', '#050506', '#0c0c0e', '#141518', '#202125', '#303239', '#4c4f58', '#6b6f7a')
+CARD_WHITE = ramp('card_white', '#6a6d70', '#8b8f92', '#aeb1b3', '#dcdedd', '#e8eae9', '#f8f9f8', '#ffffff')
 GLASS_WIRE = (98, 128, 138, 130)
 GLASS_HILITE = (176, 214, 224, 175)
 GLASS_WIRE_DARK = (48, 62, 70, 210)
@@ -321,6 +328,24 @@ def icon_keycard(card_ramp, accent_col, chip_col) -> Image.Image:
     c.rect(4, 9, 6, 10, chip_col)
     c.hline(8, 11, 9, accent_col)
     c.hline(9, 11, 11, accent_col)
+    outline(c, lambda x, y: (14, 15, 18, 255))
+    return c.img
+
+
+def icon_ticket() -> Image.Image:
+    """The single-use card: no stripe and no chip, but a printed barcode and a stub to tear off."""
+    c = Canvas(16, 16)
+    c.rect(2, 4, 13, 12, CARD_WHITE[3])
+    bevel(c, CARD_WHITE, 2, 4, 13, 12, 5, 1)
+    c.rect(3, 5, 9, 6, CARD_RED[3])
+    for x in (3, 4, 6, 8):
+        c.rect(x, 9, x, 11, P.CHARCOAL[2])
+    for y in (5, 7, 9, 11):
+        c.put(11, y, CARD_WHITE[0])
+    for y in (6, 8, 10):
+        c.put(12, y, CARD_RED[3])
+    for y in (4, 12):
+        c.put(11, y, (0, 0, 0, 0))
     outline(c, lambda x, y: (14, 15, 18, 255))
     return c.img
 
@@ -670,7 +695,7 @@ def export(root: Path) -> list[Path]:
     })
     write_json('models/item/emergency_exit_button.json', item_block(f'{BLK}emergency_exit_button'))
 
-    # 3. Keys & keycards (6 items)
+    # 3. Keys & keycards (9 items)
     key_specs = (
         ('storeroom_key', P.IRON, HAZARD, LED_GREEN[3]),
         ('armory_key', P.CHARCOAL, P.COPPER, LED_RED[3]),
@@ -680,13 +705,17 @@ def export(root: Path) -> list[Path]:
         write_json(f'models/item/{name}.json', item_generated(f'{ITM}{name}'))
 
     card_specs = (
-        ('military_green_keycard', P.OLIVE, LED_GREEN[4], HAZARD[4]),
-        ('base_blue_keycard', P.NAVY, P.CALCITE[5], HAZARD[4]),
-        ('bunker_red_keycard', P.RUST, LED_RED[4], HAZARD[5]),
+        ('military_green_keycard', CARD_GREEN, CARD_GREEN[6], HAZARD[5]),
+        ('hospital_yellow_keycard', CARD_YELLOW, P.CHARCOAL[1], P.CALCITE[5]),
+        ('base_blue_keycard', CARD_BLUE, CARD_BLUE[6], HAZARD[5]),
+        ('bunker_red_keycard', CARD_RED, P.CALCITE[6], HAZARD[5]),
         ('containment_purple_keycard', P.AMETHYST, P.AMETHYST[6], P.MANA[5]),
+        ('underground_black_keycard', CARD_BLACK, HAZARD[4], HAZARD[5]),
     )
-    for name, ramp_c, accent, chip in card_specs:
-        write_tex(f'item/{name}', icon_keycard(ramp_c, accent, chip))
+    cards = {name: icon_keycard(ramp_c, accent, chip) for name, ramp_c, accent, chip in card_specs}
+    cards['underground_white_keycard'] = icon_ticket()
+    for name, img in cards.items():
+        write_tex(f'item/{name}', img)
         write_json(f'models/item/{name}.json', item_generated(f'{ITM}{name}'))
 
     return written

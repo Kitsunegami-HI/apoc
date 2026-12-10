@@ -217,13 +217,15 @@ public final class FacilityCommands {
             String facilityArg, ResourceLocation category) {
         Item item = switch (tier.toLowerCase()) {
             case "green" -> FacilityItems.MILITARY_GREEN_KEYCARD.get();
+            case "yellow" -> FacilityItems.HOSPITAL_YELLOW_KEYCARD.get();
             case "blue" -> FacilityItems.BASE_BLUE_KEYCARD.get();
             case "red" -> FacilityItems.BUNKER_RED_KEYCARD.get();
             case "purple" -> FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get();
+            case "black" -> FacilityItems.UNDERGROUND_BLACK_KEYCARD.get();
             default -> null;
         };
         if (item == null) {
-            source.sendFailure(Component.literal("Unknown card tier (expected green, blue, red, purple): " + tier));
+            source.sendFailure(Component.literal("Unknown card tier (expected green, yellow, blue, red, purple, black): " + tier));
             return 0;
         }
         Optional<ResourceLocation> facilityId = parseOptionalId(facilityArg);
