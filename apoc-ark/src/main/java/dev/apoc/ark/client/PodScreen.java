@@ -7,6 +7,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.map.client.MapOverlays;
 import dev.apoc.map.client.MapPick;
 import dev.apoc.map.client.TerrainMapWidget;
+import java.util.ArrayList;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
@@ -19,13 +20,16 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The pod screen: the map of the surface round the ark's anchor (apoc-map's widget), centred on it, with the landing
- * area outlined and region borders as a grid. Click a point inside the outline on surveyed ground and launch a standard
- * pod there, or drop by emergency pod anywhere in the area. While the area is still being generated and surveyed, the
- * top of the map says how far that has got. The server checks the choice again; what the client knows is only a guide.
+ * area outlined, the camp marked and region borders as a grid. Below it is a button for each destination: the camp,
+ * free; and the point picked by clicking inside the outline on surveyed ground, for one drop pod, so with none nothing
+ * can be picked. (A safe house is to be the third, #185.) While the area is still being generated and surveyed, the top
+ * of the map says how far that has got. The server checks the choice again; what the client knows is only a guide.
  */
 public final class PodScreen extends Screen {
-    private static final int OUTLINE = 0xFFE8F4FF, SITE = 0xFFFF5040, SURVEYING = 0xFFFFD040;
+    private static final int OUTLINE = 0xFFE8F4FF, CAMP = 0xFF60D060, SITE = 0xFFFF5040, SURVEYING = 0xFFFFD040;
     private static final int BUTTON_WIDTH = 110, BUTTON_HEIGHT = 20, GAP = 6;
+    /** The buttons under the map: one for each destination, and cancel. */
+    private static final int BUTTONS = 3;
 
     private final PodPayloads.OpenPodScreen open;
     private final int minX, minZ, maxX, maxZ;
@@ -41,7 +45,9 @@ public final class PodScreen extends Screen {
         this.minZ = area.minZ();
         this.maxX = area.maxX();
         this.maxZ = area.maxZ();
-        this.status = open.standard() ? Component.translatable("apoc_ark.pod_screen.pick") : Component.translatable("apoc_ark.pod_screen.bay_down");
+        this.status = !open.standard() ? Component.translatable("apoc_ark.pod_screen.bay_down")
+                : dropPods() > 0 ? Component.translatable("apoc_ark.pod_screen.pick", dropPods())
+                : Component.translatable("apoc_ark.pod_screen.no_drop_pod");
     }
 
     /** Opens the screen the server asked for. */
@@ -56,8 +62,7 @@ public final class PodScreen extends Screen {
         TerrainMapWidget map = new TerrainMapWidget(left, top, size, size, open.area().surface())
                 .grid(RegionPos.sizeBlocks())
                 .addOverlay(MapOverlays.outline(minX, minZ, maxX, maxZ, OUTLINE))
-                .addOverlay(MapOverlays.markers(() -> picked == null ? List.of()
-                        : List.of(new MapOverlays.Marker(picked.blockX() + 0.5, picked.blockZ() + 0.5, SITE, Component.translatable("apoc_ark.pod_screen.site")))))
+                .addOverlay(MapOverlays.markers(this::markers))
                 .onPick(this::pick);
         // A little of the ground round the area shows, so its outline stands inside the map, not on its edge.
         int margin = Math.max(16, open.area().radius() / 8);
@@ -66,19 +71,34 @@ public final class PodScreen extends Screen {
         addRenderableWidget(map);
 
         int row = top + size + 22;
-        int buttonsLeft = (width - 3 * BUTTON_WIDTH - 2 * GAP) / 2;
-        addRenderableWidget(Button.builder(Component.translatable("apoc_ark.pod_screen.emergency"), b -> choose(PodLaunches.EMERGENCY, 0, 0))
-                .bounds(buttonsLeft, row, BUTTON_WIDTH, BUTTON_HEIGHT).build());
-        standard = addRenderableWidget(Button.builder(Component.translatable("apoc_ark.pod_screen.standard"),
-                        b -> { if (picked != null) choose(PodLaunches.STANDARD, picked.blockX(), picked.blockZ()); })
-                .bounds(buttonsLeft + BUTTON_WIDTH + GAP, row, BUTTON_WIDTH, BUTTON_HEIGHT).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds(buttonsLeft + 2 * (BUTTON_WIDTH + GAP), row, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+        button(0, row, Component.translatable("apoc_ark.pod_screen.camp"), () -> choose(PodLaunches.CAMP, 0, 0));
+        standard = button(1, row, Component.translatable("apoc_ark.pod_screen.standard"),
+                () -> { if (picked != null) choose(PodLaunches.STANDARD, picked.blockX(), picked.blockZ()); });
+        button(2, row, Component.translatable("gui.cancel"), this::onClose);
         updateStandard();
     }
 
+    /** Adds the {@code index}th of the {@value #BUTTONS} buttons under the map. */
+    private Button button(int index, int y, Component label, Runnable onPress) {
+        int left = (width - BUTTONS * BUTTON_WIDTH - (BUTTONS - 1) * GAP) / 2;
+        return addRenderableWidget(Button.builder(label, b -> onPress.run())
+                .bounds(left + index * (BUTTON_WIDTH + GAP), y, BUTTON_WIDTH, BUTTON_HEIGHT).build());
+    }
+
+    private List<MapOverlays.Marker> markers() {
+        List<MapOverlays.Marker> all = new ArrayList<>();
+        all.add(new MapOverlays.Marker(open.area().centerX() + 0.5, open.area().centerZ() + 0.5, CAMP, Component.translatable("apoc_ark.pod_screen.camp_marker")));
+        if (picked != null) all.add(new MapOverlays.Marker(picked.blockX() + 0.5, picked.blockZ() + 0.5, SITE, Component.translatable("apoc_ark.pod_screen.site")));
+        return all;
+    }
+
+    /** How many drop pods the player carries. */
+    private static int dropPods() {
+        return PodLaunches.dropPods(Minecraft.getInstance().player);
+    }
+
     private void pick(MapPick pick) {
-        if (!open.standard()) return;
+        if (!open.standard() || dropPods() == 0) return;
         if (pick.blockX() < minX || pick.blockX() > maxX || pick.blockZ() < minZ || pick.blockZ() > maxZ) {
             picked = null;
             status = Component.translatable("apoc_ark.pod_screen.outside");
@@ -90,13 +110,13 @@ public final class PodScreen extends Screen {
             status = Component.translatable("apoc_ark.pod_screen.not_surveyed");
         } else {
             picked = pick;
-            status = Component.translatable("apoc_ark.pod_screen.picked", pick.blockX(), pick.blockZ());
+            status = Component.translatable("apoc_ark.pod_screen.picked", pick.blockX(), pick.blockZ(), dropPods());
         }
         updateStandard();
     }
 
     private void updateStandard() {
-        if (standard != null) standard.active = open.standard() && picked != null;
+        if (standard != null) standard.active = picked != null;
     }
 
     private void choose(ResourceLocation kind, int x, int z) {

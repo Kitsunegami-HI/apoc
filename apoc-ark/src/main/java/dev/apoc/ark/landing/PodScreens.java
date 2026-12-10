@@ -18,8 +18,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The server side of the pod screen. Using a landing pod opens it ({@link #open}): the map of the surface round the
- * ark's anchor (apoc-map) with the landing area outlined, an emergency drop, and a standard pod to the point picked on
- * the map. The choice comes back as a packet ({@link #choose}), and goes ahead only for a player standing at a landing
+ * ark's anchor (apoc-map) with the landing area outlined, a free drop to the camp, and a standard pod to the point
+ * picked on the map, for one drop pod. The choice comes back as a packet ({@link #choose}), and goes ahead only for a player standing at a landing
  * pod aboard; the launch itself checks the rest ({@link PodLaunches}).
  *
  * <p>The map is for the ark: only players in an ark dimension may download the terrain summary
@@ -68,7 +68,7 @@ public final class PodScreens {
             player.displayClientMessage(Component.translatable("apoc_ark.pod.too_far"), true);
             return false;
         }
-        if (choice.kind().equals(PodLaunches.EMERGENCY)) return PodLaunches.launch(player, PodLaunches.EMERGENCY);
+        if (choice.kind().equals(PodLaunches.CAMP)) return PodLaunches.launchToCamp(player);
         if (choice.kind().equals(PodLaunches.STANDARD)) return PodLaunches.launchStandard(player, choice.x(), choice.z());
         return false;
     }

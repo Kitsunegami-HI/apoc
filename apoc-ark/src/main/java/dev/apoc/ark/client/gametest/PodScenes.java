@@ -6,6 +6,7 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.block.LandingPodBlock;
 import dev.apoc.ark.client.PodScreen;
+import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.landing.PodScreens;
 import dev.apoc.ark.ship.ArkDimension;
@@ -31,6 +32,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -57,8 +59,9 @@ import org.slf4j.Logger;
  *   <li>{@code pods} ({@code ./gradlew :apoc-ark:runClient -ParkScenes}): a superflat world; the two-block pods, their
  *   bases and selection outlines in the pod bay.</li>
  *   <li>{@code landing} ({@code -ParkScenes=landing}): a default world (seed 1, so runs compare); the pod screen while
- *   the landing area is pre-generated, once it is ready, and with a point picked. Logs how long the preparation took and
- *   the server's average tick meanwhile; {@code -ParkPregen=<chunks a tick>} tries another budget.</li>
+ *   the landing area is pre-generated, and once it is ready: with no drop pod, with three, and with a point picked.
+ *   Logs how long the preparation took and the server's average tick meanwhile; {@code -ParkPregen=<chunks a tick>}
+ *   tries another budget.</li>
  * </ul>
  * {@code sights} is {@link SightScenes}.
  */
@@ -87,7 +90,7 @@ public final class PodScenes {
     private enum Stage { TITLE, LOADING, BOARDING, WARMING, SCENES, LANDING, DONE }
 
     /** The landing scenes, in order. */
-    private enum Shot { SURVEYING, READY, PICKED, DONE }
+    private enum Shot { SURVEYING, NO_DROP_POD, READY, PICKED, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks, frames, sceneTicks, index = -1;
@@ -239,14 +242,27 @@ public final class PodScenes {
                 if (p == null) return;
                 if (p.phase() == LandingPregen.Phase.READY) {
                     LOG.info("apoc-ark scene pod_screen_surveying skipped: the landing area was ready before the picture");
-                    shot = Shot.READY;
+                    shot = Shot.NO_DROP_POD;
                 } else if (screenTicks < 0 && p.phase() == LandingPregen.Phase.GENERATING && p.percent() >= SURVEYING_SHOT_AT) {
                     openPodScreen(server);
                 } else if (screenTicks >= MAP_TICKS && mc.screen instanceof PodScreen) {
                     grab(mc, "pod_screen_surveying");
                     mc.setScreen(null);
                     screenTicks = -1;
+                    shot = Shot.NO_DROP_POD;
+                }
+            }
+            case NO_DROP_POD -> {
+                if (screenTicks < 0) {
+                    if (p != null && p.phase() == LandingPregen.Phase.READY) openPodScreen(server);
+                } else if (screenTicks >= MAP_TICKS * 2 && mc.screen instanceof PodScreen) {
+                    grab(mc, "pod_screen_no_drop_pod");
+                    mc.setScreen(null);
+                    screenTicks = -1;
                     shot = Shot.READY;
+                    server.execute(() -> {
+                        for (ServerPlayer player : server.getPlayerList().getPlayers()) player.getInventory().add(new ItemStack(ArkItems.DROP_POD.get(), 3));
+                    });
                 }
             }
             case READY -> {

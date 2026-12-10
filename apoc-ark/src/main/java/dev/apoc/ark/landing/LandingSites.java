@@ -10,12 +10,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
@@ -37,17 +35,20 @@ public final class LandingSites {
 
     /** Whether someone can be set down on {@code top}, the topmost block of its column: standing on it, at its column's top. */
     public static boolean standable(BlockGetter level, BlockPos top) {
-        BlockState floor = level.getBlockState(top);
-        if (!floor.getFluidState().isEmpty() || floor.is(UNSAFE) || !floor.isFaceSturdy(level, top, Direction.UP)) return false;
-        for (int dy = 1; dy <= 2; dy++) {
-            if (!open(level, top.above(dy))) return false;
-        }
+        if (!firm(level, top)) return false;
         int openInARow = 0;
         for (int dy = 1; dy <= ROOF_DEPTH && top.getY() - dy >= level.getMinBuildHeight(); dy++) {
             openInARow = open(level, top.below(dy)) ? openInARow + 1 : 0;
             if (openInARow >= 2) return false;
         }
         return true;
+    }
+
+    /** As {@link #standable}, but a roof will do. */
+    public static boolean firm(BlockGetter level, BlockPos top) {
+        BlockState floor = level.getBlockState(top);
+        return floor.getFluidState().isEmpty() && !floor.is(UNSAFE) && floor.isFaceSturdy(level, top, Direction.UP)
+                && open(level, top.above()) && open(level, top.above(2));
     }
 
     /**
@@ -84,30 +85,24 @@ public final class LandingSites {
         return Optional.empty();
     }
 
-    /** A place to stand somewhere in {@code chunk}, trying its columns in random order: the block above a standable top. */
-    public static Optional<BlockPos> find(LevelChunk chunk, RandomSource random) {
-        return find(chunk, random, p -> true);
-    }
-
-    /** The same, among the columns {@code allowed} lets through (only their x and z count). */
-    public static Optional<BlockPos> find(LevelChunk chunk, RandomSource random, Predicate<BlockPos> allowed) {
-        int[] order = new int[256];
-        for (int i = 0; i < order.length; i++) order[i] = i;
-        for (int i = order.length - 1; i > 0; i--) {
-            int j = random.nextInt(i + 1);
-            int t = order[i];
-            order[i] = order[j];
-            order[j] = t;
+    /**
+     * The place to stand at the camp round {@code column}, within {@code radius} blocks of it along x and along z, among
+     * the columns {@code allowed} lets through (only their x and z count). apoc-raid's extraction circle settles on the
+     * lowest ground there that is solid and dry, the nearest of it; the place is the {@link #firm} one nearest to that.
+     * The chunks there must be loaded.
+     */
+    public static Optional<BlockPos> camp(LevelReader level, BlockPos column, int radius, Predicate<BlockPos> allowed) {
+        List<BlockPos> ground = new ArrayList<>();
+        for (int x = column.getX() - radius; x <= column.getX() + radius; x++) {
+            for (int z = column.getZ() - radius; z <= column.getZ() + radius; z++) {
+                BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
+                if (!allowed.test(top) || top.getY() < level.getMinBuildHeight()) continue;
+                BlockState floor = level.getBlockState(top);
+                if (floor.getFluidState().isEmpty() && floor.isFaceSturdy(level, top, Direction.UP)) ground.add(top);
+            }
         }
-        BlockGetter level = chunk.getLevel();
-        for (int i : order) {
-            int lx = i & 15, lz = i >> 4;
-            int top = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, lx, lz);
-            if (top < chunk.getMinBuildHeight()) continue;
-            BlockPos pos = new BlockPos(chunk.getPos().getMinBlockX() + lx, top, chunk.getPos().getMinBlockZ() + lz);
-            if (!allowed.test(pos)) continue;
-            if (standable(level, pos)) return Optional.of(pos.above());
-        }
-        return Optional.empty();
+        Optional<BlockPos> centre = ground.stream().min(Comparator.comparingInt((BlockPos p) -> p.getY())
+                .thenComparingDouble(p -> p.distSqr(column.atY(p.getY()))));
+        return centre.flatMap(c -> ground.stream().filter(p -> firm(level, p)).min(Comparator.comparingDouble(p -> p.distSqr(c)))).map(BlockPos::above);
     }
 }

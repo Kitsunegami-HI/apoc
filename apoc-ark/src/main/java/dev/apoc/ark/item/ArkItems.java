@@ -22,6 +22,8 @@ public final class ArkItems {
     public static final DeferredItem<BlockItem> LANDING_POD = ITEMS.register("landing_pod",
             () -> new DoubleHighBlockItem(ArkBlocks.LANDING_POD.get(), new Item.Properties()));
     public static final DeferredItem<BlockItem> LANDING_POD_BASE = ITEMS.registerSimpleBlockItem(ArkBlocks.LANDING_POD_BASE);
+    /** Used up by a landing pod launched for a point of the player's choosing ({@code PodLaunches}). */
+    public static final DeferredItem<Item> DROP_POD = ITEMS.registerSimpleItem("drop_pod");
 
     private ArkItems() {}
 
@@ -31,6 +33,7 @@ public final class ArkItems {
     }
 
     private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(DROP_POD);
         // A testing tool and hull fixtures for builders: in the operator items tab, not the survival ones.
         if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
             event.accept(ARK_BEACON);
