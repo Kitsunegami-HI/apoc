@@ -17,6 +17,8 @@
     "apoc_facility:floodlight",
     "apoc_facility:industrial_lamp",
     "apoc_facility:emergency_beacon",
-    "apoc_facility:exit_sign"
+    "apoc_facility:exit_sign",
+    "apoc_facility:searchlight",
+    "apoc_facility:surgical_lamp"
   ]
 }
