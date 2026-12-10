@@ -11,6 +11,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarratedElementType;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.TextColor;
 
 /**
  * A number that counts to each new value (a balance, a stock): it rolls over {@code transition_ms}, tinted positive
@@ -123,7 +124,8 @@ public class CountingLabel extends AbstractWidget {
 
         if (isHovered()) {
             List<Component> lines = new ArrayList<>();
-            if (cut) lines.add(format.apply(value));
+            // In the tooltip's colours, not the label's.
+            if (cut) lines.add(format.apply(value).copy().withStyle(s -> s.withColor((TextColor) null)));
             lines.addAll(tooltip);
             UiButton.showTooltip(lines);
         }

@@ -20,6 +20,7 @@ import java.util.Optional;
  *   "name": "placeholder",
  *   "shadow": false,
  *   "text":    { "body": "#E6E0D2", "title": "#F0C890" },
+ *   "tooltip": { "body": "#E6E0D2" },
  *   "lines":   { "divider": "#3A3C42" },
  *   "fills":   { "backdrop": "#A0101114" },
  *   "spacing": { "padding": 8, "row_height": 20 },
@@ -32,6 +33,9 @@ import java.util.Optional;
  * {@code text.body}. Every pack's file counts, from the bottom of the pack list up, so a pack may list only what it
  * changes. Unknown sections and keys are kept, so a mod can keep colours and sizes of its own in the skin (read with a
  * default of its own). A bad entry is skipped and reported; the rest still loads.
+ *
+ * <p>{@code tooltip} is optional: the colours of {@code text} as they look in a tooltip, under the same names, for a skin
+ * whose tooltips are dark and panels light (or the other way round). One it leaves out is its {@code text} colour.
  *
  * <p>Common code (no client classes), so a server-side test can check the files the library ships.
  */
@@ -58,7 +62,6 @@ public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<Stri
             "text.tab", 0xFFA39C8E,
             "text.tab_selected", 0xFFF0C890,
             "text.tooltip_title", 0xFFF0C890,
-            "text.tooltip", 0xFFE6E0D2,
             "lines.divider", 0xFF3A3C42,
             "lines.strike", 0xFFE06050,
             "lines.focus", 0xFFD98A4E,
@@ -105,12 +108,18 @@ public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<Stri
         return new SkinSpec(name.isPresent() ? name : below.name, shadow.isPresent() ? shadow : below.shadow, c, m);
     }
 
-    /** This skin with {@code text.tooltip}, where it gives {@code text.body} without it, set to that. */
-    public SkinSpec filled() {
-        Integer body = colours.get("text.body");
-        if (body == null || colours.containsKey("text.tooltip")) return this;
+    /** The section of text colours, and the optional one of the same colours in tooltips. */
+    public static final String TEXT = "text.", TOOLTIP = "tooltip.";
+
+    /**
+     * This skin with a {@code tooltip} colour for each {@code text} colour it gives, so laid over another skin its text
+     * colours are not hidden in tooltips by the other's {@code tooltip} ones.
+     */
+    public SkinSpec withTooltips() {
         Map<String, Integer> c = new LinkedHashMap<>(colours);
-        c.put("text.tooltip", body);
+        colours.forEach((key, colour) -> {
+            if (key.startsWith(TEXT)) c.putIfAbsent(TOOLTIP + key.substring(TEXT.length()), colour);
+        });
         return new SkinSpec(name, shadow, c, metrics);
     }
 

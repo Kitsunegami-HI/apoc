@@ -210,7 +210,7 @@ public final class UiGallery extends UiScreen {
         Rect body = panel.content();
         addRenderableWidget(new TabBar(body.top(skin.metric(UiSkin.TAB_HEIGHT)))).tabs(List.of(c("tab0"), c("tab1"), c("tab2")));
         Rect foot = body.bottom(skin.buttonHeight());
-        addRenderableWidget(new NumberInput(foot.left(60), 1, 64, 3));
+        amount = addRenderableWidget(new NumberInput(foot.left(60), 1, 64, 3));
         addRenderableWidget(new UiButton(foot.withoutLeft(64), c("buy"), b -> {}));
         Rect grid = body.withoutBottom(skin.buttonHeight() + skin.gap()).bottom(skin.slotSize());
         addRenderableWidget(new ItemGrid(grid.x(), grid.y(), 6, 1, inventory::get));
@@ -417,6 +417,11 @@ public final class UiGallery extends UiScreen {
     @Nullable
     ScrollList<Offer> plainList() {
         return plainList;
+    }
+
+    /** The number input: the shop's, or the second panel's in SKINS mode. */
+    NumberInput amount() {
+        return amount;
     }
 
     /** The shop's list (null in DRAG mode). */

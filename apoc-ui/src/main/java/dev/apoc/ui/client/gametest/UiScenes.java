@@ -90,6 +90,8 @@ public final class UiScenes {
                 double[] at = secondRow(g.list(), UiSkin.of(UiGallery.LOUD));
                 g.mouseClicked(at[0], at[1], 0);
             }, g -> secondRow(g.list(), UiSkin.of(UiGallery.LOUD)), g -> {}),
+            // Its hint is muted: unreadable on the tooltip but for the skin's "tooltip" section.
+            new Scene("skins_tooltip", UiGallery.Mode.SKINS, g -> {}, g -> centre(rect(g.amount())), g -> {}),
             new Scene("item_tooltip", UiGallery.Mode.DRAG, g -> {}, g -> centre(g.inventoryGrid().cellRect(9)), g -> {}));
 
     static {

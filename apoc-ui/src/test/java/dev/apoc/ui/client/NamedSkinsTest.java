@@ -83,14 +83,27 @@ class NamedSkinsTest {
     }
 
     @Test
-    void aSkinWithoutATooltipColourUsesItsBodyColour() {
-        assertEquals(0xFF333333, UiSkin.of(Skins.LEDGER).colour(UiSkin.TOOLTIP), "ledger gives its body colour only");
-        assertEquals(0xFF111111, UiSkin.byDefault().colour(UiSkin.TOOLTIP), "so does copper here");
-        assertEquals(0xFF111111, UiSkin.of(Skins.ARCANE).colour(UiSkin.TOOLTIP), "arcane gives neither: the default skin's");
-        SkinSpec inkTooltip = new SkinSpec(Optional.empty(), Optional.empty(), Map.of(UiSkin.BODY, 0xFF333333, UiSkin.TOOLTIP, 0xFFEEEEEE), Map.of());
-        UiSkin.load(Map.of(Skins.LEDGER, inkTooltip), Set.of());
-        assertEquals(0xFFEEEEEE, UiSkin.of(Skins.LEDGER).colour(UiSkin.TOOLTIP), "its own, light on a dark tooltip");
-        assertEquals(0xFF333333, UiSkin.of(Skins.LEDGER).colour(UiSkin.BODY));
+    void tooltipTextTakesTheTooltipSectionElseTheTextColour() {
+        // Copper has a dark-panel price and a tooltip-only body; ledger is light with dark tooltips; arcane gives nothing.
+        SkinSpec copper = new SkinSpec(Optional.empty(), Optional.empty(),
+                Map.of(UiSkin.BODY, 0xFF111111, UiSkin.PRICE, 0xFF222222, "tooltip.body", 0xFF999999), Map.of());
+        SkinSpec ledger = new SkinSpec(Optional.empty(), Optional.empty(),
+                Map.of(UiSkin.BODY, 0xFF333333, UiSkin.PRICE, 0xFF444444, "tooltip.price", 0xFFEEEEEE, "somemod.ink", 0xFF555555,
+                        "tooltip.somemod.ink", 0xFFDDDDDD), Map.of());
+        UiSkin.load(Map.of(Skins.COPPER, copper, Skins.LEDGER, ledger, Skins.ARCANE, SkinSpec.EMPTY), Set.of());
+
+        UiSkin paper = UiSkin.of(Skins.LEDGER);
+        assertEquals(0xFFEEEEEE, paper.tooltipColour(UiSkin.PRICE), "its own tooltip colour");
+        assertEquals(0xFF444444, paper.colour(UiSkin.PRICE), "panels keep the text colour");
+        assertEquals(0xFF333333, paper.tooltipColour(UiSkin.BODY), "none of its own: its text colour, not the default skin's tooltip one");
+        assertEquals(SkinSpec.STANDARD_COLOURS.get(UiSkin.MUTED), paper.tooltipColour(UiSkin.MUTED), "neither: as the default skin has it");
+        assertEquals(0xFFDDDDDD, paper.tooltipColour("somemod.ink"), "a mod's own colour");
+        assertEquals(0xFF777777, paper.tooltipColour("somemod.none", 0xFF777777));
+        assertEquals(UiSkin.MISSING_COLOUR, paper.tooltipColour("somemod.none"));
+
+        assertEquals(0xFF999999, UiSkin.byDefault().tooltipColour(UiSkin.BODY));
+        assertEquals(0xFF222222, UiSkin.byDefault().tooltipColour(UiSkin.PRICE));
+        assertEquals(0xFF999999, UiSkin.of(Skins.ARCANE).tooltipColour(UiSkin.BODY), "a skin that gives neither: the default's");
     }
 
     @Test

@@ -276,11 +276,11 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         Component left = o.left() < 0 ? Component.translatable("apoc_trade.shelf.no_limit")
                 : o.left() == 0 ? Component.translatable("apoc_trade.shelf.sold_out_short")
                 : Component.translatable("apoc_trade.shelf.limit", o.left(), o.limit());
-        lines.add(left.copy().withColor(skin.colour(o.left() == 0 ? UiSkin.LIMIT_OUT : o.left() < 0 ? UiSkin.MUTED : UiSkin.LIMIT)));
-        o.reason().ifPresent(r -> lines.add(r.copy().withColor(UiSkin.get().colour(o.status() == ShelfView.Status.SHORT ? UiSkin.PRICE_SHORT : UiSkin.NEGATIVE))));
+        lines.add(left.copy().withColor(skin.tooltipColour(o.left() == 0 ? UiSkin.LIMIT_OUT : o.left() < 0 ? UiSkin.MUTED : UiSkin.LIMIT)));
+        o.reason().ifPresent(r -> lines.add(r.copy().withColor(skin.tooltipColour(o.status() == ShelfView.Status.SHORT ? UiSkin.PRICE_SHORT : UiSkin.NEGATIVE))));
         if (o.status() == ShelfView.Status.SOLD_OUT) {
             lines.add(Component.translatable("apoc_trade.shelf.restock_in", duration(menu.view().restockAt() - menu.serverNow()))
-                    .withColor(UiSkin.get().colour(UiSkin.MUTED)));
+                    .withColor(skin.tooltipColour(UiSkin.MUTED)));
         }
         return lines;
     }

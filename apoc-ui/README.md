@@ -114,6 +114,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
   "name": "copper",
   "shadow": false,
   "text":    { "body": "#E6E0D2", "title": "#F0C890" },
+  "tooltip": { "body": "#E6E0D2" },
   "lines":   { "divider": "#3A3C42" },
   "fills":   { "backdrop": "#A0101114" },
   "spacing": { "padding": 8, "row_height": 20 },
@@ -125,6 +126,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 - 其余每一项是一个分区（json 对象）。分区里的字符串是颜色（`#RRGGBB` 不透明，或 `#AARRGGBB`），数字是尺寸（0 到 10000 的整数）。代码里按 `分区.键` 读，如 `text.body`。
 - 每个资源包里同一套皮肤的这个文件都算数，从包列表底部往上逐个覆盖，所以资源包可以只写要改的键；每套皮肤各自叠加。
 - 不认识的分区和键会保留：mod 可以把自己的颜色和尺寸放进皮肤（如 `apoc_medical.wound_severe`），用 `UiSkin.get().colour(键, 默认值)` 读，在自己的 README 里写明。
+- `tooltip` 分区可选：提示框里的文字颜色，键名和 `text` 一样（`tooltip.price` 对应 `text.price`）。面板和提示框一深一浅的皮肤才要写；没写的就用同一套皮肤的 `text.<键>`。代码里给提示框的某一行指定皮肤颜色时用 `UiSkin.tooltipColour(UiSkin.PRICE)`，不要用 `colour`；mod 自己的颜色同样可以写成 `tooltip` 分区里的 `<分区>.<键>`。
 - 写错的项跳过并在日志里报出来，其余照常读。
 
 库用到的键（随库的 `copper.json` 全部写了，测试会核对）：
@@ -132,7 +134,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 | 键 | 用处 |
 | --- | --- |
 | `text.title` | 标题、详情里的名字、数字输入的光标 |
-| `text.body` | 正文、列表行、数字输入里的数字 |
+| `text.body` | 正文、列表行、数字输入里的数字、提示框的正文 |
 | `text.muted` | 次要文字、置灰的行、空列表的提示 |
 | `text.header` | 列表表头、详情里的小标题 |
 | `text.positive`、`text.negative` | 涨、跌；接受、拒绝的原因 |
@@ -142,7 +144,6 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 | `text.button`、`text.button_hover`、`text.button_disabled` | 按钮文字的三态 |
 | `text.tab`、`text.tab_selected` | 页签文字 |
 | `text.tooltip_title` | 提示框（多行时）的第一行 |
-| `text.tooltip` | 提示框的其他行；一套皮肤写了 `text.body` 没写它时，用自己的 `text.body` |
 | `lines.divider` | 表头下的分隔线 |
 | `lines.strike` | 删除线（拿不到的东西的名字） |
 | `lines.focus` | 有焦点的输入框、被描边的物品格 |
@@ -186,6 +187,6 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 
 ## 核对和测试
 
-- `./gradlew :apoc-ui:test`：皮肤格式（读取、跳过坏项、逐层覆盖、默认皮肤的 json 完整）、命名皮肤（文件位置、未知 ID 回退 copper 且只报一次、没写的取 copper、缺的精灵图取 copper、作用域、面板里建的组件用面板的皮肤画和接输入）、随库的每套皮肤精灵图全有或全无且 mcmeta 原版能读、宽高和图一致、两种语言的键齐全，以及滚动、数字输入、过渡、页签宽度、矩形和拖放规则的逻辑。
+- `./gradlew :apoc-ui:test`：皮肤格式（读取、跳过坏项、逐层覆盖、默认皮肤的 json 完整）、命名皮肤（文件位置、未知 ID 回退 copper 且只报一次、没写的取 copper、缺的精灵图取 copper、提示框的颜色、作用域、面板里建的组件用面板的皮肤画和接输入）、随库的每套皮肤精灵图全有或全无且 mcmeta 原版能读、宽高和图一致、两种语言的键齐全，以及滚动、数字输入、过渡、页签宽度、矩形和拖放规则的逻辑。
 - `./gradlew :apoc-ui:runGameTestServer`：库在专用服务器上能单独加载（不碰客户端类），jar 里三套皮肤的样式都在、读得干净，copper 的写全。
 - `./gradlew :apoc-ui:runClient -PuiScenes`：在标题画面打开组件样板（一个商店、一个拖放测试，数据是编的，不进 jar），按英文和中文、854 × 480、960 × 720、1280 × 720、1920 × 1080 四种窗口、窗口允许的每个界面尺寸（1–4）各拍一张，再拍几张特定状态（禁用按钮的原因、接受的放置、拿起的物品、拖进回收栏、物品提示框），存到 `apoc-ui/run/screenshots/apoc-ui-<场景>-<语言>-<宽>x<高>-s<尺寸>.png` 后退出。和画面环境无关（纯 2D，不受光影影响）。

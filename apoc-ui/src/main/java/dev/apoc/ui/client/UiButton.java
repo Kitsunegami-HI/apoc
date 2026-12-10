@@ -119,7 +119,7 @@ public class UiButton extends AbstractButton {
             List<Component> lines = new ArrayList<>();
             if (cut) lines.add(getMessage());
             lines.addAll(tooltip);
-            if (disabledReason != null) lines.add(disabledReason.copy().withColor(skin.colour(UiSkin.NEGATIVE)));
+            if (disabledReason != null) lines.add(disabledReason.copy().withColor(skin.tooltipColour(UiSkin.NEGATIVE)));
             showTooltip(lines);
         }
     }

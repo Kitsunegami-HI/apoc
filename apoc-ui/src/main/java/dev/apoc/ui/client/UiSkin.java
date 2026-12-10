@@ -47,8 +47,6 @@ public final class UiSkin {
     public static final String TAB_TEXT = "text.tab";
     public static final String TAB_TEXT_SELECTED = "text.tab_selected";
     public static final String TOOLTIP_TITLE = "text.tooltip_title";
-    /** A tooltip's other lines; a skin that gives {@link #BODY} but not this uses its body colour. */
-    public static final String TOOLTIP = "text.tooltip";
     public static final String DIVIDER = "lines.divider";
     /** The line through something that cannot be had (a sold-out offer's name). */
     public static final String STRIKE = "lines.strike";
@@ -179,11 +177,11 @@ public final class UiSkin {
      */
     public static void load(Map<ResourceLocation, SkinSpec> specs, Set<ResourceLocation> sprites) {
         Set<ResourceLocation> have = Set.copyOf(sprites);
-        UiSkin base = new UiSkin(Skins.DEFAULT, specs.getOrDefault(Skins.DEFAULT, SkinSpec.EMPTY).filled().over(SkinSpec.STANDARD), null, have);
+        UiSkin base = new UiSkin(Skins.DEFAULT, specs.getOrDefault(Skins.DEFAULT, SkinSpec.EMPTY).withTooltips().over(SkinSpec.STANDARD), null, have);
         Map<ResourceLocation, UiSkin> loaded = new LinkedHashMap<>();
         loaded.put(Skins.DEFAULT, base);
         specs.forEach((id, spec) -> {
-            if (!id.equals(Skins.DEFAULT)) loaded.put(id, new UiSkin(id, spec.filled().over(base.spec), base, have));
+            if (!id.equals(Skins.DEFAULT)) loaded.put(id, new UiSkin(id, spec.withTooltips().over(base.spec), base, have));
         });
         skins = Collections.unmodifiableMap(loaded);
         reported.clear();
@@ -233,6 +231,20 @@ public final class UiSkin {
     public int colour(String key, int fallback) {
         Integer c = spec.colours().get(key);
         return c != null ? c : fallback;
+    }
+
+    /**
+     * A colour for text in a tooltip, which may be dark where panels are light: the skin's {@code tooltip.<name>} for
+     * {@code text.<name>}, or that colour itself where the skin has none. A mod's own key is looked up the same way,
+     * whole ({@code tooltip.<section.key>}).
+     */
+    public int tooltipColour(String key) {
+        return tooltipColour(key, MISSING_COLOUR);
+    }
+
+    public int tooltipColour(String key, int fallback) {
+        String name = key.startsWith(SkinSpec.TEXT) ? key.substring(SkinSpec.TEXT.length()) : key;
+        return colour(SkinSpec.TOOLTIP + name, colour(key, fallback));
     }
 
     /** A size by key; 0 if no skin names it. */

@@ -66,6 +66,11 @@ class SkinAssetsTest {
             assertTrue(Files.isRegularFile(style), "no style for " + skin);
             SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(style)));
             assertEquals(List.of(), parsed.problems(), skin.toString());
+            for (String key : parsed.spec().colours().keySet()) {
+                if (!key.startsWith(SkinSpec.TOOLTIP)) continue;
+                String text = SkinSpec.TEXT + key.substring(SkinSpec.TOOLTIP.length());
+                assertTrue(SkinSpec.STANDARD_COLOURS.containsKey(text), skin + ": " + key + " is no text colour's (there is no " + text + ")");
+            }
             boolean ownSprites = Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, UiSprites.name(UiSprites.PANEL)))));
             if (skin.equals(Skins.DEFAULT) || ownSprites) assertEquals(List.of(), parsed.spec().leftOut(), skin + " lists every colour and size");
         }
