@@ -11,6 +11,18 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:milk_bucket"}}
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "cold_medicine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:cold_medicine"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "stomach_medicine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:stomach_medicine"}},
+      "limit": 4
+    },
+    {
       "id": "regeneration",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}},
       "limit": 2,
