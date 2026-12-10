@@ -60,7 +60,7 @@ public class MachineGunRenderer implements BlockEntityRenderer<MachineGunBlockEn
         Minecraft mc = Minecraft.getInstance();
         if (gunner != mc.getCameraEntity() || !mc.options.getCameraType().isFirstPerson()) return Vec3.ZERO;
         Vec3 up = Vec3.directionFromRotation(GunSeat.arcPitch(gunner.getViewXRot(partialTick)) - 90, seat.arcYaw(gunner.getViewYRot(partialTick)));
-        double over = gunner.getEyePosition(partialTick).subtract(Vec3.atLowerCornerOf(seat.gun()).add(MachineGun.PIVOT)).dot(up);
+        double over = mc.gameRenderer.getMainCamera().getPosition().subtract(Vec3.atLowerCornerOf(seat.gun()).add(MachineGun.PIVOT)).dot(up);
         return up.scale(Math.min(0, over - SIGHTS));
     }
 

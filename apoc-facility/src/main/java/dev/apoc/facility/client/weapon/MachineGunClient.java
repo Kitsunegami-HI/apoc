@@ -112,8 +112,8 @@ public final class MachineGunClient {
             if (seat == mc.player.getVehicle()) {
                 double kick = FacilityConfig.machineGunRecoil() / 0.15;
                 mc.player.turn(kick * (level.random.nextDouble() - 0.5), -kick);
-                muzzle = muzzle.add(MachineGunRenderer.lowered(seat, mc.player, 1));
             }
+            if (seat.getFirstPassenger() != null) muzzle = muzzle.add(MachineGunRenderer.lowered(seat, seat.getFirstPassenger(), 1));
         }
         mc.particleEngine.add(new Tracer(level, muzzle, end, flash));
         level.addParticle(FixedWeapons.MUZZLE_FLASH.get(), true, muzzle.x + on.x * 0.15, muzzle.y + on.y * 0.15, muzzle.z + on.z * 0.15, 0, 0, 0);
