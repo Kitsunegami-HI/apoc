@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.apoc.fx.atmosphere.AtmosphereProfile;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -64,6 +65,27 @@ class DisasterKindTest {
         DisasterEffect.Drops drops = k.effect(DisasterEffect.Drops.class).orElseThrow();
         assertEquals(0.25, drops.chance(), 1e-9);
         assertEquals(0.5, drops.minIntensity(), 1e-9);
+    }
+
+    /** What it names on the client is there: both atmospheres, read as apoc-fx reads them, with nothing out of range. */
+    @Test
+    void theAshStormsAtmospheresAreThere() throws Exception {
+        DisasterKind k = ashStorm();
+        for (ResourceLocation id : List.of(k.atmosphere().orElseThrow(), k.warningAtmosphere().orElseThrow())) {
+            String file = "/assets/" + id.getNamespace() + "/apoc_fx/atmosphere/" + id.getPath() + ".json";
+            try (InputStream in = DisasterKindTest.class.getResourceAsStream(file)) {
+                JsonElement json = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                AtmosphereProfile profile = AtmosphereProfile.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow();
+                assertTrue(profile.haze().orElseThrow().directional() > 0, id + " has no haze towards the eye");
+                assertTrue(profile.flash().isEmpty(), id + " flashes");
+                // Written back and read again it is the same: nothing was clamped into range on the way in.
+                JsonElement back = AtmosphereProfile.CODEC.encodeStart(JsonOps.INSTANCE, profile).getOrThrow();
+                assertEquals(json.getAsJsonObject().getAsJsonObject("haze").get("visibility").getAsFloat(),
+                        back.getAsJsonObject().getAsJsonObject("haze").get("visibility").getAsFloat());
+            }
+        }
+        assertEquals(Optional.of(Disasters.ASH_STORM_WIND.getId()), k.sounds().loop());
+        assertEquals(Optional.of(Disasters.ASH_STORM_WARNING.getId()), k.sounds().warning());
     }
 
     @Test

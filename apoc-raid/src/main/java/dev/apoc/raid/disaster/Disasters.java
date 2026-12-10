@@ -102,6 +102,7 @@ public final class Disasters {
     public static void register(IEventBus modBus) {
         ITEMS.register(modBus);
         SOUNDS.register(modBus);
+        DisasterSky.register(modBus);
         modBus.addListener(Disasters::addToCreativeTab);
     }
 
@@ -149,6 +150,7 @@ public final class Disasters {
         MinecraftServer server = event.getServer();
         long tick = server.getTickCount();
         if (tick % FOLLOW_EVERY == 0) follow(server);
+        if (tick % DisasterSky.EVERY == 0) DisasterSky.look(server);
         DisasterRules rules = RaidConfig.disasters();
         DisasterClock c = clock(server);
         if (!rules.enabled() || c == null) return; // it stands still; resume() takes the gap as a pause

@@ -1,0 +1,14 @@
+{
+  "grade": {"wash": "#8C7B68", "wash_amount": 0.35, "saturation": 0.55, "contrast": 0.85, "exposure": -0.23, "lift": 0.04, "vignette": 0.3},
+  "haze": {"color": "#6F6456", "visibility": 24, "falloff": 40, "sky": 0.97, "indoor": 6, "indoor_density": 0.5, "gust": 0.5,
+           "directional": 0.8},
+  "particles": [
+    {"shape": "flake", "color": "#3B352F", "alpha": 0.95, "size": [0.03, 0.07], "count": 6000, "radius": 12, "fall": 0.5, "flutter": 0.5},
+    {"shape": "flake", "color": "#574D43", "alpha": 0.35, "size": [0.25, 0.6], "count": 200, "radius": 10, "fall": 0.3, "wind": 0.9, "flutter": 1},
+    {"shape": "flake", "color": "#FF7A2E", "alpha": 0.8, "blend": "add", "size": [0.02, 0.04], "count": 40, "radius": 14, "fall": -0.2,
+     "flutter": 0.8}
+  ],
+  "wind": {"speed": 7, "gust": 0.3, "gust_period": 150, "shake": 0.25},
+  "lens": [{"kind": "dust", "amount": 0.8, "color": "#8A7B5C", "build": 400, "clear": 200, "facing": 0.5}],
+  "night": 0.15
+}

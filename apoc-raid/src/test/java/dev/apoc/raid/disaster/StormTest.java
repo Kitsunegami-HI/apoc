@@ -149,6 +149,43 @@ class StormTest {
     }
 
     @Test
+    void itsSignsShowBeforeItAndAroundIt() {
+        Storm s = storm(); // warning 0-3 minutes, the eye reached at 3 and clearing from 18, the ring from 16; over at 22
+        double x = EYE.minBlockX() + SIZE / 2.0, z = EYE.minBlockZ() + SIZE / 2.0;
+        assertEquals(0, s.signs(x, z, 0, SIZE), 1e-6, "nothing as the warning begins");
+        assertEquals(0.5, s.signs(x, z, 3 * MIN / 2, SIZE), 1e-4, "half way through it");
+        assertEquals(1, s.signs(x, z, 3 * MIN, SIZE), 1e-4, "all there as it arrives");
+        assertEquals(0.5, s.signs(x, z, 3 * MIN + MIN / 2, SIZE), 1e-4, "giving way as the storm itself comes up");
+        assertEquals(0, s.signs(x, z, 5 * MIN, SIZE), 1e-6, "the storm itself is all there is");
+        // Past the regions it covers (a ring of one), thinning out over one region.
+        double edge = (EYE.x() + 2) * (double) SIZE;
+        assertEquals(1, s.signs(edge - 1, z, 3 * MIN, SIZE), 1e-4);
+        assertEquals(0.5, s.signs(edge + SIZE / 2.0, z, 10 * MIN, SIZE), 1e-4);
+        assertEquals(0, s.signs(edge + SIZE, z, 10 * MIN, SIZE), 1e-6);
+        assertEquals(0.25, s.signs(edge + SIZE / 2.0, z, 19 * MIN, SIZE), 1e-4, "half gone, half way through the whole's clearing");
+        assertEquals(0, s.signs(x, z, 22 * MIN, SIZE), 1e-6, "over");
+    }
+
+    @Test
+    void nothingPlayersSeeJumps() {
+        // Walking out of the eye across both rings' edges, all the while, at a run: neither it nor its signs jump.
+        Storm s = storm(0.6f);
+        double z = EYE.minBlockZ() + SIZE / 2.0;
+        float lastSigns = 0, lastStrength = 0;
+        double x = EYE.minBlockX() + SIZE / 2.0;
+        for (long t = 0; t < 25 * MIN; t += 10, x += 0.28 * 10 * 0.2) {
+            float signs = s.signs(x, z, t, SIZE), strength = s.intensity(x, z, t, SIZE);
+            if (t > 0) {
+                assertEquals(lastSigns, signs, 0.05, "the signs jump at " + t);
+                assertEquals(lastStrength, strength, 0.05, "the storm jumps at " + t);
+            }
+            lastSigns = signs;
+            lastStrength = strength;
+        }
+        for (long t = 0; t < 25 * MIN; t += 10) assertEquals(s.wind(t), s.wind(t + 10), 1, "the wind swings a degree or more in half a second");
+    }
+
+    @Test
     void easingCanBeSetAhead() {
         Storm s = storm();
         assertTrue(s.easeBy(12 * MIN));

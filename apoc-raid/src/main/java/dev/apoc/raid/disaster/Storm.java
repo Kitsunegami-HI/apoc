@@ -55,7 +55,7 @@ public final class Storm {
     long forcedEase = -1;
     /** Full strength by region ({@link RegionPos#asLong}), for each region it covers. */
     final Long2FloatOpenHashMap strengths;
-    /** The wind's direction, degrees clockwise from north. */
+    /** Which way the wind blows, as a vanilla yaw (0 towards the south, 90 towards the west); it veers a little about this. */
     final float wind;
     /** Which disaster this is since the world began, from 1. */
     final int index;
@@ -259,6 +259,38 @@ public final class Storm {
         }
         if (phase == null) return null;
         return new Here(phase, (float) Mth.clamp(sum, 0, 1));
+    }
+
+    /** The wind swings this many degrees either way, once in {@link #VEER_TICKS}. */
+    private static final double VEER = 20;
+    private static final double VEER_TICKS = 5 * DisasterKind.TICKS_PER_MINUTE;
+
+    /** Which way the wind blows at {@code now}, as a vanilla yaw. */
+    public float wind(long now) {
+        return (float) (wind + VEER * Math.sin(2 * Math.PI * (now - warningAt) / VEER_TICKS));
+    }
+
+    /**
+     * How strongly its signs show at block column {@code x, z} at {@code now}, 0-1 (the dark band on the horizon, the
+     * wind rising): more and more through the warning, over all it will reach, thinning out over one region past that;
+     * giving way to the disaster itself as that comes up; gone as the whole clears.
+     */
+    public float signs(double x, double z, long now, int regionSize) {
+        if (stage(now) == Stage.OVER) return 0;
+        int size = Math.max(1, regionSize);
+        double gathered = activeAt <= warningAt ? 1 : Mth.clamp((double) (now - warningAt) / (activeAt - warningAt), 0, 1);
+        long easing = easeStart(reach);
+        double left = now <= easing ? 1 : Mth.clamp(1 - (double) (now - easing) / Math.max(1, end() - easing), 0, 1);
+        double outside = Math.max(outside(x, eye.x(), size), outside(z, eye.z(), size));
+        double near = Mth.clamp(1 - outside / size, 0, 1);
+        return (float) (gathered * gathered * (3 - 2 * gathered) * left * near * (1 - intensity(x, z, now, size)));
+    }
+
+    /** How far {@code at} lies outside the regions covered, along one axis, in blocks. */
+    private double outside(double at, int eyeRegion, int size) {
+        double from = (double) (eyeRegion - reach) * size;
+        double to = (double) (eyeRegion + reach + 1) * size;
+        return Math.max(0, Math.max(from - at, at - to));
     }
 
     /** Its phase and strength at one place. */

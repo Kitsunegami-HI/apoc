@@ -1,6 +1,7 @@
 package dev.apoc.raid.gametest;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.event.NoiseEvent;
@@ -14,6 +15,8 @@ import dev.apoc.raid.director.NoiseHeat;
 import dev.apoc.raid.disaster.DisasterClock;
 import dev.apoc.raid.disaster.DisasterEffect;
 import dev.apoc.raid.disaster.DisasterKind;
+import dev.apoc.raid.disaster.DisasterSky;
+import dev.apoc.raid.disaster.DisasterWind;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.disaster.Storm;
 import dev.apoc.raid.loot.ContainerTypes;
@@ -51,6 +54,8 @@ import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -482,6 +487,126 @@ public final class DisasterGameTests {
                 RaidTestPlayers.leave(player);
             }
         });
+    }
+
+    /** What one player is told to see and hear, in order, as {@code what source profile strength}. */
+    private static final class Listener implements DisasterSky.Screen {
+        private final ServerPlayer player;
+        private final List<String> heard = new ArrayList<>();
+        private float strength;
+        private AtmosphereOptions options = AtmosphereOptions.NONE;
+        private DisasterWind wind = DisasterWind.STILL;
+
+        Listener(ServerPlayer player) {
+            this.player = player;
+        }
+
+        @Override
+        public void set(ServerPlayer p, ResourceLocation source, ResourceLocation profile, float strength, int ticks, AtmosphereOptions options) {
+            if (p == player) note("set " + source.getPath() + " " + profile, strength, options);
+        }
+
+        @Override
+        public void strength(ServerPlayer p, ResourceLocation source, float strength, int ticks, AtmosphereOptions options) {
+            if (p == player) note("strength " + source.getPath(), strength, options);
+        }
+
+        @Override
+        public void clear(ServerPlayer p, ResourceLocation source, int ticks) {
+            if (p == player) note("clear " + source.getPath(), 0, AtmosphereOptions.NONE);
+        }
+
+        @Override
+        public void wind(ServerPlayer p, DisasterWind wind) {
+            if (p == player) this.wind = wind;
+        }
+
+        private void note(String what, float strength, AtmosphereOptions options) {
+            heard.add(what);
+            this.strength = strength;
+            this.options = options;
+        }
+
+        /** What was said since the last time asked. */
+        List<String> since() {
+            List<String> said = List.copyOf(heard);
+            heard.clear();
+            return said;
+        }
+    }
+
+    /**
+     * What a player sees of an ash storm: its signs while it gathers, the haze towards the eye unless they stand under it;
+     * then the storm, as strong as it is there, with its wind's sound; nothing said while nothing changes; all of it again
+     * after the client drops it; and gone when the storm is.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_sky")
+    public static void whatPlayersSeeOfAnAshStorm(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        Listener told = new Listener(player);
+        ResourceLocation wind = Disasters.ASH_STORM_WIND.getId();
+        try {
+            stop(server);
+            freshCalm(server);
+            DisasterSky.setTestScreen(told);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().isEmpty(), "a clear sky was told of");
+
+            // Under the eye: the signs half way through the warning, from no side in particular.
+            start(server, Disasters.ASH_STORM, player.blockPosition());
+            Disasters.elapse(server, 3 * MIN / 2);
+            DisasterSky.look(server);
+            List<String> said = told.since();
+            h.assertTrue(said.equals(List.of("set disaster_warning apoc_raid:ash_storm_warning")), "gathering, the player was told " + said);
+            h.assertTrue(Math.abs(told.strength - 0.5f) < 0.02f, "half gathered, its signs show at " + told.strength);
+            h.assertTrue(told.options.windDirection().isPresent() && told.options.towardX().isEmpty(),
+                    "under the eye, the player was told " + told.options);
+            h.assertTrue(told.wind.sound().equals(Optional.of(wind)) && told.wind.volume() > 0 && told.wind.volume() < 0.35f,
+                    "gathering, the wind is " + told.wind);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().isEmpty(), "nothing changed, and the player was told");
+
+            // It arrives: the storm at its strength here, its signs gone where that is all of it.
+            command(server, "disaster next");
+            Disasters.elapse(server, 4 * MIN);
+            float i = Disasters.here(level, player.getX(), player.getZ()).orElseThrow().intensity();
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(said.contains("set disaster apoc_raid:ash_storm"), "in the storm, the player was told " + said);
+            h.assertTrue(i < 1 || said.contains("clear disaster_warning"), "in the storm, its signs still show: " + said);
+            h.assertTrue(told.wind.sound().equals(Optional.of(wind)) && near(told.wind.volume(), i), "in the storm, the wind is " + told.wind);
+
+            // The client drops it all with a change of dimension: told again, though nothing changed.
+            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, Level.NETHER, Level.OVERWORLD));
+            DisasterSky.look(server);
+            h.assertTrue(told.since().contains("set disaster apoc_raid:ash_storm"), "back from another dimension, the player sees no storm");
+
+            stop(server);
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(said.contains("clear disaster") && told.wind.equals(DisasterWind.STILL), "the storm is gone, and the player was told " + said
+                    + ", the wind " + told.wind);
+
+            // Two regions from the eye, a region past its reach: never the storm, only its signs, towards the eye.
+            RegionPos eye = RegionPos.of(player.blockPosition()).offset(2, 0);
+            start(server, Disasters.ASH_STORM, eye.center(0));
+            command(server, "disaster next");
+            Disasters.elapse(server, 4 * MIN);
+            float signs = Disasters.current(server).signs(player.getX(), player.getZ(), Regions.now(server), RegionPos.sizeBlocks());
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(signs <= 0.02f || said.equals(List.of("set disaster_warning apoc_raid:ash_storm_warning")),
+                    "outside it, its signs at " + signs + ", the player was told " + said);
+            h.assertTrue(signs <= 0.02f || told.options.towardX().equals(Optional.of(eye.center(0).getX() + 0.5)),
+                    "outside it, the haze lies towards " + told.options);
+        } finally {
+            stop(server);
+            DisasterSky.setTestScreen(null);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
     }
 
     /** Out under the open sky in an ash storm a player tires faster; not with a mask on, nor under a roof. */
