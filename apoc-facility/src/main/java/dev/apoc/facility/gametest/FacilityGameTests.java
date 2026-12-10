@@ -303,12 +303,16 @@ public final class FacilityGameTests {
         h.succeed();
     }
 
-    /** Nothing spawns on a locked room's floor. */
+    /** Nothing spawns on a locked room's floor, nor on what stands on it; on a camp's concrete it does. */
     @GameTest(template = "gametest/empty")
     public static void nothingSpawnsInside(GameTestHelper h) {
         BlockPos floor = h.absolutePos(new BlockPos(1, 2, 1));
-        h.getLevel().setBlockAndUpdate(floor, FacilityBlocks.REINFORCED_FLOOR_PLATE.get().defaultBlockState());
-        h.assertFalse(h.getLevel().getBlockState(floor).isValidSpawn(h.getLevel(), floor, EntityType.ZOMBIE), "a zombie could spawn on a reinforced floor");
+        for (Block block : List.of(FacilityBlocks.REINFORCED_FLOOR_PLATE.get(), MilitaryBlocks.EQUIPMENT_CRATE.get(), MilitaryBlocks.SERVER_RACK.get())) {
+            h.getLevel().setBlockAndUpdate(floor, block.defaultBlockState());
+            h.assertFalse(h.getLevel().getBlockState(floor).isValidSpawn(h.getLevel(), floor, EntityType.ZOMBIE), "a zombie could spawn on " + block);
+        }
+        h.getLevel().setBlockAndUpdate(floor, MilitaryBlocks.WEATHERED_CONCRETE.get().defaultBlockState());
+        h.assertTrue(h.getLevel().getBlockState(floor).isValidSpawn(h.getLevel(), floor, EntityType.ZOMBIE), "nothing can spawn on plain concrete");
         h.succeed();
     }
 
