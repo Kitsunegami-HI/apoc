@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_facility:item/armory_grate_door"
+  }
+}

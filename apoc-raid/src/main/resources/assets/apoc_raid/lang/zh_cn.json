@@ -24,6 +24,7 @@
   "item.apoc_raid.field_notes": "情报笔记",
   "apoc_raid.intel.unsettled": "未结算的情报：撤离后才能结算",
   "apoc_raid.intel.void": "作废：那次出击已放弃",
+  "apoc_raid.secure_box": "安全箱",
   "apoc_raid.summary.title": "撤离成功",
   "apoc_raid.summary.duration": "出击时长：%s",
   "apoc_raid.summary.kills": "击杀：%s",

@@ -11,10 +11,11 @@ import json
 import re
 from pathlib import Path
 
-from . import containers, hud, infected, loot, medical, pod, trade, ui
+from . import containers, facility, facility_military, hud, infected, loot, medical, pod, trade, ui
 
 SOURCES = {
     'ark': (pod,),
+    'facility': (facility, facility_military),
     'medical': (medical, hud),
     'mobs': (infected,),
     'raid': (loot, containers),

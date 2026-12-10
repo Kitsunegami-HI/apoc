@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/dark_iron",
+    "box": "apoc_facility:block/dark_iron",
+    "haz": "apoc_facility:block/hazard"
+  },
+  "elements": [
+    {
+      "from": [0, 4, 3],
+      "to": [16, 16, 13],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 12],
+          "texture": "#box"
+        },
+        "south": {
+          "uv": [0, 0, 16, 12],
+          "texture": "#box"
+        },
+        "east": {
+          "uv": [3, 0, 13, 12],
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [3, 0, 13, 12],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [0, 3, 16, 13],
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [0, 3, 16, 13],
+          "texture": "#box"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 5],
+      "to": [16, 4, 11],
+      "faces": {
+        "north": {
+          "uv": [0, 12, 16, 16],
+          "texture": "#haz"
+        },
+        "south": {
+          "uv": [0, 12, 16, 16],
+          "texture": "#haz"
+        },
+        "east": {
+          "uv": [5, 12, 11, 16],
+          "texture": "#box"
+        },
+        "west": {
+          "uv": [5, 12, 11, 16],
+          "texture": "#box"
+        },
+        "up": {
+          "uv": [0, 5, 16, 11],
+          "texture": "#box"
+        },
+        "down": {
+          "uv": [0, 5, 16, 11],
+          "texture": "#box"
+        }
+      }
+    }
+  ]
+}

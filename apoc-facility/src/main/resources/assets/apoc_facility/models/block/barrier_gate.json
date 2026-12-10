@@ -1,0 +1,71 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/barrier_gate",
+    "g": "apoc_facility:block/barrier_gate",
+    "d": "apoc_facility:block/dark_iron",
+    "p": "apoc_facility:block/barrier_pole"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2],
+      "to": [14, 15, 14],
+      "faces": {
+        "north": {
+          "uv": [2, 1, 14, 16],
+          "texture": "#g"
+        },
+        "south": {
+          "uv": [2, 1, 14, 16],
+          "texture": "#g"
+        },
+        "east": {
+          "uv": [2, 1, 14, 16],
+          "texture": "#g"
+        },
+        "west": {
+          "uv": [2, 1, 14, 16],
+          "texture": "#g"
+        },
+        "up": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [13.5, 9.5, 6],
+      "to": [16, 13.5, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 2.5, 2.5, 6.5],
+          "texture": "#p"
+        },
+        "south": {
+          "uv": [13.5, 2.5, 16, 6.5],
+          "texture": "#p"
+        },
+        "east": {
+          "uv": [6, 2.5, 10, 6.5],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [6, 2.5, 10, 6.5],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [13.5, 6, 16, 10],
+          "texture": "#p"
+        },
+        "down": {
+          "uv": [13.5, 6, 16, 10],
+          "texture": "#p"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/tall_locker_bottom",
+    "f": "apoc_facility:block/tall_locker_bottom",
+    "s": "apoc_facility:block/olive_plate"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [1, 0, 15, 16],
+          "texture": "#f"
+        },
+        "south": {
+          "uv": [1, 0, 15, 16],
+          "texture": "#f"
+        },
+        "east": {
+          "uv": [0, 0, 15, 16],
+          "texture": "#s"
+        },
+        "west": {
+          "uv": [1, 0, 16, 16],
+          "texture": "#s"
+        },
+        "up": {
+          "uv": [1, 1, 15, 16],
+          "texture": "#s"
+        },
+        "down": {
+          "uv": [1, 0, 15, 15],
+          "texture": "#s"
+        }
+      }
+    }
+  ]
+}

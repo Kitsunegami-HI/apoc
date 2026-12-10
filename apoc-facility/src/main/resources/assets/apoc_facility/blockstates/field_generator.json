@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,state=on": {
+      "model": "apoc_facility:block/field_generator_on",
+      "y": 0
+    },
+    "facing=north,state=off": {
+      "model": "apoc_facility:block/field_generator_off",
+      "y": 0
+    },
+    "facing=north,state=broken": {
+      "model": "apoc_facility:block/field_generator_broken",
+      "y": 0
+    },
+    "facing=east,state=on": {
+      "model": "apoc_facility:block/field_generator_on",
+      "y": 90
+    },
+    "facing=east,state=off": {
+      "model": "apoc_facility:block/field_generator_off",
+      "y": 90
+    },
+    "facing=east,state=broken": {
+      "model": "apoc_facility:block/field_generator_broken",
+      "y": 90
+    },
+    "facing=south,state=on": {
+      "model": "apoc_facility:block/field_generator_on",
+      "y": 180
+    },
+    "facing=south,state=off": {
+      "model": "apoc_facility:block/field_generator_off",
+      "y": 180
+    },
+    "facing=south,state=broken": {
+      "model": "apoc_facility:block/field_generator_broken",
+      "y": 180
+    },
+    "facing=west,state=on": {
+      "model": "apoc_facility:block/field_generator_on",
+      "y": 270
+    },
+    "facing=west,state=off": {
+      "model": "apoc_facility:block/field_generator_off",
+      "y": 270
+    },
+    "facing=west,state=broken": {
+      "model": "apoc_facility:block/field_generator_broken",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/fire_extinguisher",
+    "r": "apoc_facility:block/fire_extinguisher",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [5.5, 2, 5.5],
+      "to": [10.5, 11, 10.5],
+      "faces": {
+        "north": {
+          "uv": [5.5, 5, 10.5, 14],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [5.5, 5, 10.5, 14],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [5.5, 5, 10.5, 14],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [5.5, 5, 10.5, 14],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [5.5, 5.5, 10.5, 10.5],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [5.5, 5.5, 10.5, 10.5],
+          "texture": "#r"
+        }
+      }
+    },
+    {
+      "from": [7, 11, 7],
+      "to": [9, 13, 9],
+      "faces": {
+        "north": {
+          "uv": [7, 3, 9, 5],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [7, 3, 9, 5],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [7, 3, 9, 5],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [7, 3, 9, 5],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [7, 7, 9, 9],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [5, 11.5, 7.5],
+      "to": [7, 12.5, 8.5],
+      "faces": {
+        "north": {
+          "uv": [9, 3.5, 11, 4.5],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [5, 3.5, 7, 4.5],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [7.5, 3.5, 8.5, 4.5],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [7.5, 3.5, 8.5, 4.5],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [5, 7.5, 7, 8.5],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [5, 7.5, 7, 8.5],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

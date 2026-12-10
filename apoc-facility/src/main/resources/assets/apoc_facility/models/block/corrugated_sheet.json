@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/corrugated_sheet",
+    "c": "apoc_facility:block/corrugated_sheet",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 6],
+      "to": [16, 16, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "east": {
+          "uv": [6, 0, 10, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [6, 0, 10, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 6, 16, 10],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [0, 6, 16, 10],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,status=locked": {
+      "model": "apoc_facility:block/keycard_reader_locked",
+      "y": 0
+    },
+    "facing=north,status=unlocked": {
+      "model": "apoc_facility:block/keycard_reader_unlocked",
+      "y": 0
+    },
+    "facing=north,status=denied": {
+      "model": "apoc_facility:block/keycard_reader_denied",
+      "y": 0
+    },
+    "facing=east,status=locked": {
+      "model": "apoc_facility:block/keycard_reader_locked",
+      "y": 90
+    },
+    "facing=east,status=unlocked": {
+      "model": "apoc_facility:block/keycard_reader_unlocked",
+      "y": 90
+    },
+    "facing=east,status=denied": {
+      "model": "apoc_facility:block/keycard_reader_denied",
+      "y": 90
+    },
+    "facing=south,status=locked": {
+      "model": "apoc_facility:block/keycard_reader_locked",
+      "y": 180
+    },
+    "facing=south,status=unlocked": {
+      "model": "apoc_facility:block/keycard_reader_unlocked",
+      "y": 180
+    },
+    "facing=south,status=denied": {
+      "model": "apoc_facility:block/keycard_reader_denied",
+      "y": 180
+    },
+    "facing=west,status=locked": {
+      "model": "apoc_facility:block/keycard_reader_locked",
+      "y": 270
+    },
+    "facing=west,status=unlocked": {
+      "model": "apoc_facility:block/keycard_reader_unlocked",
+      "y": 270
+    },
+    "facing=west,status=denied": {
+      "model": "apoc_facility:block/keycard_reader_denied",
+      "y": 270
+    }
+  }
+}

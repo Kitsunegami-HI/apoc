@@ -1,0 +1,100 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/security_shutter",
+    "slat": "apoc_facility:block/security_shutter",
+    "frame": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 6.5],
+      "to": [16, 16, 9.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#slat"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#slat"
+        },
+        "east": {
+          "uv": [6.5, 0, 9.5, 16],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [6.5, 0, 9.5, 16],
+          "texture": "#frame"
+        },
+        "up": {
+          "uv": [0, 6.5, 16, 9.5],
+          "texture": "#frame"
+        },
+        "down": {
+          "uv": [0, 6.5, 16, 9.5],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 5.8],
+      "to": [1.5, 16, 10.2],
+      "faces": {
+        "north": {
+          "uv": [14.5, 0, 16, 16],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [0, 0, 1.5, 16],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [5.8, 0, 10.2, 16],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [5.8, 0, 10.2, 16],
+          "texture": "#frame"
+        },
+        "up": {
+          "uv": [0, 5.8, 1.5, 10.2],
+          "texture": "#frame"
+        },
+        "down": {
+          "uv": [0, 5.8, 1.5, 10.2],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [14.5, 0, 5.8],
+      "to": [16, 16, 10.2],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 1.5, 16],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [14.5, 0, 16, 16],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [5.8, 0, 10.2, 16],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [5.8, 0, 10.2, 16],
+          "texture": "#frame"
+        },
+        "up": {
+          "uv": [14.5, 5.8, 16, 10.2],
+          "texture": "#frame"
+        },
+        "down": {
+          "uv": [14.5, 5.8, 16, 10.2],
+          "texture": "#frame"
+        }
+      }
+    }
+  ]
+}
