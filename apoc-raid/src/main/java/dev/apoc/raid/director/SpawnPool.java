@@ -25,20 +25,27 @@ import net.minecraft.world.level.Level;
  * @param regionTypes the region types it applies in ({@code apoc:region_type} keys); empty for any, including none
  * @param minTier     lowest region tier it applies in
  * @param maxTier     highest region tier it applies in
+ * @param markerOnly  the director leaves it alone: only spawn markers that name it draw from it ({@link SpawnMarkers})
  */
 public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation> regionTypes, int minTier, int maxTier,
-                        List<Entry> entries) {
+                        List<Entry> entries, boolean markerOnly) {
+    /** One the director draws from too. */
+    public SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation> regionTypes, int minTier, int maxTier, List<Entry> entries) {
+        this(dimensions, regionTypes, minTier, maxTier, entries, false);
+    }
+
     public static final Codec<SpawnPool> CODEC = RecordCodecBuilder.<SpawnPool>create(i -> i.group(
             ResourceLocation.CODEC.listOf().optionalFieldOf("dimensions", List.of()).forGetter(SpawnPool::dimensions),
             ResourceLocation.CODEC.listOf().optionalFieldOf("region_types", List.of()).forGetter(SpawnPool::regionTypes),
             Codec.intRange(1, 5).optionalFieldOf("min_tier", 1).forGetter(SpawnPool::minTier),
             Codec.intRange(1, 5).optionalFieldOf("max_tier", 5).forGetter(SpawnPool::maxTier),
-            Entry.CODEC.listOf().fieldOf("entries").forGetter(SpawnPool::entries)
+            Entry.CODEC.listOf().fieldOf("entries").forGetter(SpawnPool::entries),
+            Codec.BOOL.optionalFieldOf("marker_only", false).forGetter(SpawnPool::markerOnly)
     ).apply(i, SpawnPool::new)).validate(p -> p.minTier() <= p.maxTier() ? DataResult.success(p)
             : DataResult.error(() -> "min_tier " + p.minTier() + " is above max_tier " + p.maxTier()));
 
     public boolean appliesIn(ResourceKey<Level> dimension, RegionQuery.Info region) {
-        if (!dimensions.isEmpty() && !dimensions.contains(dimension.location())) return false;
+        if (markerOnly || !dimensions.isEmpty() && !dimensions.contains(dimension.location())) return false;
         if (!regionTypes.isEmpty() && region.regionType().filter(regionTypes::contains).isEmpty()) return false;
         return region.tier() >= minTier && region.tier() <= maxTier;
     }

@@ -2,6 +2,7 @@ package dev.apoc.raid.client;
 
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.loot.ContainerLook;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.search.SearchMenu;
@@ -30,6 +31,7 @@ public final class RaidClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Corpses.TYPE.get(), CorpseRenderer::new);
+        event.registerBlockEntityRenderer(SpawnMarkers.ENTITY.get(), context -> new SpawnMarkerRenderer());
     }
 
     @SubscribeEvent

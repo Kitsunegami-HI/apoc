@@ -10,8 +10,8 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
-import dev.apoc.raid.director.NoSpawnZone;
-import dev.apoc.raid.director.NoSpawnZones;
+import dev.apoc.raid.director.SpawnZone;
+import dev.apoc.raid.director.SpawnZones;
 import dev.apoc.raid.director.NoiseHeat;
 import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.director.SpawnPool;
@@ -408,7 +408,7 @@ public final class DirectorGameTests {
         BlockPos at = h.absolutePos(new BlockPos(1, 0, 1));
         ResourceLocation overworld = Level.OVERWORLD.location();
         DirectorSettings all = settings(4, 30, 60, 300, 96);
-        DirectorSettings zoned = all.withNoSpawnZones(List.of(NoSpawnZone.column("test", Level.OVERWORLD, at, 4)));
+        DirectorSettings zoned = all.withNoSpawnZones(List.of(SpawnZone.column("test", Level.OVERWORLD, at, 4)));
         DirectorSettings off = zoned.withSwitches(false, List.of());
         DirectorSettings elsewhere = zoned.withSwitches(true, List.of(Level.NETHER.location()));
         assertVeto(h, Director.Veto.SERVER_NO_MONSTERS, Director.veto(false, off, level, EntityType.ZOMBIE, at));
@@ -419,12 +419,12 @@ public final class DirectorGameTests {
         assertVeto(h, Director.Veto.NONE, Director.veto(true, all, level, EntityType.ZOMBIE, at));
         assertVeto(h, Director.Veto.NONE, Director.veto(true, zoned, level, EntityType.ZOMBIE, at.offset(10, 0, 0)));
         // The admins' zones, kept with the world, count as the config's do.
-        NoSpawnZones.of(level.getServer()).put(NoSpawnZone.box("gametest_veto", Level.OVERWORLD, at, at.offset(2, 2, 2)));
+        SpawnZones.of(level.getServer()).put(SpawnZones.Kind.NO_SPAWN, SpawnZone.box("gametest_veto", Level.OVERWORLD, at, at.offset(2, 2, 2)));
         try {
             assertVeto(h, Director.Veto.NO_SPAWN_ZONE, Director.veto(true, all, level, EntityType.ZOMBIE, at.offset(1, 1, 1)));
             assertVeto(h, Director.Veto.NONE, Director.veto(true, all.withSwitches(true, List.of(overworld)), level, EntityType.ZOMBIE, at.offset(3, 0, 0)));
         } finally {
-            NoSpawnZones.of(level.getServer()).remove("gametest_veto");
+            SpawnZones.of(level.getServer()).remove(SpawnZones.Kind.NO_SPAWN, "gametest_veto");
         }
         h.succeed();
     }
@@ -445,7 +445,7 @@ public final class DirectorGameTests {
             spawned.addAll(Director.evaluate(level, List.of(player), s.withSwitches(true, List.of(Level.NETHER.location())), MONSTERS, level.getRandom()));
             h.assertTrue(spawned.isEmpty(), "the director spawned in a dimension it is not on in");
             spawned.addAll(Director.evaluate(level, List.of(player),
-                    s.withNoSpawnZones(List.of(NoSpawnZone.column("config", Level.OVERWORLD, player.blockPosition(), 32))), MONSTERS, level.getRandom()));
+                    s.withNoSpawnZones(List.of(SpawnZone.column("config", Level.OVERWORLD, player.blockPosition(), 32))), MONSTERS, level.getRandom()));
             h.assertTrue(spawned.isEmpty(), "the director spawned in a zone from the config");
 
             BlockPos p = player.blockPosition();
@@ -464,7 +464,7 @@ public final class DirectorGameTests {
         } catch (CommandSyntaxException e) {
             throw new IllegalStateException(e);
         } finally {
-            NoSpawnZones.of(level.getServer()).remove("gametest_base");
+            SpawnZones.of(level.getServer()).remove(SpawnZones.Kind.NO_SPAWN, "gametest_base");
             leave(h, player);
             spawned.forEach(DirectorGameTests::discard);
         }

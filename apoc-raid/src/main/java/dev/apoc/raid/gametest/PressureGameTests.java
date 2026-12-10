@@ -15,8 +15,8 @@ import dev.apoc.raid.difficulty.RegionalDifficulty;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
-import dev.apoc.raid.director.NoSpawnZone;
-import dev.apoc.raid.director.NoSpawnZones;
+import dev.apoc.raid.director.SpawnZone;
+import dev.apoc.raid.director.SpawnZones;
 import dev.apoc.raid.director.Pressure;
 import dev.apoc.raid.director.Reinforcements;
 import dev.apoc.raid.director.SpawnPool;
@@ -318,10 +318,10 @@ public final class PressureGameTests {
             spawning.set(false, server);
 
             // Where a visit would be turned away (a no-spawn zone here), no pursuit is sent, so no horn sounds for nothing.
-            NoSpawnZones.of(server).put(NoSpawnZone.column("gametest_pursuit", level.dimension(), player.blockPosition(), 8));
+            SpawnZones.of(server).put(SpawnZones.Kind.NO_SPAWN, SpawnZone.column("gametest_pursuit", level.dimension(), player.blockPosition(), 8));
             spawning.set(true, server);
             h.assertFalse(Pursuits.call(player), "a pursuit was sent into a no-spawn zone");
-            NoSpawnZones.of(server).remove("gametest_pursuit");
+            SpawnZones.of(server).remove(SpawnZones.Kind.NO_SPAWN, "gametest_pursuit");
             spawning.set(false, server);
 
             Surges.force(server, SurgePhase.WAVE); // spawning is off, so the wave itself brings nothing
@@ -331,7 +331,7 @@ public final class PressureGameTests {
             Sorties.stay(player, 20 * MINUTE);
             h.assertTrue(Math.abs(RaidConfig.stay().factor(Sorties.current(player).online()) - 2) < 1e-6, "60 minutes out is not x2");
         } finally {
-            NoSpawnZones.of(server).remove("gametest_pursuit");
+            SpawnZones.of(server).remove(SpawnZones.Kind.NO_SPAWN, "gametest_pursuit");
             spawning.set(wasSpawning, server);
             Surges.force(server, SurgePhase.CALM);
             Sorties.abandon(player);

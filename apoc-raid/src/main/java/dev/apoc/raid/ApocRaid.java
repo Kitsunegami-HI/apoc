@@ -13,6 +13,7 @@ import dev.apoc.raid.difficulty.RaidDifficultyQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.PlacedBlocks;
+import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.loot.world.SearchableBlocks;
@@ -62,6 +63,7 @@ public final class ApocRaid {
         Surges.register(modBus);
         Disasters.register(modBus);
         DirectorIndex.register(modBus);
+        SpawnMarkers.register(modBus);
         // raid owns regions; the other mods ask through the lib.
         ApocServices.provide(RegionQuery.KEY, RaidRegionQuery.INSTANCE, MODID);
         // ...and players' own difficulty (#87, lib 1.2.0).
