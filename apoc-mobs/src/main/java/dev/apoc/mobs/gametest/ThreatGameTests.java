@@ -321,7 +321,7 @@ public final class ThreatGameTests {
     }
 
     /** A wall across the arena and past it at z 8, three high; with a closed oak door in the middle if {@code door}. Returns the door. */
-    private static BlockPos wall(GameTestHelper h, BlockState block, boolean door) {
+    static BlockPos wall(GameTestHelper h, BlockState block, boolean door) {
         for (int x = WALL_FROM; x <= WALL_TO; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 8), block);
         BlockPos at = new BlockPos(8, 0, 8);
         if (door) {
