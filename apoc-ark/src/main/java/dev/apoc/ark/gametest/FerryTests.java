@@ -4,8 +4,10 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryFlight;
+import dev.apoc.ark.ferry.FerryHull;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.service.PickupQuery;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
@@ -48,6 +50,17 @@ public final class FerryTests {
         List<Ferry> all = ferries(h);
         h.assertTrue(all.size() == 1, "ferries at the pad: " + all.size());
         return all.getFirst();
+    }
+
+    /** The ferry and its pieces. */
+    private static List<Entity> parts(Ferry ferry) {
+        List<Entity> all = new ArrayList<>(hull(ferry));
+        all.add(ferry);
+        return all;
+    }
+
+    private static List<FerryHull> hull(Ferry ferry) {
+        return ferry.level().getEntitiesOfClass(FerryHull.class, AABB.ofSize(ferry.position(), 12, 12, 12));
     }
 
     private static FerryFlight.Pose pose(GameTestHelper h) {
@@ -110,14 +123,16 @@ public final class FerryTests {
                 .thenExecuteAfter(2, () -> {
                     Ferry now = ferry(h);
                     h.assertTrue(now != first.get() && now.flight().equals(first.get().flight()), "it did not come back as it was");
+                    h.assertTrue(hull(now).size() == FerryHull.COUNT, "pieces of it: " + hull(now).size());
+                    for (FerryHull piece : hull(now)) h.assertFalse(piece.save(new CompoundTag()), "a piece of it would be saved");
                     NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(h.getLevel(), pad(h)));
                 })
                 .thenSucceed();
     }
 
-    /** Nothing meets it: not to be hurt, ridden, stood on, clicked, built against or shot at. */
+    /** It is not to be hurt, ridden, clicked, built against or shot at, nor are its pieces. */
     @GameTest(template = ROOM)
-    public static void isOnlyThereToLookAt(GameTestHelper h) {
+    public static void nothingHarmsIt(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         h.startSequence()
                 .thenExecute(() -> call(h))
@@ -128,8 +143,9 @@ public final class FerryTests {
                     h.assertFalse(ferry.hurt(level.damageSources().genericKill(), 1000) || player.startRiding(ferry), "it can be hurt or ridden");
                     level.explode(null, ferry.getX(), ferry.getY() + 1, ferry.getZ(), 3, Level.ExplosionInteraction.NONE);
                     h.assertTrue(ferry.isAlive(), "it was destroyed");
-                    h.assertFalse(ferry.canBeCollidedWith() || ferry.isPickable() || ferry.isPushable() || ferry.blocksBuilding
-                            || ferry.canBeHitByProjectile(), "it is in the way");
+                    for (Entity part : parts(ferry)) {
+                        h.assertFalse(part.isPickable() || part.isPushable() || part.blocksBuilding || part.canBeHitByProjectile(), part + " is in the way");
+                    }
                     NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(level, pad(h)));
                 })
                 .thenSucceed();

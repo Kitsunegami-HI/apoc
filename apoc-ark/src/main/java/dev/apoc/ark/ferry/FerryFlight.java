@@ -66,6 +66,13 @@ public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
         return leaves != STAYS && time >= liftsOff() + CLIMBING;
     }
 
+    /**
+     * Whether it stands on the pad at {@code time}, or would for anyone whose clock is up to {@code slack} ticks off.
+     */
+    public boolean stands(double time, int slack) {
+        return time >= down + slack && (leaves == STAYS || time < liftsOff() - slack);
+    }
+
     public Pose at(double time) {
         double coming = toGo(Math.min(time, leaves));
         double up = up(coming), on = -BEHIND * coming * coming;

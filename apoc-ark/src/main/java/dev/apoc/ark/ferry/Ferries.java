@@ -37,6 +37,9 @@ public final class Ferries {
     public static final Supplier<EntityType<Ferry>> FERRY = TYPES.register("ferry", () -> EntityType.Builder.<Ferry>of(Ferry::new, MobCategory.MISC)
             .sized(9, 3.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(20).setShouldReceiveVelocityUpdates(false)
             .build("ferry"));
+    public static final Supplier<EntityType<FerryHull>> HULL = TYPES.register("ferry_hull", () -> EntityType.Builder.<FerryHull>of(FerryHull::new, MobCategory.MISC)
+            .sized(1, 1).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
+            .build("ferry_hull"));
 
     private static final List<Visit> VISITS = new ArrayList<>();
 
@@ -71,8 +74,10 @@ public final class Ferries {
     }
 
     /** A ferry visits the pad over the block at {@code beacon}, coming down facing {@code facing} (a yaw). */
-    static void visit(GlobalPos beacon, float facing, FerryFlight flight) {
-        VISITS.add(new Visit(beacon, facing, flight));
+    static void visit(ServerLevel level, BlockPos beacon, float facing, FerryFlight flight) {
+        Visit visit = new Visit(GlobalPos.of(level.dimension(), beacon), facing, flight);
+        visit.ferry = appear(level, visit);
+        VISITS.add(visit);
     }
 
     /** Takes away any ferry there at once. */
@@ -88,7 +93,7 @@ public final class Ferries {
     static void onCalled(PickupEvent.Called event) {
         long now = event.level().getGameTime();
         // It comes the way its caller faces, so its ramp comes down before them.
-        visit(key(event.level(), event.pad()), event.by().getDirection().toYRot(), FerryFlight.coming(now, now + event.arrivesIn()));
+        visit(event.level(), event.pad().beacon(), event.by().getDirection().toYRot(), FerryFlight.coming(now, now + event.arrivesIn()));
     }
 
     @SubscribeEvent
@@ -128,12 +133,14 @@ public final class Ferries {
     /** Puts {@code visit}'s ferry at its pad, if the pad is loaded. */
     private static @Nullable Ferry appear(ServerLevel level, Visit visit) {
         BlockPos pad = visit.beacon.pos().above();
-        if (!level.isPositionEntityTicking(pad)) return null;
+        if (!level.isLoaded(pad)) return null;
         Ferry ferry = new Ferry(FERRY.get(), level);
         Vec3 at = Vec3.atBottomCenterOf(pad);
         ferry.moveTo(at.x, at.y, at.z, visit.facing, 0);
         ferry.fly(visit.flight);
-        return level.addFreshEntity(ferry) ? ferry : null;
+        if (!level.addFreshEntity(ferry)) return null;
+        FerryHull.build(ferry);
+        return ferry;
     }
 
     @SubscribeEvent

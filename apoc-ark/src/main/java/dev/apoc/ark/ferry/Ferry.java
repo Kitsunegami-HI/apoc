@@ -17,6 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -25,9 +26,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The ferry at a pad. Only something to look at: nothing collides with it, breaks it or rides it, and it is never saved.
- * On the server it stays in the middle of the pad it serves, and {@link Ferries} puts it there and takes it away; the
- * clients fly it from there ({@link FerryFlight}).
+ * The ferry at a pad. Nothing breaks it or rides it, and it is never saved. On the server it stays in the middle of the
+ * pad it serves, and {@link Ferries} puts it there and takes it away; the clients fly it from there
+ * ({@link FerryFlight}). In itself it is only something to look at: while it stands, people walk into it by
+ * {@link FerryHull}.
  */
 public final class Ferry extends Entity {
     private static final EntityDataAccessor<Long> SET_OUT = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
@@ -38,6 +40,12 @@ public final class Ferry extends Entity {
     private static final double DUST_BELOW = 10;
     /** A client's clock that is this many ticks off is set right at once; less, bit by bit. */
     private static final double CLOCK_OFF = 20;
+
+    /**
+     * The server has the ferry stand there this many ticks less than the clients, at either end: where it has a floor
+     * that a client has not, it would keep putting the player back.
+     */
+    private static final int SLACK = 5;
 
     /** On a client: the middle of its pad's floor, and the time its picture shows, now and the tick before. */
     private @Nullable Vec3 pad;
@@ -75,9 +83,17 @@ public final class Ferry extends Entity {
         return Double.isNaN(clock) ? level().getGameTime() : Mth.lerp(partialTick, clockBefore, clock);
     }
 
+    /** Whether it stands on its pad, for people to walk in and out of. */
+    boolean stands() {
+        return level().isClientSide() ? flight().stands(time(1), 0) : flight().stands(level().getGameTime(), SLACK);
+    }
+
     @Override
     public void tick() {
-        if (!level().isClientSide()) return;
+        if (!level().isClientSide()) {
+            if (stands()) lift();
+            return;
+        }
         // The server sets a client's game time right once a second, by a tick or so: followed to the letter, the ferry
         // would jerk each time.
         double now = level().getGameTime();
@@ -90,6 +106,14 @@ public final class Ferry extends Entity {
         place(flight.at(clock));
         noises(flight);
         dust(flight.at(clock));
+    }
+
+    /** Whoever is where its floor is (it came down round them) stands on the floor instead. */
+    private void lift() {
+        AABB floor = FerryHull.floor(this);
+        for (LivingEntity one : level().getEntitiesOfClass(LivingEntity.class, floor.deflate(0.05), e -> !e.isSpectator() && !e.isPassenger())) {
+            one.teleportTo(one.getX(), floor.maxY, one.getZ());
+        }
     }
 
     /** On a client: puts it where {@code pose} says. */
