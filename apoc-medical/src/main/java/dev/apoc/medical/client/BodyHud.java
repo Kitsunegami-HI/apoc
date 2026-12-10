@@ -8,6 +8,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.ClientBody;
 import dev.apoc.medical.net.DownedAllies;
+import dev.apoc.medical.scan.ScannerItem;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,7 +37,7 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  *       disabled; dark red: the lethal wound's chest), a mark on a part for each kind of wound on it; beside it the
  *       wounds by name with their marks (treated ones grey), the pain in words, being out of breath, an overdose's
  *       symptom; under it the lethal wound's clock;</li>
- *   <li>below the crosshair while down: the clock and the rescue's progress; while getting someone up: its progress;</li>
+ *   <li>below the crosshair while down: the clock and the rescue's progress; while getting someone up, or scanning: its progress;</li>
  *   <li>along the top: where each downed squad mate is (name, distance, seconds left);</li>
  *   <li>the edge of sight darkened, steadily, for a heavily hurt head, drowsiness, a faltering heart or being down.</li>
  * </ul>
@@ -215,7 +216,8 @@ public final class BodyHud {
 
     private static void downed(GuiGraphics g, DeltaTracker delta) {
         BodyState state = ClientBody.get();
-        if (state == null || hidden()) return;
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (state == null || hidden() || player == null) return;
         Font font = Minecraft.getInstance().font;
         int cx = g.guiWidth() / 2, y = g.guiHeight() / 2 + 16;
         BodyState.DownState down = state.down();
@@ -226,6 +228,9 @@ public final class BodyHud {
             else g.drawCenteredString(font, Component.translatable("apoc_medical.hud.downed.hint"), cx, y + 11, 0xFFA0A0A0);
         } else if (state.rescuing() > 0) {
             bar(g, cx, y, state.rescuing(), Component.translatable("apoc_medical.hud.rescuing"));
+        } else if (player.getUseItem().getItem() instanceof ScannerItem) {
+            float done = player.getTicksUsingItem() + delta.getGameTimeDeltaPartialTick(false);
+            bar(g, cx, y, done / player.getUseItem().getUseDuration(player), Component.translatable("apoc_medical.hud.scanning"));
         }
     }
 
