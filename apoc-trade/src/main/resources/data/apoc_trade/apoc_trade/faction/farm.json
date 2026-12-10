@@ -1,4 +1,4 @@
 {
   "name": {"translate": "apoc_trade.faction.farm"},
-  "trust": [500, 2000, 6000]
+  "trust": [250, 1000, 3000]
 }
