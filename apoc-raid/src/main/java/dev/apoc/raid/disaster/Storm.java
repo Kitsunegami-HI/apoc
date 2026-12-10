@@ -51,8 +51,10 @@ public final class Storm {
     final long spreadTicks;
     final long rampTicks;
     final long easingTicks;
-    /** When everything began clearing at once (the surge came, or an admin's command); negative if not. */
-    long forcedEase = -1;
+    /** {@link #forcedEase} when nothing made it clear. Not a negative time: the tests, making time pass, get to those. */
+    private static final long UNFORCED = Long.MAX_VALUE;
+    /** When everything began clearing at once (the surge came, or an admin's command), or {@link #UNFORCED}. */
+    long forcedEase = UNFORCED;
     /** Full strength by region ({@link RegionPos#asLong}), for each region it covers. */
     final Long2FloatOpenHashMap strengths;
     /** Which way the wind blows, as a vanilla yaw (0 towards the south, 90 towards the west); it veers a little about this. */
@@ -132,8 +134,7 @@ public final class Storm {
 
     /** When ring {@code ring} begins to clear: the outer rings first, or all at once if it was made to. */
     public long easeStart(int ring) {
-        long natural = activeAt + activeTicks - ring * spreadTicks;
-        return forcedEase >= 0 ? Math.min(forcedEase, natural) : natural;
+        return Math.min(forcedEase, activeAt + activeTicks - ring * spreadTicks);
     }
 
     /** Whether it reaches ring {@code ring} at all (it may begin clearing first). */
@@ -306,7 +307,7 @@ public final class Storm {
      * would have.
      */
     public boolean easeBy(long at) {
-        if (forcedEase >= 0 && forcedEase <= at) return false;
+        if (forcedEase <= at) return false;
         forcedEase = at;
         return true;
     }
@@ -334,7 +335,7 @@ public final class Storm {
     public void shift(long ticks) {
         warningAt += ticks;
         activeAt += ticks;
-        if (forcedEase >= 0) forcedEase += ticks;
+        if (forcedEase != UNFORCED) forcedEase += ticks;
     }
 
     public CompoundTag save() {
@@ -350,7 +351,7 @@ public final class Storm {
         tag.putLong("spread_ticks", spreadTicks);
         tag.putLong("ramp_ticks", rampTicks);
         tag.putLong("easing_ticks", easingTicks);
-        tag.putLong("forced_ease", forcedEase);
+        if (forcedEase != UNFORCED) tag.putLong("forced_ease", forcedEase);
         ListTag list = new ListTag();
         strengths.long2FloatEntrySet().forEach(e -> {
             CompoundTag s = new CompoundTag();
@@ -389,7 +390,8 @@ public final class Storm {
                 tag.getInt("reach"), tag.getLong("warning_at"), tag.getLong("active_at"), tag.getLong("active_ticks"),
                 tag.getLong("spread_ticks"), tag.getLong("ramp_ticks"), tag.getLong("easing_ticks"), strengths, tag.getFloat("wind"),
                 tag.getInt("index"));
-        storm.forcedEase = tag.getLong("forced_ease");
+        // The first saves wrote -1 for none.
+        if (tag.contains("forced_ease") && tag.getLong("forced_ease") != -1) storm.forcedEase = tag.getLong("forced_ease");
         for (long r : tag.getLongArray("arrived")) storm.arrived.add(r);
         for (Tag t : tag.getList("told", Tag.TAG_INT_ARRAY)) storm.told.add(NbtUtils.loadUUID(t));
         for (Tag t : tag.getList("hinted", Tag.TAG_INT_ARRAY)) storm.hinted.add(NbtUtils.loadUUID(t));

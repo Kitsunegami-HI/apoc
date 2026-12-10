@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Optional;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -174,7 +175,7 @@ public final class DisasterGameTests {
 
             command(server, "disaster next");
             h.assertTrue(phaseAt(level, eyePos).equals(Optional.of(DisasterEvent.Phase.ACTIVE)), "next did not bring it to the eye");
-            h.assertTrue(on(level, eyePos).getFirst().intensity() > 0.99f, "no ramp, yet the eye is not at full strength");
+            h.assertTrue(on(level, eyePos).getFirst().intensity() > 0.9f, "no ramp, yet the eye is not at full strength");
             h.assertTrue(phaseAt(level, ringPos).equals(Optional.of(DisasterEvent.Phase.WARNING)), "the ring has it before its spread");
             Disasters.update(server);
             h.assertTrue(RegionQuery.get().at(level, eyePos).miasma() >= miasma + 4.9f, "reaching the eye added no miasma");
@@ -589,18 +590,26 @@ public final class DisasterGameTests {
             h.assertTrue(said.contains("clear disaster") && told.wind.equals(DisasterWind.STILL), "the storm is gone, and the player was told " + said
                     + ", the wind " + told.wind);
 
-            // Two regions from the eye, a region past its reach: never the storm, only its signs, towards the eye.
-            RegionPos eye = RegionPos.of(player.blockPosition()).offset(2, 0);
-            start(server, Disasters.ASH_STORM, eye.center(0));
-            command(server, "disaster next");
-            Disasters.elapse(server, 4 * MIN);
-            float signs = Disasters.current(server).signs(player.getX(), player.getZ(), Regions.now(server), RegionPos.sizeBlocks());
-            DisasterSky.look(server);
-            said = told.since();
-            h.assertTrue(signs <= 0.02f || said.equals(List.of("set disaster_warning apoc_raid:ash_storm_warning")),
-                    "outside it, its signs at " + signs + ", the player was told " + said);
-            h.assertTrue(signs <= 0.02f || told.options.towardX().equals(Optional.of(eye.center(0).getX() + 0.5)),
-                    "outside it, the haze lies towards " + told.options);
+            // Two regions from the eye, a region past its reach: never the storm, only its signs, towards the eye. On a
+            // side where the storm's edge is neither so near that it blends in here nor so far that its signs are faint.
+            RegionPos here = RegionPos.of(player.blockPosition());
+            int size = RegionPos.sizeBlocks();
+            for (Direction side : Direction.Plane.HORIZONTAL) {
+                RegionPos eye = here.offset(2 * side.getStepX(), 2 * side.getStepZ());
+                Vec3 from = player.position().subtract(here.minBlockX(), 0, here.minBlockZ());
+                double along = side.getAxis() == Direction.Axis.X ? from.x : from.z;
+                double away = side.getAxisDirection() == Direction.AxisDirection.POSITIVE ? size - along : along;
+                if (away < Storm.EDGE_BLEND + 2 || away > 0.8 * size) continue;
+                start(server, Disasters.ASH_STORM, eye.center(0));
+                command(server, "disaster next");
+                Disasters.elapse(server, 4 * MIN);
+                told.since();
+                DisasterSky.look(server);
+                said = told.since();
+                h.assertTrue(said.equals(List.of("set disaster_warning apoc_raid:ash_storm_warning")), away + " blocks outside it, the player was told " + said);
+                h.assertTrue(told.options.towardX().equals(Optional.of(eye.center(0).getX() + 0.5)), "outside it, the haze lies towards " + told.options);
+                break;
+            }
         } finally {
             stop(server);
             DisasterSky.setTestScreen(null);

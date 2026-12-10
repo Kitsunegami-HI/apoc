@@ -12,6 +12,7 @@ import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import java.util.Optional;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
@@ -220,6 +221,22 @@ class StormTest {
         s.shift(100);
         assertEquals(3 * MIN + 100, s.arrival(0));
         assertEquals(10 * MIN + 100, s.easeStart(0));
+    }
+
+    /** As in a world a few seconds old, when a test makes minutes of it pass. */
+    @Test
+    void madeToClearItStaysSoHoweverFarItsTimesAreMoved() {
+        Storm s = storm();
+        s.easeNow(4 * MIN);
+        s.shift(-6 * MIN); // it began clearing at -2
+        assertEquals(-2 * MIN, s.easeStart(0));
+        assertEquals(Storm.Stage.EASING, s.stage(0));
+        assertEquals(Storm.Stage.OVER, s.stage(2 * MIN));
+        assertEquals(-2 * MIN, Storm.load(s.save()).easeStart(0));
+        assertEquals(18 * MIN, Storm.load(storm().save()).easeStart(0), "one nothing made clear was made to by a save");
+        CompoundTag old = storm().save();
+        old.putLong("forced_ease", -1);
+        assertEquals(18 * MIN, Storm.load(old).easeStart(0), "the first saves' -1 was taken for a time");
     }
 
     @Test
