@@ -26,10 +26,12 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -41,6 +43,8 @@ import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.neoforged.api.distmarker.Dist;
@@ -58,7 +62,9 @@ import org.slf4j.Logger;
  * open, in a 1600x900 window and in a 1280x720 one, where it shrinks to clear the chat; downed and being got up by a
  * second player; up again with the lethal wound's clock under the wound list; then, seen from behind, crawling on two
  * disabled legs and standing on them on a painkiller, #112; then each drug use motion part way through a real use, in
- * first person and from the front, #132, and a few again crouching and downed), all at GUI scale 3, then quits. The state is the server's own, sent to the
+ * first person and from the front, #132, and a few again crouching, downed and swimming), at GUI scale 3, then quits.
+ * The {@code marks} shots fill every spot for a wound mark, on parts hurt more and less, at HUD scales and GUI scales
+ * across their range and in the colour-blind colours (#131). The state is the server's own, sent to the
  * client as in play; each shot logs the pose the client holds. {@code -PmedicalScenes=hud} or {@code =drugs} takes only
  * those shots.
  */
@@ -72,11 +78,17 @@ public final class HudScenes {
 
     /**
      * A shot: its name, the HUD scale, the window's size, whether the chat is open, what to set up on the server first,
-     * how long to wait before it, where the camera is, whether the use key is held from a few ticks in (a drug use), and
-     * whether the sneak key is held.
+     * how long to wait before it, where the camera is, whether the use key is held from a few ticks in (a drug use),
+     * whether the sneak key is held, whether the player swims ahead, the GUI scale, and whether the HUD's figure is in its
+     * colour-blind colours.
      */
     private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks,
-            CameraType camera, boolean use, boolean crouch) {
+            CameraType camera, boolean use, boolean crouch, boolean swim, int gui, boolean colorBlind) {
+        Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks, CameraType camera,
+                boolean use, boolean crouch) {
+            this(name, scale, width, height, chat, setup, ticks, camera, use, crouch, false, 3, false);
+        }
+
         Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {
             this(name, scale, width, height, chat, setup, ticks, CameraType.FIRST_PERSON, false, false);
         }
@@ -86,8 +98,19 @@ public final class HudScenes {
             this(name, scale, width, height, chat, setup, ticks, camera, use, false);
         }
 
+        /** The marks, at a HUD scale and a GUI scale. */
+        static Shot marks(String name, double scale, int gui, boolean colorBlind) {
+            return new Shot("marks-" + name, scale, 1600, 900, false, HudScenes::marks, 20, CameraType.FIRST_PERSON, false, false, false,
+                    gui, colorBlind);
+        }
+
         boolean hud() {
             return !use;
+        }
+
+        /** When it presses the use key, in ticks: a swimmer gets under way first. */
+        int useAt() {
+            return swim ? USE_AT + 30 : USE_AT;
         }
     }
 
@@ -103,7 +126,13 @@ public final class HudScenes {
             // Getting up takes rescueSeconds (5 s by default) from the first interaction.
             new Shot("lethal-1.0", 1.0, 1600, 900, false, NOTHING, 80),
             new Shot("legs-crawl", 1.0, 1600, 900, false, HudScenes::legsOut, 60, CameraType.THIRD_PERSON_BACK, false),
-            new Shot("legs-painkiller", 1.0, 1600, 900, false, HudScenes::painkiller, 40, CameraType.THIRD_PERSON_BACK, false)),
+            new Shot("legs-painkiller", 1.0, 1600, 900, false, HudScenes::painkiller, 40, CameraType.THIRD_PERSON_BACK, false),
+            Shot.marks("1.0-gui3", 1.0, 3, false),
+            Shot.marks("1.0-gui3-color-blind", 1.0, 3, true),
+            Shot.marks("2.0-gui3", 2.0, 3, false),
+            Shot.marks("0.5-gui2", 0.5, 2, false),
+            Shot.marks("1.0-gui2", 1.0, 2, false),
+            Shot.marks("1.0-gui4", 1.0, 4, false)),
             // Each motion part way into its use (ticks after the key goes down): mid loop, a pull, a press, at the mouth,
             // drinking, a reach into the kit.
             use("wrap", MedicalItems.BANDAGE, b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1), 25),
@@ -119,7 +148,9 @@ public final class HudScenes {
                     CameraType.THIRD_PERSON_FRONT, true, true)),
             downed("wrap", MedicalItems.BANDAGE, b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1), 25),
             downed("splint", MedicalItems.SPLINT, b -> b.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1), 27),
-            downed("pill", MedicalItems.PAINKILLER, b -> b.addWound(Part.CHEST, Injuries.PAIN, 1), 20)).flatMap(List::stream).toList();
+            downed("pill", MedicalItems.PAINKILLER, b -> b.addWound(Part.CHEST, Injuries.PAIN, 1), 20),
+            // Last, for the pool it leaves behind.
+            List.of(swimming("front", CameraType.THIRD_PERSON_FRONT), swimming("back", CameraType.THIRD_PERSON_BACK))).flatMap(List::stream).toList();
     private static final List<Shot> SHOTS = ALL_SHOTS.stream()
             .filter(s -> !"hud".equals(WHICH) || s.hud())
             .filter(s -> !"drugs".equals(WHICH) || !s.hud())
@@ -167,7 +198,7 @@ public final class HudScenes {
             }
             case WAITING -> {
                 Shot shot = SHOTS.get(index);
-                if (shot.use() && ticks == USE_AT) {
+                if (shot.use() && ticks == shot.useAt()) {
                     KeyMapping.click(mc.options.keyUse.getKey());
                     mc.options.keyUse.setDown(true);
                 }
@@ -210,12 +241,19 @@ public final class HudScenes {
         }
         Shot shot = SHOTS.get(index);
         MedicalClientConfig.BODY_HUD_SCALE.set(shot.scale());
+        MedicalClientConfig.BODY_HUD_COLOR_BLIND.set(shot.colorBlind());
+        if (mc.options.guiScale().get() != shot.gui()) {
+            mc.options.guiScale().set(shot.gui());
+            mc.resizeDisplay();
+        }
         if (mc.getWindow().getScreenWidth() != shot.width() || mc.getWindow().getScreenHeight() != shot.height()) {
             mc.getWindow().setWindowed(shot.width(), shot.height());
             mc.resizeDisplay();
         }
         mc.options.keyUse.setDown(false);
         mc.options.keyShift.setDown(shot.crouch());
+        mc.options.keyUp.setDown(shot.swim());
+        mc.options.keySprint.setDown(shot.swim());
         mc.options.setCameraType(shot.camera());
         mc.gui.getChat().clearMessages(false);
         if (shot.chat()) {
@@ -321,6 +359,41 @@ public final class HudScenes {
         player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(drug));
         player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+    }
+
+    /**
+     * Every spot for a mark filled, with the kinds of wound there are, on parts from whole to disabled so that every
+     * colour of the figure shows behind them.
+     */
+    private static void marks(ServerPlayer player) {
+        Downed.operate(player);
+        player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        Body body = Bodies.of(player);
+        body.removeWoundsIf((id, w) -> true);
+        body.drugs().clear();
+        List<ResourceLocation> kinds = List.of(Injuries.LIGHT_BLEED, Injuries.BURN, Injuries.FRACTURE, Injuries.HEAVY_BLEED, Injuries.PAIN);
+        float[] left = {1, 0.75f, 0.55f, 0.45f, 0.25f, 0.08f, 0};
+        int next = 0;
+        for (Part p : Part.ALL) {
+            hp(body, p, left[p.ordinal()]);
+            for (int i = 0; i < 3; i++) body.addWound(p, kinds.get(next++ % kinds.size()), 1);
+        }
+        // One treated, in grey.
+        body.wound(Part.RIGHT_ARM, Injuries.FRACTURE).setTreated(true);
+        Bodies.apply(player, body);
+    }
+
+    /** Bandaging while swimming ahead under water: the body lies along the way it looks, not on the ground (#132). */
+    private static Shot swimming(String side, CameraType camera) {
+        Consumer<ServerPlayer> setup = player -> {
+            holding(player, MedicalItems.BANDAGE.get(), b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1));
+            for (BlockPos at : BlockPos.betweenClosed(-10, GROUND + 1, -10, 10, GROUND + 14, 45)) {
+                player.serverLevel().setBlock(at, Blocks.WATER.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            player.teleportTo(player.serverLevel(), 0.5, GROUND + 7, 0.5, 0, 0);
+        };
+        return new Shot("use-wrap-swim-" + side, 1.0, 1600, 900, false, setup, USE_AT + 30 + 25, camera, true, false, true, 3, false);
     }
 
     /** A painkiller at full strength: the player stands on the two disabled legs. */
