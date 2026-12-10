@@ -1,0 +1,12 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_medical:disinfectant"},
+    "title": {"translate": "apoc_medical.advancement.cure"},
+    "description": {"translate": "apoc_medical.advancement.cure.description"},
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

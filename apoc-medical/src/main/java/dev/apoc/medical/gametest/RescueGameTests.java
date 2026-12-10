@@ -7,6 +7,7 @@ import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
 import dev.apoc.lib.log.ViolationLog;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Firsts;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
@@ -109,6 +110,8 @@ public final class RescueGameTests {
             h.assertFalse(Bodies.of(player).downed(), "not up yet");
             long took = h.getTick() - start;
             h.assertTrue(took <= MedicalConfig.rescueTicks() / 2 + 8, "two rescuers took " + took + " ticks");
+            FirstsGameTests.has(h, one, "getting someone up with another", Firsts.HELP_UP);
+            FirstsGameTests.has(h, two, "getting someone up with another", Firsts.HELP_UP);
             leave(player);
             leave(one);
             leave(two);

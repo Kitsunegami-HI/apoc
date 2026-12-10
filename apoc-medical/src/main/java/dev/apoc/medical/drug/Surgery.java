@@ -1,6 +1,8 @@
 package dev.apoc.medical.drug;
 
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Firsts;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -39,5 +41,6 @@ public final class Surgery {
         Body body = Reconciler.settle(patient);
         body.set(part, Math.max(body.hp(part), body.max(part) * Downed.REVIVED_CHEST));
         Bodies.apply(patient, body);
+        Milestones.grant(patient, Firsts.SURGERY);
     }
 }

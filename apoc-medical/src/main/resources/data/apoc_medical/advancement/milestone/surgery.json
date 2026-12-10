@@ -1,0 +1,12 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_medical:surgery_kit"},
+    "title": {"translate": "apoc_medical.advancement.surgery"},
+    "description": {"translate": "apoc_medical.advancement.surgery.description"},
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

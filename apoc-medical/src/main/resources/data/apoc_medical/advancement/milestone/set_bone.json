@@ -1,0 +1,12 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_medical:splint"},
+    "title": {"translate": "apoc_medical.advancement.set_bone"},
+    "description": {"translate": "apoc_medical.advancement.set_bone.description"},
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}
