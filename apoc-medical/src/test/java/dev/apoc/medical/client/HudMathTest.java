@@ -115,9 +115,9 @@ class HudMathTest {
                 new BodyState.WoundState(burn, 1, true),
                 new BodyState.WoundState(bleed, 1, false),
                 new BodyState.WoundState(fracture, 1, false)));
-        assertEquals(List.of(new HudMath.Mark(bleed, false), new HudMath.Mark(burn, true), new HudMath.Mark(fracture, false)),
+        assertEquals(List.of(new HudMath.Mark(bleed, false), new HudMath.Mark(fracture, false), new HudMath.Mark(burn, true)),
                 HudMath.marks(arm, 3), "a kind is treated only once all its wounds are");
-        assertEquals(List.of(new HudMath.Mark(bleed, false), new HudMath.Mark(burn, true)), HudMath.marks(arm, 2));
+        assertEquals(List.of(new HudMath.Mark(bleed, false), new HudMath.Mark(fracture, false)), HudMath.marks(arm, 2), "what is left to treat shows first");
         assertEquals(List.of(), HudMath.marks(new BodyState.PartState(9, 9, false, List.of()), 3));
     }
 
