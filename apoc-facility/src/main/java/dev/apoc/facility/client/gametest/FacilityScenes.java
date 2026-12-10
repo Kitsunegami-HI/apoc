@@ -63,6 +63,8 @@ public final class FacilityScenes {
     private static final BlockPos ORIGIN_CAMP_DESERT = new BlockPos(150, -61, 60);
     private static final BlockPos ORIGIN_STRONG_DESERT = new BlockPos(200, -61, 70);
     private static final BlockPos ORIGIN_BASE_DESERT = new BlockPos(300, -44, 130);
+    private static final BlockPos ORIGIN_BUNKER_WOOD = new BlockPos(500, -10, 0);
+    private static final BlockPos ORIGIN_BUNKER_DESERT = new BlockPos(500, -10, 100);
 
     private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
 
@@ -138,7 +140,23 @@ public final class FacilityScenes {
             new Shot("apoc-facility-military_base-underground.png", ORIGIN_BASE_WOOD, 6000L,
                     new Vec3(41.5, -9.2, 51.0), new Vec3(58.0, -10.8, 41.0)),
             new Shot("apoc-facility-military_base-desert.png", ORIGIN_BASE_DESERT, 6000L,
-                    new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0))
+                    new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0)),
+
+            // Underground Bunker (Woodland + Desert, Soviet 4-tier 64x59x64 multi-tile complex)
+            new Shot("apoc-facility-bunker-surface_day.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(-8.0, 16.0, -10.0), new Vec3(16.0, 4.0, 16.0)),
+            new Shot("apoc-facility-bunker-surface_desert.png", ORIGIN_BUNKER_DESERT, 6000L,
+                    new Vec3(-8.0, 16.0, -10.0), new Vec3(16.0, 4.0, 16.0)),
+            new Shot("apoc-facility-bunker-b1_corridor.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(15.5, -16.2, 34.5), new Vec3(15.5, -17.0, 48.0)),
+            new Shot("apoc-facility-bunker-b2_warehouse.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(46.5, -25.8, 28.5), new Vec3(46.5, -27.2, 12.0)),
+            new Shot("apoc-facility-bunker-b2_armory.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(8.5, -26.0, 50.5), new Vec3(18.0, -27.2, 56.5)),
+            new Shot("apoc-facility-bunker-b3_red_core.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(41.0, -37.0, 11.0), new Vec3(52.0, -38.8, 20.0)),
+            new Shot("apoc-facility-bunker-b3_purple_vault.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(39.0, -37.0, 40.0), new Vec3(50.0, -37.8, 49.0))
     );
     private static List<Shot> shots = List.of();
 
@@ -197,12 +215,18 @@ public final class FacilityScenes {
                 }
             }
             case WARMING -> {
+                lockClientCamera(mc, shots.getFirst());
                 if (++ticks >= WARM_UP_TICKS) {
                     stage = Stage.SHOOTING;
                     next(mc);
                 }
             }
-            case SHOOTING -> sceneTicks++;
+            case SHOOTING -> {
+                if (index >= 0 && index < shots.size()) {
+                    lockClientCamera(mc, shots.get(index));
+                }
+                sceneTicks++;
+            }
             default -> {}
         }
     }
@@ -210,12 +234,29 @@ public final class FacilityScenes {
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
         if (MODE == null || stage != Stage.SHOOTING) return;
-        if (++frames < SETTLE_FRAMES || sceneTicks < SCENE_TICKS) return;
         Minecraft mc = Minecraft.getInstance();
+        if (index >= 0 && index < shots.size()) {
+            lockClientCamera(mc, shots.get(index));
+        }
+        if (++frames < SETTLE_FRAMES || sceneTicks < SCENE_TICKS) return;
         Shot shot = shots.get(index);
         Screenshot.grab(mc.gameDirectory, shot.filename(), mc.getMainRenderTarget(),
                 msg -> LOG.info("apoc-facility scene {}: {}", shot.filename(), msg.getString()));
         next(mc);
+    }
+
+    private static void lockClientCamera(Minecraft mc, Shot shot) {
+        if (mc.player == null) return;
+        Vec3 eye = Vec3.atLowerCornerOf(shot.origin()).add(shot.eyeOffset());
+        Vec3 target = Vec3.atLowerCornerOf(shot.origin()).add(shot.lookOffset());
+        Vec3 d = target.subtract(eye);
+        float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+        float pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+        mc.player.setPos(eye.x, eye.y - mc.player.getEyeHeight(), eye.z);
+        mc.player.setYRot(yaw);
+        mc.player.setXRot(pitch);
+        mc.player.yRotO = yaw;
+        mc.player.xRotO = pitch;
     }
 
     private static void next(Minecraft mc) {
@@ -293,6 +334,48 @@ public final class FacilityScenes {
             }
             placeMultiTileBase(overworld, "woodland", ORIGIN_BASE_WOOD);
             placeMultiTileBase(overworld, "desert", ORIGIN_BASE_DESERT);
+        }
+        if ("bunker".equals(MODE) || "all".equals(MODE)) {
+            for (int z = -20; z <= 80; z++) {
+                for (int x = 481; x <= 580; x++) {
+                    for (int y = -13; y <= -11; y++) {
+                        overworld.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                    overworld.setBlock(new BlockPos(x, -10, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            for (int z = 81; z <= 180; z++) {
+                for (int x = 481; x <= 580; x++) {
+                    for (int y = -13; y <= -11; y++) {
+                        overworld.setBlock(new BlockPos(x, y, z), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                    overworld.setBlock(new BlockPos(x, -10, z), Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            placeMultiTileBunker(overworld, "woodland", ORIGIN_BUNKER_WOOD);
+            placeMultiTileBunker(overworld, "desert", ORIGIN_BUNKER_DESERT);
+        }
+    }
+
+    private static void placeMultiTileBunker(ServerLevel level, String variant, BlockPos origin) {
+        List<int[]> tiles = List.of(
+                new int[]{0, 3, 0},
+                new int[]{0, 2, 0}, new int[]{1, 2, 0}, new int[]{0, 2, 1}, new int[]{1, 2, 1},
+                new int[]{0, 1, 0}, new int[]{1, 1, 0}, new int[]{0, 1, 1}, new int[]{1, 1, 1},
+                new int[]{0, 0, 0}, new int[]{1, 0, 0}, new int[]{0, 0, 1}, new int[]{1, 0, 1});
+        StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE);
+        for (int[] t : tiles) {
+            ResourceLocation id = ApocFacility.id("bunker/" + variant + "/tile_" + t[0] + "_" + t[1] + "_" + t[2]);
+            StructureTemplate tpl = level.getStructureManager().get(id)
+                    .orElseThrow(() -> new IllegalStateException("Missing bunker jigsaw tile: " + id));
+            int dy = switch (t[1]) {
+                case 3 -> -11;
+                case 2 -> -21;
+                case 1 -> -31;
+                default -> -43;
+            };
+            BlockPos at = origin.offset(t[0] * 32, dy, t[2] * 32);
+            tpl.placeInWorld(level, at, at, settings, level.random, Block.UPDATE_CLIENTS);
         }
     }
 

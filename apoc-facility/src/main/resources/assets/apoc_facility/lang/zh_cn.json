@@ -150,6 +150,7 @@
   "structure.apoc_facility.safehouse": "安全屋",
   "structure.apoc_facility.small_camp": "野战营地",
   "structure.apoc_facility.strongpoint": "据点",
+  "structure.apoc_facility.bunker": "地下地堡",
   "structure.apoc_facility.military_base": "军事基地",
   "apoc_facility.advancement.site": "无人应答",
   "apoc_facility.advancement.site.description": "走进一座废弃的军事建筑",

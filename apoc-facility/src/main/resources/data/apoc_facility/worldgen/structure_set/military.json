@@ -47,6 +47,14 @@
     {
       "structure": "apoc_facility:military_base_desert",
       "weight": 6
+    },
+    {
+      "structure": "apoc_facility:bunker",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:bunker_desert",
+      "weight": 6
     }
   ],
   "placement": {
