@@ -14,6 +14,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // using it (SafehouseScenes). -ParkScenes=ferry: the ferry coming for a pickup (FerryScenes). -ParkScenes=camp, with the
 // jars of apoc-raid and apoc-trade in run/mods: the camp under the ark (CampScenes). -ParkScenes=trip, and
 // :apoc-ark:runGuest -ParkScenes=trip_guest beside it: going down by the ferry on a server (TripScenes).
+// -ParkScenes=takeoff, or takeoff_alone: the ferry's take-off, a picture every tick (TakeOffScenes).
 neoForge {
     runs {
         client {

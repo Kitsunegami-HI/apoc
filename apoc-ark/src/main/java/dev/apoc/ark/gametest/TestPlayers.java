@@ -17,7 +17,7 @@ import net.minecraft.world.level.GameType;
  * Players who really join the server, in survival: {@code GameTestHelper}'s mock players always answer that they are in
  * creative. Their connection is an embedded channel, so whatever the server sends them is kept, not sent anywhere.
  */
-final class TestPlayers {
+public final class TestPlayers {
     private TestPlayers() {}
 
     /**
@@ -26,7 +26,7 @@ final class TestPlayers {
      *
      * @param beforeJoining run on the player before they join: to make them a returning player, say
      */
-    static ServerPlayer join(ServerLevel level, Consumer<ServerPlayer> beforeJoining) {
+    public static ServerPlayer join(ServerLevel level, Consumer<ServerPlayer> beforeJoining) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-player"), false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         beforeJoining.accept(player);

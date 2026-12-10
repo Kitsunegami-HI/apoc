@@ -10,6 +10,7 @@ import dev.apoc.ark.ferry.FerryBerth;
 import dev.apoc.ark.ferry.FerryDesks;
 import dev.apoc.ark.ferry.FerryFlight;
 import dev.apoc.ark.ferry.FerryHull;
+import dev.apoc.ark.ferry.FerrySeat;
 import dev.apoc.ark.ferry.FerryPayloads;
 import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
@@ -157,6 +158,16 @@ public final class FerryBerthTests {
         h.assertTrue(berthed(h).filter(f -> f.leaves() == FerryFlight.STAYS && f.down() <= now).isPresent(), "no ferry stands at the berth");
     }
 
+    /** Fails until they are all in the ferry at the berth, each in their own place: six on its benches, the others on their feet. */
+    private static void areSeated(GameTestHelper h, List<ServerPlayer> players) {
+        Vec3 middle = Vec3.atBottomCenterOf(berth(h).pos());
+        for (ServerPlayer p : players) {
+            h.assertTrue(p.getVehicle() instanceof FerrySeat && Math.abs(p.getX() - middle.x) < 2 && Math.abs(p.getZ() - middle.z) < 2, "someone is not in the ferry as it takes off");
+        }
+        h.assertTrue(players.stream().map(Entity::position).distinct().count() == players.size(), "two of them are in one place");
+        h.assertTrue(players.stream().filter(p -> p.getVehicle().shouldRiderSit()).count() == Math.min(6, players.size()), "not six of them sit");
+    }
+
     private static void landedAt(GameTestHelper h, ServerPlayer player, ResourceLocation to) {
         LandingEvent landed = LANDED.get(player);
         h.assertTrue(landed != null, "someone has not landed");
@@ -197,10 +208,17 @@ public final class FerryBerthTests {
                     BlockPos off = berth(h).pos().offset(0, 0, 5);
                     staying.getFirst().teleportTo(off.getX() + 0.5, off.getY(), off.getZ() + 0.5);
                 })
+                .thenWaitUntil(() -> areSeated(h, going))
+                .thenExecute(() -> {
+                    for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone sits in the ferry who should have stayed");
+                    // One of them steps out; they go with the others all the same.
+                    going.getFirst().stopRiding();
+                })
                 .thenWaitUntil(() -> {
                     for (ServerPlayer p : going) landedAt(h, p, PodLaunches.CAMP);
                 })
                 .thenExecute(() -> {
+                    h.assertTrue(going.stream().allMatch(p -> p.getVehicle() == null), "someone still sits after landing");
                     NeoForge.EVENT_BUS.unregister(veto);
                     h.assertTrue(going.stream().map(p -> p.blockPosition().atY(0)).distinct().count() == going.size(), "two of them stand on one block");
                     for (ServerPlayer p : going) {
@@ -215,6 +233,8 @@ public final class FerryBerthTests {
                     h.assertTrue(berthed(h).orElseThrow().leaves() != FerryFlight.STAYS, "the ferry stays at its berth");
                     h.assertFalse(FerryBerth.depart(staying.get(1), PodLaunches.CAMP, BlockPos.ZERO), "it was sent off while it was away");
                 })
+                .thenExecuteAfter(2, () -> h.assertTrue(h.getLevel().getServer().getLevel(Level.NETHER)
+                        .getEntitiesOfClass(FerrySeat.class, new AABB(berth(h).pos()).inflate(8)).isEmpty(), "their seats stay behind"))
                 .thenWaitUntil(() -> waitsAtTheBerth(h))
                 .thenSucceed();
     }
@@ -267,6 +287,7 @@ public final class FerryBerthTests {
                     for (int i = 0; i < 8; i++) players.add(atTheBerth(h, i % 4, i / 4));
                     h.assertTrue(FerryBerth.depart(players.getFirst(), FerryBerth.SAFEHOUSE, generator), "it did not leave for the pad");
                 })
+                .thenWaitUntil(() -> areSeated(h, players))
                 .thenWaitUntil(() -> {
                     for (ServerPlayer p : players) landedAt(h, p, FerryBerth.SAFEHOUSE);
                 })

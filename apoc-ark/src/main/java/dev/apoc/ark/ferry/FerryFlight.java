@@ -3,16 +3,17 @@ package dev.apoc.ark.ferry;
 import net.minecraft.util.Mth;
 
 /**
- * One visit of the ferry to a pad, told by four numbers, so the server sends only those and every client works out the
+ * One visit of the ferry to a pad, told by five values, so the server sends only those and every client works out the
  * flight by itself, frame by frame: down from the sky, fast at first and slower and slower; a stand on the pad with its
  * doors open; and up and away. Times are the level's game time.
  *
  * @param setOut when it came into sight, {@link #HEIGHT} blocks over the pad
  * @param down   when it stands on the pad; {@code setOut} for one that was there all along
  * @param leaves when it shuts its doors to leave, or turns back if it is not down yet; {@link #STAYS} until that is known
+ * @param liftsOff when it lifts off, or turns back; {@link #STAYS} until that is known
  * @param turns  whether it turns round as it leaves (it was called off) instead of flying on
  */
-public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
+public record FerryFlight(long setOut, long down, long leaves, long liftsOff, boolean turns) {
     /** {@link #leaves} of one that has not been told to leave. */
     public static final long STAYS = Long.MAX_VALUE;
     /** How far over the pad it comes into sight, and how far behind it. */
@@ -43,12 +44,17 @@ public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
 
     /** The flight down to a pad, by {@code down}. */
     public static FerryFlight coming(long setOut, long down) {
-        return new FerryFlight(setOut, down, STAYS, false);
+        return new FerryFlight(setOut, down, STAYS, STAYS, false);
     }
 
     /** This flight, with the ferry leaving at {@code now}. */
     public FerryFlight leaving(long now, boolean turns) {
-        return new FerryFlight(setOut, down, now, turns);
+        return new FerryFlight(setOut, down, now, now >= down ? now + SHUTTING : now, turns);
+    }
+
+    /** This flight, with the ferry shutting its doors at {@code now}, and lifting off at {@code liftsOff}. */
+    public FerryFlight leaving(long now, long liftsOff) {
+        return new FerryFlight(setOut, down, now, liftsOff, false);
     }
 
     /** Whether it leaves from the pad, rather than turning back on its way there. */
@@ -56,25 +62,20 @@ public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
         return leaves >= down;
     }
 
-    /** When it leaves the ground, or turns back. */
-    private long liftsOff() {
-        return landed() ? leaves + SHUTTING : leaves;
-    }
-
     /** Whether it has flown out of sight by {@code time}. */
     public boolean gone(double time) {
-        return leaves != STAYS && time >= liftsOff() + CLIMBING;
+        return leaves != STAYS && time >= liftsOff + CLIMBING;
     }
 
     /** Whether it stands on the pad at {@code time}. */
     public boolean stands(double time) {
-        return time >= down && (leaves == STAYS || time < liftsOff());
+        return time >= down && time < liftsOff;
     }
 
     public Pose at(double time) {
         double coming = toGo(Math.min(time, leaves));
         double up = up(coming), on = -BEHIND * coming * coming;
-        double flying = leaves == STAYS ? 0 : time - liftsOff();
+        double flying = leaves == STAYS ? 0 : time - liftsOff;
         float turned = 0;
         if (flying > 0) {
             // It does not stop dead: its way down runs out over the first half second.
@@ -90,9 +91,10 @@ public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
             up += sink(time);
             float open = setOut == down ? 1 : (float) smooth((time - down - SETTLING) / OPENING);
             float idle = setOut == down ? 1 : (float) smooth((time - down) / OPENING);
-            float leaving = leaves == STAYS ? 0 : (float) smooth((time - leaves) / SHUTTING);
-            doors = Math.min(open, 1 - leaving);
-            thrust = Mth.lerp(idle * (1 - leaving), 1, IDLE);
+            float shut = leaves == STAYS ? 0 : (float) smooth((time - leaves) / SHUTTING);
+            float roused = leaves == STAYS ? 0 : (float) smooth((time - liftsOff + SHUTTING) / SHUTTING);
+            doors = Math.min(open, 1 - shut);
+            thrust = Mth.lerp(idle * (1 - roused), 1, IDLE);
         }
         up += 0.12 * Math.sin(time * 0.1) * Mth.clamp(up / 6, 0, 1);
         float legs = 1 - (float) smooth((up - 5) / 10);

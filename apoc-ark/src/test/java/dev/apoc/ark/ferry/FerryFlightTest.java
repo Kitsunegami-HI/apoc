@@ -46,6 +46,17 @@ class FerryFlightTest {
     }
 
     @Test
+    void waitsWithItsDoorsShutUntilItLiftsOff() {
+        FerryFlight leaving = COMING.leaving(1500, 1580L);
+        FerryFlight.Pose waits = leaving.at(1500 + FerryFlight.SHUTTING), off = leaving.at(1580);
+        assertEquals(0, waits.doors(), 1e-6);
+        assertTrue(waits.thrust() < off.thrust(), waits + " then " + off);
+        assertEquals(0, off.up(), 0.01);
+        assertTrue(leaving.at(1600).up() > 0.5);
+        assertTrue(leaving.gone(1580 + FerryFlight.CLIMBING) && !leaving.gone(1580 + FerryFlight.CLIMBING - 1));
+    }
+
+    @Test
     void turnsBackFromWhereItIs() {
         for (long at = 1000; at <= 1300; at += 25) {
             FerryFlight off = COMING.leaving(at, true);
