@@ -23,6 +23,8 @@
     "minecraft:enchanting_table",
     "minecraft:brewing_stand",
     "minecraft:bell",
-    "apoc_ark:landing_pod"
+    "apoc_ark:landing_pod",
+    "apoc_ark:warehouse_cabinet",
+    "apoc_ark:delivery_machine"
   ]
 }

@@ -1,0 +1,86 @@
+package dev.apoc.ark.block;
+
+import com.mojang.serialization.MapCodec;
+import dev.apoc.ark.warehouse.DeliveryMenu;
+import dev.apoc.ark.warehouse.Warehouse;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.phys.BlockHitResult;
+
+/** A full block with a front, placed facing whoever places it, and something to open when it is used. */
+public abstract class FacingBlock extends HorizontalDirectionalBlock {
+    protected FacingBlock(Properties properties) {
+        super(properties);
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
+    }
+
+    /** {@code player} used the block at {@code pos}. */
+    protected abstract void open(ServerPlayer player, BlockPos pos);
+
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+        builder.add(FACING);
+    }
+
+    @Override
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player instanceof ServerPlayer sp) open(sp, pos);
+        return InteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    /** Opens whoever uses it their own {@link Warehouse}, aboard the ark or in a safehouse that is on. */
+    public static final class WarehouseCabinet extends FacingBlock {
+        public static final MapCodec<WarehouseCabinet> CODEC = simpleCodec(WarehouseCabinet::new);
+
+        public WarehouseCabinet(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<WarehouseCabinet> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void open(ServerPlayer player, BlockPos pos) {
+            Warehouse.open(player, pos);
+        }
+    }
+
+    /** Sends things to the player's own {@link Warehouse} for money, wherever it stands; nothing comes out of it. */
+    public static final class DeliveryMachine extends FacingBlock {
+        public static final MapCodec<DeliveryMachine> CODEC = simpleCodec(DeliveryMachine::new);
+
+        public DeliveryMachine(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<DeliveryMachine> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void open(ServerPlayer player, BlockPos pos) {
+            player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new DeliveryMenu(id, inventory, ContainerLevelAccess.create(p.level(), pos)),
+                    Component.translatable("block.apoc_ark.delivery_machine")));
+        }
+    }
+}

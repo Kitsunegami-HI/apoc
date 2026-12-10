@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_ark:block/delivery_machine"
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/delivery_machine",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/delivery_machine",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/delivery_machine",
+      "y": 270
+    }
+  }
+}

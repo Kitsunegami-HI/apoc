@@ -63,13 +63,13 @@ import org.slf4j.Logger;
  *   Logs how long the preparation took and the server's average tick meanwhile; {@code -ParkPregen=<chunks a tick>}
  *   tries another budget.</li>
  * </ul>
- * {@code sights} is {@link SightScenes}.
+ * {@code sights} is {@link SightScenes}, {@code warehouse} {@link WarehouseScenes}.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class PodScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String MODE = System.getProperty("apoc.ark.scenes");
-    private static final boolean ENABLED = MODE != null && !MODE.equals(SightScenes.MODE);
+    private static final boolean ENABLED = MODE != null && !MODE.equals(SightScenes.MODE) && !MODE.equals(WarehouseScenes.MODE);
     private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;

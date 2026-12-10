@@ -24,8 +24,21 @@ public final class ArkBlocks {
     /** The drop hatch a landing pod stands on in the pod bay: only for looks, a plain full block. */
     public static final DeferredBlock<Block> LANDING_POD_BASE = BLOCKS.registerSimpleBlock("landing_pod_base",
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 6f).sound(SoundType.METAL));
+    /**
+     * The warehouse cabinet and the delivery machine. Fixtures of the hull, camps and safehouses: in survival nobody
+     * breaks one or takes one along.
+     */
+    public static final DeferredBlock<FacingBlock.WarehouseCabinet> WAREHOUSE_CABINET = BLOCKS.register("warehouse_cabinet",
+            () -> new FacingBlock.WarehouseCabinet(fixture()));
+    public static final DeferredBlock<FacingBlock.DeliveryMachine> DELIVERY_MACHINE = BLOCKS.register("delivery_machine",
+            () -> new FacingBlock.DeliveryMachine(fixture()));
 
     private ArkBlocks() {}
+
+    private static BlockBehaviour.Properties fixture() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3_600_000f).sound(SoundType.METAL)
+                .pushReaction(PushReaction.BLOCK).noLootTable();
+    }
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);

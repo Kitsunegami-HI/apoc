@@ -56,5 +56,17 @@
   "apoc_ark.command.landing.phase.resurveying": "surveying the new ground",
   "apoc_ark.command.landing.phase.ready": "ready",
   "apoc_ark.command.landing.past_border": "%s chunks wholly past the world border are left out",
-  "apoc_ark.command.landing.prepare": "Preparing the landing area round %s %s again"
+  "apoc_ark.command.landing.prepare": "Preparing the landing area round %s %s again",
+  "block.apoc_ark.warehouse_cabinet": "Warehouse Cabinet",
+  "block.apoc_ark.delivery_machine": "Delivery Machine",
+  "apoc_ark.warehouse": "Warehouse",
+  "apoc_ark.warehouse.closed": "Warehouse cabinets work only on the ark or in an open safehouse",
+  "apoc_ark.delivery.empty": "Nothing to send",
+  "apoc_ark.delivery.price": "%s stacks: %s",
+  "apoc_ark.delivery.free": "%s stacks: free",
+  "apoc_ark.delivery.send": "Send",
+  "apoc_ark.delivery.sent": "Sent",
+  "apoc_ark.delivery.no_room": "Not enough room",
+  "apoc_ark.delivery.cannot_pay": "Not enough money",
+  "apoc_ark.delivery.refused": "Cannot send now"
 }

@@ -56,5 +56,17 @@
   "apoc_ark.command.landing.phase.resurveying": "测绘新生成的地面",
   "apoc_ark.command.landing.phase.ready": "已就绪",
   "apoc_ark.command.landing.past_border": "完全在世界边界外的 %s 个区块不生成",
-  "apoc_ark.command.landing.prepare": "重新准备 %s %s 周围的降落范围"
+  "apoc_ark.command.landing.prepare": "重新准备 %s %s 周围的降落范围",
+  "block.apoc_ark.warehouse_cabinet": "仓库柜",
+  "block.apoc_ark.delivery_machine": "送货机",
+  "apoc_ark.warehouse": "仓库",
+  "apoc_ark.warehouse.closed": "仓库柜只能在方舟上或开着的安全屋里使用",
+  "apoc_ark.delivery.empty": "没有要送的东西",
+  "apoc_ark.delivery.price": "送 %s 组，付 %s",
+  "apoc_ark.delivery.free": "送 %s 组，免费",
+  "apoc_ark.delivery.send": "送走",
+  "apoc_ark.delivery.sent": "已送到仓库",
+  "apoc_ark.delivery.no_room": "仓库放不下",
+  "apoc_ark.delivery.cannot_pay": "钱不够",
+  "apoc_ark.delivery.refused": "现在不能送"
 }
