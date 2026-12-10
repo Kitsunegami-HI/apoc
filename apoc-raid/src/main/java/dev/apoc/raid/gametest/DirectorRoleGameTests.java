@@ -26,7 +26,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
-import net.minecraft.core.BlockPos;
 
 /**
  * The director's M1 rules: entries by surge phase and by indoors or outdoors, roles drawn by share with a cap per
@@ -223,8 +222,6 @@ public final class DirectorRoleGameTests {
      */
     @GameTest(template = ARENA, batch = "director_full_roles")
     public static void rolesAtTheirCapSitOutTheDraw(GameTestHelper h) {
-        // An elite another batch left in this region would fill its cap of one before the test begins.
-        TestWaits.clearDirectorMobs(h.getLevel(), h.absolutePos(BlockPos.ZERO));
         ServerPlayer player = playerAt(h);
         List<Mob> spawned = new ArrayList<>();
         try {
@@ -232,16 +229,25 @@ public final class DirectorRoleGameTests {
             List<SpawnPool> mixed = List.of(new SpawnPool(List.of(), List.of(), 1, 5,
                     List.of(SpawnPool.Entry.of(SKELETON, 1).withRole(SpawnPool.Role.ELITE), SpawnPool.Entry.of(ZOMBIE, 1))));
             List<SpawnPool> elitesOnly = pool(SpawnPool.Entry.of(SKELETON, 1).withRole(SpawnPool.Role.ELITE));
-            spawned.addAll(looks(h, player, elitesOnly, 1, roles));
-            h.assertTrue(spawned.size() == 1, "the region's one elite did not come: " + spawned.size());
-            List<Mob> look = looks(h, player, mixed, 1, roles);
-            spawned.addAll(look);
-            h.assertTrue(look.stream().noneMatch(m -> DirectorIndex.is(m, SpawnPool.Role.ELITE)), "an elite came past the cap");
-            h.assertTrue(look.size() >= 3, "a look of 4 brought only " + look.size() + ": its picks went on elites at their cap");
+            // The cap is each region's, and a region's edge may run through the arena (the GameTest server picks a place
+            // at random): a neighbour may get its one elite first. The draw goes by the region the player stands in.
+            RegionPos home = RegionPos.of(player.blockPosition());
+            for (int i = 0; i < 20 && elitesIn(spawned, home) == 0; i++) spawned.addAll(looks(h, player, elitesOnly, 1, roles));
+            h.assertTrue(elitesIn(spawned, home) == 1, elitesIn(spawned, home) + " elites in the player's region, not its one");
+            // Three looks of 4 picks. A few are lost to spots something already stands in (7 of 12 came at worst in 600); spent on
+            // elites, nineteen in twenty would be.
+            List<Mob> came = looks(h, player, mixed, 3, roles);
+            spawned.addAll(came);
+            h.assertTrue(came.stream().noneMatch(m -> DirectorIndex.is(m, SpawnPool.Role.ELITE)), "an elite came past the cap");
+            h.assertTrue(came.size() >= 5, "12 picks brought only " + came.size() + ": they went on elites at their cap");
         } finally {
             cleanUp(h, player, spawned);
         }
         h.succeed();
+    }
+
+    private static long elitesIn(List<Mob> mobs, RegionPos region) {
+        return mobs.stream().filter(m -> DirectorIndex.is(m, SpawnPool.Role.ELITE) && RegionPos.of(m.blockPosition()).equals(region)).count();
     }
 
     /** The arena's distances, a budget of 50 per player, 4 a look. */

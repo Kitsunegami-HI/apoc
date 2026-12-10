@@ -301,7 +301,8 @@ public final class DirectorGameTests {
                 double distance = Math.sqrt(player.distanceToSqr(mob));
                 h.assertTrue(distance >= s.minDistance() && distance <= s.maxDistance() + 3, "a monster " + distance + " blocks away");
                 h.assertTrue(SpawnOrigin.get(mob).equals(Director.ORIGIN), "a director monster is marked " + SpawnOrigin.get(mob));
-                h.assertTrue(mob.getType().getCategory() == MobCategory.MONSTER, "the default pool spawned " + mob.getType());
+                // What a monster rides in on is not from the pool (a baby zombie's chicken).
+                h.assertTrue(mob.isVehicle() || mob.getType().getCategory() == MobCategory.MONSTER, "the default pool spawned " + mob.getType());
             }
             spawned.forEach(DirectorGameTests::discard);
             forced.forEach(c -> level.setChunkForced(c.x, c.z, false));

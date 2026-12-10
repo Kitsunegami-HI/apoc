@@ -429,8 +429,8 @@ public final class PressureGameTests {
                 Surges.forgive(level, here);
                 Surges.forgive(level, elsewhere);
                 int owedBefore = Surges.debtAt(level, here);
-                // Right by the middle, so all twelve are in the middle's region.
-                for (int i = 0; i < 12; i++) directorZombie(h, 7 + i % 3, 7 + i / 3).setData(Surges.SURGE, 1);
+                // All in the middle's own column: a region's edge may run through the arena.
+                for (int i = 0; i < 12; i++) directorZombie(h, 8, 8).setData(Surges.SURGE, 1);
                 Surges.withdraw(server, RaidConfig.surge());
                 int owed = Surges.debtAt(level, here);
                 h.assertTrue(owed - owedBefore == 6, "twelve withdrew here but " + (owed - owedBefore) + " are owed here");

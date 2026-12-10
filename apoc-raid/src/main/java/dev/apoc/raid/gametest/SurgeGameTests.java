@@ -292,8 +292,9 @@ public final class SurgeGameTests {
         List<Mob> before = List.copyOf(DirectorIndex.in(level.dimension()));
         try {
             surge(server, "stop");
-            // Owe some: six surge monsters withdraw, half of them carried over.
-            for (int i = 0; i < 6; i++) directorMob(h, 1 + i * 2, 14).setData(Surges.SURGE, 1);
+            // Owe some: six surge monsters withdraw, half of them carried over. They stand where the player does: a debt
+            // is owed in the region it was left in, and a region's edge may run through the arena.
+            for (int i = 0; i < 6; i++) directorMob(h, 8, 8).setData(Surges.SURGE, 1);
             Surges.withdraw(server, RaidConfig.surge());
             int owed = Surges.status(server).debt();
             h.assertTrue(owed >= 3, "six withdrew but only " + owed + " are owed");
