@@ -1,0 +1,15 @@
+{
+  "fallback": "minecraft:empty",
+  "elements": [
+    {
+      "weight": 1,
+      "element": {
+        "element_type": "apoc_facility:sunk_pool_element",
+        "ground_level": 4,
+        "location": "apoc_facility:military_base/desert/tile_1_1_1",
+        "projection": "rigid",
+        "processors": "minecraft:empty"
+      }
+    }
+  ]
+}

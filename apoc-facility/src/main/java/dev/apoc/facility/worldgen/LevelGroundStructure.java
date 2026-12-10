@@ -56,12 +56,14 @@ public final class LevelGroundStructure extends Structure {
 
     @Override
     protected Optional<GenerationStub> findGenerationPoint(GenerationContext context) {
-        Optional<GenerationStub> here = at(context, context.chunkPos());
-        // The nearest first: the four beside it, then the corners.
-        for (int far = 1; far <= 2 && here.isEmpty(); far++) {
+        Optional<GenerationStub> here = Optional.empty();
+        // How far the building reaches from its chunk's corner. It is the same one in every chunk, so it is put together once, not nine times.
+        BoundingBox[] reach = {null};
+        // The nearest first: the one itself, the four beside it, then the corners.
+        for (int far = 0; far <= 2 && here.isEmpty(); far++) {
             for (int x = -1; x <= 1 && here.isEmpty(); x++) {
                 for (int z = -1; z <= 1 && here.isEmpty(); z++) {
-                    if (Math.abs(x) + Math.abs(z) == far) here = at(context, new ChunkPos(context.chunkPos().x + x, context.chunkPos().z + z));
+                    if (Math.abs(x) + Math.abs(z) == far) here = at(context, new ChunkPos(context.chunkPos().x + x, context.chunkPos().z + z), reach);
                 }
             }
         }
@@ -69,14 +71,18 @@ public final class LevelGroundStructure extends Structure {
     }
 
     /** The building started in {@code chunk}, if that is in one of its biomes and the ground there will do. */
-    private Optional<GenerationStub> at(GenerationContext c, ChunkPos chunk) {
+    private Optional<GenerationStub> at(GenerationContext c, ChunkPos chunk, BoundingBox[] reach) {
         WorldgenRandom random = new WorldgenRandom(new LegacyRandomSource(0));
         random.setLargeFeatureSeed(c.seed(), c.chunkPos().x, c.chunkPos().z);
         return building.findValidGenerationPoint(new GenerationContext(c.registryAccess(), c.chunkGenerator(), c.biomeSource(), c.randomState(),
                 c.structureTemplateManager(), random, c.seed(), chunk, c.heightAccessor(), c.validBiome())).flatMap(stub -> {
-            // Its pieces are put together here, to know how far it reaches, and not again.
-            StructurePiecesBuilder pieces = stub.getPiecesBuilder();
-            return fit(c, pieces.getBoundingBox()) ? Optional.of(new GenerationStub(stub.position(), Either.right(pieces))) : Optional.empty();
+            StructurePiecesBuilder pieces = null;
+            if (reach[0] == null) {
+                pieces = stub.getPiecesBuilder();
+                reach[0] = pieces.getBoundingBox().moved(-chunk.getMinBlockX(), 0, -chunk.getMinBlockZ());
+            }
+            if (!fit(c, reach[0].moved(chunk.getMinBlockX(), 0, chunk.getMinBlockZ()))) return Optional.empty();
+            return Optional.of(pieces == null ? stub : new GenerationStub(stub.position(), Either.right(pieces)));
         });
     }
 
