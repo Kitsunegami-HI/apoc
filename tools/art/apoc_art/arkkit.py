@@ -1,0 +1,304 @@
+"""apoc-ark's fixtures: the berth desk (泊位台), the warehouse cabinet (仓库柜) and the delivery machine (送货机).
+
+The ferry's and the landing pod's kin: riveted copper going green, white-copper frames, a band of the office's navy
+between two white lines, brass for what hands touch, blue-violet mana for what works.
+
+  berth desk         a slanted chart table with a lit pin for every place the ferry goes, a throttle, and a model of the
+                     ferry flying over it
+  warehouse cabinet  a wall of deposit boxes, one of them yours: navy, with a lit amethyst lock
+  delivery machine   an open chamber with a parcel hanging in mana light, a tray and a coin slot under it, a crystal on
+                     top to send it up by
+"""
+from __future__ import annotations
+
+from . import palette as P
+from .blockmodel import Block, Painter, Tx
+from .ferry import AMBER, WHITE_COPPER
+from .merchants import BRASS, MARINE
+from .px import Colour, h01, mix
+
+NS = 'apoc_ark:block/'
+GREEN = P.ramp('safe_green', '#0b2a18', '#12472a', '#1c7a41', '#2fb35f', '#5fe08b', '#b4ffd0')
+
+
+# --- Surfaces -----------------------------------------------------------------------------------------------------------
+
+def spot(tx: Tx, seed: str, scale: float = 3.0) -> float:
+    """Smooth noise over the block's surface, so a stain runs on round a corner."""
+    u, v = (tx.x + tx.z, tx.y) if tx.face not in ('up', 'down') else (tx.x, tx.z)
+    u, v = u / scale, v / scale
+    x0, y0 = int(u // 1), int(v // 1)
+    fx, fy = u - x0, v - y0
+    fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
+    a, b, c, d = (h01('kit', seed, x0 + dx, y0 + dy) for dy in (0, 1) for dx in (0, 1))
+    return (a + (b - a) * fx) * (1 - fy) + (c + (d - c) * fx) * fy
+
+
+def bevelled(tx: Tx) -> int:
+    """A plate's edges: +1 where the light catches (top, left), -1 in the shade (bottom, right)."""
+    if tx.w < 3 or tx.h < 3:
+        return 1 if tx.j == 0 and tx.h > 1 else 0
+    if tx.j == 0 or tx.i == 0:
+        return 1
+    return -1 if tx.j == tx.h - 1 or tx.i == tx.w - 1 else 0
+
+
+def copper(base: int = 4, green: float = 0.28, rivets: bool = True, seed: str = 'cu') -> Painter:
+    """Riveted copper plate, going green in patches."""
+    def paint(tx: Tx) -> Colour:
+        i = base + bevelled(tx)
+        if rivets and tx.w >= 6 and tx.h >= 5 and tx.i in (1, tx.w - 2) and tx.j in (1, tx.h - 2):
+            return P.COPPER[6]
+        if h01('kit', seed, tx.face, tx.i, tx.j) < 0.06:
+            i -= 1
+        s = spot(tx, seed, 3.2) * 0.65 + spot(tx, seed + '2', 1.6) * 0.35
+        if s > 1.02 - green:
+            return P.VERDIGRIS[min(5, i)]
+        return mix(P.COPPER[i], P.VERDIGRIS[i], 0.45) if s > 0.95 - green else P.COPPER[i]
+    return paint
+
+
+def white(base: int = 4, notch: bool = True) -> Painter:
+    """White copper: a frame's bar or plate, lit along its top and left, a joint now and then."""
+    def paint(tx: Tx) -> Colour:
+        i = base + bevelled(tx)
+        if notch and max(tx.w, tx.h) >= 8 and min(tx.w, tx.h) <= 3:
+            along = tx.i if tx.w > tx.h else tx.j
+            if along in (3, max(tx.w, tx.h) - 4):
+                return WHITE_COPPER[i - 2]
+        return WHITE_COPPER[i - (h01('kit', 'wh', tx.face, tx.i, tx.j, tx.w) < 0.05)]
+    return paint
+
+
+def navy(base: int = 3) -> Painter:
+    """The office's navy lacquer, chipped to copper here and there."""
+    def paint(tx: Tx) -> Colour:
+        if h01('kit', 'chip', tx.face, round(tx.x), round(tx.y), round(tx.z)) < 0.025:
+            return P.COPPER[3]
+        return MARINE[base + bevelled(tx)]
+    return paint
+
+
+def brass(base: int = 4) -> Painter:
+    return lambda tx: BRASS[base + bevelled(tx)]
+
+
+def iron(base: int = 3) -> Painter:
+    def paint(tx: Tx) -> Colour:
+        return P.IRON[base + bevelled(tx) - (h01('kit', 'fe', tx.face, tx.i, tx.j) < 0.1)]
+    return paint
+
+
+def flat(c: Colour) -> Painter:
+    return lambda tx: c
+
+
+def banded(under: Painter, y0: float, y1: float) -> Painter:
+    """The ferry's painted line round a block, over {@code under}: white, navy, white, its navy from y0 to y1."""
+    blue = navy()
+
+    def paint(tx: Tx) -> Colour:
+        if tx.face in ('up', 'down') or not y0 - 1 <= tx.y < y1 + 1:
+            return under(tx)
+        return blue(Tx(tx.face, 1, 1, 9, 9, tx.x, tx.y, tx.z)) if y0 <= tx.y < y1 else WHITE_COPPER[4]
+    return paint
+
+
+def art(rows: list[str], legend: dict[str, Colour], under: Painter | None = None) -> Painter:
+    """Pixel art, a row of text per row of texels: each letter's colour from {@code legend}, '.' what is under it."""
+    def paint(tx: Tx) -> Colour | None:
+        ch = rows[tx.j][tx.i] if tx.j < len(rows) and tx.i < len(rows[tx.j]) else '.'
+        return legend[ch] if ch != '.' else under(tx) if under else None
+    return paint
+
+
+def mana(level: int = 4) -> Painter:
+    """Blue-violet light, white-hot in the middle."""
+    def paint(tx: Tx) -> Colour:
+        return P.MANA[min(6, level + min(2, tx.edge))]
+    return paint
+
+
+# --- The berth desk ------------------------------------------------------------------------------------------------------
+
+CHART = [                              # the desk's slanted top as one standing at it sees it: the far edge first
+    'wwwwwwwwwwwwwwww',
+    'wppppppppppppppw',
+    'wpcppppppsspp.pw',
+    'wpppppppsssrrppw',
+    'wp.rppppssrppppw',
+    'wpprrpppprppppsw',
+    'wppppr..rpppppsw',
+    'wpppppppprppppsw',
+    'wppppppppprppppw',
+    'wssppppppppr.ppw',
+    'wsssppppppppppsw',
+    'wssppppppppppssw',
+    'wwwwwwwwwwwwwwww',
+]
+
+
+def ferry_desk() -> Block:
+    b = Block(NS + 'ferry_desk')
+    post, trim = white(), white(5)
+    # Foot, pedestal, the four posts of its frame.
+    b.box((1, 0, 3), (15, 2, 15), {'side': iron(3), 'up': iron(4), 'down': iron(2)})
+    b.box((2, 2, 4.5), (14, 9, 14), banded(copper(), 4, 7), only=('north', 'south', 'west', 'east'))
+    b.box((2, 9, 8), (14, 12, 14), copper(rivets=False), only=('south', 'west', 'east'))
+    for x in (1, 13):
+        b.box((x, 2, 4), (x + 2, 8.4, 6), post)
+        b.box((x, 2, 13), (x + 2, 13, 15), post)
+    # The gauge on its front.
+    b.box((5, 3, 4), (11, 8, 4.5), {
+        'north': art(['nbbbbn', 'bppprb', 'bpprpb', 'bprppb', 'nbbbbn'],
+                     {'n': MARINE[2], 'b': BRASS[4], 'p': P.LINEN[5], 'r': P.RUST[3]}),
+        'all': brass(3)}, skip=('south',))
+    # The slanted top and what lies on it.
+    lean = ('x', -22.5, (8, 11, 8.5))
+    legend = {'w': WHITE_COPPER[5], 'p': P.LINEN[5], 's': P.LINEN[3], 'r': P.RUST[3], 'c': BRASS[2]}
+
+    def chart(tx: Tx) -> Colour:
+        ch = CHART[tx.h - 1 - tx.j][tx.w - 1 - tx.i]
+        if ch == 'w':
+            return trim(tx)
+        c = legend.get(ch, P.LINEN[4])
+        return mix(c, P.LINEN[4], 0.5) if ch == 'p' and (tx.i * 3 + tx.j * 5) % 11 == 0 else c
+    b.box((0, 10, 2), (16, 12, 15), {'up': chart, 'down': iron(2), 'side': white()}, turn=lean)
+
+    def pin(col, row, paint):
+        x, z = 15 - col, 14 - row
+        b.box((x, 12, z), (x + 1, 13, z + 1), paint, skip=('down',), lit=True, turn=lean)
+    pin(12, 9, flat(P.MANA[5]))                       # the berth
+    for col, row in ((2, 4), (13, 2)):                # the safehouses
+        pin(col, row, flat(GREEN[4]))
+    pin(6, 6, flat(AMBER[3]))                         # the camp
+    pin(7, 6, flat(AMBER[3]))
+    # The throttle.
+    b.box((14, 12, 6), (15, 15, 7), iron(5), turn=lean, skip=('down',))
+    b.box((13.5, 15, 5.5), (15.5, 17, 7.5), brass(4), turn=lean)
+    # The ferry's model, on a rod from the back.
+    b.box((7.5, 13, 13.5), (8.5, 18, 14.5), brass(3), skip=('down',))
+    roof, belly = copper(5, 0.2, rivets=False), iron(3)
+
+    def hull(tx: Tx) -> Colour:
+        return MARINE[4] if tx.j == 1 else P.COPPER[4] if tx.j == 2 else WHITE_COPPER[5]
+    b.box((6, 18, 8), (10, 21, 16), {'up': roof, 'down': belly, 'side': hull,
+                                     'north': art(['wwww', 'wggw', 'cccc'],
+                                                  {'w': WHITE_COPPER[5], 'g': P.MANA[4], 'c': P.COPPER[3]})})
+    b.box((7, 21, 10), (9, 22, 15), copper(4, rivets=False), skip=('down',))
+    b.box((6.5, 18, 7), (9.5, 20, 8), {'north': art(['ggg', 'www'], {'g': P.MANA[4], 'w': WHITE_COPPER[4]}),
+                                       'all': white(4)}, skip=('south',))
+    b.box((7.5, 17.5, 6.6), (8.5, 18.5, 7.6), flat(AMBER[4]), lit=True)
+    for x in (3, 10):
+        b.box((x, 20, 11), (x + 3, 20.8, 13), copper(5, 0.1, rivets=False), skip=('east', 'west'))
+    for x in (0, 12):
+        ring = white(4)
+        b.box((x, 19.4, 10), (x + 4, 21, 11), ring)
+        b.box((x, 19.4, 13), (x + 4, 21, 14), ring)
+        b.box((x, 19.4, 11), (x + 1, 21, 13), ring, only=('west', 'east', 'up', 'down'))
+        b.box((x + 3, 19.4, 11), (x + 4, 21, 13), ring, only=('west', 'east', 'up', 'down'))
+        b.box((x + 1.25, 18.6, 11.25), (x + 2.75, 21.8, 12.75), mana(4), lit=True)
+    return b
+
+
+# --- The warehouse cabinet -----------------------------------------------------------------------------------------------
+
+def warehouse_cabinet() -> Block:
+    b = Block(NS + 'warehouse_cabinet')
+    post = white()
+    # Plinth, carcass, cornice.
+    b.box((0, 0, 0), (16, 2, 16), {'side': white(3), 'up': white(3), 'down': iron(2)})
+    b.box((0.5, 2, 1), (15.5, 13, 15.5), {'north': flat(P.IRON[1]), 'all': banded(copper(), 8, 11)},
+          only=('north', 'south', 'west', 'east'))
+    b.box((0, 13, 0), (16, 16, 16), {'side': art(['w' * 16, 'n' * 16, 'd' * 16], {
+        'w': WHITE_COPPER[5], 'n': MARINE[3], 'd': WHITE_COPPER[3]}), 'down': white(2),
+        'up': lambda tx: white()(tx) if tx.edge < 2 else copper(4, 0.25)(Tx(tx.face, tx.i - 2, tx.j - 2, 12, 12, tx.x, tx.y, tx.z))})
+    for x in (0, 15):
+        b.box((x, 2, 0), (x + 1, 13, 2), post, skip=('up', 'down'))
+        b.box((x, 2, 14), (x + 1, 13, 16), post, skip=('up', 'down'))
+    # The plate on the cornice: a chest.
+    b.box((5, 13, -0.5), (11, 16, 0), {'north': art(['bbbbbb', 'bkhhkb', 'bbbbbb'], {
+        'b': BRASS[4], 'k': BRASS[1], 'h': BRASS[6]}), 'all': brass(3)}, skip=('south',))
+    # Nine deposit boxes, three by three, each its own small door; the middle one is yours.
+    for row in range(3):
+        for col in range(3):
+            x, y = 1 + 5 * col, 2.5 + 3.5 * row
+            mine = row == 1 and col == 1
+            plain = h01('kit', 'door', row, col)
+
+            def door(tx: Tx, mine=mine, plain=plain) -> Colour:
+                if mine:
+                    return MARINE[(4 if tx.j == 0 or tx.i == 0 else 3)]
+                if (tx.i, tx.j) == (2, 1):
+                    return BRASS[5]                                 # the knob
+                i = (5, 4, 2)[tx.j] - (tx.i == 0)
+                return P.VERDIGRIS[i] if plain < 0.35 and tx.i + tx.j == round(plain * 10) else P.COPPER[i]
+            b.box((x, y, 0.4), (x + 4, y + 3, 1), {'north': door, 'all': white(3, notch=False) if mine else copper(2, 0.2, False)},
+                  skip=('south',))
+    b.box((7, 6.9, -0.2), (9, 8.1, 0.4), lambda tx: P.AMETHYST[6 if tx.j == 0 else 5], lit=True, skip=('south',))
+    return b
+
+
+# --- The delivery machine -------------------------------------------------------------------------------------------------
+
+def delivery_machine() -> Block:
+    b = Block(NS + 'delivery_machine')
+    post = white()
+    # Plinth and the lower half: the tray's door, the coin slot.
+    b.box((0, 0, 0), (16, 1, 16), {'side': iron(3), 'up': iron(3), 'down': iron(2)})
+    b.box((0.5, 1, 0.5), (15.5, 7, 15.5), {'side': banded(copper(), 3, 5), 'up': iron(2)}, skip=('down',))
+    b.box((2, 1.5, 0), (10, 6, 0.5), {'north': art([
+        'wwwwwwww', 'wiiaaiiw', 'wiaiiaiw', 'waiiiiaw', 'wwwwwwww'],
+        {'w': WHITE_COPPER[4], 'i': MARINE[2], 'a': BRASS[5]}), 'all': white(3)}, skip=('south',))
+    b.box((11, 2, 0), (14, 6, 0.5), {'north': art(['bbb', 'bkb', 'bkb', 'bbb'], {'b': BRASS[4], 'k': BRASS[0]}), 'all': brass(3)},
+          skip=('south',))
+    # The sending chamber: open in front and at the sides, a wall behind.
+    inside = P.IRON
+
+    def wall(tx: Tx) -> Colour:
+        if tx.face == 'south':
+            return copper(4, 0.3)(tx)
+        return mix(inside[2 if tx.i % 4 else 1], P.MANA[2], 0.35)
+    b.box((1, 7, 14), (15, 13, 15), wall, only=('north', 'south'))
+    for x in (0, 14):
+        for z in (0, 14):
+            b.box((x, 7, z), (x + 2, 13, z + 2), post, skip=('up', 'down'))
+    for x in (0.4, 15.1):                                           # a rail across each side, so it reads as a cage
+        b.box((x, 9.5, 2), (x + 0.5, 10.5, 14), brass(3), skip=('north', 'south'))
+    # The rings of light above and below, the parcel hanging between them.
+    def ring(tx: Tx) -> Colour | None:
+        d = ((tx.i - (tx.w - 1) / 2) ** 2 + (tx.j - (tx.h - 1) / 2) ** 2) ** 0.5
+        return P.MANA[5] if 3.4 < d <= 4.8 else P.MANA[3] if d <= 1.2 else P.MANA[1] if d <= 3.4 else None
+    b.plane((3, 7, 3), (13, 7.1, 13), 'up', ring, lit=True)
+    b.plane((3, 12.9, 3), (13, 13, 13), 'down', ring, lit=True)
+
+    def parcel(tx: Tx) -> Colour:
+        string = tx.i == tx.w // 2 or (tx.face in ('up', 'down') and tx.j == tx.h // 2)
+        return P.LINEN[6] if string else P.WOOD[(6 if tx.j == 0 else 5) - (tx.i == 0 or tx.j == tx.h - 1)]
+    b.box((5.5, 7.8, 5), (10.5, 11.8, 10), parcel)
+    # The head: a white-copper cap with the navy band, and the crystal in its collar.
+    b.box((0, 13, 0), (16, 16, 16), {'side': art(['w' * 16, 'n' * 16, 'd' * 16], {
+        'w': WHITE_COPPER[5], 'n': MARINE[3], 'd': WHITE_COPPER[3]}), 'down': iron(2),
+        'up': lambda tx: white()(tx) if tx.edge < 2 else copper(4, 0.25)(Tx(tx.face, tx.i - 2, tx.j - 2, 12, 12, tx.x, tx.y, tx.z))})
+    b.box((5, 13, -0.5), (11, 16, 0), {'north': art(['bbmmbb', 'bmmmmb', 'bbmmbb'], {'b': BRASS[4], 'm': MARINE[1]}), 'all': brass(3)},
+          skip=('south',))
+    b.plane((7, 13.6, -0.6), (9, 15.6, -0.5), 'north', flat(P.MANA[5]), lit=True)
+    b.box((5, 16, 5), (11, 17, 11), {'side': copper(5, 0.1, False), 'up': copper(3, 0.1, False)}, skip=('down',))
+    # The crystal, a corner to the front.
+    lean = ('y', 45, (8, 8, 8))
+    b.box((6.5, 16.5, 6.5), (9.5, 20, 9.5), lambda tx: P.AMETHYST[(6 if tx.face in ('north', 'up') else 5) - (tx.j > 2) + (tx.i == 1)],
+          lit=True, skip=('down',), turn=lean)
+    b.box((7.25, 20, 7.25), (8.75, 21.5, 8.75), lambda tx: P.AMETHYST[7 if tx.face in ('north', 'up') else 6], lit=True, skip=('down',),
+          turn=lean)
+    for x, z in ((4, 4), (11, 4), (4, 11), (11, 11)):               # the crystal's prongs
+        b.box((x, 16, z), (x + 1, 19, z + 1), brass(4), skip=('down',))
+    return b
+
+
+BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine}
+
+
+def export(root) -> list:
+    from .export import assets
+    a = assets(root, 'ark', 'apoc_ark')
+    return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name == 'warehouse_cabinet' else name)]
