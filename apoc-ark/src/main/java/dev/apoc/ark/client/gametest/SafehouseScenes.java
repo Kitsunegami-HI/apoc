@@ -54,8 +54,7 @@ import org.slf4j.Logger;
  * A walk through a safehouse with the other apoc mods ({@code ./gradlew :apoc-ark:runClient -ParkScenes=safehouse}, with
  * the jars of apoc-facility, apoc-trade and apoc-raid in {@code apoc-ark/run/mods}): start its generator, go aboard,
  * take the ferry to its pad, open the warehouse there, send things from a delivery machine for money, call a pickup and
- * wait for it on the pad (with {@code [sortie] enabled = true, riskMinDistance = 0} in
- * {@code run/config/apoc_raid-server.toml}), go down again, and see it fall. Pictures, and what happened in the log.
+ * wait for it on the pad, go down again, and see it fall. Pictures, and what happened in the log.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class SafehouseScenes {

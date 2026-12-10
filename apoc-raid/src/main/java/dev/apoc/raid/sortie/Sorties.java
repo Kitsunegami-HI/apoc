@@ -1,5 +1,6 @@
 package dev.apoc.raid.sortie;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.SortieEvent;
@@ -37,6 +38,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.slf4j.Logger;
 
 /**
  * Sorties (design doc: apoc-raid, sortie and extraction; core loop). A player's sortie starts as they are found in a risk
@@ -58,6 +60,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Sorties {
+    private static final Logger LOG = LogUtils.getLogger();
+    /** Whether the log has it that someone came down with the extraction layer off. */
+    private static boolean toldOff;
     /** The extraction method of {@code /apoc_raid sortie extract}. */
     public static final ResourceLocation BY_COMMAND = ApocRaid.id("command");
     /** Walking out of the risk zone. */
@@ -208,6 +213,10 @@ public final class Sorties {
     static void onLanding(LandingEvent event) {
         if (RaidConfig.sortieStart() == RaidConfig.SortieStart.ZONE) return;
         ServerPlayer player = event.player();
+        if (!RaidConfig.sortieEnabled() && !toldOff) {
+            toldOff = true;
+            LOG.warn("{} came down, but no sortie starts: the extraction layer is off ([sortie] layer in apoc_raid-server.toml)", player.getScoreboardName());
+        }
         if (current(player).active() || !RiskZones.contains(player.serverLevel(), event.landing())) return;
         start(player, event.landing());
     }

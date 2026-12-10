@@ -80,7 +80,7 @@ public final class PickupScenes {
 
     /** On the server: a sortie, the beacon, and a post to look at the pad from. */
     private static void prepare(ServerPlayer player) {
-        RaidConfig.SORTIE_ENABLED.set(true);
+        RaidConfig.SORTIE_LAYER.set(RaidConfig.SortieLayer.ON);
         RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
         RaidConfig.RISK_MIN_DISTANCE.set(0.0);
         player.serverLevel().setBlockAndUpdate(BEACON, Extractions.PICKUP_BEACON.get().defaultBlockState());

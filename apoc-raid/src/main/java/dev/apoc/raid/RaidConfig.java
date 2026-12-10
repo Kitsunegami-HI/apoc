@@ -1,5 +1,7 @@
 package dev.apoc.raid;
 
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.StayRules;
 import dev.apoc.raid.director.DirectorRoles;
@@ -506,13 +508,16 @@ public final class RaidConfig {
         BUILDER.comment("The extraction layer: a sortie starts as a player enters a risk zone (or lands in one), intel picked up during it",
                 "carries its id and becomes permanent unlocks only when the player extracts; dying, or leaving the zone any other way,",
                 "ends the sortie without. Where the zone is a distance from spawn, walking out over its edge is extracting too.",
-                "Off by default (vanilla_plus); loot containers and corpses work either way.").push("sortie");
+                "By default it is on with apoc-ark, off without (vanilla_plus); loot containers and corpses work either way.").push("sortie");
     }
 
+    /** Whether the extraction layer runs ({@code layer}). */
+    public enum SortieLayer { AUTO, ON, OFF }
+
     /** Public for the GameTests, which switch the layer on for their batch. */
-    public static final ModConfigSpec.BooleanValue SORTIE_ENABLED = BUILDER
-            .comment("Run the extraction layer.")
-            .define("enabled", false);
+    public static final ModConfigSpec.EnumValue<SortieLayer> SORTIE_LAYER = BUILDER
+            .comment("Run the extraction layer: on, off, or auto, which is on when apoc-ark is installed.")
+            .defineEnum("layer", SortieLayer.AUTO);
 
     /** Public for the GameTests. */
     public static final ModConfigSpec.ConfigValue<List<? extends String>> RISK_DIMENSIONS = BUILDER
@@ -523,8 +528,8 @@ public final class RaidConfig {
     /** Public for the GameTests. */
     public static final ModConfigSpec.DoubleValue RISK_MIN_DISTANCE = BUILDER
             .comment("In those dimensions, the risk zone starts this many blocks (horizontally) from the world spawn; 0 for the whole",
-                    "dimension (the pack). The apocalypse preset uses 1500.")
-            .defineInRange("riskMinDistance", 1500.0, 0.0, 30_000_000.0);
+                    "dimension; -1 for 0 with apoc-ark, whose ark nothing on the ground is too near, and 1500 without.")
+            .defineInRange("riskDistance", -1.0, -1.0, 30_000_000.0);
 
     /** Public for the GameTests, which set it for a moment. */
     public static final ModConfigSpec.EnumValue<SortieStart> SORTIE_START = BUILDER
@@ -707,7 +712,11 @@ public final class RaidConfig {
     }
 
     public static boolean sortieEnabled() {
-        return SPEC.isLoaded() && SORTIE_ENABLED.getAsBoolean();
+        return SPEC.isLoaded() && switch (SORTIE_LAYER.get()) {
+            case ON -> true;
+            case OFF -> false;
+            case AUTO -> ApocServices.present(ArkQuery.KEY);
+        };
     }
 
     /** The dimensions with risk zones; none until the config has loaded. */
@@ -716,7 +725,8 @@ public final class RaidConfig {
     }
 
     public static double riskMinDistance() {
-        return SPEC.isLoaded() ? RISK_MIN_DISTANCE.getAsDouble() : RISK_MIN_DISTANCE.getDefault();
+        double distance = SPEC.isLoaded() ? RISK_MIN_DISTANCE.getAsDouble() : RISK_MIN_DISTANCE.getDefault();
+        return distance >= 0 ? distance : ApocServices.present(ArkQuery.KEY) ? 0 : 1500;
     }
 
     public static SortieStart sortieStart() {

@@ -374,7 +374,7 @@ public final class SummaryScenes {
      * (the field notes stamped with it), {@code kills} zombies killed, and the clock moved on {@code seconds}.
      */
     private static void setOut(MinecraftServer server, int kills, int seconds, List<ItemStack> kit) {
-        RaidConfig.SORTIE_ENABLED.set(true);
+        RaidConfig.SORTIE_LAYER.set(RaidConfig.SortieLayer.ON);
         RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
         RaidConfig.RISK_MIN_DISTANCE.set(0.0);
         RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.ZONE);
