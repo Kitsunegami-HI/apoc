@@ -1,6 +1,7 @@
 {
   "blocks": [
-    "apoc_facility:ammo_crate"
+    "apoc_facility:ammo_crate",
+    "apoc_facility:ammo_shelf"
   ],
   "type": "apoc_raid:ammo_box"
 }

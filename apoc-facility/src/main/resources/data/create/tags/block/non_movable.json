@@ -23,6 +23,9 @@
     "apoc_facility:steel_footlocker",
     "apoc_facility:first_aid_kit",
     "apoc_facility:industrial_shelf",
-    "apoc_facility:ration_box"
+    "apoc_facility:ration_box",
+    "apoc_facility:medicine_cabinet",
+    "apoc_facility:steel_wardrobe",
+    "apoc_facility:ammo_shelf"
   ]
 }
