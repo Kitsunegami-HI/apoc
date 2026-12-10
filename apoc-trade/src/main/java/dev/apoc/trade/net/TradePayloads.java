@@ -4,6 +4,7 @@ import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.recycler.RecyclerMenu;
+import dev.apoc.trade.service.Service;
 import dev.apoc.trade.shelf.ShelfMenu;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,13 +21,14 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The trade screens on the wire. The client says only what the player chose: which offer and how many
- * ({@link Buy}), which inventory slots to recycle ({@link Recycle}), which commission ({@link Commission}), which research ({@link Research}); the server checks it
- * against the menu that is open and does it atomically. The server sends the menu's view when it changes ({@link View})
+ * ({@link Buy}), which inventory slots to recycle ({@link Recycle}), which commission ({@link Commission}), which research ({@link Research}), which service to
+ * what ({@link Serve}); the server checks it against the menu that is open and does it atomically. The server sends the menu's view when it changes ({@link View})
  * and how an action went ({@link Notice}), and tells why a recipe is locked ({@link Locked}).
  */
 public final class TradePayloads {
@@ -127,6 +129,22 @@ public final class TradePayloads {
         }
     }
 
+    /** Have {@code service} done to what inventory slot {@code slot} holds, at the merchant menu {@code containerId}, if it costs {@code expected}. */
+    public record Serve(int containerId, Service service, int slot, long expected) implements CustomPacketPayload {
+        public static final Type<Serve> TYPE = new Type<>(ApocTrade.id("serve"));
+        public static final StreamCodec<FriendlyByteBuf, Serve> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Serve::containerId,
+                NeoForgeStreamCodecs.enumCodec(Service.class), Serve::service,
+                ByteBufCodecs.VAR_INT, Serve::slot,
+                ByteBufCodecs.VAR_LONG, Serve::expected,
+                Serve::new);
+
+        @Override
+        public Type<Serve> type() {
+            return TYPE;
+        }
+    }
+
     /** Why the recipe in the crafting grid of menu {@code containerId} gives nothing; no lines: it is not locked. */
     public record Locked(int containerId, List<Component> why) implements CustomPacketPayload {
         public static final Type<Locked> TYPE = new Type<>(ApocTrade.id("locked"));
@@ -215,6 +233,13 @@ public final class TradePayloads {
         }
     }
 
+    /** A service: at most one action a tick, at the merchant menu the player has open. */
+    public static void receive(ServerPlayer player, Serve p) {
+        if (allow(player) && player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
+            menu.serve(p.service(), p.slot(), p.expected());
+        }
+    }
+
     /** Handles a purchase on the server thread: only for the shelf menu the player has open, while it is still valid. */
     public static void handle(ServerPlayer player, Buy p) {
         if (player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
@@ -234,11 +259,12 @@ public final class TradePayloads {
 
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("6");
+        PayloadRegistrar r = event.registrar("7");
         r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Commission.TYPE, Commission.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Research.TYPE, Research.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Serve.TYPE, Serve.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToClient(View.TYPE, View.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
         r.playToClient(Notice.TYPE, Notice.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
         r.playToClient(Locked.TYPE, Locked.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.LockedRecipe.receive(p)));

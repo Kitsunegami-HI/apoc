@@ -98,9 +98,14 @@ public final class ShelfTrade {
         return new Result(Outcome.BOUGHT, count, Optional.empty());
     }
 
-    /** Pays {@code price}, all of it or nothing: {@link Outcome#BOUGHT}, or why not. {@code what} is what it is for, in the log. */
-    public static Outcome pay(ServerPlayer player, List<Cost> price, String what) {
-        return pay(player, price, 1, () -> {}, what);
+    /** Pays {@code price}, all of it, or nothing: and then why not. {@code what} is what it is for, in the log. */
+    public static Optional<Component> pay(ServerPlayer player, List<Cost> price, String what) {
+        return switch (pay(player, price, 1, () -> {}, what)) {
+            case BOUGHT -> Optional.empty();
+            case UNAVAILABLE -> Optional.of(Component.translatable("apoc_trade.shelf.outcome.unavailable"));
+            case CANT_AFFORD -> Optional.of(Component.translatable("apoc_trade.shelf.outcome.cant_afford"));
+            default -> Optional.of(Component.translatable("apoc_trade.shelf.outcome.failed"));
+        };
     }
 
     /** Pays {@code price} {@code count} times, then gives {@code goods}; if any of it fails, none of it happened. */

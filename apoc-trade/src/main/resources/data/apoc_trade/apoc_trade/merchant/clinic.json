@@ -4,6 +4,7 @@
   "shelf": "apoc_trade:clinic",
   "faction": "apoc_trade:clinic",
   "buyback": "apoc_trade:clinic",
+  "services": ["uncurse"],
   "greetings": [
     {"translate": "apoc_trade.merchant.clinic.greeting.1"},
     {"translate": "apoc_trade.merchant.clinic.greeting.2"},

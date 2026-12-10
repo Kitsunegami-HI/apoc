@@ -61,13 +61,32 @@ public final class TradeConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("services");
+    }
+
+    private static final ModConfigSpec.DoubleValue REPAIR_PRICE = BUILDER
+            .comment("Server: what mending a thing costs for each point of durability, and by what share of that it gets dearer each time the same thing is mended.")
+            .defineInRange("repairPrice", 0.05, 0.0, 1_000_000.0);
+    private static final ModConfigSpec.DoubleValue REPAIR_MORE = BUILDER.defineInRange("repairMore", 0.5, 0.0, 1_000_000.0);
+    private static final ModConfigSpec.DoubleValue ANVIL_PRICE = BUILDER
+            .comment("Server: what clearing a thing's anvil penalty costs for each level of it (1, 3, 7, 15, 31...).")
+            .defineInRange("anvilPrice", 3.0, 0.0, 1_000_000.0);
+    private static final ModConfigSpec.DoubleValue DISENCHANT_PRICE = BUILDER
+            .comment("Server: what taking a thing's enchantments off into a book costs for each level of them.")
+            .defineInRange("disenchantPrice", 10.0, 0.0, 1_000_000.0);
+    private static final ModConfigSpec.DoubleValue UNCURSE_PRICE = BUILDER
+            .comment("Server: what lifting a thing's curses costs for each.")
+            .defineInRange("uncursePrice", 60.0, 0.0, 1_000_000.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
-    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market) {
-        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5));
+    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market, ServiceRules services) {
+        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.05, 0.5, 3, 10, 60));
 
         /** Whether a player standing in {@code dimension} can spend from their account. */
         public boolean accountUsableIn(ResourceKey<Level> dimension) {
@@ -75,20 +94,23 @@ public final class TradeConfig {
         }
 
         public Rules withAccountDimensions(Set<ResourceKey<Level>> dimensions) {
-            return new Rules(Set.copyOf(dimensions), recyclerDailyCap, market);
+            return new Rules(Set.copyOf(dimensions), recyclerDailyCap, market, services);
         }
 
         public Rules withRecyclerDailyCap(long cap) {
-            return new Rules(accountDimensions, cap, market);
+            return new Rules(accountDimensions, cap, market, services);
         }
 
         public Rules withMarket(MarketRules market) {
-            return new Rules(accountDimensions, recyclerDailyCap, market);
+            return new Rules(accountDimensions, recyclerDailyCap, market, services);
         }
     }
 
     /** How what merchants buy is priced: see the config's {@code [buyback]}. */
     public record MarketRules(double recoverHours, double lowest, int urgent, double urgentPrice) {}
+
+    /** What services cost: see the config's {@code [services]}. */
+    public record ServiceRules(double repair, double repairMore, double anvil, double disenchant, double uncurse) {}
 
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
@@ -125,7 +147,8 @@ public final class TradeConfig {
                 .map(id -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))
                 .collect(Collectors.toUnmodifiableSet());
         loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong(),
-                new MarketRules(RECOVER_HOURS.get(), LOWEST_PRICE.get(), URGENT.get(), URGENT_PRICE.get()));
+                new MarketRules(RECOVER_HOURS.get(), LOWEST_PRICE.get(), URGENT.get(), URGENT_PRICE.get()),
+                new ServiceRules(REPAIR_PRICE.get(), REPAIR_MORE.get(), ANVIL_PRICE.get(), DISENCHANT_PRICE.get(), UNCURSE_PRICE.get()));
     }
 
     private static boolean isDimensionId(Object o) {

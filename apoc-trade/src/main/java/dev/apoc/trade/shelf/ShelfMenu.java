@@ -1,5 +1,7 @@
 package dev.apoc.trade.shelf;
 
+import dev.apoc.lib.data.Milestones;
+import dev.apoc.trade.TradeMilestones;
 import dev.apoc.trade.buyback.Buyback;
 import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.net.TradePayloads;
@@ -9,6 +11,7 @@ import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.Recycling;
 import dev.apoc.trade.research.Unlock;
 import dev.apoc.trade.research.Unlocks;
+import dev.apoc.trade.service.Service;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
@@ -35,17 +38,20 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
     private final Optional<ResourceLocation> faction;
     /** Server: the list that merchant buys by. */
     private final Optional<ResourceLocation> buyback;
+    /** Server: what that merchant does for money. */
+    private final List<Service> services;
     /** Server: the shelf data the last view was drawn from, and how many times that has changed. */
     @Nullable
     private Shelf shown;
     private int generation;
 
     private ShelfMenu(int containerId, ServerPlayer viewer, ResourceLocation shelf, Optional<ResourceLocation> faction,
-                      Optional<ResourceLocation> buyback, Predicate<ServerPlayer> valid) {
+                      Optional<ResourceLocation> buyback, List<Service> services, Predicate<ServerPlayer> valid) {
         super(TradeMenus.SHELF.get(), containerId, viewer, valid, ShelfView.STREAM_CODEC);
         this.shelf = shelf;
         this.faction = faction;
         this.buyback = buyback;
+        this.services = services;
     }
 
     /** On the client. */
@@ -54,20 +60,21 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         this.shelf = null;
         this.faction = Optional.empty();
         this.buyback = Optional.empty();
+        this.services = List.of();
     }
 
     public static void open(ServerPlayer player, GlobalPos at, TradePoints.Point point) {
-        open(player, point.id(), Optional.empty(), Optional.empty(), near(at, point));
+        open(player, point.id(), Optional.empty(), Optional.empty(), List.of(), near(at, point));
     }
 
     /**
-     * Opens {@code shelf} for {@code player}, until {@code valid} says no; trading there earns {@code faction}'s trust, and
-     * players can sell what is on the list {@code buyback}.
+     * Opens {@code shelf} for {@code player}, until {@code valid} says no; trading there earns {@code faction}'s trust,
+     * players can sell what is on the list {@code buyback}, and have {@code services} done.
      */
     public static void open(ServerPlayer player, ResourceLocation shelf, Optional<ResourceLocation> faction, Optional<ResourceLocation> buyback,
-                            Predicate<ServerPlayer> valid) {
+                            List<Service> services, Predicate<ServerPlayer> valid) {
         Component title = Shelf.LOADER.get(shelf).flatMap(Shelf::title).orElse(Component.translatable("apoc_trade.shelf.title"));
-        PointMenu.open(player, title, id -> new ShelfMenu(id, player, shelf, faction, buyback, valid));
+        PointMenu.open(player, title, id -> new ShelfMenu(id, player, shelf, faction, buyback, services, valid));
     }
 
     @Override
@@ -77,7 +84,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
             shown = current;
             generation++;
         }
-        return ShelfView.build(viewer, shelf, current, generation, faction, buyback);
+        return ShelfView.build(viewer, shelf, current, generation, faction, buyback, services);
     }
 
     /**
@@ -113,6 +120,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
 
     /** Counts the money that changed hands since the balance was {@code balance} towards trust; {@code text}, and if that rose. */
     private Component traded(long balance, Component text) {
+        Milestones.grant(viewer, TradeMilestones.TRADE);
         if (faction.isEmpty()) return text;
         int before = Trust.level(viewer, faction.get());
         Trust.get(viewer.server).add(viewer.getUUID(), faction.get(), Math.abs(Accounts.get(viewer.server).total(viewer.getUUID()) - balance));
@@ -152,6 +160,16 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         Optional<Component> refused = Unlocks.research(viewer, faction.get(), id);
         TradePayloads.notice(viewer, this, refused.isEmpty(),
                 refused.orElseGet(() -> traded(balance, Component.translatable("apoc_trade.research.begun", Unlock.title(id)))));
+    }
+
+    /** Has {@code service} done to what inventory slot {@code slot} holds if it costs {@code expected}, and tells the player how it went. */
+    public void serve(Service service, int slot, long expected) {
+        if (!services.contains(service)) return;
+        markDirty();
+        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
+        Optional<Component> refused = service.serve(viewer, slot, expected);
+        TradePayloads.notice(viewer, this, refused.isEmpty(), refused.orElseGet(() -> traded(balance,
+                Component.translatable("apoc_trade.service.done", service.title(), viewer.getInventory().getItem(slot).getHoverName()))));
     }
 
     /** Server: which load of the shelf data the current view shows. */

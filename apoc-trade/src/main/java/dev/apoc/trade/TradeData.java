@@ -1,5 +1,6 @@
 package dev.apoc.trade;
 
+import dev.apoc.trade.bounty.Bounty;
 import dev.apoc.trade.buyback.BuybackList;
 import dev.apoc.trade.commission.Commission;
 import dev.apoc.trade.merchant.MerchantProfile;
@@ -28,5 +29,6 @@ public final class TradeData {
         event.addListener(Commission.LOADER);
         event.addListener(BuybackList.LOADER);
         event.addListener(Unlock.LOADER);
+        event.addListener(Bounty.LOADER);
     }
 }

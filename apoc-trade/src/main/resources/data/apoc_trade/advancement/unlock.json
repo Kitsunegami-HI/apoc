@@ -1,0 +1,11 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_trade:blueprint_fragment"},
+    "title": {"translate": "apoc_trade.advancement.unlock"},
+    "description": {"translate": "apoc_trade.advancement.unlock.description"}
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

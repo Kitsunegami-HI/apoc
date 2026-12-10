@@ -119,7 +119,7 @@ public final class BuybackTests {
     public static void sellsThroughTheMerchantsMenu(GameTestHelper h) {
         at(h, 3, player -> {
             player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
-            ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.of(MARKET), p -> true);
+            ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.of(MARKET), List.of(), p -> true);
             ShelfMenu menu = (ShelfMenu) player.containerMenu;
             RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
             ShelfView.STREAM_CODEC.encode(buf, menu.view());

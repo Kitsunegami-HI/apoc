@@ -1,0 +1,146 @@
+package dev.apoc.trade.gametest;
+
+import dev.apoc.lib.service.Wallet;
+import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.TradeMilestones;
+import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.service.Service;
+import dev.apoc.trade.service.ServiceView;
+import dev.apoc.trade.shelf.ShelfMenu;
+import dev.apoc.trade.shelf.ShelfView;
+import dev.apoc.trade.trust.Trust;
+import dev.apoc.trade.wallet.Accounts;
+import io.netty.buffer.Unpooled;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Consumer;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What merchants do for money, at the default prices. */
+@GameTestHolder(ApocTrade.MODID)
+@PrefixGameTestTemplate(false)
+public final class ServiceTests {
+    private static final String EMPTY = "gametest/empty";
+    private static final ResourceLocation GUILD = ApocTrade.id("gametest/guild");
+    /** Where a helmet is worn. */
+    private static final int HEAD = 39;
+
+    private static void with(GameTestHelper h, Consumer<ServerPlayer> test) {
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Wallet.get().deposit(player.getUUID(), 1000, ApocTrade.id("gametest"));
+            test.accept(player);
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    private static long money(ServerPlayer player) {
+        return Accounts.get(player.server).total(player.getUUID());
+    }
+
+    private static Holder<Enchantment> enchantment(GameTestHelper h, ResourceKey<Enchantment> key) {
+        return h.getLevel().registryAccess().holderOrThrow(key);
+    }
+
+    /** Mended for so much a point, half as much again the second time. */
+    @GameTest(template = EMPTY)
+    public static void mendingGetsDearer(GameTestHelper h) {
+        with(h, player -> {
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            h.assertFalse(Service.REPAIR.applies(sword), "a whole sword needs mending");
+            player.getInventory().setItem(3, sword);
+            for (long price : new long[] {5, 8, 10}) {
+                sword.setDamageValue(100);
+                h.assertTrue(Service.REPAIR.price(sword) == price, "100 points should cost " + price + ", not " + Service.REPAIR.price(sword));
+                long before = money(player);
+                h.assertTrue(Service.REPAIR.serve(player, 3, price - 1).isPresent() && sword.getDamageValue() == 100, "mended for less");
+                h.assertTrue(Service.REPAIR.serve(player, 3, price).isEmpty() && sword.getDamageValue() == 0, "not mended");
+                h.assertTrue(money(player) == before - price, "it cost " + (before - money(player)));
+            }
+        });
+    }
+
+    /** What the player cannot pay, what is not there, what another mod refuses: nothing is done, and nothing paid. */
+    @GameTest(template = EMPTY)
+    public static void servicesAreRefused(GameTestHelper h) {
+        with(h, player -> {
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            sword.setDamageValue(100);
+            player.getInventory().setItem(3, sword);
+            Wallet.get().withdraw(player.getUUID(), 996, ApocTrade.id("gametest"));
+            h.assertTrue(Service.REPAIR.serve(player, 3, 5).isPresent(), "mended for 4");
+            for (int slot : new int[] {-1, 2, 41, 1000}) h.assertTrue(Service.REPAIR.serve(player, slot, 0).isPresent(), "mended what is in slot " + slot);
+            TestRules.refuse(player.getUUID());
+            h.assertTrue(Service.REPAIR.serve(player, 3, 5).isPresent(), "refused, yet mended");
+            h.assertTrue(money(player) == 4 && sword.getDamageValue() == 100, "something was done");
+        });
+    }
+
+    /** The anvil starts over; enchantments come off into a book, all but the curses; those go last. */
+    @GameTest(template = EMPTY)
+    public static void enchantedThingsAreSeenTo(GameTestHelper h) {
+        with(h, player -> {
+            ItemStack sword = new ItemStack(Items.IRON_SWORD);
+            Holder<Enchantment> sharpness = enchantment(h, Enchantments.SHARPNESS), unbreaking = enchantment(h, Enchantments.UNBREAKING),
+                    vanishing = enchantment(h, Enchantments.VANISHING_CURSE);
+            sword.enchant(sharpness, 3);
+            sword.enchant(unbreaking, 1);
+            sword.enchant(vanishing, 1);
+            sword.set(DataComponents.REPAIR_COST, 7);
+            player.getInventory().setItem(0, sword);
+
+            h.assertTrue(Service.ANVIL.serve(player, 0, 21).isEmpty() && sword.getOrDefault(DataComponents.REPAIR_COST, 0) == 0, "the anvil still costs more");
+            h.assertTrue(Service.DISENCHANT.serve(player, 0, 40).isEmpty(), "four levels should cost 40, not " + Service.DISENCHANT.price(sword));
+            var left = sword.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+            h.assertTrue(left.size() == 1 && left.getLevel(vanishing) == 1, "left on it: " + left);
+            ItemStack book = player.getInventory().getItem(1);
+            var stored = book.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
+            h.assertTrue(book.is(Items.ENCHANTED_BOOK) && stored.size() == 2 && stored.getLevel(sharpness) == 3 && stored.getLevel(unbreaking) == 1, "in the book: " + stored);
+            h.assertFalse(Service.DISENCHANT.applies(sword) || Service.DISENCHANT.applies(book), "more comes off");
+            h.assertTrue(Service.UNCURSE.serve(player, 0, 60).isEmpty() && !sword.isEnchanted(), "still cursed");
+            h.assertTrue(money(player) == 1000 - 21 - 40 - 60, "it cost " + (1000 - money(player)));
+        });
+    }
+
+    /** At the merchant's: the helmet stuck on the player's head is on the list, the packet frees it, and it counts as trade. */
+    @GameTest(template = EMPTY)
+    public static void servicesGoThroughTheMenu(GameTestHelper h) {
+        with(h, player -> {
+            ItemStack helmet = new ItemStack(Items.IRON_HELMET);
+            helmet.enchant(enchantment(h, Enchantments.BINDING_CURSE), 1);
+            helmet.setDamageValue(50);
+            player.setItemSlot(EquipmentSlot.HEAD, helmet);
+            ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.empty(), List.of(Service.UNCURSE), p -> true);
+            ShelfMenu menu = (ShelfMenu) player.containerMenu;
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            ShelfView.STREAM_CODEC.encode(buf, menu.view());
+            List<ServiceView> shown = ShelfView.STREAM_CODEC.decode(buf).services().orElseThrow();
+            h.assertTrue(shown.size() == 1 && shown.get(0).slot() == HEAD && shown.get(0).price() == 60 && shown.get(0).wanting().isEmpty(), "shown: " + shown);
+
+            menu.serve(Service.REPAIR, HEAD, Service.REPAIR.price(helmet));
+            h.assertTrue(helmet.getDamageValue() == 50, "it did what it does not do");
+            h.assertFalse(TestPlayers.has(player, TradeMilestones.TRADE), "that was no trade");
+            TradePayloads.receive(player, new TradePayloads.Serve(menu.containerId, Service.UNCURSE, HEAD, 60));
+            h.assertFalse(helmet.isEnchanted(), "still cursed");
+            h.assertTrue(money(player) == 940 && Trust.get(player.server).traded(player.getUUID(), GUILD) == 60, "paid " + (1000 - money(player)));
+            h.assertTrue(TestPlayers.has(player, TradeMilestones.TRADE), "no advancement for the first trade");
+        });
+    }
+}

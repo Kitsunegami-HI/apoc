@@ -1,0 +1,11 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_trade:icon_balance"},
+    "title": {"translate": "apoc_trade.advancement.trade"},
+    "description": {"translate": "apoc_trade.advancement.trade.description"}
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

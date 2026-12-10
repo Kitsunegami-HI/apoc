@@ -128,7 +128,12 @@ public record Commission(ResourceLocation faction, Component title, Optional<Com
         }
 
         public boolean counts(EntityType<?> type) {
-            return entity.tag() ? type.is(TagKey.create(Registries.ENTITY_TYPE, entity.id())) : EntityType.getKey(type).equals(entity.id());
+            return is(type, entity);
+        }
+
+        /** Whether {@code type} is {@code which}, or tagged with it. */
+        public static boolean is(EntityType<?> type, ExtraCodecs.TagOrElementLocation which) {
+            return which.tag() ? type.is(TagKey.create(Registries.ENTITY_TYPE, which.id())) : EntityType.getKey(type).equals(which.id());
         }
 
         @Override

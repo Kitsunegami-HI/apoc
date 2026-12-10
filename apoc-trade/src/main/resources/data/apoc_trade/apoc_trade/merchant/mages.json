@@ -4,6 +4,7 @@
   "shelf": "apoc_trade:mages",
   "faction": "apoc_trade:mages",
   "buyback": "apoc_trade:mages",
+  "services": ["disenchant"],
   "greetings": [
     {"translate": "apoc_trade.merchant.mages.greeting.1"},
     {"translate": "apoc_trade.merchant.mages.greeting.2"},
