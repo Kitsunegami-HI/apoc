@@ -7,6 +7,7 @@ import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.BreachGoal;
 import dev.apoc.mobs.ai.DormantGoal;
+import dev.apoc.mobs.ai.GeneratorGoal;
 import dev.apoc.mobs.ai.HuntGoal;
 import dev.apoc.mobs.ai.InvestigateGoal;
 import dev.apoc.mobs.ai.PlayerSide;
@@ -63,10 +64,12 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 
@@ -134,6 +137,7 @@ public class Infected extends Monster {
     // Set lazily: registerGoals runs inside the super constructor, before field initialisers.
     private Archetype archetype;
     private Boolean elite;
+    private GeneratorGoal generatorGoal;
     /** How many times it has called for help, and when last (game time). Saved. */
     private int calls;
     private long lastCall;
@@ -185,6 +189,7 @@ public class Infected extends Monster {
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new BreachGoal(this));
+        goalSelector.addGoal(2, generatorGoal = new GeneratorGoal(this, 1.0));
         goalSelector.addGoal(3, new LeapAtTargetGoal(this, 0.4F) {
             @Override
             public boolean canUse() {
@@ -250,6 +255,7 @@ public class Infected extends Monster {
         }
         if (lead != null && (getTarget() != null || level().getGameTime() > leadUntil)) dropLead();
         if ((tickCount + getId()) % 20 == 0 && has(Ability.HERD) && getTarget() == null && lead == null) followHerd();
+        if (everyHalfSecond) generatorGoal.look();
         // A downed target is left for anyone else in reach (design doc: the squad gets its window to rescue).
         LivingEntity target = getTarget();
         if (everyHalfSecond && target != null && Targets.downed(target)) {
@@ -605,8 +611,7 @@ public class Infected extends Monster {
     @Override
     public boolean doHurtTarget(Entity target) {
         boolean bite = isArmless() || random.nextFloat() < MobsConfig.biteChance();
-        float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
-        if (!bite) damage *= clawShare();
+        float damage = blow(bite);
         DamageSource source = bite ? InfectedDamage.bite(this) : InfectedDamage.claw(this);
         if (level() instanceof ServerLevel server) damage = EnchantmentHelper.modifyDamage(server, getWeaponItem(), target, source, damage);
         level().broadcastEntityEvent(this, bite ? EVENT_BITE : EVENT_ATTACK);
@@ -617,6 +622,33 @@ public class Infected extends Monster {
             playSound(MobsSounds.INFECTED_ATTACK.get(), 1.0F, getVoicePitch());
         }
         return hit;
+    }
+
+    /** What its claw or its bite deals, before what it lands on has its say: a claw loses a share with each arm. */
+    public float blow(boolean bite) {
+        float damage = (float) getAttributeValue(Attributes.ATTACK_DAMAGE);
+        return bite ? damage : damage * clawShare();
+    }
+
+    /**
+     * Whether it can strike {@code target} now: in reach and in sight. Distance alone will not do: a player pressed to
+     * the other side of a door or a pane is close, but out of reach of a claw until the door is down.
+     */
+    public boolean canStrike(LivingEntity target) {
+        return isWithinMeleeAttackRange(target) && getSensing().hasLineOfSight(target);
+    }
+
+    /** Whether it can strike the block at {@code pos} now: in reach (or standing on it), with nothing in between. */
+    public boolean canStrike(BlockPos pos) {
+        if (!getAttackBoundingBox().inflate(0.01).intersects(new AABB(pos))) return false;
+        BlockHitResult hit = level().clip(new ClipContext(getEyePosition(), Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.NONE, this));
+        return hit.getBlockPos().equals(pos);
+    }
+
+    /** The safehouse generator it is going for, if any ({@link GeneratorGoal}). */
+    public @Nullable BlockPos generator() {
+        return generatorGoal.generator();
     }
 
     /**

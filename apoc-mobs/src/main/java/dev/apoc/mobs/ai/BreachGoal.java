@@ -5,6 +5,7 @@ import dev.apoc.mobs.threat.Ability;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,9 +17,11 @@ import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.Node;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Breaks what stands between it and its target (design doc, mobs: breaching only with a target and a blocked path). With
+ * Breaks what stands between it and its target, or the generator it is going for ({@link GeneratorGoal}) (design doc,
+ * mobs: breaching only with a target and a blocked path). With
  * {@link Ability#BREAK_DOORS}, closed wooden doors; with {@link Ability#BREACH}, anything in {@code #apoc:breakable}. It
  * hits the block for a while (longer the harder it is), showing the cracks, then breaks it if {@link Breaking} still
  * allows and the budget has room; while the budget is spent it keeps hitting. Never without arms.
@@ -30,6 +33,8 @@ public class BreachGoal extends Goal {
 
     private final Infected mob;
     private @Nullable BlockPos block;
+    /** The generator it was going for as it started; null if it was after its target. */
+    private @Nullable BlockPos generator;
     private BlockState state;
     private int hits, needed;
     /** The crack stage last sent to clients, so it is sent only when it changes (as vanilla's door breaking does). */
@@ -43,12 +48,13 @@ public class BreachGoal extends Goal {
     @Override
     public boolean canUse() {
         if ((mob.tickCount + mob.getId()) % 10 != 0 || !mob.canBreak()) return false;
-        LivingEntity target = mob.getTarget();
-        if (target == null || !target.isAlive() || canStrike(target)) return false;
+        Vec3 to = destination();
+        if (to == null) return false;
         Path path = mob.getNavigation().getPath();
         boolean blocked = mob.horizontalCollision || path == null || path.isDone() || !path.canReach();
         if (!blocked) return false;
-        block = blocker(target);
+        generator = mob.generator();
+        block = blocker(to);
         return block != null;
     }
 
@@ -63,8 +69,8 @@ public class BreachGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        LivingEntity target = mob.getTarget();
-        return block != null && target != null && target.isAlive() && !canStrike(target) && mob.canBreak()
+        // Not for somewhere it is no longer going.
+        return block != null && Objects.equals(generator, mob.generator()) && destination() != null && mob.canBreak()
                 && mob.level().getBlockState(block) == state && block.closerToCenterThan(mob.position(), 2.5);
     }
 
@@ -97,12 +103,14 @@ public class BreachGoal extends Goal {
     }
 
     /**
-     * Whether it can strike {@code target} now: in reach and in sight. Distance alone will not do: a player pressed to
-     * the other side of a door or a pane is close, but out of reach of a claw until the door is down. And once it can
-     * strike (the player came round, or struck it from behind) it stops hitting the block and fights.
+     * Where it is trying to get: the generator it is going for, else its target; null with neither, or once it can strike
+     * it (the door is down, the player came round): then it stops hitting the block.
      */
-    private boolean canStrike(LivingEntity target) {
-        return mob.isWithinMeleeAttackRange(target) && mob.getSensing().hasLineOfSight(target);
+    private @Nullable Vec3 destination() {
+        BlockPos generator = mob.generator();
+        if (generator != null) return mob.canStrike(generator) ? null : generator.getBottomCenter();
+        LivingEntity target = mob.getTarget();
+        return target != null && target.isAlive() && !mob.canStrike(target) ? target.position() : null;
     }
 
     @Override
@@ -112,11 +120,11 @@ public class BreachGoal extends Goal {
     }
 
     /**
-     * The block in its way: at its feet or head, a step toward where it is going (the next node of its path, or the
-     * target). Doors need {@link Ability#BREAK_DOORS} and must be closed; anything else needs {@link Ability#BREACH}.
+     * The block in its way: at its feet or head, a step toward where it is going (the next node of its path, or
+     * {@code to}). Doors need {@link Ability#BREAK_DOORS} and must be closed; anything else needs {@link Ability#BREACH}.
      */
-    @Nullable BlockPos blocker(LivingEntity target) {
-        double tx = target.getX(), tz = target.getZ();
+    private @Nullable BlockPos blocker(Vec3 to) {
+        double tx = to.x, tz = to.z;
         Path path = mob.getNavigation().getPath();
         BlockPos next = null;
         if (path != null && !path.isDone()) {
