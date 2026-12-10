@@ -3,6 +3,7 @@
   "skin": "apoc_trade:textures/entity/merchant/mages.png",
   "shelf": "apoc_trade:mages",
   "faction": "apoc_trade:mages",
+  "buyback": "apoc_trade:mages",
   "greetings": [
     {"translate": "apoc_trade.merchant.mages.greeting.1"},
     {"translate": "apoc_trade.merchant.mages.greeting.2"},

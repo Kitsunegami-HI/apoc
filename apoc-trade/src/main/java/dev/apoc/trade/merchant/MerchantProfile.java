@@ -18,16 +18,17 @@ import net.minecraft.resources.ResourceLocation;
  *   "skin": "apoc_trade:textures/entity/merchant/farm.png",
  *   "shelf": "apoc_trade:farm",
  *   "faction": "apoc_trade:farm",
+ *   "buyback": "apoc_trade:farm",
  *   "greetings": ["Right off the stove.", "Grab something to eat."]
  * }
  * }</pre>
  *
  * {@code name} and {@code shelf} (a {@link dev.apoc.trade.shelf.Shelf}'s id) are required. {@code skin} is a picture in
  * the layout of a player's skin (wide arms). Trading with a merchant of a {@link dev.apoc.trade.trust.Faction} earns that
- * faction's trust. {@code greetings} are text components; using the merchant shows one.
+ * faction's trust. It buys what its {@link dev.apoc.trade.buyback.BuybackList} lists. {@code greetings} are text components; using the merchant shows one.
  */
 public record MerchantProfile(Component name, ResourceLocation skin, ResourceLocation shelf, Optional<ResourceLocation> faction,
-                              List<Component> greetings) {
+                              Optional<ResourceLocation> buyback, List<Component> greetings) {
     static final ResourceLocation DEFAULT_SKIN = ResourceLocation.withDefaultNamespace("textures/entity/player/wide/steve.png");
 
     public static final Codec<MerchantProfile> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -35,6 +36,7 @@ public record MerchantProfile(Component name, ResourceLocation skin, ResourceLoc
             ResourceLocation.CODEC.optionalFieldOf("skin", DEFAULT_SKIN).forGetter(MerchantProfile::skin),
             ResourceLocation.CODEC.fieldOf("shelf").forGetter(MerchantProfile::shelf),
             ResourceLocation.CODEC.optionalFieldOf("faction").forGetter(MerchantProfile::faction),
+            ResourceLocation.CODEC.optionalFieldOf("buyback").forGetter(MerchantProfile::buyback),
             ComponentSerialization.CODEC.listOf().optionalFieldOf("greetings", List.of()).forGetter(MerchantProfile::greetings)
     ).apply(i, MerchantProfile::new));
 

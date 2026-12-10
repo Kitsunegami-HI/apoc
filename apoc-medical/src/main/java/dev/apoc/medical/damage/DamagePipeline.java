@@ -5,6 +5,7 @@ import dev.apoc.lib.log.ViolationLog;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.MedicalTags;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -96,7 +97,8 @@ public final class DamagePipeline {
      *       conditions ({@link MedicalTags#LINGERING}: bleeding, starving, poison, wither, freezing) are not new damage:
      *       they drain the chest's hidden bar until it runs out. While down, damage is booked as ever: only the head
      *       giving out and the direct deaths kill.</li>
-     *   <li>Otherwise the chest giving out downs the player, which starts the lethal wound.</li>
+     *   <li>Otherwise the chest giving out downs the player, which starts the lethal wound; with {@link Subsystem#DOWNED} off
+     *       it kills.</li>
      * </ul>
      *
      * Does not write vanilla health; the caller does.
@@ -111,7 +113,8 @@ public final class DamagePipeline {
             if (shares[i] > shares[most]) most = i;
         }
         body.setLastHit(Part.ALL[most]);
-        float toChest = body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow());
+        float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
+                : hitWhole(body, amount);
         if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, perPart, player.getRandom());
         if (body.dead()) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
@@ -121,9 +124,17 @@ public final class DamagePipeline {
         } else if (body.lethal() && !wasDowned && toChest > 0 && !lingering) {
             body.setFatal(true);
         } else if (body.hp(Part.CHEST) <= 0 && !wasDowned) {
-            if (direct || body.lethal()) body.setFatal(true);
+            if (direct || body.lethal() || !Subsystem.DOWNED.on()) body.setFatal(true);
             else Downed.enter(player, body, source);
         }
+    }
+
+    /** {@code amount} off health that is one ({@link Subsystem#PARTS} off): off every part alike, and once none is left the chest gives out. */
+    private static float hitWhole(Body body, float amount) {
+        float left = body.health() - amount;
+        if (left > 0) body.fitTo(left);
+        else body.set(Part.CHEST, 0);
+        return amount;
     }
 
     /**
@@ -174,8 +185,9 @@ public final class DamagePipeline {
             return;
         }
         player.invulnerableTime = 0;
-        player.hurt(source, Float.MAX_VALUE);
-        if (player.isDeadOrDying()) KILLING.remove(player);
+        boolean landed = player.hurt(source, Float.MAX_VALUE);
+        // One that landed and did not kill was called off by the mod going down is left to.
+        if (player.isDeadOrDying() || landed && Subsystem.DOWNED.yields()) KILLING.remove(player);
     }
 
     /** Blows that were refused, tried again. */
@@ -197,7 +209,7 @@ public final class DamagePipeline {
      */
     static void overturned(ServerPlayer player, Body body) {
         ViolationLog.record(OVERTURNED, "{} was given back {} health after apoc-medical decided they were dead", player.getScoreboardName(), player.getHealth());
-        if (MedicalConfig.totemsDisabled()) {
+        if (deathsStand()) {
             kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Downed.BLEED_OUT)));
             return;
         }
@@ -205,6 +217,11 @@ public final class DamagePipeline {
         for (Part p : new Part[] {Part.HEAD, Part.CHEST}) body.set(p, Math.max(body.hp(p), 1));
         body.fitWithin(health);
         Bodies.apply(player, body);
+    }
+
+    /** Whether a death apoc-medical decided goes ahead whatever another mod does: no totems, and no mod that downs players instead. */
+    private static boolean deathsStand() {
+        return MedicalConfig.totemsDisabled() && !Subsystem.DOWNED.yields();
     }
 
     /**
@@ -216,7 +233,7 @@ public final class DamagePipeline {
     static void deathCancelled(LivingDeathEvent event) {
         if (!event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
         Body body = Bodies.peek(player);
-        if (body == null || !body.dead() || !MedicalConfig.totemsDisabled()) return;
+        if (body == null || !body.dead() || !deathsStand()) return;
         ViolationLog.record(OVERTURNED, "{}: the death apoc-medical decided was cancelled by another mod; went ahead (disableTotems)", player.getScoreboardName());
         event.setCanceled(false);
         HealthWrites.asMedical(() -> player.setHealth(0));
@@ -251,7 +268,7 @@ public final class DamagePipeline {
     /**
      * A death goes ahead if apoc-medical decided it (the head gave out) or the damage is {@code #apoc_medical:passthrough}
      * ({@code /kill}, falling out of the world). Any other death was decided elsewhere, past the body: it is cancelled
-     * and the player is downed instead. Highest priority, so nobody acts on a death that is not happening.
+     * and the player is downed instead ({@link Subsystem#DOWNED} off: it goes ahead too). Highest priority, so nobody acts on a death that is not happening.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onDeath(LivingDeathEvent event) {
@@ -259,7 +276,7 @@ public final class DamagePipeline {
         DamageSource source = event.getSource();
         if (source.is(MedicalTags.PASSTHROUGH)) return;
         Body body = Bodies.of(player);
-        if (body.dead()) return;
+        if (body.dead() || !Subsystem.DOWNED.on()) return;
         event.setCanceled(true);
         ViolationLog.record(UNEXPLAINED_DEATH, "{} would have died of {} with the head still holding; downed instead",
                 player.getScoreboardName(), source.getMsgId());

@@ -1,0 +1,6 @@
+{
+  "offers": [
+    {"price": [{"type": "apoc:money", "amount": 16}],
+     "reward": {"type": "apoc:item", "item": {"id": "minecraft:oak_log", "count": 16}}}
+  ]
+}

@@ -58,7 +58,7 @@ public final class RecyclerTests {
     @GameTest(template = EMPTY)
     public static void scrapPricesFollowProfile(GameTestHelper h) {
         RecyclerProfile p = scrap(h);
-        h.assertTrue(p.unitPrice(new ItemStack(Items.IRON_INGOT)) == 5, "an iron ingot is listed at 5");
+        h.assertTrue(p.unitPrice(new ItemStack(Items.BRICK)) == 5, "a brick is listed at 5");
         h.assertTrue(p.unitPrice(new ItemStack(Items.STONE)) == 1, "stone is not listed and should fetch the default 1");
         h.assertTrue(p.unitPrice(new ItemStack(Items.DIRT)) == 0, "dirt is listed at 0, refused");
 
@@ -77,7 +77,7 @@ public final class RecyclerTests {
         broken.setDamageValue(broken.getMaxDamage() - 1);
         h.assertTrue(p.appraise(broken).refusal() == RecyclerProfile.Refusal.WORN_OUT, "a sword one use from breaking is worth nothing");
         h.assertTrue(p.appraise(ItemStack.EMPTY).refusal() == RecyclerProfile.Refusal.EMPTY, "an empty slot is empty");
-        h.assertTrue(p.appraise(new ItemStack(Items.IRON_INGOT)).unit() == 5 && p.appraise(new ItemStack(Items.IRON_INGOT)).taken(), "an ingot is taken at 5");
+        h.assertTrue(p.appraise(new ItemStack(Items.BRICK)).unit() == 5 && p.appraise(new ItemStack(Items.BRICK)).taken(), "an ingot is taken at 5");
 
         RecyclerProfile shipped = RecyclerProfile.LOADER.get(RecyclerProfile.DEFAULT).orElse(null);
         h.assertTrue(shipped != null && shipped.unitPrice(new ItemStack(Items.STONE)) == 1, "apoc-trade ships the default profile at 1 an item");
@@ -109,7 +109,7 @@ public final class RecyclerTests {
             RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
 
             Inventory inv = player.getInventory();
-            inv.setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            inv.setItem(9, new ItemStack(Items.BRICK, 3));
             inv.setItem(10, new ItemStack(Items.DIRT, 4));
             menu.refresh();
             RecyclerView view = menu.view();
@@ -178,7 +178,7 @@ public final class RecyclerTests {
         TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(12));
         try {
             Inventory inv = player.getInventory();
-            inv.setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            inv.setItem(9, new ItemStack(Items.BRICK, 3));
             Recycling.Result first = Recycling.sell(player, scrap(h), List.of(9), 10);
             h.assertTrue(first.outcome() == Recycling.Outcome.SOLD && first.paid() == 10, "under a cap of 12 two ingots (10) should sell: " + first);
             h.assertTrue(inv.getItem(9).getCount() == 1, "one ingot should be left over the cap");
@@ -214,7 +214,7 @@ public final class RecyclerTests {
             TradePoints.get(player.server).set(at, new TradePoints.Point(TradePoints.Kind.RECYCLER, SCRAP));
             useBlock(player, h, pos);
             RecyclerMenu menu = (RecyclerMenu) player.containerMenu;
-            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            player.getInventory().setItem(9, new ItemStack(Items.BRICK, 3));
             // The screen shows 15; then the cap drops to 10 before the button is pressed.
             TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(10));
             Recycling.Result stale = menu.recycle(List.of(9), 15);
@@ -239,7 +239,7 @@ public final class RecyclerTests {
     public static void badSlotsSellNothing(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
         try {
-            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
+            player.getInventory().setItem(9, new ItemStack(Items.BRICK, 3));
             Recycling.Result twice = Recycling.sell(player, scrap(h), List.of(9, 9), 30);
             h.assertTrue(twice.outcome() == Recycling.Outcome.BAD_SLOTS, "a slot named twice would be paid twice: " + twice);
             for (int bad : new int[] {-1, 36, 40}) {
@@ -258,7 +258,7 @@ public final class RecyclerTests {
     public static void viewSurvivesTheWire(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
         try {
-            player.getInventory().setItem(0, new ItemStack(Items.IRON_INGOT, 2));
+            player.getInventory().setItem(0, new ItemStack(Items.BRICK, 2));
             player.getInventory().setItem(1, new ItemStack(Items.DIRT, 2));
             RecyclerView view = RecyclerView.build(player, SCRAP, scrap(h));
             RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
@@ -321,7 +321,7 @@ public final class RecyclerTests {
         ServerPlayer player = TestPlayers.join(h);
         try {
             TestRules.refuse(player.getUUID());
-            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 2));
+            player.getInventory().setItem(9, new ItemStack(Items.BRICK, 2));
             Recycling.Result r = Recycling.sell(player, scrap(h), List.of(9), 10);
             h.assertTrue(r.outcome() == Recycling.Outcome.REFUSED && r.reason().isPresent(), "the sale should be refused with the rule's reason: " + r);
             h.assertTrue(player.getInventory().getItem(9).getCount() == 2, "a refused sale took items");
@@ -338,7 +338,7 @@ public final class RecyclerTests {
         ServerPlayer player = TestPlayers.join(h);
         try {
             Wallet.get().deposit(player.getUUID(), Long.MAX_VALUE - 3, ApocTrade.id("gametest"));
-            player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 1));
+            player.getInventory().setItem(9, new ItemStack(Items.BRICK, 1));
             Recycling.Result r = Recycling.sell(player, scrap(h), List.of(9), 5);
             h.assertTrue(r.outcome() == Recycling.Outcome.FAILED, "paying 5 into an account 3 short of full should fail: " + r);
             h.assertTrue(player.getInventory().getItem(9).getCount() == 1, "an unpaid sale took the ingot");

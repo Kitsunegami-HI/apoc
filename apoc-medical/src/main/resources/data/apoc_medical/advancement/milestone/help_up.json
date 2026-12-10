@@ -1,0 +1,12 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_medical:field_kit"},
+    "title": {"translate": "apoc_medical.advancement.help_up"},
+    "description": {"translate": "apoc_medical.advancement.help_up.description"},
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

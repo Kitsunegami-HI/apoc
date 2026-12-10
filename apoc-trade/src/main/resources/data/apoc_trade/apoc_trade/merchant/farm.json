@@ -3,6 +3,7 @@
   "skin": "apoc_trade:textures/entity/merchant/farm.png",
   "shelf": "apoc_trade:farm",
   "faction": "apoc_trade:farm",
+  "buyback": "apoc_trade:farm",
   "greetings": [
     {"translate": "apoc_trade.merchant.farm.greeting.1"},
     {"translate": "apoc_trade.merchant.farm.greeting.2"},

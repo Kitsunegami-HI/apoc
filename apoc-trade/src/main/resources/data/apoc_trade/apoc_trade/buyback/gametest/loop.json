@@ -1,0 +1,10 @@
+{
+  "groups": {
+    "wood": {
+      "full": 100,
+      "items": [
+        {"ingredient": {"item": "minecraft:stick"}, "price": 1}
+      ]
+    }
+  }
+}

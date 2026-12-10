@@ -171,6 +171,18 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             return sum;
         }
 
+        /** The items the reward gives. */
+        public List<ItemStack> goods() {
+            List<ItemStack> out = new ArrayList<>();
+            goods(reward, out);
+            return out;
+        }
+
+        private static void goods(Reward reward, List<ItemStack> out) {
+            if (reward instanceof Rewards.Give give) out.add(give.item());
+            if (reward instanceof Rewards.All all) for (Reward r : all.rewards()) goods(r, out);
+        }
+
         private static Optional<ItemStack> firstItem(Reward reward) {
             if (reward instanceof Rewards.Give give) return Optional.of(give.item().copy());
             if (reward instanceof Rewards.All all) {

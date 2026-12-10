@@ -149,5 +149,13 @@
   "structure.apoc_facility.road_outpost": "路卡",
   "structure.apoc_facility.safehouse": "安全屋",
   "structure.apoc_facility.small_camp": "野战营地",
-  "structure.apoc_facility.strongpoint": "据点"
+  "structure.apoc_facility.strongpoint": "据点",
+  "apoc_facility.advancement.site": "无人应答",
+  "apoc_facility.advancement.site.description": "走进一座废弃的军事建筑",
+  "apoc_facility.advancement.key": "对得上号",
+  "apoc_facility.advancement.key.description": "用一座建筑自己的钥匙，打开它上锁的房间",
+  "apoc_facility.advancement.safehouse": "灯还亮着",
+  "apoc_facility.advancement.safehouse.description": "启动一座安全屋的发电机",
+  "apoc_facility.advancement.repair": "再撑一夜",
+  "apoc_facility.advancement.repair.description": "修好一台被打坏的安全屋发电机"
 }

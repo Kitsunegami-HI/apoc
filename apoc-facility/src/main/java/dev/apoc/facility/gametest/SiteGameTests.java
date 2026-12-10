@@ -4,12 +4,14 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.FacilityMilestones;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.security.SecurityGate;
 import dev.apoc.facility.site.Site;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.site.Sites;
+import dev.apoc.lib.service.SafehouseQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -23,12 +25,14 @@ import net.minecraft.locale.Language;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -175,6 +179,41 @@ public final class SiteGameTests {
             h.assertTrue(Language.getInstance().has(key), id + " has no name: the languages lack " + key);
         }
         h.succeed();
+    }
+
+    /** The firsts a player gets an advancement for: in by the door, with its own key and no other, and the generator. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void firstsAreMilestones(GameTestHelper h) {
+        Built a = build(h, 4);
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        Sites.look(player);
+        h.assertFalse(has(player, FacilityMilestones.SITE), "far from any building they have been in one");
+        player.moveTo(Vec3.atBottomCenterOf(a.hall.above()));
+        Sites.look(player);
+        h.assertTrue(has(player, FacilityMilestones.SITE), "in the building they have not been in one");
+
+        h.assertTrue(a.opensWith(player, new ItemStack(FacilityItems.STOREROOM_KEY.get())) && !has(player, FacilityMilestones.KEY), "a key of no building's is its own");
+        // Its last use: the key breaks.
+        ItemStack key = SiteKeys.key(a.site, STORAGE);
+        key.setDamageValue(key.getMaxDamage() - 1);
+        h.assertTrue(a.opensWith(player, key) && has(player, FacilityMilestones.KEY), "its own key does not count");
+
+        BlockPos at = find(h, a.level, a.site.box(), FacilityBlocks.SAFEHOUSE_GENERATOR.get());
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        a.level.getBlockState(at).useWithoutItem(a.level, player, hit);
+        h.assertTrue(has(player, FacilityMilestones.SAFEHOUSE) && !has(player, FacilityMilestones.REPAIR), "starting the generator does not count, or counts as a repair");
+        SafehouseQuery.get().hit(a.level, at, 1_000_000, null);
+        a.level.getBlockState(at).useItemOn(new ItemStack(Items.IRON_INGOT), a.level, player, InteractionHand.MAIN_HAND, hit);
+        a.level.getBlockState(at).useItemOn(new ItemStack(Items.IRON_BLOCK), a.level, player, InteractionHand.MAIN_HAND, hit);
+        h.assertTrue(has(player, FacilityMilestones.REPAIR), "repairing the generator does not count");
+        player.server.getPlayerList().remove(player);
+        h.succeed();
+    }
+
+    private static boolean has(ServerPlayer player, ResourceLocation milestone) {
+        return player.getAdvancements().getOrStartProgress(player.server.getAdvancements().get(milestone)).isDone();
     }
 
     /** Its containers have its keys, but not the one behind the very door; chests elsewhere have none. */

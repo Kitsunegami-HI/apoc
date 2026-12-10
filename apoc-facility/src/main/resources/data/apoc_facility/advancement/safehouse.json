@@ -1,0 +1,20 @@
+{
+  "parent": "apoc_facility:site",
+  "display": {
+    "icon": {
+      "id": "apoc_facility:safehouse_generator"
+    },
+    "title": {
+      "translate": "apoc_facility.advancement.safehouse"
+    },
+    "description": {
+      "translate": "apoc_facility.advancement.safehouse.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:ender_chest"
+    },
+    "title": {
+      "translate": "apoc_raid.advancement.secure_box"
+    },
+    "description": {
+      "translate": "apoc_raid.advancement.secure_box.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

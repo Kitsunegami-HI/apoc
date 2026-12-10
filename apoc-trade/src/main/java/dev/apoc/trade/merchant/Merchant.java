@@ -84,7 +84,7 @@ public class Merchant extends Mob {
     }
 
     private void serve(ServerPlayer customer, MerchantProfile profile) {
-        ShelfMenu.open(customer, profile.shelf(), profile.faction(), p -> isAlive() && p.level() == level() && p.distanceToSqr(this) <= 64);
+        ShelfMenu.open(customer, profile.shelf(), profile.faction(), profile.buyback(), p -> isAlive() && p.level() == level() && p.distanceToSqr(this) <= 64);
         if (customer.containerMenu instanceof PointMenu<?> menu) {
             Util.getRandomSafe(profile.greetings(), random).ifPresent(line -> TradePayloads.notice(customer, menu, true, line));
         }

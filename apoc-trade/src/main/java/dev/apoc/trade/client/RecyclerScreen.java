@@ -269,6 +269,7 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
         return switch (refusal) {
             case HOLDS_ITEMS -> Component.translatable("apoc_trade.recycler.refusal.holds_items");
             case WORN_OUT -> Component.translatable("apoc_trade.recycler.refusal.worn_out");
+            case LISTED -> Component.translatable("apoc_trade.recycler.refusal.listed");
             case NOT_TAKEN, EMPTY, NONE -> Component.translatable("apoc_trade.recycler.refusal.not_taken");
         };
     }

@@ -1,0 +1,17 @@
+{
+  "groups": {
+    "metal": {
+      "full": 100,
+      "items": [
+        {"ingredient": {"item": "minecraft:iron_ingot"}, "price": 10},
+        {"ingredient": {"item": "minecraft:copper_ingot"}, "price": 10}
+      ]
+    },
+    "tools": {
+      "full": 1000,
+      "items": [
+        {"ingredient": {"item": "minecraft:iron_sword"}, "price": 20}
+      ]
+    }
+  }
+}

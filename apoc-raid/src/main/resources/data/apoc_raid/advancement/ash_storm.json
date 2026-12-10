@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "apoc_raid:ash_crystal"
+    },
+    "title": {
+      "translate": "apoc_raid.advancement.ash_storm"
+    },
+    "description": {
+      "translate": "apoc_raid.advancement.ash_storm.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

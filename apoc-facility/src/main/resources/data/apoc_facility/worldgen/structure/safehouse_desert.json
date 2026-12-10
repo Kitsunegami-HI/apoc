@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:jigsaw",
+  "type": "apoc_facility:level_ground",
+  "max_slope": 6,
   "biomes": "#apoc_facility:has_structure/safehouse_desert",
   "step": "surface_structures",
   "spawn_overrides": {},

@@ -1,0 +1,19 @@
+{
+  "groups": {
+    "valuables": {
+      "full": 800,
+      "items": [
+        {"ingredient": {"item": "minecraft:diamond"}, "price": 25},
+        {"ingredient": {"item": "minecraft:emerald"}, "price": 10},
+        {"ingredient": {"item": "minecraft:name_tag"}, "price": 12},
+        {"ingredient": {"item": "minecraft:saddle"}, "price": 12},
+        {"ingredient": {"tag": "minecraft:decorated_pot_sherds"}, "price": 8},
+        {"ingredient": {"item": "minecraft:nautilus_shell"}, "price": 8},
+        {"ingredient": {"item": "minecraft:echo_shard"}, "price": 10},
+        {"ingredient": {"item": "minecraft:heart_of_the_sea"}, "price": 60},
+        {"ingredient": {"item": "minecraft:totem_of_undying"}, "price": 60},
+        {"ingredient": {"item": "minecraft:enchanted_golden_apple"}, "price": 80}
+      ]
+    }
+  }
+}

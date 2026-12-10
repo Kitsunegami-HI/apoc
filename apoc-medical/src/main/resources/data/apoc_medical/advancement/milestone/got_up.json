@@ -1,0 +1,12 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "minecraft:leather_boots"},
+    "title": {"translate": "apoc_medical.advancement.got_up"},
+    "description": {"translate": "apoc_medical.advancement.got_up.description"},
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

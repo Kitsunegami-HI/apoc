@@ -2,41 +2,49 @@
   "structures": [
     {
       "structure": "apoc_facility:safehouse",
-      "weight": 2
+      "weight": 10
     },
     {
       "structure": "apoc_facility:safehouse_desert",
-      "weight": 2
+      "weight": 10
     },
     {
       "structure": "apoc_facility:watch_outpost",
-      "weight": 3
+      "weight": 8
     },
     {
       "structure": "apoc_facility:watch_outpost_desert",
-      "weight": 3
+      "weight": 8
     },
     {
       "structure": "apoc_facility:road_outpost",
-      "weight": 3
+      "weight": 8
     },
     {
       "structure": "apoc_facility:road_outpost_desert",
-      "weight": 3
+      "weight": 8
     },
     {
       "structure": "apoc_facility:small_camp",
-      "weight": 3
+      "weight": 8
     },
     {
       "structure": "apoc_facility:small_camp_desert",
-      "weight": 3
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:strongpoint",
+      "weight": 4
+    },
+    {
+      "structure": "apoc_facility:strongpoint_desert",
+      "weight": 4
     }
   ],
   "placement": {
     "type": "minecraft:random_spread",
-    "spacing": 12,
-    "separation": 6,
+    "spacing": 10,
+    "separation": 7,
     "salt": 28071943
   }
 }

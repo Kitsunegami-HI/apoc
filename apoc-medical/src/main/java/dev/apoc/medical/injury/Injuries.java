@@ -2,6 +2,7 @@ package dev.apoc.medical.injury;
 
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
@@ -63,6 +64,7 @@ public final class Injuries {
         Set<HitKinds.Kind> kinds = HitKinds.of(source);
         for (Map.Entry<ResourceLocation, Injury> e : byId.entrySet()) {
             Injury injury = e.getValue();
+            if (!on(e.getKey(), injury)) continue;
             for (Part part : Part.ALL) {
                 float amount = perPart[part.ordinal()];
                 if (!(amount > 0) || !injury.allows(part)) continue;
@@ -81,7 +83,18 @@ public final class Injuries {
     /** What a wound does now. */
     public static Injury.Effects effects(ResourceLocation id, Wound wound) {
         Injury injury = byId.get(id);
-        return injury == null ? Injury.Effects.NONE : injury.effects(wound.treated());
+        return injury == null || !on(id, injury) ? Injury.Effects.NONE : injury.effects(wound.treated());
+    }
+
+    /** Whether an injury is at work ({@link Subsystem}); one that is not is not given. */
+    public static boolean on(ResourceLocation id) {
+        Injury injury = byId.get(id);
+        return injury == null || on(id, injury);
+    }
+
+    private static boolean on(ResourceLocation id, Injury injury) {
+        if (injury.effects().bleed() > 0 && !Subsystem.BLEEDING.on()) return false;
+        return !id.equals(FRACTURE) || Subsystem.FRACTURES.on();
     }
 
     /** The part's health lost per second to its wounds. */

@@ -51,7 +51,7 @@ public final class TradePayloads {
         }
     }
 
-    /** Sell what inventory slots {@code slots} hold to the recycler menu {@code containerId}, if it fetches {@code expected}. */
+    /** Sell what inventory slots {@code slots} hold to the recycler or merchant menu {@code containerId}, if it fetches {@code expected}. */
     public record Recycle(int containerId, List<Integer> slots, long expected) implements CustomPacketPayload {
         public static final Type<Recycle> TYPE = new Type<>(ApocTrade.id("recycle"));
         public static final StreamCodec<FriendlyByteBuf, Recycle> STREAM_CODEC = StreamCodec.of(
@@ -177,16 +177,19 @@ public final class TradePayloads {
         }
     }
 
-    /** Handles a sale on the server thread: only for the recycler menu the player has open, while it is still valid. */
+    /** Handles a sale on the server thread: only for the recycler or merchant menu the player has open, while it is still valid. */
     public static void handle(ServerPlayer player, Recycle p) {
         if (player.containerMenu instanceof RecyclerMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
             menu.recycle(p.slots(), p.expected());
+        }
+        if (player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
+            menu.sell(p.slots(), p.expected());
         }
     }
 
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("4");
+        PayloadRegistrar r = event.registrar("5");
         r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Commission.TYPE, Commission.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));

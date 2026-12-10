@@ -47,6 +47,9 @@ public final class Ferry extends Entity {
      */
     private static final int SLACK = 5;
 
+    /** On the server: its pieces ({@link FerryHull}). */
+    private final FerryHull[] hull = new FerryHull[FerryHull.COUNT];
+
     /** On a client: the middle of its pad's floor, and the time its picture shows, now and the tick before. */
     private @Nullable Vec3 pad;
     private double clock = Double.NaN, clockBefore;
@@ -91,6 +94,7 @@ public final class Ferry extends Entity {
     @Override
     public void tick() {
         if (!level().isClientSide()) {
+            keepHull();
             if (stands()) lift();
             return;
         }
@@ -108,11 +112,17 @@ public final class Ferry extends Entity {
         dust(flight.at(clock));
     }
 
+    /** On the server: sees that it has all its pieces. */
+    void keepHull() {
+        FerryHull.keep(this, hull);
+    }
+
     /** Whoever is where its floor is (it came down round them) stands on the floor instead. */
     private void lift() {
-        AABB floor = FerryHull.floor(this);
-        for (LivingEntity one : level().getEntitiesOfClass(LivingEntity.class, floor.deflate(0.05), e -> !e.isSpectator() && !e.isPassenger())) {
-            one.teleportTo(one.getX(), floor.maxY, one.getZ());
+        for (AABB floor : FerryHull.floors(this)) {
+            for (LivingEntity one : level().getEntitiesOfClass(LivingEntity.class, floor.deflate(0.05), e -> !e.isSpectator() && !e.isPassenger())) {
+                one.teleportTo(one.getX(), floor.maxY, one.getZ());
+            }
         }
     }
 
@@ -125,7 +135,7 @@ public final class Ferry extends Entity {
 
     /** The thud as it comes down, its doors, and its lifting off (borrowed from vanilla for now). */
     private void noises(FerryFlight flight) {
-        boolean flewIn = flight.down() > flight.setOut();
+        boolean flewIn = flight.down() > flight.setOut() && flight.leaves() >= flight.down();
         if (flewIn && passed(flight.down())) {
             play(SoundEvents.MACE_SMASH_GROUND_HEAVY, 3, 0.5f);
             play(SoundEvents.ANVIL_LAND, 1, 0.5f);

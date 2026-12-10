@@ -16,6 +16,7 @@ import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.lib.event.LandingEvent;
+import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.lib.service.SafehouseQuery;
@@ -29,6 +30,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -211,7 +213,7 @@ public final class FerryBerthTests {
 
     /**
      * To a safehouse: with no pad there, beside its generator indoors; with one, aboard a ferry that stands on it a moment,
-     * or beside it once that is full. One that falls as it counts down is not flown to, nor one that is not on.
+     * or beside it once that is full, or one that is there already for a pickup. One that falls as it counts down is not flown to, nor one that is not on.
      */
     @GameTest(template = ROOM, batch = SAFEHOUSE, timeoutTicks = TIMEOUT)
     public static void itFliesToASafehouse(GameTestHelper h) {
@@ -280,6 +282,29 @@ public final class FerryBerthTests {
                     }
                 })
                 .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).isEmpty(), "the ferry is still at the pad"))
+                .thenWaitUntil(() -> waitsAtTheBerth(h))
+                .thenExecute(() -> {
+                    LANDED.clear();
+                    ServerPlayer caller = players.getFirst();
+                    caller.setYRot(Direction.EAST.toYRot());
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Called(surface, PADS.getLast(), caller, 0, 400));
+                    players.clear();
+                    for (int i = 0; i < 4; i++) players.add(atTheBerth(h, i, 2));
+                    h.assertTrue(FerryBerth.depart(players.getFirst(), FerryBerth.SAFEHOUSE, generator), "it did not leave for the pad again");
+                })
+                .thenWaitUntil(() -> {
+                    for (ServerPlayer p : players) landedAt(h, p, FerryBerth.SAFEHOUSE);
+                })
+                .thenExecute(() -> {
+                    FerryFlight there = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow();
+                    h.assertTrue(there.leaves() == FerryFlight.STAYS, "another ferry came to a pad that has one");
+                    // That one faces east: aboard it one goes far out to the west only.
+                    for (ServerPlayer p : players) {
+                        BlockPos off = p.blockPosition().subtract(beacon);
+                        h.assertTrue(off.getY() == 2 && Math.abs(off.getZ()) <= 1 && (off.getZ() == 0 || off.getX() == 1), "not aboard the one that is there, but " + off + " from the beacon");
+                    }
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Departed(surface, PADS.getLast(), List.of()));
+                })
                 .thenSucceed();
     }
 

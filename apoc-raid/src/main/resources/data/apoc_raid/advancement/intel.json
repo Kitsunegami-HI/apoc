@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "apoc_raid:field_notes"
+    },
+    "title": {
+      "translate": "apoc_raid.advancement.intel"
+    },
+    "description": {
+      "translate": "apoc_raid.advancement.intel.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

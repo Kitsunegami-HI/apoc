@@ -2,6 +2,7 @@ package dev.apoc.medical.damage;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.log.ViolationLog;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import java.util.Arrays;
@@ -51,7 +52,7 @@ public final class HealthWrites {
             if (trace != null) LOG.warn("Refused setHealth({}) on {}; it came from here:", value, player.getScoreboardName(), trace);
             return true;
         }
-        if (value <= 0 && !body.dead()) {
+        if (value <= 0 && !body.dead() && Subsystem.DOWNED.on()) {
             REFUSED_DEATHS.add(player);
             keep(player, trace(player, value, Bodies.expected(body)));
             return true;

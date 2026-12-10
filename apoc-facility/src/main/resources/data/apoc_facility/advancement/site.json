@@ -1,0 +1,20 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "apoc_facility:warning_post"
+    },
+    "title": {
+      "translate": "apoc_facility.advancement.site"
+    },
+    "description": {
+      "translate": "apoc_facility.advancement.site.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

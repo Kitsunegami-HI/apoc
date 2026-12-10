@@ -1,6 +1,7 @@
 package dev.apoc.facility.site;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.FacilityMilestones;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -85,12 +86,17 @@ public final class Sites {
     /** Whoever comes into one is told its name. */
     @SubscribeEvent
     static void onTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.tickCount % LOOK_EVERY != 0) return;
+        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % LOOK_EVERY == 0) look(player);
+    }
+
+    /** Looks at where {@code player} is now. */
+    public static void look(ServerPlayer player) {
         Site site = at(player.serverLevel(), player.blockPosition()).orElse(null);
         ResourceLocation now = site == null ? null : site.id();
         ResourceLocation before = now == null ? IN.remove(player.getUUID()) : IN.put(player.getUUID(), now);
         if (now != null && !now.equals(before)) {
             player.displayClientMessage(Component.translatable("apoc_facility.site.entered", site.kindName(), site.name()), true);
+            FacilityMilestones.grant(player, FacilityMilestones.SITE);
         }
     }
 

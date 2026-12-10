@@ -1,0 +1,12 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "apoc_medical:bandage"},
+    "title": {"translate": "apoc_medical.advancement.stop_bleeding"},
+    "description": {"translate": "apoc_medical.advancement.stop_bleeding.description"},
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}
