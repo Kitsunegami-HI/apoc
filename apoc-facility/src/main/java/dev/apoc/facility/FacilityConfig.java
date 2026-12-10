@@ -55,8 +55,8 @@ public final class FacilityConfig {
     }
 
     public static final ModConfigSpec.DoubleValue KEY_CONTAINER_CHANCE = BUILDER
-            .comment("The chance that a container in the building has one, as its loot is rolled.")
-            .defineInRange("containerChance", 0.5, 0.0, 1.0);
+            .comment("The chance that a container in the building, not locked up itself, has one, as its loot is rolled.")
+            .defineInRange("unlockedContainerChance", 0.3, 0.0, 1.0);
 
     public static final ModConfigSpec.DoubleValue KEY_MOB_CHANCE = BUILDER
             .comment("The chance that a hostile mob killed by a player in the building or near it has one.")
@@ -95,7 +95,7 @@ public final class FacilityConfig {
     }
 
     public static double keyContainerChance() {
-        return SPEC.isLoaded() ? KEY_CONTAINER_CHANCE.get() : 0.5;
+        return SPEC.isLoaded() ? KEY_CONTAINER_CHANCE.get() : 0.3;
     }
 
     public static double keyMobChance() {

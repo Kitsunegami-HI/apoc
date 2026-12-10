@@ -11,7 +11,6 @@ import dev.apoc.facility.security.SecurityGate;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +49,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 /**
  * The keys of a {@link Site}'s locked rooms: "K7R-42 Storeroom Key" opens that room there and nowhere else. A room is
  * what its lock's category says ({@code apoc_facility:military_storage}), so those of one category share a key. They turn
- * up in the site's own containers, though not in one behind the very door, and on hostile mobs killed in it or near it.
+ * up in the site's own containers, though in none that is locked up itself, and on hostile mobs killed in it or near it.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID)
 public final class SiteKeys {
@@ -104,11 +103,10 @@ public final class SiteKeys {
         return rooms;
     }
 
-    /** The rooms of {@code site} whose keys may lie in a container at {@code pos}: all but those it is locked in with. */
+    /** The rooms of {@code site} whose keys may lie in a container at {@code pos}: all; or none, if it is in a locked room itself. */
     public static List<ResourceLocation> roomsFor(ServerLevel level, Site site, BlockPos pos) {
-        List<ResourceLocation> rooms = new ArrayList<>(rooms(level, site));
-        if (!rooms.isEmpty()) locksRound(level, site, pos).forEach(lock -> rooms.removeAll(lock.keyRooms()));
-        return rooms;
+        Set<ResourceLocation> rooms = rooms(level, site);
+        return rooms.isEmpty() || !locksRound(level, site, pos).isEmpty() ? List.of() : List.copyOf(rooms);
     }
 
     /** The locks that shut {@code pos} in: between it and the outside there is nothing but their doors and what cannot be broken. */
