@@ -2,6 +2,7 @@ package dev.apoc.facility.safehouse;
 
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.FacilityMilestones;
 import dev.apoc.facility.military.HorizontalPropBlock;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
@@ -65,6 +66,7 @@ public class SafehouseGeneratorBlock extends PowerStateBlock implements EntityBl
         stack.consume(1, player);
         level.setBlock(pos, state.setValue(STATE, PowerState.OFF), Block.UPDATE_ALL);
         level.playSound(null, pos, SoundEvents.ANVIL_USE, SoundSource.BLOCKS, 0.7f, 1);
+        FacilityMilestones.grant(player, FacilityMilestones.REPAIR);
         return ItemInteractionResult.CONSUME;
     }
 
@@ -78,6 +80,7 @@ public class SafehouseGeneratorBlock extends PowerStateBlock implements EntityBl
         if (!PlayerActionEvent.allowed(player, ACTION)) return InteractionResult.CONSUME;
         server.setBlock(pos, state.setValue(STATE, PowerState.ON), Block.UPDATE_ALL);
         server.playSound(null, pos, SoundEvents.BEACON_ACTIVATE, SoundSource.BLOCKS, 1, 0.6f);
+        FacilityMilestones.grant(player, FacilityMilestones.SAFEHOUSE);
         NeoForge.EVENT_BUS.post(new SafehouseEvent.Started(server, Safehouses.safehouse(pos), player instanceof ServerPlayer by ? by : null));
         return InteractionResult.CONSUME;
     }
