@@ -2,6 +2,7 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.safehouse.Safehouses;
+import dev.apoc.facility.worldgen.OtherModsProcessor;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SafehouseQuery;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +26,7 @@ public final class ApocFacility {
         FacilityBlocks.register(modBus);
         MilitaryBlocks.register(modBus);
         FacilityCreativeTabs.register(modBus);
+        OtherModsProcessor.register(modBus);
     }
 
     public static ResourceLocation id(String path) {

@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:safehouse/woodland",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "apoc_facility:safehouse"
       }
     }
   ]
