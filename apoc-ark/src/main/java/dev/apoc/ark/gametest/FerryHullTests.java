@@ -189,6 +189,33 @@ public final class FerryHullTests {
                 .thenSucceed();
     }
 
+    /** Its doors are in the way while they are shut: down, it opens them in a moment. */
+    @GameTest(template = ROOM, timeoutTicks = 200)
+    public static void shutDoorsAreInTheWay(GameTestHelper h) {
+        Scene s = Scene.call(h, Direction.EAST, 20);
+        h.startSequence()
+                .thenExecuteAfter(24, () -> {
+                    s.put(0, 1, 0);
+                    s.walk(0, 5);
+                    s.at("at the shut ramp", 0, 1, 31 / 16.0 - 0.3);
+                    s.put(0, 1, -1.3);
+                    s.walk(4, 0);
+                    s.at("at the shut left door", 23 / 16.0 - 0.3, 1, -1.3);
+                    s.put(-4, 0, -1.3);
+                    s.walk(4, 0);
+                    s.at("outside the shut right door", -25 / 16.0 - 0.3, 0.5, -1.3);
+                })
+                .thenExecuteAfter(30, () -> {
+                    s.walk(2, 0);
+                    s.at("in by the right door", -25 / 16.0 - 0.3 + 2, 1, -1.3);
+                    s.put(0, 1, 0);
+                    s.walk(0, 5);
+                    s.at("down the ramp", 0, 0, 5);
+                    s.leave();
+                })
+                .thenSucceed();
+    }
+
     /** A piece that goes (with its chunk) comes back; meanwhile the rest of the ferry stays. */
     @GameTest(template = ROOM)
     public static void aPieceThatGoesComesBack(GameTestHelper h) {

@@ -184,7 +184,7 @@ public final class TripScenes {
             if (e instanceof Ferry f) ferry = f;
         }
         ticks++;
-        LOG.info("apoc-ark trip: guest {} at {}, ferry {}, {}", ticks, from(MC.player.position(), pad), ferry == null ? "none" : from(ferry.position(), pad),
+        LOG.info("apoc-ark trip: guest {} at {}, ferry {}, {}", ticks, from(MC.player.position(), pad), ferry == null ? "none" : from(ferry.position(), pad) + String.format(" doors %.1f", ferry.flight().at(ferry.time(1)).doors()),
                 MC.screen != null ? MC.screen.getClass().getSimpleName() : MC.gameRenderer.getMainCamera().isDetached() ? "watching" : "walking");
         // Out by the ramp, as soon as the player can.
         if (MC.screen == null) {
