@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:cold_medicine",
+  "tier": "mild",
+  "use_ticks": 40,
+  "target": "self",
+  "animation": "pill",
+  "load": 10,
+  "illnesses": {"apoc_medical:cold": 0}
+}

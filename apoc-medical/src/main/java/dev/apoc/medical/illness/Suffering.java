@@ -1,5 +1,6 @@
 package dev.apoc.medical.illness;
 
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.Subsystem;
@@ -12,17 +13,22 @@ import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.injury.Conditions;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.food.FoodData;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /** What symptoms do to a player, whichever illness they come from. What is only seen is the client's. */
 @EventBusSubscriber(modid = ApocMedical.MODID)
@@ -31,9 +37,18 @@ public final class Suffering {
     public static final ResourceKey<DamageType> ILLNESS = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("illness"));
     private static final ResourceLocation DEBUFF = ApocMedical.id("illness");
     /** On average how often they strike, in ticks. */
-    private static final int VOMIT_EVERY = 600, FALTER_EVERY = 400;
+    private static final int VOMIT_EVERY = 600, FALTER_EVERY = 400, COUGH_EVERY = 400;
+
+    /** The noise a cough makes ({@link NoiseEvent}), for apoc-raid's heat and apoc-mobs' hearing. */
+    public static final ResourceLocation COUGH_NOISE = ApocMedical.id("cough");
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocMedical.MODID);
+    private static final Supplier<SoundEvent> COUGH = SOUNDS.register("cough", () -> SoundEvent.createVariableRangeEvent(COUGH_NOISE));
 
     private Suffering() {}
+
+    public static void register(IEventBus modBus) {
+        SOUNDS.register(modBus);
+    }
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
@@ -52,6 +67,8 @@ public final class Suffering {
         weaken(player, felt.getOrDefault(Symptom.WEAKNESS, 0));
         if (!suffers) return;
         if (felt.getOrDefault(Symptom.NAUSEA, 0) >= Symptom.BAD && player.getRandom().nextInt(VOMIT_EVERY) == 0) vomit(player);
+        int cough = felt.getOrDefault(Symptom.COUGH, 0);
+        if (cough > 0 && player.getRandom().nextInt(COUGH_EVERY) == 0) cough(player, cough);
         if (felt.containsKey(Symptom.PALPITATIONS) && !player.isDeadOrDying() && player.getRandom().nextInt(FALTER_EVERY) == 0) falter(player);
     }
 
@@ -70,6 +87,12 @@ public final class Suffering {
         food.setFoodLevel(Math.max(0, food.getFoodLevel() - 4));
         food.setSaturation(0);
         DamagePipeline.hurtDirectly(player, Reconciler.settle(player), source(player), HitLocation.only(Part.ABDOMEN), 1);
+    }
+
+    /** Heard by whoever is near, and by what hunts by ear: a bad cough twice as far. */
+    public static void cough(ServerPlayer player, int level) {
+        player.level().playSound(null, player.blockPosition(), COUGH.get(), SoundSource.PLAYERS, 1, 0.95f + 0.1f * player.getRandom().nextFloat());
+        NoiseEvent.post(player.serverLevel(), player.position(), (float) (level * MedicalConfig.value(MedicalConfig.COUGH_LOUDNESS)), COUGH_NOISE, player);
     }
 
     /** A point and a half off the chest. */

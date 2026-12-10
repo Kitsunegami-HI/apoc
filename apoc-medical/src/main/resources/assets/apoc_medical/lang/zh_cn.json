@@ -105,6 +105,8 @@
   "apoc_medical.hud.ally": "%s  %s 米  %s 秒",
   "item.apoc_medical.surgery_kit": "手术包",
   "item.apoc_medical.disinfectant": "消毒剂",
+  "item.apoc_medical.cold_medicine": "感冒药",
+  "item.apoc_medical.stomach_medicine": "肠胃药",
   "item.apoc_medical.antibiotics": "抗生素",
   "item.apoc_medical.inhibitor": "抑制剂",
   "item.apoc_medical.purifying_core": "净化核心",
@@ -154,6 +156,9 @@
   "apoc_medical.scan.infected": "已感染，%s 后发作",
   "apoc_medical.scan.infected.stage": "已感染，第 %s 阶段，%s 后死亡",
   "apoc_medical.scan.carrier": "感染携带者",
+  "apoc_medical.illness.cold": "感冒",
+  "apoc_medical.illness.wound_infection": "伤口感染",
+  "apoc_medical.illness.typhoid": "伤寒",
   "apoc_medical.scan.clear": "未见异常",
   "apoc_medical.surgery_bed.occupied": "已经有人躺着了",
   "apoc_medical.surgery.no_bed": "要躺在手术床上才行",
@@ -176,6 +181,7 @@
   "subtitles.apoc_medical.drug.tighten": "勒紧止血带",
   "subtitles.apoc_medical.drug.splint": "按压夹板",
   "subtitles.apoc_medical.drug.pill": "吞下药片",
+  "subtitles.apoc_medical.cough": "咳嗽",
   "subtitles.apoc_medical.drug.kit": "翻找急救包",
   "subtitles.apoc_medical.drug.drink": "喝药"
 }

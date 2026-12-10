@@ -41,6 +41,9 @@ public final class MedicalItems {
     /** A part's fracture and heavy bleeding at once, or the lethal wound's drain. */
     public static final DeferredItem<DrugItem> SURGERY_KIT = drug("surgery_kit", 4);
 
+    public static final DeferredItem<DrugItem> COLD_MEDICINE = drug("cold_medicine", 16);
+    public static final DeferredItem<DrugItem> STOMACH_MEDICINE = drug("stomach_medicine", 16);
+
     /** Against the infection (#187), each by its drug data's effect. They pass for used whether there was one or not. */
     public static final DeferredItem<DrugItem> DISINFECTANT = drug("disinfectant", 16);
     public static final DeferredItem<DrugItem> ANTIBIOTICS = drug("antibiotics", 16);
@@ -49,7 +52,7 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> WARDING_CHARM = drug("warding_charm", 1);
 
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
-            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
+            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT, COLD_MEDICINE, STOMACH_MEDICINE, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
 
     public static final DeferredItem<ScannerItem> HEALTH_SCANNER = ITEMS.registerItem("health_scanner", ScannerItem::new, new Item.Properties().stacksTo(1));
 

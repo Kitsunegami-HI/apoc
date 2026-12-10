@@ -10,6 +10,8 @@
     "apoc_medical:field_kit",
     "apoc_medical:painkiller",
     "apoc_medical:surgery_kit",
+    "apoc_medical:cold_medicine",
+    "apoc_medical:stomach_medicine",
     "apoc_medical:disinfectant",
     "apoc_medical:antibiotics",
     "apoc_medical:inhibitor",

@@ -105,6 +105,8 @@
   "apoc_medical.hud.ally": "%s  %sm  %ss",
   "item.apoc_medical.surgery_kit": "Surgery Kit",
   "item.apoc_medical.disinfectant": "Disinfectant",
+  "item.apoc_medical.cold_medicine": "Cold Medicine",
+  "item.apoc_medical.stomach_medicine": "Stomach Medicine",
   "item.apoc_medical.antibiotics": "Antibiotics",
   "item.apoc_medical.inhibitor": "Inhibitor",
   "item.apoc_medical.purifying_core": "Purifying Core",
@@ -154,6 +156,9 @@
   "apoc_medical.scan.infected": "Infected, onset in %s",
   "apoc_medical.scan.infected.stage": "Infected, stage %s, %s to live",
   "apoc_medical.scan.carrier": "Infection carrier",
+  "apoc_medical.illness.cold": "Cold",
+  "apoc_medical.illness.wound_infection": "Infected wound",
+  "apoc_medical.illness.typhoid": "Typhoid",
   "apoc_medical.scan.clear": "Nothing found",
   "apoc_medical.surgery_bed.occupied": "Someone is lying on it",
   "apoc_medical.surgery.no_bed": "They have to lie on a surgery bed",
@@ -176,6 +181,7 @@
   "subtitles.apoc_medical.drug.tighten": "Tourniquet tightens",
   "subtitles.apoc_medical.drug.splint": "Splint presses",
   "subtitles.apoc_medical.drug.pill": "Pill swallowed",
+  "subtitles.apoc_medical.cough": "Coughing",
   "subtitles.apoc_medical.drug.kit": "Kit rummaged",
   "subtitles.apoc_medical.drug.drink": "Drinking"
 }

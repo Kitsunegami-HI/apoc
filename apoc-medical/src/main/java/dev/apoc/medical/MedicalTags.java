@@ -4,6 +4,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 
 /**
  * apoc-medical's own tags: where each kind of damage lands, and what kind of hit a melee attacker deals
@@ -49,6 +50,9 @@ public final class MedicalTags {
 
     /** What guns fire ({@link dev.apoc.medical.damage.Gunfire}). */
     public static final TagKey<EntityType<?>> GUNFIRE = entities("gunfire");
+
+    /** Food that may give typhoid ({@link dev.apoc.medical.illness.Catching}). */
+    public static final TagKey<Item> DIRTY_FOOD = TagKey.create(Registries.ITEM, ApocMedical.id("dirty_food"));
 
     private static TagKey<EntityType<?>> entities(String path) {
         return TagKey.create(Registries.ENTITY_TYPE, ApocMedical.id(path));

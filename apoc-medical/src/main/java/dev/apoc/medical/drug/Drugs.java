@@ -14,6 +14,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
@@ -276,6 +277,7 @@ public final class Drugs {
                 if (drug.has(Drug.EffectTypes.CLEAN_INFECTION)) Infection.clean(body);
                 if (drug.has(Drug.EffectTypes.SUPPRESS_INFECTION)) Infection.suppress(body);
                 if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
+                drug.illnesses().forEach((illness, stage) -> Illnesses.cure(body, illness, stage));
                 if (infected && !body.infected() && !body.carrier()) Milestones.grant(player, Firsts.CURE);
             }
             float strength = drug.curve().strength(dose.age());

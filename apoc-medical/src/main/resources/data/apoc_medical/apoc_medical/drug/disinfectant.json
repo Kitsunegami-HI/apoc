@@ -4,5 +4,6 @@
   "use_ticks": 80,
   "target": "body",
   "animation": "wrap",
+  "illnesses": {"apoc_medical:wound_infection": 2},
   "effects": [{"type": "apoc_medical:clean_infection"}]
 }

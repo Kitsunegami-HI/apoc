@@ -237,6 +237,18 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Catching illnesses. How long they last and what they feel like is data (apoc_medical/illness).").push("illness");
+    }
+
+    public static final Setting<Double> COLD_CHANCE = number("coldChance", 0.005, 0.01, 0.01, 0.0, 1.0,
+            "Chance of a cold, each second in powder snow, or wet or snowed on in a cold biome (#c:is_cold). A first guess.");
+    public static final Setting<Double> WOUND_INFECTION_CHANCE = number("woundInfectionChance", 0.001, 0.002, 0.002, 0.0, 1.0,
+            "Chance that a wound goes bad, each second the player bleeds from one that is not treated. A first guess.");
+    public static final Setting<Double> DIRTY_FOOD_CHANCE = number("dirtyFoodChance", 0.15, 0.3, 0.3, 0.0, 1.0,
+            "Chance of typhoid from eating something raw or rotten (#apoc_medical:dirty_food). A first guess.");
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("What being ill feels like, whichever illness it is.").push("symptoms");
     }
 
@@ -245,6 +257,9 @@ public final class MedicalConfig {
     public static final Setting<Double> BAD_WEAKNESS = number("badWeakness", 0.2, 0.3, 0.4, 0.0, 1.0,
             "Walking speed, attack damage and speed, and mining speed lost while badly weak, as a share; no sprinting either.",
             "A first guess.");
+    public static final ModConfigSpec.DoubleValue COUGH_LOUDNESS = BUILDER
+            .comment("How loud a cough is, as a noise of so many blocks; a bad one twice that.")
+            .defineInRange("coughLoudness", 8.0, 0.0, 256.0);
 
     static {
         BUILDER.pop();
