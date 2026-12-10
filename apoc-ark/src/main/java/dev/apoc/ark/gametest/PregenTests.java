@@ -14,6 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.locks.LockSupport;
 import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
@@ -40,7 +41,8 @@ import org.slf4j.Logger;
  * <p>The GameTest server does not wait between ticks, and chunks come in on other threads: on a busy machine a chunk
  * takes many ticks. So the tests, not their batches, bring the ark over the ground ({@link #overFreshGround}): a test
  * starts only once the chunks it stands in have loaded, long after its batch, and would miss what went on meanwhile.
- * And their time limits, which are in ticks, are long.
+ * And they wait a little each tick ({@link #eachTick}): their time limits are in ticks, and 2,400 have gone by in under
+ * a second, too soon for a single chunk.
  */
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
@@ -52,8 +54,8 @@ public final class PregenTests {
     /** A landing area of 7 by 7 chunks or so. */
     private static final int RADIUS = 48;
     private static final ArkConfig.Pregen BUDGET = new ArkConfig.Pregen(8, 0);
-    /** Plenty of ticks for a busy machine (see above); a test ends as soon as it can. */
-    private static final int TIMEOUT = 60_000;
+    /** In ticks: a minute at least, with {@link #eachTick}. A test ends as soon as it can. */
+    private static final int TIMEOUT = 12_000;
 
     private PregenTests() {}
 
@@ -116,6 +118,14 @@ public final class PregenTests {
         afterPregen(level);
     }
 
+    /** {@code check}, to wait on, after a wait of 5 ms: so each tick spent waiting takes at least that long. */
+    private static Runnable eachTick(Runnable check) {
+        return () -> {
+            LockSupport.parkNanos(5_000_000);
+            check.run();
+        };
+    }
+
     /** How far the preparation of {@code area} has got; a failed assertion (waited out in a sequence) if it has not started. */
     private static LandingPregen.Progress progress(LandingArea area) {
         LandingPregen.Progress p = LandingPregen.progress().orElseThrow(() -> new GameTestAssertException("the landing area is not being prepared"));
@@ -151,7 +161,7 @@ public final class PregenTests {
         Set<ChunkPos> heldElsewhere = new HashSet<>();
         AtomicReference<LandingArea> elsewhere = new AtomicReference<>();
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "not ready yet: " + progress(area)))
+                .thenWaitUntil(eachTick(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "not ready yet: " + progress(area))))
                 .thenExecute(() -> {
                     LandingPregen.Progress p = LandingPregen.progress().orElseThrow();
                     LOG.info("GameTest: pre-generated the landing area, {} chunks at {} a tick on the flat test world, in {} ms", p.generated(),
@@ -168,19 +178,19 @@ public final class PregenTests {
                     ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, elsewhere.get().centerX(),
                             elsewhere.get().centerZ(), RADIUS));
                 })
-                .thenWaitUntil(() -> {
+                .thenWaitUntil(eachTick(() -> {
                     LandingPregen.Progress p = progress(elsewhere.get());
                     h.assertTrue(!LandingPregen.ticketChunks().isEmpty(), "the new area is not being generated yet: " + p);
                     heldElsewhere.addAll(LandingPregen.ticketChunks());
-                })
+                }))
                 .thenExecute(() -> ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, area.centerX(),
                         area.centerZ(), RADIUS)))
-                .thenWaitUntil(() -> {
+                .thenWaitUntil(eachTick(() -> {
                     h.assertTrue(LandingPregen.progress().isEmpty(), "the ready area is being prepared again: " + LandingPregen.progress());
                     h.assertTrue(LandingPregen.ticketChunks().isEmpty(), "the half-done preparation still holds " + LandingPregen.ticketChunks());
                     List<ChunkPos> held = heldElsewhere.stream().filter(c -> PodDropTests.holdsTicket(surface, c)).toList();
                     h.assertTrue(held.isEmpty(), "chunks the half-done preparation held are still loaded: " + held);
-                })
+                }))
                 .thenSucceed();
     }
 
@@ -197,7 +207,7 @@ public final class PregenTests {
         List<String> tooFast = new ArrayList<>();
         AtomicBoolean slowed = new AtomicBoolean();
         h.startSequence()
-                .thenWaitUntil(() -> {
+                .thenWaitUntil(eachTick(() -> {
                     LandingPregen.Progress p = progress(area);
                     // How often chunks are asked for, not how often they come in (several may at once on a busy machine).
                     // This runs every tick from before the first is asked for, so it sees each one the tick after.
@@ -211,7 +221,7 @@ public final class PregenTests {
                     }
                     if (p.phase() == LandingPregen.Phase.GENERATING && p.paused()) slowed.set(true);
                     h.assertTrue(p.phase() == LandingPregen.Phase.READY, "not ready yet: " + p);
-                })
+                }))
                 .thenExecute(() -> {
                     LandingPregen.Progress p = progress(area);
                     LOG.info("GameTest: pre-generated {} chunks on a busy server in {} ms", p.generated(), p.millis());
@@ -239,14 +249,14 @@ public final class PregenTests {
         ServerLevel surface = server.getLevel(area.surface());
         AtomicInteger generatedBefore = new AtomicInteger();
         h.startSequence()
-                .thenWaitUntil(() -> {
+                .thenWaitUntil(eachTick(() -> {
                     // Off as soon as the first chunk is asked for (one a tick): it applies from the next tick, with nearly
                     // all of the area still to do however fast the chunks come in.
                     LandingPregen.Progress p = progress(area);
                     h.assertTrue(p.phase() == LandingPregen.Phase.GENERATING && p.generated() + p.waiting() > 0, "not generating yet: " + p);
-                })
+                }))
                 .thenExecute(() -> ArkConfig.overridePregen(ArkConfig.Pregen.OFF))
-                .thenWaitUntil(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "turned off, it has not stopped: " + progress(area)))
+                .thenWaitUntil(eachTick(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "turned off, it has not stopped: " + progress(area))))
                 .thenExecute(() -> {
                     LandingPregen.Progress p = progress(area);
                     h.assertTrue(p.generated() > 0 && p.generated() < area.chunkCount() && !p.generating() && p.percent() < 100,
@@ -260,14 +270,14 @@ public final class PregenTests {
 
                     ArkConfig.overridePregen(new ArkConfig.Pregen(1, 0));
                 })
-                .thenWaitUntil(() -> {
+                .thenWaitUntil(eachTick(() -> {
                     LandingPregen.Progress p = progress(area);
                     h.assertTrue(p.phase() == LandingPregen.Phase.GENERATING && p.generated() + p.waiting() > 0, "not carrying on yet: " + p);
-                })
+                }))
                 .thenExecute(() -> ArkConfig.overridePregen(ArkConfig.Pregen.OFF))
-                .thenWaitUntil(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.RESURVEYING, "turned off, it is not stopping: " + progress(area)))
+                .thenWaitUntil(eachTick(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.RESURVEYING, "turned off, it is not stopping: " + progress(area))))
                 .thenExecute(() -> ArkConfig.overridePregen(BUDGET))
-                .thenWaitUntil(() -> h.assertTrue(LandingPregen.ready(server, area), "not ready yet: " + progress(area)))
+                .thenWaitUntil(eachTick(() -> h.assertTrue(LandingPregen.ready(server, area), "not ready yet: " + progress(area))))
                 .thenExecute(() -> {
                     LandingPregen.Progress p = progress(area);
                     h.assertTrue(p.existing() >= generatedBefore.get() && p.existing() + p.generated() == area.chunkCount(),
@@ -296,7 +306,7 @@ public final class PregenTests {
         int edge = (area.centerChunk().x + 3) * 16;
         List<ChunkPos> past = chunks(area).stream().filter(c -> c.getMinBlockX() >= edge).toList();
         h.startSequence()
-                .thenWaitUntil(() -> progress(area))
+                .thenWaitUntil(eachTick(() -> progress(area)))
                 .thenExecute(() -> {
                     LandingPregen.Progress p = progress(area);
                     h.assertTrue(p.generated() + p.waiting() <= 20, "the preparation got too far before the border moved: " + p);
@@ -304,7 +314,7 @@ public final class PregenTests {
                     border.setCenter(edge - 1000, area.centerZ());
                     border.setSize(2000);
                 })
-                .thenWaitUntil(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "not ready yet: " + progress(area)))
+                .thenWaitUntil(eachTick(() -> h.assertTrue(progress(area).phase() == LandingPregen.Phase.READY, "not ready yet: " + progress(area))))
                 .thenExecute(() -> {
                     LandingPregen.Progress p = progress(area);
                     h.assertTrue(p.pastBorder() == past.size() && p.existing() + p.generated() + p.pastBorder() == area.chunkCount(),
