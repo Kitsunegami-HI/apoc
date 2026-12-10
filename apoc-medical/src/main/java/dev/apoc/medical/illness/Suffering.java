@@ -11,6 +11,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.injury.Conditions;
+import dev.apoc.medical.injury.Injuries;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -37,7 +38,7 @@ public final class Suffering {
     public static final ResourceKey<DamageType> ILLNESS = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("illness"));
     private static final ResourceLocation DEBUFF = ApocMedical.id("illness");
     /** On average how often they strike, in ticks. */
-    private static final int VOMIT_EVERY = 600, FALTER_EVERY = 400, COUGH_EVERY = 400;
+    private static final int VOMIT_EVERY = 600, FALTER_EVERY = 400, COUGH_EVERY = 400, BLEED_EVERY = 400;
 
     /** The noise a cough makes ({@link NoiseEvent}), for apoc-raid's heat and apoc-mobs' hearing. */
     public static final ResourceLocation COUGH_NOISE = ApocMedical.id("cough");
@@ -65,8 +66,13 @@ public final class Suffering {
         else if (suffers) Illnesses.tick(body);
         Map<Symptom, Integer> felt = Illnesses.symptoms(body);
         weaken(player, felt.getOrDefault(Symptom.WEAKNESS, 0));
+        float frailty = felt.containsKey(Symptom.FRAILTY) ? (float) -MedicalConfig.value(MedicalConfig.FRAILTY) : 0;
+        Conditions.hold(player.getAttribute(Attributes.MAX_HEALTH), DEBUFF, frailty);
         if (!suffers) return;
         if (felt.getOrDefault(Symptom.NAUSEA, 0) >= Symptom.BAD && player.getRandom().nextInt(VOMIT_EVERY) == 0) vomit(player);
+        if (felt.containsKey(Symptom.BLEEDING) && Subsystem.BLEEDING.on() && player.getRandom().nextInt(BLEED_EVERY) == 0) {
+            body.addWound(HitLocation.weighted(player.getRandom()), Injuries.LIGHT_BLEED, 1);
+        }
         int cough = felt.getOrDefault(Symptom.COUGH, 0);
         if (cough > 0 && player.getRandom().nextInt(COUGH_EVERY) == 0) cough(player, cough);
         if (felt.containsKey(Symptom.PALPITATIONS) && !player.isDeadOrDying() && player.getRandom().nextInt(FALTER_EVERY) == 0) falter(player);
@@ -105,8 +111,9 @@ public final class Suffering {
         return Illnesses.level(body, Symptom.NAUSEA) > 0 ? 0.5f : 1;
     }
 
-    /** What aches add to the pain: as much as a lighter wound does, or as several. */
+    /** What aches add to the pain: as much as a lighter wound does, or as several; burning skin, as bad ones do. */
     public static float pain(Body body) {
+        if (Illnesses.level(body, Symptom.BURNING_SKIN) > 0) return 3;
         return switch (Illnesses.level(body, Symptom.ACHES)) {
             case 0 -> 0;
             case Symptom.MILD -> 1;
