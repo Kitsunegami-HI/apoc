@@ -59,7 +59,7 @@ public final class SecurityGate {
         return block instanceof SecurityDoorBlock || block instanceof SecurityShutterTopBlock || block instanceof SecurityShutterBlock;
     }
 
-    /** The gate with a block at {@code pos}; null if there is none (or it is a shutter panel with no housing). */
+    /** The gate with a block at {@code pos}; null if there is none (or it is a shutter panel or an upper half left alone). */
     public static @Nullable SecurityGate at(ServerLevel level, BlockPos pos) {
         BlockPos at = pos.immutable();
         for (int i = 0; i < PANELS && level.getBlockState(at).getBlock() instanceof SecurityShutterBlock; i++) at = at.above();
@@ -67,6 +67,7 @@ public final class SecurityGate {
         List<BlockPos> parts = new ArrayList<>();
         if (state.getBlock() instanceof SecurityDoorBlock) {
             at = SecurityDoorBlock.lowerPos(at, state);
+            if (!level.getBlockState(at).is(state.getBlock())) return null;
             parts.add(at);
             Direction facing = state.getValue(DoorBlock.FACING);
             DoorHingeSide hinge = state.getValue(DoorBlock.HINGE);
