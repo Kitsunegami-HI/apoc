@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
@@ -128,6 +129,12 @@ public final class SiteKeys {
             }
         }
         return locks;
+    }
+
+    /** The categories of the locks that shut {@code pos} in, for the other mods (the lib's {@code LockQuery}); none outside a site. */
+    public static Set<ResourceLocation> categoriesRound(ServerLevel level, BlockPos pos) {
+        return Sites.at(level, pos).map(site -> locksRound(level, site, pos).stream().flatMap(lock -> lock.allowedCategories().stream())
+                .collect(Collectors.toUnmodifiableSet())).orElse(Set.of());
     }
 
     private static Optional<ItemStack> oneOf(Site site, List<ResourceLocation> rooms, RandomSource random) {
