@@ -9,6 +9,8 @@
     "apoc_medical:burn_dressing": 6,
     "apoc_medical:painkiller": 8,
     "apoc_medical:disinfectant": 8,
+    "apoc_medical:cold_medicine": 8,
+    "apoc_medical:stomach_medicine": 8,
     "apoc_medical:antibiotics": 25,
     "apoc_medical:field_kit": 40,
     "apoc_medical:inhibitor": 40,

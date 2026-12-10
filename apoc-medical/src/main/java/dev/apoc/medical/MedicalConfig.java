@@ -240,7 +240,7 @@ public final class MedicalConfig {
         BUILDER.comment("Catching illnesses. How long they last and what they feel like is data (apoc_medical/illness).").push("illness");
     }
 
-    public static final Setting<Double> COLD_CHANCE = number("coldChance", 0.005, 0.01, 0.01, 0.0, 1.0,
+    public static final Setting<Double> COLD_CHANCE = number("coldChance", 0.0015, 0.003, 0.003, 0.0, 1.0,
             "Chance of a cold, each second in powder snow, or wet or snowed on in a cold biome (#c:is_cold). A first guess.");
     public static final Setting<Double> WOUND_INFECTION_CHANCE = number("woundInfectionChance", 0.001, 0.002, 0.002, 0.0, 1.0,
             "Chance that a wound goes bad, each second the player bleeds from one that is not treated. A first guess.");

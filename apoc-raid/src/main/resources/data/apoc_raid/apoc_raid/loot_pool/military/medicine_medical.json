@@ -10,6 +10,8 @@
     {"item": "apoc_medical:burn_dressing", "max": 3, "weight": 6, "worth": 6},
     {"item": "apoc_medical:painkiller", "max": 4, "weight": 8, "worth": 8},
     {"item": "apoc_medical:disinfectant", "max": 4, "weight": 6, "worth": 8},
+    {"item": "apoc_medical:cold_medicine", "max": 3, "weight": 6, "worth": 8},
+    {"item": "apoc_medical:stomach_medicine", "max": 3, "weight": 6, "worth": 8},
     {"item": "apoc_medical:field_kit", "weight": 5, "worth": 40},
     {"item": "apoc_medical:antibiotics", "max": 2, "weight": 4, "worth": 25},
     {"item": "apoc_medical:surgery_kit", "weight": 3, "worth": 50},
