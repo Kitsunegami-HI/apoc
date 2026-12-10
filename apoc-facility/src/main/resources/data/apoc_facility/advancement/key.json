@@ -1,0 +1,20 @@
+{
+  "parent": "apoc_facility:site",
+  "display": {
+    "icon": {
+      "id": "apoc_facility:storeroom_key"
+    },
+    "title": {
+      "translate": "apoc_facility.advancement.key"
+    },
+    "description": {
+      "translate": "apoc_facility.advancement.key.description"
+    },
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

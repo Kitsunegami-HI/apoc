@@ -149,5 +149,13 @@
   "structure.apoc_facility.road_outpost": "Checkpoint",
   "structure.apoc_facility.safehouse": "Safehouse",
   "structure.apoc_facility.small_camp": "Field Camp",
-  "structure.apoc_facility.strongpoint": "Strongpoint"
+  "structure.apoc_facility.strongpoint": "Strongpoint",
+  "apoc_facility.advancement.site": "No Answer",
+  "apoc_facility.advancement.site.description": "Set foot in an abandoned military building",
+  "apoc_facility.advancement.key": "It Fits",
+  "apoc_facility.advancement.key.description": "Open a locked room with its building's own key",
+  "apoc_facility.advancement.safehouse": "The Lights Are On",
+  "apoc_facility.advancement.safehouse.description": "Start a safehouse's generator",
+  "apoc_facility.advancement.repair": "One More Night",
+  "apoc_facility.advancement.repair.description": "Repair a safehouse's broken generator"
 }

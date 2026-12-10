@@ -2,6 +2,8 @@ package dev.apoc.facility.security;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.FacilityMilestones;
 import dev.apoc.facility.site.Site;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.site.Sites;
@@ -145,7 +147,9 @@ public final class SecurityGate {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);
             if (!lock.matchesStack(stack, site.map(Site::id))) continue;
+            boolean own = site.isPresent() && FacilityItems.credentialOf(stack).facilityId().equals(site.map(Site::id));
             if (stack.getItem() instanceof FacilityKeyItem) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            if (own) FacilityMilestones.grant(player, FacilityMilestones.KEY);
             return true;
         }
         return false;
