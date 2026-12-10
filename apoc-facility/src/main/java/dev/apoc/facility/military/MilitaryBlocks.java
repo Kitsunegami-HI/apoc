@@ -235,6 +235,86 @@ public final class MilitaryBlocks {
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FOOTLOCKER,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
 
+    // --- 5a. Fixed weapons & searchlight (4 IDs; multipart mount/head split) ---------------------------------------
+    public static final DeferredBlock<FixedWeaponBlock> HEAVY_MACHINE_GUN = reg("heavy_machine_gun",
+            () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.HEAVY_MG,
+                    prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<FixedWeaponBlock> MORTAR = reg("mortar",
+            () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.MORTAR,
+                    prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<FixedWeaponBlock> AUTO_TURRET = reg("auto_turret",
+            () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.AUTO_TURRET,
+                    prop(MapColor.METAL, 3.5f, 9.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> SEARCHLIGHT = reg("searchlight",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.SEARCHLIGHT, false, true,
+                    litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
+
+    // --- 5b. Armory / ordnance warehouse props (4 IDs) --------------------------------------------------------------
+    public static final DeferredBlock<HorizontalPropBlock> AMMO_SHELF = reg("ammo_shelf",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+                    prop(MapColor.COLOR_GREEN, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> ORDNANCE_RACK = reg("ordnance_rack",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.ORDNANCE_RACK,
+                    prop(MapColor.METAL, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> GUN_WORKBENCH = reg("gun_workbench",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+                    prop(MapColor.METAL, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> ARMOR_STAND_MILITARY = reg("armor_stand_military",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.ARMOR_STAND,
+                    prop(MapColor.COLOR_GREEN, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 5c. Military field hospital props (7 IDs; no red-cross symbols) --------------------------------------------
+    public static final DeferredBlock<HorizontalPropBlock> MILITARY_HOSPITAL_BED_HEAD = reg("military_hospital_bed_head",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.HOSPITAL_BED,
+                    prop(MapColor.COLOR_GREEN, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MILITARY_HOSPITAL_BED_FOOT = reg("military_hospital_bed_foot",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.HOSPITAL_BED,
+                    prop(MapColor.COLOR_GREEN, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FIELD_OPERATING_TABLE = reg("field_operating_table",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.OPERATING_TABLE,
+                    prop(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> SURGICAL_LAMP = reg("surgical_lamp",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.SURGICAL_LAMP, false, true,
+                    litProp(MapColor.METAL, 1.0f, 3.0f, SoundType.METAL, 14).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MEDICINE_CABINET = reg("medicine_cabinet",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> VITAL_MONITOR = reg("vital_monitor",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.VITAL_MONITOR, false, true,
+                    litProp(MapColor.COLOR_GREEN, 1.5f, 3.0f, SoundType.METAL, 4).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> AUTOCLAVE_STERILIZER = reg("autoclave_sterilizer",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.AUTOCLAVE,
+                    prop(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 5d. Military barracks living / mess / sanitation (9 IDs) ---------------------------------------------------
+    public static final DeferredBlock<HorizontalPropBlock> MESS_TABLE = reg("mess_table",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TABLE,
+                    prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MESS_BENCH = reg("mess_bench",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.MESS_BENCH,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> CANTEEN_COUNTER = reg("canteen_counter",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+                    prop(MapColor.METAL, 2.5f, 5.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WATER_DISPENSER_MILITARY = reg("water_dispenser_military",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WATER_DISPENSER,
+                    prop(MapColor.COLOR_GREEN, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> FIELD_STOVE = reg("field_stove",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.FIELD_STOVE, false, false,
+                    litProp(MapColor.COLOR_BLACK, 2.5f, 6.0f, SoundType.METAL, 10).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> BARRACKS_WASHBASIN = reg("barracks_washbasin",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WASHBASIN,
+                    prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> BARRACKS_TOILET = reg("barracks_toilet",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TOILET,
+                    prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MILITARY_BULLETIN_BOARD = reg("military_bulletin_board",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WALL_BOARD, true,
+                    prop(MapColor.COLOR_GREEN, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> STEEL_WARDROBE = reg("steel_wardrobe",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WARDROBE,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+
     // --- 6. Overrun / fallen damage & decals (all decals are noCollission + replaceable + noLootTable) ---------------
     public static final DeferredBlock<HorizontalPropBlock> FALLEN_DOOR = reg("fallen_door",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FALLEN_DOOR,

@@ -79,7 +79,24 @@ public class HorizontalPropBlock extends Block implements SimpleWaterloggedBlock
         FIRST_AID_KIT("first_aid_kit", Block.box(3, 0, 5, 13, 5, 11)),
         FOOTLOCKER("footlocker", Block.box(1, 0, 3, 15, 8, 13)),
         CATWALK("catwalk", Block.box(0, 14, 0, 16, 16, 16)),
-        CATWALK_RAILING("catwalk_railing", Block.box(0, 0, 14, 16, 16, 16));
+        CATWALK_RAILING("catwalk_railing", Block.box(0, 0, 14, 16, 16, 16)),
+        HEAVY_MG("heavy_mg", Block.box(2, 0, 1, 14, 15, 15)),
+        MORTAR("mortar", Block.box(2, 0, 2, 14, 14, 14)),
+        AUTO_TURRET("auto_turret", Block.box(2, 0, 2, 14, 16, 14)),
+        SEARCHLIGHT("searchlight", Block.box(2, 0, 2, 14, 16, 14)),
+        ORDNANCE_RACK("ordnance_rack", Block.box(0, 0, 9, 16, 16, 16)),
+        ARMOR_STAND("armor_stand", Block.box(2, 0, 3, 14, 16, 13)),
+        HOSPITAL_BED("hospital_bed", Block.box(0, 0, 1, 16, 12, 15)),
+        OPERATING_TABLE("operating_table", Block.box(1, 0, 1, 15, 13, 15)),
+        SURGICAL_LAMP("surgical_lamp", Block.box(2, 10, 2, 14, 16, 14)),
+        VITAL_MONITOR("vital_monitor", Block.box(2, 0, 4, 14, 11, 13)),
+        AUTOCLAVE("autoclave", Block.box(2, 0, 2, 14, 13, 14)),
+        MESS_BENCH("mess_bench", Block.box(0, 0, 4, 16, 8, 12)),
+        WATER_DISPENSER("water_dispenser", Block.box(3, 0, 3, 13, 16, 13)),
+        FIELD_STOVE("field_stove", Block.box(1, 0, 1, 15, 14, 15)),
+        WASHBASIN("washbasin", Block.box(0, 0, 2, 16, 16, 16)),
+        TOILET("toilet", Block.box(3, 0, 2, 13, 15, 16)),
+        WARDROBE("wardrobe", Block.box(0, 0, 1, 16, 16, 16));
 
         public static final Codec<ShapePreset> CODEC = StringRepresentable.fromEnum(ShapePreset::values);
         private final String name;

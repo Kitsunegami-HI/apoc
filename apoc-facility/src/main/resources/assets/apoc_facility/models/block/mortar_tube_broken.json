@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/dark_iron",
+    "d": "apoc_facility:block/dark_iron",
+    "i": "apoc_facility:block/iron_frame",
+    "o": "apoc_facility:block/olive_plate"
+  },
+  "elements": [
+    {
+      "from": [6.4, 2, 4],
+      "to": [9.6, 5.2, 11.5],
+      "faces": {
+        "north": {
+          "uv": [6.4, 10.8, 9.6, 14],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [6.4, 10.8, 9.6, 14],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [4.5, 10.8, 12, 14],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [4, 10.8, 11.5, 14],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [6.4, 4, 9.6, 11.5],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [6.4, 4.5, 9.6, 12],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

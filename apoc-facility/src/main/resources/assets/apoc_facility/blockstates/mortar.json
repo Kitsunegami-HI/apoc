@@ -1,0 +1,117 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_base"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube_broken"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_base",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube_broken",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_base",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube_broken",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_base",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/mortar_tube_broken",
+        "y": 270
+      }
+    }
+  ]
+}

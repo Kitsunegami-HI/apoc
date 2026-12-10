@@ -1,0 +1,103 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/dark_iron",
+    "d": "apoc_facility:block/dark_iron",
+    "i": "apoc_facility:block/iron_frame",
+    "o": "apoc_facility:block/olive_plate",
+    "h": "apoc_facility:block/hazard",
+    "l": "apoc_facility:block/auto_turret_lens"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 2],
+      "to": [14, 2.5, 14],
+      "faces": {
+        "north": {
+          "uv": [2, 13.5, 14, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [2, 13.5, 14, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [2, 13.5, 14, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [2, 13.5, 14, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#i"
+        },
+        "down": {
+          "uv": [2, 2, 14, 14],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [5, 2.5, 5],
+      "to": [11, 7.5, 11],
+      "faces": {
+        "north": {
+          "uv": [5, 8.5, 11, 13.5],
+          "texture": "#i"
+        },
+        "south": {
+          "uv": [5, 8.5, 11, 13.5],
+          "texture": "#i"
+        },
+        "east": {
+          "uv": [5, 8.5, 11, 13.5],
+          "texture": "#i"
+        },
+        "west": {
+          "uv": [5, 8.5, 11, 13.5],
+          "texture": "#i"
+        },
+        "up": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [4, 7.5, 4],
+      "to": [12, 9, 12],
+      "faces": {
+        "north": {
+          "uv": [4, 7, 12, 8.5],
+          "texture": "#h"
+        },
+        "south": {
+          "uv": [4, 7, 12, 8.5],
+          "texture": "#h"
+        },
+        "east": {
+          "uv": [4, 7, 12, 8.5],
+          "texture": "#h"
+        },
+        "west": {
+          "uv": [4, 7, 12, 8.5],
+          "texture": "#h"
+        },
+        "up": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [4, 4, 12, 12],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

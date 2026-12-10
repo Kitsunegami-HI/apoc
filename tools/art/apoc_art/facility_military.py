@@ -1485,6 +1485,491 @@ def export(root: Path) -> list[Path]:
     write_json('models/item/steel_footlocker.json', item_block(f'{BLK}steel_footlocker'))
 
     # ==================================================================================================================
+    # 5a. Fixed weapons & heavy searchlight (4 IDs; multipart mount/head split)
+    # ==================================================================================================================
+    # Reusable brushed stainless & olive-steel canvas for barracks/medical/armory
+    stainless = Canvas(16, 16)
+    metal(stainless, P.CALCITE, 0, 0, 15, 15, 'mil-ss', base=3, scratches=0.03)
+    bevel(stainless, P.IRON, 0, 0, 15, 15, 5, 2)
+    write_tex('block/military_stainless', stainless)
+
+    def write_weapon_multipart(name: str, base_part: str, head_part: str, base_els, head_els, brk_els, tex_map):
+        write_json(f'models/block/{name}_{base_part}.json', block_model(tex_map, base_els))
+        write_json(f'models/block/{name}_{head_part}.json', block_model(tex_map, head_els))
+        write_json(f'models/block/{name}_{head_part}_broken.json', block_model(tex_map, brk_els))
+        write_json(f'models/block/{name}_item.json', block_model(tex_map, base_els + head_els))
+        write_json(f'models/item/{name}.json', item_block(f'{BLK}{name}_item'))
+        mp = []
+        for f in ('north', 'east', 'south', 'west'):
+            yrot = horizontal_y(f)
+            base_apply = {'model': f'{BLK}{name}_{base_part}'}
+            if yrot:
+                base_apply['y'] = yrot
+            mp.append({'when': {'facing': f}, 'apply': base_apply})
+            for brk, sfx in (('false', ''), ('true', '_broken')):
+                h_apply = {'model': f'{BLK}{name}_{head_part}{sfx}'}
+                if yrot:
+                    h_apply['y'] = yrot
+                mp.append({'when': {'facing': f, 'broken': brk}, 'apply': h_apply})
+        write_json(f'blockstates/{name}.json', {'multipart': mp})
+
+    # 5a.1 heavy_machine_gun (tripod + perforated barrel shroud + ammo drum, pointing -Z north)
+    hmg_shroud = Canvas(16, 16)
+    metal(hmg_shroud, P.CHARCOAL, 0, 0, 15, 15, 'hmg', base=2, scratches=0.05)
+    for x in (3, 6, 9, 12):
+        hmg_shroud.rect(x, 6, x + 1, 9, P.IRON[0])
+    write_tex('block/hmg_receiver', hmg_shroud)
+    hmg_mount = [
+        box_el((6.8, 7, 6.8), (9.2, 11, 9.2), 'd', 'd', 'd', 'd'),
+        box_el((7, 0, 2.5), (8.6, 2.5, 7.5), 'd', 'd', 'd', 'd'),
+        box_el((7, 2, 4.5), (8.6, 8, 8.2), 'd', 'd', 'd', 'd'),
+        box_el((2.2, 0, 11.8), (4.4, 2.5, 14.2), 'd', 'd', 'd', 'd'),
+        box_el((3.4, 2, 9.6), (6, 6.2, 12.6), 'd', 'd', 'd', 'd'),
+        box_el((5, 5.8, 7.6), (7.6, 8.5, 10.6), 'd', 'd', 'd', 'd'),
+        box_el((11.6, 0, 11.8), (13.8, 2.5, 14.2), 'd', 'd', 'd', 'd'),
+        box_el((10, 2, 9.6), (12.6, 6.2, 12.6), 'd', 'd', 'd', 'd'),
+        box_el((8.4, 5.8, 7.6), (11, 8.5, 10.6), 'd', 'd', 'd', 'd'),
+    ]
+    hmg_gun = [
+        box_el((6.4, 11, 6), (9.6, 14.2, 13), 'r', 'r', 'r', 'd'),       # receiver
+        box_el((7.1, 11.8, 0), (8.9, 13.4, 6), 'r', 'r', 'r', 'r'),      # jacketed barrel (-Z north)
+        box_el((7.5, 12.2, -2.5), (8.5, 13, 0), 'd', 'd', 'd', 'd'),     # muzzle brake
+        box_el((3.2, 9.8, 6.8), (6.4, 13.2, 10.2), 'o', 'o', 'o', 'o'),  # side olive ammo can
+        box_el((6.2, 11.5, 13), (9.8, 13.8, 14.8), 'i', 'i', 'i', 'i'),  # rear spade grip
+    ]
+    hmg_brk = [
+        box_el((6.4, 10.2, 7), (9.6, 13.2, 13), 'd', 'd', 'd', 'd'),
+        box_el((7.2, 10, 3), (8.8, 11.5, 7), 'd', 'd', 'd', 'd'),
+        box_el((4, 0.2, 4), (7, 3, 7), 'o', 'o', 'o', 'o'),
+    ]
+    write_weapon_multipart('heavy_machine_gun', 'mount', 'gun', hmg_mount, hmg_gun, hmg_brk,
+                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'r': f'{BLK}hmg_receiver'})
+
+    # 5a.2 mortar (heavy baseplate + slanted mortar tube & bipod)
+    mortar_base = [
+        box_el((3, 0, 5), (13, 2, 14), 'd', 'd', 'i', 'd'),
+        box_el((5, 2, 10), (11, 3.8, 13), 'i', 'i', 'i', 'd'),
+        box_el((3, 2, 4.5), (4.5, 8.5, 6), 'd', 'd', 'd', 'd'),
+        box_el((11.5, 2, 4.5), (13, 8.5, 6), 'd', 'd', 'd', 'd'),
+        box_el((3, 8, 4.5), (13, 9.5, 6), 'i', 'i', 'i', 'i'),
+    ]
+    mortar_tube = [
+        {'from': [6.4, 3, 7], 'to': [9.6, 14.5, 10.2], 'rotation': {'origin': [8, 3, 10], 'axis': 'x', 'angle': -22.5},
+         'faces': box_el((6.4, 3, 7), (9.6, 14.5, 10.2), 'o', 'o', 'd', 'd')['faces']},
+        box_el((6.2, 8.2, 4.4), (9.8, 10.2, 7.8), 'i', 'i', 'i', 'i'),
+    ]
+    mortar_brk = [
+        box_el((6.4, 2, 4), (9.6, 5.2, 11.5), 'd', 'd', 'd', 'd'),
+    ]
+    write_weapon_multipart('mortar', 'base', 'tube', mortar_base, mortar_tube, mortar_brk,
+                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate'})
+
+    # 5a.3 auto_turret (pedestal + armored twin-barrel optical sensor head)
+    turret_lens = Canvas(16, 16, fill=P.CHARCOAL[1])
+    bevel(turret_lens, P.IRON, 0, 0, 15, 15, 4, 1)
+    turret_lens.rect(3, 4, 12, 9, LED_GREEN[4])
+    turret_lens.rect(2, 11, 4, 13, LED_RED[4])
+    write_tex('block/auto_turret_lens', turret_lens)
+    turret_mount = [
+        box_el((2, 0, 2), (14, 2.5, 14), 'd', 'd', 'i', 'd'),
+        box_el((5, 2.5, 5), (11, 7.5, 11), 'i', 'i', 'd', 'd'),
+        box_el((4, 7.5, 4), (12, 9, 12), 'h', 'h', 'd', 'd'),
+    ]
+    turret_head = [
+        box_el((4.5, 9, 3), (11.5, 14.5, 13), 'o', 'o', 'o', 'd'),
+        box_el((5.5, 10, 2.5), (10.5, 13.5, 3.2), 'l', 'd', 'd', 'd', uv=(0, 0, 16, 16)),
+        box_el((5, 10.2, -1), (6.2, 11.4, 3), 'd', 'd', 'd', 'd'),
+        box_el((9.8, 10.2, -1), (11, 11.4, 3), 'd', 'd', 'd', 'd'),
+        box_el((2.5, 9.5, 6), (4.5, 13.5, 11), 'd', 'd', 'd', 'd'),
+        box_el((11.5, 9.5, 6), (13.5, 13.5, 11), 'd', 'd', 'd', 'd'),
+    ]
+    turret_brk = [
+        box_el((4.5, 8.8, 4), (11.5, 13, 12.5), 'd', 'd', 'd', 'd'),
+        box_el((5, 9.5, 1.5), (6.2, 10.6, 4), 'd', 'd', 'd', 'd'),
+    ]
+    write_weapon_multipart('auto_turret', 'mount', 'head', turret_mount, turret_head, turret_brk,
+                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate',
+                            'h': f'{BLK}hazard', 'l': f'{BLK}auto_turret_lens'})
+
+    # 5a.4 searchlight (multipart pedestal + bright warm-white drum lamp head, unified on/off/broken)
+    sl_base = [
+        box_el((3, 0, 3), (13, 2.5, 13), 'd', 'd', 'i', 'd'),
+        box_el((6.5, 2.5, 6.5), (9.5, 7, 9.5), 'd', 'd', 'd', 'd'),
+        box_el((2, 6, 6.5), (3.5, 12.5, 9.5), 'i', 'i', 'i', 'i'),
+        box_el((12.5, 6, 6.5), (14, 12.5, 9.5), 'i', 'i', 'i', 'i'),
+        box_el((3.5, 6, 6.5), (12.5, 7.5, 9.5), 'i', 'i', 'i', 'i'),
+    ]
+    write_json('models/block/searchlight_base.json', block_model(
+        {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame'}, sl_base))
+    sl_mp = []
+    for f in ('north', 'east', 'south', 'west'):
+        yrot = horizontal_y(f)
+        b_app = {'model': f'{BLK}searchlight_base'}
+        if yrot:
+            b_app['y'] = yrot
+        sl_mp.append({'when': {'facing': f}, 'apply': b_app})
+    for st in ('on', 'off', 'broken'):
+        sl_face = Canvas(16, 16, fill=P.CHARCOAL[1])
+        bevel(sl_face, P.IRON, 0, 0, 15, 15, 5, 1)
+        col = (255, 248, 210, 255) if st == 'on' else (P.IRON[2] if st == 'off' else P.CHARCOAL[2])
+        sl_face.rect(2, 2, 13, 13, col)
+        if st == 'on':
+            sl_face.rect(4, 4, 11, 11, (255, 254, 240, 255))
+        elif st == 'broken':
+            sl_face.hline(3, 12, 7, P.CHARCOAL[0])
+            sl_face.vline(7, 3, 12, P.CHARCOAL[0])
+        write_tex(f'block/searchlight_lens_{st}', sl_face)
+        head_els = [box_el((3.5, 8, 2.5), (12.5, 15.8, 13), 'f', 'o', 'o', 'o', uv=(0, 0, 16, 16))]
+        head_tex = {'f': f'{BLK}searchlight_lens_{st}', 'o': f'{BLK}olive_plate',
+                    'd': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame'}
+        write_json(f'models/block/searchlight_head_{st}.json', block_model(head_tex, head_els))
+        if st == 'on':
+            write_json('models/block/searchlight_item.json', block_model(head_tex, sl_base + head_els))
+        for f in ('north', 'east', 'south', 'west'):
+            yrot = horizontal_y(f)
+            h_app = {'model': f'{BLK}searchlight_head_{st}'}
+            if yrot:
+                h_app['y'] = yrot
+            sl_mp.append({'when': {'facing': f, 'state': st}, 'apply': h_app})
+    write_json('blockstates/searchlight.json', {'multipart': sl_mp})
+    write_json('models/item/searchlight.json', item_block(f'{BLK}searchlight_item'))
+
+    # ==================================================================================================================
+    # 5b. Armory / ordnance warehouse props (4 IDs)
+    # ==================================================================================================================
+    # 5b.1 ammo_shelf
+    write_json('models/block/ammo_shelf.json', block_model(
+        {'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron', 'a': f'{BLK}ammo_crate',
+         'o': f'{BLK}olive_plate', 't': f'{BLK}transit_case'},
+        [
+            box_el((0, 0, 0), (1.5, 16, 1.5), 'i', 'i', 'i', 'i'),
+            box_el((14.5, 0, 0), (16, 16, 1.5), 'i', 'i', 'i', 'i'),
+            box_el((0, 0, 14.5), (1.5, 16, 16), 'i', 'i', 'i', 'i'),
+            box_el((14.5, 0, 14.5), (16, 16, 16), 'i', 'i', 'i', 'i'),
+            box_el((0, 1.5, 0), (16, 2.5, 16), 'd', 'd', 'd', 'd'),
+            box_el((0, 8, 0), (16, 9, 16), 'd', 'd', 'd', 'd'),
+            box_el((0, 14.5, 0), (16, 15.8, 16), 'd', 'd', 'd', 'd'),
+            box_el((2, 2.5, 2), (7.5, 7, 13), 'a', 'a', 'o', 'o', uv=(0, 0, 16, 16)),
+            box_el((8.5, 2.5, 2), (14, 7, 13), 'a', 'a', 'o', 'o', uv=(0, 0, 16, 16)),
+            box_el((2, 9, 2), (6.5, 12, 14), 'o', 'o', 'o', 'o'),
+            box_el((7.5, 9, 2), (14, 13.5, 14), 't', 't', 't', 't'),
+        ]))
+    write_horizontal_bs('ammo_shelf')
+    write_json('models/item/ammo_shelf.json', item_block(f'{BLK}ammo_shelf'))
+
+    # 5b.2 ordnance_rack
+    write_json('models/block/ordnance_rack.json', block_model(
+        {'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron', 'o': f'{BLK}olive_plate', 'h': f'{BLK}hazard'},
+        [
+            box_el((0, 0, 10), (1.5, 16, 16), 'i', 'i', 'i', 'i'),
+            box_el((14.5, 0, 10), (16, 16, 16), 'i', 'i', 'i', 'i'),
+            box_el((1.5, 2, 11), (14.5, 3.5, 15.5), 'd', 'd', 'd', 'd'),
+            box_el((1.5, 9, 11), (14.5, 10.5, 15.5), 'd', 'd', 'd', 'd'),
+            box_el((2.5, 3.5, 9.5), (13.5, 6.5, 13), 'o', 'o', 'o', 'o'),
+            box_el((2.5, 4, 8.8), (4.5, 6, 9.5), 'h', 'h', 'h', 'h'),
+            box_el((2.5, 10.5, 9.5), (13.5, 13.5, 13), 'o', 'o', 'o', 'o'),
+            box_el((2.5, 11, 8.8), (4.5, 13, 9.5), 'h', 'h', 'h', 'h'),
+        ]))
+    write_horizontal_bs('ordnance_rack')
+    write_json('models/item/ordnance_rack.json', item_block(f'{BLK}ordnance_rack'))
+
+    # 5b.3 gun_workbench
+    wb_board = Canvas(16, 16)
+    metal(wb_board, P.IRON, 0, 0, 15, 15, 'gwb', base=2)
+    bevel(wb_board, P.IRON, 0, 0, 15, 15, 4, 1)
+    wb_board.hline(3, 12, 5, P.CHARCOAL[0])
+    wb_board.hline(4, 11, 9, P.CHARCOAL[0])
+    wb_board.put(6, 5, P.COPPER[5])
+    wb_board.put(9, 9, HAZARD[4])
+    write_tex('block/gun_workbench_board', wb_board)
+    write_json('models/block/gun_workbench.json', block_model(
+        {'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron', 'o': f'{BLK}olive_plate',
+         's': f'{BLK}military_stainless', 'b': f'{BLK}gun_workbench_board'},
+        [
+            box_el((0, 0, 1), (2, 10, 3), 'd', 'd', 'd', 'd'),
+            box_el((14, 0, 1), (16, 10, 3), 'd', 'd', 'd', 'd'),
+            box_el((0, 0, 13), (2, 10, 15), 'd', 'd', 'd', 'd'),
+            box_el((14, 0, 13), (16, 10, 15), 'd', 'd', 'd', 'd'),
+            box_el((0, 10, 0), (16, 12, 16), 'o', 'o', 's', 'd'),
+            box_el((2, 12, 3), (11, 12.6, 11), 'o', 'o', 'o', 'o'),
+            box_el((3, 12.6, 6.2), (10, 13.6, 7.8), 'd', 'd', 'd', 'd'),
+            box_el((4.5, 13.6, 6.5), (7.5, 14.3, 7.5), 'i', 'i', 'i', 'i'),
+            box_el((11.5, 12, 2), (14.5, 14, 5), 'i', 'i', 'i', 'i'),
+            box_el((0, 12, 14.2), (16, 16, 16), 'b', 'd', 'd', 'd', uv=(0, 0, 16, 16)),
+        ]))
+    write_horizontal_bs('gun_workbench')
+    write_json('models/item/gun_workbench.json', item_block(f'{BLK}gun_workbench'))
+
+    # 5b.4 armor_stand_military
+    vest = Canvas(16, 16)
+    soft_burlap(vest, P.OLIVE, 0, 0, 15, 15, 'vest', base=2.8, contrast=0.22)
+    bevel(vest, P.OLIVE, 1, 1, 14, 14, 4, 1)
+    vest.rect(3, 9, 6, 12, P.OLIVE[4])
+    vest.rect(9, 9, 12, 12, P.OLIVE[4])
+    write_tex('block/tactical_vest', vest)
+    write_json('models/block/armor_stand_military.json', block_model(
+        {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'v': f'{BLK}tactical_vest', 'o': f'{BLK}olive_plate'},
+        [
+            box_el((2, 0, 3), (14, 1.5, 13), 'd', 'd', 'd', 'd'),
+            box_el((7.2, 1.5, 7.2), (8.8, 12, 8.8), 'i', 'i', 'i', 'i'),
+            box_el((3.5, 10.5, 7.3), (12.5, 11.8, 8.7), 'i', 'i', 'i', 'i'),
+            box_el((4, 5, 5.5), (12, 12, 10.5), 'v', 'v', 'v', 'v', uv=(0, 0, 16, 16)),
+            box_el((5.2, 12.2, 5.2), (10.8, 16, 10.8), 'o', 'o', 'o', 'd'),
+        ]))
+    write_horizontal_bs('armor_stand_military')
+    write_json('models/item/armor_stand_military.json', item_block(f'{BLK}armor_stand_military'))
+
+    # ==================================================================================================================
+    # 5c. Military field hospital (7 IDs; no red-cross symbols)
+    # ==================================================================================================================
+    mattress = Canvas(16, 16)
+    soft_burlap(mattress, P.ASH_WARM, 0, 0, 15, 15, 'mat', base=4.5, contrast=0.16)
+    bevel(mattress, P.ASH_WARM, 0, 0, 15, 15, 6, 3)
+    write_tex('block/hospital_mattress', mattress)
+
+    # 5c.1..2 military_hospital_bed_head & _foot
+    write_json('models/block/military_hospital_bed_head.json', block_model(
+        {'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'm': f'{BLK}hospital_mattress', 'p': f'{BLK}sleeping_pillow'},
+        [
+            box_el((1, 0, 1), (2.5, 6, 2.5), 'i', 'i', 'i', 'i'),
+            box_el((13.5, 0, 1), (15, 6, 2.5), 'i', 'i', 'i', 'i'),
+            box_el((1, 6, 1), (15, 14.5, 2.2), 'o', 'o', 'o', 'o'),
+            box_el((1, 5, 1), (15, 6.8, 16), 'o', 'o', 'o', 'o'),
+            box_el((1.5, 6.8, 2.2), (14.5, 10, 16), 'm', 'm', 'm', 'm'),
+            box_el((3, 10, 3), (13, 12, 7), 'p', 'p', 'p', 'p'),
+        ]))
+    write_json('models/block/military_hospital_bed_foot.json', block_model(
+        {'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'm': f'{BLK}hospital_mattress', 't': f'{BLK}tent_canvas'},
+        [
+            box_el((1, 0, 13.5), (2.5, 6, 15), 'i', 'i', 'i', 'i'),
+            box_el((13.5, 0, 13.5), (15, 6, 15), 'i', 'i', 'i', 'i'),
+            box_el((1, 6, 13.8), (15, 12, 15), 'o', 'o', 'o', 'o'),
+            box_el((1, 5, 0), (15, 6.8, 15), 'o', 'o', 'o', 'o'),
+            box_el((1.5, 6.8, 0), (14.5, 10, 13.8), 'm', 'm', 'm', 'm'),
+            box_el((1.5, 9.8, 1), (14.5, 10.6, 10), 't', 't', 't', 't'),
+        ]))
+    write_horizontal_bs('military_hospital_bed_head')
+    write_horizontal_bs('military_hospital_bed_foot')
+    write_json('models/item/military_hospital_bed_head.json', item_block(f'{BLK}military_hospital_bed_head'))
+    write_json('models/item/military_hospital_bed_foot.json', item_block(f'{BLK}military_hospital_bed_foot'))
+
+    # 5c.3 field_operating_table
+    write_json('models/block/field_operating_table.json', block_model(
+        {'s': f'{BLK}military_stainless', 'o': f'{BLK}olive_plate', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((4, 0, 4), (12, 2, 12), 'd', 'd', 's', 'd'),
+            box_el((6.5, 2, 6.5), (9.5, 10.5, 9.5), 's', 's', 's', 's'),
+            box_el((1, 10.5, 1), (15, 12.2, 15), 's', 's', 's', 's'),
+            box_el((2, 12.2, 2), (14, 13.2, 14), 'o', 'o', 'o', 'o'),
+        ]))
+    write_horizontal_bs('field_operating_table')
+    write_json('models/item/field_operating_table.json', item_block(f'{BLK}field_operating_table'))
+
+    # 5c.4 surgical_lamp (on / off / broken)
+    for st in ('on', 'off', 'broken'):
+        slm = Canvas(16, 16, fill=P.CHARCOAL[1])
+        bevel(slm, P.IRON, 0, 0, 15, 15, 5, 1)
+        col = (240, 252, 255, 255) if st == 'on' else (P.CALCITE[2] if st == 'off' else P.CHARCOAL[2])
+        slm.rect(3, 3, 6, 6, col); slm.rect(9, 3, 12, 6, col)
+        slm.rect(3, 9, 6, 12, col); slm.rect(9, 9, 12, 12, col)
+        if st == 'broken':
+            slm.rect(9, 9, 12, 12, P.CHARCOAL[0])
+        write_tex(f'block/surgical_lamp_{st}', slm)
+        write_json(f'models/block/surgical_lamp_{st}.json', block_model(
+            {'l': f'{BLK}surgical_lamp_{st}', 's': f'{BLK}military_stainless', 'o': f'{BLK}olive_plate'},
+            [
+                box_el((6.8, 12.5, 6.8), (9.2, 16, 9.2), 's', 's', 's', 's'),
+                box_el((2, 10.5, 2), (14, 12.5, 14), 'o', 'o', 'o', 'l', uv_top=(0, 0, 16, 16)),
+            ]))
+    write_state_bs('surgical_lamp', 'state', ('on', 'off', 'broken'))
+    write_json('models/item/surgical_lamp.json', item_block(f'{BLK}surgical_lamp_on'))
+
+    # 5c.5 medicine_cabinet (glass front + red stripe band, NO red cross)
+    med_cab = Canvas(16, 16)
+    metal(med_cab, P.OLIVE, 0, 0, 15, 15, 'medcab', base=3)
+    bevel(med_cab, P.IRON, 0, 0, 15, 15, 5, 1)
+    med_cab.rect(2, 2, 13, 10, P.TEAL[2])
+    med_cab.hline(3, 12, 6, P.IRON[3])
+    for bx in (4, 7, 10):
+        med_cab.rect(bx, 3, bx + 1, 5, P.CALCITE[5])
+        med_cab.rect(bx, 7, bx + 1, 9, LED_RED[4] if bx == 7 else P.MANA[4])
+    med_cab.hline(1, 14, 12, LED_RED[3])
+    write_tex('block/medicine_cabinet', med_cab)
+    write_json('models/block/medicine_cabinet.json', block_model(
+        {'f': f'{BLK}medicine_cabinet', 'o': f'{BLK}olive_plate'},
+        [box_el((1, 0, 2), (15, 16, 16), 'f', 'o', 'o', 'o', uv=(0, 0, 16, 16))]))
+    write_horizontal_bs('medicine_cabinet')
+    write_json('models/item/medicine_cabinet.json', item_block(f'{BLK}medicine_cabinet'))
+
+    # 5c.6 vital_monitor (on / off / broken)
+    for st in ('on', 'off', 'broken'):
+        vm = Canvas(16, 16, fill=P.CHARCOAL[1])
+        bevel(vm, P.OLIVE, 0, 0, 15, 15, 4, 1)
+        vm.rect(2, 2, 11, 11, LED_GREEN[0] if st == 'on' else P.CHARCOAL[0])
+        if st == 'on':
+            for x in range(3, 11):
+                py = 7 if x % 3 != 1 else (4 if x % 2 == 0 else 9)
+                vm.put(x, py, LED_GREEN[4])
+            vm.put(13, 4, LED_GREEN[4])
+            vm.put(13, 7, HAZARD[4])
+        elif st == 'broken':
+            vm.hline(3, 10, 6, P.IRON[5])
+            vm.put(13, 4, LED_RED[4])
+        write_tex(f'block/vital_monitor_{st}', vm)
+        write_json(f'models/block/vital_monitor_{st}.json', block_model(
+            {'v': f'{BLK}vital_monitor_{st}', 'o': f'{BLK}olive_plate', 'd': f'{BLK}dark_iron'},
+            [box_el((2, 0, 4), (14, 11, 13), 'v', 'o', 'o', 'd', uv=(0, 0, 16, 16))]))
+    write_state_bs('vital_monitor', 'state', ('on', 'off', 'broken'))
+    write_json('models/item/vital_monitor.json', item_block(f'{BLK}vital_monitor_on'))
+
+    # 5c.7 autoclave_sterilizer
+    ac_tex = Canvas(16, 16)
+    metal(ac_tex, P.CALCITE, 0, 0, 15, 15, 'auto-c', base=3)
+    bevel(ac_tex, P.IRON, 0, 0, 15, 15, 5, 1)
+    ac_tex.rect(3, 3, 12, 11, P.IRON[2])
+    bevel(ac_tex, P.IRON, 3, 3, 12, 11, 5, 1)
+    ac_tex.rect(6, 5, 9, 8, HAZARD[4])
+    write_tex('block/autoclave_front', ac_tex)
+    write_json('models/block/autoclave_sterilizer.json', block_model(
+        {'f': f'{BLK}autoclave_front', 's': f'{BLK}military_stainless', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((2, 0, 2), (14, 13, 14), 'f', 's', 's', 'd', uv=(0, 0, 16, 16)),
+            box_el((7, 13, 7), (9, 14, 9), 'd', 'd', 'd', 'd'),
+        ]))
+    write_horizontal_bs('autoclave_sterilizer')
+    write_json('models/item/autoclave_sterilizer.json', item_block(f'{BLK}autoclave_sterilizer'))
+
+    # ==================================================================================================================
+    # 5d. Military barracks living / mess / sanitation (9 IDs)
+    # ==================================================================================================================
+    # 5d.1 mess_table & 5d.2 mess_bench
+    write_json('models/block/mess_table.json', block_model(
+        {'o': f'{BLK}olive_plate', 's': f'{BLK}military_stainless', 'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((0, 12, 0), (16, 14, 16), 'o', 'o', 's', 'd'),
+            box_el((1, 0, 1), (2.5, 12, 2.5), 'i', 'i', 'i', 'i'),
+            box_el((13.5, 0, 1), (15, 12, 2.5), 'i', 'i', 'i', 'i'),
+            box_el((1, 0, 13.5), (2.5, 12, 15), 'i', 'i', 'i', 'i'),
+            box_el((13.5, 0, 13.5), (15, 12, 15), 'i', 'i', 'i', 'i'),
+        ]))
+    write_horizontal_bs('mess_table')
+    write_json('models/item/mess_table.json', item_block(f'{BLK}mess_table'))
+
+    write_json('models/block/mess_bench.json', block_model(
+        {'o': f'{BLK}olive_plate', 'i': f'{BLK}iron_frame'},
+        [
+            box_el((0, 6.5, 4), (16, 8, 12), 'o', 'o', 'o', 'o'),
+            box_el((1, 0, 4.5), (2.5, 6.5, 11.5), 'i', 'i', 'i', 'i'),
+            box_el((13.5, 0, 4.5), (15, 6.5, 11.5), 'i', 'i', 'i', 'i'),
+        ]))
+    write_horizontal_bs('mess_bench')
+    write_json('models/item/mess_bench.json', item_block(f'{BLK}mess_bench'))
+
+    # 5d.3 canteen_counter
+    cc_top = Canvas(16, 16)
+    metal(cc_top, P.CALCITE, 0, 0, 15, 15, 'cct', base=3)
+    bevel(cc_top, P.IRON, 0, 0, 15, 15, 5, 2)
+    cc_top.rect(2, 3, 6, 12, P.IRON[2]); bevel(cc_top, P.IRON, 2, 3, 6, 12, 5, 1)
+    cc_top.rect(9, 3, 13, 12, P.IRON[2]); bevel(cc_top, P.IRON, 9, 3, 13, 12, 5, 1)
+    write_tex('block/canteen_counter_top', cc_top)
+    write_json('models/block/canteen_counter.json', block_model(
+        {'o': f'{BLK}olive_plate', 't': f'{BLK}canteen_counter_top', 's': f'{BLK}military_stainless'},
+        [full_cube_el('o', 'o', 't', 's')]))
+    write_horizontal_bs('canteen_counter')
+    write_json('models/item/canteen_counter.json', item_block(f'{BLK}canteen_counter'))
+
+    # 5d.4 water_dispenser_military
+    wd_front = Canvas(16, 16)
+    metal(wd_front, P.OLIVE, 0, 0, 15, 15, 'wdisp', base=3)
+    bevel(wd_front, P.IRON, 0, 0, 15, 15, 4, 1)
+    wd_front.rect(3, 2, 12, 8, P.CHARCOAL[1])
+    wd_front.put(5, 5, P.TEAL[5])
+    wd_front.put(10, 5, LED_RED[4])
+    write_tex('block/water_dispenser_front', wd_front)
+    write_json('models/block/water_dispenser_military.json', block_model(
+        {'f': f'{BLK}water_dispenser_front', 'o': f'{BLK}olive_plate', 'b': f'{BLK}iv_fluid_bag'},
+        [
+            box_el((3, 0, 3), (13, 10, 13), 'f', 'o', 'o', 'o', uv=(0, 0, 16, 16)),
+            box_el((4, 10, 4), (12, 16, 12), 'b', 'b', 'b', 'b'),
+        ],
+        render_type='minecraft:translucent'))
+    write_horizontal_bs('water_dispenser_military')
+    write_json('models/item/water_dispenser_military.json', item_block(f'{BLK}water_dispenser_military'))
+
+    # 5d.5 field_stove (on / off / broken)
+    for st in ('on', 'off', 'broken'):
+        fs = Canvas(16, 16)
+        metal(fs, P.CHARCOAL, 0, 0, 15, 15, 'fst', base=2)
+        bevel(fs, P.IRON, 0, 0, 15, 15, 4, 1)
+        fs.rect(3, 3, 12, 10, (242, 135, 38, 255) if st == 'on' else P.CHARCOAL[0])
+        if st == 'on':
+            fs.rect(5, 5, 10, 8, HAZARD[5])
+        fs.hline(3, 12, 12, P.IRON[4])
+        write_tex(f'block/field_stove_{st}', fs)
+        write_json(f'models/block/field_stove_{st}.json', block_model(
+            {'f': f'{BLK}field_stove_{st}', 'd': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame'},
+            [
+                box_el((1, 0, 1), (15, 14, 15), 'f', 'd', 'i', 'd', uv=(0, 0, 16, 16)),
+                box_el((6, 14, 10), (10, 16, 14), 'd', 'd', 'd', 'd'),
+            ]))
+    write_state_bs('field_stove', 'state', ('on', 'off', 'broken'))
+    write_json('models/item/field_stove.json', item_block(f'{BLK}field_stove_on'))
+
+    # 5d.6 barracks_washbasin
+    write_json('models/block/barracks_washbasin.json', block_model(
+        {'s': f'{BLK}military_stainless', 'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((1, 0, 4), (3, 9, 6), 'd', 'd', 'd', 'd'),
+            box_el((13, 0, 4), (15, 9, 6), 'd', 'd', 'd', 'd'),
+            box_el((0, 9, 2), (16, 13, 16), 's', 's', 's', 'd'),
+            box_el((0, 13, 14), (16, 16, 16), 'i', 'i', 'i', 'i'),
+            box_el((7, 13, 11), (9, 15, 14), 's', 's', 's', 's'),
+        ]))
+    write_horizontal_bs('barracks_washbasin')
+    write_json('models/item/barracks_washbasin.json', item_block(f'{BLK}barracks_washbasin'))
+
+    # 5d.7 barracks_toilet
+    write_json('models/block/barracks_toilet.json', block_model(
+        {'s': f'{BLK}military_stainless', 'd': f'{BLK}dark_iron'},
+        [
+            box_el((4.5, 0, 4), (11.5, 6, 13), 's', 's', 's', 'd'),
+            box_el((3.5, 6, 2), (12.5, 7.5, 12), 'd', 'd', 'd', 'd'),
+            box_el((3, 7, 11.5), (13, 15, 16), 's', 's', 's', 's'),
+        ]))
+    write_horizontal_bs('barracks_toilet')
+    write_json('models/item/barracks_toilet.json', item_block(f'{BLK}barracks_toilet'))
+
+    # 5d.8 military_bulletin_board (pure graphic pins & zones, NO text)
+    mbb = Canvas(16, 16)
+    metal(mbb, P.OLIVE, 0, 0, 15, 15, 'mbb', base=2)
+    bevel(mbb, P.IRON, 0, 0, 15, 15, 4, 1)
+    mbb.rect(2, 2, 13, 13, P.LINEN[3])
+    mbb.rect(3, 3, 6, 7, P.CALCITE[5]); mbb.put(4, 3, LED_RED[4])
+    mbb.rect(8, 3, 12, 6, HAZARD[4]); mbb.put(10, 3, LED_GREEN[4])
+    mbb.rect(4, 9, 11, 12, P.CALCITE[4]); mbb.put(7, 9, P.NAVY[5])
+    write_tex('block/military_bulletin_board', mbb)
+    write_json('models/block/military_bulletin_board.json', block_model(
+        {'b': f'{BLK}military_bulletin_board', 'd': f'{BLK}dark_iron'},
+        [box_el((0, 1, 14), (16, 15, 16), 'b', 'd', 'd', 'd', uv=(0, 0, 16, 16))]))
+    write_horizontal_bs('military_bulletin_board')
+    write_json('models/item/military_bulletin_board.json', item_block(f'{BLK}military_bulletin_board'))
+
+    # 5d.9 steel_wardrobe
+    wr = Canvas(16, 16)
+    metal(wr, P.OLIVE, 0, 0, 15, 15, 'wdrb', base=3)
+    bevel(wr, P.OLIVE, 1, 1, 14, 14, 5, 1)
+    wr.vline(7, 2, 13, P.OLIVE[1])
+    wr.vline(8, 2, 13, P.OLIVE[4])
+    wr.put(6, 7, P.IRON[5])
+    wr.put(9, 7, P.IRON[5])
+    write_tex('block/steel_wardrobe', wr)
+    write_json('models/block/steel_wardrobe.json', block_model(
+        {'f': f'{BLK}steel_wardrobe', 'o': f'{BLK}olive_plate'},
+        [box_el((0, 0, 1), (16, 16, 16), 'f', 'o', 'o', 'o', uv=(0, 0, 16, 16))]))
+    write_horizontal_bs('steel_wardrobe')
+    write_json('models/item/steel_wardrobe.json', item_block(f'{BLK}steel_wardrobe'))
+
+    # ==================================================================================================================
     # 6. Overrun / fallen damage & replaceable no-collision decals (6 IDs)
     # ==================================================================================================================
     # 6.1 fallen_door
