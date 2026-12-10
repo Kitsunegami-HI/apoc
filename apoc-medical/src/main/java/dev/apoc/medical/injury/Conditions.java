@@ -9,8 +9,9 @@ import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Lying;
-import dev.apoc.medical.drug.Overdose;
-import dev.apoc.medical.infection.Infection;
+import dev.apoc.medical.illness.Illnesses;
+import dev.apoc.medical.illness.Suffering;
+import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.net.BodySync;
 import java.util.Collections;
 import java.util.Map;
@@ -147,19 +148,19 @@ public final class Conditions {
         if (player.isSprinting() && !canSprint(player)) player.setSprinting(false);
     }
 
-    /** The pain the player feels: their wounds' pain less what drugs take away. */
+    /** The pain the player feels: their wounds' and their illnesses', less what drugs take away. */
     public static float pain(Body body) {
-        return Math.max(0, Injuries.pain(body) - Drugs.painRelief(body));
+        return Math.max(0, Injuries.pain(body) + Suffering.pain(body) - Drugs.painRelief(body));
     }
 
     /**
-     * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath, not failing from
-     * the infection. On one disabled leg they may, at a cost ({@link Limbs}).
+     * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath, not badly
+     * weakened by an illness. On one disabled leg they may, at a cost ({@link Limbs}).
      */
     public static boolean canSprint(ServerPlayer player) {
         Body body = Bodies.peek(player);
         if (body == null) return true;
-        if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) || Infection.symptoms(body) == Infection.FAILING) return false;
+        if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) || Illnesses.level(body, Symptom.WEAKNESS) >= Symptom.BAD) return false;
         State state = STATES.get(player);
         return state == null || state.breathless <= 0;
     }
@@ -221,7 +222,7 @@ public final class Conditions {
         state.saturationBefore = player.getFoodData().getSaturationLevel();
     }
 
-    /** With the abdomen disabled, or nauseous from drug load, eating gives only part of what it would (half). */
+    /** With the abdomen disabled, or nauseous, eating gives only part of what it would (half). */
     @SubscribeEvent
     static void eaten(LivingEntityUseItemEvent.Finish event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
@@ -232,7 +233,7 @@ public final class Conditions {
         Body body = Bodies.peek(player);
         if (body == null) return;
         float share = (body.disabled(Part.ABDOMEN) ? (float) (double) MedicalConfig.value(MedicalConfig.ABDOMEN_DISABLED_FOOD) : 1)
-                * Overdose.foodShare(body.drugLoad());
+                * Suffering.foodShare(body);
         if (share >= 1) return;
         FoodData food = player.getFoodData();
         int gained = food.getFoodLevel() - before;

@@ -73,6 +73,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private boolean stabilized;
     private boolean fatal;
     private final Map<ResourceLocation, Float> doses = new LinkedHashMap<>();
+    /** Illnesses, hidden or not, with the ticks since each was caught. */
+    private final Map<ResourceLocation, Integer> illnesses = new LinkedHashMap<>();
     /** Drugs taken and still working. */
     private final List<Dose> drugs = new ArrayList<>();
     /** The hidden drug load (design: 医疗 药品与用药): added by each use, metabolised away over time. */
@@ -507,6 +509,17 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return Collections.unmodifiableMap(doses);
     }
 
+    /** The illnesses the body has, whether they show yet or not, with the ticks since each was caught. */
+    public @UnmodifiableView Map<ResourceLocation, Integer> illnesses() {
+        return Collections.unmodifiableMap(illnesses);
+    }
+
+    /** Has {@code illness}, {@code ticks} after it was caught; a negative number is not having it. */
+    public void setIllness(ResourceLocation illness, int ticks) {
+        if (ticks < 0) illnesses.remove(illness);
+        else illnesses.put(illness, ticks);
+    }
+
     @Override
     public CompoundTag serializeNBT(HolderLookup.Provider provider) {
         CompoundTag tag = new CompoundTag();
@@ -532,6 +545,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.put("heavy", heavyTag);
         tag.put("wounds", woundsTag);
         tag.put("doses", write(doses));
+        CompoundTag illnessTag = new CompoundTag();
+        illnesses.forEach((id, ticks) -> illnessTag.putInt(id.toString(), ticks));
+        tag.put("illnesses", illnessTag);
         ListTag drugList = new ListTag();
         for (Dose d : drugs) drugList.add(d.save());
         tag.put("drugs", drugList);
@@ -575,6 +591,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
             if (id != null) addWound(Part.CHEST, id, old.getFloat(key));
         }
         read(tag.getCompound("doses"), doses);
+        illnesses.clear();
+        CompoundTag illnessTag = tag.getCompound("illnesses");
+        for (String key : illnessTag.getAllKeys()) {
+            ResourceLocation id = ResourceLocation.tryParse(key);
+            if (id != null) setIllness(id, illnessTag.getInt(key));
+        }
         drugs.clear();
         ListTag drugList = tag.getList("drugs", Tag.TAG_COMPOUND);
         for (int i = 0; i < drugList.size(); i++) {

@@ -1,0 +1,97 @@
+package dev.apoc.medical.illness;
+
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.HitLocation;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.damage.DamagePipeline;
+import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.injury.Conditions;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.food.FoodData;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/** What symptoms do to a player, whichever illness they come from. What is only seen is the client's. */
+@EventBusSubscriber(modid = ApocMedical.MODID)
+public final class Suffering {
+    /** What symptoms deal: vomiting, a faltering heart. */
+    public static final ResourceKey<DamageType> ILLNESS = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("illness"));
+    private static final ResourceLocation DEBUFF = ApocMedical.id("illness");
+    /** On average how often they strike, in ticks. */
+    private static final int VOMIT_EVERY = 600, FALTER_EVERY = 400;
+
+    private Suffering() {}
+
+    @SubscribeEvent
+    static void tick(ServerTickEvent.Post event) {
+        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+            Body body = Bodies.peek(player);
+            if (body != null && !player.isDeadOrDying()) tick(player, body);
+        }
+    }
+
+    /** One tick of being ill. Public for GameTests, which run the clock by hand. */
+    public static void tick(ServerPlayer player, Body body) {
+        boolean suffers = !player.getAbilities().invulnerable;
+        if (!Subsystem.ILLNESS.on()) List.copyOf(body.illnesses().keySet()).forEach(id -> body.setIllness(id, -1));
+        else if (suffers) Illnesses.tick(body);
+        Map<Symptom, Integer> felt = Illnesses.symptoms(body);
+        weaken(player, felt.getOrDefault(Symptom.WEAKNESS, 0));
+        if (!suffers) return;
+        if (felt.getOrDefault(Symptom.NAUSEA, 0) >= Symptom.BAD && player.getRandom().nextInt(VOMIT_EVERY) == 0) vomit(player);
+        if (felt.containsKey(Symptom.PALPITATIONS) && !player.isDeadOrDying() && player.getRandom().nextInt(FALTER_EVERY) == 0) falter(player);
+    }
+
+    private static void weaken(ServerPlayer player, int weakness) {
+        float bad = weakness >= Symptom.BAD ? (float) -MedicalConfig.value(MedicalConfig.BAD_WEAKNESS) : 0;
+        float slow = weakness == 0 ? 0 : weakness >= Symptom.BAD ? bad : (float) -MedicalConfig.value(MedicalConfig.WEAKNESS);
+        Conditions.hold(player.getAttribute(Attributes.MOVEMENT_SPEED), DEBUFF, slow);
+        Conditions.hold(player.getAttribute(Attributes.ATTACK_DAMAGE), DEBUFF, bad);
+        Conditions.hold(player.getAttribute(Attributes.ATTACK_SPEED), DEBUFF, bad);
+        Conditions.hold(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), DEBUFF, bad);
+    }
+
+    /** Some food lost, the saturation gone, a point off the abdomen. */
+    public static void vomit(ServerPlayer player) {
+        FoodData food = player.getFoodData();
+        food.setFoodLevel(Math.max(0, food.getFoodLevel() - 4));
+        food.setSaturation(0);
+        DamagePipeline.hurtDirectly(player, Reconciler.settle(player), source(player), HitLocation.only(Part.ABDOMEN), 1);
+    }
+
+    /** A point and a half off the chest. */
+    public static void falter(ServerPlayer player) {
+        DamagePipeline.hurtDirectly(player, Reconciler.settle(player), source(player), HitLocation.only(Part.CHEST), 1.5f);
+    }
+
+    /** What eating gives: half while nauseous. */
+    public static float foodShare(Body body) {
+        return Illnesses.level(body, Symptom.NAUSEA) > 0 ? 0.5f : 1;
+    }
+
+    /** What aches add to the pain: as much as a lighter wound does, or as several. */
+    public static float pain(Body body) {
+        return switch (Illnesses.level(body, Symptom.ACHES)) {
+            case 0 -> 0;
+            case Symptom.MILD -> 1;
+            default -> 3;
+        };
+    }
+
+    private static DamageSource source(ServerPlayer player) {
+        return new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(ILLNESS));
+    }
+}

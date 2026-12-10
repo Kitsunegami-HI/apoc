@@ -166,13 +166,8 @@ public final class BodyHud {
             g.drawString(font, Component.translatable("apoc_medical.hud.breathless"), tx + MARK_COLUMN, ty, 0xFFD0D0D0);
             ty += 10;
         }
-        BodyState.Symptoms symptoms = state.feel().symptoms();
-        if (symptoms.overdose() > 0) {
-            g.drawString(font, Component.translatable("apoc_medical.hud.overdose." + Math.min(3, symptoms.overdose())), tx + MARK_COLUMN, ty, 0xFF80C060);
-            ty += 10;
-        }
-        if (symptoms.sickness() > 0) {
-            g.drawString(font, Component.translatable("apoc_medical.hud.sickness." + symptoms.sickness()), tx + MARK_COLUMN, ty, 0xFFC8A078);
+        for (Component line : HudMath.symptomLines(state.feel().symptoms())) {
+            g.drawString(font, line, tx + MARK_COLUMN, ty, 0xFFC8A078);
             ty += 10;
         }
         BodyState.DownState down = state.down();

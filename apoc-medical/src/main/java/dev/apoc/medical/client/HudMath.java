@@ -1,14 +1,19 @@
 package dev.apoc.medical.client;
 
+import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.net.BodyState;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /** The body HUD's arithmetic, kept apart from the drawing so it can be tested without a client. */
 public final class HudMath {
+    private static final int WORDS_PER_LINE = 3;
+
     private HudMath() {}
 
     /**
@@ -47,17 +52,29 @@ public final class HudMath {
     }
 
     /**
-     * How dark the edge of sight is, 0–1: the strongest of a heavily hurt head, drowsiness, a faltering heart, a failing
-     * body and being down. Steady, never flashing (photosensitivity rules, design doc: apoc-fx).
+     * How dark the edge of sight is, 0–1: the strongest of a heavily hurt head, drowsiness, faintness and being
+     * down. Steady, never flashing (photosensitivity rules, design doc: apoc-fx).
      */
     public static float vignette(BodyState state) {
         BodyState.PartState head = state.parts().getFirst();
         float v = head.heavy() ? 0.45f : 0;
         BodyState.Symptoms symptoms = state.feel().symptoms();
         v = Math.max(v, Math.min(1, symptoms.drowsy()) * 0.5f);
-        if (symptoms.overdose() >= 3 || symptoms.sickness() >= 3) v = Math.max(v, 0.6f);
+        if (symptoms.level(Symptom.FAINTNESS) > 0) v = Math.max(v, 0.6f);
         if (state.downed()) v = Math.max(v, 0.7f);
         return Mth.clamp(v, 0, 1);
+    }
+
+    /** What the player feels, in words, a few to a line. */
+    public static List<Component> symptomLines(BodyState.Symptoms symptoms) {
+        List<Component> lines = new ArrayList<>();
+        int words = 0;
+        for (Map.Entry<Symptom, Integer> e : symptoms.felt().entrySet()) {
+            Component word = Component.translatable(e.getKey().nameKey(e.getValue()));
+            if (words++ % WORDS_PER_LINE == 0) lines.add(word);
+            else lines.add(Component.translatable("apoc_medical.symptoms", lines.removeLast(), word));
+        }
+        return lines;
     }
 
     /**

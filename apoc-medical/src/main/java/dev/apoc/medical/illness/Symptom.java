@@ -1,0 +1,45 @@
+package dev.apoc.medical.illness;
+
+import com.mojang.serialization.Codec;
+import net.minecraft.util.StringRepresentable;
+
+/**
+ * What being ill feels like: the one set of words all illnesses share (design doc, medical: M2.5), so that the same
+ * complaint may be any of several. Each comes mild (1) or bad (2). What they do is in {@link Suffering}.
+ */
+public enum Symptom implements StringRepresentable {
+    FEVER("fever"),
+    /** Slow; bad, weak in everything and unable to sprint. */
+    WEAKNESS("weakness"),
+    DIZZINESS("dizziness"),
+    /** Food gives half; bad, vomiting now and then. */
+    NAUSEA("nausea"),
+    COUGH("cough"),
+    TREMOR("tremor"),
+    /** Adds to the pain, as wounds do, and is felt as that alone. */
+    ACHES("aches"),
+    /** The edge of sight dark. */
+    FAINTNESS("faintness"),
+    /** The heart falters now and then. */
+    PALPITATIONS("palpitations"),
+    GRAY_SKIN("gray_skin");
+
+    public static final int MILD = 1, BAD = 2;
+    public static final Codec<Symptom> CODEC = StringRepresentable.fromEnum(Symptom::values);
+
+    private final String id;
+
+    Symptom(String id) {
+        this.id = id;
+    }
+
+    @Override
+    public String getSerializedName() {
+        return id;
+    }
+
+    /** The translation key of what the player is told: {@code apoc_medical.symptom.<id>.<level>}. */
+    public String nameKey(int level) {
+        return "apoc_medical.symptom." + id + "." + level;
+    }
+}

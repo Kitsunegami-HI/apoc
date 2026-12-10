@@ -13,6 +13,8 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Dose;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.illness.Suffering;
+import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
@@ -20,6 +22,7 @@ import dev.apoc.medical.injury.Scent;
 import dev.apoc.medical.net.BodySync;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
@@ -115,7 +118,7 @@ public final class InfectionGameTests {
         body.setInfection(500);
         h.assertFalse(Infection.infect(player, body), "infected twice");
         h.assertTrue(body.infection() == 500, "a second infection moved the clock: " + body.infection());
-        h.assertTrue(BodySync.state(player, body).feel().symptoms().sickness() == 0, "an infection that does not show was sent to the client");
+        h.assertTrue(BodySync.state(player, body).feel().symptoms().felt().isEmpty(), "an infection that does not show was sent to the client");
         leave(player);
         h.succeed();
     }
@@ -183,15 +186,19 @@ public final class InfectionGameTests {
         double walk = player.getAttributeValue(Attributes.MOVEMENT_SPEED), strike = player.getAttributeValue(Attributes.ATTACK_DAMAGE);
         int[] seconds = {0, 60, 300, 419, 420, 539, 540, 659, 660, 779};
         int[] symptoms = {0, 0, 0, 0, 1, 1, 2, 2, 3, 3};
+        List<Map<Symptom, Integer>> expected = List.of(Map.of(), Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 1),
+                Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 1, Symptom.GRAY_SKIN, 1),
+                Map.of(Symptom.FEVER, 1, Symptom.WEAKNESS, 2, Symptom.GRAY_SKIN, 1, Symptom.FAINTNESS, 1));
         for (int i = 0; i < seconds.length; i++) {
             heal(player);
             body.setInfection(20 * seconds[i]);
             float before = body.total();
             // Nineteen ticks on to keep within the second, and one back to take the twentieth, which is when health goes.
             for (int t = 0; t < 20 && body.infection() < 20 * seconds[i] + 19; t++) Infection.tick(player, body);
+            Suffering.tick(player, body);
             String when = seconds[i] + " s in";
-            int felt = BodySync.state(player, body).feel().symptoms().sickness();
-            h.assertTrue(felt == symptoms[i], when + ": symptoms " + felt + ", expected " + symptoms[i]);
+            Map<Symptom, Integer> felt = BodySync.state(player, body).feel().symptoms().felt();
+            h.assertTrue(felt.equals(expected.get(symptoms[i])), when + ": symptoms " + felt + ", expected " + expected.get(symptoms[i]));
             is(h, symptoms[i] == 0 ? 1 : symptoms[i] == 3 ? 0.7 : 0.85, player.getAttributeValue(Attributes.MOVEMENT_SPEED) / walk, when + ": walking speed");
             is(h, symptoms[i] == 3 ? 0.7 : 1, player.getAttributeValue(Attributes.ATTACK_DAMAGE) / strike, when + ": attack damage");
             h.assertTrue(Conditions.canSprint(player) == symptoms[i] < 3, when + ": can sprint " + Conditions.canSprint(player));
@@ -199,10 +206,10 @@ public final class InfectionGameTests {
             if (seconds[i] == 779) break;
             Infection.tick(player, body);
             // The twentieth tick may be the first of the next stage.
-            is(h, Infection.symptoms(body) >= Infection.WASTING ? 0.25 : 0, before - body.total(), when + ": health lost in a second");
+            is(h, Infection.stageOf(body) >= 3 ? 0.25 : 0, before - body.total(), when + ": health lost in a second");
         }
         Infection.cure(body);
-        Infection.tick(player, body);
+        Suffering.tick(player, body);
         is(h, 1, player.getAttributeValue(Attributes.MOVEMENT_SPEED) / walk, "cured: walking speed");
         leave(player);
         h.succeed();

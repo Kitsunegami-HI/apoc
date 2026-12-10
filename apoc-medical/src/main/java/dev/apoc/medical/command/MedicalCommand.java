@@ -15,11 +15,13 @@ import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.Locale;
 import javax.annotation.Nullable;
@@ -83,6 +85,12 @@ public final class MedicalCommand {
                                 .executes(c -> infect(c.getSource(), EntityArgument.getPlayers(c, "targets"), 0))
                                 .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 36000))
                                         .executes(c -> infect(c.getSource(), EntityArgument.getPlayers(c, "targets"), IntegerArgumentType.getInteger(c, "seconds"))))))
+                .then(Commands.literal("ill")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("illness", ResourceLocationArgument.id()).suggests(ILLNESSES)
+                                        .executes(c -> ill(c, 0))
+                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 36000))
+                                                .executes(c -> ill(c, IntegerArgumentType.getInteger(c, "seconds")))))))
                 .then(Commands.literal("cure")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> cure(c.getSource(), EntityArgument.getPlayers(c, "targets"))))));
@@ -92,6 +100,10 @@ public final class MedicalCommand {
             (c, b) -> SharedSuggestionProvider.suggest(Arrays.stream(Part.ALL).map(Part::id), b);
     private static final SuggestionProvider<CommandSourceStack> INJURIES =
             (c, b) -> SharedSuggestionProvider.suggestResource(Injuries.all().keySet(), b);
+    private static final SuggestionProvider<CommandSourceStack> ILLNESSES =
+            (c, b) -> SharedSuggestionProvider.suggestResource(Illnesses.catchable(), b);
+    private static final DynamicCommandExceptionType NO_ILLNESS =
+            new DynamicCommandExceptionType(id -> Component.translatable("commands.apoc_medical.no_illness", id));
     private static final DynamicCommandExceptionType NO_PART =
             new DynamicCommandExceptionType(id -> Component.translatable("commands.apoc_medical.no_part", id));
 
@@ -117,6 +129,7 @@ public final class MedicalCommand {
             Body body = Bodies.of(player);
             body.removeWoundsIf((id, wound) -> true);
             Infection.cure(body);
+            List.copyOf(body.illnesses().keySet()).forEach(id -> body.setIllness(id, -1));
         }
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.cure", targets.size()), true);
         return targets.size();
@@ -136,6 +149,16 @@ public final class MedicalCommand {
     private static int infect(CommandSourceStack source, Collection<ServerPlayer> targets, int seconds) {
         for (ServerPlayer player : targets) Bodies.of(player).setInfection(20 * seconds);
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.infect", targets.size()), true);
+        return targets.size();
+    }
+
+    /** Has the targets ill of something, so many seconds after they caught it. */
+    private static int ill(CommandContext<CommandSourceStack> c, int seconds) throws CommandSyntaxException {
+        ResourceLocation illness = ResourceLocationArgument.getId(c, "illness");
+        if (!Illnesses.catchable().contains(illness)) throw NO_ILLNESS.create(illness.toString());
+        Collection<ServerPlayer> targets = EntityArgument.getPlayers(c, "targets");
+        for (ServerPlayer player : targets) Bodies.of(player).setIllness(illness, 20 * seconds);
+        c.getSource().sendSuccess(() -> Component.translatable("commands.apoc_medical.ill", Component.translatable(Illnesses.nameKey(illness)), targets.size()), true);
         return targets.size();
     }
 
@@ -163,6 +186,8 @@ public final class MedicalCommand {
             source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.infection", body.infection() / 20, Infection.stageOf(body)), false);
         }
         if (body.carrier()) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.carrier"), false);
+        body.illnesses().forEach((id, ticks) -> source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.illness",
+                Component.translatable(Illnesses.nameKey(id)), ticks / 20, Illnesses.stage(body, id)), false));
         return 1;
     }
 
