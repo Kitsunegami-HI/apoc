@@ -25,7 +25,6 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.gametest.framework.GameTest;
-import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -286,7 +285,7 @@ public final class DirectorGameTests {
      * player. The chunks around the arena are force-loaded for the test, since the director never spawns into chunks
      * that are not running.
      */
-    @GameTest(template = ARENA, batch = "director_configured", timeoutTicks = 200)
+    @GameTest(template = ARENA, batch = "director_configured", timeoutTicks = TestWaits.TICKS)
     public static void configuredDirectorSpawnsFromItsPools(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
@@ -294,7 +293,7 @@ public final class DirectorGameTests {
         DirectorSettings s = RaidConfig.director();
         List<SpawnPool> pools = SpawnPools.all();
         List<Mob> spawned = new ArrayList<>();
-        h.succeedWhen(() -> {
+        h.succeedWhen(TestWaits.resting(() -> {
             if (spawned.isEmpty()) spawned.addAll(Director.evaluate(level, List.of(player), s, pools, level.getRandom()));
             h.assertTrue(!spawned.isEmpty(), "the director spawned nothing yet");
             for (Mob mob : spawned) {
@@ -307,7 +306,7 @@ public final class DirectorGameTests {
             spawned.forEach(DirectorGameTests::discard);
             forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
             leave(h, player);
-        });
+        }));
     }
 
     /**
@@ -316,7 +315,7 @@ public final class DirectorGameTests {
      * doMobSpawning goes back to what it was, and every mob that joined any level meanwhile is removed (the server's
      * other players, left over from the lib's tests, get monsters too).
      */
-    @GameTest(template = ARENA, batch = "director_live", timeoutTicks = 1200)
+    @GameTest(template = ARENA, batch = "director_live", timeoutTicks = TestWaits.TIMEOUT)
     public static void runsOnTheServerTick(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
@@ -331,18 +330,8 @@ public final class DirectorGameTests {
         // Spawning goes on only once the chunks the director spawns into are running (on a loaded machine that can
         // take long), and the player comes then; from then on the director has 160 ticks. Given up waiting, nothing
         // was switched on and only the forced chunks are let go.
-        int[] waited = {0};
-        boolean[] gaveUp = {false};
-        h.startSequence().thenWaitUntil(() -> {
-            if (gaveUp[0] || TestWaits.ticking(level, middle, 4)) return;
-            if (++waited[0] >= 800) {
-                gaveUp[0] = true;
-                forced.forEach(c -> level.setChunkForced(c.x, c.z, false));
-                return;
-            }
-            throw new GameTestAssertException("still waiting for the chunks around the arena");
-        }).thenExecute(() -> {
-            if (gaveUp[0]) throw new GameTestAssertException("the chunks around the arena are not running after 800 ticks");
+        TestWaits.waitFor(h, () -> TestWaits.ticking(level, middle, 4), "the chunks around the arena are not running",
+                () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
             made[0] = playerAt(h, CENTRE, CENTRE, 0);
             DirectorTestHooks.recordJoins();
             spawning.set(true, server);
@@ -374,12 +363,12 @@ public final class DirectorGameTests {
      * floor, zombies still find spots. Turned on, lightRules keeps monsters out of block light above the dimension's
      * limit (0 in the overworld); animals still come.
      */
-    @GameTest(template = ARENA, batch = "director_light", timeoutTicks = 600)
+    @GameTest(template = ARENA, batch = "director_light", timeoutTicks = TestWaits.TICKS)
     public static void lightKeepsNothingAwayUnlessConfigured(GameTestHelper h) {
         for (int x = 0; x <= 16; x += 4) for (int z = 0; z <= 16; z += 4) h.setBlock(x, -1, z, Blocks.GLOWSTONE);
         // Light spreads on its own thread, a few ticks behind, or many on a loaded machine: wait until every open spot on
         // the floor a spawn could take (3-7 blocks from the middle, so 1-15 across) is lit, then look.
-        h.startSequence().thenWaitUntil(() -> {
+        h.startSequence().thenWaitUntil(TestWaits.resting(() -> {
             ServerLevel level = h.getLevel();
             int limit = level.dimensionType().monsterSpawnBlockLightLimit();
             for (int x = 1; x <= 15; x++) {
@@ -389,7 +378,7 @@ public final class DirectorGameTests {
                     h.assertTrue(level.getBrightness(LightLayer.BLOCK, at) > limit, "the floor is not lit yet at " + x + ", " + z);
                 }
             }
-        }).thenExecute(() -> {
+        })).thenExecute(() -> {
             ServerLevel level = h.getLevel();
             ServerPlayer player = playerAt(h, CENTRE, CENTRE, 0);
             try {

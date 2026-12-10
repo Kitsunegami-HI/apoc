@@ -409,7 +409,7 @@ public final class DisasterGameTests {
      * RegionQuery reports it. On open ground far from every test (their barrier walls hide everything beyond them), once
      * the chunks there are running.
      */
-    @GameTest(template = EMPTY, batch = "disaster_director", timeoutTicks = 1200)
+    @GameTest(template = EMPTY, batch = "disaster_director", timeoutTicks = TestWaits.TIMEOUT)
     public static void theDirectorInAnAshStorm(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
@@ -418,7 +418,7 @@ public final class DisasterGameTests {
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING, column.getX(), column.getZ());
         BlockPos ground = new BlockPos(column.getX(), y, column.getZ());
         List<ChunkPos> forced = forceChunksAround(level, ground, 4);
-        TestWaits.waitThen(h, () -> TestWaits.ticking(level, ground, 4), 1000, "the open ground's chunks are not running",
+        TestWaits.waitThen(h, () -> TestWaits.ticking(level, ground, 4), "the open ground's chunks are not running",
                 () -> forced.forEach(c -> level.setChunkForced(c.x, c.z, false)), () -> {
             ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
             player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
