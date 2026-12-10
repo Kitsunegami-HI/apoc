@@ -13,6 +13,7 @@ import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.map.client.TerrainMapWidget;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -280,7 +281,8 @@ public final class PodScenes {
                     screenTicks = 0;
                     shot = Shot.PICKED;
                     // A point north-east of the anchor, as a player's click picks it.
-                    double x = mc.screen.width / 2.0 + 40, y = 24 + Math.max(64, Math.min(mc.screen.width - 32, mc.screen.height - 80)) / 2.0 - 30;
+                    TerrainMapWidget map = mc.screen.children().stream().filter(TerrainMapWidget.class::isInstance).map(TerrainMapWidget.class::cast).findFirst().orElseThrow();
+                    double x = map.getX() + map.getWidth() * 0.6, y = map.getY() + map.getHeight() * 0.42;
                     mc.screen.mouseClicked(x, y, 0);
                     mc.screen.mouseReleased(x, y, 0);
                 }

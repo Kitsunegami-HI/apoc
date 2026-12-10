@@ -15,6 +15,9 @@ import dev.apoc.ark.warehouse.DeliveryMenu;
 import dev.apoc.ark.warehouse.Warehouse;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.lib.service.Wallet;
+import dev.apoc.ui.client.ScrollList;
+import dev.apoc.ui.client.UiButton;
+import dev.apoc.ui.client.UiSkin;
 import java.util.List;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
@@ -22,7 +25,6 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
@@ -89,8 +91,13 @@ public final class SafehouseScenes {
             }, () -> in(ArkDimension.key()), 80, null),
             new Step("ferry_screen", p -> FerryDesks.open(p, desk(p)), () -> MC.screen instanceof FerryScreen, 100,
                     p -> LOG.info("offered: {}", Safehouses.underTheArk(p.server))),
+            // At the smallest a screen can be.
+            new Step("ferry_screen_small", p -> MC.execute(() -> scale(4)), () -> true, 20, null),
             new Step("counting", p -> {
-                MC.execute(SafehouseScenes::deploy);
+                MC.execute(() -> {
+                    scale(3);
+                    deploy();
+                });
                 BlockPos berth = FerryBerth.berth(p.server).orElseThrow().pos();
                 p.teleportTo(p.serverLevel(), berth.getX() + 0.5, berth.getY(), berth.getZ() + 2.5, Set.of(), 180, 0);
             }, () -> true, 60, null),
@@ -245,11 +252,18 @@ public final class SafehouseScenes {
         player.teleportTo(player.serverLevel(), beacon.getX() + 9.5, beacon.getY() + 1, beacon.getZ() + 9.5, Set.of(), 135, -5);
     }
 
-    /** Presses the safehouse's button on the ferry screen. */
+    private static void scale(int scale) {
+        MC.options.guiScale().set(scale);
+        MC.resizeDisplay();
+    }
+
+    /** Picks the safehouse on the ferry screen, the second in the list, and presses the button. */
     private static void deploy() {
-        Component label = Component.translatable("apoc_ark.pod_screen.safehouse", 1);
-        MC.screen.children().stream().filter(c -> c instanceof Button b && b.getMessage().getString().equals(label.getString()))
-                .findFirst().ifPresentOrElse(c -> ((Button) c).onPress(), () -> LOG.error("apoc-ark walk: no button for the safehouse"));
+        ScrollList<?> list = MC.screen.children().stream().filter(ScrollList.class::isInstance).map(c -> (ScrollList<?>) c).findFirst().orElseThrow();
+        MC.screen.mouseClicked(list.getX() + 4, list.getY() + UiSkin.get().rowHeight() * 1.5, 0);
+        String go = Component.translatable("apoc_ark.ferry_screen.go").getString();
+        MC.screen.children().stream().filter(c -> c instanceof UiButton b && b.getMessage().getString().equals(go))
+                .findFirst().ifPresentOrElse(c -> ((UiButton) c).onPress(), () -> LOG.error("apoc-ark walk: no button to take off"));
     }
 
     private static void use(ServerPlayer player, BlockPos pos) {
