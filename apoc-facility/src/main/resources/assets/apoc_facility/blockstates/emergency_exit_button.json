@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,powered=false": {
+      "model": "apoc_facility:block/emergency_exit_button",
+      "y": 0
+    },
+    "facing=north,powered=true": {
+      "model": "apoc_facility:block/emergency_exit_button_pressed",
+      "y": 0
+    },
+    "facing=east,powered=false": {
+      "model": "apoc_facility:block/emergency_exit_button",
+      "y": 90
+    },
+    "facing=east,powered=true": {
+      "model": "apoc_facility:block/emergency_exit_button_pressed",
+      "y": 90
+    },
+    "facing=south,powered=false": {
+      "model": "apoc_facility:block/emergency_exit_button",
+      "y": 180
+    },
+    "facing=south,powered=true": {
+      "model": "apoc_facility:block/emergency_exit_button_pressed",
+      "y": 180
+    },
+    "facing=west,powered=false": {
+      "model": "apoc_facility:block/emergency_exit_button",
+      "y": 270
+    },
+    "facing=west,powered=true": {
+      "model": "apoc_facility:block/emergency_exit_button_pressed",
+      "y": 270
+    }
+  }
+}

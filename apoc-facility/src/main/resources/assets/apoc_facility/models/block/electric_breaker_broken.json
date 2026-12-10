@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/electric_breaker_broken",
+    "e": "apoc_facility:block/electric_breaker_broken",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [2, 1, 12],
+      "to": [14, 15, 16],
+      "faces": {
+        "north": {
+          "uv": [2, 1, 14, 15],
+          "texture": "#e"
+        },
+        "south": {
+          "uv": [2, 1, 14, 15],
+          "texture": "#e"
+        },
+        "east": {
+          "uv": [0, 1, 4, 15],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [12, 1, 16, 15],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [2, 12, 14, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [2, 0, 14, 4],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

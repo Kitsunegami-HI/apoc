@@ -23,6 +23,8 @@ final class FarMesh {
     static final int SKIRT_STEPS = 2;
 
     final ShardPos pos;
+    /** The neighbours whose first column and row it borrows: kept, so checking it is current makes nothing. */
+    private final ShardPos east, south, southEast;
     final int lod, step, side, points;
     /** Height per grid point; NaN where unknown. */
     private final float[] heights;
@@ -34,6 +36,9 @@ final class FarMesh {
 
     private FarMesh(ShardPos pos, int lod, int side, float[] heights, int[] colours, long[] versions) {
         this.pos = pos;
+        this.east = new ShardPos(pos.x() + 1, pos.z());
+        this.south = new ShardPos(pos.x(), pos.z() + 1);
+        this.southEast = new ShardPos(pos.x() + 1, pos.z() + 1);
         this.lod = lod;
         this.step = TerrainTile.step(lod);
         this.side = side;
@@ -90,8 +95,14 @@ final class FarMesh {
         return v;
     }
 
+    /** Whether the tiles are still the ones it was made from; allocates nothing (it is asked every frame). */
     boolean current(FarTerrain.TileSource tiles) {
-        return Arrays.equals(versions, versions(tiles, pos, lod));
+        return version(tiles.tile(pos, lod)) == versions[0] && version(tiles.tile(east, lod)) == versions[1]
+                && version(tiles.tile(south, lod)) == versions[2] && version(tiles.tile(southEast, lod)) == versions[3];
+    }
+
+    private static long version(@Nullable TerrainTile t) {
+        return t == null ? Long.MIN_VALUE : t.version();
     }
 
     float height(int x, int z) {

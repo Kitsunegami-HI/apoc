@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/infrared_sensor_off",
+    "s": "apoc_facility:block/infrared_sensor_off",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [5, 5, 12],
+      "to": [11, 11, 16],
+      "faces": {
+        "north": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#s"
+        },
+        "south": {
+          "uv": [5, 5, 11, 11],
+          "texture": "#s"
+        },
+        "east": {
+          "uv": [0, 5, 4, 11],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [12, 5, 16, 11],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [5, 12, 11, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [5, 0, 11, 4],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

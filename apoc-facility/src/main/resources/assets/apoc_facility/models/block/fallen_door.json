@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/vault_door_lower",
+    "p": "apoc_facility:block/vault_door_lower",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 2, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 14, 16, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#p"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [9, 2, 10],
+      "to": [12, 2.8, 12],
+      "faces": {
+        "north": {
+          "uv": [4, 13.2, 7, 14],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [9, 13.2, 12, 14],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [4, 13.2, 6, 14],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [10, 13.2, 12, 14],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [9, 10, 12, 12],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [9, 4, 12, 6],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

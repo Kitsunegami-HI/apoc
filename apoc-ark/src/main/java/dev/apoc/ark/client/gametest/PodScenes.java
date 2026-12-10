@@ -60,12 +60,13 @@ import org.slf4j.Logger;
  *   the landing area is pre-generated, once it is ready, and with a point picked. Logs how long the preparation took and
  *   the server's average tick meanwhile; {@code -ParkPregen=<chunks a tick>} tries another budget.</li>
  * </ul>
+ * {@code sights} is {@link SightScenes}.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class PodScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String MODE = System.getProperty("apoc.ark.scenes");
-    private static final boolean ENABLED = MODE != null;
+    private static final boolean ENABLED = MODE != null && !MODE.equals(SightScenes.MODE);
     private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;
@@ -132,7 +133,7 @@ public final class PodScenes {
                         mc.options.guiScale().set(2);
                         mc.resizeDisplay();
                     }
-                    createWorld(mc);
+                    createWorld(mc, LANDING ? "apoc-ark-landing" : "apoc-ark-scenes", LANDING);
                     stage = Stage.LOADING;
                 }
             }
@@ -294,11 +295,12 @@ public final class PodScenes {
                 String.format("%.1f", meanMs), String.format("%.1f", tickNanosMax / 1e6), tickSamples == 0 ? 0 : pausedSamples * 100 / tickSamples);
     }
 
-    private static void createWorld(Minecraft mc) {
+    /** Creates and enters a creative, peaceful world where the time and weather stand still: the default kind, or superflat. */
+    static void createWorld(Minecraft mc, String folder, boolean normal) {
         Path saves = mc.getLevelSource().getBaseDir();
         String name;
         try {
-            name = FileUtil.findAvailableName(saves, LANDING ? "apoc-ark-landing" : "apoc-ark-scenes", "");
+            name = FileUtil.findAvailableName(saves, folder, "");
         } catch (IOException e) {
             throw new IllegalStateException("no folder for the scene world in " + saves, e);
         }
@@ -307,8 +309,8 @@ public final class PodScenes {
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
-        ResourceKey<WorldPreset> preset = LANDING ? WorldPresets.NORMAL : WorldPresets.FLAT;
-        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, LANDING, false),
+        ResourceKey<WorldPreset> preset = normal ? WorldPresets.NORMAL : WorldPresets.FLAT;
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, normal, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
                 new TitleScreen());
     }

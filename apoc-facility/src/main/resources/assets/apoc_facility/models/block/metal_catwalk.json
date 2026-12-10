@@ -1,0 +1,101 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/metal_catwalk",
+    "g": "apoc_facility:block/metal_catwalk",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 14, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#g"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#g"
+        }
+      }
+    },
+    {
+      "from": [0, 13.5, 0],
+      "to": [1.5, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [14.5, 0, 16, 2.5],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [0, 0, 1.5, 2.5],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [0, 0, 16, 2.5],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 0, 16, 2.5],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 0, 1.5, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [0, 0, 1.5, 16],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [14.5, 13.5, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 1.5, 2.5],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [14.5, 0, 16, 2.5],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [0, 0, 16, 2.5],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 0, 16, 2.5],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [14.5, 0, 16, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [14.5, 0, 16, 16],
+          "texture": "#d"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

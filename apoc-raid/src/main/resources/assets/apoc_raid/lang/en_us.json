@@ -24,6 +24,7 @@
   "item.apoc_raid.field_notes": "Field Notes",
   "apoc_raid.intel.unsettled": "Unsettled intel: extract to settle it",
   "apoc_raid.intel.void": "Void: its sortie was given up",
+  "apoc_raid.secure_box": "Secure Box",
   "apoc_raid.summary.title": "Extracted",
   "apoc_raid.summary.duration": "Time out: %s",
   "apoc_raid.summary.kills": "Kills: %s",

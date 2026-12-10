@@ -1,0 +1,18 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_facility:sandbag",
+    "apoc_facility:razor_wire",
+    "apoc_facility:wire_mesh_fence",
+    "apoc_facility:wire_mesh_top",
+    "apoc_facility:traffic_barrier",
+    "apoc_facility:warning_post",
+    "apoc_facility:ballistic_shield_wall",
+    "apoc_facility:barrier_gate_pole",
+    "apoc_facility:boarded_window",
+    "apoc_facility:corrugated_sheet",
+    "apoc_facility:camouflage_net",
+    "apoc_facility:military_tent_roof",
+    "apoc_facility:military_tent_wall"
+  ]
+}

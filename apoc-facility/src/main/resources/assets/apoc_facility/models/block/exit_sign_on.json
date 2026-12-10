@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/exit_sign_on",
+    "s": "apoc_facility:block/exit_sign_on",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [2, 5, 14],
+      "to": [14, 12, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

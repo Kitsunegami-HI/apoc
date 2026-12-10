@@ -9,6 +9,8 @@
   "apoc_ark.command.enter": "Took %s players aboard",
   "apoc_ark.command.hull.placed": "Placed the hull %s; points: %s",
   "apoc_ark.command.hull.failed": "Could not place the hull; see the server log",
+  "apoc_ark.command.hull.silhouette": "Took the hull's silhouette: about %s square blocks of it show from the ground",
+  "apoc_ark.command.hull.silhouette_failed": "The hull's silhouette could not be taken; see the server log",
   "apoc_ark.respawn.infirmary_only": "Only the infirmary's beds set your respawn point aboard",
   "apoc_ark.beacon.aboard": "You are already aboard",
   "apoc_ark.beacon.no_ark": "There is no ark to come aboard",

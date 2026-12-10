@@ -7,8 +7,9 @@ plugins {
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
 // -PraidScenes: the client photographs the surge's fog and sky and quits (see dev.apoc.raid.client.gametest.SurgeScenes);
-// -PraidScenes=summary: the summaries of a sortie that ended in death and one given up, instead (SummaryScenes).
-// -PraidScenes=ash_storm: an ash storm from its warning to its end, instead (AshStormScenes).
+// -PraidScenes=summary: the summaries of a sortie that ended in death and one given up, instead (SummaryScenes);
+// -PraidScenes=secure_box: the secure box and its button in the inventory (SecureBoxScenes);
+// -PraidScenes=ash_storm: an ash storm from its warning to its end (AshStormScenes).
 // -PfxSeed=<dir>: as for apoc-fx (README): run/mods and run/shaderpacks are made to match <dir>/mods and <dir>/shaderpacks,
 // and <dir>/config is copied over run/config, to photograph the same scenes over Sodium and Iris with a shader pack.
 neoForge {

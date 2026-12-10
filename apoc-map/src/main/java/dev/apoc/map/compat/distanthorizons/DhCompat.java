@@ -45,8 +45,9 @@ public final class DhCompat {
 
     /**
      * Listens to DH's render events, if its API is one this was built for. {@code wanted} says whether a far view is
-     * shown (else the listeners return at once); {@code afterRender} runs on the render thread each time DH has drawn a
-     * frame. Returns whether DH is in use.
+     * shown (else the before-render listener returns at once); {@code afterRender} runs on the render thread each time DH
+     * has drawn a frame, shown or not, so the far view knows DH is drawing from its first frame on. Returns whether DH is
+     * in use.
      */
     public static boolean init(BooleanSupplier wanted, Runnable afterRender) {
         try {
@@ -77,7 +78,7 @@ public final class DhCompat {
             DhApi.events.bind(DhApiAfterRenderEvent.class, new DhApiAfterRenderEvent() {
                 @Override
                 public void afterRender(DhApiEventParam<Void> event) {
-                    if (disabled || !wanted.getAsBoolean()) return;
+                    if (disabled) return;
                     afterRender.run();
                 }
             });
@@ -86,7 +87,9 @@ public final class DhCompat {
                     DhApi.getModVersion(), major, minor);
             return true;
         } catch (LinkageError e) {
-            fail("starting", e);
+            // Still off at this point, so fail() would only log at debug: say it here.
+            LOG.warn("apoc-map: Distant Horizons' API failed while starting; the far view ignores Distant Horizons", e);
+            disabled = true;
             return false;
         }
     }

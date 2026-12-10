@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/first_aid_kit",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/first_aid_kit",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/first_aid_kit",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/first_aid_kit",
+      "y": 270
+    }
+  }
+}
