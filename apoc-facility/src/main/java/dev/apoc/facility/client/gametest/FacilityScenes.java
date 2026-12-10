@@ -52,8 +52,10 @@ public final class FacilityScenes {
 
     private static final BlockPos ORIGIN_WATCH_WOOD = new BlockPos(0, -61, 0);
     private static final BlockPos ORIGIN_ROAD_WOOD = new BlockPos(50, -61, 0);
+    private static final BlockPos ORIGIN_SAFE_WOOD = new BlockPos(100, -61, 0);
     private static final BlockPos ORIGIN_WATCH_DESERT = new BlockPos(0, -61, 60);
     private static final BlockPos ORIGIN_ROAD_DESERT = new BlockPos(50, -61, 60);
+    private static final BlockPos ORIGIN_SAFE_DESERT = new BlockPos(100, -61, 60);
 
     private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
 
@@ -80,7 +82,19 @@ public final class FacilityScenes {
             new Shot("apoc-facility-road_outpost-interior.png", ORIGIN_ROAD_WOOD, 6000L,
                     new Vec3(10.2, 3.8, 14.5), new Vec3(15.5, 2.7, 11.2)),
             new Shot("apoc-facility-road_outpost-desert.png", ORIGIN_ROAD_DESERT, 6000L,
-                    new Vec3(-3.5, 11.5, -7.0), new Vec3(14.5, 4.0, 9.5))
+                    new Vec3(-3.5, 11.5, -7.0), new Vec3(14.5, 4.0, 9.5)),
+
+            // Safehouse (Woodland + Desert, showing low-light silent rooftop landmarks + far view)
+            new Shot("apoc-facility-safehouse-far.png", ORIGIN_SAFE_WOOD, 6000L,
+                    new Vec3(54.0, 16.0, -38.0), new Vec3(12.0, 12.0, 10.0)),
+            new Shot("apoc-facility-safehouse-day.png", ORIGIN_SAFE_WOOD, 6000L,
+                    new Vec3(-10.0, 17.5, -11.0), new Vec3(11.5, 9.5, 10.5)),
+            new Shot("apoc-facility-safehouse-night.png", ORIGIN_SAFE_WOOD, 18000L,
+                    new Vec3(-10.0, 17.5, -11.0), new Vec3(11.5, 9.5, 10.5)),
+            new Shot("apoc-facility-safehouse-interior.png", ORIGIN_SAFE_WOOD, 6000L,
+                    new Vec3(5.2, 2.8, 14.2), new Vec3(9.2, 1.7, 10.0)),
+            new Shot("apoc-facility-safehouse-desert.png", ORIGIN_SAFE_DESERT, 6000L,
+                    new Vec3(-10.0, 17.5, -11.0), new Vec3(11.5, 9.5, 10.5))
     );
     private static List<Shot> shots = List.of();
 
@@ -199,8 +213,10 @@ public final class FacilityScenes {
 
         placeTemplate(overworld, "watch_outpost/woodland", ORIGIN_WATCH_WOOD);
         placeTemplate(overworld, "road_outpost/woodland", ORIGIN_ROAD_WOOD);
+        placeTemplate(overworld, "safehouse/woodland", ORIGIN_SAFE_WOOD);
         placeTemplate(overworld, "watch_outpost/desert", ORIGIN_WATCH_DESERT);
         placeTemplate(overworld, "road_outpost/desert", ORIGIN_ROAD_DESERT);
+        placeTemplate(overworld, "safehouse/desert", ORIGIN_SAFE_DESERT);
     }
 
     private static void placeTemplate(ServerLevel level, String path, BlockPos origin) {
