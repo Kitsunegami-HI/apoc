@@ -229,7 +229,7 @@ public final class DrugGameTests {
         Dose dose = body.drugs().getFirst();
         dose.setAge(1000);
         h.assertTrue(Math.abs(Conditions.pain(body) - 1.5f) < 1e-3, "at full strength painkillers should take 2 off 3.5, pain is " + Conditions.pain(body));
-        h.assertTrue(BodySync.state(player, body).feel().drowsy() > 0.9f, "painkillers did not make the player drowsy");
+        h.assertTrue(BodySync.state(player, body).feel().symptoms().drowsy() > 0.9f, "painkillers did not make the player drowsy");
         pills.finishUsingItem(h.getLevel(), player);
         h.assertTrue(body.drugs().size() == 1, "a second dose added up instead of refreshing: " + body.drugs());
         h.assertTrue(dose.age() == 160, "a refresh should put the dose back to full strength's start, age is " + dose.age());

@@ -58,19 +58,33 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
      * @param pain      pain felt (wounds' pain less what drugs take away)
      * @param canSprint not both legs disabled, not out of breath, not downed
      * @param rescuing  how far along getting someone else up is, 0–1; 0 when not helping anyone
-     * @param overdose  the drug load's stage (0 none, 1 nausea, 2 vomiting and shaking, 3 the heart faltering, 4 lethal);
-     *                  the load itself stays hidden (design: only symptoms show)
-     * @param drowsy    how drowsy drugs make the player (the edge of sight darkens)
+     * @param symptoms  of what they are not told about
      */
-    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, int overdose, float drowsy) {
+    public record Feel(float pain, boolean canSprint, boolean breathless, float rescuing, Symptoms symptoms) {
         static final StreamCodec<RegistryFriendlyByteBuf, Feel> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.FLOAT, Feel::pain,
                 ByteBufCodecs.BOOL, Feel::canSprint,
                 ByteBufCodecs.BOOL, Feel::breathless,
                 ByteBufCodecs.FLOAT, Feel::rescuing,
-                ByteBufCodecs.VAR_INT, Feel::overdose,
-                ByteBufCodecs.FLOAT, Feel::drowsy,
+                Symptoms.STREAM_CODEC, Feel::symptoms,
                 Feel::new);
+    }
+
+    /**
+     * Symptoms, whose causes stay hidden (decision 47).
+     *
+     * @param overdose the drug load's stage (0 none, 1 nausea, 2 vomiting and shaking, 3 the heart faltering, 4 lethal)
+     * @param sickness what the infection does now (0 nothing, 1 fever, 2 wasting, 3 failing); an infection that does not
+     *                 show yet is not sent
+     * @param drowsy   how drowsy drugs make the player (the edge of sight darkens)
+     */
+    public record Symptoms(int overdose, int sickness, float drowsy) {
+        public static final Symptoms NONE = new Symptoms(0, 0, 0);
+        static final StreamCodec<RegistryFriendlyByteBuf, Symptoms> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, Symptoms::overdose,
+                ByteBufCodecs.VAR_INT, Symptoms::sickness,
+                ByteBufCodecs.FLOAT, Symptoms::drowsy,
+                Symptoms::new);
     }
 
     /** One wound: which injury, how bad, whether treated. */

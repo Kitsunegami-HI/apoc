@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
 import java.util.Collections;
 import java.util.Map;
@@ -67,7 +68,9 @@ public final class DamagePipeline {
         if (source.is(MedicalTags.PASSTHROUGH)) {
             body.fitTo(before - toBody);
         } else {
-            book(player, body, source, Hits.of(player, event.getContainer()), toBody);
+            Hits.Hit hit = Hits.of(player, event.getContainer());
+            Infection.exposed(player, body, source, hit);
+            book(player, body, source, hit.shares(), toBody);
         }
         float after = body.health();
         Bodies.expect(body, after);

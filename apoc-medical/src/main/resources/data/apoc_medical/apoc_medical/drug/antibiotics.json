@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:antibiotics",
+  "tier": "standard",
+  "use_ticks": 40,
+  "target": "self",
+  "animation": "pill",
+  "load": 10,
+  "effects": [{"type": "apoc_medical:clean_infection"}]
+}

@@ -47,14 +47,15 @@ public final class HudMath {
     }
 
     /**
-     * How dark the edge of sight is, 0–1: the strongest of a heavily hurt head, drowsiness, a faltering heart and being
-     * down. Steady, never flashing (photosensitivity rules, design doc: apoc-fx).
+     * How dark the edge of sight is, 0–1: the strongest of a heavily hurt head, drowsiness, a faltering heart, a failing
+     * body and being down. Steady, never flashing (photosensitivity rules, design doc: apoc-fx).
      */
     public static float vignette(BodyState state) {
         BodyState.PartState head = state.parts().getFirst();
         float v = head.heavy() ? 0.45f : 0;
-        v = Math.max(v, Math.min(1, state.feel().drowsy()) * 0.5f);
-        if (state.feel().overdose() >= 3) v = Math.max(v, 0.6f);
+        BodyState.Symptoms symptoms = state.feel().symptoms();
+        v = Math.max(v, Math.min(1, symptoms.drowsy()) * 0.5f);
+        if (symptoms.overdose() >= 3 || symptoms.sickness() >= 3) v = Math.max(v, 0.6f);
         if (state.downed()) v = Math.max(v, 0.7f);
         return Mth.clamp(v, 0, 1);
     }

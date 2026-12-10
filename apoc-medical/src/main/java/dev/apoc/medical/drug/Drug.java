@@ -249,7 +249,17 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         /** Stops the lethal wound draining once at full strength (a surgery kit); a drug with it is only for a lethal wound. */
         public static final ResourceLocation STABILIZE = ApocMedical.id("stabilize");
 
-        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, STABILIZE);
+        /** Once at full strength, ends an infection still in its window (a disinfectant, an antibiotic). */
+        public static final ResourceLocation CLEAN_INFECTION = ApocMedical.id("clean_infection");
+        /** Once at full strength, stops an infection at any stage and leaves a carrier (an inhibitor). */
+        public static final ResourceLocation SUPPRESS_INFECTION = ApocMedical.id("suppress_infection");
+        /** Once at full strength, ends an infection at any stage and the carrying (a purifying core). */
+        public static final ResourceLocation CURE_INFECTION = ApocMedical.id("cure_infection");
+        /** While it lasts, takes the next infection on itself and is used up (a charm). */
+        public static final ResourceLocation WARD_INFECTION = ApocMedical.id("ward_infection");
+
+        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, STABILIZE,
+                CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION);
 
         private EffectTypes() {}
     }

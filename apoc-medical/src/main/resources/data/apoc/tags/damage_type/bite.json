@@ -1,5 +1,6 @@
 {
   "values": [
-    {"id": "logos:mana_leech", "required": false}
+    {"id": "logos:mana_leech", "required": false},
+    {"id": "#apoc_medical:gametest/bite", "required": false}
   ]
 }

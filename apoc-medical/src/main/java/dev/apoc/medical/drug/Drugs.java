@@ -11,6 +11,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Injury;
@@ -264,6 +265,9 @@ public final class Drugs {
                 dose.setTreated(true);
                 changed |= treat(body, drug, dose.part());
                 if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal()) body.setStabilized(true);
+                if (drug.has(Drug.EffectTypes.CLEAN_INFECTION)) Infection.clean(body);
+                if (drug.has(Drug.EffectTypes.SUPPRESS_INFECTION)) Infection.suppress(body);
+                if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
             }
             float strength = drug.curve().strength(dose.age());
             if (dose.age() >= drug.curve().length()) it.remove();

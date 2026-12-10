@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:inhibitor",
+  "tier": "potent",
+  "use_ticks": 60,
+  "target": "self",
+  "animation": "drink",
+  "load": 20,
+  "effects": [{"type": "apoc_medical:suppress_infection"}]
+}

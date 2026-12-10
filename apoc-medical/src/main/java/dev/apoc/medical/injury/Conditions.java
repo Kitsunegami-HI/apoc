@@ -9,6 +9,7 @@ import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Overdose;
+import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.net.BodySync;
 import java.util.Collections;
 import java.util.Map;
@@ -149,13 +150,13 @@ public final class Conditions {
     }
 
     /**
-     * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath. On one disabled
-     * leg they may, at a cost ({@link Limbs}).
+     * Whether the player may sprint as far as the body goes: not both legs disabled, not out of breath, not failing from
+     * the infection. On one disabled leg they may, at a cost ({@link Limbs}).
      */
     public static boolean canSprint(ServerPlayer player) {
         Body body = Bodies.peek(player);
         if (body == null) return true;
-        if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG)) return false;
+        if (body.disabled(Part.LEFT_LEG) && body.disabled(Part.RIGHT_LEG) || Infection.symptoms(body) == Infection.FAILING) return false;
         State state = STATES.get(player);
         return state == null || state.breathless <= 0;
     }
@@ -187,7 +188,8 @@ public final class Conditions {
         return (float) (base * Math.max(1, m));
     }
 
-    private static void hold(@Nullable AttributeInstance attribute, ResourceLocation id, float amount) {
+    /** Keeps the attribute down (or up) by {@code amount}, a share of it; 0 takes the modifier off. */
+    public static void hold(@Nullable AttributeInstance attribute, ResourceLocation id, float amount) {
         if (attribute == null) return;
         AttributeModifier current = attribute.getModifier(id);
         if (amount == 0) {
