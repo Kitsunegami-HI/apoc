@@ -3,7 +3,9 @@ package dev.apoc.fx;
 import dev.apoc.fx.net.FxPayloads;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 
 /**
  * apoc-fx: camera shots, full-screen effects and dissolving, for cutscenes and moments of play. The server decides who
@@ -16,8 +18,9 @@ import net.neoforged.fml.common.Mod;
 public final class ApocFx {
     public static final String MODID = "apoc_fx";
 
-    public ApocFx(IEventBus modBus) {
+    public ApocFx(IEventBus modBus, ModContainer container) {
         modBus.addListener(FxPayloads::register);
+        container.registerConfig(ModConfig.Type.CLIENT, FxConfig.SPEC);
     }
 
     public static ResourceLocation id(String path) {
