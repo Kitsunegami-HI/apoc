@@ -1,0 +1,13 @@
+{
+  "display": {
+    "icon": {"id": "minecraft:spyglass"},
+    "title": {"translate": "apoc.advancement.root"},
+    "description": {"translate": "apoc.advancement.root.description"},
+    "background": "minecraft:textures/block/deepslate_tiles.png",
+    "show_toast": false,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "here": {"trigger": "minecraft:tick"}
+  }
+}
