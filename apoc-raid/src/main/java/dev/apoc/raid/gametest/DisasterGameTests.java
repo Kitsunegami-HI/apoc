@@ -26,6 +26,7 @@ import dev.apoc.raid.surge.Surges;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -35,6 +36,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -55,8 +57,6 @@ import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -337,7 +337,8 @@ public final class DisasterGameTests {
     /**
      * An admin's disaster is fitted to the calm before it starts: in a calm with too little left for it to reach its eye
      * and clear before the next surge, it is refused; with a little more, it starts and clears early, over in time; while
-     * a surge is on, it is refused. "start keep_plan" is the literal, not a kind named keep_plan.
+     * a surge is on, it is refused. With the surge off there is none to be clear of: it starts and runs its full time.
+     * "start keep_plan" is the literal, not a kind named keep_plan.
      */
     @GameTest(template = EMPTY, batch = "disaster_command_fit")
     public static void anAdminsDisasterFitsTheCalm(GameTestHelper h) {
@@ -345,6 +346,7 @@ public final class DisasterGameTests {
         MinecraftServer server = level.getServer();
         double wasCalm = RaidConfig.SURGE_CALM.get();
         double wasJitter = RaidConfig.SURGE_CALM_JITTER.get();
+        boolean wasSurge = RaidConfig.SURGE_ENABLED.get();
         BlockPos at = h.absolutePos(BlockPos.ZERO);
         try {
             stop(server);
@@ -368,6 +370,18 @@ public final class DisasterGameTests {
             h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "an ash storm with 2 minutes to go started");
             h.assertTrue(Disasters.current(server) == null, "a refused storm is under way");
 
+            // The same 2 minutes with the surge off: there is no surge to be clear of.
+            Disasters.runSchedule(server);
+            RaidConfig.SURGE_ENABLED.set(false);
+            h.assertTrue(start(server, Disasters.ASH_STORM, at) == 1, "with the surge off, an ash storm was refused");
+            storm = Disasters.current(server);
+            long end = storm == null ? 0 : storm.end();
+            Disasters.runSchedule(server);
+            h.assertTrue(storm != null && Disasters.schedule(server).onOwn() && Disasters.current(server) == storm && storm.end() == end,
+                    "with the surge off, the schedule cut the storm short");
+            stop(server);
+            RaidConfig.SURGE_ENABLED.set(wasSurge);
+
             // A surge on: refused.
             RaidConfig.SURGE_CALM.set(wasCalm);
             command(server, "surge start");
@@ -381,6 +395,7 @@ public final class DisasterGameTests {
         } finally {
             RaidConfig.SURGE_CALM.set(wasCalm);
             RaidConfig.SURGE_CALM_JITTER.set(wasJitter);
+            RaidConfig.SURGE_ENABLED.set(wasSurge);
             stop(server);
             command(server, "surge stop");
         }
@@ -492,34 +507,34 @@ public final class DisasterGameTests {
 
     /** What one player is told to see and hear, in order, as {@code what source profile strength}. */
     private static final class Listener implements DisasterSky.Screen {
-        private final ServerPlayer player;
+        private final UUID player;
         private final List<String> heard = new ArrayList<>();
         private float strength;
         private AtmosphereOptions options = AtmosphereOptions.NONE;
         private DisasterWind wind = DisasterWind.STILL;
 
         Listener(ServerPlayer player) {
-            this.player = player;
+            this.player = player.getUUID();
         }
 
         @Override
         public void set(ServerPlayer p, ResourceLocation source, ResourceLocation profile, float strength, int ticks, AtmosphereOptions options) {
-            if (p == player) note("set " + source.getPath() + " " + profile, strength, options);
+            if (p.getUUID().equals(player)) note("set " + source.getPath() + " " + profile, strength, options);
         }
 
         @Override
         public void strength(ServerPlayer p, ResourceLocation source, float strength, int ticks, AtmosphereOptions options) {
-            if (p == player) note("strength " + source.getPath(), strength, options);
+            if (p.getUUID().equals(player)) note("strength " + source.getPath(), strength, options);
         }
 
         @Override
         public void clear(ServerPlayer p, ResourceLocation source, int ticks) {
-            if (p == player) note("clear " + source.getPath(), 0, AtmosphereOptions.NONE);
+            if (p.getUUID().equals(player)) note("clear " + source.getPath(), 0, AtmosphereOptions.NONE);
         }
 
         @Override
         public void wind(ServerPlayer p, DisasterWind wind) {
-            if (p == player) this.wind = wind;
+            if (p.getUUID().equals(player)) this.wind = wind;
         }
 
         private void note(String what, float strength, AtmosphereOptions options) {
@@ -539,7 +554,8 @@ public final class DisasterGameTests {
     /**
      * What a player sees of an ash storm: its signs while it gathers, the haze towards the eye unless they stand under it;
      * then the storm, as strong as it is there, with its wind's sound; nothing said while nothing changes; all of it again
-     * after the client drops it; and gone when the storm is.
+     * after another dimension, where the client drops it; taken back from one who dies in it and respawns out of it, as the
+     * client keeps it through that; and gone when the storm is.
      */
     @GameTest(template = EMPTY, batch = "disaster_sky")
     public static void whatPlayersSeeOfAnAshStorm(GameTestHelper h) {
@@ -579,10 +595,34 @@ public final class DisasterGameTests {
             h.assertTrue(i < 1 || said.contains("clear disaster_warning"), "in the storm, its signs still show: " + said);
             h.assertTrue(told.wind.sound().equals(Optional.of(wind)) && near(told.wind.volume(), i), "in the storm, the wind is " + told.wind);
 
-            // The client drops it all with a change of dimension: told again, though nothing changed.
-            NeoForge.EVENT_BUS.post(new PlayerEvent.PlayerChangedDimensionEvent(player, Level.NETHER, Level.OVERWORLD));
+            // The client drops it all with a change of dimension: nothing to take back there, and told again back here,
+            // though nothing changed.
+            player.setServerLevel(server.getLevel(Level.NETHER));
+            try {
+                DisasterSky.look(server);
+            } finally {
+                player.setServerLevel(level);
+            }
+            said = told.since();
+            h.assertTrue(said.isEmpty(), "in another dimension, the player was told " + said);
             DisasterSky.look(server);
             h.assertTrue(told.since().contains("set disaster apoc_raid:ash_storm"), "back from another dimension, the player sees no storm");
+
+            // Dead in it and respawned far out of it, in the same dimension: the client still shows it and plays its wind.
+            Vec3 in = player.position();
+            ServerPlayer dead = player;
+            player = server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED);
+            RaidTestPlayers.leave(dead);
+            h.assertTrue(player.serverLevel() == level, "the player respawned in " + player.serverLevel().dimension().location());
+            player.setPos(in.x + 8 * RegionPos.sizeBlocks(), in.y, in.z);
+            DisasterSky.look(server);
+            said = told.since();
+            h.assertTrue(said.contains("clear disaster") && told.wind.equals(DisasterWind.STILL), "respawned out of the storm, the player was told "
+                    + said + ", the wind " + told.wind);
+            // Back in it.
+            player.setPos(in);
+            DisasterSky.look(server);
+            h.assertTrue(told.since().contains("set disaster apoc_raid:ash_storm"), "back in the storm, the player sees none");
 
             stop(server);
             DisasterSky.look(server);

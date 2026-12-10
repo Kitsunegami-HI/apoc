@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -180,13 +179,18 @@ public final class Disasters {
                 () -> surge.length(SurgePhase.CALM, server.overworld().getRandom()), notBefore);
     }
 
+    /** When what is under way in {@code calm} has to be over: before the next surge, so never while the surge is off. */
+    private static long deadline(DisasterRules rules, DisasterClock.Calm calm) {
+        return RaidConfig.surge().enabled() ? calm.end() - DisasterKind.ticks(rules.beforeSurgeMinutes()) : Long.MAX_VALUE;
+    }
+
     /**
-     * What is under way is over at least {@code beforeSurgeMinutes} before the calm ends, whatever started it: one an admin
+     * What is under way is over at least {@code beforeSurgeMinutes} before the next surge, whatever started it: one an admin
      * started late, or one pushed back by a pause of the schedule, begins clearing in time.
      */
     private static void fit(DisasterClock c, DisasterRules rules, DisasterClock.Calm calm, long now) {
         Storm s = c.storm;
-        if (s != null && s.fit(calm.end() - DisasterKind.ticks(rules.beforeSurgeMinutes()), now)) {
+        if (s != null && s.fit(deadline(rules, calm), now)) {
             c.setDirty();
             LOG.info("Disaster {} ({}): clears in time for the next surge", s.index(), s.kind());
         }
@@ -288,7 +292,7 @@ public final class Disasters {
         // reach its eye before it had to clear is refused, one cut short is started and said to be.
         Storm storm = create(server, c, id, kind, level, eye, now);
         long natural = storm.end();
-        long deadline = calm.get().end() - DisasterKind.ticks(RaidConfig.disasters().beforeSurgeMinutes());
+        long deadline = deadline(RaidConfig.disasters(), calm.get());
         storm.fit(deadline, now);
         if (!storm.reaches(0)) {
             return CommandStart.refused(Component.translatable("commands.apoc_raid.disaster.too_late", name(id),
@@ -480,8 +484,6 @@ public final class Disasters {
         kind.sounds().warning().map(RaidSounds::event)
                 .ifPresent(sound -> player.playNotifySound(sound, SoundSource.WEATHER, 1, 1));
     }
-
-
 
     private static final String[] DIRECTIONS = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
 

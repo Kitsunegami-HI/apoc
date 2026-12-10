@@ -55,7 +55,8 @@ public final class DisasterWindSound extends AbstractTickableSoundInstance {
         }
         ResourceLocation id = wind.sound().get();
         ResourceLocation dimension = mc.level.dimension().location();
-        if (playing == null || playing.isStopped() || !playing.id.equals(id) || !playing.dimension.equals(dimension)) {
+        // Not active: it was over, the sound engine would not take it (no volume, no free channel), or it reloaded since.
+        if (playing == null || !mc.getSoundManager().isActive(playing) || !playing.id.equals(id) || !playing.dimension.equals(dimension)) {
             if (playing != null) playing.target = 0;
             playing = new DisasterWindSound(id, dimension);
             mc.getSoundManager().play(playing);

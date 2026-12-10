@@ -13,9 +13,11 @@ import java.util.Optional;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -28,8 +30,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * What players see and hear of a disaster (M2). Every {@link #EVERY} ticks each player's place in it is worked out: the
  * disaster's own atmosphere as strong as it is there, its warning one as strongly as its signs show ({@link Storm#signs}),
  * the wind, and where the eye lies. apoc-fx ({@link Atmosphere}) keeps no state and eases every change by itself, so this
- * remembers what each player was last told and sends only what changed; it starts over after a login or a change of
- * dimension, when the client has dropped it all. The wind's sound goes the same way ({@link DisasterWind}).
+ * remembers what each player was last told and sends only what changed; it starts over after a login or in another
+ * dimension, when the client has dropped it all. A respawn in the same dimension drops nothing there, so nothing is
+ * forgotten here. The wind's sound goes the same way ({@link DisasterWind}).
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class DisasterSky {
@@ -82,10 +85,15 @@ public final class DisasterSky {
     /** An atmosphere a player was last told of. */
     private record Shown(ResourceLocation profile, float strength, float wind, boolean towards) {}
 
-    /** What one player was last told: by source, and the wind's sound. */
+    /** What one player was last told, in one dimension: by source, and the wind's sound. */
     private static final class Told {
+        final ResourceKey<Level> dimension;
         final Map<ResourceLocation, Shown> shown = new HashMap<>();
         DisasterWind wind = DisasterWind.STILL;
+
+        Told(ResourceKey<Level> dimension) {
+            this.dimension = dimension;
+        }
     }
 
     private static final Map<UUID, Told> TOLD = new HashMap<>();
@@ -127,10 +135,12 @@ public final class DisasterSky {
                     options = options.withHazeToward(eye.getX() + 0.5, eye.getZ() + 0.5);
                 }
             }
+            ResourceKey<Level> dimension = player.serverLevel().dimension();
             Told told = TOLD.get(player.getUUID());
-            if (told == null) {
+            if (told == null || told.dimension != dimension) {
+                TOLD.remove(player.getUUID());
                 if (strength <= 0 && signs <= 0) continue;
-                TOLD.put(player.getUUID(), told = new Told());
+                TOLD.put(player.getUUID(), told = new Told(dimension));
             }
             show(player, told, DISASTER, kind.flatMap(DisasterKind::atmosphere), strength, options, yaw, towards);
             show(player, told, WARNING, kind.flatMap(DisasterKind::warningAtmosphere), signs, options, yaw, towards);
@@ -183,16 +193,6 @@ public final class DisasterSky {
 
     @SubscribeEvent
     static void onLogOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) forget(player);
-    }
-
-    @SubscribeEvent
-    static void onDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) forget(player);
-    }
-
-    @SubscribeEvent
-    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) forget(player);
     }
 
