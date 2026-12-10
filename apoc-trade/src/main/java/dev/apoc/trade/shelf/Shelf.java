@@ -141,7 +141,7 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
 
         /** Why a player who does not meet the condition may not buy it: the locked text, or the trust it takes. */
         public Optional<Component> lockedReason() {
-            return lockedText.or(() -> condition.map(c -> c instanceof TrustCondition trust ? trust.wanting() : null));
+            return lockedText.or(() -> TrustCondition.wanting(condition));
         }
 
         /**

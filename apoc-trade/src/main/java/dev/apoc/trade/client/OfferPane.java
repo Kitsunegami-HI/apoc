@@ -152,13 +152,7 @@ final class OfferPane extends ShelfPane {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.shelf.free"), UiSkin.POSITIVE));
         } else {
             lines.add(TextBlock.Line.of(Component.translatable(n > 1 ? "apoc_trade.shelf.costs_each" : "apoc_trade.shelf.costs"), UiSkin.HEADER));
-            for (ShelfView.CostLine c : o.costs()) {
-                Component have = Component.translatable("apoc_trade.shelf.have", c.kind() == ShelfView.CostKind.OTHER ? Component.translatable(c.payable() ? "apoc_trade.shelf.can_pay" : "apoc_trade.shelf.cannot_pay")
-                        : Component.literal(String.valueOf(c.have())));
-                boolean enough = c.kind() == ShelfView.CostKind.OTHER ? c.payable() : c.have() >= c.amount() * n;
-                lines.add(TextBlock.Line.of(UiIcon.item(c.icon()), Component.empty().append(c.text()).append(" ").append(have),
-                        enough ? UiSkin.PRICE : UiSkin.PRICE_SHORT));
-            }
+            for (ShelfView.CostLine c : o.costs()) lines.add(costLine(c, n));
             if (n > 1 && o.moneyPrice() > 0) {
                 lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.shelf.total", Mailbox.money(o.moneyPrice() * n)), UiSkin.PRICE));
             }

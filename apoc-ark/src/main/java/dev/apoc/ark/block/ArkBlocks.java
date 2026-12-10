@@ -26,7 +26,8 @@ public final class ArkBlocks {
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 6f).sound(SoundType.METAL));
     /**
      * The warehouse cabinet, the delivery machine and the ferry desk. Fixtures of the hull, camps and safehouses: in
-     * survival nobody breaks one or takes one along.
+     * survival nobody breaks one or takes one along. None of their models fills the block, so they hide none of the faces
+     * next to them ({@code noOcclusion}).
      */
     public static final DeferredBlock<FacingBlock.WarehouseCabinet> WAREHOUSE_CABINET = BLOCKS.register("warehouse_cabinet",
             () -> new FacingBlock.WarehouseCabinet(fixture()));
@@ -39,7 +40,7 @@ public final class ArkBlocks {
 
     private static BlockBehaviour.Properties fixture() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3_600_000f).sound(SoundType.METAL)
-                .pushReaction(PushReaction.BLOCK).noLootTable();
+                .pushReaction(PushReaction.BLOCK).noLootTable().noOcclusion();
     }
 
     public static void register(IEventBus modBus) {

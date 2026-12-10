@@ -66,7 +66,7 @@ public final class FerryBerth {
     private static final int MAX_WAIT = 600;
     /** The white the passengers see, over the change of dimension. */
     private static final int COVER_IN = 15, COVER_HOLD = 20, COVER_OUT = 20;
-    /** Ticks the ferry stands on the pad it has brought people to, and takes to come down to its berth again. */
+    /** Ticks the ferry stands on the pad it has brought people to, once they see it, and takes to come down to its berth again. */
     private static final int STANDS = 120, BACK_IN = 160;
     /** How far below the berth's floor and above it someone still stands on it. */
     private static final double BELOW = 1, ABOVE = 2.5;
@@ -246,10 +246,7 @@ public final class FerryBerth {
     private static void setDown(MinecraftServer server, Trip trip) {
         ServerLevel surface = PodLaunches.surface(server);
         // First the ferry, so they have a floor to stand on.
-        if (surface != null && trip.pad != null) {
-            long now = surface.getGameTime();
-            Ferries.visit(surface, trip.pad, trip.facing.toYRot(), FerryFlight.coming(now, now).leaving(now + STANDS, false));
-        }
+        if (surface != null && trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), trip.aboard, STANDS);
         for (int i = 0; surface != null && i < trip.aboard.size(); i++) {
             ServerPlayer player = server.getPlayerList().getPlayer(trip.aboard.get(i));
             if (player == null || !player.isAlive() || !player.level().dimension().equals(ArkDimension.key())) continue;

@@ -114,6 +114,10 @@ public final class MedicalConfig {
                     "natural regeneration for players whatever the naturalRegeneration game rule says.")
             .define("naturalRegeneration", true);
 
+    public static final ModConfigSpec.DoubleValue BED_REGEN = BUILDER
+            .comment("How many times as fast parts recover by themselves while lying on a surgery bed, for the same food.")
+            .defineInRange("bedRegenFactor", 3.0, 1.0, 100.0);
+
     public static final Setting<Double> HEAVY_REGEN_RATE = number("heavyRegenRate", 0.5, 0.25, 0.15, 0.0, 1.0,
             "How fast a heavily hurt part recovers, against a lightly hurt one. A first guess.");
 

@@ -1,0 +1,8 @@
+{
+  "title": "Hidden",
+  "research": {
+    "faction": "apoc_trade:gametest/guild",
+    "minutes": 60,
+    "condition": {"type": "apoc:advancement", "advancement": "minecraft:end/kill_dragon"}
+  }
+}

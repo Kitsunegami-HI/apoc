@@ -15,7 +15,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.annotation.Nullable;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -46,8 +45,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * patient is in reach, and that the drug can go on that part ({@link Drugs#chooseOn}). The use then runs on the server's
  * own clock (the drug need not be in hand), for as long as using it in hand would take the user, with the motion's beats;
  * doing anything else, going down, parting from the patient or moving the drug stops it. When it is done the part is
- * checked again, and only then is the item spent and the drug put to work. Surgery at a bed ({@link Surgery}) runs the
- * same way, with the bed in reach for the item.
+ * checked again, and only then is the item spent and the drug put to work. Surgery ({@link Surgery}) runs the same way,
+ * with the patient on a surgery bed for the item.
  *
  * <p>Nobody is asked or protected: a patient who minds walks off, and an overdose is the players' own business (the
  * owner's rule, #152: what players should mind themselves is left to them).
@@ -66,26 +65,23 @@ public final class Treatments {
         final Item item;
         /** The drug; null for surgery. */
         final @Nullable ResourceLocation drug;
-        /** The surgery bed it is done at; null for a drug. */
-        final @Nullable BlockPos bed;
         final Part part;
         final int length;
         int done;
 
-        Treatment(ServerPlayer user, ServerPlayer patient, int slot, Item item, @Nullable ResourceLocation drug, @Nullable BlockPos bed, Part part, int length) {
+        Treatment(ServerPlayer user, ServerPlayer patient, int slot, Item item, @Nullable ResourceLocation drug, Part part, int length) {
             this.userId = user.getId();
             this.patient = patient.getUUID();
             this.slot = slot;
             this.item = item;
             this.drug = drug;
-            this.bed = bed;
             this.part = part;
             this.length = length;
         }
 
-        /** Whether what it takes is still there: the bed in reach, or the drug in its slot. */
-        boolean holds(ServerPlayer user) {
-            return bed != null ? Surgery.atBed(user, bed) : slot(user, slot).is(item);
+        /** Whether what it takes is still there: the drug in its slot, or the patient on a bed. */
+        boolean holds(ServerPlayer user, ServerPlayer patient) {
+            return drug == null ? Lying.is(patient) : slot(user, slot).is(item);
         }
 
         /** The drug as the data has it; null for surgery. */
@@ -113,33 +109,40 @@ public final class Treatments {
         ResourceLocation id = stack.isEmpty() ? null : Drugs.idOf(stack.getItem());
         Drug drug = id == null ? null : Drugs.get(id);
         if (drug == null) return refuse(user, Component.translatable("apoc_medical.treat.not_a_drug"));
-        ServerPlayer patient = user.getId() == patientId ? user
-                : user.serverLevel().getEntity(patientId) instanceof ServerPlayer p ? p : null;
-        if (patient == null || !near(user, patient) || patient != user && !user.hasLineOfSight(patient)) {
-            return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
-        }
+        ServerPlayer patient = inReach(user, patientId);
+        if (patient == null) return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
         if (part == null) return refuse(user, Component.translatable("apoc_medical.drug.wrong_part"));
         if (Drugs.chooseOn(Reconciler.settle(patient), id, drug, part) instanceof Drugs.Nothing nothing) {
             return refuse(user, nothing.reason());
         }
-        begin(user, new Treatment(user, patient, slot, stack.getItem(), id, null, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user))));
+        begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user))));
         return null;
     }
 
     /**
-     * {@code user} operates on their own {@code part} at the surgery bed at {@code bed} ({@link Surgery}).
+     * {@code user} operates on {@code part} of the player with entity id {@code patientId} (their own for themselves), who lies
+     * on a surgery bed ({@link Surgery}).
      *
      * @return why it did not start, also shown in the user's action bar; null if it did
      */
-    public static @Nullable Component operate(ServerPlayer user, BlockPos bed, @Nullable Part part) {
+    public static @Nullable Component operate(ServerPlayer user, int patientId, @Nullable Part part) {
         PlayerActionEvent action = PlayerActionEvent.check(user, Surgery.ACTION);
         if (action.isCanceled()) {
             return refuse(user, action.reason() != null ? action.reason() : Component.translatable("apoc_medical.treat.refused"));
         }
-        if (!near(user, user) || !Surgery.atBed(user, bed)) return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
-        if (part == null || !operable(user, part)) return refuse(user, Component.translatable("apoc_medical.surgery.nothing_here"));
-        begin(user, new Treatment(user, user, -1, MedicalItems.SURGERY_BED_ITEM.get(), null, bed, part, 20 * MedicalConfig.value(MedicalConfig.SURGERY_SECONDS)));
+        ServerPlayer patient = inReach(user, patientId);
+        if (patient == null) return refuse(user, Component.translatable("apoc_medical.treat.out_of_reach"));
+        if (!Lying.is(patient)) return refuse(user, Component.translatable("apoc_medical.surgery.no_bed"));
+        if (part == null || !operable(patient, part)) return refuse(user, Component.translatable("apoc_medical.surgery.nothing_here"));
+        begin(user, new Treatment(user, patient, -1, MedicalItems.SURGERY_BED_ITEM.get(), null, part, 20 * MedicalConfig.value(MedicalConfig.SURGERY_SECONDS)));
         return null;
+    }
+
+    /** The player with entity id {@code patientId} ({@code user} themselves, perhaps), if near and in sight; otherwise null. */
+    private static @Nullable ServerPlayer inReach(ServerPlayer user, int patientId) {
+        ServerPlayer patient = user.getId() == patientId ? user
+                : user.serverLevel().getEntity(patientId) instanceof ServerPlayer p ? p : null;
+        return patient != null && near(user, patient) && (patient == user || user.hasLineOfSight(patient)) ? patient : null;
     }
 
     private static boolean operable(ServerPlayer patient, Part part) {
@@ -199,7 +202,7 @@ public final class Treatments {
             if (t == null) continue;
             ServerPlayer user = server.getPlayerList().getPlayer(id);
             ServerPlayer patient = server.getPlayerList().getPlayer(t.patient);
-            boolean goes = user != null && patient != null && near(user, patient) && !user.isSprinting() && t.holds(user);
+            boolean goes = user != null && patient != null && near(user, patient) && !user.isSprinting() && t.holds(user, patient);
             if (goes) {
                 t.done++;
                 beat(user, t);
@@ -224,7 +227,7 @@ public final class Treatments {
 
     /** The use is done: the part checked once more, the drug goes on and the item is spent (not a tourniquet taken off). */
     private static void finish(ServerPlayer user, ServerPlayer patient, Treatment t) {
-        if (t.bed != null) {
+        if (t.drug == null) {
             if (operable(patient, t.part)) Surgery.operate(patient, t.part);
             return;
         }
@@ -259,7 +262,7 @@ public final class Treatments {
         if (!(event.getEntity() instanceof ServerPlayer user) || event.getOriginalDamage() <= 0) return;
         Treatment t = UNDER_WAY.get(user.getUUID());
         Drug drug = t == null ? null : t.drug();
-        if (t != null && t.bed != null || drug != null && drug.interruptible()) cancel(user);
+        if (t != null && t.drug == null || drug != null && drug.interruptible()) cancel(user);
     }
 
     /** Going down stops it. */

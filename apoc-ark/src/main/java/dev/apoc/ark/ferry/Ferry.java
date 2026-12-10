@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -40,12 +40,6 @@ public final class Ferry extends Entity {
     private static final double DUST_BELOW = 10;
     /** A client's clock that is this many ticks off is set right at once; less, bit by bit. */
     private static final double CLOCK_OFF = 20;
-
-    /**
-     * The server has the ferry stand there this many ticks less than the clients, at either end: where it has a floor
-     * that a client has not, it would keep putting the player back.
-     */
-    private static final int SLACK = 5;
 
     /** On the server: its pieces ({@link FerryHull}). */
     private final FerryHull[] hull = new FerryHull[FerryHull.COUNT];
@@ -88,14 +82,13 @@ public final class Ferry extends Entity {
 
     /** Whether it stands on its pad, for people to walk in and out of. */
     boolean stands() {
-        return level().isClientSide() ? flight().stands(time(1), 0) : flight().stands(level().getGameTime(), SLACK);
+        return flight().stands(level().isClientSide() ? time(1) : level().getGameTime());
     }
 
     @Override
     public void tick() {
         if (!level().isClientSide()) {
             keepHull();
-            if (stands()) lift();
             return;
         }
         // The server sets a client's game time right once a second, by a tick or so: followed to the letter, the ferry
@@ -110,6 +103,7 @@ public final class Ferry extends Entity {
         place(flight.at(clock));
         noises(flight);
         dust(flight.at(clock));
+        if (stands()) level().players().stream().filter(Player::isLocalPlayer).forEach(this::lift);
     }
 
     /** On the server: sees that it has all its pieces. */
@@ -117,12 +111,14 @@ public final class Ferry extends Entity {
         FerryHull.keep(this, hull);
     }
 
-    /** Whoever is where its floor is (it came down round them) stands on the floor instead. */
-    private void lift() {
+    /**
+     * On a client: {@code player}, whom it moves, stands on the floor if they are where that is: it came down round
+     * them, or was seen too late.
+     */
+    public void lift(Player player) {
+        if (player.isSpectator() || player.isPassenger()) return;
         for (AABB floor : FerryHull.floors(this)) {
-            for (LivingEntity one : level().getEntitiesOfClass(LivingEntity.class, floor.deflate(0.05), e -> !e.isSpectator() && !e.isPassenger())) {
-                one.teleportTo(one.getX(), floor.maxY, one.getZ());
-            }
+            if (floor.deflate(0.05).intersects(player.getBoundingBox())) player.setPos(player.getX(), floor.maxY, player.getZ());
         }
     }
 

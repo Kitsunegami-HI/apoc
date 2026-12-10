@@ -1,8 +1,242 @@
 {
-  "parent": "minecraft:block/cube_bottom_top",
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "top": "minecraft:block/redstone_lamp_on",
-    "side": "minecraft:block/iron_block",
-    "bottom": "minecraft:block/iron_block"
+    "particle": "apoc_raid:block/pickup_beacon"
+  },
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_raid:block/pickup_beacon",
+        "all": "apoc_raid:block/pickup_beacon",
+        "light": "apoc_raid:block/pickup_beacon_light"
+      },
+      "render_type": "minecraft:cutout",
+      "elements": [
+        {
+          "from": [0, 0, 0],
+          "to": [16, 16, 16],
+          "faces": {
+            "north": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all",
+              "cullface": "south"
+            },
+            "west": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all",
+              "cullface": "west"
+            },
+            "east": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all",
+              "cullface": "east"
+            },
+            "up": {
+              "uv": [4.75, 0.25, 8.75, 4.25],
+              "texture": "#all",
+              "cullface": "up"
+            },
+            "down": {
+              "uv": [0.25, 0.25, 4.25, 4.25],
+              "texture": "#all",
+              "cullface": "down"
+            }
+          }
+        },
+        {
+          "from": [0, 16, 0],
+          "to": [16, 16.1, 16],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "up": {
+              "uv": [0.5, 0.5, 8.5, 8.5],
+              "texture": "#light"
+            }
+          }
+        },
+        {
+          "from": [6, 16, 6],
+          "to": [10, 17, 10],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [12.5, 0.5, 14.5, 1],
+              "texture": "#light"
+            },
+            "south": {
+              "uv": [12.5, 0.5, 14.5, 1],
+              "texture": "#light"
+            },
+            "west": {
+              "uv": [12.5, 0.5, 14.5, 1],
+              "texture": "#light"
+            },
+            "east": {
+              "uv": [12.5, 0.5, 14.5, 1],
+              "texture": "#light"
+            },
+            "up": {
+              "uv": [9.5, 0.5, 11.5, 2.5],
+              "texture": "#light"
+            }
+          }
+        }
+      ]
+    },
+    "beam": {
+      "parent": "minecraft:block/block",
+      "render_type": "minecraft:translucent",
+      "textures": {
+        "particle": "apoc_raid:block/pickup_beacon",
+        "beam": "apoc_raid:block/pickup_beacon_beam"
+      },
+      "elements": [
+        {
+          "from": [5, 16.2, 5],
+          "to": [11, 32, 5],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [5, 16.2, 5],
+          "to": [11, 32, 5],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "south": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [5, 16.2, 5],
+          "to": [5, 32, 11],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "west": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [5, 16.2, 5],
+          "to": [5, 32, 11],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "east": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [5, 16.2, 11],
+          "to": [11, 32, 11],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [5, 16.2, 11],
+          "to": [11, 32, 11],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "south": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [11, 16.2, 5],
+          "to": [11, 32, 11],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "west": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        },
+        {
+          "from": [11, 16.2, 5],
+          "to": [11, 32, 11],
+          "shade": false,
+          "neoforge_data": {
+            "block_light": 15,
+            "sky_light": 15,
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "east": {
+              "uv": [0, 0, 6, 15.8],
+              "texture": "#beam"
+            }
+          }
+        }
+      ]
+    }
   }
 }

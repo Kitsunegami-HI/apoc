@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.net.TreatPackets;
 import dev.apoc.medical.scan.Scan;
@@ -15,7 +16,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -25,10 +25,16 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/** Opening the medical screen (#135): a key, on the player looked at or oneself; a button in the inventory; a scan; a surgery bed. */
+/**
+ * Opening the medical screen (#135): a key, on the player looked at or oneself; a button in the inventory; a scan; lying
+ * down on a surgery bed.
+ */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalKeys {
     public static final KeyMapping OPEN = new KeyMapping("key.apoc_medical.wounds", InputConstants.KEY_H, "key.categories.apoc_medical");
+
+    /** Whether the player lay on a surgery bed the last tick. */
+    private static boolean lying;
 
     private MedicalKeys() {}
 
@@ -41,6 +47,9 @@ public final class MedicalKeys {
     static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         while (OPEN.consumeClick()) if (mc.screen == null && mc.player != null) open(mc, lookedAt(mc, mc.player));
+        boolean lies = mc.player != null && Lying.is(mc.player);
+        if (lies && !lying && mc.screen == null) open(mc, mc.player);
+        lying = lies;
     }
 
     /** The player in the crosshairs, if near enough to treat; oneself otherwise, and always while downed. */
@@ -50,20 +59,14 @@ public final class MedicalKeys {
     }
 
     private static void open(Minecraft mc, AbstractClientPlayer patient) {
-        if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient, null, null));
-    }
-
-    /** The surgery bed at {@code bed} was used: the screen opens on oneself, with surgery. */
-    public static void atBed(BlockPos bed) {
-        Minecraft mc = Minecraft.getInstance();
-        mc.setScreen(new MedicalScreen(mc.player, mc.player, null, bed));
+        if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient, null));
     }
 
     /** A scan is done (#158): the screen opens on the player scanned, with what was found, unless something else is open. */
     public static void scanned(Scan scan) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen == null && mc.level != null && mc.level.getEntity(scan.patient()) instanceof AbstractClientPlayer patient) {
-            mc.setScreen(new MedicalScreen(mc.player, patient, scan, null));
+            mc.setScreen(new MedicalScreen(mc.player, patient, scan));
         }
     }
 

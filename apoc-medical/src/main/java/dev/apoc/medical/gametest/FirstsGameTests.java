@@ -5,19 +5,16 @@ import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
-import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.MedicalItems;
-import dev.apoc.medical.drug.Treatments;
 import dev.apoc.medical.injury.Injuries;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.advancements.AdvancementHolder;
-import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -92,11 +89,9 @@ public final class FirstsGameTests {
 
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void operating(GameTestHelper h) {
-        ServerPlayer player = survivor(h);
-        BlockPos bed = new BlockPos(0, 1, 0);
-        h.setBlock(bed, MedicalItems.SURGERY_BED.get());
+        ServerPlayer player = SurgeryGameTests.lying(h);
         Bodies.of(player).set(Part.LEFT_LEG, 0);
-        MedicalConfig.with(MedicalConfig.SURGERY_SECONDS, 1, () -> Treatments.operate(player, h.absolutePos(bed), Part.LEFT_LEG));
+        SurgeryGameTests.operate(player, player, Part.LEFT_LEG);
         has(h, player, "surgery begun");
         h.runAtTickTime(25, () -> {
             has(h, player, "surgery done", Firsts.SURGERY);

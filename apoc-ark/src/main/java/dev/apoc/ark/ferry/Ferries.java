@@ -4,8 +4,12 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.service.PickupQuery;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -13,12 +17,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -42,6 +49,9 @@ public final class Ferries {
             .sized(1, 1).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_hull"));
 
+    /** How long a ferry waits at most for those it has brought to see it. */
+    private static final int MAX_UNSEEN = 400;
+
     private static final List<Visit> VISITS = new ArrayList<>();
 
     private Ferries() {}
@@ -56,6 +66,10 @@ public final class Ferries {
         final float facing;
         FerryFlight flight;
         @Nullable Ferry ferry;
+        /** Who has yet to see it: it leaves {@code stays} ticks after the last of them does, or at {@code until} anyway. */
+        final Set<UUID> unseen = new HashSet<>();
+        int stays;
+        long until;
 
         Visit(GlobalPos beacon, float facing, FerryFlight flight) {
             this.beacon = beacon;
@@ -79,6 +93,19 @@ public final class Ferries {
         Visit visit = new Visit(GlobalPos.of(level.dimension(), beacon), facing, flight);
         visit.ferry = appear(level, visit);
         VISITS.add(visit);
+    }
+
+    /**
+     * A ferry stands on the pad over the block at {@code beacon}, having brought {@code passengers}: it leaves
+     * {@code stays} ticks after they all have it in sight.
+     */
+    static void bring(ServerLevel level, BlockPos beacon, float facing, Collection<UUID> passengers, int stays) {
+        long now = level.getGameTime();
+        visit(level, beacon, facing, FerryFlight.coming(now, now));
+        Visit visit = VISITS.getLast();
+        visit.unseen.addAll(passengers);
+        visit.stays = stays;
+        visit.until = now + MAX_UNSEEN;
     }
 
     /** The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its way. */
@@ -129,11 +156,31 @@ public final class Ferries {
             ServerLevel level = event.getServer().getLevel(visit.beacon.dimension());
             if (level != null && !visit.flight.gone(level.getGameTime())) {
                 if (visit.ferry == null || visit.ferry.isRemoved()) visit.ferry = appear(level, visit);
+                if (!visit.unseen.isEmpty()) await(level, visit);
                 return false;
             }
             if (visit.ferry != null) visit.ferry.discard();
             return true;
         });
+    }
+
+    private static void await(ServerLevel level, Visit visit) {
+        long now = level.getGameTime();
+        List<ServerPlayer> seeing = visit.ferry == null ? List.of() : level.getChunkSource().chunkMap.getPlayersWatching(visit.ferry);
+        visit.unseen.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer player) || seeing.contains(player));
+        if (now >= visit.until) visit.unseen.clear();
+        if (visit.unseen.isEmpty() && visit.flight.leaves() == FerryFlight.STAYS) visit.fly(visit.flight.leaving(now + visit.stays, false));
+    }
+
+    /**
+     * A client that gets the ground a ferry stands on gets the ferry with it. Vanilla would next look what a player sees
+     * as they move: too late, for one standing in it.
+     */
+    @SubscribeEvent
+    static void onChunkSent(ChunkWatchEvent.Sent event) {
+        boolean ferryThere = VISITS.stream().anyMatch(v -> v.beacon.dimension() == event.getLevel().dimension()
+                && event.getPos().getChessboardDistance(new ChunkPos(v.beacon.pos())) <= 1);
+        if (ferryThere) event.getLevel().getChunkSource().move(event.getPlayer());
     }
 
     /** Puts {@code visit}'s ferry at its pad, if the pad is loaded. */
