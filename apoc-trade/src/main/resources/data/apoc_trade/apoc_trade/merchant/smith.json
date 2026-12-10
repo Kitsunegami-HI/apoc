@@ -1,5 +1,6 @@
 {
   "name": {"translate": "apoc_trade.merchant.smith.name"},
+  "skin": "apoc_trade:textures/entity/merchant/smith.png",
   "shelf": "apoc_trade:smith",
   "faction": "apoc_trade:farm",
   "greetings": [

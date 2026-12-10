@@ -1,13 +1,15 @@
-"""apoc-trade's five merchants (#186): vanilla player skins, 64x64, wide arms, with the outer layer.
+"""apoc-trade's seven merchants (#186): vanilla player skins, 64x64, wide arms, with the outer layer.
 
-One person per faction (design doc, "商人与经济 Mod"), told apart across a room by main colour and by what the outer layer
-builds on the same body:
+People of five factions (design doc, "商人与经济 Mod"), told apart across a room by main colour and by what the outer layer
+builds on the same body; two of one faction share a mark:
 
   military    方舟军务处  navy         the quartermaster: peaked cap, greatcoat, steel pauldron, a brass forearm
+  mechanic    方舟军务处  yellow       the mechanic: headset, coverall and drop harness; the office's navy, copper and badge
   mages       魔术结社    violet       the researcher: hood, shoulder cape, robe to the floor, a porcelain doll's hand
   clinic      教会医疗团  white + red  the sister: veil, red stole, surgical apron
   scavengers  拾荒者工会  rust         the broker: goggles and respirator, a cloak over one shoulder, a road-sign pauldron
   farm        后勤农场    green        the cook: straw hat, ginger braids, knitted jumper, linen apron
+  smith       后勤农场    soot black   the smith: bald and bearded, bare arms, a hide apron; the cook's green
 
 Nobody wears a red cross or a red plus (protected emblems): the church's sign is a ring. Nothing purple sits on a
 forehead either: that is the infected's spell core.
@@ -33,11 +35,13 @@ SNOW = ramp('snow', '#727b87', '#969fa9', '#b6bdc5', '#d0d5da', '#e3e6e9', '#f1f
 SCARLET = ramp('scarlet', '#4b0f15', '#70161d', '#971f27', '#bc2c34', '#d24b4d', '#e57c77')
 EMBER = ramp('ember', '#3b180d', '#5b2612', '#82391a', '#aa5024', '#c96a33', '#df894d', '#efb07c')
 HAZARD = ramp('hazard', '#4f3c10', '#7a5e17', '#a98420', '#d2a92e', '#ecc94e', '#f7e08a')
+SIGNAL = ramp('signal', '#553d0e', '#835f16', '#b4861f', '#dda52c', '#f0c146', '#f9de85')
 LEAF = ramp('leaf', '#1c2a14', '#2a3e1c', '#3b5627', '#506f35', '#698a48', '#85a561', '#a6c184')
 STRAW = ramp('straw', '#503b18', '#755822', '#9b7831', '#be9a48', '#d6b866', '#e8d18d', '#f3e5b6')
 GINGER = ramp('ginger', '#3f180c', '#602612', '#86391b', '#ab5228', '#c96f3c', '#df925d')
 LILAC = ramp('lilac', '#3f375a', '#5a517c', '#7a709e', '#9b92bc', '#bcb5d5', '#d9d4e9', '#f0edf7')
 PORCELAIN = ramp('porcelain', '#78727f', '#a29ca8', '#c5c0c8', '#dfdbdf', '#f1eeef', '#fbfaf9')
+SOOT = ramp('soot', '#0f0d0c', '#191614', '#24201d', '#312c28', '#403933', '#544a41', '#6b5f52')
 BRASS = ramp('brass', '#38260f', '#5a4019', '#826127', '#a98439', '#caa453', '#e3c67d', '#f4e5b2')
 
 
@@ -324,6 +328,140 @@ def boots(t: Merchant, leg: Part, col: Ramp, top: int, tag: str, sole: Colour) -
     for x in range(4):
         for z in range(4):
             leg.bottom(x, z, sole)
+
+
+# --- 方舟军务处: the mechanic ---------------------------------------------------------------------
+
+def mechanic() -> Canvas:
+    t = Merchant('mechanic')
+    sk, hair, suit, navy, strap = TAN, P.HAIR_DARK, SIGNAL, MARINE, P.CHARCOAL
+    t.bare_head(sk, 5)
+    for s, y in t.head.each_strip():
+        face, x = t.head.face_of(s)
+        if face != 'front' and (y <= 5 or face == 'back' and y <= 6):
+            t.head.strip(s, y, hair[3 - (y >= 5) + (t.r('hair', s) < 0.3)])
+    for x in range(8):
+        for z in range(8):
+            t.head.top(x, z, hair[4 - (t.r('crown', x, z) < 0.3)])
+    art(t.head.front, '''
+        hhHhhhHh
+        hHhhHhhh
+        hhshshhh
+        hLLssLLh
+        hEIssIEh
+        hEissiEh
+        sssmmsoo
+        dssssooo
+    ''', {'h': hair[3], 'H': hair[5], 's': sk[5], 'd': sk[4], 'L': hair[0], 'E': SNOW[5], 'I': (0x3B, 0x24, 0x18, 255),
+          'i': (0x7C, 0x50, 0x2C, 255), 'm': (0xB4, 0x6A, 0x5A, 255), 'o': strap[4]})
+    t.head.front(5, 7, sk[4])
+    t.head.front(6, 6, sk[3])                              # the oil wiped across her cheek, thinning out
+    # The headset: a yellow band over the crown, a cup on each ear, the microphone round to her mouth.
+    for x in range(8):
+        t.hat.top(x, 3, suit[4])
+        t.hat.top(x, 4, suit[3])
+    for side in (t.hat.right, t.hat.left):
+        art(side, '''
+            .yY.
+            .yY.
+            YYYY
+            YkKY
+            YkkY
+            yyyy
+        ''', {'k': strap[2], 'K': strap[5], 'y': suit[3], 'Y': suit[4]}, 2, 0)
+    t.hat.left(1, 6, strap[3])
+    t.hat.left(0, 6, strap[3])
+    t.hat.front(7, 6, strap[3])
+    t.hat.front(6, 6, strap[3])
+    t.hat.front(5, 6, strap[5])
+
+    # The coverall, yellow so a pod crew sees her, with the office's navy collar; a drop harness over it.
+    t.cloth(t.body, suit, 3, range(0, 12), 'suit', folds=0.2)
+    t.lid(t.body, suit, 4, 'suit', bottom=1)
+    for y in range(2, 12):
+        t.body.front(4, y, suit[1])                        # the zip
+    # The office's brass badge on her chest; a pouch and two flares on the belt.
+    art(t.jacket.front, '''
+        nnN..Nnn
+        .k....k.
+        .k...Bk.
+        .knN.bk.
+        .knn..k.
+        .kkCCkk.
+        .k....k.
+        .k....k.
+        lllAAlll
+        LLLaafLf
+        ppp..r.r
+        pPp..r.r
+    ''', {'n': navy[4], 'N': navy[5], 'k': strap[3], 'r': SCARLET[3], 'f': SNOW[5], 'B': BRASS[6], 'b': BRASS[4],
+          'C': P.COPPER[4], 'p': P.LEATHER[4], 'P': P.LEATHER[2], 'l': P.LEATHER[4], 'L': P.LEATHER[2], 'A': BRASS[5],
+          'a': BRASS[3]})
+    for s in range(t.jacket.strip_w):
+        face, x = t.jacket.face_of(s)
+        if face != 'front':
+            t.jacket.strip(s, 0, navy[4])
+            t.jacket.strip(s, 8, P.LEATHER[4])
+            t.jacket.strip(s, 9, P.LEATHER[2])
+    for x in range(8):
+        for z in range(4):
+            if x in (0, 1, 6, 7) or z == 0:
+                t.jacket.top(x, z, strap[4] if x in (1, 6) else navy[4])
+    # Behind: the harness crosses, with the ring the pod's line clips to.
+    art(t.jacket.back, '''
+        nknnnnkn
+        .kk..kk.
+        ..kkkk..
+        ...CC...
+        ..CooC..
+        ...CC...
+        ..kkkk..
+        .kk..kk.
+    ''', {'n': navy[4], 'k': strap[3], 'C': P.COPPER[4], 'o': P.COPPER[1]})
+
+    # Arms: navy at the shoulder over the office's copper band, then yellow to the big gloves.
+    for arm, sleeve, tag in ((t.ra, t.rs, 'ra'), (t.la, t.ls, 'la')):
+        t.cloth(arm, suit, 3, range(0, 8), tag)
+        t.lid(arm, suit, 4, tag)
+        t.cloth(arm, navy, 3, range(8, 12), tag + 'glove', folds=0)
+        t.cloth(sleeve, navy, 4, range(0, 3), tag + 'cap', folds=0, rough=0)
+        t.lid(sleeve, navy, 5, tag + 'cap')
+        t.ring(sleeve, 3, P.COPPER, 4)
+        t.ring(sleeve, 7, suit, 4)                         # the cuff, turned back
+        for s in range(arm.strip_w):
+            face, x = arm.face_of(s)
+            if face in ('front', 'back') and x in (0, 2):
+                arm.strip(s, 11, navy[1])
+        for x in range(4):
+            for z in range(4):
+                arm.bottom(x, z, navy[2])
+
+    # Legs: the coverall, harness straps round the thighs, knee pads, black boots with copper toes.
+    for leg, over, tag in ((t.rl, t.rp, 'rl'), (t.ll, t.lp, 'll')):
+        t.cloth(leg, suit, 3, range(0, 8), tag, folds=0.3)
+        t.lid(leg, suit, 3, tag)
+        boots(t, leg, strap, 8, tag, sole=strap[0])
+        for x in range(4):
+            leg.front(x, 10, P.COPPER[4 if x in (1, 2) else 3])
+        t.ring(over, 1, strap, 3)
+        t.ring(over, 7, P.COPPER, 3)
+        art(over.front, '''
+            .KK.
+            KkkK
+            KkkK
+            .kk.
+        ''', {'K': strap[4], 'k': strap[2]}, 0, 3)
+    # A spanner down her right thigh.
+    art(t.rp.right, '''
+        i..i
+        iIIi
+        .iI.
+        .iI.
+        .iI.
+        .iI.
+        .ii.
+    ''', {'i': P.IRON[5], 'I': P.IRON[6]})
+    return t.c
 
 
 # --- 魔术结社: the researcher ----------------------------------------------------------------------
@@ -978,12 +1116,162 @@ def farm() -> Canvas:
     return t.c
 
 
+# --- 后勤农场: the smith --------------------------------------------------------------------------
+
+def smith() -> Canvas:
+    t = Merchant('smith')
+    sk, beard, hide, shirt = RUDDY, GINGER, SOOT, P.LINEN
+    t.bare_head(sk, 4)
+    for x in range(8):
+        for z in range(8):
+            t.head.top(x, z, sk[6 if 2 <= x <= 4 and 3 <= z <= 5 else 5])  # the light on a bald head
+    art(t.head.front, '''
+        SSSSSSSS
+        ssssssss
+        ssssssss
+        sBBssBBs
+        lWussuWl
+        lssSnssl
+        bMMMMMMb
+        bbbmmbbb
+    ''', {'s': sk[4], 'S': sk[5], 'l': sk[3], 'B': beard[2], 'W': SNOW[4],
+          'u': P.DENIM[3], 'n': sk[3], 'b': beard[3], 'M': beard[4],
+          'm': (0x8E, 0x48, 0x3C, 255)})
+    for side, e in ((t.head.right, (4, 5, 6, 7)), (t.head.left, (3, 2, 1, 0))):
+        side(e[0], 3, sk[3])                               # ear
+        side(e[0], 4, sk[2])
+        for z in e[1:]:
+            for y in range(5, 8):
+                side(z, y, beard[3 - (y == 7)])
+        side(e[2], 4, beard[3])
+        side(e[2], 3, beard[2])
+    # The headband, the same green as the cook's ribbon, knotted behind; the beard, thick enough to stand off the chin.
+    for s in range(t.hat.strip_w):
+        t.hat.strip(s, 1, LEAF[4 if s % 3 else 3])
+        t.hat.strip(s, 2, LEAF[3 if s % 4 else 2])
+    for x, y in ((3, 2), (4, 2), (3, 3), (4, 3), (3, 4), (4, 4), (4, 5)):
+        t.hat.back(x, y, LEAF[5 - (y > 2) - (y > 3)])
+    art(t.hat.front, '''
+        g......g
+        gMMMMMMg
+        GgG..GgG
+    ''', {'g': beard[3], 'G': beard[4], 'M': beard[5]}, 0, 5)
+    for side, e in ((t.hat.right, (5, 6, 7)), (t.hat.left, (2, 1, 0))):
+        for z in e:
+            for y in (5, 6, 7):
+                side(z, y, beard[4 - (y == 7) - (t.r('whisker', z, y) < 0.3)])
+
+    # A sleeveless linen undershirt, a soot-black hide apron over it.
+    t.cloth(t.body, shirt, 4, range(0, 12), 'shirt', folds=0.3)
+    t.lid(t.body, shirt, 5, 'shirt', bottom=2)
+    for x in (2, 3, 4, 5):
+        t.body.front(x, 0, sk[4 - (x in (2, 5))])
+    for s in range(t.body.strip_w):
+        t.body.strip(s, 8, P.LEATHER[4])
+        t.body.strip(s, 9, P.LEATHER[2])
+    for x in range(1, 7):
+        for y in range(2, 12):
+            t.jacket.front(x, y, hide[4 - (x in (1, 6)) - (y >= 10) + (y == 2) - (t.r('apron', x, y) < 0.12)])
+    art(t.jacket.front, '''
+        .hgggGh.
+        .hgGggh.
+        .ihGghi.
+        ...gg...
+        ........
+        ........
+        ..e.....
+        ........
+        llllIlll
+        LLLLiLLL
+    ''', {'h': hide[5], 'i': P.IRON[6], 'g': beard[3], 'G': beard[4], 'e': EMBER[3],
+          'l': P.LEATHER[4], 'L': P.LEATHER[2], 'I': P.IRON[6], 'i': P.IRON[4]})
+    for x in (1, 6):
+        t.jacket.front(x, 2, P.IRON[6])                    # the studs its straps hook on
+    for s in range(t.jacket.strip_w):
+        face, x = t.jacket.face_of(s)
+        if face != 'front':
+            t.jacket.strip(s, 8, P.LEATHER[4])
+            t.jacket.strip(s, 9, P.LEATHER[2])
+    for x in (1, 6):
+        for z in range(4):
+            t.jacket.top(x, z, hide[5])
+    # Behind: a quiver across the back, arrows standing out of it.
+    art(t.jacket.back, '''
+        .h...wgw
+        .h...wgw
+        ..h.bbbb
+        ..h.qQqk
+        ...qQqk.
+        ...qQqk.
+        ..qQqkh.
+        ..bbbbh.
+        .qQqklll
+        .qqkLLLL
+    ''', {'h': hide[5], 'w': SNOW[5], 'g': LEAF[5], 'b': BRASS[4],
+          'q': P.LEATHER[4], 'Q': P.LEATHER[6], 'k': P.LEATHER[2],
+          'l': P.LEATHER[4], 'L': P.LEATHER[2]})
+
+    # Arms: bare to the shoulder; a strap round the hammer arm, a gauntlet to the elbow on the other.
+    for arm, tag in ((t.ra, 'ra'), (t.la, 'la')):
+        t.skin(arm, sk, range(0, 12), tag)
+        for s in range(arm.strip_w):
+            face, x = arm.face_of(s)
+            arm.strip(s, 5, sk[3])                         # the crook of the elbow
+            if face in ('front', 'back') and x in (0, 2):
+                arm.strip(s, 11, sk[2])
+        outer = arm.right if arm is t.ra else arm.left
+        for z in (1, 2):
+            outer(z, 2, sk[5])                             # the light on a heavy shoulder
+            outer(z, 3, sk[5])
+        for x in range(4):
+            for z in range(4):
+                arm.top(x, z, sk[5])
+                arm.bottom(x, z, sk[2])
+    t.ring(t.rs, 2, P.LEATHER, 4)
+    t.ring(t.rs, 3, P.LEATHER, 2)
+    t.cloth(t.la, hide, 4, range(6, 12), 'gauntlet', folds=0)
+    t.cloth(t.ls, hide, 4, range(6, 9), 'cuff', folds=0)
+    t.ring(t.ls, 6, hide, 6)
+    for x in range(4):
+        for z in range(4):
+            t.la.bottom(x, z, hide[2])
+
+    # Legs: thick trousers, the apron to the shin in two halves, iron-capped boots; his hammer at the left hip.
+    for leg, over, tag in ((t.rl, t.rp, 'rl'), (t.ll, t.lp, 'll')):
+        t.cloth(leg, P.LEATHER, 3, range(0, 9), tag, rough=0.15)
+        t.lid(leg, P.LEATHER, 3, tag)
+        boots(t, leg, hide, 9, tag, sole=hide[0])
+        for x in range(4):
+            leg.front(x, 11, P.IRON[4 + (x in (1, 2))])
+            leg.front(x, 10, P.IRON[3 + (x in (1, 2))])
+        # The legs' inner columns overlap in the game, so both must be the same colour or they flicker.
+        inner, edge = (3, 1) if leg is t.rl else (0, 2)
+        for x in range(min(inner, edge), max(inner, edge) + 1):
+            for y in range(8):
+                worn = x != inner and t.r(tag, 'apron', x, y) < 0.12
+                over.front(x, y, hide[4 - (y == 7) - (x == edge) - worn])
+    for x, y in ((2, 6), (1, 3)):
+        t.rp.front(x, y, EMBER[2 + (y == 3)])              # where sparks have landed
+    art(t.lp.front, '''
+        .III
+        .IiI
+        ..W.
+        ..w.
+        ..W.
+        ..w.
+        ..w.
+    ''', {'I': P.IRON[6], 'i': P.IRON[4], 'w': P.WOOD[4], 'W': P.WOOD[5]})
+    return t.c
+
+
 MERCHANTS = {
     'military': military,
+    'mechanic': mechanic,
     'mages': mage,
     'clinic': clinic,
     'scavengers': scavenger,
     'farm': farm,
+    'smith': smith,
 }
 """What draws each skin, by the merchant's id in apoc-trade (data/apoc_trade/apoc_trade/merchant/)."""
 

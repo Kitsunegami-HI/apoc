@@ -1,5 +1,6 @@
 {
   "name": {"translate": "apoc_trade.merchant.mechanic.name"},
+  "skin": "apoc_trade:textures/entity/merchant/mechanic.png",
   "shelf": "apoc_trade:mechanic",
   "faction": "apoc_trade:military",
   "greetings": [

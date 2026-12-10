@@ -28,8 +28,7 @@ class MerchantSkinsTest {
         assertFalse(merchants.isEmpty(), "no merchants");
         for (Path merchant : merchants) {
             JsonObject json = JsonParser.parseString(Files.readString(merchant)).getAsJsonObject();
-            // Not drawn yet: the default skin.
-            if (!json.has("skin")) continue;
+            assertTrue(json.has("skin"), merchant + " has no skin");
             String skin = json.get("skin").getAsString();
             assertTrue(skin.startsWith("apoc_trade:"), merchant + " borrows " + skin);
             Path texture = RESOURCES.resolve("assets/apoc_trade").resolve(skin.substring("apoc_trade:".length()));
