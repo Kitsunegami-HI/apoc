@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/blast_airlock_panel",
+    "panel": "apoc_facility:block/blast_airlock_panel",
+    "rib": "apoc_facility:block/iron_frame",
+    "glass": "apoc_facility:block/glass_wire"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [4, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#rib"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#rib"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#panel"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#panel"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#rib"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#rib"
+        }
+      }
+    },
+    {
+      "from": [-0.4, 12, 1],
+      "to": [4.4, 15, 15],
+      "faces": {
+        "north": {
+          "uv": [11.6, 1, 16, 4],
+          "texture": "#rib"
+        },
+        "south": {
+          "uv": [0, 1, 4.4, 4],
+          "texture": "#rib"
+        },
+        "east": {
+          "uv": [1, 1, 15, 4],
+          "texture": "#rib"
+        },
+        "west": {
+          "uv": [1, 1, 15, 4],
+          "texture": "#rib"
+        },
+        "up": {
+          "uv": [0, 1, 4.4, 15],
+          "texture": "#rib"
+        },
+        "down": {
+          "uv": [0, 1, 4.4, 15],
+          "texture": "#rib"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

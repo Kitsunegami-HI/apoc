@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "apoc_facility:block/reinforced_floor_plate"
+    }
+  }
+}
