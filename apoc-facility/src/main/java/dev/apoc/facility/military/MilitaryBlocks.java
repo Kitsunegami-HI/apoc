@@ -35,7 +35,7 @@ public final class MilitaryBlocks {
                     .mapColor(MapColor.SAND).strength(1.5f, 6.0f).sound(SoundType.SAND).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> GABION_BARRIER = reg("gabion_barrier",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.GABION,
-                    prop(MapColor.SAND, 4.0f, 12.0f, SoundType.GRAVEL)));
+                    prop(MapColor.SAND, 4.0f, 12.0f, SoundType.GRAVEL).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> JERSEY_BARRIER = reg("jersey_barrier",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERSEY_BARRIER,
                     prop(MapColor.STONE, 3.5f, 10.0f, SoundType.STONE).noOcclusion()));
@@ -127,7 +127,7 @@ public final class MilitaryBlocks {
                     prop(MapColor.COLOR_GREEN, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> TRAILER_GENERATOR = reg("trailer_generator",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.FULL, false, false,
-                    prop(MapColor.COLOR_GREEN, 3.0f, 8.0f, SoundType.METAL)));
+                    prop(MapColor.COLOR_GREEN, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> RADIO_STATION = reg("radio_station",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.CONSOLE, false, true,
                     litProp(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL, 3).noOcclusion()));
