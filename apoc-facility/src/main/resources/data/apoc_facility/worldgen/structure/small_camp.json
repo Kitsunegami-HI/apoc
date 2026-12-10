@@ -1,5 +1,6 @@
 {
-  "type": "minecraft:jigsaw",
+  "type": "apoc_facility:level_ground",
+  "max_slope": 6,
   "biomes": "#apoc_facility:has_structure/small_camp_woodland",
   "step": "surface_structures",
   "spawn_overrides": {},

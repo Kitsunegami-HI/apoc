@@ -50,6 +50,18 @@ public final class RuinGameTests {
         h.succeed();
     }
 
+    @GameTest(template = AREA, batch = BATCH)
+    public static void theSmallCampRuined(GameTestHelper h) {
+        for (String variant : List.of("woodland", "desert")) ruin(h, "small_camp/" + variant, new BlockPos(20, 2, 17), 20);
+        h.succeed();
+    }
+
+    @GameTest(template = AREA, batch = BATCH)
+    public static void theStrongpointRuined(GameTestHelper h) {
+        for (String variant : List.of("woodland", "desert")) ruin(h, "strongpoint/" + variant, new BlockPos(35, 2, 28), 60);
+        h.succeed();
+    }
+
     /**
      * Ruins it four times, each otherwise: what is in its locked room, and what cannot be broken, is as it was, and so
      * are its containers; outside no lamp burns; no door hangs by half; and at least {@code least} blocks are changed.
