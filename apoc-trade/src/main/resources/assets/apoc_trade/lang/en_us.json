@@ -148,5 +148,14 @@
   "apoc_trade.merchant.farm.greeting.1": "Skin and bones! Grab something to eat.",
   "apoc_trade.merchant.farm.greeting.2": "Right off the stove. Good timing, dear.",
   "apoc_trade.merchant.farm.greeting.3": "Freezing up here today. Warm up first.",
-  "apoc_trade.merchant.farm.greeting.4": "Picked fresh this morning. Smell that!"
+  "apoc_trade.merchant.farm.greeting.4": "Picked fresh this morning. Smell that!",
+  "apoc_trade.faction.military": "Quartermasters",
+  "apoc_trade.faction.mages": "Arcane Society",
+  "apoc_trade.faction.clinic": "Church Medics",
+  "apoc_trade.faction.scavengers": "Scavengers' Guild",
+  "apoc_trade.faction.farm": "Supply Farm",
+  "apoc_trade.trust.next": "%s: trust %s · %s to go",
+  "apoc_trade.trust.top": "%s: trust %s, the highest",
+  "apoc_trade.trust.up": "%s: trust level %s!",
+  "apoc_trade.trust.wanting": "Needs trust level %2$s with %1$s"
 }

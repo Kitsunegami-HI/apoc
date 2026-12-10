@@ -1,0 +1,4 @@
+{
+  "name": {"translate": "apoc_trade.faction.clinic"},
+  "trust": [500, 2000, 6000]
+}

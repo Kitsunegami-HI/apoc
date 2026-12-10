@@ -9,6 +9,7 @@ import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.merchant.Merchant;
+import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.shelf.Shelf;
@@ -145,7 +146,12 @@ public final class TradeScenes {
                         s -> centre(grid(s).cellRect(1))),
                 // The merchants themselves (no screen), and what using one opens.
                 new Scene("merchants", TradePoints.Kind.SHELF, ApocTrade.id("farm"), p -> {}, s -> {}, s -> new double[] {0, 0}),
-                new Scene("merchant", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> money(p, 120), s -> {}, s -> new double[] {0, 0}));
+                new Scene("merchant", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> money(p, 120), s -> {}, s -> rowCentre(s, 2)),
+                new Scene("merchant_trusted", TradePoints.Kind.SHELF, ApocTrade.id("farm"), p -> {
+                    money(p, 900);
+                    Trust trust = Trust.get(p.server);
+                    trust.add(p.getUUID(), ApocTrade.id("farm"), 480 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
+                }, s -> buy(s), s -> new double[] {0, 0}));
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
                 for (Scene scene : scenes) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
@@ -156,6 +162,12 @@ public final class TradeScenes {
     private TradeScenes() {}
 
     // --- what the scenes do
+
+    /** Buys one, as pressing the button would. */
+    private static void buy(UiScreen s) {
+        double[] at = centre(widget(s, UiButton.class, 1));
+        s.mouseClicked(at[0], at[1], 0);
+    }
 
     private static void money(ServerPlayer player, long amount) {
         Accounts accounts = Accounts.get(player.server);
@@ -364,7 +376,7 @@ public final class TradeScenes {
                     merchant.setYHeadRot(180);
                     merchant.setYBodyRot(180);
                     level.addFreshEntity(merchant);
-                    if (scene.name().equals("merchant") && scene.id().getPath().equals(id)) player.interactOn(merchant, InteractionHand.MAIN_HAND);
+                    if (!scene.name().equals("merchants") && scene.id().getPath().equals(id)) player.interactOn(merchant, InteractionHand.MAIN_HAND);
                 }
                 return;
             }

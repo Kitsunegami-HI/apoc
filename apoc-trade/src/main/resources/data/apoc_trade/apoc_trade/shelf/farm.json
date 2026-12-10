@@ -7,24 +7,27 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}}
     },
     {
-      "id": "beef",
-      "price": [{"type": "apoc:money", "amount": 35}],
-      "reward": {"type": "apoc:item", "item": {"id": "minecraft:cooked_beef", "count": 3}}
+      "id": "carrots",
+      "price": [{"type": "apoc:money", "amount": 12}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:carrot", "count": 4}}
     },
     {
       "id": "stew",
       "price": [{"type": "apoc:money", "amount": 18}],
-      "reward": {"type": "apoc:item", "item": {"id": "minecraft:mushroom_stew"}}
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:mushroom_stew"}},
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 2}
     },
     {
       "id": "pie",
       "price": [{"type": "apoc:money", "amount": 25}],
-      "reward": {"type": "apoc:item", "item": {"id": "minecraft:pumpkin_pie", "count": 2}}
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:pumpkin_pie", "count": 2}},
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 2}
     },
     {
-      "id": "carrots",
-      "price": [{"type": "apoc:money", "amount": 12}],
-      "reward": {"type": "apoc:item", "item": {"id": "minecraft:carrot", "count": 4}}
+      "id": "beef",
+      "price": [{"type": "apoc:money", "amount": 35}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:cooked_beef", "count": 3}},
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 3}
     }
   ]
 }
