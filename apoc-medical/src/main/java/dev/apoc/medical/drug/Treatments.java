@@ -26,6 +26,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +34,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
@@ -352,10 +354,9 @@ public final class Treatments {
 
     /**
      * Doing anything else stops the use: both hands are busy. Starting to use something in hand, an attack, a click on a
-     * block, an entity or the air, refused by someone else's rule or not. Firing a gun goes through its own mod's event,
-     * and is not seen here until {@code compat/tacz} is there.
+     * block, an entity or the air, refused by someone else's rule or not; and shooting ({@link #shoots}).
      */
-    private static void act(Entity entity) {
+    private static void act(@Nullable Entity entity) {
         if (entity instanceof ServerPlayer user) stop(user);
     }
 
@@ -392,6 +393,17 @@ public final class Treatments {
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
     static void useEntityAt(PlayerInteractEvent.EntityInteractSpecific event) {
         act(event.getEntity());
+    }
+
+    /**
+     * A projectile of the user's is in the air: they shot or threw something. A gun's mod handles the trigger itself, so
+     * none of the clicks above are seen, but its bullet is (TaCZ's {@code tacz:bullet} among them). Found by vanilla's
+     * {@link Projectile} rather than that mod's own event: apoc-medical links to none of TaCZ's classes (design doc:
+     * never both TaCZ's and Logos's from one jar).
+     */
+    @SubscribeEvent
+    static void shoots(EntityJoinLevelEvent event) {
+        if (!event.loadedFromDisk() && event.getEntity() instanceof Projectile shot && !event.getLevel().isClientSide) act(shot.getOwner());
     }
 
     /** Someone leaves: their use ends, the patient told, and nobody waits for an answer to or from them. */

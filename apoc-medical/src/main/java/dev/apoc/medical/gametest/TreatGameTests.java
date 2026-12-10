@@ -35,6 +35,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -226,7 +228,8 @@ public final class TreatGameTests {
 
     /**
      * Doing anything else stops a use, whether or not it comes to anything: striking, hitting and using a block, using
-     * an item in the air and on an entity, and (the next tick) sprinting.
+     * an item in the air and on an entity, a shot of theirs in the air however it was fired (a gun's included), and (the
+     * next tick) sprinting. Someone else's shot does not.
      */
     @GameTest(template = EMPTY)
     public static void actingStops(GameTestHelper h) {
@@ -245,12 +248,15 @@ public final class TreatGameTests {
         acts.put("using a block", () -> player.gameMode.useItemOn(player, h.getLevel(), stick, InteractionHand.MAIN_HAND, hit));
         acts.put("using an item", () -> player.gameMode.useItem(player, h.getLevel(), stick, InteractionHand.MAIN_HAND));
         acts.put("using an entity", () -> player.interactOn(other, InteractionHand.MAIN_HAND));
+        acts.put("shooting", () -> shot(h, player));
         acts.forEach((what, act) -> {
             expect(h, Treatments.request(player, player.getId(), 5, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "before " + what);
             act.run();
             h.assertFalse(Treatments.underWay(player), what + " did not stop the use");
         });
         expect(h, Treatments.request(player, player.getId(), 5, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "before sprinting");
+        shot(h, other);
+        h.assertTrue(Treatments.underWay(player), "someone else's shot stopped the use");
         player.setSprinting(true);
         h.runAtTickTime(3, () -> {
             h.assertFalse(Treatments.underWay(player), "sprinting did not stop the use");
@@ -258,6 +264,16 @@ public final class TreatGameTests {
             leave(other);
             h.succeed();
         });
+    }
+
+    /** An arrow of {@code owner}'s put straight into the level, with no bow used: as a gun's mod puts its bullets. */
+    private static void shot(GameTestHelper h, ServerPlayer owner) {
+        Arrow arrow = new Arrow(EntityType.ARROW, h.getLevel());
+        arrow.setOwner(owner);
+        arrow.setPos(h.absoluteVec(new Vec3(1.5, 2.8, 1.5)));
+        arrow.setNoGravity(true);
+        h.getLevel().addFreshEntity(arrow);
+        arrow.discard();
     }
 
     /**
