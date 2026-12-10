@@ -1,0 +1,219 @@
+package dev.apoc.facility.client.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.facility.ApocFacility;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.slf4j.Logger;
+
+/**
+ * Development only (excluded from jar): captures day, night, interior, and desert biome showcase screenshots.
+ * Run with {@code ./gradlew :apoc-facility:runClient -PfacilityScenes=all}.
+ */
+@EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
+public final class FacilityScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final @Nullable String MODE = System.getProperty("apoc.facility.scenes");
+    private static final int SETTLE_FRAMES = 35;
+    private static final int WARM_UP_TICKS = 60;
+    private static final int SCENE_TICKS = 20;
+
+    private static final BlockPos ORIGIN_WATCH_WOOD = new BlockPos(0, -61, 0);
+    private static final BlockPos ORIGIN_WATCH_DESERT = new BlockPos(0, -61, 60);
+
+    private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
+
+    private enum Stage { TITLE, LOADING, PLACING, WARMING, SHOOTING, DONE }
+
+    private static Stage stage = Stage.TITLE;
+    private static int ticks, frames, sceneTicks, index = -1;
+    private static final List<Shot> ALL_SHOTS = List.of(
+            // Watch Outpost (Woodland + Desert)
+            new Shot("apoc-facility-watch_outpost-day.png", ORIGIN_WATCH_WOOD, 6000L,
+                    new Vec3(-4.5, 11.0, -5.5), new Vec3(9.5, 5.0, 9.5)),
+            new Shot("apoc-facility-watch_outpost-night.png", ORIGIN_WATCH_WOOD, 18000L,
+                    new Vec3(-4.5, 11.0, -5.5), new Vec3(9.5, 5.0, 9.5)),
+            new Shot("apoc-facility-watch_outpost-interior.png", ORIGIN_WATCH_WOOD, 6000L,
+                    new Vec3(5.6, 2.3, 8.7), new Vec3(3.9, 1.4, 7.6)),
+            new Shot("apoc-facility-watch_outpost-desert.png", ORIGIN_WATCH_DESERT, 6000L,
+                    new Vec3(-4.5, 11.0, -5.5), new Vec3(9.5, 5.0, 9.5))
+    );
+    private static List<Shot> shots = List.of();
+
+    static {
+        if ("all".equals(MODE)) {
+            shots = ALL_SHOTS;
+        } else if (MODE != null && !MODE.isBlank()) {
+            shots = ALL_SHOTS.stream()
+                    .filter(s -> s.filename().contains("-" + MODE + "-"))
+                    .toList();
+        }
+    }
+
+    private FacilityScenes() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (MODE == null || shots.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        switch (stage) {
+            case TITLE -> {
+                if (mc.screen instanceof AccessibilityOnboardingScreen) {
+                    mc.options.onboardAccessibility = false;
+                    mc.options.save();
+                    mc.setScreen(new TitleScreen());
+                } else if (mc.screen instanceof TitleScreen) {
+                    mc.getWindow().setWindowed(1280, 720);
+                    mc.options.guiScale().set(2);
+                    mc.resizeDisplay();
+                    createFlatWorld(mc, "apoc-facility-" + MODE);
+                    stage = Stage.LOADING;
+                }
+            }
+            case LOADING -> {
+                if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
+                    mc.getTutorial().setStep(TutorialSteps.NONE);
+                    mc.options.pauseOnLostFocus = false;
+                    mc.options.hideGui = true;
+                    MinecraftServer server = mc.getSingleplayerServer();
+                    server.execute(() -> placeAllShowcaseStructures(server));
+                    stage = Stage.PLACING;
+                    ticks = 0;
+                }
+            }
+            case PLACING -> {
+                if (++ticks >= 25) {
+                    mc.levelRenderer.allChanged();
+                    stage = Stage.WARMING;
+                    ticks = 0;
+                }
+            }
+            case WARMING -> {
+                if (++ticks >= WARM_UP_TICKS) {
+                    stage = Stage.SHOOTING;
+                    next(mc);
+                }
+            }
+            case SHOOTING -> sceneTicks++;
+            default -> {}
+        }
+    }
+
+    @SubscribeEvent
+    static void frame(RenderFrameEvent.Post event) {
+        if (MODE == null || stage != Stage.SHOOTING) return;
+        if (++frames < SETTLE_FRAMES || sceneTicks < SCENE_TICKS) return;
+        Minecraft mc = Minecraft.getInstance();
+        Shot shot = shots.get(index);
+        Screenshot.grab(mc.gameDirectory, shot.filename(), mc.getMainRenderTarget(),
+                msg -> LOG.info("apoc-facility scene {}: {}", shot.filename(), msg.getString()));
+        next(mc);
+    }
+
+    private static void next(Minecraft mc) {
+        frames = 0;
+        sceneTicks = 0;
+        index++;
+        if (index >= shots.size()) {
+            stage = Stage.DONE;
+            LOG.info("apoc-facility scenes done: screenshots at {}", mc.gameDirectory.toPath().resolve("screenshots"));
+            mc.stop();
+            return;
+        }
+        Shot shot = shots.get(index);
+        MinecraftServer server = mc.getSingleplayerServer();
+        if (server == null) return;
+        server.execute(() -> {
+            ServerLevel overworld = server.overworld();
+            overworld.setDayTime(shot.dayTime());
+            Vec3 eye = Vec3.atLowerCornerOf(shot.origin()).add(shot.eyeOffset());
+            Vec3 target = Vec3.atLowerCornerOf(shot.origin()).add(shot.lookOffset());
+            Vec3 d = target.subtract(eye);
+            float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
+            float pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                player.getAbilities().mayfly = true;
+                player.getAbilities().flying = true;
+                player.onUpdateAbilities();
+                player.teleportTo(overworld, eye.x, eye.y - player.getEyeHeight(), eye.z, yaw, pitch);
+            }
+        });
+    }
+
+    private static void placeAllShowcaseStructures(MinecraftServer server) {
+        ServerLevel overworld = server.overworld();
+        overworld.setDayTime(6000L);
+        overworld.setWeatherParameters(6000, 0, false, false);
+
+        // Pre-fill a continuous desert biome ground zone for the southern row (Z=35..110) before placing desert variants
+        for (int z = 35; z <= 115; z++) {
+            for (int x = -30; x <= 160; x++) {
+                overworld.setBlock(new BlockPos(x, -62, z), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                overworld.setBlock(new BlockPos(x, -61, z), Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+
+        placeTemplate(overworld, "watch_outpost/woodland", ORIGIN_WATCH_WOOD);
+        placeTemplate(overworld, "watch_outpost/desert", ORIGIN_WATCH_DESERT);
+    }
+
+    private static void placeTemplate(ServerLevel level, String path, BlockPos origin) {
+        ResourceLocation id = ApocFacility.id(path);
+        StructureTemplate tpl = level.getStructureManager().get(id)
+                .orElseThrow(() -> new IllegalStateException("Missing scene structure template: " + id));
+        tpl.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, Block.UPDATE_ALL);
+    }
+
+    private static void createFlatWorld(Minecraft mc, String folder) {
+        Path saves = mc.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, folder, "");
+        } catch (IOException e) {
+            throw new IllegalStateException("Cannot allocate world dir in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings(
+                name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+        mc.createWorldOpenFlows().createFreshLevel(
+                name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET)
+                        .getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}
