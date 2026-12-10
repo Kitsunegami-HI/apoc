@@ -46,7 +46,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SortieGameTests {
     private static final String EMPTY = "gametest/empty";
     private static final String BATCH = "apoc_raid_sortie";
-    private static boolean wasEnabled;
+    private static RaidConfig.SortieLayer wasLayer;
     private static List<? extends String> wasDimensions;
     private static double wasDistance;
     private static RaidConfig.SortieStart wasStart;
@@ -55,10 +55,10 @@ public final class SortieGameTests {
 
     @BeforeBatch(batch = BATCH)
     public static void layerOn(ServerLevel level) {
-        wasEnabled = RaidConfig.SORTIE_ENABLED.get();
+        wasLayer = RaidConfig.SORTIE_LAYER.get();
         wasDimensions = RaidConfig.RISK_DIMENSIONS.get();
         wasDistance = RaidConfig.RISK_MIN_DISTANCE.get();
-        RaidConfig.SORTIE_ENABLED.set(true);
+        RaidConfig.SORTIE_LAYER.set(RaidConfig.SortieLayer.ON);
         RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
         RaidConfig.RISK_MIN_DISTANCE.set(0.0);
         // Being found in the risk zone starts the sortie here, as without apoc-ark: with it, auto would wait for a landing.
@@ -69,7 +69,7 @@ public final class SortieGameTests {
     @AfterBatch(batch = BATCH)
     public static void layerOff(ServerLevel level) {
         RaidTestPlayers.leaveAll();
-        RaidConfig.SORTIE_ENABLED.set(wasEnabled);
+        RaidConfig.SORTIE_LAYER.set(wasLayer);
         RaidConfig.RISK_DIMENSIONS.set(wasDimensions);
         RaidConfig.RISK_MIN_DISTANCE.set(wasDistance);
         RaidConfig.SORTIE_START.set(wasStart);

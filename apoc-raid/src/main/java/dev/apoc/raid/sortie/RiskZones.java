@@ -7,7 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 
 /**
- * Where sorties happen: the config's risk dimensions, from {@code riskMinDistance} blocks off the world spawn outwards
+ * Where sorties happen: the config's risk dimensions, from {@code riskDistance} blocks off the world spawn outwards
  * (0: the whole dimension). Nothing is a risk zone while the extraction layer is off. A region's safe zone does not end a
  * sortie: it is a place inside the risk zone.
  */
