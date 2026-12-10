@@ -1,7 +1,6 @@
 package dev.apoc.medical.body;
 
 import dev.apoc.medical.MedicalTags;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
@@ -35,18 +34,24 @@ public final class HitLocation {
         if (source.is(MedicalTags.HITS_TORSO)) return TORSO;
         if (source.is(MedicalTags.HITS_WHOLE_BODY)) return WHOLE_BODY;
         Entity direct = source.getDirectEntity();
-        if (direct != null && source.is(DamageTypeTags.IS_PROJECTILE)) return only(struck(target, direct));
+        if (direct != null && source.is(MedicalTags.HITS_WHERE_STRUCK)) return only(struck(target, direct));
         if (direct instanceof LivingEntity && direct == source.getEntity()) return only(weighted(target.getRandom()));
         return WHOLE_BODY;
     }
 
-    /** The part a projectile strikes: where its last step of flight crosses the target's box. */
+    /**
+     * The part a projectile strikes: where its last step of flight crosses the target's box, or the space around it that
+     * counts as a hit, or else about where it passes nearest (a gun that makes up for lag strikes where the target was a
+     * moment ago).
+     */
     public static Part struck(LivingEntity target, Entity projectile) {
         AABB box = target.getBoundingBox();
-        Vec3 from = projectile.position();
-        Vec3 hit = box.inflate(0.3).clip(from, from.add(projectile.getDeltaMovement()))
-                .orElseGet(() -> new Vec3(Mth.clamp(from.x, box.minX, box.maxX), Mth.clamp(from.y, box.minY, box.maxY),
-                        Mth.clamp(from.z, box.minZ, box.maxZ)));
+        Vec3 from = projectile.position(), step = projectile.getDeltaMovement(), to = from.add(step);
+        Vec3 hit = box.clip(from, to).or(() -> box.inflate(0.3).clip(from, to)).orElseGet(() -> {
+            double along = step.lengthSqr() > 0 ? Mth.clamp(box.getCenter().subtract(from).dot(step) / step.lengthSqr(), 0, 1) : 0;
+            Vec3 near = from.add(step.scale(along));
+            return new Vec3(Mth.clamp(near.x, box.minX, box.maxX), Mth.clamp(near.y, box.minY, box.maxY), Mth.clamp(near.z, box.minZ, box.maxZ));
+        });
         return at(target, hit);
     }
 

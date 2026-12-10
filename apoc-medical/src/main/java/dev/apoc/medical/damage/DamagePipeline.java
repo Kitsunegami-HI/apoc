@@ -115,7 +115,7 @@ public final class DamagePipeline {
         body.setLastHit(Part.ALL[most]);
         float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
                 : hitWhole(body, amount);
-        if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, perPart, player.getRandom());
+        if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, Gunfire.already(player, source, perPart), perPart, player.getRandom());
         if (body.dead()) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
         boolean lingering = source.is(MedicalTags.LINGERING);

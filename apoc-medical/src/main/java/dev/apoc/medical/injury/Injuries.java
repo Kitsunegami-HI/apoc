@@ -61,16 +61,28 @@ public final class Injuries {
      * ordinal, before anything overflowed), each injury once, with the best chance among its causes that match.
      */
     public static void inflict(Body body, DamageSource source, float[] perPart, RandomSource random) {
+        inflict(body, source, new float[Part.COUNT], perPart, random);
+    }
+
+    /**
+     * As {@link #inflict(Body, DamageSource, float[], RandomSource)}, for a hit that comes in more than one go and has
+     * already dealt {@code before}, and been rolled for it: rolls what is left, so in all the odds are those of the whole.
+     */
+    public static void inflict(Body body, DamageSource source, float[] before, float[] perPart, RandomSource random) {
         Set<HitKinds.Kind> kinds = HitKinds.of(source);
         for (Map.Entry<ResourceLocation, Injury> e : byId.entrySet()) {
             Injury injury = e.getValue();
             if (!on(e.getKey(), injury)) continue;
             for (Part part : Part.ALL) {
-                float amount = perPart[part.ordinal()];
+                float amount = perPart[part.ordinal()], was = before[part.ordinal()];
                 if (!(amount > 0) || !injury.allows(part)) continue;
-                float chance = 0;
-                for (Injury.Cause cause : injury.causes()) if (cause.matches(source, kinds)) chance = Math.max(chance, cause.chance(amount));
-                if (chance > 0 && random.nextFloat() < chance) body.addWound(part, e.getKey(), 1);
+                float chance = 0, had = 0;
+                for (Injury.Cause cause : injury.causes()) {
+                    if (!cause.matches(source, kinds)) continue;
+                    chance = Math.max(chance, cause.chance(was + amount));
+                    had = Math.max(had, cause.chance(was));
+                }
+                if (chance > had && random.nextFloat() < (chance - had) / (1 - had)) body.addWound(part, e.getKey(), 1);
             }
         }
     }

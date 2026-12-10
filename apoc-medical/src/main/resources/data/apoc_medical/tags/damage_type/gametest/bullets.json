@@ -1,0 +1,6 @@
+{
+  "values": [
+    "apoc_medical:gametest/bullet",
+    "apoc_medical:gametest/bullet_through"
+  ]
+}
