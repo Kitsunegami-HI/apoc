@@ -4,7 +4,9 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.lib.region.RegionPos;
 import io.netty.buffer.ByteBuf;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.Registries;
@@ -16,7 +18,6 @@ import net.minecraft.server.level.ColumnPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.border.WorldBorder;
 
 /**
  * Where landing pods set people down (#130): the square round the ark's anchor on the surface, {@code radius} blocks
@@ -94,9 +95,10 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
         return contains(pos.getX(), pos.getZ());
     }
 
-    /** Whether the whole area is inside {@code border} (as it is now: a border on the move is taken where it stands). */
-    public boolean within(WorldBorder border) {
-        return border.isWithinBounds(new BlockPos(minX(), 0, minZ())) && border.isWithinBounds(new BlockPos(maxX(), 0, maxZ()));
+    /** Whether the whole area is inside a world border of {@code size} blocks a side round {@code x, z}. */
+    public boolean within(double x, double z, double size) {
+        double half = size / 2;
+        return minX() >= x - half && maxX() < x + half && minZ() >= z - half && maxZ() < z + half;
     }
 
     /** The north-west chunk the area reaches into. */
@@ -122,6 +124,17 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
     /** The region the anchor is in: what {@code ArkQuery.arkRegion} reports. */
     public RegionPos region() {
         return RegionPos.ofBlock(centerX, centerZ, RegionPos.sizeChunks());
+    }
+
+    /** Every region the area reaches into, whole or in part: what {@code ArkQuery.arkRegions} reports. */
+    public Set<RegionPos> regions() {
+        int size = RegionPos.sizeChunks();
+        RegionPos from = RegionPos.ofBlock(minX(), minZ(), size), to = RegionPos.ofBlock(maxX(), maxZ(), size);
+        Set<RegionPos> all = new HashSet<>();
+        for (int x = from.x(); x <= to.x(); x++) {
+            for (int z = from.z(); z <= to.z(); z++) all.add(new RegionPos(x, z));
+        }
+        return Set.copyOf(all);
     }
 
     /** How the world's ark data notes the area: {@code <surface> <x> <z> <radius>}. */

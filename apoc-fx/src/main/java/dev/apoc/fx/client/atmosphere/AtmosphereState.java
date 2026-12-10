@@ -27,7 +27,11 @@ public final class AtmosphereState {
     /** {@code source} puts {@code profile} on, or changes it; a different profile cross-fades, different options ease in place. */
     public static void set(ResourceLocation source, ResourceLocation profile, float strength, int ticks, int priority, AtmosphereOptions options,
                            double now, @Nullable ResourceKey<Level> in) {
-        if (dimension != null && in != null && !dimension.equals(in)) SOURCES.clearAll();
+        if (dimension != null && in != null && !dimension.equals(in)) {
+            // Set again in a new dimension before a tick saw the change: the old dimension's height map goes too.
+            SOURCES.clearAll();
+            AtmosphereRenderer.forgetHeights();
+        }
         dimension = in;
         if (!SOURCES.set(source, profile, strength, ticks, priority, options, now)) refused(source, strength, options);
     }
@@ -45,6 +49,7 @@ public final class AtmosphereState {
     /** Everything gone at once: a new world, a change of dimension. */
     public static void clearNow() {
         SOURCES.clearAll();
+        AtmosphereRenderer.forgetHeights();
         dimension = null;
     }
 

@@ -4,7 +4,10 @@ import dev.apoc.medical.ApocMedical;
 import java.util.function.Supplier;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -14,8 +17,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * ({@code getUseDuration}, which {@code getTicksUsingItem} also goes through): a player helped up halfway through a use
  * would see the motion jump back and hear a beat twice. The ticks left do not change, so the use still ends when it was
  * going to; this keeps the length it started with. Each entity has its own clock, on each side (the server's and the
- * client's copies of a player are different objects), wound by {@link DrugItem#onUseTick} every tick of a use.
+ * client's copies of a player are different objects), wound by {@link DrugItem#onUseTick} every tick of a use and set
+ * back when one starts.
  */
+@EventBusSubscriber(modid = ApocMedical.MODID)
 public final class UseClock {
     private static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocMedical.MODID);
     /** Not saved or sent: a use does not outlive the session, and each side keeps its own. */
@@ -26,6 +31,13 @@ public final class UseClock {
     /** On the mod bus. */
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
+    }
+
+    /** A use starts: its first tick cannot then be taken for the one after the last use's, however the ticks left fall. */
+    @SubscribeEvent
+    static void start(LivingEntityUseItemEvent.Start event) {
+        Clock clock = event.getEntity().getExistingDataOrNull(CLOCK);
+        if (clock != null) clock.next = -1;
     }
 
     /**

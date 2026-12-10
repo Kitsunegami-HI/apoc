@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import dev.apoc.lib.ApocLib;
 import dev.apoc.lib.region.RegionPos;
 import java.util.Optional;
+import java.util.Set;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -17,6 +18,18 @@ import net.minecraft.util.StringRepresentable;
 public interface ArkQuery {
     /** The surface region the ark hovers over, if there is an ark. */
     Optional<RegionPos> arkRegion(MinecraftServer server);
+
+    /**
+     * Every surface region under the ark: the ones its landing area reaches into, which may be more than
+     * {@link #arkRegion}'s one (an area round the world spawn at 0 0 reaches into four). Empty if there is no ark. Lib
+     * 1.3.0 (contract request #147).
+     *
+     * <p>By default {@link #arkRegion} alone, so an implementation from before 1.3.0, and {@link #ABSENT}, answer as
+     * they did.
+     */
+    default Set<RegionPos> arkRegions(MinecraftServer server) {
+        return arkRegion(server).map(Set::of).orElse(Set.of());
+    }
 
     /** Where on the surface the ark is anchored: drops near it land around this point. */
     Optional<GlobalPos> anchorage(MinecraftServer server);
