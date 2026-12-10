@@ -6,7 +6,7 @@ import dev.apoc.raid.difficulty.DifficultyRules;
 import dev.apoc.raid.difficulty.StayRules;
 import dev.apoc.raid.director.DirectorRoles;
 import dev.apoc.raid.director.DirectorSettings;
-import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.director.SpawnZone;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
@@ -30,7 +30,8 @@ public final class RaidConfig {
                 "budget and spawns monsters out of sight around it, from the data packs' spawn pools (apoc_raid/spawn_pool).",
                 "It adds to vanilla's spawning and follows doMobSpawning and peaceful.",
                 "What may stop a spawn, first to last (each one alone is enough): the server's spawn-monsters; enabled and",
-                "dimensions here; the no-spawn zones (noSpawnZones, /apoc_raid nospawn, region safe zones); then the spot itself",
+                "dimensions here; the no-spawn zones (noSpawnZones, /apoc_raid nospawn, the camp, safehouses, region safe zones),",
+                "except in a spawn zone (spawnZones, /apoc_raid spawnzone), which outranks them all; then the spot itself",
                 "(ground, distance, sight, lightRules, enclosedCheck, and any mod refusing it through MobSpawnEvent.PositionCheck).")
                 .push("director");
     }
@@ -103,7 +104,14 @@ public final class RaidConfig {
                     "within r blocks of x, z) or \"<dimension> box <x1> <y1> <z1> <x2> <y2> <z2>\". Admins can add more in game",
                     "with /apoc_raid nospawn; those are kept with the world.")
             .defineListAllowEmpty("noSpawnZones", List.of(), () -> "minecraft:overworld radius 0 64 0 64",
-                    o -> o instanceof String s && NoSpawnZone.parse(s).isPresent());
+                    o -> o instanceof String s && SpawnZone.parse(s).isPresent());
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> SPAWN_ZONES = BUILDER
+            .comment("Places the director may spawn in even where a no-spawn zone, the camp, a safehouse or a safe zone would stop it,",
+                    "written as noSpawnZones are: for naming the places in a no-spawn zone where monsters are to come all the same.",
+                    "Admins can add more in game with /apoc_raid spawnzone; those are kept with the world.")
+            .defineListAllowEmpty("spawnZones", List.of(), () -> "minecraft:overworld radius 0 64 0 16",
+                    o -> o instanceof String s && SpawnZone.parse(s).isPresent());
 
     static final ModConfigSpec.BooleanValue RESPECT_SAFE_ZONES = BUILDER
             .comment("No spawns in the safe zones regions report (RegionQuery).")
@@ -237,7 +245,7 @@ public final class RaidConfig {
             .defineInRange("miasmaPerDepletion", RegionRules.DEFAULT.miasmaPerDepletion(), 0.0, 10.0);
 
     static final ModConfigSpec.DoubleValue EMPTY_EPOCH_HOURS = BUILDER
-            .comment("Active hours a region must stand empty for its epoch to tick over (containers and extraction points reset).")
+            .comment("Active hours a region must stand empty for its epoch to tick over (containers reset).")
             .defineInRange("emptyEpochHours", RegionRules.DEFAULT.emptyEpochHours(), 0.1, 10_000.0);
 
     static final ModConfigSpec.ConfigValue<List<? extends Number>> TIER_DISTANCES = BUILDER
@@ -553,32 +561,14 @@ public final class RaidConfig {
     }
 
     static {
-        BUILDER.comment("The ways out of a sortie. Fixed points: scattered over each region of a risk dimension (how many by region type:",
-                "apoc_raid/extraction_density data, else pointsPerRegion), and marker blocks the pack or an admin placed.",
-                "By default all are open; a pack can make some want a key (#apoc_raid:extraction_keys, one used up) or intel",
-                "from the sortie (carried, kept). Stand in the circle to extract; any point can be used any time, never used up. Signal:",
+        BUILDER.comment("The ways out of a sortie. Fixed points: marker blocks the pack or an admin placed. They are open unless told to",
+                "want a key (#apoc_raid:extraction_keys, one used up) or intel from the sortie (carried, kept). Stand in the circle",
+                "to extract; any point can be used any time, never used up. Signal:",
                 "a flare fired under open sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed",
                 "near it. Either way the squadmates in the circle, or near the flare, go along, downed or not. Pickup: at the camp under",
                 "the ark, and in safehouses (apoc-facility's), someone on a sortie uses the pickup beacon, and everyone on a sortie who is",
                 "in the craft that comes (apoc-ark's; with none, on the pad round the beacon) as the pickup leaves goes along.").push("extraction");
     }
-
-    static final ModConfigSpec.IntValue POINTS_PER_REGION = BUILDER
-            .comment("Extraction points scattered over each region of a risk dimension, where no extraction_density data says otherwise.")
-            .defineInRange("pointsPerRegion", 4, 0, 32);
-
-    /** Public for the GameTests. */
-    public static final ModConfigSpec.DoubleValue KEY_SHARE = BUILDER
-            .comment("The share of scattered points that want a key (#apoc_raid:extraction_keys, one used up); 0 = none...")
-            .defineInRange("keyShare", 0.0, 0.0, 1.0);
-
-    public static final ModConfigSpec.DoubleValue INTEL_SHARE = BUILDER
-            .comment("...and the share that want intel from the sortie (carried, not used up); 0 = none. The rest are open.")
-            .defineInRange("intelShare", 0.0, 0.0, 1.0);
-
-    static final ModConfigSpec.IntValue SCATTER_RADIUS = BUILDER
-            .comment("The circle's radius at a scattered point.")
-            .defineInRange("scatterRadius", 4, 1, 16);
 
     static final ModConfigSpec.IntValue PAD_RADIUS = BUILDER
             .comment("How far the landing pad reaches to each side of its pickup beacon, in blocks: 3 is 7 by 7.")
@@ -741,22 +731,6 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? MAX_SQUAD_SIZE.getAsInt() : MAX_SQUAD_SIZE.getDefault();
     }
 
-    public static int pointsPerRegion() {
-        return SPEC.isLoaded() ? POINTS_PER_REGION.getAsInt() : POINTS_PER_REGION.getDefault();
-    }
-
-    public static double keyShare() {
-        return SPEC.isLoaded() ? KEY_SHARE.getAsDouble() : KEY_SHARE.getDefault();
-    }
-
-    public static double intelShare() {
-        return SPEC.isLoaded() ? INTEL_SHARE.getAsDouble() : INTEL_SHARE.getDefault();
-    }
-
-    public static int scatterRadius() {
-        return SPEC.isLoaded() ? SCATTER_RADIUS.getAsInt() : SCATTER_RADIUS.getDefault();
-    }
-
     public static int padRadius() {
         return SPEC.isLoaded() ? PAD_RADIUS.getAsInt() : PAD_RADIUS.getDefault();
     }
@@ -821,17 +795,26 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? SECURE_SLOTS.getAsInt() : SECURE_SLOTS.getDefault();
     }
 
-    private static List<? extends String> zonesRead = List.of();
-    private static List<NoSpawnZone> zonesParsed = List.of();
+    /** The config's no-spawn zones and spawn zones, each parsed once per change. */
+    private static final Zones NO_SPAWN = new Zones(NO_SPAWN_ZONES), SPAWN = new Zones(SPAWN_ZONES);
 
-    /** The config's no-spawn zones, parsed once per change. */
-    private static synchronized List<NoSpawnZone> noSpawnZones() {
-        List<? extends String> raw = NO_SPAWN_ZONES.get();
-        if (!raw.equals(zonesRead)) {
-            zonesParsed = raw.stream().map(NoSpawnZone::parse).flatMap(Optional::stream).toList();
-            zonesRead = List.copyOf(raw);
+    private static final class Zones {
+        private final ModConfigSpec.ConfigValue<List<? extends String>> lines;
+        private List<? extends String> read = List.of();
+        private List<SpawnZone> parsed = List.of();
+
+        Zones(ModConfigSpec.ConfigValue<List<? extends String>> lines) {
+            this.lines = lines;
         }
-        return zonesParsed;
+
+        synchronized List<SpawnZone> get() {
+            List<? extends String> raw = lines.get();
+            if (!raw.equals(read)) {
+                parsed = raw.stream().map(SpawnZone::parse).flatMap(Optional::stream).toList();
+                read = List.copyOf(raw);
+            }
+            return parsed;
+        }
     }
 
     /** The surge clock's numbers from the config, made consistent; the defaults until it has loaded. */
@@ -914,7 +897,7 @@ public final class RaidConfig {
                 Math.max(RECLAIM_DISTANCE.getAsDouble(), maxDistance + 16), IDLE_MINUTES.getAsInt() * 60_000L,
                 DirectorSettings.DEFAULT.spawnAttempts(), LIGHT_RULES.getAsBoolean(), DIRECTOR_ENABLED.getAsBoolean(),
                 DIRECTOR_DIMENSIONS.get().stream().map(ResourceLocation::tryParse).filter(Objects::nonNull).toList(),
-                noSpawnZones(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
-                ENCLOSED_CELLS_PER_LOOK.getAsInt(), ENCLOSED_PLAYER_SHARE.getAsDouble());
+                NO_SPAWN.get(), RESPECT_SAFE_ZONES.getAsBoolean(), ENCLOSED_CHECK.getAsBoolean(), ENCLOSED_MAX_CELLS.getAsInt(),
+                ENCLOSED_CELLS_PER_LOOK.getAsInt(), ENCLOSED_PLAYER_SHARE.getAsDouble(), SPAWN.get());
     }
 }

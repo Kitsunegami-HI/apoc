@@ -5,10 +5,12 @@ import dev.apoc.raid.RaidConfig;
 import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The camp on the ground under the ark (decided item 28): where apoc-ark says the ark is anchored
@@ -18,6 +20,9 @@ import net.minecraft.world.phys.Vec3;
  * is, so fights, casting and mobs breaking in go on, and what walks in from outside can overrun it.
  */
 public final class Camps {
+    /** How far from the anchorage the camp's beacon may stand, in blocks to each side. */
+    public static final int REACH = 8;
+
     /** Where the GameTests put a camp (there is no apoc-ark there); null for the ark's own. */
     private static @Nullable GlobalPos testAnchorage;
 
@@ -33,7 +38,7 @@ public final class Camps {
     }
 
     /**
-     * Sees that the camp has a pickup beacon: if none stands within {@link ExtractionPoint#SETTLE} blocks of the anchorage
+     * Sees that the camp has a pickup beacon: if none stands within {@link #REACH} blocks of the anchorage
      * (the camp's buildings bring their own), one takes the place of a block of the ground there, once it is loaded, though
      * not of one that holds something (a barrel).
      */
@@ -42,10 +47,22 @@ public final class Camps {
         ServerLevel level = camp.map(c -> server.getLevel(c.dimension())).orElse(null);
         if (level == null) return;
         BlockPos at = camp.get().pos();
-        int reach = ExtractionPoint.SETTLE;
-        if (PickupBeacons.of(level).anyNear(at, reach) || !level.hasChunksAt(at.offset(-reach, 0, -reach), at.offset(reach, 0, reach))) return;
-        Vec3 stand = ExtractionPoint.settle(level, at, ground -> !ground.hasBlockEntity());
-        if (stand != null) level.setBlockAndUpdate(BlockPos.containing(stand).below(), Extractions.PICKUP_BEACON.get().defaultBlockState());
+        if (PickupBeacons.of(level).anyNear(at, REACH) || !level.hasChunksAt(at.offset(-REACH, 0, -REACH), at.offset(REACH, 0, REACH))) return;
+        BlockPos ground = ground(level, at);
+        if (ground != null) level.setBlockAndUpdate(ground, Extractions.PICKUP_BEACON.get().defaultBlockState());
+    }
+
+    /** The block of the ground near {@code column} the beacon takes: solid, dry and holding nothing, the lowest, the nearest of those. */
+    private static @Nullable BlockPos ground(ServerLevel level, BlockPos column) {
+        BlockPos best = null;
+        for (BlockPos at : BlockPos.betweenClosed(column.offset(-REACH, 0, -REACH), column.offset(REACH, 0, REACH))) {
+            BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at).below();
+            BlockState ground = level.getBlockState(top);
+            if (!ground.getFluidState().isEmpty() || !ground.isFaceSturdy(level, top, Direction.UP) || ground.hasBlockEntity()) continue;
+            if (best == null || top.getY() < best.getY()
+                    || top.getY() == best.getY() && top.atY(0).distSqr(column.atY(0)) < best.atY(0).distSqr(column.atY(0))) best = top;
+        }
+        return best;
     }
 
     /** Whether {@code pos} lies in the camp's no-spawn zone: a column of {@code campNoSpawnRadius} round the anchorage. */

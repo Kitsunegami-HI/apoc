@@ -116,7 +116,7 @@ public final class RuinGameTests {
     }
 
     /** Clears the area, places it, in two halves if told where to cut, and tells what is there, by the place from {@code origin}. */
-    private static Map<BlockPos, BlockState> place(GameTestHelper h, String id, BlockPos origin, StructurePlaceSettings settings, Integer cut) {
+    static Map<BlockPos, BlockState> place(GameTestHelper h, String id, BlockPos origin, StructurePlaceSettings settings, Integer cut) {
         ServerLevel level = h.getLevel();
         BlockPos low = h.absolutePos(new BlockPos(0, 1, 0)), high = h.absolutePos(new BlockPos(47, 24, 47));
         for (BlockPos p : BlockPos.betweenClosed(low, high)) level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);

@@ -69,9 +69,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * The ways out of a sortie (design doc: apoc-raid, sortie and extraction); the third, a pickup at the camp or a
  * safehouse, is {@link Pickups}.
  * <ul>
- * <li><b>Fixed points</b> (decided item 28): points scattered over each region of a risk dimension
- *     ({@link ScatteredPoints}, how many by {@link ExtractionDensity}), marker blocks the pack or an admin placed
- *     ({@link ExtractionPoints}). A point may want a key ({@code #apoc_raid:extraction_keys}, one used up) or intel
+ * <li><b>Fixed points</b> (decided item 28): marker blocks the pack or an admin placed ({@link ExtractionPoints}). A
+ *     point may want a key ({@code #apoc_raid:extraction_keys}, one used up) or intel
  *     stamped with the sortie (carried, kept). Standing in the circle for {@code fixedSeconds} extracts; stepping out starts it over. Using a point is
  *     no one else's loss: each sortie may use each point once, which its ending by extraction makes so. A column of
  *     light marks each point for players on a sortie nearby.
@@ -150,11 +149,10 @@ public final class Extractions {
     }
 
     /**
-     * The points whose circles may reach {@code pos}: the scattered points of its region (they keep a margin from the
-     * edges), and the markers of every region within the widest circle's reach of it.
+     * The points whose circles may reach {@code pos}: those of every region within the widest circle's reach of it.
      */
     public static List<ExtractionPoint> pointsAround(ServerLevel level, BlockPos pos) {
-        List<ExtractionPoint> out = new ArrayList<>(ScatteredPoints.in(level, RegionPos.of(pos)));
+        List<ExtractionPoint> out = new ArrayList<>();
         int reach = ExtractionPoints.MAX_RADIUS;
         RegionPos low = RegionPos.of(pos.offset(-reach, 0, -reach));
         RegionPos high = RegionPos.of(pos.offset(reach, 0, reach));
@@ -172,7 +170,7 @@ public final class Extractions {
         double bestDistance = Double.MAX_VALUE;
         for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
             if (!p.holds(level, player.position())) continue;
-            double d = p.centre(level).distanceToSqr(player.position());
+            double d = p.centre().distanceToSqr(player.position());
             if (d < bestDistance) {
                 best = p;
                 bestDistance = d;
@@ -216,8 +214,7 @@ public final class Extractions {
         ServerLevel level = player.serverLevel();
         double range = Disasters.beamRange(level, player.getX(), player.getZ(), false, LIGHT_RANGE);
         for (ExtractionPoint p : pointsAround(level, player.blockPosition())) {
-            Vec3 c = p.centre(level);
-            if (c != null) showLight(player, c, range, ParticleTypes.END_ROD);
+            showLight(player, p.centre(), range, ParticleTypes.END_ROD);
         }
         double beaconRange = Disasters.beamRange(level, player.getX(), player.getZ(), true, LIGHT_RANGE);
         PickupBeacons beacons = PickupBeacons.of(level);

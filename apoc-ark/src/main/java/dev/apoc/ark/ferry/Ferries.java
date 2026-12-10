@@ -70,7 +70,10 @@ public final class Ferries {
         final float facing;
         FerryFlight flight;
         @Nullable Ferry ferry;
-        /** Whether it has brought people; who of them has yet to see themselves arrive in it: it leaves {@code stays} ticks after the last of them has, or at {@code until} anyway. */
+        /**
+         * Whether it has brought people; and who of them has yet to see themselves arrive in it. After the last of them
+         * has, or at {@code until} anyway, it opens its doors, and leaves {@code stays} ticks later.
+         */
         boolean brought;
         final Set<UUID> arriving = new HashSet<>();
         int stays;
@@ -122,12 +125,12 @@ public final class Ferries {
     }
 
     /**
-     * A ferry stands on the pad over the block at {@code beacon}, having brought {@code passengers}: it leaves
-     * {@code stays} ticks after they all have seen themselves arrive ({@link FerryArrival}).
+     * A ferry stands on the pad over the block at {@code beacon}, having brought {@code passengers}: it opens its doors
+     * once they all have seen themselves arrive ({@link FerryArrival}), and leaves {@code stays} ticks later.
      */
     static void bring(ServerLevel level, BlockPos beacon, float facing, Collection<UUID> passengers, int stays) {
         long now = level.getGameTime();
-        visit(level, beacon, facing, FerryFlight.coming(now, now));
+        visit(level, beacon, facing, FerryFlight.shut(now));
         Visit visit = VISITS.getLast();
         visit.brought = true;
         visit.arriving.addAll(passengers);
@@ -225,7 +228,7 @@ public final class Ferries {
     private static void await(ServerLevel level, Visit visit) {
         long now = level.getGameTime();
         visit.arriving.removeIf(id -> level.getPlayerByUUID(id) == null);
-        if (visit.arriving.isEmpty() || now >= visit.until) visit.fly(visit.flight.leaving(now + visit.stays, false));
+        if (visit.arriving.isEmpty() || now >= visit.until) visit.fly(visit.flight.opening(now).leaving(now + visit.stays, false));
     }
 
     /**

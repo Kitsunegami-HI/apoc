@@ -1,18 +1,14 @@
 package dev.apoc.raid.gametest;
 
-import com.google.gson.JsonParser;
-import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.extraction.Camps;
-import dev.apoc.raid.extraction.ExtractionDensity;
 import dev.apoc.raid.extraction.ExtractionMarkerBlockEntity;
 import dev.apoc.raid.extraction.ExtractionPoint;
 import dev.apoc.raid.extraction.Requirement;
 import dev.apoc.raid.extraction.Safehouses;
-import dev.apoc.raid.extraction.ScatteredPoints;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
@@ -123,80 +119,6 @@ public final class ExtractionGameTests {
             squads.leave(p.getUUID());
             RaidTestPlayers.leave(p);
         }
-    }
-
-    /** Scattered points: the same every time for a region, as many as the density says, inside the region's margin. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void scatteredPointsAreStable(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        RegionPos region = RegionPos.of(h.absolutePos(MARKER));
-        List<ExtractionPoint> points = ScatteredPoints.in(level, region);
-        int expected = ExtractionDensity.forRegion(RegionQuery.get().at(level, region.center(64)).regionType()).points();
-        h.assertTrue(points.size() == expected, points.size() + " scattered points, not " + expected);
-        h.assertTrue(points.equals(ScatteredPoints.in(level, region)), "a second look scattered them differently");
-        for (ExtractionPoint p : points) {
-            BlockPos at = p.id().pos();
-            h.assertTrue(RegionPos.of(at).equals(region), p + " lies outside its region");
-            h.assertTrue(at.getX() - region.minBlockX() >= ScatteredPoints.MARGIN && at.getZ() - region.minBlockZ() >= ScatteredPoints.MARGIN
-                    && region.minBlockX() + RegionPos.sizeBlocks() - at.getX() > ScatteredPoints.MARGIN
-                    && region.minBlockZ() + RegionPos.sizeBlocks() - at.getZ() > ScatteredPoints.MARGIN, p + " is inside the margin");
-            h.assertTrue(p.kind() == ExtractionPoint.Kind.SCATTERED, p + " is not a scattered point");
-        }
-        h.assertTrue(ScatteredPoints.in(level.getServer().getLevel(Level.NETHER), region).isEmpty(), "the nether, not a risk dimension, has points");
-        h.succeed();
-    }
-
-    /** By default every scattered point is open (owner, 2026-12-09): key and intel points only where a pack asks. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void scatteredPointsAreOpenByDefault(GameTestHelper h) {
-        h.assertTrue(RaidConfig.KEY_SHARE.getDefault() == 0 && RaidConfig.INTEL_SHARE.getDefault() == 0, "keyShare or intelShare is not 0 by default");
-        ExtractionDensity file = ExtractionDensity.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"points\": 3}")).getOrThrow();
-        h.assertTrue(file.keyShare() == 0 && file.intelShare() == 0, "a density file that names no shares wants keys or intel");
-        double wasKey = RaidConfig.KEY_SHARE.get();
-        double wasIntel = RaidConfig.INTEL_SHARE.get();
-        try {
-            RaidConfig.KEY_SHARE.set(RaidConfig.KEY_SHARE.getDefault());
-            RaidConfig.INTEL_SHARE.set(RaidConfig.INTEL_SHARE.getDefault());
-            List<ExtractionPoint> points = ScatteredPoints.in(h.getLevel(), RegionPos.of(h.absolutePos(MARKER)));
-            h.assertFalse(points.isEmpty(), "no scattered points to look at");
-            for (ExtractionPoint p : points) h.assertTrue(p.requires() == Requirement.NONE, p + " wants " + p.requires());
-        } finally {
-            RaidConfig.KEY_SHARE.set(wasKey);
-            RaidConfig.INTEL_SHARE.set(wasIntel);
-        }
-        h.succeed();
-    }
-
-    /** Standing at a scattered point (its surface loaded) for fixedSeconds extracts. */
-    @GameTest(template = EMPTY, batch = BATCH)
-    public static void scatteredPointExtracts(GameTestHelper h) {
-        ServerLevel level = h.getLevel();
-        Squads squads = Squads.of(level.getServer());
-        ServerPlayer player = onSortie(h, h.absolutePos(MARKER), 1.5, 1, 1.5);
-        try {
-            List<ExtractionPoint> points = ScatteredPoints.in(level, RegionPos.of(player.blockPosition()));
-            h.assertFalse(points.isEmpty(), "the region has no scattered points");
-            ExtractionPoint point = points.stream().filter(p -> p.requires() == Requirement.NONE).findFirst().orElse(points.getFirst());
-            if (point.requires() == Requirement.KEY) player.getInventory().setItem(0, new ItemStack(Extractions.EXTRACTION_KEY.get()));
-            if (point.requires() == Requirement.INTEL) {
-                ItemStack intel = new ItemStack(Intel.FIELD_NOTES.get());
-                Intel.stampWith(h.getLevel().getServer(), intel, Sorties.current(player).id());
-                player.getInventory().setItem(0, intel);
-            }
-            BlockPos column = point.id().pos();
-            level.getChunk(column.getX() >> 4, column.getZ() >> 4);
-            Vec3 centre = point.centre(level);
-            h.assertTrue(centre != null, "the point's surface is not loaded");
-            player.moveTo(centre.x, centre.y, centre.z);
-            long now = 5_000;
-            Extractions.tick(player, now);
-            h.assertTrue(Extractions.countingDown(player), "standing at " + point + " started no countdown");
-            Extractions.tick(player, now + RaidConfig.fixedSeconds() * 20L);
-            h.assertFalse(Sorties.current(player).active(), "not extracted at the scattered point");
-        } finally {
-            cleanUp(squads, player);
-        }
-        h.succeed();
     }
 
     /**
@@ -408,29 +330,15 @@ public final class ExtractionGameTests {
         h.succeed();
     }
 
-    /**
-     * A scattered point stands on dry, solid ground, not on water; and a player counts only standing about on that
-     * ground, not three blocks under it.
-     */
-    @GameTest(template = EMPTY, batch = BATCH, skyAccess = true)
-    public static void pointsStandOnDryGround(GameTestHelper h) {
+    /** A player counts only standing about on the circle's ground, not three blocks under it or four over it. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theCircleIsOnItsGround(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        BlockPos column = h.absolutePos(MARKER);
-        try {
-            h.setBlock(MARKER, Blocks.WATER);
-            ExtractionPoint point = new ExtractionPoint(GlobalPos.of(level.dimension(), column.atY(0)), ExtractionPoint.Kind.SCATTERED, 8,
-                    Requirement.NONE);
-            Vec3 centre = point.centre(level);
-            h.assertTrue(centre != null, "no dry ground near the point");
-            BlockPos under = BlockPos.containing(centre).below();
-            h.assertTrue(level.getBlockState(under).getFluidState().isEmpty(), "the point stands on " + level.getBlockState(under));
-            h.assertFalse(under.getX() == column.getX() && under.getZ() == column.getZ(), "the point stayed on its water column");
-            h.assertTrue(point.holds(level, centre), "standing at the centre is not in the circle");
-            h.assertFalse(point.holds(level, centre.add(0, -3, 0)), "three blocks under the ground is in the circle");
-            h.assertFalse(point.holds(level, centre.add(0, 4, 0)), "four blocks over the ground is in the circle");
-        } finally {
-            removeMarker(h);
-        }
+        ExtractionPoint point = new ExtractionPoint(GlobalPos.of(level.dimension(), h.absolutePos(MARKER)), 8, Requirement.NONE);
+        h.assertTrue(point.holds(level, point.centre()), "standing at the centre is not in the circle");
+        h.assertTrue(point.centre().equals(Vec3.atBottomCenterOf(h.absolutePos(MARKER).above())), "the circle is not on top of its marker");
+        h.assertFalse(point.holds(level, point.centre().add(0, -3, 0)), "three blocks under the ground is in the circle");
+        h.assertFalse(point.holds(level, point.centre().add(0, 4, 0)), "four blocks over the ground is in the circle");
         h.succeed();
     }
 

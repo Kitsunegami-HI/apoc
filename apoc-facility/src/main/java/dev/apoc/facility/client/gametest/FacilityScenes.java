@@ -403,7 +403,7 @@ public final class FacilityScenes {
         tpl.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.random, Block.UPDATE_ALL);
     }
 
-    private static void createFlatWorld(Minecraft mc, String folder) {
+    static void createFlatWorld(Minecraft mc, String folder) {
         Path saves = mc.getLevelSource().getBaseDir();
         String name;
         try {

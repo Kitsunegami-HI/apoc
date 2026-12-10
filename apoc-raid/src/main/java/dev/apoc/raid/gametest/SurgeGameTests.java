@@ -11,7 +11,7 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.DirectorSettings;
-import dev.apoc.raid.director.NoSpawnZone;
+import dev.apoc.raid.director.SpawnZone;
 import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.region.Regions;
 import dev.apoc.raid.surge.Surges;
@@ -254,7 +254,7 @@ public final class SurgeGameTests {
             spawned.addAll(nothingCame(h, Surges.burst(level, List.of(player), open, SKELETONS, level.getRandom(), 4, 2), "in a safe zone"));
             Regions.pin(level, region, Optional.empty());
 
-            NoSpawnZone zone = new NoSpawnZone("test", level.dimension(), at, at, 4);
+            SpawnZone zone = new SpawnZone("test", level.dimension(), at, at, 4);
             DirectorSettings zoned = open.withNoSpawnZones(List.of(zone));
             h.assertTrue(Director.veto(true, zoned, level, MobCategory.MONSTER, at) == Director.Veto.NO_SPAWN_ZONE, "the no-spawn zone did not say no");
             spawned.addAll(nothingCame(h, Surges.burst(level, List.of(player), zoned, SKELETONS, level.getRandom(), 4, 2), "in a no-spawn zone"));

@@ -10,7 +10,6 @@ import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.extraction.Camps;
-import dev.apoc.raid.extraction.ExtractionPoint;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.extraction.PickupBeaconBlock;
 import dev.apoc.raid.extraction.Pickups;
@@ -39,8 +38,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * Pickups, the way out of a camp or a safehouse. As in {@link ExtractionGameTests}, whose batch turns the extraction
- * layer on, the tests look at the calls at the game times they choose. The beacons stand well above the ground, clear of
- * the region's scattered points.
+ * layer on, the tests look at the calls at the game times they choose. The beacons stand well above the ground.
  */
 @GameTestHolder(ApocRaid.MODID)
 @PrefixGameTestTemplate(false)
@@ -359,26 +357,28 @@ public final class PickupGameTests {
 
     /**
      * The camp gets a beacon if it has none within reach: in the ground near the anchorage, where it is lowest, flush with
-     * it, and not in place of a barrel.
+     * it, and neither in place of a barrel nor in a pond.
      */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void theCampGetsABeacon(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         // Far from every test's structures, whose pits and walls the ground would be looked for among.
         BlockPos camp = RegionPos.of(h.absolutePos(BEACON)).offset(20, 20).center(0);
-        int reach = ExtractionPoint.SETTLE;
+        int reach = Camps.REACH;
         List<BlockPos> near = new ArrayList<>();
         try {
             Camps.setTestAnchorage(GlobalPos.of(level.dimension(), camp));
             for (int dx = -reach; dx <= reach; dx += reach) {
                 for (int dz = -reach; dz <= reach; dz += reach) level.getChunk(camp.offset(dx, 0, dz));
             }
-            // The ground there is flat; a barrel in one pit, and an empty one a little farther off.
+            // The ground there is flat; a barrel in one pit, water in another, and an empty one a little farther off.
             BlockPos ground = camp.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, camp.getX(), camp.getZ()) - 1);
             BlockState earth = level.getBlockState(ground);
-            BlockPos barrel = ground.below(), pit = ground.offset(3, 0, 0);
+            BlockPos barrel = ground.below(), pond = ground.offset(-2, -1, 0), pit = ground.offset(3, 0, 0);
             level.setBlockAndUpdate(ground, Blocks.AIR.defaultBlockState());
             level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(pond.above(), Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(pond, Blocks.WATER.defaultBlockState());
             level.setBlockAndUpdate(pit, Blocks.AIR.defaultBlockState());
             Camps.keepABeacon(level.getServer());
             h.assertTrue(level.getBlockState(barrel).is(Blocks.BARREL), "the camp's beacon took a barrel's place");
@@ -386,7 +386,7 @@ public final class PickupGameTests {
             h.assertTrue(near.equals(List.of(pit.below())), "the lowest ground is at " + pit.below() + ", and the camp has beacons at " + near);
             BlockPos at = near.getFirst();
             h.assertTrue(level.getBlockState(at).isCollisionShapeFullBlock(level, at), "the camp's beacon cannot be stood on");
-            for (BlockPos dug : List.of(ground, barrel, pit)) level.setBlockAndUpdate(dug, earth);
+            for (BlockPos dug : List.of(ground, barrel, pond.above(), pond, pit)) level.setBlockAndUpdate(dug, earth);
             Camps.keepABeacon(level.getServer());
             h.assertTrue(beaconsNear(level, camp).equals(near), "the camp, which has a beacon, got another");
 
