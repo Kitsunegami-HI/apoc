@@ -178,7 +178,7 @@ public class SummaryScreen extends UiScreen {
                     text(blocks, Component.translatable("apoc_raid.summary.corpse.none"), GREY);
                 } else {
                     CorpseReport corpse = summary.corpse().get();
-                    boolean gone = corpse.lifeTicks() <= 0;
+                    boolean gone = corpse.gone();
                     corpse(blocks, corpse, gone);
                     blocks.add(new Gap(4));
                     Component intel = summary.intelCount() == 0 ? Component.translatable("apoc_raid.summary.corpse.no_intel")
@@ -197,12 +197,16 @@ public class SummaryScreen extends UiScreen {
         return blocks;
     }
 
-    /** Where the corpse lies, the way there and how long it has, or that it is gone. */
+    /**
+     * Where the corpse lies (where it was last seen, if it was not found there), the way there and how long it has, or
+     * that it is gone.
+     */
     private void corpse(List<Block> blocks, CorpseReport corpse, boolean gone) {
         BlockPos pos = corpse.pos().pos();
+        String key = corpse.mayHaveMoved() ? "apoc_raid.summary.corpse.last_pos" : "apoc_raid.summary.corpse.pos";
         text(blocks, corpse.pos().dimension() == Level.OVERWORLD
-                ? Component.translatable("apoc_raid.summary.corpse.pos", pos.getX(), pos.getY(), pos.getZ())
-                : Component.translatable("apoc_raid.summary.corpse.pos_in", pos.getX(), pos.getY(), pos.getZ(), corpse.pos().dimension().location().toString()),
+                ? Component.translatable(key, pos.getX(), pos.getY(), pos.getZ())
+                : Component.translatable(key + "_in", pos.getX(), pos.getY(), pos.getZ(), corpse.pos().dimension().location().toString()),
                 WHITE);
         if (corpse.region().isPresent()) {
             int rx = corpse.region().get().x();

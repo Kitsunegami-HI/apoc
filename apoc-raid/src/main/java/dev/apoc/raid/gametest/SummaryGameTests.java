@@ -347,11 +347,12 @@ public final class SummaryGameTests {
     }
 
     /**
-     * A corpse gone by the respawn (here destroyed; it may have expired or been emptied) is said to be gone: no time left,
-     * what it held when noted. One where nothing is loaded is taken as noted, and as gone once its time would be up.
+     * A corpse is only said to be gone once its time is up. One not where it was last seen, though that is loaded (here
+     * destroyed; it may as well have been washed into a chunk that is not loaded), may have moved: it is reported where it
+     * was last seen, with its time counted on, and what it held then. One where nothing is loaded is taken as noted.
      */
     @GameTest(template = EMPTY, batch = BATCH)
-    public static void aCorpseGoneIsSaidToBe(GameTestHelper h) {
+    public static void aCorpseIsGoneOnlyOnceItsTimeIsUp(GameTestHelper h) {
         ServerPlayer dead = RaidTestPlayers.at(h, 1.5, 1, 1.5);
         ServerPlayer back = dead;
         MinecraftServer server = h.getLevel().getServer();
@@ -369,21 +370,66 @@ public final class SummaryGameTests {
             back = respawn(dead);
             SortieSummary summary = SortieTestHooks.summariesTo(dead.getUUID()).getFirst();
             CorpseReport report = summary.corpse().orElseThrow();
-            h.assertTrue(report.lifeTicks() == 0 && report.privateTicks() == 0, "a corpse gone has time left: " + report);
-            h.assertTrue(report.pos().pos().equals(at), "the corpse gone was at " + report.pos());
+            // Died and respawned in the same tick: all its time is left.
+            h.assertTrue(report.mayHaveMoved() && !report.gone() && report.lifeTicks() == life && report.privateTicks() == open,
+                    "a corpse not found where it was is said to be " + report);
+            h.assertTrue(report.pos().pos().equals(at), "the corpse was last seen at " + report.pos() + ", not " + at);
             h.assertTrue(count(summary.carried(), Items.STONE) == 3 && summary.intelCount() == 1, "what it held: " + summary.carried());
 
+            long now = Regions.now(server);
+            GlobalPos here = GlobalPos.of(h.getLevel().dimension(), at);
+            report = noted(back, here, now - 1200).corpse().orElseThrow();
+            h.assertTrue(report.mayHaveMoved() && report.lifeTicks() == life - 1200, "a corpse missing here, a minute old: " + report);
+            report = noted(back, here, now - life).corpse().orElseThrow();
+            h.assertTrue(report.gone() && report.privateTicks() == 0 && !report.mayHaveMoved(), "a corpse missing here whose time is up: " + report);
             // Far away, where nothing is loaded: as noted, its time counted from the death.
             GlobalPos far = GlobalPos.of(h.getLevel().dimension(), new BlockPos(1_000_000, 64, 1_000_000));
-            long now = Regions.now(server);
             report = noted(back, far, now - 1200).corpse().orElseThrow();
-            h.assertTrue(report.pos().equals(far) && report.lifeTicks() == life - 1200 && report.privateTicks() == Math.max(0, open - 1200),
-                    "a corpse far away, a minute old: " + report);
+            h.assertTrue(report.pos().equals(far) && !report.mayHaveMoved() && report.lifeTicks() == life - 1200
+                    && report.privateTicks() == Math.max(0, open - 1200), "a corpse far away, a minute old: " + report);
             report = noted(back, far, now - life - 1).corpse().orElseThrow();
-            h.assertTrue(report.lifeTicks() == 0, "a corpse far away whose time is up: " + report);
-            // Here, where it would be loaded, and it is not.
-            report = noted(back, GlobalPos.of(h.getLevel().dimension(), at), now).corpse().orElseThrow();
-            h.assertTrue(report.lifeTicks() == 0, "a corpse missing where it should be loaded: " + report);
+            h.assertTrue(report.gone() && !report.mayHaveMoved(), "a corpse far away whose time is up: " + report);
+        } finally {
+            RaidTestPlayers.leave(dead);
+            RaidTestPlayers.leave(back);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Where the corpse is found is noted as where it was last seen, with what it holds then: a summary sent again later,
+     * when it is no longer there to be found, says that, not where the player died.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aCorpseFoundIsNotedWhereItWasFound(GameTestHelper h) {
+        ServerPlayer dead = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        SortieTestHooks.showsSummaries(dead);
+        ServerPlayer back = dead;
+        try {
+            Sortie sortie = outWithAKill(h, dead);
+            dead.getInventory().setItem(0, new ItemStack(Items.STONE, 3));
+            CorpseEntity corpse = die(dead);
+            h.assertTrue(corpse != null, "no corpse");
+            BlockPos died = dead.getExistingData(Corpses.LEFT.get()).orElseThrow().pos().pos();
+            // Carried off a block east and south, as water would; and someone took a stone.
+            corpse.setPos(corpse.getX() + 1, corpse.getY(), corpse.getZ() + 1);
+            corpse.search().setItem(0, new ItemStack(Items.STONE, 2));
+            BlockPos lies = corpse.blockPosition();
+            h.assertFalse(lies.equals(died), "the corpse did not move");
+            back = respawn(dead);
+            CorpseReport report = SortieTestHooks.summariesTo(dead.getUUID()).getFirst().corpse().orElseThrow();
+            h.assertTrue(report.pos().pos().equals(lies) && !report.mayHaveMoved(), "the corpse found is reported at " + report.pos());
+            Corpses.Left noted = back.getExistingData(Corpses.LEFT.get()).orElseThrow();
+            h.assertTrue(noted.pos().pos().equals(lies) && count(noted.items(), Items.STONE) == 2, "where it was found was not noted: " + noted);
+
+            // Logging in again once it is not there to be found: where it was last seen, and that it may have moved.
+            corpse.discard();
+            SortieSummary again = Debriefs.sendWaiting(back).orElseThrow();
+            report = again.corpse().orElseThrow();
+            h.assertTrue(report.pos().pos().equals(lies) && report.mayHaveMoved() && !report.gone(), "sent again, the corpse is " + report);
+            h.assertTrue(count(again.carried(), Items.STONE) == 2, "what it held when last seen: " + again.carried());
+            h.assertTrue(overTheWire(h, again).corpse().equals(again.corpse()), "over the wire the corpse came out as " + overTheWire(h, again).corpse());
+            Debriefs.seen(back, sortie.id());
         } finally {
             RaidTestPlayers.leave(dead);
             RaidTestPlayers.leave(back);

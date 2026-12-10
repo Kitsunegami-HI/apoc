@@ -85,24 +85,37 @@ public record SortieSummary(Outcome outcome, UUID sortie, ResourceLocation metho
     /**
      * Where a corpse lies and how long it has, as its owner is told.
      *
-     * @param pos          where it lies (where it lay last, once it is gone)
+     * @param pos          where it lies, as far as is known: where it was last seen
+     * @param mayHaveMoved it was not where it was last seen, though that is loaded: carried off (water, a piston) into a
+     *                     chunk that is not, or emptied or destroyed; nothing tells which, so {@code pos} is where it was
+     *                     last seen and its time is counted on
      * @param region       the region it lies in, if its dimension is cut into regions
      * @param regionType   that region's type, if it has one
      * @param bearing      how to get there from the ark's anchorage (without the ark, the world spawn), if that is in the
      *                     same dimension
      * @param privateTicks active ticks left in which only the owner and their squad may open it; 0 once anyone may
-     * @param lifeTicks    active ticks left before it is gone; 0 once it is (expired, emptied or destroyed)
+     * @param lifeTicks    active ticks left before it is gone; 0 once its time is up
      */
-    public record CorpseReport(GlobalPos pos, Optional<RegionPos> region, Optional<ResourceLocation> regionType,
+    public record CorpseReport(GlobalPos pos, boolean mayHaveMoved, Optional<RegionPos> region, Optional<ResourceLocation> regionType,
                                Optional<Bearing> bearing, long privateTicks, long lifeTicks) {
-        public static final StreamCodec<ByteBuf, CorpseReport> STREAM_CODEC = StreamCodec.composite(
-                GlobalPos.STREAM_CODEC, CorpseReport::pos,
-                ByteBufCodecs.optional(RegionPos.STREAM_CODEC), CorpseReport::region,
-                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), CorpseReport::regionType,
-                ByteBufCodecs.optional(Bearing.STREAM_CODEC), CorpseReport::bearing,
-                ByteBufCodecs.VAR_LONG, CorpseReport::privateTicks,
-                ByteBufCodecs.VAR_LONG, CorpseReport::lifeTicks,
-                CorpseReport::new);
+        public static final StreamCodec<ByteBuf, CorpseReport> STREAM_CODEC = StreamCodec.of(
+                (buf, r) -> {
+                    GlobalPos.STREAM_CODEC.encode(buf, r.pos);
+                    ByteBufCodecs.BOOL.encode(buf, r.mayHaveMoved);
+                    ByteBufCodecs.optional(RegionPos.STREAM_CODEC).encode(buf, r.region);
+                    ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC).encode(buf, r.regionType);
+                    ByteBufCodecs.optional(Bearing.STREAM_CODEC).encode(buf, r.bearing);
+                    ByteBufCodecs.VAR_LONG.encode(buf, r.privateTicks);
+                    ByteBufCodecs.VAR_LONG.encode(buf, r.lifeTicks);
+                },
+                buf -> new CorpseReport(GlobalPos.STREAM_CODEC.decode(buf), ByteBufCodecs.BOOL.decode(buf),
+                        ByteBufCodecs.optional(RegionPos.STREAM_CODEC).decode(buf), ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC).decode(buf),
+                        ByteBufCodecs.optional(Bearing.STREAM_CODEC).decode(buf), ByteBufCodecs.VAR_LONG.decode(buf), ByteBufCodecs.VAR_LONG.decode(buf)));
+
+        /** Its time is up: it is gone, with whatever was left on it. */
+        public boolean gone() {
+            return lifeTicks <= 0;
+        }
     }
 
     /**
@@ -174,8 +187,8 @@ public record SortieSummary(Outcome outcome, UUID sortie, ResourceLocation metho
 
     public static void register(RegisterPayloadHandlersEvent event) {
         // 2: the outcome and the corpse came in (#129). 3: the sortie's id, the items left out of the lists, and the
-        // client's word that it showed a death's summary.
-        event.registrar("3").optional()
+        // client's word that it showed a death's summary. 4: whether the corpse may have moved.
+        event.registrar("4").optional()
                 .playToClient(TYPE, STREAM_CODEC, SortieSummary::handle)
                 .playToServer(SummarySeen.TYPE, SummarySeen.STREAM_CODEC, SummarySeen::handle);
     }
