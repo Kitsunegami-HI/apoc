@@ -39,9 +39,11 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
     private static final float TILT = 45, DIP = 12, TILT_MOST = 30;
     /** How far the rings turn in a tick, in degrees: more the harder the thrusters burn. */
     private static final float SPIN = 3;
+    /** How far the crystals bob, in pixels, and the lantern swings, in degrees: more as it speeds up or slows down. */
+    private static final float BOB = 1.2f, SWING = 4, SWING_ON = 40;
 
     private final ModelPart root;
-    private final List<ModelPart> rings, thrusters, doors, ramps, legs;
+    private final List<ModelPart> rings, thrusters, doors, ramps, legs, crystals, lanterns;
     /** The inside, lit by its own lamps, and the windows, see-through: each is drawn on its own. */
     private final ModelPart cabin, glass;
     /** Where the thrusters blow from, in the model's blocks. */
@@ -54,6 +56,8 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         thrusters = parts("thruster_left", "thruster_right");
         doors = parts("door_left", "door_right");
         ramps = parts("ramp");
+        crystals = parts("crystal_left", "crystal_right");
+        lanterns = parts("lantern");
         TreeSet<String> names = new TreeSet<>();
         root.visit(new PoseStack(), (pose, path, index, cube) -> names.addAll(Arrays.asList(path.split("/"))));
         legs = parts(names.stream().filter(n -> n.startsWith("leg_")).toArray(String[]::new));
@@ -131,6 +135,11 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         root.getAllParts().forEach(ModelPart::resetPose);
         for (ModelPart thruster : thrusters) thruster.xRot += tilt(ahead) * Mth.DEG_TO_RAD;
         for (int i = 0; i < rings.size(); i++) rings.get(i).yRot += (i % 2 == 0 ? 1 : -1) * (float) Math.toRadians(time * SPIN % 360);
+        for (int i = 0; i < crystals.size(); i++) crystals.get(i).y += BOB * (float) Math.sin(time * 0.07 + i);
+        for (ModelPart lantern : lanterns) {
+            lantern.xRot += (SWING * (float) Math.sin(time * 0.09) + SWING_ON * ahead) * Mth.DEG_TO_RAD;
+            lantern.zRot += SWING * (float) Math.sin(time * 0.07) * Mth.DEG_TO_RAD;
+        }
         for (ModelPart door : doors) door.z += DOOR_BACK * now.doors();
         for (ModelPart ramp : ramps) ramp.xRot -= RAMP * Mth.DEG_TO_RAD * now.doors();
         // Sinking onto its legs, it keeps its feet on the pad.

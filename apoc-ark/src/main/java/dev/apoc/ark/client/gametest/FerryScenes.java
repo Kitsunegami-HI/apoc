@@ -31,7 +31,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): the ferry coming for a pickup, standing, leaving, and turning back
+ * Development only (not in the jar): the ferry coming for a pickup, standing, walked into by the ramp and by a side
+ * door, leaving, and turning back
  * ({@code ./gradlew :apoc-ark:runClient -ParkScenes=ferry}), in a superflat world over a 7 by 7 pad. No other mod is
  * needed: the scene posts apoc-raid's events itself. Pictures go to {@code screenshots/apoc-ark-ferry_<shot>.png}.
  */
@@ -44,8 +45,11 @@ public final class FerryScenes {
     private static final Minecraft MC = Minecraft.getInstance();
     private static volatile BlockPos beacon;
 
-    /** A moment: {@code after} ticks from the one before, something happens on the server, the player looks from {@code eye} (off the pad's middle) and it is shot. */
-    private record Moment(int after, @Nullable String shot, Vec3 eye, Vec3 target, @Nullable Consumer<ServerPlayer> act) {}
+    /**
+     * A moment: {@code after} ticks from the one before, something happens on the server, and it is shot. Until then the
+     * player looks from {@code eye} at {@code target}, both off the pad's middle; or, with no eye, walks straight on.
+     */
+    private record Moment(int after, @Nullable String shot, @Nullable Vec3 eye, Vec3 target, @Nullable Consumer<ServerPlayer> act) {}
 
     private static final Vec3 SIDE = new Vec3(13, 4, 9), FAR = new Vec3(24, 5, 18), BACK = new Vec3(3, 2.5, 13), ON = new Vec3(0, 1.6, 2);
     private static final Vec3 BODY = new Vec3(0, 2, 0);
@@ -59,6 +63,11 @@ public final class FerryScenes {
             new Moment(10, "behind", BACK, BODY, null),
             new Moment(10, "front", new Vec3(-9, 5, -13), BODY, null),
             new Moment(10, "inside", ON, new Vec3(0, 1.6, -4), null),
+            new Moment(5, null, SIDE, BODY, p -> put(p, 0, 6, 180)),
+            new Moment(12, "ramp", null, BODY, null),
+            new Moment(40, "cabin", null, BODY, p -> LOG.info("walked up the ramp to {}", from(p))),
+            new Moment(5, null, SIDE, BODY, p -> put(p, 4.5, -1.3, 90)),
+            new Moment(20, "door", null, BODY, p -> LOG.info("walked in by the door to {}", from(p))),
             new Moment(20, null, SIDE, BODY, p -> NeoForge.EVENT_BUS.post(new PickupEvent.Departed(p.serverLevel(), pad(), List.of()))),
             new Moment(FerryFlight.SHUTTING + 30, "lifting", SIDE, new Vec3(0, 4, 0), null),
             new Moment(45, "leaving", FAR, new Vec3(0, 25, 0), null),
@@ -137,12 +146,24 @@ public final class FerryScenes {
         server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
     }
 
-    /** Holds the player's eyes where {@code moment} has them, flying. */
+    /** Puts the player on the pad's level, {@code x} east and {@code z} south of its middle. */
+    private static void put(ServerPlayer player, double x, double z, float yaw) {
+        player.teleportTo(player.serverLevel(), beacon.getX() + 0.5 + x, beacon.getY() + 1, beacon.getZ() + 0.5 + z, Set.of(), yaw, 0);
+    }
+
+    /** Where the player is from the pad's middle. */
+    private static Vec3 from(ServerPlayer player) {
+        return player.position().subtract(Vec3.atBottomCenterOf(beacon.above()));
+    }
+
+    /** Holds the player's eyes where {@code moment} has them, flying; or has the player walk. */
     private static void look(Moment moment) {
         if (beacon == null || MC.player == null) return;
+        MC.options.keyUp.setDown(moment.eye() == null);
+        MC.player.getAbilities().flying = moment.eye() != null;
+        if (moment.eye() == null) return;
         Vec3 middle = Vec3.atBottomCenterOf(beacon.above());
         Vec3 eye = middle.add(moment.eye()), to = middle.add(moment.target()).subtract(eye);
-        MC.player.getAbilities().flying = true;
         MC.player.setDeltaMovement(Vec3.ZERO);
         MC.player.setPos(eye.x, eye.y - MC.player.getEyeHeight(), eye.z);
         MC.player.setYRot((float) (Mth.atan2(to.z, to.x) * Mth.RAD_TO_DEG) - 90);

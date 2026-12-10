@@ -4,6 +4,7 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.Ferry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.sounds.SoundEvents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -24,6 +25,7 @@ public final class FerryClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Ferries.FERRY.get(), FerryRenderer::new);
+        event.registerEntityRenderer(Ferries.HULL.get(), NoopRenderer::new);
     }
 
     @SubscribeEvent

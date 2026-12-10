@@ -41,9 +41,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -208,8 +210,8 @@ public final class FerryBerthTests {
     }
 
     /**
-     * To a safehouse: with no pad there, beside its generator indoors; with one, onto the pad, and a ferry stands there a
-     * moment. One that falls as it counts down is not flown to, nor one that is not on.
+     * To a safehouse: with no pad there, beside its generator indoors; with one, aboard a ferry that stands on it a moment,
+     * or beside it once that is full. One that falls as it counts down is not flown to, nor one that is not on.
      */
     @GameTest(template = ROOM, batch = SAFEHOUSE, timeoutTicks = TIMEOUT)
     public static void itFliesToASafehouse(GameTestHelper h) {
@@ -245,12 +247,12 @@ public final class FerryBerthTests {
                 .thenWaitUntil(() -> waitsAtTheBerth(h))
                 .thenExecute(() -> {
                     for (BlockPos p : BlockPos.betweenClosed(beacon.offset(-3, 0, -3), beacon.offset(3, 0, 3))) surface.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
-                    // The middle of the pad is taken.
-                    surface.setBlock(beacon.above(), Blocks.STONE.defaultBlockState(), 2);
+                    // The place in the middle of the cabin is taken.
+                    surface.setBlock(beacon.above(2), Blocks.STONE.defaultBlockState(), 2);
                     PADS.add(new PickupQuery.Pad(beacon, 3));
                     LANDED.clear();
                     players.clear();
-                    for (int i = 0; i < 3; i++) players.add(atTheBerth(h, i, 1));
+                    for (int i = 0; i < 8; i++) players.add(atTheBerth(h, i % 4, i / 4));
                     h.assertTrue(FerryBerth.depart(players.getFirst(), FerryBerth.SAFEHOUSE, generator), "it did not leave for the pad");
                 })
                 .thenWaitUntil(() -> {
@@ -258,12 +260,24 @@ public final class FerryBerthTests {
                 })
                 .thenExecute(() -> {
                     h.assertTrue(players.stream().map(ServerPlayer::blockPosition).distinct().count() == players.size(), "two of them stand on one block");
+                    int aboard = 0;
                     for (ServerPlayer p : players) {
+                        // The ferry faces north, as those at the berth did.
                         BlockPos off = p.blockPosition().subtract(beacon);
-                        h.assertTrue(off.getY() == 1 && Math.max(Math.abs(off.getX()), Math.abs(off.getZ())) == 1, "not round the pad's middle, but " + off + " from it");
+                        boolean inside = off.getY() == 2 && Math.abs(off.getX()) <= 1 && Math.abs(off.getZ()) <= 2 && !off.equals(new BlockPos(0, 2, 0));
+                        h.assertTrue(inside || off.getY() == 1 && Math.abs(off.getX()) == 3, "neither aboard the ferry nor beside it, but " + off + " from the beacon");
+                        if (inside) aboard++;
                     }
+                    h.assertTrue(aboard >= 4 && aboard < players.size(), "aboard: " + aboard + " of " + players.size());
                     FerryFlight there = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow();
                     h.assertTrue(there.at(surface.getGameTime()).doors() == 1 && there.leaves() != FerryFlight.STAYS, "no ferry stands on the pad, its doors open, about to leave");
+                })
+                .thenExecuteAfter(10, () -> {
+                    for (ServerPlayer p : players) {
+                        double y = p.getY();
+                        p.move(MoverType.SELF, new Vec3(0, -0.5, 0));
+                        h.assertTrue(p.getY() == y, "someone who has landed is not standing on anything: " + p.position());
+                    }
                 })
                 .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).isEmpty(), "the ferry is still at the pad"))
                 .thenSucceed();
