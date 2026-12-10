@@ -53,10 +53,12 @@ public final class FacilityScenes {
     private static final BlockPos ORIGIN_WATCH_WOOD = new BlockPos(0, -61, 0);
     private static final BlockPos ORIGIN_ROAD_WOOD = new BlockPos(50, -61, 0);
     private static final BlockPos ORIGIN_SAFE_WOOD = new BlockPos(100, -61, 0);
-    private static final BlockPos ORIGIN_STRONG_WOOD = new BlockPos(200, -61, 0);
+    private static final BlockPos ORIGIN_CAMP_WOOD = new BlockPos(150, -61, 0);
     private static final BlockPos ORIGIN_WATCH_DESERT = new BlockPos(0, -61, 60);
     private static final BlockPos ORIGIN_ROAD_DESERT = new BlockPos(50, -61, 60);
     private static final BlockPos ORIGIN_SAFE_DESERT = new BlockPos(100, -61, 60);
+    private static final BlockPos ORIGIN_CAMP_DESERT = new BlockPos(150, -61, 60);
+    private static final BlockPos ORIGIN_STRONG_WOOD = new BlockPos(200, -61, 0);
     private static final BlockPos ORIGIN_STRONG_DESERT = new BlockPos(200, -61, 70);
 
     private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
@@ -97,6 +99,16 @@ public final class FacilityScenes {
                     new Vec3(5.2, 2.8, 14.2), new Vec3(9.2, 1.7, 10.0)),
             new Shot("apoc-facility-safehouse-desert.png", ORIGIN_SAFE_DESERT, 6000L,
                     new Vec3(-10.0, 17.5, -11.0), new Vec3(11.5, 9.5, 10.5)),
+
+            // Small Camp (Woodland + Desert)
+            new Shot("apoc-facility-small_camp-day.png", ORIGIN_CAMP_WOOD, 6000L,
+                    new Vec3(-7.5, 14.0, -7.5), new Vec3(13.0, 2.0, 12.5)),
+            new Shot("apoc-facility-small_camp-night.png", ORIGIN_CAMP_WOOD, 18000L,
+                    new Vec3(-7.5, 14.0, -7.5), new Vec3(13.0, 2.0, 12.5)),
+            new Shot("apoc-facility-small_camp-interior.png", ORIGIN_CAMP_WOOD, 6000L,
+                    new Vec3(12.8, 2.5, 15.8), new Vec3(9.5, 1.6, 8.2)),
+            new Shot("apoc-facility-small_camp-desert.png", ORIGIN_CAMP_DESERT, 6000L,
+                    new Vec3(-7.5, 14.0, -7.5), new Vec3(13.0, 2.0, 12.5)),
 
             // Strongpoint (Woodland + Desert, expanded setbacks & open courtyard)
             new Shot("apoc-facility-strongpoint-day.png", ORIGIN_STRONG_WOOD, 6000L,
@@ -228,10 +240,12 @@ public final class FacilityScenes {
         placeTemplate(overworld, "watch_outpost/woodland", ORIGIN_WATCH_WOOD);
         placeTemplate(overworld, "road_outpost/woodland", ORIGIN_ROAD_WOOD);
         placeTemplate(overworld, "safehouse/woodland", ORIGIN_SAFE_WOOD);
-        placeTemplate(overworld, "strongpoint/woodland", ORIGIN_STRONG_WOOD);
+        placeTemplate(overworld, "small_camp/woodland", ORIGIN_CAMP_WOOD);
         placeTemplate(overworld, "watch_outpost/desert", ORIGIN_WATCH_DESERT);
         placeTemplate(overworld, "road_outpost/desert", ORIGIN_ROAD_DESERT);
         placeTemplate(overworld, "safehouse/desert", ORIGIN_SAFE_DESERT);
+        placeTemplate(overworld, "small_camp/desert", ORIGIN_CAMP_DESERT);
+        placeTemplate(overworld, "strongpoint/woodland", ORIGIN_STRONG_WOOD);
         placeTemplate(overworld, "strongpoint/desert", ORIGIN_STRONG_DESERT);
     }
 

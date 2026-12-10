@@ -23,6 +23,14 @@
     {
       "structure": "apoc_facility:road_outpost_desert",
       "weight": 3
+    },
+    {
+      "structure": "apoc_facility:small_camp",
+      "weight": 3
+    },
+    {
+      "structure": "apoc_facility:small_camp_desert",
+      "weight": 3
     }
   ],
   "placement": {
