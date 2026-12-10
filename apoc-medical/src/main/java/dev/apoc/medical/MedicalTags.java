@@ -33,6 +33,8 @@ public final class MedicalTags {
     public static final TagKey<DamageType> HITS_LEGS = tag("hits_legs");
     /** Shared between the chest and the abdomen (drowning, poison, starving). */
     public static final TagKey<DamageType> HITS_TORSO = tag("hits_torso");
+    /** Where it strikes: projectiles, and guns' bullets. */
+    public static final TagKey<DamageType> HITS_WHERE_STRUCK = tag("hits_where_struck");
     /** Spread over every part by size (fire, explosions). */
     public static final TagKey<DamageType> HITS_WHOLE_BODY = tag("hits_whole_body");
 
@@ -44,6 +46,9 @@ public final class MedicalTags {
     public static final TagKey<EntityType<?>> PIERCING_ATTACKERS = entities("attackers/piercing");
     /** Attackers whose melee hits are blunt blows, when their weapon says nothing (golems, rams). */
     public static final TagKey<EntityType<?>> BLUNT_ATTACKERS = entities("attackers/blunt");
+
+    /** What guns fire ({@link dev.apoc.medical.damage.Gunfire}). */
+    public static final TagKey<EntityType<?>> GUNFIRE = entities("gunfire");
 
     private static TagKey<EntityType<?>> entities(String path) {
         return TagKey.create(Registries.ENTITY_TYPE, ApocMedical.id(path));

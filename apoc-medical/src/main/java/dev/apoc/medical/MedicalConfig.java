@@ -168,6 +168,10 @@ public final class MedicalConfig {
             .defineInRange("tremorOneArm", 1, 0, 10);
     public static final Setting<Integer> TREMOR_BOTH_ARMS = whole("tremorBothArms", 2, 4, 4, 0, 10,
             "Weakness and mining fatigue level of the tremor with both arms disabled.");
+    public static final ModConfigSpec.DoubleValue ONE_ARM_SPREAD = BUILDER
+            .comment("With one arm disabled, shots from a gun go up to this many degrees off, on top of the gun's own spread. With both,",
+                    "none go off.")
+            .defineInRange("oneArmSpread", 4.0, 0.0, 45.0);
     public static final Setting<Double> DROP_ONE_ARM = number("dropOneArm", 0.05, 0.1, 0.1, 0.0, 1.0,
             "Chance that a trembling hand lets go of what it holds: the main hand on each attack, the off hand on each use",
             "(raising a shield, placing or using what it holds), when that hand's arm is the one disabled. Which arm is the",
