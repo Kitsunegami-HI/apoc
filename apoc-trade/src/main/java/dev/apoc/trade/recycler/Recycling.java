@@ -100,9 +100,16 @@ public final class Recycling {
     }
 
     public record Result(Outcome outcome, long paid, int taken, Optional<Component> reason) {
-        static Result of(Outcome outcome) {
+        public static Result of(Outcome outcome) {
             return new Result(outcome, 0, 0, Optional.empty());
         }
+    }
+
+    /** Whether {@code slots} are inventory slots, none of them twice. */
+    public static boolean validSlots(List<Integer> slots) {
+        Set<Integer> seen = new HashSet<>();
+        for (int slot : slots) if (slot < 0 || slot >= PointMenu.INVENTORY_SLOTS || !seen.add(slot)) return false;
+        return true;
     }
 
     /**
@@ -113,10 +120,7 @@ public final class Recycling {
     public static Result sell(ServerPlayer player, RecyclerProfile profile, List<Integer> slots, long expected) {
         PlayerActionEvent check = PlayerActionEvent.check(player, ACTION);
         if (check.isCanceled()) return new Result(Outcome.REFUSED, 0, 0, Optional.ofNullable(check.reason()));
-        Set<Integer> seen = new HashSet<>();
-        for (int slot : slots) {
-            if (slot < 0 || slot >= PointMenu.INVENTORY_SLOTS || !seen.add(slot)) return Result.of(Outcome.BAD_SLOTS);
-        }
+        if (!validSlots(slots)) return Result.of(Outcome.BAD_SLOTS);
         Inventory inv = player.getInventory();
         long day = TradeClock.day();
         long[] units = new long[slots.size()];

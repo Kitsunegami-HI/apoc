@@ -249,5 +249,20 @@
   "apoc_trade.commission.ready": "委托完成了，去找商人交付：%s",
   "apoc_trade.trust.promotion": "%1$s：信任 %2$s 级 · 待做晋级委托",
   "apoc_trade.reason.apoc_trade.commission": "委托报酬",
-  "tag.entity_type.apoc_trade.the_dead": "亡灵"
+  "tag.entity_type.apoc_trade.the_dead": "亡灵",
+  "apoc_trade.buyback.tab": "收购",
+  "apoc_trade.buyback.column.item": "收什么",
+  "apoc_trade.buyback.column.price": "现价",
+  "apoc_trade.buyback.full": "收满了",
+  "apoc_trade.buyback.urgent": "急需",
+  "apoc_trade.buyback.not_bought": "这里不收",
+  "apoc_trade.buyback.price_each": "每件 %s",
+  "apoc_trade.buyback.sell": "卖出",
+  "apoc_trade.buyback.sell_for": "卖出 %s 件，得 %s",
+  "apoc_trade.buyback.pick": "点物品栏里要卖的东西",
+  "apoc_trade.buyback.nothing": "收满了，或者不值一个币",
+  "apoc_trade.recycler.refusal.listed": "有商人收这个，卖给商人吧",
+  "apoc_trade.command.market.checked": "查到 %s 处套利",
+  "apoc_trade.reason.apoc_trade.sell": "卖给商人",
+  "apoc_trade.buyback.and_others": "%s 等"
 }

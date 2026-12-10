@@ -169,6 +169,21 @@ public final class TradeScenes {
                         selectRow(s, 1);
                         buy(s);
                     });
+                }, s -> new double[] {0, 0}),
+                new Scene("merchant_buyback", TradePoints.Kind.SHELF, ApocTrade.id("smith"), p -> {
+                    money(p, 900);
+                    p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 40));
+                    p.getInventory().setItem(10, new ItemStack(Items.IRON_INGOT, 64));
+                    p.getInventory().setItem(11, new ItemStack(Items.STRING, 12));
+                    p.getInventory().setItem(12, new ItemStack(Items.DIRT, 12));
+                }, s -> {
+                    clickTab(s, 5);
+                    Minecraft.getInstance().tell(() -> {
+                        double[] at = centre(grid(s).cellRect(2));
+                        click(s, at[0], at[1]);
+                        at = centre(grid(s).cellRect(0));
+                        click(s, at[0], at[1]);
+                    });
                 }, s -> new double[] {0, 0}));
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
@@ -200,10 +215,10 @@ public final class TradeScenes {
         worn.setDamageValue(worn.getMaxDamage() / 3);
         inv.setItem(1, worn);
         inv.setItem(2, new ItemStack(Items.BREAD, 5));
-        inv.setItem(9, new ItemStack(Items.IRON_INGOT, 14));
+        inv.setItem(9, new ItemStack(Items.BRICK, 14));
         inv.setItem(10, new ItemStack(Items.COBBLESTONE, 64));
         inv.setItem(11, new ItemStack(Items.DIRT, 32));
-        inv.setItem(12, new ItemStack(Items.COPPER_INGOT, 9));
+        inv.setItem(12, new ItemStack(Items.CLAY_BALL, 9));
         ItemStack box = new ItemStack(Items.SHULKER_BOX);
         box.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(NonNullList.of(ItemStack.EMPTY, new ItemStack(Items.DIAMOND))));
         inv.setItem(13, box);

@@ -1,7 +1,7 @@
 {
   "default_price": 1,
   "prices": [
-    {"ingredient": {"item": "minecraft:iron_ingot"}, "price": 5},
+    {"ingredient": {"item": "minecraft:brick"}, "price": 5},
     {"ingredient": {"item": "minecraft:iron_sword"}, "price": 10},
     {"ingredient": {"item": "minecraft:dirt"}, "price": 0}
   ]

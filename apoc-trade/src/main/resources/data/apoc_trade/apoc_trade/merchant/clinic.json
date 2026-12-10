@@ -3,6 +3,7 @@
   "skin": "apoc_trade:textures/entity/merchant/clinic.png",
   "shelf": "apoc_trade:clinic",
   "faction": "apoc_trade:clinic",
+  "buyback": "apoc_trade:clinic",
   "greetings": [
     {"translate": "apoc_trade.merchant.clinic.greeting.1"},
     {"translate": "apoc_trade.merchant.clinic.greeting.2"},

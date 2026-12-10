@@ -3,6 +3,7 @@
   "skin": "apoc_trade:textures/entity/merchant/mechanic.png",
   "shelf": "apoc_trade:mechanic",
   "faction": "apoc_trade:military",
+  "buyback": "apoc_trade:mechanic",
   "greetings": [
     {"translate": "apoc_trade.merchant.mechanic.greeting.1"},
     {"translate": "apoc_trade.merchant.mechanic.greeting.2"},

@@ -1,0 +1,28 @@
+{
+  "groups": {
+    "metal": {
+      "full": 600,
+      "items": [
+        {"ingredient": {"item": "minecraft:iron_ingot"}, "price": 4},
+        {"ingredient": {"item": "minecraft:copper_ingot"}, "price": 1.25},
+        {"ingredient": {"item": "minecraft:gold_ingot"}, "price": 6},
+        {"ingredient": {"item": "minecraft:netherite_scrap"}, "price": 40}
+      ]
+    },
+    "wood": {
+      "full": 200,
+      "items": [
+        {"ingredient": {"tag": "minecraft:logs"}, "price": 1.25}
+      ]
+    },
+    "hides": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:leather"}, "price": 3},
+        {"ingredient": {"item": "minecraft:rabbit_hide"}, "price": 1},
+        {"ingredient": {"tag": "minecraft:wool"}, "price": 1.25},
+        {"ingredient": {"item": "minecraft:string"}, "price": 0.75}
+      ]
+    }
+  }
+}
