@@ -86,7 +86,7 @@ public final class MilitaryBaseGameTests {
             BlockPos absBase,
             int chunkSeedOffset) {
         ResourceLocation structId = ApocFacility.id(structureName);
-        StructureTestHelper.assertWorldgenRegistered(h, structId, ApocFacility.id("military_base"));
+        StructureTestHelper.assertWorldgenRegistered(h, structId);
 
         ServerLevel level = h.getLevel();
         // 1. Verify vanilla Jigsaw placement at Overworld elevation (Y=80, above -64 bedrock) generates ALL 11 pieces

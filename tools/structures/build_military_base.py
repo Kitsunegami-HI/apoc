@@ -38,6 +38,8 @@ ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/military_base"
 POOL_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/military_base"
 
+# The lowest layer of the tiles above ground: the foundations' bottom.
+TILE_BOTTOM = -4
 MIN_X, MAX_X = 0, 95
 MIN_Y, MAX_Y = -16, 31
 MIN_Z, MAX_Z = 0, 95
@@ -384,7 +386,7 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     sub_fill = "minecraft:dirt" if theme_name == "woodland" else "minecraft:sandstone"
 
     # --- 1. Surface Foundation Skirt (Y=-4..-1), Tapering Highway (Z=0..9) & Compound Pad (X=3..92, Z=9..92) --------
-    # Deep foundation skirt Y=-4..-1 (because terrain_adaptation=none handles multi-Y without Beardifier cratering!)
+    # Deep foundation skirt Y=-4..-1; the land is shaped to meet Y=0 (terrain_adaptation=beard_thin)
     b.fill(3, -4, 9, 92, -1, 92, sub_fill)
     b.fill(42, -3, 3, 53, -1, 8, sub_fill)
 
@@ -1062,7 +1064,9 @@ def _write_pool(variant: str, name: str, templates: list[str]) -> None:
             {
                 "weight": 1,
                 "element": {
-                    "element_type": "minecraft:single_pool_element",
+                    # The start piece's floor is Y=0, four layers up from its bottom: the land comes up to that.
+                    **({"element_type": "apoc_facility:sunk_pool_element", "ground_level": -TILE_BOTTOM} if name == "start"
+                       else {"element_type": "minecraft:single_pool_element"}),
                     "location": f"apoc_facility:military_base/{variant}/{tpl}",
                     "projection": "rigid",
                     "processors": "minecraft:empty",
