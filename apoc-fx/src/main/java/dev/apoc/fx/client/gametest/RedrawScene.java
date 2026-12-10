@@ -65,6 +65,7 @@ final class RedrawScene {
         onServer(server -> {
             ServerLevel home = server.overworld();
             home.setBlockAndUpdate(LOOKOUT.below(), Blocks.BARRIER.defaultBlockState());
+            home.setDayTime(6000); // the carpets are told by their colour
             toLookout(server);
         });
     }

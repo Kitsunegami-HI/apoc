@@ -107,11 +107,12 @@ public final class AtmosphereRenderer {
     }
 
     /**
-     * Draws onto {@code main}, which is bound. {@code copy} is a scratch colour target of the same size; {@code depth}
-     * is the copy taken before translucent terrain (null if none this frame), {@code near} the copy taken here.
+     * What is in the air: the haze and flashes, the particles. Draws onto {@code main}, which is bound. {@code copy} is
+     * a scratch colour target of the same size; {@code depth} is the copy taken before translucent terrain (null if none
+     * this frame), {@code near} the copy taken here.
      */
-    public static void draw(RenderTarget main, RenderTarget copy, @Nullable RenderTarget depth, @Nullable RenderTarget near, Matrix4f viewProj,
-                            Matrix4f invViewProj) {
+    public static void drawAir(RenderTarget main, RenderTarget copy, @Nullable RenderTarget depth, @Nullable RenderTarget near, Matrix4f viewProj,
+                               Matrix4f invViewProj) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
         particlesLastFrame = 0;
@@ -120,8 +121,7 @@ public final class AtmosphereRenderer {
         Camera camera = mc.gameRenderer.getMainCamera();
         Vec3 eye = camera.getPosition();
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        float day = Mth.clamp((mc.level.getSkyDarken(pt) - 0.2f) / 0.8f, 0, 1);
-        float light = m.night + (1 - m.night) * day;
+        float light = light(mc, m);
         float indoor = AtmosphereClient.indoor(pt), inAir = AtmosphereClient.inAir(pt);
         // Flashes light the sky and the distance: not indoors, underground or under water.
         float flash = AtmosphereClient.flash() * m.flashBrightness * (1 - indoor) * inAir;
@@ -143,7 +143,14 @@ public final class AtmosphereRenderer {
         if (withDepth && !m.particles.isEmpty() && inAir > 0 && AtmosphereShaders.particles != null && mapValid) {
             particles(mc, main, m, depth, near, viewProj, invViewProj, camera, eye, light, indoor, inAir);
         }
+    }
 
+    /** What is over the picture: the grade, the lens surface and the vignette. After {@link #drawAir}, {@code copy} as there. */
+    public static void drawGrade(RenderTarget main, RenderTarget copy) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        AtmosphereMix.Mixed m = AtmosphereClient.mixed();
+        float light = light(mc, m);
         boolean lens = lensAny();
         if ((m.grade || lens) && AtmosphereShaders.grade != null) {
             FxPasses.blit(main, copy, GL11.GL_NEAREST);
@@ -166,11 +173,25 @@ public final class AtmosphereRenderer {
         TIMER.end();
     }
 
+    /** How light the haze and the particles are, by the sky. */
+    private static float light(Minecraft mc, AtmosphereMix.Mixed m) {
+        float day = Mth.clamp((mc.level.getSkyDarken(mc.getTimer().getGameTimeDeltaPartialTick(false)) - 0.2f) / 0.8f, 0, 1);
+        return m.night + (1 - m.night) * day;
+    }
+
     private static void lensUniform(ShaderInstance sh, String name, AtmosphereProfile.LensKind kind, float light) {
         int c = AtmosphereClient.lensColor(kind);
         // Vanilla's distortion effects setting scales it: at 0 there is none.
         float amount = AtmosphereClient.lens(kind) * Minecraft.getInstance().options.screenEffectScale().get().floatValue();
         sh.safeGetUniform(name).set((c >> 16 & 255) / 255f * light, (c >> 8 & 255) / 255f * light, (c & 255) / 255f * light, amount);
+    }
+
+    /** The haze's uniforms ({@code shaders/include/haze.glsl}) as they are now, for a pass that is hazed by it. */
+    public static void hazeUniforms(ShaderInstance sh) {
+        Minecraft mc = Minecraft.getInstance();
+        float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        AtmosphereMix.Mixed m = AtmosphereClient.mixed();
+        hazeUniforms(sh, m, mc.gameRenderer.getMainCamera().getPosition(), light(mc, m), AtmosphereClient.indoor(pt), AtmosphereClient.inAir(pt));
     }
 
     /** The haze's uniforms ({@code shaders/include/haze.glsl}), shared by the haze pass and the particles. */
@@ -383,7 +404,7 @@ public final class AtmosphereRenderer {
             return List.copyOf(results);
         }
 
-        void begin() {
+        public void begin() {
             if (!on) return;
             if (!checked) {
                 checked = true;
@@ -397,7 +418,7 @@ public final class AtmosphereRenderer {
             running = true;
         }
 
-        void end() {
+        public void end() {
             if (!running) return;
             GL15.glEndQuery(GL33.GL_TIME_ELAPSED);
             pending[next] = true;
