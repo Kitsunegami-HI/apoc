@@ -31,7 +31,7 @@ import org.joml.Vector3f;
 
 /**
  * Pickups, the way out of a camp or a safehouse (and wherever else a beacon stands): someone on a sortie uses the
- * beacon ({@link PickupBeaconBlock}), {@code callSeconds} later the pickup is down on the pad round it, it waits there
+ * beacon ({@link PickupBeaconBlock}), {@code callSeconds} later the pickup is down on the pad it is the middle of, it waits there
  * for {@code boardSeconds}, and as it leaves everyone on a sortie who stands on the pad is extracted, strangers and the
  * downed too. The caller may go where they like meanwhile. The pad's edge is lit from the call on.
  *
@@ -57,7 +57,7 @@ public final class Pickups {
 
     private Pickups() {}
 
-    /** The pad round the beacon at {@code beacon}. */
+    /** The pad whose floor the beacon at {@code beacon} is in the middle of. */
     public static PickupQuery.Pad pad(BlockPos beacon) {
         return new PickupQuery.Pad(beacon, RaidConfig.padRadius());
     }
@@ -68,9 +68,14 @@ public final class Pickups {
         return beacons.all().stream().filter(at -> beacons.works(level, at)).map(Pickups::pad).toList();
     }
 
+    /** The middle of {@code pad}, on its floor. */
+    private static Vec3 middle(PickupQuery.Pad pad) {
+        return Vec3.atBottomCenterOf(pad.beacon().above());
+    }
+
     /** Whether {@code at} stands on {@code pad}: over its square, on its floor or thereabouts. */
     static boolean onPad(PickupQuery.Pad pad, Vec3 at) {
-        Vec3 c = Vec3.atBottomCenterOf(pad.beacon());
+        Vec3 c = middle(pad);
         double reach = pad.radius() + 0.5;
         return Math.abs(at.x - c.x) <= reach && Math.abs(at.z - c.z) <= reach
                 && at.y >= c.y - ExtractionPoint.BELOW && at.y <= c.y + ExtractionPoint.ABOVE;
@@ -148,7 +153,7 @@ public final class Pickups {
 
     /** Lights the edge of {@code pad}, for whoever is near. */
     private static void light(ServerLevel level, PickupQuery.Pad pad, DustParticleOptions dust) {
-        Vec3 c = Vec3.atBottomCenterOf(pad.beacon());
+        Vec3 c = middle(pad);
         double side = pad.radius() + 0.5;
         List<ServerPlayer> near = level.players().stream().filter(p -> p.position().closerThan(c, LIT_RANGE)).toList();
         for (ServerPlayer p : near) {

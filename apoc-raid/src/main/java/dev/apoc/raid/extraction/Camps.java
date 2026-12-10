@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -35,7 +34,8 @@ public final class Camps {
 
     /**
      * Sees that the camp has a pickup beacon: if none stands within {@link ExtractionPoint#SETTLE} blocks of the anchorage
-     * (the camp's buildings bring their own), one is put on the ground there, once it is loaded.
+     * (the camp's buildings bring their own), one takes the place of a block of the ground there, once it is loaded, though
+     * not of one that holds something (a barrel).
      */
     public static void keepABeacon(MinecraftServer server) {
         Optional<GlobalPos> camp = anchorage(server);
@@ -44,8 +44,8 @@ public final class Camps {
         BlockPos at = camp.get().pos();
         int reach = ExtractionPoint.SETTLE;
         if (PickupBeacons.of(level).anyNear(at, reach) || !level.hasChunksAt(at.offset(-reach, 0, -reach), at.offset(reach, 0, reach))) return;
-        Vec3 ground = ExtractionPoint.settle(level, at, BlockState::canBeReplaced);
-        if (ground != null) level.setBlockAndUpdate(BlockPos.containing(ground), Extractions.PICKUP_BEACON.get().defaultBlockState());
+        Vec3 stand = ExtractionPoint.settle(level, at, ground -> !ground.hasBlockEntity());
+        if (stand != null) level.setBlockAndUpdate(BlockPos.containing(stand).below(), Extractions.PICKUP_BEACON.get().defaultBlockState());
     }
 
     /** Whether {@code pos} lies in the camp's no-spawn zone: a column of {@code campNoSpawnRadius} round the anchorage. */

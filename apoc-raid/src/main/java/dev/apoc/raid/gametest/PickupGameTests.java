@@ -29,6 +29,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -52,17 +53,17 @@ public final class PickupGameTests {
         h.setBlock(BEACON, Extractions.PICKUP_BEACON.get().defaultBlockState().setValue(PickupBeaconBlock.SAFEHOUSE, safehouse));
     }
 
-    /** Right-clicks the beacon. */
+    /** Right-clicks the beacon, from above. */
     private static void use(GameTestHelper h, ServerPlayer player) {
         BlockPos at = h.absolutePos(BEACON);
         h.getLevel().getBlockState(at).useWithoutItem(h.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
     }
 
-    /** A player on a sortie, standing {@code dx, dy, dz} from the middle of the beacon's foot. */
+    /** A player on a sortie, standing {@code dx, dy, dz} from the middle of the pad's floor: on top of the beacon. */
     private static ServerPlayer at(GameTestHelper h, double dx, double dy, double dz) {
         ServerPlayer player = ExtractionGameTests.onSortie(h, h.absolutePos(BEACON), 1.5, 1, 1.5);
-        Vec3 foot = Vec3.atBottomCenterOf(h.absolutePos(BEACON));
-        player.moveTo(foot.x + dx, foot.y + dy, foot.z + dz);
+        Vec3 middle = Vec3.atBottomCenterOf(h.absolutePos(BEACON.above()));
+        player.moveTo(middle.x + dx, middle.y + dy, middle.z + dz);
         return player;
     }
 
@@ -113,8 +114,8 @@ public final class PickupGameTests {
 
     /**
      * Called, the pickup takes everyone on a sortie who stands on the pad as it leaves, not before: the stranger in its
-     * corner and the downed, but nobody a step off it or a floor up, not the caller who walked off, and nobody who is on
-     * no sortie. Using the beacon again meanwhile starts nothing over.
+     * corner and the downed, but nobody a step off it, a floor up or a floor down, not the caller who walked off, and nobody
+     * who is on no sortie. Using the beacon again meanwhile starts nothing over.
      */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void whoStandsOnThePadLeaves(GameTestHelper h) {
@@ -124,9 +125,10 @@ public final class PickupGameTests {
         put(h, false);
         ServerPlayer caller = at(h, 1, 0, 0);
         ServerPlayer stranger = at(h, edge - 0.1, 1, 0.1 - edge);
-        ServerPlayer downed = at(h, -2, 0, 0);
+        ServerPlayer downed = at(h, 0, 0, 0);
         ServerPlayer beside = at(h, edge + 0.1, 0, 0);
         ServerPlayer upstairs = at(h, 1, 4, 0);
+        ServerPlayer downstairs = at(h, 1, -3, 0);
         ServerPlayer visitor = at(h, 0, 0, 2);
         Sorties.abandon(visitor);
         try (Heard heard = new Heard(h)) {
@@ -139,8 +141,7 @@ public final class PickupGameTests {
             h.assertTrue(heard.all.equals(List.of("called by " + caller.getScoreboardName() + ", " + arrives + ", " + leaves)), "called, it was told " + heard.all);
             h.assertTrue(noises.stream().anyMatch(n -> n.kind().equals(Pickups.PICKUP) && n.loudness() == (float) RaidConfig.callLoudness()),
                     "no noise of the call: " + noises);
-            Vec3 foot = Vec3.atBottomCenterOf(at);
-            caller.moveTo(foot.x + 30, foot.y, foot.z);
+            caller.moveTo(caller.getX() + 30, caller.getY(), caller.getZ());
             Pickups.tick(level, at, now + arrives);
             Pickups.call(stranger, at, now + arrives);
             SortieTestHooks.refuse = Extractions.START_EXTRACTION; // downed, as apoc-medical would have it
@@ -151,6 +152,7 @@ public final class PickupGameTests {
             h.assertTrue(out(downed), "one downed on the pad stayed behind");
             h.assertFalse(out(beside), "one beside the pad was taken");
             h.assertFalse(out(upstairs), "one a floor above the pad was taken");
+            h.assertFalse(out(downstairs), "one a floor below the pad was taken");
             h.assertFalse(out(caller), "the caller was taken from far off the pad");
             h.assertFalse(Pickups.called(level, at), "it is still there");
             h.assertTrue(heard.all.size() == 2 && heard.all.getLast().equals("departed"), "in all, it was told " + heard.all);
@@ -158,7 +160,7 @@ public final class PickupGameTests {
         } finally {
             SortieTestHooks.refuse = null;
             SortieTestHooks.stopNoise();
-            cleanUp(h, caller, stranger, downed, beside, upstairs, visitor);
+            cleanUp(h, caller, stranger, downed, beside, upstairs, downstairs, visitor);
         }
         h.succeed();
     }
@@ -282,7 +284,10 @@ public final class PickupGameTests {
         });
     }
 
-    /** The camp gets a beacon, on the ground near the anchorage, if it has none within reach. */
+    /**
+     * The camp gets a beacon if it has none within reach: in the ground near the anchorage, where it is lowest, flush with
+     * it, and not in place of a barrel.
+     */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void theCampGetsABeacon(GameTestHelper h) {
         ServerLevel level = h.getLevel();
@@ -295,18 +300,25 @@ public final class PickupGameTests {
             for (int dx = -reach; dx <= reach; dx += reach) {
                 for (int dz = -reach; dz <= reach; dz += reach) level.getChunk(camp.offset(dx, 0, dz));
             }
+            // The ground there is flat; a barrel in one pit, and an empty one a little farther off.
+            BlockPos ground = camp.atY(level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, camp.getX(), camp.getZ()) - 1);
+            BlockState earth = level.getBlockState(ground);
+            BlockPos barrel = ground.below(), pit = ground.offset(3, 0, 0);
+            level.setBlockAndUpdate(ground, Blocks.AIR.defaultBlockState());
+            level.setBlockAndUpdate(barrel, Blocks.BARREL.defaultBlockState());
+            level.setBlockAndUpdate(pit, Blocks.AIR.defaultBlockState());
             Camps.keepABeacon(level.getServer());
+            h.assertTrue(level.getBlockState(barrel).is(Blocks.BARREL), "the camp's beacon took a barrel's place");
             near = beaconsNear(level, camp);
-            h.assertTrue(near.size() == 1, "the camp has beacons at " + near);
+            h.assertTrue(near.equals(List.of(pit.below())), "the lowest ground is at " + pit.below() + ", and the camp has beacons at " + near);
             BlockPos at = near.getFirst();
-            BlockState under = level.getBlockState(at.below());
-            h.assertTrue(level.getBlockState(at).is(Extractions.PICKUP_BEACON.get()) && under.isFaceSturdy(level, at.below(), Direction.UP),
-                    "the camp's beacon stands on " + under);
+            h.assertTrue(level.getBlockState(at).isCollisionShapeFullBlock(level, at), "the camp's beacon cannot be stood on");
+            for (BlockPos dug : List.of(ground, barrel, pit)) level.setBlockAndUpdate(dug, earth);
             Camps.keepABeacon(level.getServer());
             h.assertTrue(beaconsNear(level, camp).equals(near), "the camp, which has a beacon, got another");
 
             // A building's own, at the edge of reach.
-            level.removeBlock(at, false);
+            level.setBlockAndUpdate(at, earth);
             BlockPos own = camp.offset(reach, level.getSeaLevel(), -reach);
             level.setBlockAndUpdate(own, Extractions.PICKUP_BEACON.get().defaultBlockState());
             Camps.keepABeacon(level.getServer());

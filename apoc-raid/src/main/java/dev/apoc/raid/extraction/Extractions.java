@@ -114,7 +114,7 @@ public final class Extractions {
             () -> BlockEntityType.Builder.of(ExtractionMarkerBlockEntity::new, MARKER.get()).build(null));
     public static final DeferredBlock<PickupBeaconBlock> PICKUP_BEACON = BLOCKS.register("pickup_beacon",
             () -> new PickupBeaconBlock(BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1, 3_600_000).sound(SoundType.METAL)
-                    .noOcclusion().noLootTable()));
+                    .noLootTable()));
     public static final DeferredItem<BlockItem> PICKUP_BEACON_ITEM = ITEMS.registerSimpleBlockItem(PICKUP_BEACON);
     @SuppressWarnings("DataFlowIssue") // as above
     public static final Supplier<BlockEntityType<PickupBeaconBlockEntity>> PICKUP_BEACON_ENTITY = BLOCK_ENTITIES.register("pickup_beacon",

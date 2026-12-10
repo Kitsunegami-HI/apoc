@@ -49,14 +49,14 @@ public record ExtractionPoint(GlobalPos id, Kind kind, int radius, Requirement r
         long now = level.getGameTime();
         Settled settled = SETTLED.get(this);
         if (settled != null && settled.until() > now) return settled.centre();
-        Vec3 centre = settle(level, p, above -> true);
+        Vec3 centre = settle(level, p, ground -> true);
         if (SETTLED.size() > 4096) SETTLED.values().removeIf(old -> old.until() <= now);
         SETTLED.put(this, new Settled(centre, now + SETTLED_FOR));
         return centre;
     }
 
-    /** The ground near {@code column}, where {@code above} takes what is over it; null if there is none. */
-    static @Nullable Vec3 settle(ServerLevel level, BlockPos column, Predicate<BlockState> above) {
+    /** Where to stand on the ground near {@code column}, on a block {@code wanted} takes; null if there is none. */
+    static @Nullable Vec3 settle(ServerLevel level, BlockPos column, Predicate<BlockState> wanted) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         Vec3 best = null;
         int bestY = Integer.MAX_VALUE;
@@ -69,8 +69,7 @@ public record ExtractionPoint(GlobalPos id, Kind kind, int radius, Requirement r
                 int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                 at.set(x, top - 1, z);
                 BlockState ground = level.getBlockState(at);
-                if (!ground.getFluidState().isEmpty() || !ground.isFaceSturdy(level, at, Direction.UP)) continue;
-                if (!above.test(level.getBlockState(at.setY(top)))) continue;
+                if (!ground.getFluidState().isEmpty() || !ground.isFaceSturdy(level, at, Direction.UP) || !wanted.test(ground)) continue;
                 int distance = dx * dx + dz * dz;
                 if (top < bestY || top == bestY && distance < bestDistance) {
                     best = new Vec3(x + 0.5, top, z + 0.5);

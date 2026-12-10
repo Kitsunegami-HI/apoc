@@ -40,7 +40,7 @@ public final class PickupScenes {
     private static final boolean ENABLED = "pickup".equals(System.getProperty("apoc.raid.scenes"));
     /** Ticks a scene is left to settle before it is shot, and to wait for anything before giving up on the run. */
     private static final int SETTLE = 30, PATIENCE = 900;
-    private static final BlockPos BEACON = new BlockPos(0, -60, 0);
+    private static final BlockPos BEACON = new BlockPos(0, -61, 0);
 
     private static int step = -1;
     private static int ticks;
@@ -72,7 +72,7 @@ public final class PickupScenes {
             }), mc -> true, "called"),
             new Step(mc -> mc.getSingleplayerServer().execute(() -> {
                 ServerPlayer player = SummaryScenes.player(mc.getSingleplayerServer());
-                player.teleportTo(player.serverLevel(), 2.5, BEACON.getY(), 2.5, 135, 20);
+                player.teleportTo(player.serverLevel(), 2.5, BEACON.getY() + 1, 2.5, 135, 20);
             }), mc -> ticks >= RaidConfig.callSeconds() * 20, "boarding"),
             new Step(mc -> {}, mc -> mc.screen instanceof SummaryScreen, "left"));
 
@@ -84,7 +84,7 @@ public final class PickupScenes {
         RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
         RaidConfig.RISK_MIN_DISTANCE.set(0.0);
         player.serverLevel().setBlockAndUpdate(BEACON, Extractions.PICKUP_BEACON.get().defaultBlockState());
-        BlockPos post = BEACON.offset(0, 3, 9);
+        BlockPos post = BEACON.offset(0, 4, 9);
         player.serverLevel().setBlockAndUpdate(post, Blocks.SMOOTH_STONE.defaultBlockState());
         player.teleportTo(player.serverLevel(), post.getX() + 0.5, post.getY() + 1, post.getZ() + 0.5, 180, 25);
         Sorties.abandon(player);

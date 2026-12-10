@@ -7,7 +7,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -16,20 +15,16 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
-import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * A pickup beacon: it stands in the middle of a landing pad, and using it on a sortie calls a pickup there
- * ({@link Pickups}). It is listed in {@link PickupBeacons} as it is placed and as its chunk loads.
+ * A pickup beacon: the block in the middle of a landing pad's floor, flush with it. Using it, on any side, on a sortie
+ * calls a pickup there ({@link Pickups}). It is listed in {@link PickupBeacons} as it is placed and as its chunk loads.
  */
 public class PickupBeaconBlock extends BaseEntityBlock {
     public static final MapCodec<PickupBeaconBlock> CODEC = simpleCodec(PickupBeaconBlock::new);
     /** A safehouse's: it works only in a safehouse that is on. */
     public static final BooleanProperty SAFEHOUSE = BooleanProperty.create("safehouse");
-    private static final VoxelShape SHAPE = Block.box(2, 0, 2, 14, 14, 14);
 
     public PickupBeaconBlock(Properties properties) {
         super(properties);
@@ -54,16 +49,6 @@ public class PickupBeaconBlock extends BaseEntityBlock {
     @Override
     protected RenderShape getRenderShape(BlockState state) {
         return RenderShape.MODEL;
-    }
-
-    @Override
-    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return SHAPE;
-    }
-
-    @Override
-    protected boolean isPathfindable(BlockState state, PathComputationType type) {
-        return false;
     }
 
     @Override
