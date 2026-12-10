@@ -1,5 +1,6 @@
 package dev.apoc.medical.body;
 
+import dev.apoc.medical.Subsystem;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -27,7 +28,8 @@ import org.jetbrains.annotations.UnmodifiableView;
  * it is above half again: natural recovery (slowly) and general healing (potions, golden apples, spells) take it no
  * further than half, so only treatment takes it past, after which it fills up on its own. At zero it is
  * <em>disabled</em>: nothing heals it but surgery. The head at zero is death,
- * the chest at zero is downed.
+ * the chest at zero is downed. With {@link Subsystem#PARTS} off no part is heavily hurt or disabled, and healing fills all
+ * of them alike, as health that is one.
  *
  * <p>The part maxima are written for the vanilla 20 health and scale with the player's max health; part health stays as
  * it is when the max changes, as vanilla health does. Pure bookkeeping: what to book where is decided by the damage
@@ -124,12 +126,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     /** Heavily hurt: dropped below half and not above half again since. */
     public boolean heavy(Part p) {
-        return heavy[p.ordinal()];
+        return heavy[p.ordinal()] && Subsystem.PARTS.on();
     }
 
     /** Disabled: an arm, a leg, the abdomen or the chest at zero. Only surgery brings it back. */
     public boolean disabled(Part p) {
-        return p != Part.HEAD && hp[p.ordinal()] <= 0;
+        return p != Part.HEAD && hp[p.ordinal()] <= 0 && Subsystem.PARTS.on();
     }
 
     /**
@@ -140,7 +142,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         if (disabled(p)) return 0;
         // A lethally wounded chest is the wound itself: nothing fills it but surgery.
         if (p == Part.CHEST && lethal) return hp[p.ordinal()];
-        return heavy[p.ordinal()] ? max(p) * HEAVY : max(p);
+        return heavy(p) ? max(p) * HEAVY : max(p);
     }
 
     /**
@@ -292,6 +294,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
      */
     public void heal(float amount) {
         if (!(amount > 0)) return;
+        if (!Subsystem.PARTS.on()) {
+            if (!lethal) fitTo(Math.min(maxHealth, health() + amount));
+            return;
+        }
         float[] room = new float[Part.COUNT];
         for (Part p : Part.ALL) room[p.ordinal()] = Math.max(0, cap(p) - hp[p.ordinal()]);
         fill(room, amount);
@@ -303,11 +309,16 @@ public final class Body implements INBTSerializable<CompoundTag> {
      */
     public float regen(float amount, float heavyRate) {
         if (!(amount > 0)) return 0;
+        if (!Subsystem.PARTS.on()) {
+            float before = health(), ofOne = maxHealth / totalMax();
+            heal(amount * ofOne);
+            return (health() - before) / ofOne;
+        }
         float[] light = new float[Part.COUNT], heavyRoom = new float[Part.COUNT];
         for (Part p : Part.ALL) {
             int i = p.ordinal();
             float room = Math.max(0, cap(p) - hp[i]);
-            if (heavy[i]) heavyRoom[i] = room;
+            if (heavy(p)) heavyRoom[i] = room;
             else light[i] = room;
         }
         return fill(light, amount) + fill(heavyRoom, amount * heavyRate);

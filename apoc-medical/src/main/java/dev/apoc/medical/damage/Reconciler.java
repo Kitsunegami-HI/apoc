@@ -3,6 +3,7 @@ package dev.apoc.medical.damage;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.log.ViolationLog;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.downed.Downed;
@@ -99,8 +100,13 @@ public final class Reconciler {
             Bodies.apply(player, body);
             return body;
         }
-        if (actual <= 0) Downed.enter(player, body, player.damageSources().generic());
-        else body.fitWithin(actual);
+        if (actual <= 0) {
+            // Written to death, and nothing to down them: dead, as in vanilla.
+            if (!Subsystem.DOWNED.on()) return body;
+            Downed.enter(player, body, player.damageSources().generic());
+        } else {
+            body.fitWithin(actual);
+        }
         Bodies.apply(player, body);
         ViolationLog.record(GUARD, "{}: health went from {} to {} outside the damage and heal events; booked into the body", who, expected, actual);
         warn(trace, "Health of {} went from {} to {} outside apoc-medical's damage and heal events", who, expected, actual);

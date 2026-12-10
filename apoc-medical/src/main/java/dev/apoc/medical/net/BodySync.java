@@ -1,6 +1,7 @@
 package dev.apoc.medical.net;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -76,13 +77,14 @@ public final class BodySync {
         return new BodyState(List.copyOf(parts), feel, down);
     }
 
-    /** One part of the body as a client would see it. */
+    /** One part of the body as a client would see it: with {@link Subsystem#PARTS} off, as full as the rest. */
     public static BodyState.PartState part(Body body, Part part) {
         List<BodyState.WoundState> wounds = new ArrayList<>();
         for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
             wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
         }
-        return new BodyState.PartState(round(body.hp(part)), round(body.max(part)), body.heavy(part), List.copyOf(wounds));
+        float hp = Subsystem.PARTS.on() ? body.hp(part) : body.max(part) * body.health() / body.maxHealth();
+        return new BodyState.PartState(round(hp), round(body.max(part)), body.heavy(part), List.copyOf(wounds));
     }
 
     private static int seconds(int ticks) {

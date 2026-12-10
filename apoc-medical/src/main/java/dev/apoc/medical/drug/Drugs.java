@@ -3,6 +3,7 @@ package dev.apoc.medical.drug;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Dose;
@@ -218,7 +219,7 @@ public final class Drugs {
             giveBack(user, drug);
             return Result.TAKEN_OFF;
         }
-        body.setDrugLoad(body.drugLoad() + drug.load());
+        if (Subsystem.OVERDOSE.on()) body.setDrugLoad(body.drugLoad() + drug.load());
         Dose existing = null;
         for (Dose d : body.drugs()) if (d.same(id, on.part())) existing = d;
         if (existing != null) {
@@ -241,6 +242,7 @@ public final class Drugs {
                 for (Dose d : body.drugs()) d.tick();
                 work(player, body);
             }
+            if (!Subsystem.OVERDOSE.on()) body.setDrugLoad(0);
             if (body.drugLoad() > 0) {
                 metabolise(body, 1);
                 Overdose.tick(player, body);
@@ -285,7 +287,7 @@ public final class Drugs {
                 if (e.perSecond() <= 0) continue;
                 float amount = e.perSecond() * strength / 20;
                 if (e.type().equals(Drug.EffectTypes.HEAL)) {
-                    changed |= dose.part() != null ? body.treat(dose.part(), amount, e.pastCap()) > 0 : healBody(body, amount, e.pastCap());
+                    changed |= dose.part() != null && Subsystem.PARTS.on() ? body.treat(dose.part(), amount, e.pastCap()) > 0 : healBody(body, amount, e.pastCap());
                 } else if (e.type().equals(Drug.EffectTypes.DRAIN) && dose.part() != null && !body.downed()) {
                     drains.add(new Drain(dose.part(), amount));
                 }
@@ -340,7 +342,7 @@ public final class Drugs {
     }
 
     private static boolean healBody(Body body, float amount, boolean pastCap) {
-        if (!pastCap) {
+        if (!pastCap || !Subsystem.PARTS.on()) {
             float before = body.total();
             body.heal(amount);
             return body.total() != before;

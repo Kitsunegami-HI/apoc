@@ -95,7 +95,7 @@ public final class Limbs {
     public static int tremor(Body body) {
         boolean left = body.disabled(Part.LEFT_ARM), right = body.disabled(Part.RIGHT_ARM);
         if (!left && !right) return 0;
-        int level = MedicalConfig.value(left && right ? MedicalConfig.TREMOR_BOTH_ARMS : MedicalConfig.TREMOR_ONE_ARM);
+        int level = left && right ? MedicalConfig.value(MedicalConfig.TREMOR_BOTH_ARMS) : MedicalConfig.value(MedicalConfig.TREMOR_ONE_ARM);
         return level > 0 ? level + grade(body, Part.LEFT_ARM, Part.RIGHT_ARM) : 0;
     }
 

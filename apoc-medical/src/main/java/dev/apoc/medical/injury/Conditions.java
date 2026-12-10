@@ -28,7 +28,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodData;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -182,7 +181,7 @@ public final class Conditions {
      * What one part takes off: the heavy share if it is heavily hurt (a disabled part is) or has a wound with a debuff of
      * its own, times the worst such wound's multiplier (a fracture doubles it).
      */
-    static float penalty(Body body, Part part, ModConfigSpec.DoubleValue heavy) {
+    static float penalty(Body body, Part part, MedicalConfig.Setting<Double> heavy) {
         float m = Injuries.debuff(body, part);
         double base = body.heavy(part) || body.disabled(part) || m > 0 ? MedicalConfig.value(heavy) : 0;
         return (float) (base * Math.max(1, m));
