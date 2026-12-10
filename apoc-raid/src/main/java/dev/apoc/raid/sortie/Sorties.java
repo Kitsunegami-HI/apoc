@@ -9,6 +9,7 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.difficulty.PlayerDifficulty;
 import dev.apoc.raid.difficulty.StayRules;
+import dev.apoc.raid.milestone.RaidMilestones;
 import dev.apoc.raid.squad.Squads;
 import dev.apoc.raid.surge.Pursuits;
 import java.util.Optional;
@@ -166,6 +167,7 @@ public final class Sorties {
         end(player, sortie, SortieLedger.Ending.EXTRACTED);
         SortieSummary summary = Settlement.settle(player, sortie, method);
         PlayerDifficulty.extracted(player);
+        RaidMilestones.extracted(player, summary);
         NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
         if (home) sendHome(player);
         summary.sendTo(player);

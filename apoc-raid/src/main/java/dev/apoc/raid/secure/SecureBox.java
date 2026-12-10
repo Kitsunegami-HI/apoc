@@ -41,6 +41,11 @@ public final class SecureBox extends ItemStackHandler {
         return player.getData(BOX);
     }
 
+    /** Whether there is nothing in it. */
+    public boolean isEmpty() {
+        return stacks.stream().allMatch(ItemStack::isEmpty);
+    }
+
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
         return !holdsThings(stack);

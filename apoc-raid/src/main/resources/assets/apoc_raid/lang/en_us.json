@@ -162,5 +162,17 @@
   "commands.apoc_raid.difficulty.stay": "Out for %s minutes on this sortie: x%s",
   "commands.apoc_raid.difficulty.here": "Comes for them: x%s; %s (x%s), regional difficulty %s",
   "commands.apoc_raid.difficulty.set": "%s's difficulty is fixed at %s",
-  "commands.apoc_raid.difficulty.auto": "%s's difficulty is worked out again: %s"
+  "commands.apoc_raid.difficulty.auto": "%s's difficulty is worked out again: %s",
+  "apoc_raid.advancement.extracted": "Back Alive",
+  "apoc_raid.advancement.extracted.description": "Extract from a sortie",
+  "apoc_raid.advancement.intel": "Worth the Trip",
+  "apoc_raid.advancement.intel.description": "Extract with intel from the sortie",
+  "apoc_raid.advancement.pickup": "Come Get Me",
+  "apoc_raid.advancement.pickup.description": "Call a pickup at a beacon",
+  "apoc_raid.advancement.surge": "When the Tide Goes Out",
+  "apoc_raid.advancement.surge.description": "Stay out, and alive, from the first wave of a surge to the last",
+  "apoc_raid.advancement.ash_storm": "Ashen",
+  "apoc_raid.advancement.ash_storm.description": "Stay out, and alive, through an ash storm until it eases",
+  "apoc_raid.advancement.secure_box": "You Can Take It with You",
+  "apoc_raid.advancement.secure_box.description": "Come back from the dead with something in your secure box"
 }

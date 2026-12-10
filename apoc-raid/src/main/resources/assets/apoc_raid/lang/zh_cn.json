@@ -162,5 +162,17 @@
   "commands.apoc_raid.difficulty.stay": "本局已在外 %s 分钟：×%s",
   "commands.apoc_raid.difficulty.here": "朝他来的数量 ×%s；%s（×%s），区域难度 %s",
   "commands.apoc_raid.difficulty.set": "%s 的难度已指定为 %s",
-  "commands.apoc_raid.difficulty.auto": "%s 的难度恢复按公式计算：%s"
+  "commands.apoc_raid.difficulty.auto": "%s 的难度恢复按公式计算：%s",
+  "apoc_raid.advancement.extracted": "活着回来",
+  "apoc_raid.advancement.extracted.description": "从一次出击里撤离",
+  "apoc_raid.advancement.intel": "不虚此行",
+  "apoc_raid.advancement.intel.description": "带着本局的情报撤离",
+  "apoc_raid.advancement.pickup": "来接我",
+  "apoc_raid.advancement.pickup.description": "用呼叫台叫一次接应",
+  "apoc_raid.advancement.surge": "潮退之后",
+  "apoc_raid.advancement.surge.description": "在外面从头到尾撑过一次浊潮",
+  "apoc_raid.advancement.ash_storm": "灰头土脸",
+  "apoc_raid.advancement.ash_storm.description": "在外面撑过一场灰暴，等到它减弱",
+  "apoc_raid.advancement.secure_box": "身外之物",
+  "apoc_raid.advancement.secure_box.description": "死过一次，安全箱里的东西还在"
 }
