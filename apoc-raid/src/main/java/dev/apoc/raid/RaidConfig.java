@@ -209,6 +209,14 @@ public final class RaidConfig {
             .comment("A firework rocket (a flare) the players' side sent up; not one boosting an elytra glide.")
             .defineInRange("flare", NoiseRules.DEFAULT.flare(), 0.0, 1024.0);
 
+    static final ModConfigSpec.DoubleValue NOISE_GUNSHOT = BUILDER
+            .comment("A gun fired by the players' side, with TaCZ or Superb Warfare installed; heard once a second from each shooter...")
+            .defineInRange("gunshot", NoiseRules.DEFAULT.gunshot(), 0.0, 1024.0);
+
+    static final ModConfigSpec.DoubleValue NOISE_SILENCED_GUNSHOT = BUILDER
+            .comment("...and with a silencer on.")
+            .defineInRange("silencedGunshot", NoiseRules.DEFAULT.silencedGunshot(), 0.0, 1024.0);
+
     static {
         BUILDER.pop();
     }
@@ -668,7 +676,7 @@ public final class RaidConfig {
     public static NoiseRules noise() {
         if (!SPEC.isLoaded()) return NoiseRules.DEFAULT;
         return new NoiseRules(NOISE_SPRINT.getAsDouble(), NOISE_SPRINT_INTERVAL.getAsInt(), NOISE_BLOCK_BREAK.getAsDouble(),
-                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble());
+                NOISE_EXPLOSION.getAsDouble(), NOISE_FLARE.getAsDouble(), NOISE_GUNSHOT.getAsDouble(), NOISE_SILENCED_GUNSHOT.getAsDouble());
     }
 
     /** The dimensions the pack rule names; empty until the config has loaded. */
