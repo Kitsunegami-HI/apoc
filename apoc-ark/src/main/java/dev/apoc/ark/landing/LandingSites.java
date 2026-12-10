@@ -11,10 +11,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Where a pod may set someone down: on top of a column, on solid ground, not in or on a liquid, not on a roof. A roof
@@ -30,6 +36,8 @@ public final class LandingSites {
     public static final TagKey<Block> UNSAFE = TagKey.create(Registries.BLOCK, ApocArk.id("unsafe_landing"));
     /** How far below the top to look for the inside of a building. */
     static final int ROOF_DEPTH = 16;
+    /** How high a standing player's eyes are. */
+    private static final double EYES = 1.62;
 
     private LandingSites() {}
 
@@ -104,5 +112,23 @@ public final class LandingSites {
         Optional<BlockPos> centre = ground.stream().min(Comparator.comparingInt((BlockPos p) -> p.getY())
                 .thenComparingDouble(p -> p.distSqr(column.atY(p.getY()))));
         return centre.flatMap(c -> ground.stream().filter(p -> firm(level, p)).min(Comparator.comparingDouble(p -> p.distSqr(c)))).map(BlockPos::above);
+    }
+
+    /**
+     * The nearest {@link #firm} place to {@code block}, not on top of it, within {@code radius} blocks of it each way
+     * (two up or down), that has it in sight: indoors, so, on the same side of the walls, and not in a gap behind one. Among the places
+     * {@code allowed} lets through (only their x and z count); the chunks there must be loaded.
+     */
+    public static Optional<BlockPos> inSightOf(Level level, BlockPos block, int radius, Predicate<BlockPos> allowed) {
+        return BlockPos.betweenClosedStream(block.offset(-radius, -2, -radius), block.offset(radius, 2, radius)).map(BlockPos::immutable)
+                .filter(p -> allowed.test(p) && !p.below().equals(block) && firm(level, p.below()) && sees(level, p, block))
+                .min(Comparator.comparingDouble(p -> p.distSqr(block)));
+    }
+
+    /** Whether someone standing at {@code pos} sees {@code block}. */
+    private static boolean sees(Level level, BlockPos pos, BlockPos block) {
+        BlockHitResult hit = level.clip(new ClipContext(Vec3.atBottomCenterOf(pos).add(0, EYES, 0), Vec3.atCenterOf(block),
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(block);
     }
 }

@@ -2,11 +2,10 @@ package dev.apoc.ark.warehouse;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.lib.service.SafehouseQuery;
+import dev.apoc.ark.ship.Safehouses;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -44,8 +43,6 @@ public final class Warehouse extends ItemStackHandler {
     public static final Supplier<AttachmentType<Warehouse>> WAREHOUSE = ATTACHMENTS.register("warehouse",
             () -> AttachmentType.serializable(Warehouse::new).copyOnDeath().build());
 
-    private static @Nullable SafehouseQuery testSafehouses;
-
     public Warehouse() {
         super(MAX_SLOTS);
     }
@@ -58,15 +55,9 @@ public final class Warehouse extends ItemStackHandler {
         return player.getData(WAREHOUSE);
     }
 
-    /** For the GameTests (there is no apoc-facility there): the safehouses to go by; null for the installed mod's. */
-    public static void setTestSafehouses(@Nullable SafehouseQuery query) {
-        testSafehouses = query;
-    }
-
     /** Whether a warehouse opens at {@code pos}: anywhere aboard the ark, or in a safehouse that is on. */
     public static boolean opensAt(ServerLevel level, BlockPos pos) {
-        SafehouseQuery safehouses = testSafehouses != null ? testSafehouses : SafehouseQuery.get();
-        return ArkConfig.rules().isArk(level.dimension()) || safehouses.at(level, pos).isPresent();
+        return ArkConfig.rules().isArk(level.dimension()) || Safehouses.query().at(level, pos).isPresent();
     }
 
     /** Opens {@code player}'s own warehouse at the cabinet at {@code cabinet}, or tells them it does not open there. */

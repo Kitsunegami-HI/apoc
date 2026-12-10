@@ -5,6 +5,7 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkQueryImpl;
+import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.CameraShots;
@@ -51,9 +52,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>A point the player picks on the map ({@link #STANDARD}, {@link #launchStandard}): uses up one drop pod
  *   ({@link ArkItems#DROP_POD}); it needs the pod bay working, and the point inside the landing area
  *   ({@link LandingArea}) on ground apoc-map has surveyed.</li>
+ *   <li>A safehouse that is on ({@link #SAFEHOUSE}, {@link #launchToSafehouse}), with its generator in the landing area:
+ *   free (#185).</li>
  * </ul>
- *
- * A safe house is to be the third (#185): a kind of its own, with its case in {@link #site}.
  *
  * <p>A launch, from aboard, goes:
  *
@@ -64,14 +65,14 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   {@value #MAX_WAIT} ticks, or with no site to be had, the launch is called off and the player stays aboard.</li>
  *   <li>The drop: once there is a site and the shot has run at least {@value #MIN_SHOT} ticks, the screen fades to white
  *   (the clouds). When it is full the site is checked again (water may have run onto it) and the launch asked for again
- *   (the player may have been downed meanwhile), and for the standard pod the pod bay and the drop pod: a spoilt site
- *   sends the search on, anything else calls the launch off. Otherwise the player gets a {@link TravelPermit} and goes
+ *   (the player may have been downed meanwhile), and for the standard pod the pod bay and the drop pod, and whether the
+ *   safehouse is still on: a spoilt site sends the search on, anything else calls the launch off. Otherwise the player gets a {@link TravelPermit} and goes
  *   down, the standard pod's drop pod used up; the white stays over the change of dimension (apoc-fx #78) and fades
  *   out on the ground.</li>
  *   <li>Landed: the lib's {@link LandingEvent}, where apoc-raid starts the sortie.</li>
  * </ol>
  *
- * Either kind lands only inside the surface's world border too ({@link #landable}).
+ * All of them land only inside the surface's world border too ({@link #landable}).
  *
  * Followers come along by the companion rules. Someone who dies, logs out or leaves the ark before the drop is not
  * launched.
@@ -82,6 +83,8 @@ public final class PodLaunches {
     public static final ResourceLocation CAMP = ApocArk.id("camp");
     /** The standard pod, to a point the player picks on the map, in the landing area: uses up a drop pod. */
     public static final ResourceLocation STANDARD = ApocArk.id("standard");
+    /** To a safehouse that is on: free. */
+    public static final ResourceLocation SAFEHOUSE = ApocArk.id("safehouse");
     /** The action posted as a {@link PlayerActionEvent} before a launch, so other mods can refuse it. */
     public static final ResourceLocation LAUNCH_ACTION = ApocArk.id("launch_pod");
     /** Who issues the travel permit for the drop. */
@@ -91,6 +94,8 @@ public final class PodLaunches {
     public static final int NEAR = 12;
     /** How far from the anchor, along x and along z, the camp may be: as far as apoc-raid's camp settles. */
     public static final int CAMP_NEAR = 8;
+    /** How far from a safehouse's generator its pods land. */
+    public static final int SAFEHOUSE_NEAR = 4;
     static final int MIN_SHOT = 40, MAX_WAIT = 600;
     static final int SHOT_IN = 15, SHOT_HOLD = 60, SHOT_OUT = 15;
     static final int COVER_IN = 15, COVER_HOLD = 20, COVER_OUT = 20;
@@ -105,7 +110,7 @@ public final class PodLaunches {
     private static final class Launch {
         final UUID player;
         final ResourceLocation pod;
-        /** The column it heads for (its y does not count): the anchor, or the point picked. */
+        /** What it heads for: the anchor or the point picked (their y does not count), or the safehouse's generator. */
         final BlockPos target;
         final long started;
         /** The chunks round the target it lands in, once asked for; null before that. */
@@ -129,8 +134,12 @@ public final class PodLaunches {
             return pod.equals(STANDARD);
         }
 
+        boolean safehouse() {
+            return pod.equals(SAFEHOUSE);
+        }
+
         int reach() {
-            return standard() ? NEAR : CAMP_NEAR;
+            return standard() ? NEAR : safehouse() ? SAFEHOUSE_NEAR : CAMP_NEAR;
         }
 
         Set<ChunkPos> tickets() {
@@ -186,6 +195,16 @@ public final class PodLaunches {
         if (!landable) return refuse(player, Component.translatable("apoc_ark.pod.outside_area"));
         if (surface != null && !TerrainSummary.surveyed(surface, new ChunkPos(pick))) return refuse(player, Component.translatable("apoc_ark.pod.not_surveyed"));
         return start(player, STANDARD, pick);
+    }
+
+    /**
+     * Launches {@code player}'s pod for the safehouse whose generator stands at {@code generator}: false, with a line on
+     * their action bar, unless it is on and under the ark ({@link Safehouses#underTheArk}), and the launch would go ahead
+     * as {@link #launchToCamp} does.
+     */
+    public static boolean launchToSafehouse(ServerPlayer player, BlockPos generator) {
+        if (!Safehouses.underTheArk(player.server).contains(generator)) return refuse(player, Component.translatable("apoc_ark.pod.safehouse_down"));
+        return start(player, SAFEHOUSE, generator);
     }
 
     private static boolean start(ServerPlayer player, ResourceLocation pod, BlockPos target) {
@@ -289,9 +308,10 @@ public final class PodLaunches {
 
     /**
      * The site, among the columns {@code allowed}. The camp: where apoc-raid's extraction circle settles by the anchor.
-     * The standard pod: the nearest standable column to the point picked.
+     * The standard pod: the nearest standable column to the point picked. A safehouse: by its generator.
      */
     private static Optional<BlockPos> site(Launch launch, ServerLevel surface, Predicate<BlockPos> allowed) {
+        if (launch.safehouse()) return LandingSites.inSightOf(surface, launch.target, SAFEHOUSE_NEAR, allowed);
         return launch.standard() ? LandingSites.nearest(surface, launch.target, NEAR, allowed)
                 : LandingSites.camp(surface, launch.target, CAMP_NEAR, allowed);
     }
@@ -324,6 +344,10 @@ public final class PodLaunches {
         }
         if (launch.standard() && dropPods(player) == 0) {
             end(launch, surface, player, Component.translatable("apoc_ark.pod.no_drop_pod"));
+            return;
+        }
+        if (launch.safehouse() && !Safehouses.underTheArk(player.server).contains(launch.target)) {
+            end(launch, surface, player, Component.translatable("apoc_ark.pod.safehouse_down"));
             return;
         }
         Component refused = refusal(player);

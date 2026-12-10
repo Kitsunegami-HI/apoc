@@ -50,7 +50,7 @@ public final class PodGuardTests {
      */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void podChoiceNeverLoadsAChunk(GameTestHelper h) {
-        PodPayloads.PodChoice far = new PodPayloads.PodChoice(NOWHERE, PodLaunches.CAMP, 0, 0);
+        PodPayloads.PodChoice far = new PodPayloads.PodChoice(NOWHERE, PodLaunches.CAMP, BlockPos.ZERO);
         int cx = NOWHERE.getX() >> 4, cz = NOWHERE.getZ() >> 4;
         ServerPlayer onTheSurface = h.makeMockServerPlayerInLevel();
         ServerLevel surface = (ServerLevel) onTheSurface.level();

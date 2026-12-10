@@ -43,6 +43,8 @@
   "apoc_ark.pod_screen.surveying": "测绘中 %s%%",
   "apoc_ark.pod_screen.camp": "降到营地（免费）",
   "apoc_ark.pod_screen.camp_marker": "营地",
+  "apoc_ark.pod_screen.safehouse": "安全屋 %s",
+  "apoc_ark.pod.safehouse_down": "那座安全屋已经停了",
   "apoc_ark.pod_screen.standard": "降到选定落点",
   "apoc_ark.command.pod.launched": "已发射 %s 台降落舱",
   "apoc_ark.command.landing.none": "没有降落范围：没有方舟，或方舟下面没有地表",
