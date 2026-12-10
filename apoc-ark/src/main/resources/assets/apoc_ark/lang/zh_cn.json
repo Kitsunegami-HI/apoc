@@ -49,5 +49,6 @@
   "apoc_ark.command.landing.phase.off": "生成已关闭，只有已存在的地面可用",
   "apoc_ark.command.landing.phase.resurveying": "测绘新生成的地面",
   "apoc_ark.command.landing.phase.ready": "已就绪",
+  "apoc_ark.command.landing.past_border": "完全在世界边界外的 %s 个区块不生成",
   "apoc_ark.command.landing.prepare": "重新准备 %s %s 周围的降落范围"
 }

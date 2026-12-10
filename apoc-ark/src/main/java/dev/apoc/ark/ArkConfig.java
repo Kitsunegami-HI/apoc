@@ -122,7 +122,8 @@ public final class ArkConfig {
     private static final ModConfigSpec.IntValue PREGEN_CHUNKS_PER_TICK = BUILDER
             .comment("Server: how many chunks of the landing area pre-generation asks for each tick, the first time the ark stops",
                     "somewhere. Each is generated off the main thread, then loaded and let go (saved) on it; at most 64 wait at",
-                    "once. 0 turns generation off: the area is only surveyed, so the chunks that already exist show on the map.")
+                    "once. 0 turns generation off: the area is only surveyed, so the chunks that already exist show on the map.",
+                    "Turned to 0 part-way, generation stops; turned back on (a config reload), it carries on by itself.")
             .defineInRange("chunksPerTick", 4, 0, 64);
 
     private static final ModConfigSpec.IntValue PREGEN_PAUSE_ABOVE_MSPT = BUILDER
