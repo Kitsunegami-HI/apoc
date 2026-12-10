@@ -11,6 +11,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -44,6 +45,11 @@ final class TestPlayers {
     /** Takes the player off the server again: from now on they are offline. */
     static void leave(ServerPlayer player) {
         player.server.getPlayerList().remove(player);
+    }
+
+    /** Whether the player has the advancement. */
+    static boolean has(ServerPlayer player, ResourceLocation advancement) {
+        return player.getAdvancements().getOrStartProgress(player.server.getAdvancements().get(advancement)).isDone();
     }
 
     /** An operator's command source (permission level 4) whose output is dropped. */

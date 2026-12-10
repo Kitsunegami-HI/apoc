@@ -198,7 +198,7 @@ public final class CommissionTests {
     public static void commissionsGoThroughTheMenu(GameTestHelper h) {
         ServerPlayer player = TestPlayers.join(h);
         try {
-            ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.empty(), p -> true);
+            ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.empty(), List.of(), p -> true);
             ShelfMenu menu = (ShelfMenu) player.containerMenu;
             ShelfView view = menu.view();
             h.assertTrue(view.commissions().stream().anyMatch(c -> c.id().equals(DELIVER) && !c.accepted()), "not shown: " + view.commissions());

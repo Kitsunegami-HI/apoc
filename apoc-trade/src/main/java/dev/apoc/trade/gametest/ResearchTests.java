@@ -86,7 +86,7 @@ public final class ResearchTests {
     }
 
     private static ShelfMenu open(ServerPlayer player) {
-        ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.empty(), p -> true);
+        ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.empty(), List.of(), p -> true);
         return (ShelfMenu) player.containerMenu;
     }
 
@@ -168,8 +168,7 @@ public final class ResearchTests {
                     [{"type": "apoc_trade:notes"},
                      {"type": "apoc:items", "ingredient": {"item": "minecraft:stick"}},
                      {"type": "apoc:items", "ingredient": {"item": "minecraft:stick"}}]""");
-            var outcome = ShelfTrade.pay(player, price, "gametest");
-            h.assertTrue(outcome == ShelfTrade.Outcome.FAILED, "paid: " + outcome);
+            h.assertTrue(ShelfTrade.pay(player, price, "gametest").isPresent(), "paid");
             h.assertTrue(Unlocks.notes(player) == 1 && player.getInventory().countItem(Items.STICK) == 1, "not put back");
         });
     }

@@ -4,6 +4,7 @@
   "shelf": "apoc_trade:mechanic",
   "faction": "apoc_trade:military",
   "buyback": "apoc_trade:mechanic",
+  "services": ["repair"],
   "greetings": [
     {"translate": "apoc_trade.merchant.mechanic.greeting.1"},
     {"translate": "apoc_trade.merchant.mechanic.greeting.2"},

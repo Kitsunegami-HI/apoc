@@ -7,6 +7,7 @@ import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.point.TradeMenus;
 import dev.apoc.trade.research.UnlockTypes;
+import dev.apoc.trade.service.Service;
 import dev.apoc.trade.trust.TrustCondition;
 import dev.apoc.trade.wallet.TradeRewards;
 import dev.apoc.trade.wallet.TradeWallet;
@@ -35,6 +36,7 @@ public final class ApocTrade {
         Merchant.register(modBus);
         TrustCondition.register(modBus);
         UnlockTypes.register(modBus);
+        Service.register(modBus);
         modBus.addListener(TradePayloads::register);
         ApocServices.provide(Wallet.KEY, new TradeWallet(), MODID);
     }

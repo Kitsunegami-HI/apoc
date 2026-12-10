@@ -1,0 +1,11 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "minecraft:emerald"},
+    "title": {"translate": "apoc_trade.advancement.trust"},
+    "description": {"translate": "apoc_trade.advancement.trust.description"}
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

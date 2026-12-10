@@ -1,5 +1,7 @@
 package dev.apoc.trade.trust;
 
+import dev.apoc.lib.data.Milestones;
+import dev.apoc.trade.TradeMilestones;
 import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.wallet.Mailbox;
 import java.util.HashMap;
@@ -56,10 +58,12 @@ public final class Trust extends SavedData {
         return level <= trust.size() && get(player.server).traded(player.getUUID(), faction) >= trust.get(level - 1) ? level + 1 : 0;
     }
 
-    /** {@code text}, and that the faction's trust rose, if it is above {@code before}. */
+    /** To be called when {@code player} earned trust, that was {@code before}: {@code text}, and that it rose, if it did. */
     public static Component risen(ServerPlayer player, ResourceLocation faction, int before, Component text) {
         int now = level(player, faction);
-        return now <= before ? text : text.copy().append("\n").append(Component.translatable("apoc_trade.trust.up", name(faction), now));
+        if (now <= before) return text;
+        Milestones.grant(player, TradeMilestones.TRUST);
+        return text.copy().append("\n").append(Component.translatable("apoc_trade.trust.up", name(faction), now));
     }
 
     /** The faction's name, or its id. */

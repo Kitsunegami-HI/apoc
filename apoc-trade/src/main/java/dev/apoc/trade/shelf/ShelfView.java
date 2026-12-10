@@ -12,6 +12,8 @@ import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.research.ResearchView;
 import dev.apoc.trade.research.UnlockTypes;
 import dev.apoc.trade.research.Unlocks;
+import dev.apoc.trade.service.Service;
+import dev.apoc.trade.service.ServiceView;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
@@ -25,6 +27,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -46,10 +49,11 @@ import net.minecraft.world.item.Items;
  * @param commissions what that merchant has for the player to do
  * @param research   what that merchant's faction researches
  * @param buyback    what that merchant buys
+ * @param services   what that merchant could do to the player's things now; empty if it does no such thing at all
  */
 public record ShelfView(Component title, Optional<ResourceLocation> style, long balance, boolean accountUsable, long restockAt, int generation, boolean missing,
                         Optional<Component> trust, List<CommissionView> commissions, List<ResearchView> research, Optional<BuybackView> buyback,
-                        List<OfferView> offers) {
+                        Optional<List<ServiceView>> services, List<OfferView> offers) {
     /** The most offers sent; a shelf with more shows the first ones. */
     public static final int MAX_OFFERS = 512;
     static final int MAX_LINES = 16;
@@ -124,20 +128,21 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
     // --- building it
 
     public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation) {
-        return build(player, shelfId, shelf, generation, Optional.empty(), Optional.empty());
+        return build(player, shelfId, shelf, generation, Optional.empty(), Optional.empty(), List.of());
     }
 
     /**
      * @param faction whose merchant the shelf is
      * @param buyback the list that merchant buys by
+     * @param services what that merchant does for money
      */
     public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation,
-                                  Optional<ResourceLocation> faction, Optional<ResourceLocation> buyback) {
+                                  Optional<ResourceLocation> faction, Optional<ResourceLocation> buyback, List<Service> services) {
         long balance = Accounts.get(player.server).total(player.getUUID());
         boolean usable = TradeWallet.canSpendHere(player);
         if (shelf == null) {
             return new ShelfView(Component.translatable("apoc_trade.shelf.missing", shelfId.toString()), Optional.empty(), balance, usable, 0,
-                    generation, true, Optional.empty(), List.of(), List.of(), Optional.empty(), List.of());
+                    generation, true, Optional.empty(), List.of(), List.of(), Optional.empty(), Optional.empty(), List.of());
         }
         long restockAt = TradeClock.millis() + TradeClock.untilNextPeriod(shelf.restockMillis());
         List<OfferView> offers = new ArrayList<>();
@@ -149,7 +154,8 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
         return new ShelfView(shelf.title().orElse(Component.translatable("apoc_trade.shelf.title")), shelf.style(), balance, usable, restockAt,
                 generation, false, faction.flatMap(f -> Trust.line(player, f)),
                 faction.map(f -> CommissionView.build(player, f)).orElse(List.of()), faction.map(f -> ResearchView.build(player, f)).orElse(List.of()),
-                buyback.flatMap(b -> Buyback.view(player, b)), offers);
+                buyback.flatMap(b -> Buyback.view(player, b)),
+                services.isEmpty() ? Optional.empty() : Optional.of(ServiceView.build(player, services)), offers);
     }
 
     private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
@@ -330,6 +336,8 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
         return n;
     }
 
+    private static final StreamCodec<RegistryFriendlyByteBuf, Optional<List<ServiceView>>> SERVICES =
+            ByteBufCodecs.optional(ServiceView.STREAM_CODEC.apply(ByteBufCodecs.list()));
     public static final StreamCodec<RegistryFriendlyByteBuf, ShelfView> STREAM_CODEC = StreamCodec.of(
             (buf, v) -> {
                 TEXT.encode(buf, v.title());
@@ -347,6 +355,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 for (ResearchView r : v.research()) ResearchView.STREAM_CODEC.encode(buf, r);
                 buf.writeBoolean(v.buyback().isPresent());
                 v.buyback().ifPresent(b -> BuybackView.STREAM_CODEC.encode(buf, b));
+                SERVICES.encode(buf, v.services());
                 buf.writeVarInt(v.offers().size());
                 for (OfferView o : v.offers()) writeOffer(buf, o);
             },
@@ -364,10 +373,11 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 List<ResearchView> research = new ArrayList<>();
                 for (int left = buf.readVarInt(); left > 0; left--) research.add(ResearchView.STREAM_CODEC.decode(buf));
                 Optional<BuybackView> buyback = buf.readBoolean() ? Optional.of(BuybackView.STREAM_CODEC.decode(buf)) : Optional.empty();
+                Optional<List<ServiceView>> services = SERVICES.decode(buf);
                 int n = buf.readVarInt();
                 if (n < 0 || n > MAX_OFFERS) throw new IllegalArgumentException("too many offers: " + n);
                 List<OfferView> offers = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) offers.add(readOffer(buf));
-                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, commissions, research, buyback, offers);
+                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, commissions, research, buyback, services, offers);
             });
 }

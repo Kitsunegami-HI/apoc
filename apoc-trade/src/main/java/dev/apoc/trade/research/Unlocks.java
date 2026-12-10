@@ -1,8 +1,10 @@
 package dev.apoc.trade.research;
 
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
+import dev.apoc.trade.TradeMilestones;
 import dev.apoc.trade.shelf.ShelfTrade;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -80,6 +82,7 @@ public final class Unlocks extends SavedData {
         log.pieces.remove(id);
         log.running.remove(id);
         player.sendSystemMessage(Component.translatable("apoc_trade.unlock.got", Unlock.title(id)));
+        Milestones.grant(player, TradeMilestones.UNLOCK);
         Unlock.LOADER.get(id).ifPresent(u -> {
             player.awardRecipesByKey(u.recipes());
             u.reward().ifPresent(r -> r.grant(player));
@@ -129,21 +132,9 @@ public final class Unlocks extends SavedData {
         if (r == null || has(player, id)) return Optional.of(Component.translatable("apoc_trade.research.gone"));
         if (!r.openTo(player)) return Optional.of(r.lockedReason().orElse(Component.translatable("apoc_trade.research.gone")));
         if (busy(player, faction)) return Optional.of(Component.translatable("apoc_trade.research.busy"));
-        switch (ShelfTrade.pay(player, r.price(), "research " + id)) {
-            case BOUGHT -> {
-                change(player).running.put(id, TradeClock.millis() + r.minutes() * 60_000L);
-                return Optional.empty();
-            }
-            case UNAVAILABLE -> {
-                return Optional.of(Component.translatable("apoc_trade.shelf.outcome.unavailable"));
-            }
-            case CANT_AFFORD -> {
-                return Optional.of(Component.translatable("apoc_trade.shelf.outcome.cant_afford"));
-            }
-            default -> {
-                return Optional.of(Component.translatable("apoc_trade.shelf.outcome.failed"));
-            }
-        }
+        Optional<Component> unpaid = ShelfTrade.pay(player, r.price(), "research " + id);
+        if (unpaid.isEmpty()) change(player).running.put(id, TradeClock.millis() + r.minutes() * 60_000L);
+        return unpaid;
     }
 
     /** Gives {@code player} what was researched for them and is done; what the data packs lost waits until they have it again. */

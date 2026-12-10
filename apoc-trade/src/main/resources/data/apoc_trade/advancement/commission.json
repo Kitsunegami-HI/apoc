@@ -1,0 +1,11 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "minecraft:writable_book"},
+    "title": {"translate": "apoc_trade.advancement.commission"},
+    "description": {"translate": "apoc_trade.advancement.commission.description"}
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}

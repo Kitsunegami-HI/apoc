@@ -55,6 +55,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -191,6 +192,22 @@ public final class TradeScenes {
                     Unlocks.setNotes(p, 5);
                     p.getInventory().add(new ItemStack(Items.CHAIN, 8));
                 }, s -> clickTab(s, 3), s -> new double[] {0, 0}),
+                new Scene("merchant_services", TradePoints.Kind.SHELF, ApocTrade.id("smith"), p -> {
+                    money(p, 900);
+                    ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+                    pickaxe.setDamageValue(1200);
+                    pickaxe.set(DataComponents.REPAIR_COST, 7);
+                    p.getInventory().add(pickaxe);
+                    ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
+                    chestplate.setDamageValue(90);
+                    p.setItemSlot(EquipmentSlot.CHEST, chestplate);
+                }, s -> {
+                    clickTab(s, 6);
+                    Minecraft.getInstance().tell(() -> {
+                        selectRow(s, 1);
+                        buy(s);
+                    });
+                }, s -> new double[] {0, 0}),
                 new Scene("locked_recipe", TradePoints.Kind.SHELF, MARKET, p -> {
                     Unlocks.take(p, ApocTrade.id("chainmail"));
                     Unlocks.givePieces(p, ApocTrade.id("chainmail"), 1);

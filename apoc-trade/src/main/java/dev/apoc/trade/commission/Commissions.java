@@ -1,10 +1,12 @@
 package dev.apoc.trade.commission;
 
 import dev.apoc.lib.data.Costs;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.SortieEvent;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
+import dev.apoc.trade.TradeMilestones;
 import dev.apoc.trade.trust.Trust;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -163,6 +165,7 @@ public final class Commissions extends SavedData {
         get(player.server).setDirty();
         Trust.get(player.server).add(player.getUUID(), c.faction(), c.trust());
         c.reward().ifPresent(r -> r.grant(player));
+        Milestones.grant(player, TradeMilestones.COMMISSION);
         return new Result(true, Trust.risen(player, c.faction(), before, Component.translatable("apoc_trade.commission.done", c.title())));
     }
 

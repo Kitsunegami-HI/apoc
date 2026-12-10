@@ -1,0 +1,11 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {"id": "minecraft:target"},
+    "title": {"translate": "apoc_trade.advancement.bounty"},
+    "description": {"translate": "apoc_trade.advancement.bounty.description"}
+  },
+  "criteria": {
+    "done": {"trigger": "minecraft:impossible"}
+  }
+}
