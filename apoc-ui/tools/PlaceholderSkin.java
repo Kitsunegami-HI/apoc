@@ -9,7 +9,7 @@ import javax.imageio.ImageIO;
  * Draws apoc-ui's placeholder skin (iron and copper, from the art palette) until art's style is picked: every sprite
  * of {@code UiSprites}, with the names and sizes of art's style samples (#133), as a PNG with its {@code .png.mcmeta}. Run from the repository root with JDK 21+:
  *
- * <pre>java apoc-ui/tools/PlaceholderSkin.java apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/ui</pre>
+ * <pre>java apoc-ui/tools/PlaceholderSkin.java apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/skin/copper</pre>
  *
  * Not part of the build; the pictures it wrote are committed. Art replaces them (same names, sizes free, borders in the
  * mcmeta) and this tool with them.
@@ -30,7 +30,7 @@ public final class PlaceholderSkin {
     static final int RED = 0xFFE2705E;
 
     public static void main(String[] args) throws IOException {
-        Path out = Path.of(args.length > 0 ? args[0] : "apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/ui");
+        Path out = Path.of(args.length > 0 ? args[0] : "apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/skin/copper");
         Files.createDirectories(out);
 
         // A window: dark edge, copper rim with rivets, dark line, bevelled charcoal.

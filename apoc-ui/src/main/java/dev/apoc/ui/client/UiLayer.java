@@ -185,7 +185,7 @@ public final class UiLayer {
     /**
      * Shows {@code lines} as this frame's tooltip, over everything (the last call in a frame wins). Lines without a
      * colour of their own take the skin's: the first {@code text.tooltip_title} if there are several, the rest
-     * {@code text.body}.
+     * {@code text.body}. For a line in another of the skin's colours use {@link UiSkin#tooltipColour}.
      */
     public void tooltip(List<Component> lines) {
         if (lines.isEmpty()) return;
@@ -194,7 +194,7 @@ public final class UiLayer {
         for (int i = 0; i < lines.size(); i++) {
             Component line = lines.get(i);
             if (line.getStyle().getColor() == null) {
-                line = line.copy().withColor(skin.colour(i == 0 && lines.size() > 1 ? UiSkin.TOOLTIP_TITLE : UiSkin.BODY));
+                line = line.copy().withColor(skin.tooltipColour(i == 0 && lines.size() > 1 ? UiSkin.TOOLTIP_TITLE : UiSkin.BODY));
             }
             styled.add(line);
         }
@@ -238,9 +238,9 @@ public final class UiLayer {
             tooltip = null;
             tooltipStack = ItemStack.EMPTY;
             if (over != null && check(over).denied()) {
-                tooltip = List.of(check(over).reason().copy().withColor(UiSkin.get().colour(UiSkin.NEGATIVE)));
+                tooltip = List.of(check(over).reason().copy().withColor(UiSkin.get().tooltipColour(UiSkin.NEGATIVE)));
             } else if (over == null && carried) {
-                tooltip = List.of(Component.translatable("apoc_ui.drag.carrying").withColor(UiSkin.get().colour(UiSkin.MUTED)));
+                tooltip = List.of(Component.translatable("apoc_ui.drag.carrying").withColor(UiSkin.get().tooltipColour(UiSkin.MUTED)));
             }
         }
         if (tooltip != null) {

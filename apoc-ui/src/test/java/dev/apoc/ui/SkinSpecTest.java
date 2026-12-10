@@ -8,7 +8,9 @@ import com.google.gson.JsonParser;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 
 class SkinSpecTest {
@@ -73,10 +75,13 @@ class SkinSpecTest {
     }
 
     @Test
-    void shippedStyleIsCompleteAndClean() throws IOException {
-        SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(RESOURCES.resolve("assets/apoc_ui/ui_style.json"))));
+    void theDefaultStyleIsCompleteAndClean() throws IOException {
+        SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(
+                RESOURCES.resolve("assets/apoc_ui/" + Skins.styleFile(Skins.DEFAULT).getPath()))));
         assertTrue(parsed.problems().isEmpty(), parsed.problems().toString());
-        assertEquals(SkinSpec.STANDARD_COLOURS.keySet(), parsed.spec().colours().keySet());
+        Set<String> colours = new HashSet<>(parsed.spec().colours().keySet());
+        colours.removeIf(key -> key.startsWith("tooltip.")); // optional
+        assertEquals(SkinSpec.STANDARD_COLOURS.keySet(), colours);
         assertEquals(SkinSpec.STANDARD_METRICS.keySet(), parsed.spec().metrics().keySet());
         assertTrue(parsed.spec().shadow().isPresent());
     }

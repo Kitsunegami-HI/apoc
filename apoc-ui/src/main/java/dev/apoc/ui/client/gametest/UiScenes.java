@@ -84,6 +84,7 @@ public final class UiScenes {
                 Rect r = g.partRect("chest");
                 return new double[] {r.right() + 40, r.bottom() + 6};
             }, g -> {}),
+            new Scene("loud", UiGallery.Mode.LOUD, g -> selectRow(g, 1), g -> listRow(g, 2), g -> {}),
             new Scene("item_tooltip", UiGallery.Mode.DRAG, g -> {}, g -> centre(g.inventoryGrid().cellRect(9)), g -> {}));
 
     static {

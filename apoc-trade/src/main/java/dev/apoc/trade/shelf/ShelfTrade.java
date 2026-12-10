@@ -82,10 +82,11 @@ public final class ShelfTrade {
         if (check.isCanceled()) return new Result(Outcome.REFUSED, 0, Optional.ofNullable(check.reason()));
         if (index < 0 || index >= shelf.offers().size() || count < 1 || count > MAX_COUNT) return Result.of(Outcome.NO_SUCH_OFFER);
         Shelf.Offer offer = shelf.offers().get(index);
-        if (count > 1 && offer.oneAtATime()) return Result.of(Outcome.ONE_AT_A_TIME);
+        // The condition first: a hidden offer answers HIDDEN to anything, so a made-up request learns nothing about it.
         if (!offer.unlockedFor(player)) {
             return offer.lockedText().isPresent() ? new Result(Outcome.LOCKED, 0, offer.lockedText()) : Result.of(Outcome.HIDDEN);
         }
+        if (count > 1 && offer.oneAtATime()) return Result.of(Outcome.ONE_AT_A_TIME);
         long period = TradeClock.period(shelf.restockMillis());
         if (left(player, shelfId, shelf, index).map(n -> n < count).orElse(false)) return Result.of(Outcome.SOLD_OUT);
         for (Cost cost : offer.price()) {

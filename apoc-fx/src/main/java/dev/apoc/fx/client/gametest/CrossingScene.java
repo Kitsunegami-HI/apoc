@@ -75,7 +75,7 @@ final class CrossingScene {
         }
     }
 
-    private static void toNether(MinecraftServer server) {
+    static void toNether(MinecraftServer server) {
         ServerLevel nether = server.getLevel(Level.NETHER);
         if (nether == null) return;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {

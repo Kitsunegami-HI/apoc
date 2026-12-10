@@ -115,8 +115,8 @@ public class NumberInput extends AbstractWidget {
         if (isHovered()) {
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("apoc_ui.number.range", field.min(), field.max()));
-            if (limitReason != null && field.value() >= field.max()) lines.add(limitReason.copy().withColor(skin.colour(UiSkin.WARNING)));
-            lines.add(Component.translatable("apoc_ui.number.hint").withColor(skin.colour(UiSkin.MUTED)));
+            if (limitReason != null && field.value() >= field.max()) lines.add(limitReason.copy().withColor(skin.tooltipColour(UiSkin.WARNING)));
+            lines.add(Component.translatable("apoc_ui.number.hint").withColor(skin.tooltipColour(UiSkin.MUTED)));
             UiButton.showTooltip(lines);
         }
     }

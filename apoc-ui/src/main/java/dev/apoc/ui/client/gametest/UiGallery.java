@@ -1,5 +1,6 @@
 package dev.apoc.ui.client.gametest;
 
+import dev.apoc.ui.ApocUi;
 import dev.apoc.ui.client.CountingLabel;
 import dev.apoc.ui.client.DropCheck;
 import dev.apoc.ui.client.DropTarget;
@@ -27,6 +28,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -34,11 +36,15 @@ import net.minecraft.world.item.Items;
  * Development only (not in the jar): every widget on two made-up screens, to look at in both languages and at every
  * GUI scale ({@link UiScenes}). {@link Mode#SHOP} is a shop (tabs, a list with dimmed rows, details, a quantity, a buy
  * button, a balance that counts); {@link Mode#DRAG} drags items from an inventory onto body parts and into a bin (drop
- * targets that accept and refuse), with progress bars and the other button states. The data is made up; the strings
+ * targets that accept and refuse), with progress bars and the other button states; {@link Mode#LOUD} is the shop in
+ * another skin. The data is made up; the strings
  * are here rather than in the language files, which ship.
  */
 public final class UiGallery extends UiScreen {
-    public enum Mode { SHOP, DRAG }
+    public enum Mode { SHOP, DRAG, LOUD }
+
+    /** A development-only skin ({@code apoc_ui/skin/gametest/loud.json}): other colours and sizes, copper's sprites. */
+    private static final ResourceLocation LOUD = ApocUi.id("gametest/loud");
 
     /** A made-up offer. */
     record Offer(ItemStack stack, long price, int left, @Nullable String reason, int category) {}
@@ -132,7 +138,7 @@ public final class UiGallery extends UiScreen {
     private TextBlock events;
 
     public UiGallery(Mode mode) {
-        super(Component.literal(t(mode == Mode.SHOP ? "shop" : "drag")));
+        super(Component.literal(t(mode == Mode.DRAG ? "drag" : "shop")));
         this.mode = mode;
     }
 
@@ -171,14 +177,19 @@ public final class UiGallery extends UiScreen {
     // --- layout
 
     @Override
+    public UiSkin skin() {
+        return UiSkin.of(mode == Mode.LOUD ? LOUD : null);
+    }
+
+    @Override
     protected void init() {
         UiSkin skin = UiSkin.get();
-        int w = Math.min(width - 16, mode == Mode.SHOP ? 400 : 360);
-        int h = Math.min(height - 16, mode == Mode.SHOP ? 280 : 260);
-        Panel panel = addPanel(new Panel(Rect.centred(width, height, w, h), getTitle()).titleReserve(mode == Mode.SHOP ? 70 : 0));
+        int w = Math.min(width - 16, mode == Mode.DRAG ? 360 : 400);
+        int h = Math.min(height - 16, mode == Mode.DRAG ? 260 : 280);
+        Panel panel = addPanel(new Panel(Rect.centred(width, height, w, h), getTitle()).titleReserve(mode == Mode.DRAG ? 0 : 70));
         addRenderableWidget(UiButton.close(panel, this::onClose));
-        if (mode == Mode.SHOP) initShop(panel, skin);
-        else initDrag(panel, skin);
+        if (mode == Mode.DRAG) initDrag(panel, skin);
+        else initShop(panel, skin);
     }
 
     private void initShop(Panel panel, UiSkin skin) {
@@ -224,7 +235,7 @@ public final class UiGallery extends UiScreen {
                             return UiDraw.textIn(g, text, cell.inset(2, 0), skin.colour(key), UiDraw.Align.RIGHT);
                         })))
                 .dimmed(o -> o.reason() != null && !"short".equals(o.reason()))
-                .tooltip(o -> o.reason() == null ? List.of() : List.of(Component.literal(t(o.reason())).withColor(skin.colour(UiSkin.NEGATIVE))))
+                .tooltip(o -> o.reason() == null ? List.of() : List.of(Component.literal(t(o.reason())).withColor(skin.tooltipColour(UiSkin.NEGATIVE))))
                 .emptyText(Component.literal(t("empty")))
                 .onSelect(o -> {
                     selected = o;
