@@ -53,8 +53,8 @@ public final class Ferries {
             .sized(0.5f, 0.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(Integer.MAX_VALUE).setShouldReceiveVelocityUpdates(false)
             .build("ferry_seat"));
 
-    /** How long a ferry waits at most for those it has brought to see it. */
-    private static final int MAX_UNSEEN = 400;
+    /** How long a ferry waits at most for those it has brought to see themselves arrive. */
+    private static final int MAX_ARRIVING = 400;
 
     private static final List<Visit> VISITS = new ArrayList<>();
 
@@ -70,10 +70,14 @@ public final class Ferries {
         final float facing;
         FerryFlight flight;
         @Nullable Ferry ferry;
-        /** Who has yet to see it: it leaves {@code stays} ticks after the last of them does, or at {@code until} anyway. */
-        final Set<UUID> unseen = new HashSet<>();
+        /** Whether it has brought people; who of them has yet to see themselves arrive in it: it leaves {@code stays} ticks after the last of them has, or at {@code until} anyway. */
+        boolean brought;
+        final Set<UUID> arriving = new HashSet<>();
         int stays;
         long until;
+        /** Whom it flies off from a pickup, and when their screens go white. */
+        final List<ServerPlayer> passengers = new ArrayList<>();
+        long whiteAt = -1;
 
         Visit(GlobalPos beacon, float facing, FerryFlight flight) {
             this.beacon = beacon;
@@ -84,6 +88,12 @@ public final class Ferries {
         void fly(FerryFlight flight) {
             this.flight = flight;
             if (ferry != null) ferry.fly(flight);
+        }
+
+        /** Whether {@code player} is in it: in its cabin, or once it leaves, in their seat. */
+        boolean aboard(ServerPlayer player, long now) {
+            if (now < flight.leaves()) return flight.stands(now) && FerryHull.inside(player.position(), beacon.pos(), Direction.fromYRot(facing));
+            return ferry != null && player.getVehicle() instanceof FerrySeat seat && seat.in(ferry);
         }
     }
 
@@ -113,15 +123,16 @@ public final class Ferries {
 
     /**
      * A ferry stands on the pad over the block at {@code beacon}, having brought {@code passengers}: it leaves
-     * {@code stays} ticks after they all have it in sight.
+     * {@code stays} ticks after they all have seen themselves arrive ({@link FerryArrival}).
      */
     static void bring(ServerLevel level, BlockPos beacon, float facing, Collection<UUID> passengers, int stays) {
         long now = level.getGameTime();
         visit(level, beacon, facing, FerryFlight.coming(now, now));
         Visit visit = VISITS.getLast();
-        visit.unseen.addAll(passengers);
+        visit.brought = true;
+        visit.arriving.addAll(passengers);
         visit.stays = stays;
-        visit.until = now + MAX_UNSEEN;
+        visit.until = now + MAX_ARRIVING;
     }
 
     /** The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its way. */
@@ -129,11 +140,20 @@ public final class Ferries {
         return VISITS.stream().filter(v -> v.beacon.equals(beacon) && v.flight.leaves() == FerryFlight.STAYS).findFirst().map(v -> Direction.fromYRot(v.facing));
     }
 
-    /** Whether {@code player} is in the cabin of a ferry that stands on {@code pad}. */
+    /** Whether a ferry stands on the pad over the block at {@code beacon}. */
+    static boolean stands(GlobalPos beacon, long now) {
+        return VISITS.stream().anyMatch(v -> v.beacon.equals(beacon) && v.flight.stands(now));
+    }
+
+    /** {@code player} has seen themselves arrive. */
+    public static void arrived(ServerPlayer player) {
+        VISITS.forEach(v -> v.arriving.remove(player.getUUID()));
+    }
+
+    /** Whether {@code player} is in a ferry that stands on {@code pad}, or that is flying off from there with them. */
     public static boolean aboard(PickupQuery.Pad pad, ServerPlayer player) {
-        long now = player.level().getGameTime();
         GlobalPos beacon = key(player.serverLevel(), pad);
-        return VISITS.stream().anyMatch(v -> v.beacon.equals(beacon) && v.flight.stands(now) && FerryHull.inside(player.position(), pad.beacon(), Direction.fromYRot(v.facing)));
+        return VISITS.stream().anyMatch(v -> v.beacon.equals(beacon) && v.aboard(player, player.level().getGameTime()));
     }
 
     /** Takes away any ferry there at once. */
@@ -150,6 +170,20 @@ public final class Ferries {
         long now = event.level().getGameTime();
         // It comes the way its caller faces, so its ramp comes down before them.
         visit(event.level(), event.pad().beacon(), event.by().getDirection().toYRot(), FerryFlight.coming(now, now + event.arrivesIn()));
+    }
+
+    /** With people aboard it is off in its own time, so that they see it. */
+    @SubscribeEvent
+    static void onLeaving(PickupEvent.Leaving event) {
+        GlobalPos beacon = key(event.level(), event.pad());
+        Visit visit = VISITS.stream().filter(v -> v.beacon.equals(beacon) && v.flight.leaves() == FerryFlight.STAYS && v.ferry != null && !v.ferry.isRemoved()).findFirst().orElse(null);
+        if (visit == null || event.aboard().isEmpty()) return;
+        long now = event.level().getGameTime();
+        visit.fly(visit.flight.leaving(now, false));
+        visit.passengers.addAll(event.aboard());
+        visit.whiteAt = now + FerryAscent.WHITE;
+        FerryAscent.start(visit.ferry, visit.passengers);
+        event.take(FerryAscent.OVER);
     }
 
     @SubscribeEvent
@@ -179,7 +213,8 @@ public final class Ferries {
             ServerLevel level = event.getServer().getLevel(visit.beacon.dimension());
             if (level != null && !visit.flight.gone(level.getGameTime())) {
                 if (visit.ferry == null || visit.ferry.isRemoved()) visit.ferry = appear(level, visit);
-                if (!visit.unseen.isEmpty()) await(level, visit);
+                if (visit.brought && visit.flight.leaves() == FerryFlight.STAYS) await(level, visit);
+                if (level.getGameTime() == visit.whiteAt) FerryAscent.white(visit.passengers.stream().filter(p -> visit.aboard(p, visit.whiteAt)).toList());
                 return false;
             }
             if (visit.ferry != null) visit.ferry.discard();
@@ -189,10 +224,8 @@ public final class Ferries {
 
     private static void await(ServerLevel level, Visit visit) {
         long now = level.getGameTime();
-        List<ServerPlayer> seeing = visit.ferry == null ? List.of() : level.getChunkSource().chunkMap.getPlayersWatching(visit.ferry);
-        visit.unseen.removeIf(id -> !(level.getPlayerByUUID(id) instanceof ServerPlayer player) || seeing.contains(player));
-        if (now >= visit.until) visit.unseen.clear();
-        if (visit.unseen.isEmpty() && visit.flight.leaves() == FerryFlight.STAYS) visit.fly(visit.flight.leaving(now + visit.stays, false));
+        visit.arriving.removeIf(id -> level.getPlayerByUUID(id) == null);
+        if (visit.arriving.isEmpty() || now >= visit.until) visit.fly(visit.flight.leaving(now + visit.stays, false));
     }
 
     /**

@@ -32,10 +32,10 @@ public final class FerryClient {
         event.registerEntityRenderer(Ferries.SEAT.get(), NoopRenderer::new);
     }
 
-    /** No names over the passengers' heads as the camera passes them. */
+    /** No names over the passengers' heads, while they sit in it or the player watches them arrive. */
     @SubscribeEvent
     static void nameTag(RenderNameTagEvent event) {
-        if (event.getEntity().getVehicle() instanceof FerrySeat) event.setCanRender(TriState.FALSE);
+        if (event.getEntity().getVehicle() instanceof FerrySeat || FerryArrivals.showing()) event.setCanRender(TriState.FALSE);
     }
 
     @SubscribeEvent

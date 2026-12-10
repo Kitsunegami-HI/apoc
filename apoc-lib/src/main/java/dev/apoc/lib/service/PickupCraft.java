@@ -9,7 +9,10 @@ import net.minecraft.server.level.ServerPlayer;
  * ({@link ApocServices#present}) no craft comes, and the pickup takes whoever stands on the pad. Lib 1.7.0.
  */
 public interface PickupCraft {
-    /** Whether {@code player} is in the craft on {@code pad}, in their own dimension. Asked on the server thread. */
+    /**
+     * Whether {@code player} is in the craft on {@code pad}, or that is flying off from there, in their own dimension.
+     * Asked on the server thread.
+     */
     boolean aboard(PickupQuery.Pad pad, ServerPlayer player);
 
     PickupCraft ABSENT = (pad, player) -> false;

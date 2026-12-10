@@ -29,6 +29,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.vehicle.Boat;
+import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.core.BlockPos;
@@ -342,6 +343,48 @@ public final class RescueGameTests {
         h.assertFalse(player.startRiding(boat), "a downed player got in the boat");
         leave(player);
         h.succeed();
+    }
+
+    /**
+     * The downed may sit in what carries the downed, and in nothing else. Sat there they do not crawl, but their clock
+     * runs, and stands still while someone is at it, who gets them up as anywhere; off it, they crawl again.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 200)
+    public static void downedSitInWhatCarriesThem(GameTestHelper h) {
+        ServerPlayer player = downed(h), rescuer = survivor(h);
+        Body body = Bodies.of(player);
+        Minecart cart = h.spawn(EntityType.MINECART, 1, 1, 1);
+        Boat boat = h.spawn(EntityType.BOAT, 1, 1, 1);
+        int[] clock = new int[2];
+        h.startSequence()
+                .thenExecute(() -> {
+                    h.assertFalse(player.startRiding(boat, true), "a downed player got in the boat");
+                    h.assertTrue(player.startRiding(cart, true), "a downed player could not get in what carries them");
+                    clock[0] = body.downedTicks();
+                })
+                .thenExecuteAfter(20, () -> {
+                    NeoForge.EVENT_BUS.post(new PlayerTickEvent.Pre(player));
+                    NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+                    h.assertTrue(player.getVehicle() == cart && body.downed(), "they are off it, or up");
+                    h.assertTrue(player.getForcedPose() == null, "they crawl as they sit: " + player.getForcedPose());
+                    h.assertTrue(clock[0] - body.downedTicks() >= 18, "their clock does not run: " + clock[0] + " to " + body.downedTicks());
+                    h.assertFalse(player.startRiding(boat, true), "from it, they got in the boat");
+                    clock[0] = body.downedTicks();
+                    player.stopRiding();
+                })
+                .thenExecuteAfter(2, () -> {
+                    h.assertTrue(!player.isPassenger() && player.getForcedPose() == Pose.SWIMMING, "off it, they do not crawl");
+                    player.startRiding(cart, true);
+                    clock[1] = body.downedTicks();
+                    holdUse(h, rescuer, player);
+                })
+                .thenWaitUntil(() -> h.assertFalse(body.downed(), "not up yet"))
+                .thenExecute(() -> {
+                    h.assertTrue(player.getVehicle() == cart, "got up, they are off it");
+                    leave(player);
+                    leave(rescuer);
+                })
+                .thenSucceed();
     }
 
     /**

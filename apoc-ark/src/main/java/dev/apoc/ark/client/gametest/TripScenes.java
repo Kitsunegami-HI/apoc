@@ -41,8 +41,8 @@ import org.slf4j.Logger;
  * shows: there chunks and packets come late. One client hosts ({@code ./gradlew :apoc-ark:runClient -ParkScenes=trip}),
  * on this machine only, at port {@value #PORT}; another ({@code :apoc-ark:runGuest -ParkScenes=trip_guest}) joins it at
  * port {@value #GUEST_PORT}, where something must pass the two on to each other, late ({@code apoc-ark/tools/late.py}).
- * The host sends both down to a pad; they watch the take-off, with pictures of it from either, and the guest walks out
- * by the ramp. Both log where the guest is, from the pad's middle, tick by tick: no jumps should show.
+ * The host sends both down to a pad; they watch the take-off, with pictures of it from either, and the landing, and the
+ * guest walks out by the ramp. Both log where the guest is, from the pad's middle, tick by tick: no jumps should show.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class TripScenes {
@@ -51,7 +51,7 @@ public final class TripScenes {
     private static final String MODE = System.getProperty("apoc.ark.scenes", "");
     private static final int PORT = 25599, GUEST_PORT = 25600;
     /** How long the guest's walk is watched, in ticks. */
-    private static final int WATCHED = 150;
+    private static final int WATCHED = 320;
     private static final Minecraft MC = Minecraft.getInstance();
 
     private enum Stage { TITLE, LOADING, RUNNING, DONE }
@@ -185,13 +185,13 @@ public final class TripScenes {
         }
         ticks++;
         LOG.info("apoc-ark trip: guest {} at {}, ferry {}, {}", ticks, from(MC.player.position(), pad), ferry == null ? "none" : from(ferry.position(), pad),
-                MC.screen == null ? "walking" : MC.screen.getClass().getSimpleName());
+                MC.screen != null ? MC.screen.getClass().getSimpleName() : MC.gameRenderer.getMainCamera().isDetached() ? "watching" : "walking");
         // Out by the ramp, as soon as the player can.
         if (MC.screen == null) {
             MC.player.setYRot(0);
-            MC.options.keyUp.setDown(ticks < WATCHED / 2);
+            MC.options.keyUp.setDown(MC.player.getZ() < pad.getZ() + 12);
         }
-        if (ticks == 10 || ticks == 30 || ticks == 60 || ticks == 140) {
+        if (ticks % 20 == 10) {
             Screenshot.grab(MC.gameDirectory, "apoc-ark-trip_" + ticks + ".png", MC.getMainRenderTarget(), m -> {});
         }
         if (ticks > WATCHED) {

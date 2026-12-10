@@ -107,6 +107,13 @@ public final class TakeOffScenes {
         }
     }
 
+    /** Gives {@code player}, the {@code i}th of the squad, what they wear and hold. */
+    static void dress(ServerPlayer player, int i) {
+        List<Item> kit = KIT.get(i % KIT.size());
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
+        for (int k = 0; k < slots.length; k++) player.setItemSlot(slots[k], new ItemStack(kit.get(k)));
+    }
+
     private static void onServer(Consumer<ServerPlayer> act) {
         MinecraftServer server = MC.getSingleplayerServer();
         server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
@@ -125,9 +132,7 @@ public final class TakeOffScenes {
         for (int i = 0; i < KIT.size() && MODE.equals(SQUAD); i++) squad.add(TestPlayers.join(surface, p -> {}));
         for (int i = 0; i < squad.size(); i++) {
             ServerPlayer one = squad.get(i);
-            List<Item> kit = KIT.get(i % KIT.size());
-            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.MAINHAND};
-            for (int k = 0; k < slots.length; k++) one.setItemSlot(slots[k], new ItemStack(kit.get(k)));
+            dress(one, i);
             one.setGameMode(GameType.SURVIVAL);
             ArkTravel.bringAboard(one, FerryBerth.berth(server).orElseThrow(), ApocArk.id("scenes"));
             BlockPos berth = FerryBerth.berth(server).orElseThrow().pos();

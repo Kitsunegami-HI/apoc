@@ -49,8 +49,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * screen goes white is set down; one who has logged out, died or been teleported away meanwhile is not.
  *
  * <p>They are set down on the pad there ({@link PickupQuery}), a block each, aboard a ferry that stands there for a moment
- * before it flies off, or beside it once that is full. One that has come there for a pickup does for both. With no pad it is where a pod would come down: at the camp, or by the safehouse's generator. The ferry at
- * the berth flies off meanwhile, and comes back; nobody leaves while it is away.
+ * before it flies off, or beside it once that is full; and watch themselves arrive ({@link FerryArrival}). One that has
+ * come there for a pickup does for both. With no pad it is where a pod would come down: at the camp, or by the
+ * safehouse's generator. The ferry at the berth flies off meanwhile, and comes back; nobody leaves while it is away.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class FerryBerth {
@@ -63,7 +64,7 @@ public final class FerryBerth {
     private static final int RADIUS = 3, SIDE = 2 * RADIUS + 1;
     /** How much longer it waits for the ground to load there before it gives up. */
     private static final int MAX_WAIT = 600;
-    /** Ticks the ferry stands on the pad it has brought people to, once they see it, and takes to come down to its berth again. */
+    /** Ticks the ferry stands on the pad it has brought people to, once they have their controls back, and takes to come down to its berth again. */
     private static final int STANDS = 120, BACK_IN = 160;
     /** How far below the berth's floor and above it someone still stands on it. */
     private static final double BELOW = 1, ABOVE = 2.5;
@@ -90,9 +91,10 @@ public final class FerryBerth {
         /** Once it has left: who is aboard, and since when. */
         final List<UUID> aboard = new ArrayList<>();
         long leftAt = -1;
+        /** The beacon of the pad they are set down on, if any; the way the ferry there faces; and whether it is this one that brings it. */
         @Nullable BlockPos pad;
-        /** The way the ferry on the pad over {@link #pad} faces; no pad if none is to come there, or one has already. */
         Direction facing = Direction.NORTH;
+        boolean brings;
 
         Trip(ResourceLocation to, BlockPos target, Component name, long leavesAt) {
             this.to = to;
@@ -256,11 +258,14 @@ public final class FerryBerth {
             return;
         }
         // First the ferry, so they have a floor to stand on.
-        if (trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), passengers.stream().map(ServerPlayer::getUUID).toList(), STANDS);
+        if (trip.pad != null && trip.brings) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), passengers.stream().map(ServerPlayer::getUUID).toList(), STANDS);
         for (int i = 0; i < passengers.size(); i++) {
             ServerPlayer player = passengers.get(i);
             BlockPos place = places.get(i);
+            // To the ramp.
+            if (trip.pad != null) player.setYRot(trip.facing.getOpposite().toYRot());
             if (!PodLaunches.bringDown(player, surface, place)) continue;
+            if (trip.pad != null && Ferries.stands(GlobalPos.of(surface.dimension(), trip.pad), surface.getGameTime())) FerryArrival.show(player, trip.pad, trip.facing);
             NeoForge.EVENT_BUS.post(new LandingEvent(player, place, trip.to));
             Milestones.grant(player, ArkMilestones.FERRY);
             if (trip.safehouse()) Milestones.grant(player, ArkMilestones.SAFEHOUSE);
@@ -302,7 +307,7 @@ public final class FerryBerth {
     /**
      * A place each for {@code count} people: on the pad, aboard the ferry and then beside it; with no pad, or no room on
      * it, where a pod would come down. They share only when there are more people than places; empty if there is none.
-     * It also says on which pad a ferry is to stand, if any.
+     * It also settles on which pad that is, and whether a ferry is to be brought there.
      */
     private static List<BlockPos> places(ServerLevel surface, LandingArea area, Trip trip, int count) {
         List<BlockPos> free = new ArrayList<>();
@@ -315,7 +320,8 @@ public final class FerryBerth {
             BlockPos.betweenClosedStream(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius())).map(BlockPos::immutable)
                     .filter(floor -> FerryHull.beside(floor, p.beacon(), trip.facing) && LandingSites.firm(surface, floor)).sorted(Comparator.comparingDouble(floor -> floor.distSqr(p.beacon())))
                     .map(BlockPos::above).forEach(free::add);
-            if (!free.isEmpty() && there.isEmpty()) trip.pad = p.beacon();
+            if (!free.isEmpty()) trip.pad = p.beacon();
+            trip.brings = there.isEmpty();
         });
         if (free.isEmpty()) {
             Predicate<BlockPos> landable = PodLaunches.landable(area, surface.getWorldBorder());

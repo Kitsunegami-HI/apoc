@@ -16,7 +16,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
-/** The ferry desk's screen on the wire: the server opens it, the client answers with where to. */
+/**
+ * The ferry on the wire. Its desk's screen: the server opens it, the client answers with where to. And arriving in it
+ * ({@link FerryArrival}).
+ */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class FerryPayloads {
     private FerryPayloads() {}
@@ -65,5 +68,9 @@ public final class FerryPayloads {
                 (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.FerryScreen.open(p)));
         r.playToServer(FerryChoice.TYPE, FerryChoice.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> FerryDesks.choose((ServerPlayer) ctx.player(), p)));
+        r.playToClient(FerryArrival.TYPE, FerryArrival.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ferry.FerryArrivals.show(p)));
+        r.playToServer(FerryArrival.Over.TYPE, FerryArrival.Over.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> Ferries.arrived((ServerPlayer) ctx.player())));
     }
 }

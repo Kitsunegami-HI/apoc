@@ -124,7 +124,7 @@ public final class SafehouseScenes {
             }, () -> true, 40, null),
             new Step("coming", SafehouseScenes::stepAside, () -> true, 190, null),
             new Step("down", p -> {}, () -> true, 100, null),
-            new Step("extracted", p -> p.teleportTo(p.serverLevel(), beacon.getX() + 1.5, beacon.getY() + 1, beacon.getZ() + 0.5, Set.of(), 0, 0),
+            new Step("extracted", p -> p.teleportTo(p.serverLevel(), beacon.getX() + 0.5, beacon.getY() + 2, beacon.getZ() + 0.5, Set.of(), 0, 0),
                     () -> in(ArkDimension.key()), 60, null),
             new Step("again", p -> {
                 MC.execute(() -> MC.setScreen(null));

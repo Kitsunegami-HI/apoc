@@ -310,6 +310,7 @@ public final class FerryBerthTests {
                     for (ServerPlayer p : players) {
                         // The ferry faces north, as those at the berth did.
                         BlockPos off = p.blockPosition().subtract(beacon);
+                        h.assertTrue(p.getDirection() == Direction.SOUTH, "someone does not face the ramp, but " + p.getDirection());
                         boolean inside = off.getY() == 2 && Math.abs(off.getX()) <= 1 && Math.abs(off.getZ()) <= 2 && !off.equals(new BlockPos(0, 2, 0));
                         h.assertTrue(inside || off.getY() == 1 && Math.abs(off.getX()) == 3, "neither aboard the ferry nor beside it, but " + off + " from the beacon");
                         if (inside) aboard++;
@@ -326,7 +327,16 @@ public final class FerryBerthTests {
                     h.assertTrue(ferries.size() == 1 && surface.getChunkSource().chunkMap.getPlayersWatching(ferries.getFirst()).containsAll(players),
                             "someone does not see the ferry");
                 })
-                .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().leaves() != FerryFlight.STAYS, "it does not leave"))
+                // Not before they all have seen themselves arrive; and then not at once.
+                .thenExecute(() -> players.stream().skip(1).forEach(Ferries::arrived))
+                .thenExecuteAfter(10, () -> {
+                    h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().leaves() == FerryFlight.STAYS, "it leaves though someone has yet to arrive");
+                    Ferries.arrived(players.getFirst());
+                })
+                .thenExecuteAfter(2, () -> {
+                    long leaves = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().leaves() - surface.getGameTime();
+                    h.assertTrue(leaves > 100 && leaves < 130, "all arrived, it leaves in " + leaves);
+                })
                 .thenExecuteAfter(10, () -> {
                     for (ServerPlayer p : players) {
                         double y = p.getY();

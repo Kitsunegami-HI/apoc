@@ -36,7 +36,7 @@ import org.joml.Vector3f;
 /**
  * Pickups, the way out of a camp or a safehouse (and wherever else a beacon stands): someone on a sortie uses the
  * beacon ({@link PickupBeaconBlock}), {@code callSeconds} later the pickup is down on the pad it is the middle of, it stays there
- * for {@code staySeconds}, and as it leaves everyone on a sortie who is in the craft ({@link PickupCraft}) is extracted,
+ * for {@code staySeconds}, and as it leaves (or once the craft is off: {@link PickupEvent.Leaving}) everyone on a sortie who is in the craft ({@link PickupCraft}) is extracted,
  * strangers and the downed too; with no craft (no apoc-ark), everyone who stands on the pad. The caller may go where they
  * like meanwhile. The pad's edge is lit from the call on.
  *
@@ -55,8 +55,17 @@ public final class Pickups {
     private static final DustParticleOptions ON_ITS_WAY = new DustParticleOptions(new Vector3f(1, 0.6f, 0), 2);
     private static final DustParticleOptions BOARDING = new DustParticleOptions(new Vector3f(0.5f, 1, 1), 2);
 
-    /** A pickup called, down on the pad at {@code arrivesAt} and away at {@code leavesAt}, in game time. */
-    private record Call(long arrivesAt, long leavesAt) {}
+    /**
+     * A pickup called, in game time: down on the pad at {@code arrivesAt}; leaving at {@code leavesAt}; and off with those
+     * aboard at {@code departsAt}, {@link #UNKNOWN} until it leaves.
+     */
+    private record Call(long arrivesAt, long leavesAt, long departsAt) {
+        static final long UNKNOWN = Long.MAX_VALUE;
+
+        boolean leaving() {
+            return departsAt != UNKNOWN;
+        }
+    }
 
     private static final Map<GlobalPos, Call> CALLS = new HashMap<>();
     /** What the GameTests ask instead (there is no apoc-ark there); null for the real one. */
@@ -123,7 +132,7 @@ public final class Pickups {
         }
         int arrivesIn = RaidConfig.callSeconds() * 20;
         int leavesIn = arrivesIn + RaidConfig.staySeconds() * 20;
-        CALLS.put(key, new Call(now + arrivesIn, now + leavesIn));
+        CALLS.put(key, new Call(now + arrivesIn, now + leavesIn, Call.UNKNOWN));
         tell(player, "called", RaidConfig.callSeconds());
         play(level, beacon, SoundEvents.BEACON_POWER_SELECT);
         NoiseEvent.post(level, Vec3.atCenterOf(beacon), (float) RaidConfig.callLoudness(), PICKUP, player);
@@ -147,7 +156,7 @@ public final class Pickups {
         Call call = CALLS.get(key);
         if (call == null) return;
         PickupQuery.Pad pad = pad(key.pos());
-        if (!PickupBeacons.of(level).works(level, key.pos())) {
+        if (!call.leaving() && !PickupBeacons.of(level).works(level, key.pos())) {
             CALLS.remove(key);
             play(level, beacon, SoundEvents.BEACON_DEACTIVATE);
             NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(level, pad));
@@ -161,13 +170,19 @@ public final class Pickups {
             if (craft == null ? there : craft.aboard(pad, p)) aboard.add(p);
             else if (there) waiting.add(p);
         }
-        if (now >= call.leavesAt()) {
-            CALLS.remove(key);
+        if (now >= call.leavesAt() && !call.leaving()) {
             play(level, beacon, SoundEvents.BEACON_DEACTIVATE);
+            int takes = NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(level, pad, aboard)).takes();
+            call = new Call(call.arrivesAt(), call.leavesAt(), now + takes);
+            CALLS.put(key, call);
+        }
+        if (now >= call.departsAt()) {
+            CALLS.remove(key);
             for (ServerPlayer p : aboard) Sorties.extract(p, PICKUP);
             NeoForge.EVENT_BUS.post(new PickupEvent.Departed(level, pad, aboard));
             return;
         }
+        if (call.leaving()) return;
         boolean down = now >= call.arrivesAt();
         if (down && now - call.arrivesAt() < TICK_EVERY) play(level, beacon, SoundEvents.BEACON_ACTIVATE);
         long seconds = (call.leavesAt() - now + 19) / 20;
