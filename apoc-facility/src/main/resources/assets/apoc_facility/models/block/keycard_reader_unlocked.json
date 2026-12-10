@@ -1,0 +1,71 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/keycard_reader_unlocked",
+    "front": "apoc_facility:block/keycard_reader_unlocked",
+    "side": "apoc_facility:block/dark_iron",
+    "led": "apoc_facility:block/keycard_led_unlocked"
+  },
+  "elements": [
+    {
+      "from": [4.5, 3, 13],
+      "to": [11.5, 13, 16],
+      "faces": {
+        "north": {
+          "uv": [4.5, 3, 11.5, 13],
+          "texture": "#front"
+        },
+        "south": {
+          "uv": [4.5, 3, 11.5, 13],
+          "texture": "#front"
+        },
+        "east": {
+          "uv": [0, 3, 3, 13],
+          "texture": "#side"
+        },
+        "west": {
+          "uv": [13, 3, 16, 13],
+          "texture": "#side"
+        },
+        "up": {
+          "uv": [4.5, 13, 11.5, 16],
+          "texture": "#side"
+        },
+        "down": {
+          "uv": [4.5, 0, 11.5, 3],
+          "texture": "#side"
+        }
+      }
+    },
+    {
+      "from": [5.5, 10.6, 12.85],
+      "to": [10.5, 11.9, 13.05],
+      "faces": {
+        "north": {
+          "uv": [5.5, 4.1, 10.5, 5.4],
+          "texture": "#led"
+        },
+        "south": {
+          "uv": [5.5, 4.1, 10.5, 5.4],
+          "texture": "#led"
+        },
+        "east": {
+          "uv": [2.95, 4.1, 3.15, 5.4],
+          "texture": "#led"
+        },
+        "west": {
+          "uv": [12.85, 4.1, 13.05, 5.4],
+          "texture": "#led"
+        },
+        "up": {
+          "uv": [5.5, 12.85, 10.5, 13.05],
+          "texture": "#led"
+        },
+        "down": {
+          "uv": [5.5, 2.95, 10.5, 3.15],
+          "texture": "#led"
+        }
+      }
+    }
+  ]
+}

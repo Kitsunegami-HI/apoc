@@ -1,0 +1,262 @@
+package dev.apoc.facility.command;
+
+import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.security.AccessLock;
+import dev.apoc.facility.security.LockMode;
+import dev.apoc.facility.security.SecurityDoorBlock;
+import dev.apoc.facility.security.SecurityLockBlockEntity;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+
+/**
+ * {@code /apoc_facility}, for operators and builders (permission level 2): configures locks on security doors,
+ * shutters, and keycard readers, and issues configured keys/keycards.
+ */
+@EventBusSubscriber(modid = ApocFacility.MODID)
+public final class FacilityCommands {
+    private FacilityCommands() {}
+
+    @SubscribeEvent
+    static void register(RegisterCommandsEvent event) {
+        register(event.getDispatcher());
+    }
+
+    static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        dispatcher.register(Commands.literal(ApocFacility.MODID)
+                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
+                .then(Commands.literal("lock")
+                        .then(Commands.argument("pos", BlockPosArgument.blockPos())
+                                .then(Commands.literal("set")
+                                        .then(Commands.argument("mode", StringArgumentType.word())
+                                                .then(Commands.argument("facilityId", StringArgumentType.string())
+                                                        .executes(c -> setLock(
+                                                                c.getSource(),
+                                                                BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                                StringArgumentType.getString(c, "mode"),
+                                                                StringArgumentType.getString(c, "facilityId"),
+                                                                null))
+                                                        .then(Commands.argument("category", ResourceLocationArgument.id())
+                                                                .executes(c -> setLock(
+                                                                        c.getSource(),
+                                                                        BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                                        StringArgumentType.getString(c, "mode"),
+                                                                        StringArgumentType.getString(c, "facilityId"),
+                                                                        ResourceLocationArgument.getId(c, "category")))))))
+                                .then(Commands.literal("autoclose")
+                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 600))
+                                                .executes(c -> setAutoClose(
+                                                        c.getSource(),
+                                                        BlockPosArgument.getLoadedBlockPos(c, "pos"),
+                                                        IntegerArgumentType.getInteger(c, "seconds")))))
+                                .then(Commands.literal("clear")
+                                        .executes(c -> clearLock(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))
+                                .then(Commands.literal("info")
+                                        .executes(c -> infoLock(c.getSource(), BlockPosArgument.getLoadedBlockPos(c, "pos"))))))
+                .then(Commands.literal("givekey")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("type", StringArgumentType.word())
+                                        .then(Commands.argument("durability", IntegerArgumentType.integer(1, 100))
+                                                .then(Commands.argument("facilityId", StringArgumentType.string())
+                                                        .executes(c -> giveKey(
+                                                                c.getSource(),
+                                                                EntityArgument.getPlayers(c, "targets"),
+                                                                StringArgumentType.getString(c, "type"),
+                                                                IntegerArgumentType.getInteger(c, "durability"),
+                                                                StringArgumentType.getString(c, "facilityId"),
+                                                                null))
+                                                        .then(Commands.argument("category", ResourceLocationArgument.id())
+                                                                .executes(c -> giveKey(
+                                                                        c.getSource(),
+                                                                        EntityArgument.getPlayers(c, "targets"),
+                                                                        StringArgumentType.getString(c, "type"),
+                                                                        IntegerArgumentType.getInteger(c, "durability"),
+                                                                        StringArgumentType.getString(c, "facilityId"),
+                                                                        ResourceLocationArgument.getId(c, "category")))))))))
+                .then(Commands.literal("givecard")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("tier", StringArgumentType.word())
+                                        .then(Commands.argument("facilityId", StringArgumentType.string())
+                                                .executes(c -> giveCard(
+                                                        c.getSource(),
+                                                        EntityArgument.getPlayers(c, "targets"),
+                                                        StringArgumentType.getString(c, "tier"),
+                                                        StringArgumentType.getString(c, "facilityId"),
+                                                        null))
+                                                .then(Commands.argument("category", ResourceLocationArgument.id())
+                                                        .executes(c -> giveCard(
+                                                                c.getSource(),
+                                                                EntityArgument.getPlayers(c, "targets"),
+                                                                StringArgumentType.getString(c, "tier"),
+                                                                StringArgumentType.getString(c, "facilityId"),
+                                                                ResourceLocationArgument.getId(c, "category")))))))));
+    }
+
+    private static SecurityLockBlockEntity resolveLockEntity(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        BlockPos target = state.getBlock() instanceof SecurityDoorBlock ? SecurityDoorBlock.lowerPos(pos, state) : pos;
+        return level.getBlockEntity(target) instanceof SecurityLockBlockEntity be ? be : null;
+    }
+
+    private static int setLock(CommandSourceStack source, BlockPos pos, String modeName, String facilityArg, ResourceLocation category) {
+        LockMode mode = parseMode(modeName);
+        if (mode == null) {
+            source.sendFailure(Component.literal("Unknown mode (expected key, keycard, either): " + modeName));
+            return 0;
+        }
+        Optional<ResourceLocation> facilityId = parseOptionalId(facilityArg);
+        if (facilityId == null) {
+            source.sendFailure(Component.literal("Invalid facility ID: " + facilityArg));
+            return 0;
+        }
+        SecurityLockBlockEntity be = resolveLockEntity(source.getLevel(), pos);
+        if (be == null) {
+            source.sendFailure(Component.literal("No security lock at " + pos.toShortString()));
+            return 0;
+        }
+        List<ResourceLocation> cats = category != null ? List.of(category) : List.of();
+        AccessLock prev = be.lock();
+        be.setLock(new AccessLock(facilityId, cats, mode, prev.autoCloseSeconds(), prev.relockOnSurge()));
+        source.sendSuccess(() -> Component.literal("Updated lock at " + pos.toShortString() + " (" + mode.getSerializedName() + ")"), true);
+        return 1;
+    }
+
+    private static int setAutoClose(CommandSourceStack source, BlockPos pos, int seconds) {
+        SecurityLockBlockEntity be = resolveLockEntity(source.getLevel(), pos);
+        if (be == null) {
+            source.sendFailure(Component.literal("No security lock at " + pos.toShortString()));
+            return 0;
+        }
+        be.setLock(be.lock().withAutoCloseSeconds(seconds));
+        source.sendSuccess(() -> Component.literal("Set auto-close to " + seconds + "s at " + pos.toShortString()), true);
+        return 1;
+    }
+
+    private static int clearLock(CommandSourceStack source, BlockPos pos) {
+        SecurityLockBlockEntity be = resolveLockEntity(source.getLevel(), pos);
+        if (be == null) {
+            source.sendFailure(Component.literal("No security lock at " + pos.toShortString()));
+            return 0;
+        }
+        AccessLock prev = be.lock();
+        be.setLock(AccessLock.unlocked(prev.mode(), prev.autoCloseSeconds()));
+        source.sendSuccess(() -> Component.literal("Cleared lock at " + pos.toShortString()), true);
+        return 1;
+    }
+
+    private static int infoLock(CommandSourceStack source, BlockPos pos) {
+        SecurityLockBlockEntity be = resolveLockEntity(source.getLevel(), pos);
+        if (be == null) {
+            source.sendFailure(Component.literal("No security lock at " + pos.toShortString()));
+            return 0;
+        }
+        AccessLock lock = be.lock();
+        source.sendSuccess(() -> Component.literal(
+                "Lock[" + pos.toShortString() + "] locked=" + lock.isLocked()
+                        + " mode=" + lock.mode().getSerializedName()
+                        + " facility=" + lock.facilityId().map(ResourceLocation::toString).orElse("none")
+                        + " categories=" + lock.allowedCategories()
+                        + " autoClose=" + lock.autoCloseSeconds() + "s"), false);
+        return 1;
+    }
+
+    private static int giveKey(
+            CommandSourceStack source, Collection<ServerPlayer> targets, String type, int durability,
+            String facilityArg, ResourceLocation category) {
+        Item item = switch (type.toLowerCase()) {
+            case "storeroom" -> FacilityItems.STOREROOM_KEY.get();
+            case "armory" -> FacilityItems.ARMORY_KEY.get();
+            default -> null;
+        };
+        if (item == null) {
+            source.sendFailure(Component.literal("Unknown key type (expected storeroom, armory): " + type));
+            return 0;
+        }
+        Optional<ResourceLocation> facilityId = parseOptionalId(facilityArg);
+        if (facilityId == null) {
+            source.sendFailure(Component.literal("Invalid facility ID: " + facilityArg));
+            return 0;
+        }
+        List<ResourceLocation> cats = category != null ? List.of(category) : List.of();
+        for (ServerPlayer player : targets) {
+            ItemStack stack = new ItemStack(item);
+            stack.set(DataComponents.MAX_DAMAGE, durability);
+            stack.set(DataComponents.DAMAGE, 0);
+            if (facilityId.isPresent() || !cats.isEmpty()) {
+                FacilityItems.setCredential(stack, facilityId, cats);
+            }
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
+        }
+        source.sendSuccess(() -> Component.literal("Gave " + type + " key to " + targets.size() + " player(s)"), true);
+        return targets.size();
+    }
+
+    private static int giveCard(
+            CommandSourceStack source, Collection<ServerPlayer> targets, String tier,
+            String facilityArg, ResourceLocation category) {
+        Item item = switch (tier.toLowerCase()) {
+            case "green" -> FacilityItems.MILITARY_GREEN_KEYCARD.get();
+            case "blue" -> FacilityItems.BASE_BLUE_KEYCARD.get();
+            case "red" -> FacilityItems.BUNKER_RED_KEYCARD.get();
+            case "purple" -> FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get();
+            default -> null;
+        };
+        if (item == null) {
+            source.sendFailure(Component.literal("Unknown card tier (expected green, blue, red, purple): " + tier));
+            return 0;
+        }
+        Optional<ResourceLocation> facilityId = parseOptionalId(facilityArg);
+        if (facilityId == null) {
+            source.sendFailure(Component.literal("Invalid facility ID: " + facilityArg));
+            return 0;
+        }
+        List<ResourceLocation> cats = category != null ? List.of(category) : List.of();
+        for (ServerPlayer player : targets) {
+            ItemStack stack = new ItemStack(item);
+            if (facilityId.isPresent() || !cats.isEmpty()) {
+                FacilityItems.setCredential(stack, facilityId, cats);
+            }
+            if (!player.getInventory().add(stack)) player.drop(stack, false);
+        }
+        source.sendSuccess(() -> Component.literal("Gave " + tier + " keycard to " + targets.size() + " player(s)"), true);
+        return targets.size();
+    }
+
+    private static LockMode parseMode(String mode) {
+        return switch (mode.toLowerCase()) {
+            case "key", "key_only" -> LockMode.KEY_ONLY;
+            case "keycard", "keycard_only" -> LockMode.KEYCARD_ONLY;
+            case "either" -> LockMode.EITHER;
+            default -> null;
+        };
+    }
+
+    /** Returns null on parse error, Optional.empty() for "none". */
+    @SuppressWarnings("OptionalAssignedToNull")
+    private static Optional<ResourceLocation> parseOptionalId(String raw) {
+        if ("none".equalsIgnoreCase(raw)) return Optional.empty();
+        ResourceLocation parsed = ResourceLocation.tryParse(raw.contains(":") ? raw : ApocFacility.MODID + ":" + raw);
+        return parsed == null ? null : Optional.of(parsed);
+    }
+}

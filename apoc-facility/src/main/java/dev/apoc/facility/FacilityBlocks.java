@@ -1,0 +1,97 @@
+package dev.apoc.facility;
+
+import dev.apoc.facility.security.EmergencyExitButtonBlock;
+import dev.apoc.facility.security.KeycardReaderBlock;
+import dev.apoc.facility.security.ReinforcedVentSealBlock;
+import dev.apoc.facility.security.ReinforcedViewportBlock;
+import dev.apoc.facility.security.SecurityDoorBlock;
+import dev.apoc.facility.security.SecurityLockBlockEntity;
+import dev.apoc.facility.security.SecurityShutterBlock;
+import dev.apoc.facility.security.SecurityShutterTopBlock;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/** Registry of Phase-1 restricted-zone enclosure blocks, security doors/shutters, and access terminals. */
+public final class FacilityBlocks {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocFacility.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocFacility.MODID);
+
+    // --- 1. Indestructible double-layer restricted zone suite (7 blocks) -------------------------------------------
+    public static final DeferredBlock<Block> REINFORCED_BUNKER_CONCRETE = registerSimple("reinforced_bunker_concrete",
+            () -> new Block(indestructible(MapColor.COLOR_GRAY, SoundType.STONE)));
+    public static final DeferredBlock<Block> REINFORCED_ARMOR_LINING = registerSimple("reinforced_armor_lining",
+            () -> new Block(indestructible(MapColor.COLOR_BLUE, SoundType.METAL)));
+    public static final DeferredBlock<Block> REINFORCED_FLOOR_PLATE = registerSimple("reinforced_floor_plate",
+            () -> new Block(indestructible(MapColor.METAL, SoundType.METAL)));
+    public static final DeferredBlock<Block> REINFORCED_CEILING_BEAM = registerSimple("reinforced_ceiling_beam",
+            () -> new Block(indestructible(MapColor.COLOR_GRAY, SoundType.METAL)));
+    public static final DeferredBlock<Block> REINFORCED_DOOR_FRAME = registerSimple("reinforced_door_frame",
+            () -> new Block(indestructible(MapColor.COLOR_YELLOW, SoundType.METAL)));
+    public static final DeferredBlock<ReinforcedViewportBlock> REINFORCED_VIEWPORT = registerSimple("reinforced_viewport",
+            () -> new ReinforcedViewportBlock(indestructible(MapColor.NONE, SoundType.GLASS).noOcclusion()));
+    public static final DeferredBlock<ReinforcedVentSealBlock> REINFORCED_VENT_SEAL = registerSimple("reinforced_vent_seal",
+            () -> new ReinforcedVentSealBlock(indestructible(MapColor.METAL, SoundType.METAL)));
+
+    // --- 2. Indestructible security doors & terminals (7 blocks) -----------------------------------------------------
+    public static final DeferredBlock<SecurityDoorBlock> ARMORY_GRATE_DOOR = registerSimple("armory_grate_door",
+            () -> new SecurityDoorBlock(SecurityDoorBlock.Variant.ARMORY_GRATE, indestructible(MapColor.METAL, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<SecurityDoorBlock> VAULT_STEEL_DOOR = registerSimple("vault_steel_door",
+            () -> new SecurityDoorBlock(SecurityDoorBlock.Variant.VAULT_STEEL, indestructible(MapColor.METAL, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<SecurityDoorBlock> BLAST_AIRLOCK_DOOR = registerSimple("blast_airlock_door",
+            () -> new SecurityDoorBlock(SecurityDoorBlock.Variant.BLAST_AIRLOCK, indestructible(MapColor.COLOR_BLUE, SoundType.NETHERITE_BLOCK).noOcclusion()));
+    public static final DeferredBlock<SecurityShutterTopBlock> SECURITY_SHUTTER_TOP = registerSimple("security_shutter_top",
+            () -> new SecurityShutterTopBlock(indestructible(MapColor.METAL, SoundType.METAL)));
+    public static final DeferredBlock<SecurityShutterBlock> SECURITY_SHUTTER = registerSimple("security_shutter",
+            () -> new SecurityShutterBlock(indestructible(MapColor.METAL, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<KeycardReaderBlock> KEYCARD_READER = registerSimple("keycard_reader",
+            () -> new KeycardReaderBlock(indestructible(MapColor.COLOR_BLACK, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<EmergencyExitButtonBlock> EMERGENCY_EXIT_BUTTON = registerSimple("emergency_exit_button",
+            () -> new EmergencyExitButtonBlock(indestructible(MapColor.COLOR_GREEN, SoundType.METAL).noOcclusion()));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<SecurityLockBlockEntity>> LOCK_BLOCK_ENTITY = BLOCK_ENTITIES.register(
+            "security_lock",
+            () -> BlockEntityType.Builder.of(
+                    SecurityLockBlockEntity::new,
+                    ARMORY_GRATE_DOOR.get(),
+                    VAULT_STEEL_DOOR.get(),
+                    BLAST_AIRLOCK_DOOR.get(),
+                    SECURITY_SHUTTER_TOP.get(),
+                    KEYCARD_READER.get()).build(null));
+
+    private FacilityBlocks() {}
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+    }
+
+    private static BlockBehaviour.Properties indestructible(MapColor color, SoundType sound) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .strength(-1.0f, 3600000.0f)
+                .sound(sound)
+                .pushReaction(PushReaction.BLOCK)
+                .noLootTable();
+    }
+
+    private static <T extends Block> DeferredBlock<T> registerSimple(String name, Supplier<T> factory) {
+        DeferredBlock<T> block = BLOCKS.register(name, factory);
+        DeferredItem<BlockItem> ignored = ITEMS.registerSimpleBlockItem(block);
+        return block;
+    }
+}
