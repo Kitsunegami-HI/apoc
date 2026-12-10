@@ -1,10 +1,7 @@
 package dev.apoc.map;
 
-import com.mojang.logging.LogUtils;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -12,7 +9,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import net.minecraft.core.BlockPos;
@@ -32,12 +28,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
-import org.slf4j.Logger;
 
 /**
- * Silhouettes on the server: sampled from a box of blocks, kept per world under an id (in
- * {@code data/apoc_map/silhouettes/<namespace>/<path>.sil}), and sent to clients that ask with the version they have.
- * Who samples what is up to the mod that uses it (ark: its hull, after placing or changing it).
+ * Silhouettes on the server: sampled from a box of blocks, kept under an id until the server stops, and sent to clients
+ * that ask with the version they have. Who samples what is up to the mod that uses it (ark: its hull, at every start and
+ * after placing or changing it).
  *
  * <p>Sampling reads only chunks that exist, as the terrain survey does: loaded ones on the main thread, saved ones from
  * disk on a background thread, and none whose region file is missing (asking for one would make an empty region file).
@@ -45,14 +40,13 @@ import org.slf4j.Logger;
  */
 @EventBusSubscriber(modid = ApocMap.MODID)
 public final class Silhouettes {
-    private static final Logger LOG = LogUtils.getLogger();
     private static final ExecutorService DECODER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "apoc-map silhouettes");
         t.setDaemon(true);
         return t;
     });
-    /** The silhouettes read or sampled so far. Ids nothing is stored under are not kept: clients choose what they ask for. */
-    private static final Map<ResourceLocation, Silhouette> KNOWN = new ConcurrentHashMap<>();
+    /** The silhouettes sampled so far (main thread). */
+    private static final Map<ResourceLocation, Silhouette> KNOWN = new HashMap<>();
     /** Requests per player in the current second, to keep a misbehaving client from making the server encode forever. */
     private static final Map<UUID, long[]> ASKED = new HashMap<>();
     private static final int MAX_ASKS_PER_SECOND = 8;
@@ -60,20 +54,18 @@ public final class Silhouettes {
     private Silhouettes() {}
 
     /**
-     * Samples a box of a level as the silhouette {@code id}, replacing what was stored under it. The future completes on
-     * the main thread with what is stored afterwards: the same object, version and all, when nothing changed. Chunks
-     * that were never generated count as empty; if one that exists cannot be read, the future fails and what was stored
+     * Samples a box of a level as the silhouette {@code id}, replacing what was kept under it. The future completes on
+     * the main thread with what is kept afterwards: the same object, version and all, when nothing changed. Chunks
+     * that were never generated count as empty; if one that exists cannot be read, the future fails and what was kept
      * stays, rather than a hull with a hole in it. Loaded chunks are read at once, on the calling (main) thread: make
      * the box fit the structure.
      *
-     * @throws IllegalArgumentException if the box is wider, deeper or taller than {@link Silhouette#MAX_SIDE}, or the id
-     *                                  does not make a file name
+     * @throws IllegalArgumentException if the box is wider, deeper or taller than {@link Silhouette#MAX_SIDE}
      */
     public static CompletableFuture<Silhouette> sample(ServerLevel level, BoundingBox box, ResourceLocation id) {
         if (box.getXSpan() > Silhouette.MAX_SIDE || box.getZSpan() > Silhouette.MAX_SIDE || box.getYSpan() > Silhouette.MAX_SIDE) {
             throw new IllegalArgumentException("a silhouette box is at most " + Silhouette.MAX_SIDE + " blocks each way: " + box);
         }
-        if (!fileable(id)) throw new IllegalArgumentException("not a silhouette id: " + id);
         Silhouette.Builder builder = new Silhouette.Builder(box);
         MinecraftServer server = level.getServer();
         Path regions = DimensionType.getStorageFolder(level.dimension(), server.getWorldPath(LevelResource.ROOT)).resolve("region");
@@ -97,23 +89,12 @@ public final class Silhouettes {
             }
         }
         return CompletableFuture.allOf(reads.toArray(CompletableFuture[]::new))
-                .thenApplyAsync(v -> store(server, id, builder.build(0)), server);
+                .thenApplyAsync(v -> store(id, builder.build(0)), server);
     }
 
-    /** What is stored under {@code id}, if anything. */
-    public static Optional<Silhouette> get(MinecraftServer server, ResourceLocation id) {
-        Silhouette known = KNOWN.get(id);
-        if (known != null) return Optional.of(known);
-        if (!fileable(id)) return Optional.empty();
-        Optional<Silhouette> loaded = load(file(server, id));
-        loaded.ifPresent(s -> KNOWN.put(id, s));
-        return loaded;
-    }
-
-    /** Whether an id names a file inside the silhouettes' folder: ids may hold dots, and clients send them. */
-    static boolean fileable(ResourceLocation id) {
-        return !id.getNamespace().startsWith(".") && !id.getPath().startsWith("/") && !id.getPath().endsWith("/")
-                && java.util.Arrays.stream(id.getPath().split("/")).noneMatch(part -> part.isEmpty() || part.startsWith("."));
+    /** What was sampled as {@code id}, if anything (main thread). */
+    public static Optional<Silhouette> get(ResourceLocation id) {
+        return Optional.ofNullable(KNOWN.get(id));
     }
 
     /** Every block column of a chunk inside the box: its lowest and highest block with a map colour. */
@@ -158,36 +139,12 @@ public final class Silhouettes {
         return state.isAir() ? MapColor.NONE : state.getMapColor(getter, cursor.set(x, y, z));
     }
 
-    private static Silhouette store(MinecraftServer server, ResourceLocation id, Silhouette fresh) {
-        Optional<Silhouette> old = get(server, id);
+    private static Silhouette store(ResourceLocation id, Silhouette fresh) {
+        Optional<Silhouette> old = get(id);
         if (old.isPresent() && old.get().sameShape(fresh)) return old.get();
         Silhouette s = fresh.withVersion(old.map(o -> o.version() + 1).orElse(1L));
-        Path file = file(server, id);
-        try {
-            Files.createDirectories(file.getParent());
-            Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
-            Files.write(tmp, s.encode());
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException e) {
-            LOG.warn("apoc-map: silhouette {} could not be saved to {}", id, file, e);
-        }
         KNOWN.put(id, s);
         return s;
-    }
-
-    private static Optional<Silhouette> load(Path file) {
-        if (!Files.exists(file)) return Optional.empty();
-        try {
-            return Optional.of(Silhouette.decode(Files.readAllBytes(file)));
-        } catch (IOException e) {
-            LOG.warn("apoc-map: silhouette file {} could not be read; it counts as missing", file, e);
-            return Optional.empty();
-        }
-    }
-
-    static Path file(MinecraftServer server, ResourceLocation id) {
-        return server.getWorldPath(LevelResource.ROOT).resolve("data").resolve(ApocMap.MODID).resolve("silhouettes")
-                .resolve(id.getNamespace()).resolve(id.getPath() + ".sil");
     }
 
     /** A client asks for a silhouette, saying which version it has. */
@@ -199,7 +156,7 @@ public final class Silhouettes {
             asked[1] = 0;
         }
         if (++asked[1] > MAX_ASKS_PER_SECOND) return;
-        Optional<Silhouette> s = get(player.server, p.id());
+        Optional<Silhouette> s = get(p.id());
         MapPayloads.SilhouetteReply reply;
         if (s.isEmpty()) reply = MapPayloads.SilhouetteReply.without(p.id(), MapPayloads.Reply.EMPTY, 0);
         else if (s.get().version() == p.known()) reply = MapPayloads.SilhouetteReply.without(p.id(), MapPayloads.Reply.UNCHANGED, p.known());

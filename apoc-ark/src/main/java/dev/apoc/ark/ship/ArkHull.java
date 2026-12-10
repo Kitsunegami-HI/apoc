@@ -50,9 +50,17 @@ public final class ArkHull {
     static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
         if (ArkDimension.level(server) != null) {
-            // Placed already: the silhouette again all the same, as what builders did since shows from the ground too.
-            if (!ArkState.get(server).placedIn(ArkDimension.key())) place(server);
-            else sampleSilhouette(server);
+            ArkState state = ArkState.get(server);
+            if (!state.placedIn(ArkDimension.key())) {
+                place(server);
+            } else {
+                // Placed before its box was noted: where it would go now, for want of anything better.
+                if (state.box().isEmpty()) {
+                    state.hull().flatMap(server.getStructureManager()::get).ifPresent(t -> state.noteBox(box(t.getSize(), ArkConfig.ship().hullCenter())));
+                }
+                // The silhouette is taken at every start: it is not kept, and shows what was built since.
+                sampleSilhouette(server);
+            }
         }
         warnIfNoFreeBuildZone();
     }
@@ -120,7 +128,7 @@ public final class ArkHull {
         if (!spots.containsKey(ArkPoint.ARRIVALS)) LOG.warn("Hull template {} has no {} marker: nobody can come aboard", templateId, ArkPoint.ARRIVALS.id());
         if (bounds.size() == 1) LOG.warn("Hull template {} has one {} marker; it needs two corners", templateId, INFIRMARY_BOUNDS);
         BoundingBox infirmary = bounds.size() >= 2 ? BoundingBox.encapsulatingPositions(bounds).orElse(null) : null;
-        ArkState.get(server).placed(templateId, where, spots, infirmary);
+        ArkState.get(server).placed(templateId, where, box(size, center), spots, infirmary);
         LOG.info("Placed the ark's hull {} in {} at {} with {}", templateId, where.location(), corner, spots.keySet());
         sampleSilhouette(server);
         return true;
@@ -130,20 +138,23 @@ public final class ArkHull {
         return center.offset(-size.getX() / 2, 0, -size.getZ() / 2);
     }
 
-    /** The box the placed hull's template fills, aboard; empty with no hull placed or its template gone. */
-    public static Optional<BoundingBox> box(MinecraftServer server) {
-        ArkConfig.Ship ship = ArkConfig.ship();
-        ArkState state = ArkState.get(server);
-        if (!state.placedIn(ship.dimension())) return Optional.empty();
-        return state.hull().flatMap(server.getStructureManager()::get).map(template -> {
-            Vec3i size = template.getSize();
-            BlockPos corner = corner(size, ship.hullCenter());
-            return BoundingBox.fromCorners(corner, corner.offset(Math.max(size.getX(), 1) - 1, Math.max(size.getY(), 1) - 1, Math.max(size.getZ(), 1) - 1));
-        });
+    /** The box a template of {@code size} fills, centred on {@code center}. */
+    private static BoundingBox box(Vec3i size, BlockPos center) {
+        BlockPos corner = corner(size, center);
+        return BoundingBox.fromCorners(corner, corner.offset(Math.max(size.getX(), 1) - 1, Math.max(size.getY(), 1) - 1, Math.max(size.getZ(), 1) - 1));
     }
 
     /**
-     * Has apoc-map take the hull's silhouette as it is now: the blocks inside the template's box (which nobody has to be
+     * The box the hull filled when it was placed, aboard: a {@code hullCenter} changed since counts once the hull is
+     * placed again. Empty with no hull placed.
+     */
+    public static Optional<BoundingBox> box(MinecraftServer server) {
+        ArkState state = ArkState.get(server);
+        return state.placedIn(ArkDimension.key()) ? state.box() : Optional.empty();
+    }
+
+    /**
+     * Has apoc-map take the hull's silhouette as it is now: the blocks inside the hull's box (which nobody has to be
      * near: chunks not loaded are read from disk). Empty with no hull, or one too big for a silhouette; a failure is
      * logged, and the last silhouette stays.
      */

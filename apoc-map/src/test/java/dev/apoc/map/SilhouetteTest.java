@@ -7,7 +7,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.util.Arrays;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.material.MapColor;
 import org.junit.jupiter.api.Test;
@@ -58,14 +57,5 @@ class SilhouetteTest {
         assertEquals(256, new Silhouette.Builder(new BoundingBox(0, 0, 0, 511, 10, 511)).build(1).cellsX());
         byte[] huge = new Silhouette.Builder(new BoundingBox(0, 0, 0, 513, 10, 3)).build(1).encode();
         assertThrows(IOException.class, () -> Silhouette.decode(huge));
-    }
-
-    @Test
-    void idsStayInsideTheirFolder() {
-        assertTrue(Silhouettes.fileable(ResourceLocation.parse("apoc_ark:hull")));
-        assertTrue(Silhouettes.fileable(ResourceLocation.parse("apoc_ark:hulls/first.v2")));
-        for (String bad : new String[]{"apoc_ark:../hull", "apoc_ark:a/../../hull", "apoc_ark:/hull", "apoc_ark:hull/", "apoc_ark:a//b", "..:hull", "apoc_ark:.hull"}) {
-            assertFalse(Silhouettes.fileable(ResourceLocation.parse(bad)), bad);
-        }
     }
 }

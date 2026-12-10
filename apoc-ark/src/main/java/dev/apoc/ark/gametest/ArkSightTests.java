@@ -5,6 +5,7 @@ import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkHull;
 import dev.apoc.ark.ship.ArkPlace;
+import dev.apoc.ark.ship.ArkState;
 import dev.apoc.map.Silhouette;
 import dev.apoc.map.Silhouettes;
 import java.util.Optional;
@@ -13,6 +14,7 @@ import java.util.concurrent.locks.LockSupport;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
@@ -69,7 +71,7 @@ public final class ArkSightTests {
                 .thenExecute(() -> {
                     ark.setBlock(mast, before, 3);
                     Silhouette taken = sampling.join();
-                    h.assertTrue(Silhouettes.get(server, ArkHull.SILHOUETTE).equals(Optional.of(taken)), "the silhouette taken is not the one kept");
+                    h.assertTrue(Silhouettes.get(ArkHull.SILHOUETTE).equals(Optional.of(taken)), "the silhouette taken is not the one kept");
                     h.assertTrue(taken.minX() == hull.minX() && taken.minY() == hull.minY() && taken.minZ() == hull.minZ(), "taken of another place");
                     int cx = (mast.getX() - hull.minX()) / Silhouette.CELL, cz = (mast.getZ() - hull.minZ()) / Silhouette.CELL;
                     h.assertFalse(taken.empty(cx, cz), "no hull in the middle of the silhouette");
@@ -78,6 +80,26 @@ public final class ArkSightTests {
                     h.assertTrue(taken.empty(0, 0), "the round deck fills the corner of its box");
                 })
                 .thenSucceed();
+    }
+
+    /** The hull's place is kept with the world: changing the config moves nothing until the hull is placed again. */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theHullIsWhereItWasPlaced(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ArkConfig.Ship ship = ArkConfig.ship();
+        BoundingBox box = ArkHull.box(server).orElseThrow();
+        ArkPlace place = ArkPlace.current(server).orElseThrow();
+        try {
+            ArkConfig.overrideShip(new ArkConfig.Ship(ship.dimension(), ship.surface(), ship.anchor(), ship.landingRadius(), ship.hullTemplate(),
+                    ship.hullCenter().offset(100, 10, 100), ship.hoverHeight()));
+            h.assertTrue(ArkHull.box(server).equals(Optional.of(box)), "the hull moved with the config: " + ArkHull.box(server));
+            h.assertTrue(ArkPlace.current(server).equals(Optional.of(place)), "the ark is seen elsewhere: " + ArkPlace.current(server));
+        } finally {
+            ArkConfig.overrideShip(ship);
+        }
+        ArkState reloaded = ArkState.load(ArkState.get(server).save(new CompoundTag(), server.registryAccess()), server.registryAccess());
+        h.assertTrue(reloaded.box().equals(Optional.of(box)), "saved and read back, the hull is at " + reloaded.box());
+        h.succeed();
     }
 
     /** With the hull and the ground in one dimension there is nothing far away to show. */

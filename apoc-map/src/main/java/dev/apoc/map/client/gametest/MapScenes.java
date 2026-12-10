@@ -120,7 +120,12 @@ public final class MapScenes {
             // West through the glass wall: without a shader pack the terrain shows through it.
             new FarScene("far_glass", EYE, 90, 35, 6000),
             // Sunset: the terrain darker, its far edge fading into the sunset sky.
-            new FarScene("far_dusk", EYE, 180, 20, 12600));
+            new FarScene("far_dusk", EYE, 180, 20, 12600),
+            // In a surge's fog: as faint as the sky is.
+            new FarScene("far_fog", EYE, 180, 50, 6000));
+    /** Pictures named so are taken in fog as thick as a surge's ({@link #FOG} blocks), or blinded. */
+    private static final String IN_FOG = "_fog", BLIND = "_blind";
+    private static final float FOG = 40;
     /** The shard's tiles by level of detail, kept from the first world for the far pictures in the second. */
     private static final java.util.Map<Integer, TerrainTile> captured = new java.util.concurrent.ConcurrentHashMap<>();
     /** The far pictures being taken: first from the ground, then in the void world. */
@@ -344,8 +349,22 @@ public final class MapScenes {
                 p.teleportTo(server.overworld(), scene.eye().x, scene.eye().y, scene.eye().z, scene.yaw(), scene.pitch());
                 p.getAbilities().flying = true;
                 p.onUpdateAbilities();
+                p.removeAllEffects();
+                if (scene.name().endsWith(BLIND)) {
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.BLINDNESS, -1, 0, false, false));
+                }
             }
         });
+    }
+
+    /** As raid's surge closes the fog in. */
+    @SubscribeEvent
+    static void fog(net.neoforged.neoforge.client.event.ViewportEvent.RenderFog event) {
+        if (!ENABLED || stage != Stage.FAR || !pictures.get(farIndex).name().endsWith(IN_FOG)) return;
+        event.setFarPlaneDistance(FOG);
+        event.setNearPlaneDistance(0);
+        event.setFogShape(com.mojang.blaze3d.shaders.FogShape.SPHERE);
+        event.setCanceled(true); // the changed distances only apply to a cancelled event
     }
 
     /** Whether the client's player has reached the far scene's eye and hovers there, at the scene's time of day. */
@@ -443,7 +462,10 @@ public final class MapScenes {
                 open.scene("sil_high", -25, 6000, 500, 240),
                 open.scene("sil_dusk", -25, 12600, 500, 240),
                 // Nearly overhead: its underside.
-                open.scene("sil_over", -70, 6000, 80, 280));
+                open.scene("sil_over", -70, 6000, 80, 280),
+                // As sil_high, in a surge's fog: hardly there; and blinded: not there.
+                open.scene("sil_high" + IN_FOG, -25, 6000, 500, 240),
+                open.scene("sil_high" + BLIND, -25, 6000, 500, 240));
     }
 
     /** Fills a box of {@code state}: x and z {@code rx}, {@code rz} each way of {@code base}, {@code height} blocks up. */

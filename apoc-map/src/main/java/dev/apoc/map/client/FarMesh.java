@@ -29,7 +29,7 @@ final class FarMesh {
     /** Height per grid point; NaN where unknown. */
     private final float[] heights;
     private final int[] colours;
-    /** The tiles' versions this was made from: its own, east, south and south-east ({@link #versions}). */
+    /** The tiles' versions this was made from: its own, east, south and south-east. */
     final long[] versions;
     final int quads;
     final float minY, maxY;
@@ -81,12 +81,6 @@ final class FarMesh {
             }
         }
         return new FarMesh(pos, lod, side, heights, colours, versions(own, east, south, southEast));
-    }
-
-    /** The versions a mesh of this shard would be made from now; compare with {@link #versions} to see if it is stale. */
-    static long[] versions(FarTerrain.TileSource tiles, ShardPos pos, int lod) {
-        return versions(tiles.tile(pos, lod), tiles.tile(new ShardPos(pos.x() + 1, pos.z()), lod),
-                tiles.tile(new ShardPos(pos.x(), pos.z() + 1), lod), tiles.tile(new ShardPos(pos.x() + 1, pos.z() + 1), lod));
     }
 
     private static long[] versions(@Nullable TerrainTile... tiles) {
