@@ -28,7 +28,7 @@ final class MedicalService implements MedicalApi {
     public void injure(LivingEntity entity, ResourceLocation injury, float severity, @Nullable MobEffectInstance fallback) {
         if (entity instanceof ServerPlayer player) {
             Body body = Bodies.of(player);
-            body.addWound(Injuries.partFor(body, injury), injury, severity);
+            if (Injuries.on(injury)) body.addWound(Injuries.partFor(body, injury), injury, severity);
         }
         else if (fallback != null) entity.addEffect(new MobEffectInstance(fallback));
     }

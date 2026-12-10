@@ -2,6 +2,8 @@ package dev.apoc.medical.command;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Preset;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -20,6 +22,7 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.function.Consumer;
 import java.util.Locale;
+import javax.annotation.Nullable;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -34,10 +37,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_medical body|down|revive|stabilize|operate|injure|infect|cure}, for operators: show a player's body (parts,
+ * {@code /apoc_medical body|down|revive|stabilize|operate|injure|infect|cure|preset}, for operators: show a player's body (parts,
  * their state, wounds, pain, the lethal wound, the infection), down them, get them up, do a surgery kit's work (stop the
  * lethal wound's drain) or a surgery bed's (end it), give a part an injury, infect them (or put the infection so many
- * seconds along), take every wound and the infection off.
+ * seconds along), take every wound and the infection off, change the difficulty preset.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class MedicalCommand {
@@ -70,6 +73,11 @@ public final class MedicalCommand {
                 .then(Commands.literal("operate")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"), Downed::operate, "commands.apoc_medical.operate"))))
+                .then(Commands.literal("preset")
+                        .executes(c -> preset(c.getSource(), null))
+                        .then(Commands.literal("casual").executes(c -> preset(c.getSource(), Preset.CASUAL)))
+                        .then(Commands.literal("survival").executes(c -> preset(c.getSource(), Preset.SURVIVAL)))
+                        .then(Commands.literal("hardcore").executes(c -> preset(c.getSource(), Preset.HARDCORE))))
                 .then(Commands.literal("infect")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> infect(c.getSource(), EntityArgument.getPlayers(c, "targets"), 0))
@@ -112,6 +120,17 @@ public final class MedicalCommand {
         }
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.cure", targets.size()), true);
         return targets.size();
+    }
+
+    /** Says which difficulty preset it is, or changes it, in the config as well. */
+    private static int preset(CommandSourceStack source, @Nullable Preset to) {
+        if (to != null) {
+            MedicalConfig.PRESET.set(to);
+            MedicalConfig.PRESET.save();
+        }
+        Component name = Component.translatable("apoc_medical.preset." + MedicalConfig.PRESET.get().name().toLowerCase(Locale.ROOT));
+        source.sendSuccess(() -> Component.translatable(to == null ? "commands.apoc_medical.preset" : "commands.apoc_medical.preset.set", name), to != null);
+        return 1;
     }
 
     private static int infect(CommandSourceStack source, Collection<ServerPlayer> targets, int seconds) {

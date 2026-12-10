@@ -3,6 +3,7 @@ package dev.apoc.medical.infection;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Dose;
@@ -64,7 +65,7 @@ public final class Infection {
 
     /** A hit about to be booked: rolls whether it infects. Before the hit's own wounds, so a bite's own bleed is no open wound. */
     public static void exposed(ServerPlayer player, Body body, DamageSource source, Hits.Hit hit) {
-        if (player.isCreative() || player.isSpectator()) return;
+        if (!Subsystem.INFECTION.on() || player.isCreative() || player.isSpectator()) return;
         if (player.getRandom().nextFloat() < chance(body, source, hit.part(), hit.through())) infect(player, body);
     }
 
@@ -175,6 +176,7 @@ public final class Infection {
 
     /** One tick of it. Public for GameTests, which run the clock by hand. */
     public static void tick(ServerPlayer player, Body body) {
+        if (!Subsystem.INFECTION.on()) body.setInfection(Body.NOT_INFECTED);
         if (body.infected() && !player.getAbilities().invulnerable) {
             body.setInfection(body.infection() + 1);
             if (body.infection() >= end()) {

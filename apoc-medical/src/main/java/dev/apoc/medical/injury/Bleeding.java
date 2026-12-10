@@ -1,5 +1,6 @@
 package dev.apoc.medical.injury;
 
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
@@ -14,6 +15,7 @@ public enum Bleeding {
     NONE, LIGHT, HEAVY;
 
     public static Bleeding on(Body body, Part part) {
+        if (!Subsystem.BLEEDING.on()) return NONE;
         boolean heavy = open(body.wound(part, Injuries.HEAVY_BLEED));
         if (!heavy && !open(body.wound(part, Injuries.LIGHT_BLEED)) || Drugs.bleedFactor(body, part) <= 0) return NONE;
         return heavy ? HEAVY : LIGHT;

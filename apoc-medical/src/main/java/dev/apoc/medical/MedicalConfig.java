@@ -1,47 +1,111 @@
 package dev.apoc.medical;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * apoc-medical's server config ({@code serverconfig/apoc_medical-server.toml}): numbers for the body, and pack rules,
- * which are off by default: the mod on its own plays as plain survival, and the modpack turns them on (design doc, core
- * guardrails).
+ * apoc-medical's server config ({@code serverconfig/apoc_medical-server.toml}): the difficulty {@link Preset}, which
+ * {@link Subsystem}s are on, and the numbers. A {@link Setting} is what the preset says it is until it is written here;
+ * the rest are the same at every difficulty.
  */
 public final class MedicalConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
+    /** In a setting's place in the config: whatever the preset says. */
+    private static final String BY_PRESET = "preset";
+
+    /**
+     * A number (or a switch) that goes by the preset, unless the config has one of its own in its place.
+     *
+     * @param written what the config has: {@link #BY_PRESET}, or the setting itself
+     * @param read    the setting as the config has it
+     */
+    public record Setting<T>(ModConfigSpec.ConfigValue<Object> written, Function<Object, T> read, T casual, T survival, T hardcore) {
+        /** What the preset says. */
+        public T in(Preset preset) {
+            return switch (preset) {
+                case CASUAL -> casual;
+                case SURVIVAL -> survival;
+                case HARDCORE -> hardcore;
+            };
+        }
+    }
+
+    private static Setting<Double> number(String key, double casual, double survival, double hardcore, double min, double max, String... comment) {
+        return setting(key, o -> o instanceof Number n && n.doubleValue() >= min && n.doubleValue() <= max, o -> ((Number) o).doubleValue(),
+                casual, survival, hardcore, "a number, " + min + " to " + max, comment);
+    }
+
+    private static Setting<Integer> whole(String key, int casual, int survival, int hardcore, int min, int max, String... comment) {
+        return setting(key, o -> (o instanceof Integer || o instanceof Long) && ((Number) o).longValue() >= min && ((Number) o).longValue() <= max,
+                o -> ((Number) o).intValue(), casual, survival, hardcore, "a whole number, " + min + " to " + max, comment);
+    }
+
+    private static Setting<Boolean> flag(String key, boolean casual, boolean survival, boolean hardcore, String... comment) {
+        return setting(key, o -> o instanceof Boolean, o -> (Boolean) o, casual, survival, hardcore, "true or false", comment);
+    }
+
+    private static <T> Setting<T> setting(String key, Predicate<Object> valid, Function<Object, T> read, T casual, T survival, T hardcore,
+            String what, String... comment) {
+        List<String> lines = new ArrayList<>(List.of(comment));
+        lines.add("\"" + BY_PRESET + "\" (casual " + casual + ", survival " + survival + ", hardcore " + hardcore + "), or " + what + ".");
+        return new Setting<>(BUILDER.comment(lines.toArray(String[]::new)).define(key, (Object) BY_PRESET, o -> BY_PRESET.equals(o) || valid.test(o)),
+                read, casual, survival, hardcore);
+    }
+
+    public static final ModConfigSpec.EnumValue<Preset> PRESET = BUILDER
+            .comment("How hard being hurt is. Everything under [rules] that says \"preset\" goes by it; write a value there and that stands",
+                    "instead. Can be changed at any time, here or with /apoc_medical preset.")
+            .defineEnum("preset", Preset.SURVIVAL);
+
     static {
+        BUILDER.comment("Each can be switched off, at any time.").push("systems");
+    }
+
+    static final Map<Subsystem, ModConfigSpec.BooleanValue> SYSTEMS = new EnumMap<>(Subsystem.class);
+
+    static {
+        for (Subsystem s : Subsystem.values()) SYSTEMS.put(s, BUILDER.comment(s.comment).define(s.key, true));
+    }
+
+    static final ModConfigSpec.ConfigValue<List<? extends String>> DOWNED_MODS = BUILDER
+            .comment("Mods that down players themselves: with one of these installed, apoc-medical leaves going down to it.")
+            .defineListAllowEmpty("downedMods", List.of("playerrevive", "hardcorerevival", "revive_me"), () -> "", o -> o instanceof String);
+
+    static {
+        BUILDER.pop();
+        BUILDER.push("rules");
         BUILDER.comment("The body.").push("body");
     }
 
-    static final ModConfigSpec.DoubleValue LIMB_OVERFLOW = BUILDER
-            .comment("Damage an empty arm or leg cannot take, now or from later hits, goes on to the abdomen and the chest",
-                    "times this. A first guess, to be tuned in M1 play.")
-            .defineInRange("limbOverflow", 0.7, 0.0, 1.0);
+    static final Setting<Double> LIMB_OVERFLOW = number("limbOverflow", 0.5, 0.7, 0.8, 0.0, 1.0,
+            "Damage an empty arm or leg cannot take, now or from later hits, goes on to the abdomen and the chest",
+            "times this. A first guess, to be tuned in M1 play.");
 
-    static final ModConfigSpec.DoubleValue ABDOMEN_OVERFLOW = BUILDER
-            .comment("Damage an empty abdomen cannot take (its own and what empty limbs pass on to it) goes on to the chest",
-                    "times this: the belly spreads damage rather than soaking it (decision 15).")
-            .defineInRange("abdomenOverflow", 1.5, 1.0, 3.0);
+    static final Setting<Double> ABDOMEN_OVERFLOW = number("abdomenOverflow", 1.0, 1.5, 1.5, 1.0, 3.0,
+            "Damage an empty abdomen cannot take (its own and what empty limbs pass on to it) goes on to the chest",
+            "times this: the belly spreads damage rather than soaking it (decision 15).");
 
-    static final ModConfigSpec.IntValue DOWNED_SECONDS = BUILDER
-            .comment("How long a downed player lasts before bleeding out, in seconds (design doc: 90).")
-            .defineInRange("downedSeconds", 90, 1, 3600);
+    static final Setting<Integer> DOWNED_SECONDS = whole("downedSeconds", 180, 90, 60, 1, 3600,
+            "How long a downed player lasts before bleeding out, in seconds (design doc: 90).");
 
-    public static final ModConfigSpec.IntValue RESCUE_SECONDS = BUILDER
-            .comment("How long one rescuer holds the use key on a downed player to get them up, in seconds (design doc: 5).",
-                    "Several rescuers add up; the downed clock stands still while anyone is at it.")
-            .defineInRange("rescueSeconds", 5, 1, 600);
+    public static final Setting<Integer> RESCUE_SECONDS = whole("rescueSeconds", 3, 5, 5, 1, 600,
+            "How long one rescuer holds the use key on a downed player to get them up, in seconds (design doc: 5).",
+            "Several rescuers add up; the downed clock stands still while anyone is at it.");
 
     public static final ModConfigSpec.BooleanValue RESCUE_SQUAD_ONLY = BUILDER
             .comment("Only squad mates can get a downed player up (apoc-raid's squads; without it, scoreboard teams).",
                     "Off: anyone who is up can.")
             .define("rescueSquadOnly", false);
 
-    public static final ModConfigSpec.IntValue LETHAL_WOUND_SECONDS = BUILDER
-            .comment("Once got up, a lethally wounded player's chest (a tenth, hidden) drains away over this many seconds and",
-                    "they die, unless a surgery kit stops it (design doc: about 10 minutes, half a game day).")
-            .defineInRange("lethalWoundSeconds", 600, 1, 36000);
+    public static final Setting<Integer> LETHAL_WOUND_SECONDS = whole("lethalWoundSeconds", 1200, 600, 400, 1, 36000,
+            "Once got up, a lethally wounded player's chest (a tenth, hidden) drains away over this many seconds and",
+            "they die, unless a surgery kit stops it (design doc: about 10 minutes, half a game day).");
 
     public static final ModConfigSpec.BooleanValue NATURAL_REGENERATION = BUILDER
             .comment("Parts recover by themselves while the player is fed, on vanilla's clock and food cost (food 18 or more:",
@@ -50,9 +114,8 @@ public final class MedicalConfig {
                     "natural regeneration for players whatever the naturalRegeneration game rule says.")
             .define("naturalRegeneration", true);
 
-    public static final ModConfigSpec.DoubleValue HEAVY_REGEN_RATE = BUILDER
-            .comment("How fast a heavily hurt part recovers, against a lightly hurt one. A first guess.")
-            .defineInRange("heavyRegenRate", 0.25, 0.0, 1.0);
+    public static final Setting<Double> HEAVY_REGEN_RATE = number("heavyRegenRate", 0.5, 0.25, 0.15, 0.0, 1.0,
+            "How fast a heavily hurt part recovers, against a lightly hurt one. A first guess.");
 
     static {
         BUILDER.pop();
@@ -61,27 +124,20 @@ public final class MedicalConfig {
                 "splinted, it counts once. First guesses.").push("debuffs");
     }
 
-    public static final ModConfigSpec.DoubleValue ARM_HEAVY = BUILDER
-            .comment("Attack speed lost for each heavily hurt (or disabled) arm, as a share.")
-            .defineInRange("armHeavy", 0.15, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue LEG_HEAVY = BUILDER
-            .comment("Walking speed lost for each heavily hurt (or disabled) leg, as a share.")
-            .defineInRange("legHeavy", 0.1, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue ABDOMEN_HEAVY_HUNGER = BUILDER
-            .comment("Hunger (food exhaustion) times this while the abdomen is heavily hurt.")
-            .defineInRange("abdomenHeavyHunger", 1.5, 1.0, 10.0);
-    public static final ModConfigSpec.DoubleValue ABDOMEN_DISABLED_HUNGER = BUILDER
-            .comment("Hunger times this while the abdomen is disabled (design doc: 3).")
-            .defineInRange("abdomenDisabledHunger", 3.0, 1.0, 10.0);
-    public static final ModConfigSpec.DoubleValue ABDOMEN_DISABLED_FOOD = BUILDER
-            .comment("What eating gives while the abdomen is disabled, as a share (design doc: half).")
-            .defineInRange("abdomenDisabledFood", 0.5, 0.0, 1.0);
-    public static final ModConfigSpec.IntValue BREATHLESS_AFTER = BUILDER
-            .comment("With the chest heavily hurt, sprinting this many seconds in a row leaves the player out of breath.")
-            .defineInRange("breathlessAfterSeconds", 5, 1, 600);
-    public static final ModConfigSpec.IntValue BREATHLESS_FOR = BUILDER
-            .comment("How long out of breath lasts, in seconds: no sprinting.")
-            .defineInRange("breathlessSeconds", 3, 0, 600);
+    public static final Setting<Double> ARM_HEAVY = number("armHeavy", 0.1, 0.15, 0.2, 0.0, 1.0,
+            "Attack speed lost for each heavily hurt (or disabled) arm, as a share.");
+    public static final Setting<Double> LEG_HEAVY = number("legHeavy", 0.05, 0.1, 0.15, 0.0, 1.0,
+            "Walking speed lost for each heavily hurt (or disabled) leg, as a share.");
+    public static final Setting<Double> ABDOMEN_HEAVY_HUNGER = number("abdomenHeavyHunger", 1.25, 1.5, 2.0, 1.0, 10.0,
+            "Hunger (food exhaustion) times this while the abdomen is heavily hurt.");
+    public static final Setting<Double> ABDOMEN_DISABLED_HUNGER = number("abdomenDisabledHunger", 2.0, 3.0, 3.0, 1.0, 10.0,
+            "Hunger times this while the abdomen is disabled (design doc: 3).");
+    public static final Setting<Double> ABDOMEN_DISABLED_FOOD = number("abdomenDisabledFood", 0.75, 0.5, 0.5, 0.0, 1.0,
+            "What eating gives while the abdomen is disabled, as a share (design doc: half).");
+    public static final Setting<Integer> BREATHLESS_AFTER = whole("breathlessAfterSeconds", 8, 5, 4, 1, 600,
+            "With the chest heavily hurt, sprinting this many seconds in a row leaves the player out of breath.");
+    public static final Setting<Integer> BREATHLESS_FOR = whole("breathlessSeconds", 2, 3, 4, 0, 600,
+            "How long out of breath lasts, in seconds: no sprinting.");
 
     static {
         BUILDER.pop();
@@ -97,27 +153,23 @@ public final class MedicalConfig {
             .comment("Slowness level with both legs disabled while a painkiller lets the player stand. Without one they crawl.",
                     "Either way, no sprinting and no jumping.")
             .defineInRange("limpBothLegs", 3, 0, 10);
-    public static final ModConfigSpec.DoubleValue STRAIN_DAMAGE = BUILDER
-            .comment("Damage to a disabled leg for each jump and each second of sprinting on it. The leg is empty, so it goes",
-                    "on to the trunk as any other hit on it does.")
-            .defineInRange("strainDamage", 0.5, 0.0, 20.0);
+    public static final Setting<Double> STRAIN_DAMAGE = number("strainDamage", 0.25, 0.5, 0.5, 0.0, 20.0,
+            "Damage to a disabled leg for each jump and each second of sprinting on it. The leg is empty, so it goes",
+            "on to the trunk as any other hit on it does.");
     public static final ModConfigSpec.DoubleValue STRAIN_PAIN = BUILDER
             .comment("Pain each strain adds to the leg, building up to 2 and fading a minute after the last.")
             .defineInRange("strainPain", 0.5, 0.0, 2.0);
     public static final ModConfigSpec.IntValue TREMOR_ONE_ARM = BUILDER
             .comment("Weakness and mining fatigue level of the tremor with one arm disabled.")
             .defineInRange("tremorOneArm", 1, 0, 10);
-    public static final ModConfigSpec.IntValue TREMOR_BOTH_ARMS = BUILDER
-            .comment("Weakness and mining fatigue level of the tremor with both arms disabled.")
-            .defineInRange("tremorBothArms", 4, 0, 10);
-    public static final ModConfigSpec.DoubleValue DROP_ONE_ARM = BUILDER
-            .comment("Chance that a trembling hand lets go of what it holds: the main hand on each attack, the off hand on each use",
-                    "(raising a shield, placing or using what it holds), when that hand's arm is the one disabled. Which arm is the",
-                    "main one goes by the player's main hand setting.")
-            .defineInRange("dropOneArm", 0.1, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue DROP_BOTH_ARMS = BUILDER
-            .comment("The same chance with both arms disabled.")
-            .defineInRange("dropBothArms", 0.4, 0.0, 1.0);
+    public static final Setting<Integer> TREMOR_BOTH_ARMS = whole("tremorBothArms", 2, 4, 4, 0, 10,
+            "Weakness and mining fatigue level of the tremor with both arms disabled.");
+    public static final Setting<Double> DROP_ONE_ARM = number("dropOneArm", 0.05, 0.1, 0.1, 0.0, 1.0,
+            "Chance that a trembling hand lets go of what it holds: the main hand on each attack, the off hand on each use",
+            "(raising a shield, placing or using what it holds), when that hand's arm is the one disabled. Which arm is the",
+            "main one goes by the player's main hand setting.");
+    public static final Setting<Double> DROP_BOTH_ARMS = number("dropBothArms", 0.2, 0.4, 0.4, 0.0, 1.0,
+            "The same chance with both arms disabled.");
 
     static {
         BUILDER.pop();
@@ -130,21 +182,16 @@ public final class MedicalConfig {
     public static final ModConfigSpec.IntValue LOAD_HALF_LIFE = BUILDER
             .comment("Drug load halves every this many seconds (resting and eating do not speed it up).")
             .defineInRange("loadHalfLifeSeconds", 600, 1, 36000);
-    public static final ModConfigSpec.DoubleValue LOAD_MILD = BUILDER
-            .comment("Drug load from which the player is nauseous (sight sways, eating gives half).")
-            .defineInRange("loadMild", 40.0, 0.0, 10000.0);
-    public static final ModConfigSpec.DoubleValue LOAD_MODERATE = BUILDER
-            .comment("Drug load from which the player vomits now and then (food lost, the abdomen hurt) and their hands shake.")
-            .defineInRange("loadModerate", 70.0, 0.0, 10000.0);
-    public static final ModConfigSpec.DoubleValue LOAD_SEVERE = BUILDER
-            .comment("Drug load from which the heart falters: the chest is hurt now and then, sight darkens, the player may go down.")
-            .defineInRange("loadSevere", 100.0, 0.0, 10000.0);
-    public static final ModConfigSpec.DoubleValue LOAD_LETHAL = BUILDER
-            .comment("Drug load that kills outright (an overdose).")
-            .defineInRange("loadLethal", 130.0, 0.0, 10000.0);
-    public static final ModConfigSpec.BooleanValue OVERDOSE_KILLS = BUILDER
-            .comment("Whether reaching the lethal load kills. Off: it stays at the severe symptoms (the casual preset).")
-            .define("overdoseKills", true);
+    public static final Setting<Double> LOAD_MILD = number("loadMild", 80.0, 40.0, 32.0, 0.0, 10000.0,
+            "Drug load from which the player is nauseous (sight sways, eating gives half).");
+    public static final Setting<Double> LOAD_MODERATE = number("loadModerate", 140.0, 70.0, 56.0, 0.0, 10000.0,
+            "Drug load from which the player vomits now and then (food lost, the abdomen hurt) and their hands shake.");
+    public static final Setting<Double> LOAD_SEVERE = number("loadSevere", 200.0, 100.0, 80.0, 0.0, 10000.0,
+            "Drug load from which the heart falters: the chest is hurt now and then, sight darkens, the player may go down.");
+    public static final Setting<Double> LOAD_LETHAL = number("loadLethal", 260.0, 130.0, 104.0, 0.0, 10000.0,
+            "Drug load that kills outright (an overdose).");
+    public static final Setting<Boolean> OVERDOSE_KILLS = flag("overdoseKills", false, true, true,
+            "Whether reaching the lethal load kills. Off: it stays at the severe symptoms (the casual preset).");
     public static final ModConfigSpec.DoubleValue TREAT_RANGE = BUILDER
             .comment("Using a drug on someone else from the medical screen (#135): how near they must be, in blocks. Further, and it stops.")
             .defineInRange("treatRange", 3.0, 1.0, 16.0);
@@ -162,37 +209,28 @@ public final class MedicalConfig {
                 "it; then it lies quiet, then come four stages, then death.").push("infection");
     }
 
-    public static final ModConfigSpec.DoubleValue BITE_CHANCE = BUILDER
-            .comment("Chance that a bite infects.")
-            .defineInRange("biteChance", 0.3, 0.0, 1.0);
+    public static final Setting<Double> BITE_CHANCE = number("biteChance", 0.15, 0.3, 0.3, 0.0, 1.0,
+            "Chance that a bite infects.");
     public static final ModConfigSpec.DoubleValue OPEN_WOUND_FACTOR = BUILDER
             .comment("A bite on a bleeding part: the chance times this.")
             .defineInRange("openWoundFactor", 1.5, 1.0, 10.0);
-    public static final ModConfigSpec.DoubleValue LIGHT_BLEED_CHANCE = BUILDER
-            .comment("Chance that a claw infects on a part that bleeds lightly.")
-            .defineInRange("lightBleedChance", 0.05, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue HEAVY_BLEED_CHANCE = BUILDER
-            .comment("Chance that a claw infects on a part that bleeds heavily.")
-            .defineInRange("heavyBleedChance", 0.12, 0.0, 1.0);
-    public static final ModConfigSpec.IntValue WINDOW_SECONDS = BUILDER
-            .comment("How long after the infecting hit a disinfectant or an antibiotic still helps, in seconds.")
-            .defineInRange("windowSeconds", 60, 0, 36000);
-    public static final ModConfigSpec.IntValue INCUBATION_SECONDS = BUILDER
-            .comment("How long from the end of the window to the first stage, in seconds.")
-            .defineInRange("incubationSeconds", 240, 0, 36000);
-    public static final ModConfigSpec.IntValue STAGE_SECONDS = BUILDER
-            .comment("How long each of the four stages lasts, in seconds: nothing, fever, wasting, failing.")
-            .defineInRange("stageSeconds", 120, 1, 36000);
-    public static final ModConfigSpec.DoubleValue FEVER_SLOWNESS = BUILDER
-            .comment("Walking speed lost from the second stage on, as a share. A first guess.")
-            .defineInRange("feverSlowness", 0.15, 0.0, 1.0);
-    public static final ModConfigSpec.DoubleValue WASTING_DAMAGE = BUILDER
-            .comment("Damage each second from the third stage on, over the whole body. A first guess.")
-            .defineInRange("wastingDamage", 0.25, 0.0, 20.0);
-    public static final ModConfigSpec.DoubleValue FAILING_WEAKNESS = BUILDER
-            .comment("Walking speed, attack damage and speed, and mining speed lost in the last stage, as a share; no sprinting",
-                    "either. A first guess.")
-            .defineInRange("failingWeakness", 0.3, 0.0, 1.0);
+    public static final Setting<Double> LIGHT_BLEED_CHANCE = number("lightBleedChance", 0.02, 0.05, 0.05, 0.0, 1.0,
+            "Chance that a claw infects on a part that bleeds lightly.");
+    public static final Setting<Double> HEAVY_BLEED_CHANCE = number("heavyBleedChance", 0.06, 0.12, 0.12, 0.0, 1.0,
+            "Chance that a claw infects on a part that bleeds heavily.");
+    public static final Setting<Integer> WINDOW_SECONDS = whole("windowSeconds", 120, 60, 60, 0, 36000,
+            "How long after the infecting hit a disinfectant or an antibiotic still helps, in seconds.");
+    public static final Setting<Integer> INCUBATION_SECONDS = whole("incubationSeconds", 480, 240, 240, 0, 36000,
+            "How long from the end of the window to the first stage, in seconds.");
+    public static final Setting<Integer> STAGE_SECONDS = whole("stageSeconds", 240, 120, 120, 1, 36000,
+            "How long each of the four stages lasts, in seconds: nothing, fever, wasting, failing.");
+    public static final Setting<Double> FEVER_SLOWNESS = number("feverSlowness", 0.1, 0.15, 0.15, 0.0, 1.0,
+            "Walking speed lost from the second stage on, as a share. A first guess.");
+    public static final Setting<Double> WASTING_DAMAGE = number("wastingDamage", 0.15, 0.25, 0.35, 0.0, 20.0,
+            "Damage each second from the third stage on, over the whole body. A first guess.");
+    public static final Setting<Double> FAILING_WEAKNESS = number("failingWeakness", 0.2, 0.3, 0.4, 0.0, 1.0,
+            "Walking speed, attack damage and speed, and mining speed lost in the last stage, as a share; no sprinting",
+            "either. A first guess.");
 
     static {
         BUILDER.pop();
@@ -200,12 +238,10 @@ public final class MedicalConfig {
                 "five seconds, as loud as a noise of so many blocks.").push("scent");
     }
 
-    public static final ModConfigSpec.DoubleValue LIGHT_BLEED_SCENT = BUILDER
-            .comment("Loudness while the worst bleed is a light one.")
-            .defineInRange("lightBleed", 16.0, 0.0, 256.0);
-    public static final ModConfigSpec.DoubleValue HEAVY_BLEED_SCENT = BUILDER
-            .comment("Loudness while any bleed is a heavy one.")
-            .defineInRange("heavyBleed", 32.0, 0.0, 256.0);
+    public static final Setting<Double> LIGHT_BLEED_SCENT = number("lightBleed", 8.0, 16.0, 16.0, 0.0, 256.0,
+            "Loudness while the worst bleed is a light one.");
+    public static final Setting<Double> HEAVY_BLEED_SCENT = number("heavyBleed", 16.0, 32.0, 32.0, 0.0, 256.0,
+            "Loudness while any bleed is a heavy one.");
     public static final ModConfigSpec.IntValue SCENT_SECONDS = BUILDER
             .comment("How long the scent hangs on once the bleeding stops, in seconds.")
             .defineInRange("lingerSeconds", 30, 0, 3600);
@@ -224,20 +260,18 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
-        BUILDER.comment("Pack rules: off by default, for a modpack to turn on.").push("pack");
+        BUILDER.comment("Rules a modpack wants: on at hardcore.").push("pack");
     }
 
-    static final ModConfigSpec.BooleanValue DISABLE_TOTEMS = BUILDER
-            .comment("Totems of undying do nothing: a player whose head gives out dies.")
-            .define("disableTotems", false);
+    static final Setting<Boolean> DISABLE_TOTEMS = flag("disableTotems", false, false, true,
+            "Totems of undying do nothing: a player whose head gives out dies.");
 
-    static final ModConfigSpec.BooleanValue IGNORE_MAX_HEALTH_BONUSES = BUILDER
-            .comment("Modifiers that add to max health (effects, gear, other mods) do not make the body parts any bigger.",
-                    "The hearts they add stay empty. Ones that lower max health still count.")
-            .define("ignoreMaxHealthBonuses", false);
+    static final Setting<Boolean> IGNORE_MAX_HEALTH_BONUSES = flag("ignoreMaxHealthBonuses", false, false, true,
+            "Modifiers that add to max health (effects, gear, other mods) do not make the body parts any bigger.",
+            "The hearts they add stay empty. Ones that lower max health still count.");
 
     static {
-        BUILDER.pop();
+        BUILDER.pop(2);
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -246,17 +280,17 @@ public final class MedicalConfig {
 
     /** The share of what an empty limb cannot take that goes on to the abdomen and the chest. */
     public static float limbOverflow() {
-        return (float) (SPEC.isLoaded() ? LIMB_OVERFLOW.getAsDouble() : LIMB_OVERFLOW.getDefault());
+        return (float) (double) value(LIMB_OVERFLOW);
     }
 
     /** What an empty abdomen cannot take goes on to the chest times this. */
     public static float abdomenOverflow() {
-        return (float) (SPEC.isLoaded() ? ABDOMEN_OVERFLOW.getAsDouble() : ABDOMEN_OVERFLOW.getDefault());
+        return (float) (double) value(ABDOMEN_OVERFLOW);
     }
 
     /** How long a downed player lasts before bleeding out, in ticks. */
     public static int downedTicks() {
-        return 20 * (SPEC.isLoaded() ? DOWNED_SECONDS.getAsInt() : DOWNED_SECONDS.getDefault());
+        return 20 * value(DOWNED_SECONDS);
     }
 
     public static boolean naturalRegeneration() {
@@ -272,9 +306,16 @@ public final class MedicalConfig {
         return SPEC.isLoaded() ? key.get() : key.getDefault();
     }
 
+    /** {@code setting}'s value: as the config has it, or as the preset says; survival's before the config has loaded. */
+    public static <T> T value(Setting<T> setting) {
+        if (!SPEC.isLoaded()) return setting.survival();
+        Object written = setting.written().get();
+        return BY_PRESET.equals(written) ? setting.in(PRESET.get()) : setting.read().apply(written);
+    }
+
     /** Whether each part is protected as if its covering pieces were a full set. */
     public static boolean fullSetEquivalent() {
-        return SPEC.isLoaded() ? FULL_SET_EQUIVALENT.getAsBoolean() : FULL_SET_EQUIVALENT.getDefault();
+        return value(FULL_SET_EQUIVALENT);
     }
 
     /**
@@ -291,6 +332,16 @@ public final class MedicalConfig {
         }
     }
 
+    /** As {@link #with(ModConfigSpec.ConfigValue, Object, Runnable)}, writing the setting into the config over the preset. */
+    public static <T> void with(Setting<T> setting, T value, Runnable body) {
+        with(setting.written(), (Object) value, body);
+    }
+
+    /** For GameTests: as {@link #with(ModConfigSpec.ConfigValue, Object, Runnable)}, with {@code system} switched off. */
+    public static void without(Subsystem system, Runnable body) {
+        with(SYSTEMS.get(system), false, body);
+    }
+
     public static int rescueTicks() {
         return 20 * value(RESCUE_SECONDS);
     }
@@ -300,23 +351,15 @@ public final class MedicalConfig {
     }
 
     public static boolean totemsDisabled() {
-        return SPEC.isLoaded() && DISABLE_TOTEMS.getAsBoolean();
+        return value(DISABLE_TOTEMS);
     }
 
     public static boolean ignoreMaxHealthBonuses() {
-        return SPEC.isLoaded() && IGNORE_MAX_HEALTH_BONUSES.getAsBoolean();
+        return value(IGNORE_MAX_HEALTH_BONUSES);
     }
 
     /** For GameTests: sets both pack rules, runs {@code body}, and puts them back. */
     public static void withPackRules(boolean disableTotems, boolean ignoreMaxHealthBonuses, Runnable body) {
-        boolean totems = DISABLE_TOTEMS.get(), bonuses = IGNORE_MAX_HEALTH_BONUSES.get();
-        DISABLE_TOTEMS.set(disableTotems);
-        IGNORE_MAX_HEALTH_BONUSES.set(ignoreMaxHealthBonuses);
-        try {
-            body.run();
-        } finally {
-            DISABLE_TOTEMS.set(totems);
-            IGNORE_MAX_HEALTH_BONUSES.set(bonuses);
-        }
+        with(DISABLE_TOTEMS, disableTotems, () -> with(IGNORE_MAX_HEALTH_BONUSES, ignoreMaxHealthBonuses, body));
     }
 }

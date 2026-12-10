@@ -2,6 +2,7 @@ package dev.apoc.medical.damage;
 
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalTags;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import java.util.Collections;
@@ -58,8 +59,8 @@ public final class Hits {
         HITS.put(container, new Hit(shares, 1));
         if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, vanilla) -> {
-            float[] landed = new float[shares.length];
-            float damage = c.getNewDamage(), reduction = PartArmor.reduction(player, c.getSource(), damage, shares, landed);
+            float[] landed = shares.clone();
+            float damage = c.getNewDamage(), reduction = Subsystem.PARTS.on() ? PartArmor.reduction(player, c.getSource(), damage, shares, landed) : vanilla;
             HITS.put(c, new Hit(landed, damage > 0 ? 1 - reduction / damage : 1));
             return reduction;
         });

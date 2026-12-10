@@ -1,6 +1,7 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.HitLocation;
@@ -44,7 +45,7 @@ public final class Overdose {
         RandomSource random = player.getRandom();
         if (stage >= MODERATE && random.nextInt(VOMIT_EVERY) == 0) vomit(player);
         if (stage >= SEVERE && random.nextInt(FALTER_EVERY) == 0) falter(player);
-        if (stage >= SEVERE && random.nextInt(COLLAPSE_EVERY) == 0 && !body.downed() && !body.lethal()) {
+        if (stage >= SEVERE && random.nextInt(COLLAPSE_EVERY) == 0 && !body.downed() && !body.lethal() && Subsystem.DOWNED.on()) {
             Body settled = Reconciler.settle(player);
             Downed.enter(player, settled, Drugs.source(player, Drugs.OVERDOSE));
             Bodies.apply(player, settled);
