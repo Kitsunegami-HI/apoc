@@ -1,0 +1,246 @@
+package dev.apoc.raid.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.disaster.Disasters;
+import dev.apoc.raid.extraction.Extractions;
+import dev.apoc.raid.loot.ContainerType;
+import dev.apoc.raid.loot.ContainerTypes;
+import dev.apoc.raid.loot.LootByValue;
+import dev.apoc.raid.loot.LootContainerBlockEntity;
+import dev.apoc.raid.loot.LootPool;
+import dev.apoc.raid.loot.LootValues;
+import dev.apoc.raid.loot.MilitaryGoods;
+import dev.apoc.raid.search.Quality;
+import dev.apoc.raid.sortie.Intel;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.locale.Language;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.slf4j.Logger;
+
+/**
+ * Loot by value (decided item 55). Without apoc-trade, as here, nobody knows what things are worth, and it goes by their
+ * quality: 2 for a common one, 10, 40, 120, 300.
+ */
+@GameTestHolder(ApocRaid.MODID)
+@PrefixGameTestTemplate(false)
+public final class LootValueGameTests {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final String EMPTY = "gametest/empty";
+
+    private LootValueGameTests() {}
+
+    private static LootPool.Entry entry(Item item, int max) {
+        return new LootPool.Entry(new ItemStack(item), max, 10, Optional.empty());
+    }
+
+    /** What {@code things}, bought from {@code pool}, are worth. */
+    private static double worth(List<ItemStack> things, List<LootPool.Entry> pool) {
+        return things.stream().mapToDouble(s -> s.getCount() * LootByValue.worth(pool.stream().filter(e -> ItemStack.isSameItemSameComponents(e.item(), s)).findFirst().orElseThrow())).sum();
+    }
+
+    /** At most six things, for no more than half as much again as there is; and the better ones only for a budget that big. */
+    @GameTest(template = EMPTY)
+    public static void dearThingsWantABigBudget(GameTestHelper h) {
+        Item legendary = MilitaryGoods.ALL.getLast().get();
+        List<LootPool.Entry> pool = List.of(entry(Items.STONE, 8), entry(Items.STONE, 4), entry(Items.STICK, 8), entry(Items.COAL, 8), entry(Items.STRING, 8), entry(Items.PAPER, 8),
+                entry(Items.BONE, 8), entry(Items.FLINT, 8), entry(Items.EXPERIENCE_BOTTLE, 2), entry(Items.GOLDEN_APPLE, 1), entry(Items.ENCHANTED_GOLDEN_APPLE, 1), entry(legendary, 1));
+        RandomSource random = RandomSource.create(1);
+        Map<Double, Quality> best = new LinkedHashMap<>();
+        best.put(39.0, Quality.UNCOMMON);
+        best.put(119.0, Quality.RARE);
+        best.put(299.0, Quality.EPIC);
+        best.put(400.0, Quality.LEGENDARY);
+        best.forEach((budget, quality) -> {
+            Set<Quality> seen = new HashSet<>();
+            for (int i = 0; i < 500; i++) {
+                List<ItemStack> bought = LootByValue.spend(budget, pool, random);
+                h.assertTrue(bought.size() <= LootByValue.MOST, bought.size() + " things for " + budget);
+                h.assertTrue(worth(bought, pool) <= budget * 1.5, bought + " is worth " + worth(bought, pool) + ", for " + budget);
+                h.assertTrue(bought.stream().map(ItemStack::getItem).distinct().count() == bought.size(), "the same twice: " + bought);
+                bought.forEach(s -> seen.add(Quality.of(s)));
+            }
+            h.assertTrue(seen.stream().max(Comparator.naturalOrder()).orElseThrow() == quality, "for " + budget + " there are " + seen);
+        });
+        h.assertTrue(LootByValue.spend(1, List.of(entry(Items.STONE, 1)), random).isEmpty(), "something for less than it is worth");
+        h.assertTrue(LootByValue.spend(100, List.of(), random).isEmpty(), "something out of nothing");
+        h.succeed();
+    }
+
+    /** Where there is enough to buy, about all of the budget is spent: twice as much buys things worth twice as much. */
+    @GameTest(template = EMPTY)
+    public static void theBudgetIsSpent(GameTestHelper h) {
+        List<LootPool.Entry> goods = MilitaryGoods.ALL.stream().map(item -> entry(item.get(), 3)).toList();
+        RandomSource random = RandomSource.create(1);
+        for (double budget : new double[] {20, 40, 80, 160, 320}) {
+            double sum = 0;
+            for (int i = 0; i < 1000; i++) sum += worth(LootByValue.spend(budget, goods, random), goods);
+            h.assertTrue(sum / 1000 > budget * 0.6 && sum / 1000 < budget * 1.05, "for " + budget + " one gets " + sum / 1000 + " on average");
+        }
+        h.succeed();
+    }
+
+    /** What there is to be had goes by the structure: its own, or a tag's it is in; elsewhere it is little. And by the best lock. */
+    @GameTest(template = EMPTY)
+    public static void itGoesByThePlaceAndTheLock(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        LootValues.Place wild = LootValues.at(level, at);
+        h.assertTrue(wild.value() == 0.7 && wild.theme().equals(LootPool.MILITARY), "in no structure it is " + wild);
+        BlockPos in = at.offset(4000, 0, 0);
+        LootValues.Place pyramid = LootValues.at(level, stands(level, in, BuiltinStructures.DESERT_PYRAMID));
+        h.assertTrue(pyramid.value() == 3 && pyramid.theme().equals(LootPool.MILITARY), "in a structure it is " + pyramid);
+        h.assertTrue(LootValues.at(level, in.offset(-40, 0, 0)).value() == 0.7, "beside a structure it is " + LootValues.at(level, in.offset(-40, 0, 0)));
+        LootValues.Place village = LootValues.at(level, stands(level, at.offset(4400, 0, 0), BuiltinStructures.VILLAGE_PLAINS));
+        h.assertTrue(village.value() == 4 && village.theme().equals(ApocRaid.id("gametest/village")), "in a structure with a tag it is " + village);
+
+        ContainerType safe = ContainerTypes.get(ApocRaid.id("safe")).orElseThrow();
+        double budget = LootByValue.budget(level, at, safe, 1);
+        h.assertTrue(Math.abs(budget - 20 * 0.7 * 2.5) < 1e-6, "a safe in the wilds has " + budget);
+        h.assertTrue(Math.abs(LootByValue.budget(level, at, safe, 5) - budget * 1.4) < 1e-6, "in a region of tier 5 it has " + LootByValue.budget(level, at, safe, 5));
+
+        ResourceLocation armory = ResourceLocation.parse("apoc_facility:military_armory"), purple = ResourceLocation.parse("apoc_facility:magitech_containment");
+        h.assertTrue(LootValues.behind(Set.of()) == 1 && LootValues.behind(Set.of(ApocRaid.id("nothing"))) == 1, "no lock, or one nothing is said of, counts");
+        h.assertTrue(LootValues.behind(Set.of(armory)) == 2 && LootValues.behind(Set.of(armory, purple)) == 5, "the best lock does not count");
+        h.succeed();
+    }
+
+    /** Has the chunks remember a structure at {@code at}; returns a place in it. */
+    private static BlockPos stands(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<Structure> kind) {
+        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(kind);
+        ChunkPos chunk = new ChunkPos(at);
+        // Any piece will do: it is only asked where it is.
+        DesertPyramidPiece piece = new DesertPyramidPiece(RandomSource.create(1), chunk.getMinBlockX(), chunk.getMinBlockZ());
+        level.getChunk(chunk.x, chunk.z).setStartForStructure(structure, new StructureStart(structure, chunk, 0, new PiecesContainer(List.of(piece))));
+        level.getChunk(chunk.x, chunk.z).addReferenceForStructure(structure, chunk.toLong());
+        return piece.getBoundingBox().getCenter().atY(piece.getBoundingBox().minY());
+    }
+
+    /** Every kind holds things of its sorts and no others, but for intel, flares and what a storm brings; of every sort there is something. */
+    @GameTest(template = EMPTY)
+    public static void everyKindHoldsItsSorts(GameTestHelper h) {
+        Map<String, Set<Item>> sorts = LootPool.LOADER.entries().values().stream().collect(Collectors.groupingBy(LootPool::sort,
+                Collectors.flatMapping(pool -> pool.items().stream().map(e -> e.item().getItem()), Collectors.toSet())));
+        RegionQuery.Info region = new RegionQuery.Info(0, 0, 3, Optional.empty(), SurgePhase.CALM, false, 0);
+        // In a region of its own, as so much loot leaves it depleted.
+        BlockPos at = RegionPos.of(h.absolutePos(BlockPos.ZERO)).offset(40, 40).center(0);
+        for (ResourceLocation id : ContainerTypes.BUILT_IN) {
+            ContainerType kind = ContainerTypes.get(id).orElseThrow();
+            h.assertTrue(kind.value() > 0 && !kind.sorts().isEmpty(), id + " holds nothing");
+            Set<Item> besides = Set.of(Intel.FIELD_NOTES.get(), Extractions.SIGNAL_FLARE.get(), Disasters.ASH_CRYSTAL.get());
+            Set<Item> may = new HashSet<>();
+            for (String sort : kind.sorts()) {
+                h.assertTrue(sorts.containsKey(sort), id + " holds a sort there is nothing of: " + sort);
+                may.addAll(sorts.get(sort));
+            }
+            int things = 0;
+            for (int i = 0; i < 50; i++) {
+                for (ItemStack stack : LootContainerBlockEntity.roll(h.getLevel(), at, kind, kind.rows(), region, null)) {
+                    if (stack.isEmpty() || besides.contains(stack.getItem())) continue;
+                    things++;
+                    h.assertTrue(may.contains(stack.getItem()), id + " held " + stack);
+                }
+            }
+            h.assertTrue(things > 0, "fifty of " + id + " held nothing");
+        }
+        h.succeed();
+    }
+
+
+    /** The goods have a name and say something of themselves. */
+    @GameTest(template = EMPTY)
+    public static void theGoodsHaveNames(GameTestHelper h) {
+        for (var item : MilitaryGoods.ALL) {
+            String key = item.get().getDescriptionId();
+            h.assertTrue(Language.getInstance().has(key) && Language.getInstance().has(key + ".desc"), key + " is not in the languages");
+        }
+        h.succeed();
+    }
+
+    /**
+     * Not a test: with {@code -PlootMeasure} it logs what each kind of container holds in each sort of place, a thousand
+     * rolls each. Put apoc-trade's jar in {@code run/mods} for the real prices.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 2000)
+    public static void measure(GameTestHelper h) {
+        if (System.getProperty("apoc.raid.loot_measure") != null) {
+            Map<String, Double> places = new LinkedHashMap<>();
+            places.put("wild 0.7", 0.7);
+            places.put("outpost 1", 1.0);
+            places.put("camp 1.2", 1.2);
+            places.put("strongpoint 1.5", 1.5);
+            places.put("base 2", 2.0);
+            places.put("bunker 2.5", 2.5);
+            places.put("outpost+storage 1.5", 1.5);
+            places.put("strongpoint+armory 3", 3.0);
+            places.put("base+green/armory 4", 4.0);
+            places.put("base+yellow 5", 5.0);
+            places.put("base+blue 6", 6.0);
+            places.put("bunker+red 10", 10.0);
+            places.put("bunker+purple 12.5", 12.5);
+            RandomSource random = RandomSource.create(1);
+            places.forEach((place, times) -> {
+                StringBuilder line = new StringBuilder("LOOT\t" + place);
+                for (ResourceLocation id : ContainerTypes.BUILT_IN) {
+                    ContainerType kind = ContainerTypes.get(id).orElseThrow();
+                    List<LootPool.Entry> pool = pool(kind);
+                    double budget = 20 * times * kind.value(), sum = 0;
+                    int things = 0;
+                    Map<String, Integer> counts = new TreeMap<>();
+                    for (int i = 0; i < 1000; i++) {
+                        List<ItemStack> bought = LootByValue.spend(budget, pool, random);
+                        sum += worth(bought, pool);
+                        things += bought.size();
+                        for (ItemStack s : bought) counts.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).getPath(), 1, Integer::sum);
+                    }
+                    line.append(String.format(Locale.ROOT, "\t%s %.0f/%.0f (%.1f)", id.getPath(), sum / 1000, budget, things / 1000.0));
+                    List<Map.Entry<String, Integer>> top = new ArrayList<>(counts.entrySet());
+                    top.sort(Map.Entry.<String, Integer>comparingByValue().reversed());
+                    LOG.info("LOOTLIST\t{}\t{}\t{}", place, id.getPath(), top.stream().limit(12).map(e -> e.getKey() + " " + e.getValue() / 10 + "%").collect(Collectors.joining(", ")));
+                }
+                LOG.info(line.toString());
+            });
+            for (LootPool pool : LootPool.LOADER.entries().values()) {
+                LOG.info("LOOTWORTH\t{}\t{}", pool.sort(), pool.items().stream().map(e -> BuiltInRegistries.ITEM.getKey(e.item().getItem()).getPath() + " "
+                        + String.format(Locale.ROOT, "%.1f", LootByValue.worth(e))).collect(Collectors.joining(", ")));
+            }
+        }
+        h.succeed();
+    }
+
+    private static List<LootPool.Entry> pool(ContainerType kind) {
+        return LootPool.LOADER.entries().values().stream().filter(p -> p.theme().equals(LootPool.MILITARY) && kind.sorts().contains(p.sort()))
+                .flatMap(p -> p.items().stream()).toList();
+    }
+}

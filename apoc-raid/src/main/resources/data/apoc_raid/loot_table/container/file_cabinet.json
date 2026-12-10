@@ -1,39 +1,7 @@
 {
   "type": "minecraft:chest",
   "pools": [
-    {
-      "rolls": { "type": "minecraft:uniform", "min": 1, "max": 4 },
-      "entries": [
-        { "type": "minecraft:item", "name": "minecraft:paper", "weight": 10, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 6 } }] },
-        { "type": "minecraft:item", "name": "minecraft:book", "weight": 5, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] },
-        { "type": "minecraft:item", "name": "minecraft:writable_book", "weight": 3 },
-        { "type": "minecraft:item", "name": "minecraft:map", "weight": 3 },
-        { "type": "minecraft:item", "name": "minecraft:ink_sac", "weight": 3, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] },
-        { "type": "minecraft:item", "name": "minecraft:feather", "weight": 3, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] }
-      ]
-    },
-    {
-      "rolls": { "type": "minecraft:uniform", "min": 0, "max": 1 },
-      "conditions": [{ "condition": "apoc_raid:region", "min_tier": 2, "max_depletion": 70 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "minecraft:name_tag", "weight": 3 },
-        { "type": "minecraft:item", "name": "minecraft:compass", "weight": 2 },
-        { "type": "minecraft:item", "name": "minecraft:clock", "weight": 1 }
-      ]
-    },
-    {
-      "rolls": 1,
-      "entries": [
-        { "type": "minecraft:item", "name": "apoc_raid:field_notes", "weight": 1 },
-        { "type": "minecraft:empty", "weight": 4 }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{ "condition": "apoc_raid:region", "disasters": ["apoc_raid:ash_storm"], "min_disaster_intensity": 0.5 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "apoc_raid:ash_crystal", "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] }
-      ]
-    }
+    {"rolls": 1, "entries": [{"type": "minecraft:item", "name": "apoc_raid:field_notes", "weight": 1}, {"type": "minecraft:empty", "weight": 4}]},
+    {"rolls": 1, "conditions": [{"condition": "apoc_raid:region", "disasters": ["apoc_raid:ash_storm"], "min_disaster_intensity": 0.5}], "entries": [{"type": "minecraft:item", "name": "apoc_raid:ash_crystal", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}]}
   ]
 }

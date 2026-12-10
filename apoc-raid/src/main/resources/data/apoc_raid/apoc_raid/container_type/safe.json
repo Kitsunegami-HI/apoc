@@ -1,6 +1,10 @@
 {
+  "value": 2.5,
+  "sorts": [
+    "valuables",
+    "papers"
+  ],
   "loot_table": "apoc_raid:container/safe",
   "rows": 1,
-  "search_time": 1.5,
-  "tier_bonus": 1
+  "search_time": 1.5
 }

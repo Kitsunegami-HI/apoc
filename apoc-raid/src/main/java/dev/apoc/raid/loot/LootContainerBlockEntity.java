@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -122,9 +123,9 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
     }
 
     /**
-     * Rolls {@code kind}'s loot table for a container of {@code rows} rows at {@code pos}, against {@code region} (moved by
-     * the kind's {@code tier_bonus}); depletion leaves some of it out, and what it gave adds to the region's depletion
-     * ({@link RegionImpactEvent}). Also for blocks of other mods made searchable.
+     * Rolls what a container of {@code kind}, of {@code rows} rows, holds at {@code pos}: what its budget buys
+     * ({@link LootByValue}) and its loot table, against {@code region}. Depletion leaves some of it out, and what it gave
+     * adds to the region's depletion ({@link RegionImpactEvent}). Also for blocks of other mods made searchable.
      */
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int rows, RegionQuery.Info region,
                                        @Nullable ServerPlayer opener) {
@@ -133,10 +134,14 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
         SimpleContainer box = new SimpleContainer(rows * 9);
         long seed = level.getRandom().nextLong();
-        RegionLootCondition.during(kind.rollingIn(region), () -> {
+        RegionLootCondition.during(region, () -> {
             table.fill(box, params.create(LootContextParamSets.CHEST), seed);
             return null;
         });
+        List<Integer> free = new ArrayList<>(IntStream.range(0, box.getContainerSize()).filter(slot -> box.getItem(slot).isEmpty()).boxed().toList());
+        for (ItemStack bought : LootByValue.roll(level, pos, kind, region.tier(), level.getRandom())) {
+            if (!free.isEmpty()) box.setItem(free.remove(level.getRandom().nextInt(free.size())), bought);
+        }
         float loss = region.depletion() / 100f * (float) RaidConfig.depletionLoss();
         List<ItemStack> contents = new ArrayList<>(box.getContainerSize());
         int value = 0;

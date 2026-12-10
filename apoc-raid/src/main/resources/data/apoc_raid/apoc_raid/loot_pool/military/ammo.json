@@ -1,0 +1,16 @@
+{
+  "sort": "ammo",
+  "items": [
+    {"item": "minecraft:arrow", "max": 16, "weight": 14, "worth": 0.5},
+    {"item": "minecraft:spectral_arrow", "max": 8, "weight": 6, "worth": 2},
+    {"item": "minecraft:gunpowder", "max": 8, "weight": 8, "worth": 3},
+    {"item": "minecraft:flint", "max": 6, "weight": 4, "worth": 0.3},
+    {"item": "minecraft:fire_charge", "max": 4, "weight": 4, "worth": 4},
+    {"item": "minecraft:firework_rocket", "max": 6, "weight": 4, "worth": 1.5},
+    {"item": "minecraft:tnt", "max": 3, "weight": 4, "worth": 16},
+    {"item": {"id": "minecraft:tipped_arrow", "components": {"minecraft:potion_contents": {"potion": "minecraft:poison"}}}, "max": 8, "weight": 3, "worth": 4},
+    {"item": {"id": "minecraft:tipped_arrow", "components": {"minecraft:potion_contents": {"potion": "minecraft:harming"}}}, "max": 8, "weight": 2, "worth": 4},
+    {"item": "minecraft:wind_charge", "max": 6, "weight": 2, "worth": 2},
+    {"item": "apoc_raid:plastic_explosive", "max": 2, "weight": 4, "worth": 70}
+  ]
+}

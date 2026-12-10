@@ -491,6 +491,11 @@ public final class RaidConfig {
             .comment("How fast searching goes: 2 halves every slot's time.")
             .defineInRange("searchSpeed", 1.0, 0.1, 10.0);
 
+    static final ModConfigSpec.DoubleValue LOOT_BUDGET = BUILDER
+            .comment("What a plain container holds is worth, in the merchants' money. By its place, its lock and its kind it is worth so many",
+                    "times as much (apoc_raid/loot_value and apoc_raid/container_type data).")
+            .defineInRange("lootBudget", 20.0, 0.0, 10_000.0);
+
     /** Public for the GameTests, which set it for a moment. */
     public static final ModConfigSpec.DoubleValue DEPLETION_LOSS = BUILDER
             .comment("The share of a roll's items left out in a fully depleted region (depletion 100); less depleted regions lose",
@@ -687,6 +692,10 @@ public final class RaidConfig {
 
     public static double searchSpeed() {
         return SPEC.isLoaded() ? SEARCH_SPEED.getAsDouble() : SEARCH_SPEED.getDefault();
+    }
+
+    public static double lootBudget() {
+        return SPEC.isLoaded() ? LOOT_BUDGET.getAsDouble() : LOOT_BUDGET.getDefault();
     }
 
     public static double depletionLoss() {

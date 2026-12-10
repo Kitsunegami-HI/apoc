@@ -1,38 +1,6 @@
 {
   "type": "minecraft:chest",
   "pools": [
-    {
-      "rolls": { "type": "minecraft:uniform", "min": 1, "max": 2 },
-      "entries": [
-        { "type": "minecraft:item", "name": "minecraft:gold_nugget", "weight": 6, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 9 } }] },
-        { "type": "minecraft:item", "name": "minecraft:gold_ingot", "weight": 4, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] },
-        { "type": "minecraft:item", "name": "minecraft:emerald", "weight": 4, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 3 } }] },
-        { "type": "minecraft:item", "name": "minecraft:iron_ingot", "weight": 3, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 3 } }] }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{ "condition": "apoc_raid:region", "min_tier": 2 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "minecraft:diamond", "weight": 2 },
-        { "type": "minecraft:item", "name": "minecraft:emerald", "weight": 3, "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 2, "max": 4 } }] },
-        { "type": "minecraft:empty", "weight": 5 }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{ "condition": "apoc_raid:region", "min_tier": 4, "max_depletion": 60 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "minecraft:netherite_scrap", "weight": 1 },
-        { "type": "minecraft:empty", "weight": 7 }
-      ]
-    },
-    {
-      "rolls": 1,
-      "conditions": [{ "condition": "apoc_raid:region", "disasters": ["apoc_raid:ash_storm"], "min_disaster_intensity": 0.5 }],
-      "entries": [
-        { "type": "minecraft:item", "name": "apoc_raid:ash_crystal", "functions": [{ "function": "minecraft:set_count", "count": { "type": "minecraft:uniform", "min": 1, "max": 2 } }] }
-      ]
-    }
+    {"rolls": 1, "conditions": [{"condition": "apoc_raid:region", "disasters": ["apoc_raid:ash_storm"], "min_disaster_intensity": 0.5}], "entries": [{"type": "minecraft:item", "name": "apoc_raid:ash_crystal", "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": 1, "max": 2}}]}]}
   ]
 }

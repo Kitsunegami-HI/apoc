@@ -1,0 +1,108 @@
+package dev.apoc.raid.loot;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.service.LockQuery;
+import dev.apoc.raid.ApocRaid;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+
+/**
+ * How much more there is to be had in some places than in others ({@link LootByValue}), from
+ * {@code data/<namespace>/apoc_raid/loot_value/}; of files that say different things of the same, the last by id holds.
+ *
+ * @param structures by structure, an id or a {@code #tag}
+ * @param elsewhere  in any other, and in none
+ * @param locks      behind a lock, by its category ({@link LockQuery}); behind several the best of them counts
+ */
+@EventBusSubscriber(modid = ApocRaid.MODID)
+public record LootValues(Map<String, Place> structures, Optional<Place> elsewhere, Map<ResourceLocation, Double> locks) {
+    /**
+     * A sort of place.
+     *
+     * @param value what there is to be had there is worth this many times as much
+     * @param theme what it is ({@link LootPool})
+     */
+    public record Place(double value, ResourceLocation theme) {
+        private static final Codec<Double> VALUE = Codec.doubleRange(0, 1000);
+        static final Codec<Place> CODEC = Codec.withAlternative(RecordCodecBuilder.create(i -> i.group(
+                VALUE.fieldOf("value").forGetter(Place::value),
+                ResourceLocation.CODEC.optionalFieldOf("theme", LootPool.MILITARY).forGetter(Place::theme)
+        ).apply(i, Place::new)), VALUE, value -> new Place(value, LootPool.MILITARY));
+    }
+
+    public static final Codec<LootValues> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, Place.CODEC).optionalFieldOf("structures", Map.of()).forGetter(LootValues::structures),
+            Place.CODEC.optionalFieldOf("elsewhere").forGetter(LootValues::elsewhere),
+            Codec.unboundedMap(ResourceLocation.CODEC, Place.VALUE).optionalFieldOf("locks", Map.of()).forGetter(LootValues::locks)
+    ).apply(i, LootValues::new));
+
+    /** What all the files say together. */
+    private static volatile LootValues all = new LootValues(Map.of(), Optional.empty(), Map.of());
+
+    public static final CodecJsonLoader<LootValues> LOADER = new CodecJsonLoader<>("apoc_raid/loot_value", CODEC) {
+        @Override
+        protected void onLoaded(Map<ResourceLocation, LootValues> entries) {
+            Map<String, Place> structures = new HashMap<>();
+            Place[] elsewhere = {null};
+            Map<ResourceLocation, Double> locks = new HashMap<>();
+            entries.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).forEach(file -> {
+                structures.putAll(file.structures);
+                file.elsewhere.ifPresent(place -> elsewhere[0] = place);
+                locks.putAll(file.locks);
+            });
+            all = new LootValues(Map.copyOf(structures), Optional.ofNullable(elsewhere[0]), Map.copyOf(locks));
+        }
+    };
+
+    @SubscribeEvent
+    static void addLoader(AddReloadListenerEvent event) {
+        event.addListener(LOADER);
+    }
+
+    /** What sort of place {@code pos} is: the structure it is in, the best if several, or elsewhere. */
+    public static Place at(ServerLevel level, BlockPos pos) {
+        LootValues values = all;
+        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        Place best = null;
+        for (var start : level.structureManager().startsForStructure(new ChunkPos(pos), structure -> true)) {
+            if (start.getPieces().stream().noneMatch(piece -> piece.getBoundingBox().isInside(pos))) continue;
+            Place place = values.of(structures.wrapAsHolder(start.getStructure()));
+            if (place != null && (best == null || place.value > best.value)) best = place;
+        }
+        return best != null ? best : values.elsewhere.orElse(new Place(1, LootPool.MILITARY));
+    }
+
+    /** What is said of {@code structure}; of itself rather than of a tag it is in, of which the best counts. Null if nothing is. */
+    private Place of(Holder<Structure> structure) {
+        Place own = structure.unwrapKey().map(key -> structures.get(key.location().toString())).orElse(null);
+        if (own != null) return own;
+        Place best = null;
+        for (Map.Entry<String, Place> e : structures.entrySet()) {
+            if (!e.getKey().startsWith("#")) continue;
+            ResourceLocation tag = ResourceLocation.tryParse(e.getKey().substring(1));
+            if (tag != null && structure.is(TagKey.create(Registries.STRUCTURE, tag)) && (best == null || e.getValue().value > best.value)) best = e.getValue();
+        }
+        return best;
+    }
+
+    /** How many times as much there is to be had behind {@code locks}: as much, behind none or ones nothing is said of. */
+    public static double behind(Set<ResourceLocation> locks) {
+        return locks.stream().mapToDouble(lock -> all.locks.getOrDefault(lock, 1.0)).max().orElse(1);
+    }
+}

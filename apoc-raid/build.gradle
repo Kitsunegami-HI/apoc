@@ -20,6 +20,10 @@ neoForge {
         client {
             if (project.hasProperty('raidScenes')) systemProperty 'apoc.raid.scenes', project.property('raidScenes') ?: 'surge'
         }
+        // -PlootMeasure: the GameTests log what each kind of container holds in each sort of place (LootValueGameTests).
+        gameTestServer {
+            if (project.hasProperty('lootMeasure')) systemProperty 'apoc.raid.loot_measure', 'true'
+        }
     }
 }
 if (project.hasProperty('fxSeed')) {

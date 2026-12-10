@@ -1,4 +1,8 @@
 {
+  "value": 1,
+  "sorts": [
+    "papers"
+  ],
   "loot_table": "apoc_raid:container/file_cabinet",
   "rows": 2,
   "search_time": 1.25

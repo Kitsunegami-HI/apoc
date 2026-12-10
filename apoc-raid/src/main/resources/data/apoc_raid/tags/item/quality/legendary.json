@@ -1,0 +1,6 @@
+{
+  "values": [
+    "apoc_raid:reactor_core",
+    "apoc_raid:pathogen_sample"
+  ]
+}

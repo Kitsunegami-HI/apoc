@@ -1,0 +1,20 @@
+{
+  "sort": "weapon",
+  "items": [
+    {"item": "minecraft:stone_sword", "weight": 5, "worth": 1},
+    {"item": "minecraft:stone_axe", "weight": 5, "worth": 1.5},
+    {"item": "minecraft:iron_sword", "worth": 10},
+    {"item": "minecraft:iron_axe", "weight": 8, "worth": 14},
+    {"item": "minecraft:bow", "weight": 8, "worth": 6},
+    {"item": "minecraft:crossbow", "weight": 8, "worth": 12},
+    {"item": "minecraft:shield", "weight": 8, "worth": 12},
+    {"item": "minecraft:diamond_sword", "weight": 4, "worth": 55},
+    {"item": "minecraft:diamond_axe", "weight": 3, "worth": 80},
+    {"item": "minecraft:trident", "weight": 2, "worth": 90},
+    {"item": "minecraft:mace", "weight": 1, "worth": 150},
+    {"item": "minecraft:netherite_sword", "weight": 1, "worth": 250},
+    {"item": "apoc_raid:gun_oil", "max": 2, "weight": 8, "worth": 10},
+    {"item": "apoc_raid:optical_lens", "weight": 4, "worth": 45},
+    {"item": "apoc_raid:night_vision_tube", "weight": 3, "worth": 90}
+  ]
+}
