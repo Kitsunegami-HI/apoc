@@ -570,6 +570,81 @@ def export(root: Path) -> list[Path]:
     })
     write_json('models/item/military_tent_wall.json', item_block(f'{BLK}military_tent_wall_closed'))
 
+    # 3.3b Desert camouflage net, tent roof & tent wall (sandy/khaki biome variants)
+    sand_plate = Canvas(16, 16)
+    soft_stone(sand_plate, P.LINEN, 0, 0, 15, 15, 'sp-d', base=2.6, contrast=0.22)
+    write_tex('block/sand_plate', sand_plate)
+
+    d_camo = Canvas(16, 16)
+    for y in range(16):
+        for x in range(16):
+            v = h01('d-camo', x // 2, y // 2)
+            col = P.LINEN[4 if v < 0.45 else 3] if v < 0.72 else (P.LEATHER[4] if v < 0.88 else P.WORK[5])
+            if (x * 5 + y * 3) % 11 == 0 and 1 <= x <= 14 and 1 <= y <= 14:
+                col = (0, 0, 0, 0)
+            d_camo.put(x, y, col)
+    write_tex('block/desert_camouflage_net', d_camo)
+    write_json('models/block/desert_camouflage_net.json', block_model(
+        {'c': f'{BLK}desert_camouflage_net', 'p': f'{BLK}sand_plate'},
+        [
+            box_el((0, 12.5, 0), (16, 16, 16), 'c', 'c', 'c', 'c'),
+            box_el((0, 12, 7.5), (16, 12.5, 8.5), 'p', 'p', 'p', 'p'),
+            box_el((0, 9.5, 0), (16, 12.5, 0.5), 'c', 'c', 'c', 'c'),
+            box_el((0, 9.5, 15.5), (16, 12.5, 16), 'c', 'c', 'c', 'c'),
+        ],
+        render_type='minecraft:cutout'))
+    write_horizontal_bs('desert_camouflage_net')
+    write_json('models/item/desert_camouflage_net.json', item_block(f'{BLK}desert_camouflage_net'))
+
+    d_tent = Canvas(16, 16)
+    soft_burlap(d_tent, P.LINEN, 0, 0, 15, 15, 'dtent-cnv', base=4.0, contrast=0.24)
+    d_tent.hline(0, 15, 0, P.LINEN[5])
+    d_tent.hline(0, 15, 15, P.LINEN[2])
+    write_tex('block/desert_tent_canvas', d_tent)
+    write_json('models/block/desert_tent_roof.json', block_model(
+        {'t': f'{BLK}desert_tent_canvas', 'p': f'{BLK}iron_frame'},
+        [
+            box_el((0, 8, 0), (16, 14, 16), 't', 't', 't', 't'),
+            box_el((6, 14, 0), (10, 16, 16), 't', 't', 't', 't'),
+            box_el((7.2, 7.2, 0), (8.8, 8.2, 16), 'p', 'p', 'p', 'p'),
+        ]))
+    write_horizontal_bs('desert_tent_roof')
+    write_json('models/item/desert_tent_roof.json', item_block(f'{BLK}desert_tent_roof'))
+
+    dtw_closed = Canvas(16, 16)
+    soft_burlap(dtw_closed, P.LINEN, 0, 0, 15, 15, 'dtw-c', base=3.8, contrast=0.24)
+    dtw_closed.vline(7, 1, 14, P.LINEN[2])
+    dtw_closed.vline(8, 1, 14, P.LINEN[5])
+    dtw_closed.rect(4, 3, 11, 7, P.LINEN[3])
+    bevel(dtw_closed, P.LINEN, 4, 3, 11, 7, 5, 2)
+    write_tex('block/desert_tent_wall', dtw_closed)
+    write_json('models/block/desert_tent_wall_closed.json', block_model(
+        {'w': f'{BLK}desert_tent_wall', 'p': f'{BLK}iron_frame'},
+        [
+            box_el((0, 0, 6), (16, 16, 10), 'w', 'w', 'w', 'w'),
+            box_el((0, 0, 5.8), (1.2, 16, 10.2), 'p', 'p', 'p', 'p'),
+            box_el((14.8, 0, 5.8), (16, 16, 10.2), 'p', 'p', 'p', 'p'),
+        ]))
+    write_json('models/block/desert_tent_wall_open.json', block_model(
+        {'w': f'{BLK}desert_tent_wall', 'p': f'{BLK}iron_frame'},
+        [
+            box_el((0, 0, 6), (3.5, 16, 10), 'w', 'w', 'w', 'w'),
+            box_el((12.5, 0, 6), (16, 16, 10), 'w', 'w', 'w', 'w'),
+            box_el((0, 14, 6), (16, 16, 10), 'w', 'w', 'w', 'w'),
+            box_el((0, 0, 5.8), (1.2, 16, 10.2), 'p', 'p', 'p', 'p'),
+            box_el((14.8, 0, 5.8), (16, 16, 10.2), 'p', 'p', 'p', 'p'),
+        ]))
+    write_json('blockstates/desert_tent_wall.json', {
+        'variants': {
+            f'facing={f},open={op}': {
+                'model': f'{BLK}desert_tent_wall_' + ('open' if op == 'true' else 'closed'),
+                'y': horizontal_y(f),
+            }
+            for f in ('north', 'east', 'south', 'west') for op in ('false', 'true')
+        }
+    })
+    write_json('models/item/desert_tent_wall.json', item_block(f'{BLK}desert_tent_wall_closed'))
+
     # 3.4 corrugated_sheet
     corr = Canvas(16, 16)
     for y in range(16):
