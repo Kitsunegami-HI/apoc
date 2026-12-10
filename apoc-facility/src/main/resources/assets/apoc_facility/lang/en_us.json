@@ -139,5 +139,15 @@
   "apoc_facility.security.use_reader": "Use the electronic keycard reader beside this door.",
   "apoc_facility.security.keycard_required": "Access denied. Electronic keycard required.",
   "apoc_facility.security.denied": "Access denied. Invalid credential.",
-  "apoc_facility.security.unlocked": "Access granted."
+  "apoc_facility.security.unlocked": "Access granted.",
+  "apoc_facility.security.wants": "Locked. It wants the %s.",
+  "apoc_facility.site.entered": "%s %s",
+  "apoc_facility.site.key": "%s %s Key",
+  "apoc_facility.room.apoc_facility.military_storage": "Storeroom",
+  "apoc_facility.room.apoc_facility.military_armory": "Armory",
+  "structure.apoc_facility.watch_outpost": "Watchtower",
+  "structure.apoc_facility.road_outpost": "Checkpoint",
+  "structure.apoc_facility.safehouse": "Safehouse",
+  "structure.apoc_facility.small_camp": "Field Camp",
+  "structure.apoc_facility.strongpoint": "Strongpoint"
 }

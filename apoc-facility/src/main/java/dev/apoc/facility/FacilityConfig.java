@@ -51,6 +51,23 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The keys to a building's own locked rooms.").push("keys");
+    }
+
+    public static final ModConfigSpec.DoubleValue KEY_CONTAINER_CHANCE = BUILDER
+            .comment("The chance that a container in the building has one, as its loot is rolled.")
+            .defineInRange("containerChance", 0.5, 0.0, 1.0);
+
+    public static final ModConfigSpec.DoubleValue KEY_MOB_CHANCE = BUILDER
+            .comment("The chance that a hostile mob killed by a player in the building or near it has one.")
+            .defineInRange("mobChance", 0.08, 0.0, 1.0);
+
+    public static final ModConfigSpec.IntValue KEY_MOB_RANGE = BUILDER
+            .comment("How near: within this many blocks of the building.")
+            .defineInRange("mobRange", 32, 0, 128);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -75,6 +92,18 @@ public final class FacilityConfig {
 
     public static float razorWireInjurySeverity() {
         return (float) (SPEC.isLoaded() ? RAZOR_WIRE_INJURY_SEVERITY.get() : 0.25);
+    }
+
+    public static double keyContainerChance() {
+        return SPEC.isLoaded() ? KEY_CONTAINER_CHANCE.get() : 0.5;
+    }
+
+    public static double keyMobChance() {
+        return SPEC.isLoaded() ? KEY_MOB_CHANCE.get() : 0.08;
+    }
+
+    public static int keyMobRange() {
+        return SPEC.isLoaded() ? KEY_MOB_RANGE.get() : 32;
     }
 
     public static int safehouseRadius() {

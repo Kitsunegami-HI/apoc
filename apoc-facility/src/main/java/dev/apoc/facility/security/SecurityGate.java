@@ -2,10 +2,14 @@ package dev.apoc.facility.security;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.facility.site.Site;
+import dev.apoc.facility.site.SiteKeys;
+import dev.apoc.facility.site.Sites;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -114,12 +118,17 @@ public final class SecurityGate {
             return;
         }
         if (isOpen()) return;
-        if (!device && present(player, lock)) {
+        Optional<Site> site = Sites.at(level, parts.getFirst());
+        if (!device && present(player, lock, site)) {
             open(lock.autoCloseSeconds(), player);
             player.displayClientMessage(Component.translatable("apoc_facility.security.unlocked"), true);
         } else {
             String why = device || !lock.isLocked() ? "use_reader" : holdsCredential(player) ? "denied" : "locked";
-            player.displayClientMessage(Component.translatable("apoc_facility.security." + why), true);
+            // In a building with a name, the key has one too.
+            boolean named = site.isPresent() && !why.equals("use_reader") && !lock.keyRooms().isEmpty();
+            player.displayClientMessage(named
+                    ? Component.translatable("apoc_facility.security.wants", SiteKeys.key(site.get(), lock.keyRooms().getFirst()).getHoverName())
+                    : Component.translatable("apoc_facility.security." + why), true);
             level.playSound(null, parts.getFirst(), SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.8f, 1.2f);
         }
     }
@@ -131,11 +140,11 @@ public final class SecurityGate {
         return !check.isCanceled();
     }
 
-    /** Whether a key or keycard in {@code player}'s hands opens {@code lock}; a key wears by one use. */
-    static boolean present(Player player, AccessLock lock) {
+    /** Whether a key or keycard in {@code player}'s hands opens {@code lock}, in {@code site}; a key wears by one use. */
+    static boolean present(Player player, AccessLock lock, Optional<Site> site) {
         for (InteractionHand hand : InteractionHand.values()) {
             ItemStack stack = player.getItemInHand(hand);
-            if (!lock.matchesStack(stack)) continue;
+            if (!lock.matchesStack(stack, site.map(Site::id))) continue;
             if (stack.getItem() instanceof FacilityKeyItem) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
             return true;
         }
@@ -147,7 +156,7 @@ public final class SecurityGate {
     }
 
     /** The lock on it; one that is not locked if no part has any. */
-    private AccessLock lock() {
+    public AccessLock lock() {
         for (BlockPos part : parts) {
             if (level.getBlockEntity(part) instanceof SecurityLockBlockEntity be && be.lock().isLocked()) return be.lock();
         }

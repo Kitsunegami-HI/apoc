@@ -139,5 +139,15 @@
   "apoc_facility.security.use_reader": "请使用门旁的电子刷卡终端开门。",
   "apoc_facility.security.keycard_required": "拒绝访问：此处需要电子磁卡。",
   "apoc_facility.security.denied": "拒绝访问：凭证不匹配。",
-  "apoc_facility.security.unlocked": "验证通过，已解锁。"
+  "apoc_facility.security.unlocked": "验证通过，已解锁。",
+  "apoc_facility.security.wants": "已上锁，需要“%s”。",
+  "apoc_facility.site.entered": "%s %s",
+  "apoc_facility.site.key": "%s的%s钥匙",
+  "apoc_facility.room.apoc_facility.military_storage": "库房",
+  "apoc_facility.room.apoc_facility.military_armory": "军械室",
+  "structure.apoc_facility.watch_outpost": "哨塔",
+  "structure.apoc_facility.road_outpost": "路卡",
+  "structure.apoc_facility.safehouse": "安全屋",
+  "structure.apoc_facility.small_camp": "野战营地",
+  "structure.apoc_facility.strongpoint": "据点"
 }

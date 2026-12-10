@@ -3,6 +3,7 @@ package dev.apoc.facility;
 import dev.apoc.facility.security.AccessCredential;
 import dev.apoc.facility.security.FacilityKeyItem;
 import dev.apoc.facility.security.FacilityKeycardItem;
+import dev.apoc.facility.site.Site;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
@@ -85,6 +86,8 @@ public final class FacilityItems {
 
     public static void appendCredentialTooltip(ItemStack stack, List<Component> tooltip) {
         AccessCredential cred = credentialOf(stack);
+        // A building's own key says in its name all there is to say.
+        if (cred.facilityId().filter(Site::isId).isPresent()) return;
         if (cred.facilityId().isPresent()) {
             tooltip.add(Component.translatable("apoc_facility.tooltip.facility_id", cred.facilityId().get().toString()));
         }

@@ -153,9 +153,9 @@ public final class FacilityGameTests {
         ItemStack ticket = new ItemStack(FacilityItems.UNDERGROUND_WHITE_KEYCARD.get());
         for (String room : rooms.values()) {
             AccessLock lock = new AccessLock(Optional.empty(), List.of(ApocFacility.id(room)), LockMode.KEYCARD_ONLY, 0);
-            rooms.forEach((card, opens) -> h.assertTrue(lock.matchesStack(new ItemStack(card)) == opens.equals(room),
+            rooms.forEach((card, opens) -> h.assertTrue(lock.matchesStack(new ItemStack(card), Optional.empty()) == opens.equals(room),
                     card + (opens.equals(room) ? " does not open " : " opens ") + room));
-            h.assertFalse(lock.matchesStack(ticket), "the white card opens " + room);
+            h.assertFalse(lock.matchesStack(ticket, Optional.empty()), "the white card opens " + room);
         }
         h.succeed();
     }
