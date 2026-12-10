@@ -15,6 +15,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -22,7 +23,7 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 /**
  * The trade screens on the wire. The client says only what the player chose: which offer and how many
- * ({@link Buy}), which inventory slots to recycle ({@link Recycle}); the server checks it against the menu that is open
+ * ({@link Buy}), which inventory slots to recycle ({@link Recycle}), which commission ({@link Commission}); the server checks it against the menu that is open
  * and does it atomically. The server sends the menu's view when it changes ({@link View}) and how an action went
  * ({@link Notice}).
  */
@@ -92,6 +93,22 @@ public final class TradePayloads {
         }
     }
 
+    /** Take on the commission {@code id}, or hand it in, at the shelf menu {@code containerId}. */
+    public record Commission(int containerId, ResourceLocation id) implements CustomPacketPayload {
+        public static final Type<Commission> TYPE = new Type<>(ApocTrade.id("commission"));
+        public static final StreamCodec<FriendlyByteBuf, Commission> STREAM_CODEC = StreamCodec.of(
+                (buf, p) -> {
+                    buf.writeVarInt(p.containerId);
+                    buf.writeResourceLocation(p.id);
+                },
+                buf -> new Commission(buf.readVarInt(), buf.readResourceLocation()));
+
+        @Override
+        public Type<Commission> type() {
+            return TYPE;
+        }
+    }
+
     /** How the last action at menu {@code containerId} went, to show on its screen. */
     public record Notice(int containerId, boolean success, Component text) implements CustomPacketPayload {
         public static final Type<Notice> TYPE = new Type<>(ApocTrade.id("notice"));
@@ -146,6 +163,13 @@ public final class TradePayloads {
         if (allow(player)) handle(player, p);
     }
 
+    /** A commission taken on or handed in: at most one action a tick, at the shelf menu the player has open. */
+    public static void receive(ServerPlayer player, Commission p) {
+        if (allow(player) && player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
+            menu.commission(p.id());
+        }
+    }
+
     /** Handles a purchase on the server thread: only for the shelf menu the player has open, while it is still valid. */
     public static void handle(ServerPlayer player, Buy p) {
         if (player.containerMenu instanceof ShelfMenu menu && menu.containerId == p.containerId() && menu.stillValid(player)) {
@@ -162,9 +186,10 @@ public final class TradePayloads {
 
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("3");
+        PayloadRegistrar r = event.registrar("4");
         r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
+        r.playToServer(Commission.TYPE, Commission.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToClient(View.TYPE, View.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
         r.playToClient(Notice.TYPE, Notice.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
     }

@@ -10,7 +10,6 @@ import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
-import dev.apoc.trade.trust.Faction;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.trust.TrustCondition;
 import dev.apoc.trade.wallet.TradeRewards;
@@ -33,8 +32,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class TrustTests {
     private static final String EMPTY = "gametest/empty";
-    private static final ResourceLocation FARM = ApocTrade.id("farm");
-    private static final ResourceLocation CLINIC = ApocTrade.id("clinic");
+    /** 500, 2000 and 6000 for levels 2, 3 and 4, like {@link #CLINIC}. */
+    private static final ResourceLocation FARM = ApocTrade.id("gametest/farm");
+    private static final ResourceLocation CLINIC = ApocTrade.id("gametest/clinic");
     private static final ResourceLocation SHELF = ApocTrade.id("gametest/trust");
 
     private static Shelf.Offer offer(String id, long price, Reward reward, int trust, String lockedText) {
@@ -112,11 +112,18 @@ public final class TrustTests {
     /** Levels start at 1 and rise at each step of the faction's data; the condition reads as data. */
     @GameTest(template = EMPTY)
     public static void levelsFollowTheData(GameTestHelper h) {
-        Faction faction = TestPlayers.parse(h, Faction.CODEC, "{\"name\": \"Somebody\", \"trust\": [10, 20, 30]}");
-        int[] levels = {1, 1, 2, 2, 3, 4, 4};
-        long[] traded = {0, 9, 10, 19, 20, 30, 999};
-        for (int i = 0; i < levels.length; i++) {
-            h.assertTrue(faction.level(traded[i]) == levels[i], traded[i] + " should be level " + levels[i] + ", not " + faction.level(traded[i]));
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            h.assertTrue(Trust.level(player, FARM) == 1 && Trust.level(player, ApocTrade.id("gametest/nobody")) == 1, "everyone starts at 1");
+            int[] levels = {1, 2, 2, 3, 4, 4};
+            long[] more = {499, 1, 1499, 1, 4000, 9999};
+            for (int i = 0; i < levels.length; i++) {
+                Trust.get(player.server).add(player.getUUID(), FARM, more[i]);
+                h.assertTrue(Trust.level(player, FARM) == levels[i],
+                        Trust.get(player.server).traded(player.getUUID(), FARM) + " should be level " + levels[i] + ", not " + Trust.level(player, FARM));
+            }
+        } finally {
+            TestPlayers.leave(player);
         }
         Condition condition = TestPlayers.parse(h, Condition.CODEC, "{\"type\": \"apoc_trade:trust\", \"faction\": \"" + FARM + "\", \"level\": 2}");
         h.assertTrue(condition.equals(new TrustCondition(FARM, 2)), "the condition read as " + condition);

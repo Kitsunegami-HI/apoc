@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/guild", "title": "Test deliver", "task": {"type": "deliver", "ingredient": {"item": "minecraft:stick"}, "count": 8}, "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond"}}, "trust": 50}

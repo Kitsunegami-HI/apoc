@@ -1,5 +1,6 @@
 package dev.apoc.trade.shelf;
 
+import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.point.TradeMenus;
@@ -96,11 +97,18 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
             int before = Trust.level(viewer, faction.get());
             // The money that changed hands, paid or earned.
             Trust.get(viewer.server).add(viewer.getUUID(), faction.get(), Math.abs(Accounts.get(viewer.server).total(viewer.getUUID()) - balance));
-            int now = Trust.level(viewer, faction.get());
-            if (now > before) text = text.copy().append("\n").append(Component.translatable("apoc_trade.trust.up", Trust.name(faction.get()), now));
+            text = Trust.risen(viewer, faction.get(), before, text);
         }
         TradePayloads.notice(viewer, this, bought, text);
         return r;
+    }
+
+    /** Takes on the commission {@code id}, or hands it in, and tells the player how it went. */
+    public void commission(ResourceLocation id) {
+        if (faction.isEmpty()) return;
+        markDirty();
+        Commissions.Result r = Commissions.act(viewer, faction.get(), id);
+        TradePayloads.notice(viewer, this, r.success(), r.text());
     }
 
     /** Server: which load of the shelf data the current view shows. */

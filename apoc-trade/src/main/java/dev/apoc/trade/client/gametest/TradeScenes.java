@@ -8,6 +8,7 @@ import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
+import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.point.TradePoints;
@@ -151,7 +152,24 @@ public final class TradeScenes {
                     money(p, 900);
                     Trust trust = Trust.get(p.server);
                     trust.add(p.getUUID(), ApocTrade.id("farm"), 480 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
-                }, s -> buy(s), s -> new double[] {0, 0}));
+                }, s -> buy(s), s -> new double[] {0, 0}),
+                new Scene("merchant_commissions", TradePoints.Kind.SHELF, ApocTrade.id("farm"), p -> {
+                    money(p, 900);
+                    Trust trust = Trust.get(p.server);
+                    trust.add(p.getUUID(), ApocTrade.id("farm"), 600 - trust.traded(p.getUUID(), ApocTrade.id("farm")));
+                    // One under way, one ready.
+                    for (String id : new String[] {"farm_melons", "farm_breed"}) {
+                        if (!Commissions.accepted(p, ApocTrade.id(id))) Commissions.act(p, ApocTrade.id("farm"), ApocTrade.id(id));
+                    }
+                    p.getInventory().add(new ItemStack(Items.MELON, 6));
+                }, s -> {
+                    clickTab(s, 1);
+                    // Once the tab is laid out: the second one's button (the melons the first time, an order after).
+                    Minecraft.getInstance().tell(() -> {
+                        selectRow(s, 1);
+                        buy(s);
+                    });
+                }, s -> new double[] {0, 0}));
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
                 for (Scene scene : scenes) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));

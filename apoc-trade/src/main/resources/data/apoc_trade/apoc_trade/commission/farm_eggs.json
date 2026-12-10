@@ -1,0 +1,9 @@
+{
+  "faction": "apoc_trade:farm",
+  "title": {"translate": "apoc_trade.commission.farm_eggs.title"},
+  "text": {"translate": "apoc_trade.commission.farm_eggs.text"},
+  "task": {"type": "deliver", "ingredient": {"item": "minecraft:egg"}, "count": 12},
+  "reward": {"type": "apoc_trade:money", "amount": 30, "reason": "apoc_trade:commission"},
+  "trust": 20,
+  "daily": true
+}

@@ -1,0 +1,8 @@
+{
+  "faction": "apoc_trade:scavengers",
+  "title": {"translate": "apoc_trade.commission.scavengers_tags.title"},
+  "text": {"translate": "apoc_trade.commission.scavengers_tags.text"},
+  "task": {"type": "deliver", "ingredient": {"item": "minecraft:name_tag"}, "count": 2, "extracted": true},
+  "reward": {"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"},
+  "trust": 100
+}

@@ -1,0 +1,9 @@
+{
+  "faction": "apoc_trade:military",
+  "title": {"translate": "apoc_trade.commission.military_arrows.title"},
+  "text": {"translate": "apoc_trade.commission.military_arrows.text"},
+  "task": {"type": "deliver", "ingredient": {"item": "minecraft:arrow"}, "count": 32},
+  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
+  "trust": 20,
+  "daily": true
+}

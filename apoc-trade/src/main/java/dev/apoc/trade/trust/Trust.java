@@ -1,7 +1,9 @@
 package dev.apoc.trade.trust;
 
+import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.wallet.Mailbox;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +34,7 @@ public final class Trust extends SavedData {
         return traded.getOrDefault(player, Map.of()).getOrDefault(faction, 0L);
     }
 
+    /** {@code money} more, or what counts as money (a commission's trust). */
     public void add(UUID player, ResourceLocation faction, long money) {
         traded.computeIfAbsent(player, p -> new HashMap<>()).merge(faction, money, Long::sum);
         setDirty();
@@ -39,7 +42,24 @@ public final class Trust extends SavedData {
 
     /** How far {@code faction} trusts {@code player}: level 1 and up (1 for a faction the data packs do not have). */
     public static int level(ServerPlayer player, ResourceLocation faction) {
-        return Faction.LOADER.get(faction).map(f -> f.level(get(player.server).traded(player.getUUID(), faction))).orElse(1);
+        List<Long> trust = Faction.LOADER.get(faction).map(Faction::trust).orElse(List.of());
+        long traded = get(player.server).traded(player.getUUID(), faction);
+        int level = 1;
+        while (level <= trust.size() && traded >= trust.get(level - 1) && Commissions.promoted(player, faction, level + 1)) level++;
+        return level;
+    }
+
+    /** The level {@code player} traded enough for and needs only the promotion to; 0 if none. */
+    public static int due(ServerPlayer player, ResourceLocation faction) {
+        List<Long> trust = Faction.LOADER.get(faction).map(Faction::trust).orElse(List.of());
+        int level = level(player, faction);
+        return level <= trust.size() && get(player.server).traded(player.getUUID(), faction) >= trust.get(level - 1) ? level + 1 : 0;
+    }
+
+    /** {@code text}, and that the faction's trust rose, if it is above {@code before}. */
+    public static Component risen(ServerPlayer player, ResourceLocation faction, int before, Component text) {
+        int now = level(player, faction);
+        return now <= before ? text : text.copy().append("\n").append(Component.translatable("apoc_trade.trust.up", name(faction), now));
     }
 
     /** The faction's name, or its id. */
@@ -51,7 +71,8 @@ public final class Trust extends SavedData {
     public static Optional<Component> line(ServerPlayer player, ResourceLocation faction) {
         return Faction.LOADER.get(faction).map(f -> {
             long traded = get(player.server).traded(player.getUUID(), faction);
-            int level = f.level(traded);
+            int level = level(player, faction);
+            if (due(player, faction) > 0) return Component.translatable("apoc_trade.trust.promotion", f.name(), level);
             if (level > f.trust().size()) return Component.translatable("apoc_trade.trust.top", f.name(), level);
             return Component.translatable("apoc_trade.trust.next", f.name(), level, Mailbox.money(f.trust().get(level - 1) - traded));
         });

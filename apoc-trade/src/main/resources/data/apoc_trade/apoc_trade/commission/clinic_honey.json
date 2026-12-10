@@ -1,0 +1,9 @@
+{
+  "faction": "apoc_trade:clinic",
+  "title": {"translate": "apoc_trade.commission.clinic_honey.title"},
+  "text": {"translate": "apoc_trade.commission.clinic_honey.text"},
+  "task": {"type": "deliver", "ingredient": {"item": "minecraft:honey_bottle"}, "count": 3},
+  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
+  "trust": 20,
+  "daily": true
+}
