@@ -79,6 +79,18 @@ public final class GunGameTests {
         h.assertTrue(state(t).core(anatomy(t)) == 4, "3 and 1 should take (3 + 1) × 2 × 1.5 off the core's 16, left " + state(t).core(anatomy(t)));
         h.assertTrue(t.getHealth() == 22, "3 and 1 to the core should take 8 off 30, left " + t.getHealth());
         h.assertTrue(rings.size() == 1, "one round to the core rang " + rings.size() + " times");
+
+        // All of it through armour: the first is nothing.
+        rings.clear();
+        Infected other = target(h, Archetype.SHAMBLER);
+        NeoForge.EVENT_BUS.addListener(hear);
+        try {
+            fire(h, other, core(other).add(0, 0, -15), core(other), 0, 4);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(hear);
+        }
+        h.assertTrue(state(other).core(anatomy(other)) == 4, "0 and 4 left the core's 16 at " + state(other).core(anatomy(other)));
+        h.assertTrue(rings.size() == 1, "one round to the core, all of it through armour, rang " + rings.size() + " times");
         h.succeed();
     }
 
@@ -91,6 +103,15 @@ public final class GunGameTests {
         fire(h, t, core(t).add(0, 0, -15), core(t), 2, 2);
         h.assertTrue(!t.isLying(), "the round did not wake it");
         h.assertTrue(state(t).core(anatomy(t)) == 4, "2 and 2 should take (2 + 2) × 2 × 1.5 off the core's 16, left " + state(t).core(anatomy(t)));
+        h.succeed();
+    }
+
+    /** One that comes in aslant lands where it meets the body, not where it came within a hand's breadth of it. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void oneAslantLandsWhereItMeetsTheBody(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        fire(h, t, onBody(t, -1.75, 1.05, 3.3), onBody(t, 0.25, 1.05, 0.3), 4, 0);
+        h.assertTrue(state(t).limbHealth(anatomy(t), Limb.RIGHT_ARM) == 6, "it left the right arm " + state(t).limbHealth(anatomy(t), Limb.RIGHT_ARM));
         h.succeed();
     }
 

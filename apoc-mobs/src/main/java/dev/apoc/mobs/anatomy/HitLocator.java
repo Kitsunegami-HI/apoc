@@ -81,7 +81,7 @@ public final class HitLocator {
             return new Hit(source, Hit.Where.CORE, null, category);
         }
         if (anatomy.limbs().isEmpty() || lying(target)) return new Hit(source, Hit.Where.TRUNK, null, category);
-        Vec3 point = box.inflate(PROJECTILE_MARGIN).clip(from, to).orElse(null);
+        Vec3 point = box.clip(from, to).or(() -> box.inflate(PROJECTILE_MARGIN).clip(from, to)).orElse(null);
         if (point == null) {
             if (!nearestIfMissed) return new Hit(source, Hit.Where.TRUNK, null, category);
             point = closest(box, from, to);

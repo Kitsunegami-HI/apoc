@@ -2,6 +2,8 @@ package dev.apoc.mobs.anatomy;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.entity.Infected;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -38,12 +40,20 @@ public final class AnatomyEvents {
             state.pending = null;
             return;
         }
-        // The rest of a round lands where the first of it did, though that woke it and it is on its feet now.
+        DamageSource source = event.getSource();
+        Entity round = source.is(HitLocator.STRUCK) ? source.getDirectEntity() : null;
         long now = target.level().getGameTime();
-        Hit hit = state.last != null && state.lastAt == now ? state.last.rest(event.getSource()) : null;
-        if (hit == null) hit = HitLocator.locate(target, anatomy, state, event.getSource());
-        state.pending = state.last = hit;
-        state.lastAt = now;
+        Hit hit;
+        if (round != null && state.last != null && state.last.id() == round.getId() && state.last.at() == now) {
+            // Guns deal what of a round goes through armour as a hit of its own. It lands where the first did, though that
+            // woke the infected and it is on its feet now.
+            hit = new Hit(source, state.last.where(), state.last.limb(), DamageCategory.of(source));
+        } else {
+            hit = HitLocator.locate(target, anatomy, state, source);
+            state.last = round == null ? null : new AnatomyState.Round(round.getId(), now, hit.where(), hit.limb());
+            state.rang = false;
+        }
+        state.pending = hit;
         if (hit.where() == Hit.Where.CORE) event.setAmount(event.getAmount() * anatomy.core().multiplier());
     }
 
@@ -79,7 +89,8 @@ public final class AnatomyEvents {
                     state.setShattered();
                     shattered = true;
                 }
-                if (shattered || !hit.rest()) Feedback.core(target, anatomy, shattered);
+                if (shattered || !state.rang) Feedback.core(target, anatomy, shattered);
+                state.rang = true;
             }
             case LIMB -> {
                 Limb limb = hit.limb();
