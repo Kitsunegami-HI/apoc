@@ -13,6 +13,7 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.map.Silhouette;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.service.ArkQuery;
 import java.util.Collection;
@@ -49,6 +50,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
+ *   <li>{@code hull silhouette}: takes the hull's silhouette again, after building on it (it is also taken when the hull
+ *   is placed and every time the server starts).</li>
  *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
  *   <li>{@code builder list}</li>
  * </ul>
@@ -96,7 +99,9 @@ public final class ArkCommands {
                                 .executes(c -> prepareLanding(c.getSource()))))
                 .then(Commands.literal("hull")
                         .then(Commands.literal("place")
-                                .executes(c -> placeHull(c.getSource()))))
+                                .executes(c -> placeHull(c.getSource())))
+                        .then(Commands.literal("silhouette")
+                                .executes(c -> sampleSilhouette(c.getSource()))))
                 .then(Commands.literal("builder")
                         .then(Commands.literal("add")
                                 .then(Commands.argument("players", GameProfileArgument.gameProfile())
@@ -211,6 +216,19 @@ public final class ArkCommands {
         String points = state.points().keySet().stream().map(ArkPoint::serializedName).collect(Collectors.joining(", "));
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.hull.placed", state.hull().map(Object::toString).orElse("?"), points), true);
         return state.points().size();
+    }
+
+    private static int sampleSilhouette(CommandSourceStack source) {
+        var sampling = ArkHull.sampleSilhouette(source.getServer());
+        if (sampling.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.hull.silhouette_failed"));
+            return 0;
+        }
+        sampling.get().whenCompleteAsync((s, e) -> {
+            if (e != null) source.sendFailure(Component.translatable("apoc_ark.command.hull.silhouette_failed"));
+            else source.sendSuccess(() -> Component.translatable("apoc_ark.command.hull.silhouette", s.filled() * Silhouette.CELL * Silhouette.CELL), true);
+        }, source.getServer());
+        return 1;
     }
 
     private static int addBuilders(CommandSourceStack source, Collection<GameProfile> players) {

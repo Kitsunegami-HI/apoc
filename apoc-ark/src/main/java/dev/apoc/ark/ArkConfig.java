@@ -86,6 +86,12 @@ public final class ArkConfig {
                     "Move the free-build zones with it.")
             .define("hullCenter", "0 200 0", ArkConfig::isBlockPos);
 
+    private static final ModConfigSpec.IntValue HOVER_HEIGHT = BUILDER
+            .comment("Server: how high over the surface the ark is seen, as a y there: the hull's bottom hangs at this height over the",
+                    "anchor. Only for looks (the silhouette in the sky from the ground, the ground far below from aboard): the ark",
+                    "is a dimension of its own. The default is above the build height, so nobody can climb up into it.")
+            .defineInRange("hoverHeight", 400, 64, 2000);
+
     static {
         BUILDER.pop();
         BUILDER.push("travelGate");
@@ -183,19 +189,20 @@ public final class ArkConfig {
      * @param landingRadius half the side of the landing area round the anchor, in blocks
      * @param hullTemplate  the structure template placed as its hull
      * @param hullCenter    where the template goes: centred on x and z, its bottom at y
+     * @param hoverHeight   how high over the surface its bottom is seen
      */
     public record Ship(ResourceKey<Level> dimension, ResourceKey<Level> surface, Optional<ColumnPos> anchor, int landingRadius,
-                       ResourceLocation hullTemplate, BlockPos hullCenter) {
+                       ResourceLocation hullTemplate, BlockPos hullCenter, int hoverHeight) {
         public static final Ship DEFAULT = new Ship(ArkDimension.ARK, Level.OVERWORLD, Optional.empty(), 256,
-                ApocArk.id("ark/placeholder_hull"), new BlockPos(0, 200, 0));
+                ApocArk.id("ark/placeholder_hull"), new BlockPos(0, 200, 0), 400);
 
         public Ship inDimension(ResourceKey<Level> other) {
-            return new Ship(other, surface, anchor, landingRadius, hullTemplate, hullCenter);
+            return new Ship(other, surface, anchor, landingRadius, hullTemplate, hullCenter, hoverHeight);
         }
 
         /** The same ship over {@code surface}, anchored at {@code x, z} with a landing area of {@code radius}. */
         public Ship over(ResourceKey<Level> otherSurface, int x, int z, int radius) {
-            return new Ship(dimension, otherSurface, Optional.of(new ColumnPos(x, z)), radius, hullTemplate, hullCenter);
+            return new Ship(dimension, otherSurface, Optional.of(new ColumnPos(x, z)), radius, hullTemplate, hullCenter, hoverHeight);
         }
     }
 
@@ -294,7 +301,7 @@ public final class ArkConfig {
 
     private static void reload() {
         loaded = rulesFrom(ARK_DIMENSIONS.get(), DIMENSION.get(), PERMIT_ONLY_TRAVEL.get(), PROTECT_BLOCKS.get(), FREE_BUILD_ZONES.get());
-        loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), ANCHOR.get(), LANDING_RADIUS.get(), HULL_TEMPLATE.get(), HULL_CENTER.get());
+        loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), ANCHOR.get(), LANDING_RADIUS.get(), HULL_TEMPLATE.get(), HULL_CENTER.get(), HOVER_HEIGHT.get());
         loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         String region = RETIRED_REGION.get();
@@ -318,7 +325,7 @@ public final class ArkConfig {
     /** The ship a freshly written config gives (see {@link #defaultRules}). */
     public static Ship defaultShip() {
         return shipFrom(DIMENSION.getDefault(), SURFACE.getDefault(), ANCHOR.getDefault(), LANDING_RADIUS.getDefault(), HULL_TEMPLATE.getDefault(),
-                HULL_CENTER.getDefault());
+                HULL_CENTER.getDefault(), HOVER_HEIGHT.getDefault());
     }
 
     /** The pre-generation budget a freshly written config gives. */
@@ -337,9 +344,9 @@ public final class ArkConfig {
         return new Rules(arkDimensions(arkDimensions, dimension(hullDimension)), permitOnly, protect, parsed);
     }
 
-    private static Ship shipFrom(String hullDimension, String surface, String anchor, int landingRadius, String template, String center) {
+    private static Ship shipFrom(String hullDimension, String surface, String anchor, int landingRadius, String template, String center, int hoverHeight) {
         return new Ship(dimension(hullDimension), dimension(surface), parseAnchor(anchor).orElse(Optional.empty()), landingRadius,
-                ResourceLocation.parse(template), parseBlockPos(center).orElse(Ship.DEFAULT.hullCenter()));
+                ResourceLocation.parse(template), parseBlockPos(center).orElse(Ship.DEFAULT.hullCenter()), hoverHeight);
     }
 
     /**
