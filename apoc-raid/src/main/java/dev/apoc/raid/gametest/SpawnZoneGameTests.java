@@ -153,7 +153,7 @@ public final class SpawnZoneGameTests {
     }
 
     /**
-     * In the middle of a no-spawn zone, or of a safe zone, what would come comes to a spawn zone an admin set, however
+     * In the middle of a no-spawn zone, or over one, or in a safe zone, what would come comes to a spawn zone an admin set, however
      * small, and nowhere else (one place tried for each: a place drawn at random seldom lies in it); with that gone, nothing.
      */
     @GameTest(template = ARENA, batch = "spawn_zone_look")
@@ -169,20 +169,25 @@ public final class SpawnZoneGameTests {
             BlockPos a = zone.from(), b = zone.to();
             h.assertTrue(command(level, "spawnzone add gametest_zone box " + a.getX() + " " + a.getY() + " " + a.getZ() + " " + b.getX() + " "
                     + b.getY() + " " + b.getZ()) == 1, "/apoc_raid spawnzone add did not add it");
-            for (boolean safe : new boolean[] {false, true}) {
-                if (safe) Regions.pin(level, region, Optional.of(HAVEN));
+            Vec3 floor = player.position();
+            BlockPos low = player.blockPosition().offset(-64, 0, -64), high = player.blockPosition().offset(64, 2, 64);
+            DirectorSettings below = open.withNoSpawnZones(List.of(SpawnZone.box("test", Level.OVERWORLD, low, high)));
+            for (String where : List.of("in a no-spawn zone", "over a no-spawn zone", "in a safe zone")) {
+                DirectorSettings s = where.equals("in a no-spawn zone") ? shut : where.equals("over a no-spawn zone") ? below : open;
+                player.setPos(floor.add(0, s == below ? 3 : 0, 0));
+                if (s == open) Regions.pin(level, region, Optional.of(HAVEN));
                 List<Mob> now = new ArrayList<>();
                 for (int look = 0; look < 4; look++) {
-                    List<Mob> came = Director.evaluate(level, List.of(player), safe ? open : shut, SKELETONS, level.getRandom(), 1, 0);
+                    List<Mob> came = Director.evaluate(level, List.of(player), s, SKELETONS, level.getRandom(), 1, 0);
                     now.addAll(came);
                     discard(came); // out of the next one's way
                 }
-                String where = safe ? "in a safe zone" : "in a no-spawn zone";
                 h.assertTrue(now.size() >= 3, where + ", " + now.size() + " came to the spawn zone in four looks");
                 for (Mob mob : now) {
                     h.assertTrue(zone.covers(level.dimension(), mob.blockPosition()), where + ", one came outside the spawn zone, at " + h.relativePos(mob.blockPosition()));
                 }
             }
+            Regions.pin(level, region, Optional.empty());
             h.assertTrue(command(level, "spawnzone list") == 1, "/apoc_raid spawnzone list does not show it");
             h.assertTrue(command(level, "spawnzone remove gametest_zone") == 1, "/apoc_raid spawnzone remove did not remove it");
             for (int look = 0; look < 4; look++) spawned.addAll(Director.evaluate(level, List.of(player), shut, SKELETONS, level.getRandom()));

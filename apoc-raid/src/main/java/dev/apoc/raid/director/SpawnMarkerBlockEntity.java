@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class SpawnMarkerBlockEntity extends BlockEntity {
     private static final int LEAST = 1, MOST = 3, RADIUS = 4;
     /** The most of each it takes. */
-    private static final int MAX_COUNT = 32, MAX_RADIUS = 32;
+    private static final int MAX_COUNT = 16, MAX_RADIUS = 16;
 
     private Optional<ResourceLocation> pool = Optional.empty();
     private int least = LEAST;

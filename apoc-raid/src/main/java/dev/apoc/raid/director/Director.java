@@ -336,9 +336,7 @@ public final class Director {
         RegionQuery.Info region = RegionQuery.get().at(level, middle);
         // In a safe zone nothing comes to them but in a spawn zone.
         boolean safe = settings.respectSafeZones() && region.safeZone();
-        if (safe && SpawnZones.spawnZonesNear(level, middle, Mth.ceil(settings.clusterRadius() + settings.maxDistance()), settings.spawnZones()).isEmpty()) {
-            return Look.NONE;
-        }
+        if (safe && cluster.stream().allMatch(p -> spawnZonesNear(level, p, settings).isEmpty())) return Look.NONE;
         // Who the players are and how long they have stayed out: how many come, and how strong (#87).
         Pressure pressure = Pressure.of(level, cluster, middle, region, settings);
         float miasma = Math.min(region.miasma(), pressure.miasmaCap());
@@ -403,9 +401,9 @@ public final class Director {
             if (drawn.isEmpty()) break; // no role with a share has an entry that fits
             SpawnPool.Entry entry = drawn.get();
             EntityType<?> type = entry.type().orElseThrow();
-            Predicate<BlockPos> place = spot -> (!safe || SpawnZones.allow(level, spot, settings.spawnZones())) && entry.indoor().allows(indoors(level, spot))
+            Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot))
                     && entry.matches(night, strengthAt.apply(spot).region(), strengthAt.apply(spot).miasma());
-            Optional<BlockPos> first = findSpawnPos(level, cluster, type, placing, random, hotspot, cells, place, pressure.weights(), weather);
+            Optional<BlockPos> first = findSpawnPos(level, cluster, type, placing, random, hotspot, cells, place, pressure.weights(), weather, safe);
             if (first.isEmpty()) {
                 // Out of the shut-in walk's budget every spot reads as shut in; and a few misses in a row mean no room now.
                 if (settings.enclosedCheck() && cells[0] <= 0 || ++misses >= MAX_MISSES) break;
@@ -494,38 +492,41 @@ public final class Director {
                                                   DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot) {
         Weather weather = cluster.isEmpty() ? Weather.clear(settings) : Weather.at(level, middle(cluster), settings);
         return findSpawnPos(level, cluster, type, weather.placing(settings), random, hotspot,
-                new int[] {settings.enclosedCellsPerLook()}, spot -> true, null, weather);
+                new int[] {settings.enclosedCellsPerLook()}, spot -> true, null, weather, false);
     }
 
     /**
      * ...placed around a player of the cluster drawn by {@code weights} (their {@link Pressure} shares), or any alike, the
-     * direction leaning on noise and from behind as {@code weather} says.
+     * direction leaning on noise and from behind as {@code weather} says; if they are {@code safe} (in a safe zone), only in
+     * a spawn zone.
      */
     private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                    DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells,
-                                                   Predicate<BlockPos> place, @Nullable List<Double> weights, Weather weather) {
+                                                   Predicate<BlockPos> place, @Nullable List<Double> weights, Weather weather, boolean safe) {
         List<ServerPlayer> everyone = activePlayers(level);
         ToDoubleFunction<Player> sight = sightOf(level);
-        int reach = Mth.ceil(settings.maxDistance());
-        List<SpawnZone> zones = cluster.stream().flatMap(p -> SpawnZones.spawnZonesNear(level, p.blockPosition(), reach, settings.spawnZones()).stream())
-                .distinct().toList();
         for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
             Player anchor = anchor(cluster, weights, random);
             double angle = angle(weather, anchor.getViewVector(1), hotspot == null ? null : hotspot.subtract(anchor.position()), random);
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
-            BlockPos aim = new BlockPos(Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
-                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance));
-            Predicate<BlockPos> there = place;
-            if (!zones.isEmpty() && forbidden(level, aim, settings)) {
+            BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
+                    Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place);
+            List<SpawnZone> zones = spawnZonesNear(level, anchor, settings);
+            if (zones.isEmpty()) {
+                if (safe) continue;
+            } else if (ground != null && (safe ? !SpawnZones.allow(level, ground, settings.spawnZones()) : forbidden(level, ground, settings))) {
                 SpawnZone zone = zones.get(random.nextInt(zones.size()));
-                if (!zone.near(level.dimension(), anchor.blockPosition(), reach)) continue;
-                aim = zone.somewhere(anchor.blockPosition(), reach, random);
-                there = place.and(spot -> zone.covers(level.dimension(), spot));
+                BlockPos in = zone.somewhere(anchor.blockPosition(), Mth.ceil(settings.maxDistance()), random);
+                ground = groundNear(level, type, in.getX(), in.getY(), in.getZ(), place.and(spot -> zone.covers(level.dimension(), spot)));
             }
-            BlockPos ground = groundNear(level, type, aim.getX(), aim.getY(), aim.getZ(), there);
             if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
+    }
+
+    /** The spawn zones within reach of {@code player}'s spawns. */
+    private static List<SpawnZone> spawnZonesNear(ServerLevel level, Player player, DirectorSettings settings) {
+        return SpawnZones.spawnZonesNear(level, player.blockPosition(), Mth.ceil(settings.maxDistance()), settings.spawnZones());
     }
 
     /** Whether a no-spawn zone or a safe zone keeps {@code at} free. */

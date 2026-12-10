@@ -165,8 +165,10 @@ public final class SpawnMarkers {
             EntityType<?> type = entry.type().orElseThrow();
             BlockPos spot = spot(level, type, at, marker.radius(), random, place -> level.getWorldBorder().isWithinBounds(place)
                     && entry.indoor().allows(Director.indoors(level, place)) && hidden(place, type, everyone, settings, sight));
-            if (spot == null) continue;
-            List<Mob> stack = Director.spawn(level, type, spot, random, settings.capServer() - DirectorIndex.total(), MobSpawnType.NATURAL);
+            if (spot == null) break; // no room now
+            // A jockey comes as several, and only where so many are wanted.
+            int room = Math.min(wanted - came.size(), settings.capServer() - DirectorIndex.total());
+            List<Mob> stack = Director.spawn(level, type, spot, random, room, MobSpawnType.NATURAL);
             for (Mob mob : stack) {
                 DirectorIndex.setRole(mob, mob.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
                 mob.setData(FROM, at);
