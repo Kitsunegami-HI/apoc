@@ -1,6 +1,7 @@
 package dev.apoc.ark.client.ferry;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferry;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import java.util.TreeSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -25,10 +27,14 @@ import org.joml.Vector3f;
 public final class FerryRenderer extends EntityRenderer<Ferry> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(ApocArk.id("ferry"), "main");
     private static final ResourceLocation TEXTURE = ApocArk.id("textures/entity/ferry.png"), GLOW = ApocArk.id("textures/entity/ferry_glow.png");
-    /** How far a door slides back, and out, in the model's pixels (16 a block); how far the ramp folds down, in degrees. */
-    private static final float DOOR_BACK = 24, DOOR_OUT = 2, RAMP = 110;
-    /** How far the legs draw in as it flies, in pixels. */
-    private static final float LEGS_IN = 8;
+    /** How far a door slides back, in the model's pixels (16 a block); how far the ramp folds down, in degrees. */
+    private static final float DOOR_BACK = 21, RAMP = 59;
+    /** How small the legs draw in as it flies: across, and up. */
+    private static final float LEGS_ACROSS = 0.45f, LEGS_UP = 0.2f;
+    /** From where a leg hangs to the ground, in pixels. */
+    private static final float LEG = 14;
+    /** The block light inside, whatever it is outside: the cabin's own lamps. */
+    private static final int CABIN_LIGHT = 12;
     /** Degrees its thrusters tilt, and its nose dips, for every block a tick it flies on. */
     private static final float TILT = 45, DIP = 12, TILT_MOST = 30;
     /** How far the rings turn in a tick, in degrees: more the harder the thrusters burn. */
@@ -36,6 +42,8 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
 
     private final ModelPart root;
     private final List<ModelPart> rings, thrusters, doors, ramps, legs;
+    /** The inside, lit by its own lamps, and the windows, see-through: each is drawn on its own. */
+    private final ModelPart cabin, glass;
     /** Where the thrusters blow from, in the model's blocks. */
     private final List<Vector3f> nozzles;
 
@@ -49,6 +57,8 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         TreeSet<String> names = new TreeSet<>();
         root.visit(new PoseStack(), (pose, path, index, cube) -> names.addAll(Arrays.asList(path.split("/"))));
         legs = parts(names.stream().filter(n -> n.startsWith("leg_")).toArray(String[]::new));
+        cabin = root.getChild("cabin");
+        glass = root.getChild("glass");
         nozzles = List.of(nozzle("ring_left"), nozzle("ring_right"));
     }
 
@@ -84,8 +94,16 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         stack.mulPose(Axis.XP.rotationDegrees(-ahead * DIP));
         stack.scale(-1, -1, 1);
         stack.translate(0, -1.5f, 0);
-        root.render(stack, buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
+        VertexConsumer solid = buffers.getBuffer(RenderType.entityCutout(TEXTURE));
+        glass.visible = false;
+        cabin.visible = false;
+        root.render(stack, solid, light, OverlayTexture.NO_OVERLAY);
+        cabin.visible = true;
+        int inside = LightTexture.pack(Math.max(LightTexture.block(light), CABIN_LIGHT), LightTexture.sky(light));
+        cabin.render(stack, solid, inside, OverlayTexture.NO_OVERLAY);
         root.render(stack, buffers.getBuffer(RenderType.eyes(GLOW)), light, OverlayTexture.NO_OVERLAY);
+        glass.visible = true;
+        glass.render(stack, buffers.getBuffer(RenderType.entityTranslucentCull(TEXTURE)), light, OverlayTexture.NO_OVERLAY);
         for (Vector3f nozzle : nozzles) {
             stack.pushPose();
             stack.translate(nozzle.x, nozzle.y, nozzle.z);
@@ -113,14 +131,14 @@ public final class FerryRenderer extends EntityRenderer<Ferry> {
         root.getAllParts().forEach(ModelPart::resetPose);
         for (ModelPart thruster : thrusters) thruster.xRot += tilt(ahead) * Mth.DEG_TO_RAD;
         for (int i = 0; i < rings.size(); i++) rings.get(i).yRot += (i % 2 == 0 ? 1 : -1) * (float) Math.toRadians(time * SPIN % 360);
-        for (ModelPart door : doors) {
-            door.x += Math.signum(door.x) * DOOR_OUT * Math.min(1, now.doors() * 5);
-            door.z += DOOR_BACK * now.doors();
-        }
+        for (ModelPart door : doors) door.z += DOOR_BACK * now.doors();
         for (ModelPart ramp : ramps) ramp.xRot -= RAMP * Mth.DEG_TO_RAD * now.doors();
         // Sinking onto its legs, it keeps its feet on the pad.
         float sunk = now.up() < 0 ? (float) -now.up() * 16 : 0;
-        for (ModelPart leg : legs) leg.y -= LEGS_IN * (1 - now.legs()) + sunk;
+        for (ModelPart leg : legs) {
+            leg.xScale = Mth.lerp(now.legs(), LEGS_ACROSS, 1);
+            leg.yScale = Mth.lerp(now.legs(), LEGS_UP, 1) - sunk / LEG;
+        }
     }
 
     @Override

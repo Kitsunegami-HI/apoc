@@ -12,6 +12,7 @@
 | `px.py`、`blocks.py` | 像素画工具：画布、描边、可复现的噪声；木板、金属、倒角、铆钉、风化 |
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
+| `partmodel.py`、`ferry.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222） |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张 |
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
 | `medical.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条），全部 10 种 |
@@ -45,6 +46,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | mod | 写哪些文件 | 生成器 |
 | --- | --- | --- |
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `textures/item/landing_pod.png`；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
+| apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
