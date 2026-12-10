@@ -17,6 +17,8 @@
   "apoc_ark.command.builder.none": "Nobody may build on the ark",
   "apoc_ark.command.builder.list": "%s ark builders: %s",
   "apoc_ark.command.enter": "Took %s players aboard",
+  "apoc_ark.command.camp.placed": "A camp is being placed at %s, %s",
+  "apoc_ark.command.camp.failed": "Could not place the camp; see the server log",
   "apoc_ark.command.hull.placed": "Placed the hull %s; points: %s",
   "apoc_ark.command.hull.failed": "Could not place the hull; see the server log",
   "apoc_ark.command.hull.silhouette": "Took the hull's silhouette: about %s square blocks of it show from the ground",

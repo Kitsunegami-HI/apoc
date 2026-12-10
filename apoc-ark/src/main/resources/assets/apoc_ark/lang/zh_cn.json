@@ -17,6 +17,8 @@
   "apoc_ark.command.builder.none": "方舟上还没有建造者",
   "apoc_ark.command.builder.list": "方舟建造者 %s 人：%s",
   "apoc_ark.command.enter": "已送 %s 名玩家登舰",
+  "apoc_ark.command.camp.placed": "正在 %s, %s 放营地",
+  "apoc_ark.command.camp.failed": "放不了营地，详见服务器日志",
   "apoc_ark.command.hull.placed": "已放置舰体 %s；落点：%s",
   "apoc_ark.command.hull.failed": "舰体没能放置，详见服务端日志",
   "apoc_ark.command.hull.silhouette": "已重新采样舰体剪影，从地面看约占 %s 平方格",

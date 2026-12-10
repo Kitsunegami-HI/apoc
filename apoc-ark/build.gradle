@@ -11,7 +11,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // to try another budget). See dev.apoc.ark.client.gametest.PodScenes. -ParkScenes=sights: the ark from the ground and the
 // ground from the ark (SightScenes). -ParkScenes=warehouse: the warehouse's screens (WarehouseScenes).
 // -ParkScenes=safehouse, with the jars of apoc-facility, apoc-trade and apoc-raid in run/mods: landing at a safehouse and
-// using it (SafehouseScenes). -ParkScenes=ferry: the ferry coming for a pickup (FerryScenes).
+// using it (SafehouseScenes). -ParkScenes=ferry: the ferry coming for a pickup (FerryScenes). -ParkScenes=camp, with the
+// jars of apoc-raid and apoc-trade in run/mods: the camp under the ark (CampScenes).
 neoForge {
     runs {
         client {
