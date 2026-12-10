@@ -4,8 +4,11 @@ import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.VoxelShapes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -14,11 +17,13 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.pathfinder.PathComputationType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Indestructible rolling shutter slat panel controlled by {@link SecurityShutterTopBlock} above it. */
+/** A panel of an indestructible rolling shutter, under its {@link SecurityShutterTopBlock housing}. */
 public class SecurityShutterBlock extends Block {
     public static final MapCodec<SecurityShutterBlock> CODEC = simpleCodec(SecurityShutterBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -52,6 +57,12 @@ public class SecurityShutterBlock extends Block {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    /** Vanilla would have mobs walk into anything that is not a full cube. */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return state.getValue(OPEN);
+    }
+
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
         builder.add(FACING, OPEN);
@@ -65,5 +76,11 @@ public class SecurityShutterBlock extends Block {
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return state.getValue(OPEN) ? Shapes.empty() : getShape(state, level, pos, context);
+    }
+
+    @Override
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        SecurityGate.use(level, pos, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 }

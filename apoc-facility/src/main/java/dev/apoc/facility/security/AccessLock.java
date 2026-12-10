@@ -14,20 +14,20 @@ import net.minecraft.world.item.ItemStack;
  * <p>A lock is active when either {@code facilityId} or at least one entry in {@code allowedCategories} is present. A
  * credential matches when the lock's {@link LockMode} accepts its track (key vs keycard) AND either its
  * {@code facilityId} matches exactly or one of its categories is in {@code allowedCategories}.
+ *
+ * @param autoCloseSeconds how long after it is opened it closes; 0: when the sortie of whoever opened it ends
  */
 public record AccessLock(
         Optional<ResourceLocation> facilityId,
         List<ResourceLocation> allowedCategories,
         LockMode mode,
-        int autoCloseSeconds,
-        boolean relockOnSurge) {
+        int autoCloseSeconds) {
 
     public static final Codec<AccessLock> CODEC = RecordCodecBuilder.create(i -> i.group(
             ResourceLocation.CODEC.optionalFieldOf("facility_id").forGetter(AccessLock::facilityId),
             ResourceLocation.CODEC.listOf().optionalFieldOf("categories", List.of()).forGetter(AccessLock::allowedCategories),
             LockMode.CODEC.optionalFieldOf("mode", LockMode.EITHER).forGetter(AccessLock::mode),
-            Codec.INT.optionalFieldOf("auto_close_seconds", 8).forGetter(AccessLock::autoCloseSeconds),
-            Codec.BOOL.optionalFieldOf("relock_on_surge", true).forGetter(AccessLock::relockOnSurge)
+            Codec.INT.optionalFieldOf("auto_close_seconds", 0).forGetter(AccessLock::autoCloseSeconds)
     ).apply(i, AccessLock::new));
 
     public AccessLock {
@@ -36,7 +36,7 @@ public record AccessLock(
     }
 
     public static AccessLock unlocked(LockMode defaultMode, int autoCloseSeconds) {
-        return new AccessLock(Optional.empty(), List.of(), defaultMode, autoCloseSeconds, true);
+        return new AccessLock(Optional.empty(), List.of(), defaultMode, autoCloseSeconds);
     }
 
     public boolean isLocked() {
@@ -67,6 +67,6 @@ public record AccessLock(
     }
 
     public AccessLock withAutoCloseSeconds(int seconds) {
-        return new AccessLock(facilityId, allowedCategories, mode, seconds, relockOnSurge);
+        return new AccessLock(facilityId, allowedCategories, mode, seconds);
     }
 }

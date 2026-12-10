@@ -3,37 +3,50 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.KeycardReaderBlock;
 import dev.apoc.facility.security.LockMode;
+import dev.apoc.facility.security.OpenGates;
 import dev.apoc.facility.security.SecurityDoorBlock;
+import dev.apoc.facility.security.SecurityGate;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
-import dev.apoc.facility.security.SecurityShutterBlock;
-import dev.apoc.facility.security.SecurityShutterTopBlock;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
-import dev.apoc.lib.event.SurgeEvent;
-import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.event.SortieEvent;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.ModList;
@@ -84,7 +97,7 @@ public final class FacilityGameTests {
     public static void physicalKeyUnlocksDoorAndConsumesDurability(GameTestHelper h) {
         BlockPos lowerPos = new BlockPos(2, 2, 2);
         placeDoor(h, lowerPos, FacilityBlocks.ARMORY_GRATE_DOOR.get(), Direction.NORTH);
-        setLock(h, lowerPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 5, true));
+        setLock(h, lowerPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 5));
 
         // Redstone power beside a locked security door must not open it
         h.setBlock(lowerPos.west(), Blocks.REDSTONE_BLOCK);
@@ -131,7 +144,7 @@ public final class FacilityGameTests {
         placeDoor(h, doorPos, FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), Direction.NORTH);
         h.setBlock(readerPos, FacilityBlocks.KEYCARD_READER.get().defaultBlockState().setValue(KeycardReaderBlock.FACING, Direction.NORTH));
         h.setBlock(exitPos, FacilityBlocks.EMERGENCY_EXIT_BUTTON.get());
-        setLock(h, readerPos, new AccessLock(Optional.of(FAC_TEST), List.of(CAT_MIL), LockMode.KEYCARD_ONLY, 0, true));
+        setLock(h, readerPos, new AccessLock(Optional.of(FAC_TEST), List.of(CAT_MIL), LockMode.KEYCARD_ONLY, 0));
 
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
 
@@ -157,10 +170,8 @@ public final class FacilityGameTests {
                 "reader should show UNLOCKED status");
         h.assertFalse(catCard.isEmpty(), "reusable keycard must not be consumed");
 
-        // Close door manually via system and test unconditional emergency exit button
-        BlockPos absDoor = h.absolutePos(doorPos);
-        ((SecurityDoorBlock) FacilityBlocks.BLAST_AIRLOCK_DOOR.get()).closeFromSystem(h.getLevel(), absDoor, h.getBlockState(doorPos));
-        h.assertFalse(h.getBlockState(doorPos).getValue(DoorBlock.OPEN), "door should be closed before exit test");
+        SecurityGate.at(h.getLevel(), h.absolutePos(doorPos)).close();
+        h.assertFalse(h.getBlockState(doorPos).getValue(DoorBlock.OPEN), "the door did not close before the exit test");
 
         useBlockWithItem(h, player, exitPos, ItemStack.EMPTY);
         h.assertTrue(h.getBlockState(doorPos).getValue(DoorBlock.OPEN), "emergency exit button must open adjacent door");
@@ -173,7 +184,7 @@ public final class FacilityGameTests {
         BlockPos readerPos = new BlockPos(2, 3, 2);
         placeDoor(h, doorPos, FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), Direction.NORTH);
         h.setBlock(readerPos, FacilityBlocks.KEYCARD_READER.get());
-        setLock(h, readerPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEYCARD_ONLY, 0, true));
+        setLock(h, readerPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEYCARD_ONLY, 0));
 
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
         ItemStack card = new ItemStack(FacilityItems.BUNKER_RED_KEYCARD.get());
@@ -194,40 +205,168 @@ public final class FacilityGameTests {
         h.succeed();
     }
 
+    /** An opened door stays open until the sortie of whoever opened it ends, by extraction or by death, and is locked again. */
     @GameTest(template = "gametest/empty")
-    public static void surgeAftermathRelocksOpenDoor(GameTestHelper h) {
-        BlockPos doorPos = new BlockPos(2, 2, 2);
-        placeDoor(h, doorPos, FacilityBlocks.VAULT_STEEL_DOOR.get(), Direction.NORTH);
-        setLock(h, doorPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 0, true));
+    public static void closesWhenItsOpenersSortieEnds(GameTestHelper h) {
+        BlockPos doorA = new BlockPos(1, 2, 2), doorB = new BlockPos(3, 2, 2);
+        for (BlockPos door : List.of(doorA, doorB)) {
+            placeDoor(h, door, FacilityBlocks.VAULT_STEEL_DOOR.get(), Direction.NORTH);
+            setLock(h, door, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 0));
+        }
+        ServerPlayer a = h.makeMockServerPlayerInLevel(), b = h.makeMockServerPlayerInLevel();
+        try {
+            useBlockWithItem(h, a, doorA, key());
+            useBlockWithItem(h, b, doorB, key());
+            h.assertTrue(isOpen(h, doorA) && isOpen(h, doorB), "the keys did not open the doors");
+            useBlockWithItem(h, b, doorA, ItemStack.EMPTY);
+            h.assertTrue(isOpen(h, doorA), "an open door closed by hand");
 
-        Player player = h.makeMockPlayer(GameType.SURVIVAL);
-        ItemStack key = new ItemStack(FacilityItems.STOREROOM_KEY.get());
-        FacilityItems.setCredential(key, Optional.of(FAC_TEST), List.of());
-        useBlockWithItem(h, player, doorPos, key);
-        h.assertTrue(h.getBlockState(doorPos).getValue(DoorBlock.OPEN), "door should open before surge test");
+            NeoForge.EVENT_BUS.post(new SortieEvent.Extract(a, UUID.randomUUID(), ApocFacility.id("test")));
+            h.assertFalse(isOpen(h, doorA), "the door stayed open after its opener extracted");
+            h.assertTrue(isOpen(h, doorB), "someone else's extraction closed the door");
+            useBlockWithItem(h, b, doorA, ItemStack.EMPTY);
+            h.assertFalse(isOpen(h, doorA), "the door is not locked again");
 
-        NeoForge.EVENT_BUS.post(new SurgeEvent.PhaseChanged(h.getLevel().getServer(), SurgePhase.EBB, SurgePhase.AFTERMATH, 1));
-        h.assertFalse(h.getBlockState(doorPos).getValue(DoorBlock.OPEN), "surge AFTERMATH must auto-close and relock door");
+            NeoForge.EVENT_BUS.post(new SortieEvent.Fail(b, UUID.randomUUID(), SortieEvent.Reason.DIED));
+            h.assertFalse(isOpen(h, doorB), "the door stayed open after its opener died");
+        } finally {
+            for (ServerPlayer p : List.of(a, b)) p.server.getPlayerList().remove(p);
+        }
         h.succeed();
     }
 
+    /** A door far off when its opener's sortie ends closes as it loads; who opened what outlasts a restart. */
     @GameTest(template = "gametest/empty")
-    public static void securityShutterOpensSlats(GameTestHelper h) {
+    public static void closesAsItLoads(GameTestHelper h) {
+        BlockPos doorPos = new BlockPos(2, 2, 2);
+        placeDoor(h, doorPos, FacilityBlocks.VAULT_STEEL_DOOR.get(), Direction.NORTH);
+        setLock(h, doorPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 0));
         Player player = h.makeMockPlayer(GameType.SURVIVAL);
-        BlockPos topPos = new BlockPos(4, 4, 3);
-        BlockPos slat1 = new BlockPos(4, 3, 3);
-        BlockPos slat2 = new BlockPos(4, 2, 3);
-        h.setBlock(topPos, FacilityBlocks.SECURITY_SHUTTER_TOP.get());
-        h.setBlock(slat1, FacilityBlocks.SECURITY_SHUTTER.get());
-        h.setBlock(slat2, FacilityBlocks.SECURITY_SHUTTER.get());
-        setLock(h, topPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 5, true));
-        ItemStack shutterKey = new ItemStack(FacilityItems.STOREROOM_KEY.get());
-        FacilityItems.setCredential(shutterKey, Optional.of(FAC_TEST), List.of());
-        useBlockWithItem(h, player, topPos, shutterKey);
-        h.assertTrue(h.getBlockState(topPos).getValue(SecurityShutterTopBlock.OPEN), "shutter top should open");
-        h.assertTrue(h.getBlockState(slat1).getValue(SecurityShutterBlock.OPEN), "shutter slat 1 should open");
-        h.assertTrue(h.getBlockState(slat2).getValue(SecurityShutterBlock.OPEN), "shutter slat 2 should open");
+        useBlockWithItem(h, player, doorPos, key());
+        h.assertTrue(isOpen(h, doorPos), "the key did not open the door");
+        GlobalPos at = GlobalPos.of(h.getLevel().dimension(), h.absolutePos(doorPos));
+        OpenGates gates = OpenGates.get(h.getLevel().getServer());
+        HolderLookup.Provider registries = h.getLevel().registryAccess();
+        h.assertTrue(player.getUUID().equals(OpenGates.load(gates.save(new CompoundTag(), registries), registries).opener(at)), "who opened it was not saved");
+
+        gates.closeAsItLoads(at);
+        h.getLevel().getBlockEntity(at.pos()).onLoad();
+        h.succeedWhen(() -> {
+            h.assertFalse(isOpen(h, doorPos), "the door did not close as it loaded");
+            h.assertTrue(gates.opener(at) == null, "the closed door is still on the list");
+        });
+    }
+
+    /** A key wears only by opening: on an open door, or one it does not fit, it keeps its uses. */
+    @GameTest(template = "gametest/empty")
+    public static void keyWearsOnlyByOpening(GameTestHelper h) {
+        BlockPos doorPos = new BlockPos(2, 2, 2);
+        placeDoor(h, doorPos, FacilityBlocks.VAULT_STEEL_DOOR.get(), Direction.NORTH);
+        setLock(h, doorPos, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 0));
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack key = key();
+        for (int i = 0; i < 2; i++) useBlockWithItem(h, player, doorPos, key);
+        h.assertTrue(isOpen(h, doorPos), "the door is not open");
+        h.assertTrue(key.getDamageValue() == 1, "two uses, one of them on an open door, wore the key by " + key.getDamageValue());
         h.succeed();
+    }
+
+    /** Two doors near one another, each with its reader: a card opens the one its reader is beside, and only that. */
+    @GameTest(template = "gametest/empty")
+    public static void readerOpensItsOwnDoor(GameTestHelper h) {
+        BlockPos doorA = new BlockPos(1, 2, 2), doorB = new BlockPos(3, 2, 2), readerA = new BlockPos(0, 3, 2), readerB = new BlockPos(4, 3, 2);
+        for (BlockPos door : List.of(doorA, doorB)) placeDoor(h, door, FacilityBlocks.VAULT_STEEL_DOOR.get(), Direction.NORTH);
+        for (BlockPos reader : List.of(readerA, readerB)) {
+            h.setBlock(reader, FacilityBlocks.KEYCARD_READER.get());
+            setLock(h, reader, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEYCARD_ONLY, 0));
+        }
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack card = new ItemStack(FacilityItems.BUNKER_RED_KEYCARD.get());
+        FacilityItems.setCredential(card, Optional.of(FAC_TEST), List.of());
+        useBlockWithItem(h, player, readerA, card);
+        h.assertTrue(isOpen(h, doorA), "the reader did not open its door");
+        h.assertFalse(isOpen(h, doorB), "the reader opened the next door too");
+        useBlockWithItem(h, player, doorB, ItemStack.EMPTY);
+        h.assertFalse(isOpen(h, doorB), "a door with a locked reader opened by hand");
+        h.succeed();
+    }
+
+    /** A door does not go with the block under it. */
+    @GameTest(template = "gametest/empty")
+    public static void standsWithNothingUnder(GameTestHelper h) {
+        BlockPos doorPos = new BlockPos(2, 3, 2);
+        h.setBlock(doorPos.below(), Blocks.STONE);
+        placeDoor(h, doorPos, FacilityBlocks.ARMORY_GRATE_DOOR.get(), Direction.NORTH);
+        h.setBlock(doorPos.below(), Blocks.AIR);
+        h.assertBlockPresent(FacilityBlocks.ARMORY_GRATE_DOOR.get(), doorPos);
+        h.assertBlockPresent(FacilityBlocks.ARMORY_GRATE_DOOR.get(), doorPos.above());
+        h.succeed();
+    }
+
+    /** Nothing spawns on a locked room's floor. */
+    @GameTest(template = "gametest/empty")
+    public static void nothingSpawnsInside(GameTestHelper h) {
+        BlockPos floor = h.absolutePos(new BlockPos(1, 2, 1));
+        h.getLevel().setBlockAndUpdate(floor, FacilityBlocks.REINFORCED_FLOOR_PLATE.get().defaultBlockState());
+        h.assertFalse(h.getLevel().getBlockState(floor).isValidSpawn(h.getLevel(), floor, EntityType.ZOMBIE), "a zombie could spawn on a reinforced floor");
+        h.succeed();
+    }
+
+    /** A key used on any panel of a row of shutters, with the lock on only one of them, opens all of the row. */
+    @GameTest(template = "gametest/empty")
+    public static void shutterRowOpensTogether(GameTestHelper h) {
+        BlockPos left = new BlockPos(1, 4, 2), right = left.east();
+        for (BlockPos top : List.of(left, right)) {
+            h.setBlock(top, FacilityBlocks.SECURITY_SHUTTER_TOP.get());
+            for (int i = 1; i <= 2; i++) h.setBlock(top.below(i), FacilityBlocks.SECURITY_SHUTTER.get());
+        }
+        setLock(h, left, new AccessLock(Optional.of(FAC_TEST), List.of(), LockMode.KEY_ONLY, 5));
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        useBlockWithItem(h, player, right.below(2), ItemStack.EMPTY);
+        h.assertFalse(isOpen(h, right), "a locked shutter opened with no key");
+        useBlockWithItem(h, player, right.below(2), key());
+        for (BlockPos top : List.of(left, right)) {
+            for (int i = 0; i <= 2; i++) h.assertTrue(isOpen(h, top.below(i)), "part of the row stayed shut: " + top.below(i));
+        }
+        h.succeed();
+    }
+
+    /** Mobs go round whatever stands in their way: no block they would bump into counts as open floor to them. */
+    @GameTest(template = "gametest/empty")
+    public static void mobsGoRound(GameTestHelper h) {
+        // Flat on a wall, with room to walk past.
+        Set<Block> flat = Set.of(FacilityBlocks.KEYCARD_READER.get(), FacilityBlocks.EMERGENCY_EXIT_BUTTON.get());
+        for (Block block : BuiltInRegistries.BLOCK) {
+            if (!BuiltInRegistries.BLOCK.getKey(block).getNamespace().equals(ApocFacility.MODID) || flat.contains(block)) continue;
+            BlockState state = block.defaultBlockState();
+            if (state.getCollisionShape(h.getLevel(), BlockPos.ZERO).isEmpty()) continue;
+            h.assertFalse(state.isPathfindable(PathComputationType.LAND), "mobs would walk into " + block);
+        }
+        h.succeed();
+    }
+
+    /** One sandbag goes down as one, which is what it drops. */
+    @GameTest(template = "gametest/empty")
+    public static void oneSandbagAtATime(GameTestHelper h) {
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack bags = new ItemStack(MilitaryBlocks.SANDBAG.get());
+        BlockPos floor = h.absolutePos(new BlockPos(1, 2, 1));
+        h.getLevel().setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, bags);
+        bags.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false)));
+        BlockState placed = h.getLevel().getBlockState(floor.above());
+        h.assertTrue(placed.is(MilitaryBlocks.SANDBAG.get()) && placed.getValue(SandbagBlock.LAYERS) == 1, "one sandbag went down as " + placed);
+        h.succeed();
+    }
+
+    private static ItemStack key() {
+        ItemStack key = new ItemStack(FacilityItems.STOREROOM_KEY.get());
+        FacilityItems.setCredential(key, Optional.of(FAC_TEST), List.of());
+        return key;
+    }
+
+    private static boolean isOpen(GameTestHelper h, BlockPos pos) {
+        return h.getBlockState(pos).getValue(BlockStateProperties.OPEN);
     }
 
     private static void placeDoor(GameTestHelper h, BlockPos lowerPos, SecurityDoorBlock door, Direction facing) {

@@ -137,7 +137,7 @@ public final class FacilityCommands {
         }
         List<ResourceLocation> cats = category != null ? List.of(category) : List.of();
         AccessLock prev = be.lock();
-        be.setLock(new AccessLock(facilityId, cats, mode, prev.autoCloseSeconds(), prev.relockOnSurge()));
+        be.setLock(new AccessLock(facilityId, cats, mode, prev.autoCloseSeconds()));
         source.sendSuccess(() -> Component.literal("Updated lock at " + pos.toShortString() + " (" + mode.getSerializedName() + ")"), true);
         return 1;
     }

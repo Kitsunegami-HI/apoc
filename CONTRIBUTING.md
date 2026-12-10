@@ -8,7 +8,7 @@
 
 | 范围 | 谁来改 |
 | --- | --- |
-| `apoc-raid/`、`apoc-medical/`、`apoc-mobs/`、`apoc-ark/`、`apoc-trade/`、`apoc-anomaly/` | 认领了该模块 issue 的人或会话 |
+| `apoc-raid/`、`apoc-medical/`、`apoc-mobs/`、`apoc-ark/`、`apoc-trade/`、`apoc-anomaly/`、`apoc-facility/` | 认领了该模块 issue 的人或会话 |
 | `apoc-lib/`、`apoc-fx/`、`apoc-map/`、`gradle/`、`settings.gradle`、根目录的 `build.gradle` 和 `gradle.properties`、`testmods/` | 只由负责人改，或由负责人在 issue 里指派的人或会话改（只限指派的那个库）；其他人提[契约请求](#契约请求) |
 | `docs/design/` | 模块的 PR 可以更新策划案里本模块那一章的进度和实现细节；契约表、耦合规则、护栏表、里程碑、已决和待决事项只由负责人改，其他人在 PR 或 issue 里提 |
 | `CONTRIBUTING.md`、`AGENTS.md`、`CLAUDE.md`、`README.md`、`.github/` | 负责人 |
