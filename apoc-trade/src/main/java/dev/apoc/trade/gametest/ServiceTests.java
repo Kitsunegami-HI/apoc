@@ -59,19 +59,20 @@ public final class ServiceTests {
         return h.getLevel().registryAccess().holderOrThrow(key);
     }
 
-    /** Mended for so much a point, half as much again the second time. */
+    /** Mended for a share of what it is worth, half as much again the second time. */
     @GameTest(template = EMPTY)
     public static void mendingGetsDearer(GameTestHelper h) {
         with(h, player -> {
-            ItemStack sword = new ItemStack(Items.IRON_SWORD);
-            h.assertFalse(Service.REPAIR.applies(sword), "a whole sword needs mending");
-            player.getInventory().setItem(3, sword);
-            for (long price : new long[] {5, 8, 10}) {
-                sword.setDamageValue(100);
-                h.assertTrue(Service.REPAIR.price(sword) == price, "100 points should cost " + price + ", not " + Service.REPAIR.price(sword));
+            ItemStack plate = new ItemStack(Items.IRON_CHESTPLATE);
+            h.assertFalse(Service.REPAIR.applies(plate), "a whole chestplate needs mending");
+            player.getInventory().setItem(3, plate);
+            // Eight ingots at 4 and the work make 33.6: half worn, two fifths of half of that.
+            for (long price : new long[] {7, 11, 14}) {
+                plate.setDamageValue(plate.getMaxDamage() / 2);
+                h.assertTrue(Service.REPAIR.price(plate) == price, "half of it should cost " + price + ", not " + Service.REPAIR.price(plate));
                 long before = money(player);
-                h.assertTrue(Service.REPAIR.serve(player, 3, price - 1).isPresent() && sword.getDamageValue() == 100, "mended for less");
-                h.assertTrue(Service.REPAIR.serve(player, 3, price).isEmpty() && sword.getDamageValue() == 0, "not mended");
+                h.assertTrue(Service.REPAIR.serve(player, 3, price - 1).isPresent() && plate.isDamaged(), "mended for less");
+                h.assertTrue(Service.REPAIR.serve(player, 3, price).isEmpty() && !plate.isDamaged(), "not mended");
                 h.assertTrue(money(player) == before - price, "it cost " + (before - money(player)));
             }
         });
@@ -84,12 +85,14 @@ public final class ServiceTests {
             ItemStack sword = new ItemStack(Items.IRON_SWORD);
             sword.setDamageValue(100);
             player.getInventory().setItem(3, sword);
-            Wallet.get().withdraw(player.getUUID(), 996, ApocTrade.id("gametest"));
-            h.assertTrue(Service.REPAIR.serve(player, 3, 5).isPresent(), "mended for 4");
+            long price = Service.REPAIR.price(sword);
+            Wallet.get().withdraw(player.getUUID(), 1001 - price, ApocTrade.id("gametest"));
+            h.assertTrue(Service.REPAIR.serve(player, 3, price).isPresent(), "mended for " + (price - 1));
             for (int slot : new int[] {-1, 2, 41, 1000}) h.assertTrue(Service.REPAIR.serve(player, slot, 0).isPresent(), "mended what is in slot " + slot);
             TestRules.refuse(player.getUUID());
-            h.assertTrue(Service.REPAIR.serve(player, 3, 5).isPresent(), "refused, yet mended");
-            h.assertTrue(money(player) == 4 && sword.getDamageValue() == 100, "something was done");
+            Wallet.get().deposit(player.getUUID(), 1, ApocTrade.id("gametest"));
+            h.assertTrue(Service.REPAIR.serve(player, 3, price).isPresent(), "refused, yet mended");
+            h.assertTrue(money(player) == price && sword.getDamageValue() == 100, "something was done");
         });
     }
 

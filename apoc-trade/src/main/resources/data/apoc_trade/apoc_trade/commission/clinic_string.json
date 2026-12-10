@@ -3,6 +3,6 @@
   "title": {"translate": "apoc_trade.commission.clinic_string.title"},
   "text": {"translate": "apoc_trade.commission.clinic_string.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:string"}, "count": 16, "extracted": true},
-  "reward": {"type": "apoc_trade:money", "amount": 120, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 20, "reason": "apoc_trade:commission"},
   "trust": 100
 }

@@ -3,6 +3,6 @@
   "title": {"translate": "apoc_trade.commission.scavengers_sherd.title"},
   "text": {"translate": "apoc_trade.commission.scavengers_sherd.text"},
   "task": {"type": "advancement", "advancement": "minecraft:adventure/salvage_sherd"},
-  "reward": {"type": "apoc_trade:money", "amount": 250, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
   "promotes": 3
 }

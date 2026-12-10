@@ -3,7 +3,7 @@
   "title": {"translate": "apoc_trade.commission.clinic_bottles.title"},
   "text": {"translate": "apoc_trade.commission.clinic_bottles.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:glass_bottle"}, "count": 8},
-  "reward": {"type": "apoc_trade:money", "amount": 25, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 5, "reason": "apoc_trade:commission"},
   "trust": 20,
   "daily": true
 }

@@ -64,9 +64,11 @@ public final class TradeConfig {
         BUILDER.push("services");
     }
 
-    private static final ModConfigSpec.DoubleValue REPAIR_PRICE = BUILDER
-            .comment("Server: what mending a thing costs for each point of durability, and by what share of that it gets dearer each time the same thing is mended.")
-            .defineInRange("repairPrice", 0.05, 0.0, 1_000_000.0);
+    private static final ModConfigSpec.DoubleValue REPAIR_SHARE = BUILDER
+            .comment("Server: what mending a thing that is all worn out costs, as a share of what it is worth; what nobody knows the worth of,",
+                    "for each point of durability (repairPoint). And by what share of that it gets dearer each time the same thing is mended.")
+            .defineInRange("repairShare", 0.4, 0.0, 1000.0);
+    private static final ModConfigSpec.DoubleValue REPAIR_POINT = BUILDER.defineInRange("repairPoint", 0.05, 0.0, 1_000_000.0);
     private static final ModConfigSpec.DoubleValue REPAIR_MORE = BUILDER.defineInRange("repairMore", 0.5, 0.0, 1_000_000.0);
     private static final ModConfigSpec.DoubleValue ANVIL_PRICE = BUILDER
             .comment("Server: what clearing a thing's anvil penalty costs for each level of it (1, 3, 7, 15, 31...).")
@@ -104,7 +106,7 @@ public final class TradeConfig {
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
     public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market, ServiceRules services, ValueRules values) {
-        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.05, 0.5, 3, 10, 60), new ValueRules(0.05, 0.1, 1.5, 0.5, 0.2));
+        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.4, 0.05, 0.5, 3, 10, 60), new ValueRules(0.05, 0.1, 1.5, 0.5, 0.2));
 
         /** Whether a player standing in {@code dimension} can spend from their account. */
         public boolean accountUsableIn(ResourceKey<Level> dimension) {
@@ -128,7 +130,7 @@ public final class TradeConfig {
     public record MarketRules(double recoverHours, double lowest, int urgent, double urgentPrice) {}
 
     /** What services cost: see the config's {@code [services]}. */
-    public record ServiceRules(double repair, double repairMore, double anvil, double disenchant, double uncurse) {}
+    public record ServiceRules(double repairShare, double repairPoint, double repairMore, double anvil, double disenchant, double uncurse) {}
 
     /** How what things are made of makes their value, and that their prices: see the config's {@code [value]}. */
     public record ValueRules(double step, double wage, double shelf, double buyback, double recycler) {}
@@ -169,7 +171,7 @@ public final class TradeConfig {
                 .collect(Collectors.toUnmodifiableSet());
         loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong(),
                 new MarketRules(RECOVER_HOURS.get(), LOWEST_PRICE.get(), URGENT.get(), URGENT_PRICE.get()),
-                new ServiceRules(REPAIR_PRICE.get(), REPAIR_MORE.get(), ANVIL_PRICE.get(), DISENCHANT_PRICE.get(), UNCURSE_PRICE.get()),
+                new ServiceRules(REPAIR_SHARE.get(), REPAIR_POINT.get(), REPAIR_MORE.get(), ANVIL_PRICE.get(), DISENCHANT_PRICE.get(), UNCURSE_PRICE.get()),
                 new ValueRules(STEP.get(), WAGE.get(), SHELF.get(), BUYBACK.get(), RECYCLER.get()));
     }
 

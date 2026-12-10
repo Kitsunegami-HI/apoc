@@ -3,7 +3,7 @@
   "title": {"translate": "apoc_trade.commission.scavengers_bones.title"},
   "text": {"translate": "apoc_trade.commission.scavengers_bones.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:bone"}, "count": 16},
-  "reward": {"type": "apoc_trade:money", "amount": 25, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 20, "reason": "apoc_trade:commission"},
   "trust": 20,
   "daily": true
 }

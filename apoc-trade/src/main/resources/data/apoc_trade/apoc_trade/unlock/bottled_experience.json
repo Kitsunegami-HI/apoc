@@ -5,9 +5,9 @@
   "research": {
     "faction": "apoc_trade:mages",
     "price": [
-      {"type": "apoc_trade:notes", "count": 2},
-      {"type": "apoc:items", "ingredient": {"item": "minecraft:lapis_lazuli"}, "count": 16},
-      {"type": "apoc:money", "amount": 100}
+      {"type": "apoc_trade:notes", "count": 1},
+      {"type": "apoc:items", "ingredient": {"item": "minecraft:lapis_lazuli"}, "count": 8},
+      {"type": "apoc:money", "amount": 20}
     ],
     "minutes": 60
   }

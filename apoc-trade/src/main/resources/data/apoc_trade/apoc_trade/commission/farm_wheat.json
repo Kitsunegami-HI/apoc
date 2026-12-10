@@ -3,7 +3,7 @@
   "title": {"translate": "apoc_trade.commission.farm_wheat.title"},
   "text": {"translate": "apoc_trade.commission.farm_wheat.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:wheat"}, "count": 32},
-  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 20, "reason": "apoc_trade:commission"},
   "trust": 20,
   "daily": true
 }
