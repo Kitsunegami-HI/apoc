@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from . import palette as P
 from .arkkit import banded, bevelled, brass, copper, flat, iron, white
-from .blockmodel import Block, Painter, Tx
+from .blockmodel import Block, Painter, Tx, no_flicker
 from .merchants import BRASS, MARINE, SNOW
 from .px import Colour, h01
 
@@ -57,7 +57,7 @@ def foot(b: Block) -> None:
     b.box((1, 4.5, 0), (15, 6.5, 16), {'side': white(), 'up': white(), 'down': iron(2)}, skip=('south',))
     for z in (0.5, 8.5):
         b.box((2, 6.5, z), (14, 9, z + 7.5), pad(), skip=('down',))
-    b.box((1.7, 7, 0.2), (14.3, 9.4, 8), linen, skip=('down',))
+    b.box((1.7, 7, 0.2), (14.3, 9.4, 7.8), linen, skip=('down',))
     strap(b, 9)
     # The instruments, on an arm over the bed's edge.
     b.box((0.3, 6, 6.2), (1.3, 11, 7.2), iron(4), skip=('up', 'down'))
@@ -79,14 +79,14 @@ def head(b: Block) -> None:
         for z in (1.5, 6, 10.7):
             b.box((x, 6, z), (x + 0.8, 10, z + 0.8), white(4), skip=('up', 'down'))
     # The lamp over the chest, on an arm from the corner.
-    b.box((13.5, 0, 14), (15.5, 27, 16), white(), skip=('down',))
-    b.box((13.2, 4, 13.7), (15.8, 6, 16), brass(3))
+    b.box((13.5, 0, 13.8), (15.5, 27, 15.8), white(), skip=('down',))
+    b.box((13.2, 4, 13.5), (15.8, 6, 15.9), brass(3))
     b.box((7.3, 27, 14.2), (15.5, 28.5, 15.8), white(5))
     b.box((7.3, 27.2, 3), (8.7, 28.4, 14.2), white(4))
     lamp(b, 8, 24.5, 3)
     b.box((7.5, 27, 2.5), (8.5, 27.2, 3.5), brass(4), skip=('down', 'up'))
     # The flask, on a stand at the other corner, its tube down to the pillow.
-    b.box((1, 0, 14.5), (2, 23, 15.5), white(4), skip=('down',))
+    b.box((0.9, 0, 14.5), (1.9, 22.5, 15.5), white(4), skip=('down',))
     b.box((0.3, 17, 13.8), (2.7, 18, 16), brass(3))
     b.box((0.5, 18, 14), (2.5, 22, 16), lambda tx: P.MANA[5 if tx.j == 0 else 3 if tx.j < 3 else 4], lit=True)
     b.box((0.3, 22, 13.8), (2.7, 23, 16), brass(4))
@@ -117,6 +117,7 @@ def export(root) -> list:
     from .export import assets, model_json
     a = assets(root, 'medical', 'apoc_medical')
     made, textures = models()
+    no_flicker(made['whole']['elements'])
     out = []
     for path, m in ((f'block/{NAME}_foot', made['foot']), (f'block/{NAME}_head', made['head']),
                     (f'item/{NAME}', {**made['whole'], 'display': display(made['whole'])})):

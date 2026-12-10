@@ -119,7 +119,7 @@ def safehouse_generator(st: str) -> Block:
         b.box((x, 4, 0.3), (x + 1, 10, 0.8), dark(4), skip=('south',),
               turn=('z', 22.5, (x + 1, 4, 0.5)) if broken and x == 4 else None)
     if broken:
-        for x, y in ((3.5, 5), (6, 4.6), (6.5, 7.5)):
+        for x, y in ((3.5, 5), (5, 4.6), (7.2, 7.5)):
             b.box((x, y, 0.6), (x + 1, y + 1, 0.8), flat(AMBER[2 if y > 6 else 3]), only=('north', 'up', 'west', 'east'), lit=True)
     # The control panel beside it: a dial, two lamps, a switch. Broken, it hangs off its wires.
 

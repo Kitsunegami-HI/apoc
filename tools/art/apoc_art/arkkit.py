@@ -259,7 +259,7 @@ def delivery_machine() -> Block:
         if tx.face == 'south':
             return copper(4, 0.3)(tx)
         return mix(inside[2 if tx.i % 4 else 1], P.MANA[2], 0.35)
-    b.box((1, 7, 14), (15, 13, 15), wall, only=('north', 'south'))
+    b.box((2, 7, 14.5), (14, 13, 15), wall, only=('north', 'south'))
     for x in (0, 14):
         for z in (0, 14):
             b.box((x, 7, z), (x + 2, 13, z + 2), post, skip=('up', 'down'))

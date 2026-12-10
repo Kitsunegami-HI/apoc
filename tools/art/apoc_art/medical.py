@@ -304,7 +304,8 @@ ICONS = (
 
 
 def export(root: Path) -> list[Path]:
-    """apoc-medical's item icons: ``textures/item/<item>.png``."""
+    """apoc-medical's item icons (``textures/item/<item>.png``) and its surgery bed."""
+    from . import surgery
     from .export import assets
     out = assets(root, 'medical', 'apoc_medical') / 'textures/item'
-    return [draw().save(out / f'{name}.png') for name, _, draw in ICONS]
+    return [draw().save(out / f'{name}.png') for name, _, draw in ICONS] + surgery.export(root)
