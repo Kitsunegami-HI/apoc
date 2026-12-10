@@ -495,22 +495,32 @@ public final class Director {
         ToDoubleFunction<Player> sight = sightOf(level);
         for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
             Player anchor = anchor(cluster, weights, random);
-            double angle;
-            if (hotspot != null && random.nextDouble() < weather.noiseLean()) {
-                angle = Math.atan2(hotspot.z - anchor.getZ(), hotspot.x - anchor.getX()) + (random.nextDouble() - 0.5) * Math.PI / 2;
-            } else if (weather.behind() > 0 && random.nextDouble() < weather.behind()) {
-                // The half circle behind them, where they are not looking.
-                Vec3 look = anchor.getViewVector(1);
-                angle = Math.atan2(-look.z, -look.x) + (random.nextDouble() - 0.5) * Math.PI;
-            } else {
-                angle = random.nextDouble() * Math.PI * 2;
-            }
+            double angle = angle(weather, anchor.getViewVector(1), hotspot == null ? null : hotspot.subtract(anchor.position()), random);
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
             BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
                     Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place);
             if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Which way from the anchor a spot is looked for (radians, as {@code atan2(z, x)}). Noise comes first: with a hot spot
+     * nearby, {@code noiseLean} of them go towards it (within 45 degrees). Of the rest, {@code behind} go into the half
+     * circle behind where the anchor looks, and the others anywhere. So in an ash storm (0.9 and 0.5) with a hot spot about
+     * 5% come from behind; without one, half do, and with the even rest about three in four land behind.
+     *
+     * @param look      where the anchor looks
+     * @param toHotspot from the anchor to the hottest noise nearby, or null if there is none
+     */
+    static double angle(Weather weather, Vec3 look, @Nullable Vec3 toHotspot, RandomSource random) {
+        if (toHotspot != null && random.nextDouble() < weather.noiseLean()) {
+            return Math.atan2(toHotspot.z, toHotspot.x) + (random.nextDouble() - 0.5) * Math.PI / 2;
+        }
+        if (weather.behind() > 0 && random.nextDouble() < weather.behind()) {
+            return Math.atan2(-look.z, -look.x) + (random.nextDouble() - 0.5) * Math.PI;
+        }
+        return random.nextDouble() * Math.PI * 2;
     }
 
     /** Where a cluster's players stand on average. */
@@ -669,10 +679,6 @@ public final class Director {
     }
 
     /**
-     * How far players are taken to see: {@link #SIGHT_RANGE}, or the server's view distance if that is shorter. (A server
-     * that has not set one, as the GameTest server, reports 0.)
-     */
-    /**
      * How far each player sees a spot, for the out-of-sight check: {@link #sightRange}, or less in a disaster that cuts
      * visibility where they stand (an ash storm, M2). Each player is asked once.
      */
@@ -713,6 +719,10 @@ public final class Director {
         }
     }
 
+    /**
+     * How far players are taken to see: {@link #SIGHT_RANGE}, or the server's view distance if that is shorter. (A server
+     * that has not set one, as the GameTest server, reports 0.)
+     */
     static double sightRange(ServerLevel level) {
         int chunks = level.getServer().getPlayerList().getViewDistance();
         return chunks <= 0 ? SIGHT_RANGE : Math.min(SIGHT_RANGE, chunks * 16.0);

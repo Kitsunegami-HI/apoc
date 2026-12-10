@@ -171,8 +171,9 @@ public final class SortieGameTests {
             h.assertTrue(player.totalExperience - xp == 60, "two field notes gave " + (player.totalExperience - xp) + " experience, not 2 x 30");
             h.assertTrue(inventory.getItem(1).is(Intel.FIELD_NOTES.get()) && !Intel.stampedWith(inventory.getItem(1), sortie.id()),
                     "intel from another sortie was settled");
-            h.assertTrue(summary.get().intel().size() == 1 && summary.get().intel().getFirst().getCount() == 2, "the summary lists " + summary.get().intel());
-            h.assertTrue(summary.get().carried().stream().anyMatch(s -> s.is(Items.DIRT) && s.getCount() == 5), "the summary misses the dirt carried home");
+            List<ItemStack> intel = summary.get().intel().stacks();
+            h.assertTrue(intel.size() == 1 && intel.getFirst().getCount() == 2, "the summary lists " + intel);
+            h.assertTrue(summary.get().carried().stacks().stream().anyMatch(s -> s.is(Items.DIRT) && s.getCount() == 5), "the summary misses the dirt carried home");
             h.assertTrue(summary.get().method().equals(Sorties.BY_COMMAND), "the summary's method is " + summary.get().method());
             List<SortieEvent.Extract> extracts = events(all, SortieEvent.Extract.class, player);
             h.assertTrue(extracts.size() == 1 && extracts.getFirst().sortieId().equals(sortie.id()) && extracts.getFirst().method().equals(Sorties.BY_COMMAND),

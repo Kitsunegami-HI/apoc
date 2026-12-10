@@ -99,6 +99,14 @@ public final class DisasterGameTests {
         return command(server, "disaster start " + kind + " " + at.getX() + " " + at.getY() + " " + at.getZ());
     }
 
+    /**
+     * The surge clock starts a calm afresh, so the test's disaster has a whole calm to run in (one that would outlast the
+     * calm clears in time for the next surge).
+     */
+    private static void freshCalm(MinecraftServer server) {
+        command(server, "surge stop");
+    }
+
     /** Stops whatever is on, quietly: there may be nothing. */
     private static void stop(MinecraftServer server) {
         Disasters.stop(server);
@@ -131,13 +139,18 @@ public final class DisasterGameTests {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
         ServerLevel nether = server.getLevel(Level.NETHER);
-        RegionPos eye = new RegionPos(9300, -9300);
+        // Far from every test, and new each run (the GameTest world is kept between runs, and each run adds miasma here).
+        RegionPos eye = RegionPos.of(h.absolutePos(BlockPos.ZERO)).offset(40, 40);
         BlockPos eyePos = eye.center(64);
         BlockPos ringPos = eye.offset(1, 0).center(64);
         BlockPos outside = eye.offset(2, 0).center(64);
         try {
             stop(server);
+            freshCalm(server);
             h.assertTrue(RaidConfig.disasters().enabled(), "the disaster schedule is off in the config");
+            // What an earlier run left (a region it chanced on again): miasma starts from nothing, so the arrival shows.
+            Regions.add(level, eye, -100, 0);
+            Regions.add(level, eye.offset(1, 0), -100, 0);
             int hooks = warningHooks(server);
             long eyeEpoch = RegionQuery.get().at(level, eyePos).epoch();
             long ringEpoch = RegionQuery.get().at(level, ringPos).epoch();
@@ -223,7 +236,7 @@ public final class DisasterGameTests {
             Disasters.runSchedule(server);
             DisasterClock clock = Disasters.schedule(server);
             Surges.Calm calm = Surges.calm(server).orElseThrow();
-            h.assertTrue(clock != null && clock.rolledFor() == calm.number(), "the calm was not rolled for");
+            h.assertTrue(clock != null && clock.surgeCalmRolled() == calm.number(), "the calm was not rolled for");
             h.assertTrue(Disasters.ASH_STORM.equals(clock.plannedKind()), "chance 1 planned " + clock.plannedKind());
             DisasterKind ash = Disasters.kind(Disasters.ASH_STORM).orElseThrow();
             long at = clock.plannedAt();
@@ -231,6 +244,17 @@ public final class DisasterGameTests {
             h.assertTrue(at + ash.longestTicks() <= calm.end() - 10 * MIN, "planned too near the next surge");
             Disasters.runSchedule(server);
             h.assertTrue(clock.plannedAt() == at, "the same calm was rolled for again");
+
+            // The surge off: the schedule's own calm goes on with what is left of this one, already rolled for; on again,
+            // the surge's calm is not rolled for a second (or third) time.
+            RaidConfig.SURGE_ENABLED.set(false);
+            Disasters.runSchedule(server);
+            h.assertTrue(clock.onOwn() && clock.ownRolled(), "the surge off, the calm under way was rolled for again");
+            h.assertTrue(clock.ownCalmEnd() == calm.end(), "the schedule's own calm does not go on with the surge's");
+            h.assertTrue(clock.plannedAt() == at && Disasters.ASH_STORM.equals(clock.plannedKind()), "the plan did not carry over");
+            RaidConfig.SURGE_ENABLED.set(true);
+            Disasters.runSchedule(server);
+            h.assertTrue(!clock.onOwn() && clock.plannedAt() == at, "the surge on again, its calm was rolled for again");
 
             Disasters.planNow(server, Disasters.ASH_STORM);
             Disasters.runSchedule(server);
@@ -252,7 +276,8 @@ public final class DisasterGameTests {
             command(server, "surge stop");
             RaidConfig.SURGE_ENABLED.set(false);
             Disasters.runSchedule(server);
-            h.assertTrue(clock.rolledFor() < 0 && clock.ownCalmEnd() > Regions.now(server), "the surge off, the schedule made no calm of its own");
+            h.assertTrue(clock.onOwn() && clock.ownRolled() && clock.ownCalmEnd() > Regions.now(server),
+                    "the surge off, the schedule made no calm of its own, or did not roll for it");
         } finally {
             RaidConfig.DISASTER_CHANCE.set(wasChance);
             RaidConfig.SURGE_ENABLED.set(wasSurge);
@@ -265,13 +290,52 @@ public final class DisasterGameTests {
     }
 
     /**
+     * An admin's disaster is the calm's: starting one drops what was planned and the calm is not rolled for again;
+     * {@code keep_plan} keeps the plan.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_command")
+    public static void anAdminsDisasterIsTheCalms(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        double wasChance = RaidConfig.DISASTER_CHANCE.get();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        try {
+            stop(server);
+            RaidConfig.DISASTER_CHANCE.set(1.0);
+            command(server, "surge start");
+            command(server, "surge stop");
+            Disasters.runSchedule(server);
+            DisasterClock clock = Disasters.schedule(server);
+            h.assertTrue(clock != null && clock.plannedKind() != null, "chance 1 planned nothing");
+            long planned = clock.plannedAt();
+
+            h.assertTrue(command(server, "disaster start " + TEST_STORM + " " + at.getX() + " " + at.getY() + " " + at.getZ() + " keep_plan") == 1,
+                    "/apoc_raid disaster start ... keep_plan failed");
+            h.assertTrue(clock.plannedKind() != null && clock.plannedAt() == planned, "keep_plan dropped the plan");
+            stop(server);
+
+            h.assertTrue(start(server, TEST_STORM, at) == 1, "/apoc_raid disaster start failed");
+            h.assertTrue(clock.plannedKind() == null, "an admin's disaster left the calm's plan standing");
+            stop(server);
+            Disasters.runSchedule(server);
+            h.assertTrue(clock.plannedKind() == null, "the calm was rolled for again after an admin's disaster");
+        } finally {
+            RaidConfig.DISASTER_CHANCE.set(wasChance);
+            stop(server);
+            command(server, "surge stop");
+            Disasters.runSchedule(server);
+        }
+        h.succeed();
+    }
+
+    /**
      * In an ash storm the director places spots nearer, sees no farther than the ash lets it, so it spawns in plain view
      * beyond that but never within it, and takes a bigger budget; its monsters' follow range shortens and comes back once
      * the storm is gone. Noise carries less, the lights over extraction points reach less far, a flare's wait grows, and
      * RegionQuery reports it. On open ground far from every test (their barrier walls hide everything beyond them), once
      * the chunks there are running.
      */
-    @GameTest(template = EMPTY, batch = "disaster_director", timeoutTicks = 300)
+    @GameTest(template = EMPTY, batch = "disaster_director", timeoutTicks = 1200)
     public static void theDirectorInAnAshStorm(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
@@ -281,10 +345,11 @@ public final class DisasterGameTests {
         ServerPlayer player = RaidTestPlayers.at(h, 0.5, 1, 0.5);
         player.moveTo(column.getX() + 0.5, y, column.getZ() + 0.5, 0, 0); // facing south, +z
         List<ChunkPos> forced = forceChunksAround(level, player, 4);
-        h.runAfterDelay(60, () -> {
+        h.startSequence().thenWaitUntil(() -> TestWaits.assertTicking(h, level, player.blockPosition(), 4)).thenExecute(() -> {
             Zombie zombie = null;
             try {
                 stop(server);
+                freshCalm(server);
                 start(server, Disasters.ASH_STORM, player.blockPosition());
                 command(server, "disaster next");
                 Disasters.elapse(server, 4 * MIN); // the eye and the ring around it both up to full
@@ -361,8 +426,7 @@ public final class DisasterGameTests {
                 for (ChunkPos c : forced) level.setChunkForced(c.x, c.z, false);
                 RaidTestPlayers.leave(player);
             }
-            h.succeed();
-        });
+        }).thenSucceed();
     }
 
     /** Out under the open sky in an ash storm a player tires faster; not with a mask on, nor under a roof. */
@@ -374,6 +438,7 @@ public final class DisasterGameTests {
         player.setGameMode(GameType.SURVIVAL);
         try {
             stop(server);
+            freshCalm(server);
             start(server, Disasters.ASH_STORM, player.blockPosition());
             command(server, "disaster next");
             Disasters.elapse(server, 4 * MIN);
@@ -409,6 +474,7 @@ public final class DisasterGameTests {
         BlockPos box = h.absolutePos(new BlockPos(3, 1, 3));
         try {
             stop(server);
+            freshCalm(server);
             start(server, Disasters.ASH_STORM, player.blockPosition());
             command(server, "disaster next");
             Disasters.elapse(server, 4 * MIN);

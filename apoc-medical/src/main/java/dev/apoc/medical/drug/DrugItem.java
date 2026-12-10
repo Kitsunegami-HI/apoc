@@ -62,13 +62,15 @@ public class DrugItem extends Item {
 
     /**
      * Each beat of the motion's sound (#132), from the server so everyone near hears it, the user too. Timed by the use's
-     * progress ({@link DrugMotion}), as the motion is drawn.
+     * progress ({@link DrugMotion}) over the length it started with ({@link UseClock}, wound here on both sides), as the
+     * motion is drawn.
      */
     @Override
     public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remaining) {
+        int length = UseClock.tick(entity, remaining);
         if (level.isClientSide) return;
         DrugSync.Info info = DrugSync.info(this);
-        if (info == null || !DrugMotion.soundsNow(info.animation(), getUseDuration(stack, entity), remaining - 1)) return;
+        if (info == null || !DrugMotion.soundsNow(info.animation(), length, remaining - 1)) return;
         SoundEvent sound = DrugSounds.of(info.animation());
         if (sound != null) {
             level.playSound(null, entity.getX(), entity.getY(), entity.getZ(), sound, entity.getSoundSource(), 0.8f,

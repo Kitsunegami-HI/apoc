@@ -18,23 +18,30 @@ import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.Overdose;
+import dev.apoc.medical.drug.UseClock;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodySync;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -356,5 +363,54 @@ public final class DrugGameTests {
         h.assertTrue(new ItemStack(MedicalItems.HERBAL_TEA.get()).getUseAnimation() == UseAnim.DRINK, "herbal tea does not drink");
         h.assertTrue(MedicalItems.HERBAL_TEA.get().getDrinkingSound() == DrugSounds.DRINK.get(), "herbal tea drinks with vanilla's sound event");
         h.succeed();
+    }
+
+    /**
+     * A use keeps the length it started with ({@link UseClock}): a downed player's bandage (half as long again) still
+     * takes its 90 ticks after they are helped up halfway, its motion carries on from where it was, and each of its
+     * three beats sounds once. Ticked by hand, as test players are not ticked by a connection: the tick count first, as the
+     * level does, then the player's own tick.
+     */
+    @GameTest(template = EMPTY)
+    public static void useKeepsItsLength(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Downed.enter(player, Bodies.of(player), player.damageSources().generic());
+        Bodies.of(player).addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        ItemStack bandage = new ItemStack(MedicalItems.BANDAGE.get(), 4);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bandage);
+        bandage.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        h.assertTrue(player.isUsingItem() && player.getUseItemRemainingTicks() == 90,
+                "a downed player's bandaging should start with 90 ticks, has " + player.getUseItemRemainingTicks());
+        SoundEvent wrap = DrugSounds.of(Drug.Animation.WRAP);
+        List<Integer> beats = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> heard = e -> {
+            if (e.getLevel() == h.getLevel() && e.getSound() != null && e.getSound().value() == wrap
+                    && e.getPosition().distanceToSqr(player.position()) < 1) beats.add(90 - player.getUseItemRemainingTicks());
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayLevelSoundEvent.AtPosition.class, heard);
+        try {
+            for (int t = 0; t < 45; t++) tick(player);
+            Downed.revive(player, null);
+            h.assertTrue(player.isUsingItem() && bandage.getUseDuration(player) == 60,
+                    "helped up, the bandaging should go on and a new one would take 60 ticks");
+            h.assertTrue(UseClock.length(player, -1) == 90, "the use's length changed when helped up: " + UseClock.length(player, -1));
+            for (int t = 0; t < 60 && player.isUsingItem(); t++) {
+                tick(player);
+                if (player.isUsingItem()) h.assertTrue(UseClock.length(player, -1) == 90,
+                        "the use's length changed halfway: " + UseClock.length(player, -1));
+            }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(heard);
+        }
+        h.assertFalse(player.isUsingItem(), "the bandaging did not end when its 90 ticks were up");
+        h.assertTrue(beats.size() == 3, "a bandaging should sound 3 beats, sounded at " + beats);
+        leave(player);
+        h.succeed();
+    }
+
+    /** One server tick of a player: the level counts it, and the connection runs it. */
+    private static void tick(ServerPlayer player) {
+        player.tickCount++;
+        player.doTick();
     }
 }
