@@ -2,6 +2,7 @@ package dev.apoc.medical.client;
 
 import dev.apoc.medical.net.BodyState;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -80,21 +81,25 @@ public final class HudMath {
     /** A mark on the figure: a kind of wound on a part, treated once every wound of that kind there is. */
     public record Mark(ResourceLocation injury, boolean treated) {}
 
-    /** A part's marks, one per kind of wound on it, in the order the kinds first appear, at most {@code max}. */
+    /**
+     * A part's marks, one per kind of wound on it, at most {@code max}: the kinds still to be treated first, then by the
+     * order they first appear.
+     */
     public static List<Mark> marks(BodyState.PartState part, int max) {
         if (part.wounds().isEmpty() || max <= 0) return List.of();
         // A part has a handful of wounds at most, so a scan beats a map.
-        List<Mark> out = new ArrayList<>(Math.min(max, part.wounds().size()));
+        List<Mark> out = new ArrayList<>(part.wounds().size());
         for (BodyState.WoundState w : part.wounds()) {
             int at = -1;
             for (int i = 0; i < out.size(); i++) if (out.get(i).injury().equals(w.injury())) at = i;
             if (at >= 0) {
                 if (!w.treated() && out.get(at).treated()) out.set(at, new Mark(w.injury(), false));
-            } else if (out.size() < max) {
+            } else {
                 out.add(new Mark(w.injury(), w.treated()));
             }
         }
-        return out;
+        out.sort(Comparator.comparing(Mark::treated));
+        return out.size() > max ? List.copyOf(out.subList(0, max)) : out;
     }
 
     /** Seconds as m:ss. */

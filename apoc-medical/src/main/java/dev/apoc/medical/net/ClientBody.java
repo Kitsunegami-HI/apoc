@@ -11,6 +11,9 @@ public final class ClientBody {
     private static volatile @Nullable BodyState state;
     private static volatile DownedAllies allies = new DownedAllies(java.util.List.of());
 
+    /** The other player the medical screen is open on, as the server last sent them. */
+    private static volatile @Nullable BodyWatch.Seen seen;
+
     private ClientBody() {}
 
     public static @Nullable BodyState get() {
@@ -19,6 +22,16 @@ public final class ClientBody {
 
     static void set(@Nullable BodyState state) {
         ClientBody.state = state;
+    }
+
+    /** The body of another player, by entity id, while this one is looking at them; null until the server has sent it. */
+    public static @Nullable BodyState of(int player) {
+        BodyWatch.Seen s = seen;
+        return s != null && s.patient() == player ? s.body() : null;
+    }
+
+    static void setSeen(BodyWatch.Seen seen) {
+        ClientBody.seen = seen;
     }
 
     /** The local player's downed squad mates, as the server last sent them. */
@@ -33,6 +46,7 @@ public final class ClientBody {
     /** Forgets the state (leaving a world). */
     public static void clear() {
         state = null;
+        seen = null;
         allies = new DownedAllies(java.util.List.of());
     }
 

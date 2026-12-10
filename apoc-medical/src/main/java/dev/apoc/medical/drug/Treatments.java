@@ -131,7 +131,7 @@ public final class Treatments {
     }
 
     /** Whether {@code user} can treat {@code patient} where they are: both alive and no spectators, within {@code treatRange}. */
-    private static boolean near(ServerPlayer user, ServerPlayer patient) {
+    public static boolean near(ServerPlayer user, ServerPlayer patient) {
         if (!user.isAlive() || user.isSpectator() || !patient.isAlive() || patient.isSpectator()) return false;
         return patient.level() == user.level() && user.distanceTo(patient) <= MedicalConfig.value(MedicalConfig.TREAT_RANGE);
     }

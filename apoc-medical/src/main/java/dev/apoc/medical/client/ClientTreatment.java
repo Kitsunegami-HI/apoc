@@ -13,14 +13,18 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 
 /**
- * What the server last said about uses from the medical screen (#135), kept for the screen to show (it comes with
- * apoc-ui's named skins): the uses this player is part of (their own, and any on them, of which there can be several),
- * with the game time each began. Nothing draws them yet.
+ * What the server last said about uses from the medical screen (#135), for the screen's bar and the user's arms: the
+ * uses this player is part of (their own, and any on them, of which there can be several), with the game time each began.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class ClientTreatment {
     /** A use, and the game time it began. */
-    public record Use(TreatPackets.Under under, long since) {}
+    public record Use(TreatPackets.Under under, long since) {
+        /** How far along it is, 0–1, {@code partialTick} into this tick. */
+        float progress(float partialTick) {
+            return Math.min(1, (now() - since + partialTick) / under.length());
+        }
+    }
 
     /** By the entity id of the user. */
     private static final Map<Integer, Use> USES = new HashMap<>();

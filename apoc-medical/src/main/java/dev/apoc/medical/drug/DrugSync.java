@@ -15,22 +15,23 @@ import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * What a client needs to know of the drugs to use them: per item, how long using it takes, how it looks, whether it can
- * be interrupted, its tier and what it is used on (for the tooltip). Sent on joining and on every reload
+ * be interrupted, its tier and what it is used on (for the tooltip), and which parts it goes on (the medical screen). Sent on joining and on every reload
  * ({@code OnDatapackSyncEvent}); everything else stays on the server.
  */
 public final class DrugSync {
     /** One drug as the client sees it. */
-    public record Info(int useTicks, Drug.Animation animation, boolean interruptible, Drug.Tier tier, Drug.Target target) {
+    public record Info(int useTicks, Drug.Animation animation, boolean interruptible, Drug.Tier tier, Drug.Target target, PartRule rule) {
         static final StreamCodec<RegistryFriendlyByteBuf, Info> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Info::useTicks,
                 ByteBufCodecs.idMapper(i -> Drug.Animation.values()[i], Drug.Animation::ordinal), Info::animation,
                 ByteBufCodecs.BOOL, Info::interruptible,
                 ByteBufCodecs.idMapper(i -> Drug.Tier.values()[i], Drug.Tier::ordinal), Info::tier,
                 ByteBufCodecs.idMapper(i -> Drug.Target.values()[i], Drug.Target::ordinal), Info::target,
+                PartRule.STREAM_CODEC, Info::rule,
                 Info::new);
 
         static Info of(Drug drug) {
-            return new Info(drug.useTicks(), drug.animation(), drug.interruptible(), drug.tier(), drug.target());
+            return new Info(drug.useTicks(), drug.animation(), drug.interruptible(), drug.tier(), drug.target(), PartRule.of(drug));
         }
     }
 

@@ -72,7 +72,8 @@ import org.slf4j.Logger;
 public final class HudScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String WHICH = System.getProperty("apoc.medical.scenes");
-    private static final boolean ENABLED = WHICH != null;
+    /** {@code screen} is the medical screen's ({@link ScreenScenes}). */
+    private static final boolean ENABLED = WHICH != null && !WHICH.equals("screen");
     /** Feet on the superflat ground. */
     private static final int GROUND = -60;
 
@@ -274,7 +275,7 @@ public final class HudScenes {
      * The sample: a sore chest, a bleeding abdomen, a broken left arm, a treated burn on the right arm, a left leg
      * gone (a heavy bleed and a burn on it), the head and right leg sound or nearly.
      */
-    private static void wound(ServerPlayer player) {
+    static void wound(ServerPlayer player) {
         player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 0, 10);
         // Below 18 food and without saturation nothing heals while the shot waits.
         player.getFoodData().setFoodLevel(17);
@@ -417,7 +418,7 @@ public final class HudScenes {
     }
 
     /** A second player on the server, as GameTests make one. */
-    private static ServerPlayer mockPlayer(MinecraftServer server, String name) {
+    static ServerPlayer mockPlayer(MinecraftServer server, String name) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), name), false);
         ServerPlayer player = new ServerPlayer(server, server.overworld(), cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -427,7 +428,7 @@ public final class HudScenes {
         return player;
     }
 
-    private static void createWorld(Minecraft mc) {
+    static void createWorld(Minecraft mc) {
         String name;
         try {
             name = FileUtil.findAvailableName(mc.getLevelSource().getBaseDir(), "apoc-medical-hud", "");

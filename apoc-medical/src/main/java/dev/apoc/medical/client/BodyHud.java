@@ -141,7 +141,7 @@ public final class BodyHud {
         int tx = MARGIN + (int) Math.ceil((w + 2 * pad) * scale) + GAP, ty = MARGIN + Math.round(pad * scale);
         for (Map.Entry<ResourceLocation, int[]> e : wounds.entrySet()) {
             ResourceLocation injury = e.getKey();
-            String key = injury.getNamespace() + ".injury." + injury.getPath().replace('/', '.');
+            String key = key(injury);
             int[] c = e.getValue();
             if (c[0] > 0) {
                 mark(g, sprites, injury, false, tx, ty);
@@ -182,7 +182,7 @@ public final class BodyHud {
      * Draws {@code injury}'s mark at its own size, tinted with the injury's colour (grey once treated); the unknown mark
      * when the resource packs have none for it.
      */
-    private static void mark(GuiGraphics g, GuiSpriteManager sprites, ResourceLocation injury, boolean treated, int x, int y) {
+    static void mark(GuiGraphics g, GuiSpriteManager sprites, ResourceLocation injury, boolean treated, int x, int y) {
         ResourceLocation id = HudSprites.wound(injury);
         TextureAtlasSprite sprite = sprites.getSprite(id);
         if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
@@ -195,6 +195,11 @@ public final class BodyHud {
         tint(g, treated ? HudMath.TREATED : HudMath.injuryColor(injury));
         g.blitSprite(id, x, y, sprite.contents().width(), sprite.contents().height());
         g.setColor(1, 1, 1, 1);
+    }
+
+    /** The translation key of an injury's name. */
+    static String key(ResourceLocation injury) {
+        return injury.getNamespace() + ".injury." + injury.getPath().replace('/', '.');
     }
 
     /** Multiplies what is drawn next by an ARGB colour's red, green and blue. */
