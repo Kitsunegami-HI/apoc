@@ -35,7 +35,7 @@ public final class ClientTreatment {
     public static void asked(TreatPackets.Asked asked) {
         long now = now();
         REQUESTS.removeIf(r -> r.asked().user() == asked.user() || r.until() < now);
-        REQUESTS.add(new Request(asked, now + 20L * asked.seconds()));
+        if (asked.seconds() > 0) REQUESTS.add(new Request(asked, now + 20L * asked.seconds()));
     }
 
     public static void under(TreatPackets.Under under) {

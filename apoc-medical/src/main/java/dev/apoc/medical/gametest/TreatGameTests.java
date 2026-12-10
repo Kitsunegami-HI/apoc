@@ -5,12 +5,14 @@ import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.drug.Treatments;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.TreatPackets;
@@ -37,6 +39,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -44,6 +47,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -203,6 +208,207 @@ public final class TreatGameTests {
         medic.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
         Treatments.Outcome again = Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM);
         h.assertTrue(again.kind() != Treatments.Kind.STARTED, "a yes to a drug that was swapped out let it through later");
+        leave(medic);
+        leave(patient);
+        h.succeed();
+    }
+
+    /**
+     * Nobody is overdosed by someone else without a say (#152). Up: a dose that brings the load to severe (100) is asked
+     * about every time, a yes to the same drug a moment ago or not, the patient told which stage it brings; below it, one
+     * yes goes on counting. A yes is to the stage shown: the load gone up since, they are asked again. A drug that adds
+     * no load is not asked about for the load already there, and what one takes oneself is one's own affair.
+     */
+    @GameTest(template = EMPTY)
+    public static void severeLoadAsksEveryTime(GameTestHelper h) {
+        ServerPlayer medic = survivor(h);
+        ServerPlayer patient = near(h);
+        Body body = Bodies.of(patient);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        for (ServerPlayer p : List.of(medic, patient)) p.getInventory().setItem(0, new ItemStack(MedicalItems.PAINKILLER.get(), 8));
+        medic.getInventory().setItem(1, new ItemStack(MedicalItems.BANDAGE.get(), 8));
+        listen(patient);
+        // A painkiller is 15.
+        body.setDrugLoad(80);
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.HEAD), Treatments.Kind.ASKED, null, "the first painkiller, to 95");
+        Treatments.answer(patient, medic.getId(), true);
+        Treatments.cancel(medic);
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.HEAD), Treatments.Kind.STARTED, null, "the second, to 95, having agreed");
+        Treatments.cancel(medic);
+        sent(patient, TreatPackets.Asked.class);
+        body.setDrugLoad(90);
+        for (int i = 0; i < 2; i++) {
+            expect(h, Treatments.request(medic, patient.getId(), 0, Part.HEAD), Treatments.Kind.ASKED, null, "a painkiller to 105");
+            expectStages(h, patient, Overdose.SEVERE);
+            h.assertFalse(Treatments.underWay(medic), "a painkiller to 105 started unasked");
+            Treatments.answer(patient, medic.getId(), true);
+            h.assertTrue(Treatments.underWay(medic), "agreeing to a painkiller to 105 did not start it");
+            Treatments.cancel(medic);
+        }
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.HEAD), Treatments.Kind.ASKED, null, "a painkiller to 105 again");
+        expectStages(h, patient, Overdose.SEVERE);
+        body.setDrugLoad(120);
+        Treatments.answer(patient, medic.getId(), true);
+        h.assertFalse(Treatments.underWay(medic), "a yes to 105 was taken for a yes to 135");
+        expectStages(h, patient, Overdose.LETHAL);
+        Treatments.answer(patient, medic.getId(), true);
+        h.assertTrue(Treatments.underWay(medic), "agreeing to 135 did not start it");
+        Treatments.cancel(medic);
+        expect(h, Treatments.request(medic, patient.getId(), 1, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "a bandage");
+        Treatments.answer(patient, medic.getId(), true);
+        Treatments.cancel(medic);
+        expect(h, Treatments.request(medic, patient.getId(), 1, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "another bandage at a load of 120");
+        Treatments.cancel(medic);
+        expect(h, Treatments.request(patient, patient.getId(), 0, Part.HEAD), Treatments.Kind.STARTED, null, "one's own painkiller to 135");
+        leave(medic);
+        leave(patient);
+        h.succeed();
+    }
+
+    /**
+     * A downed player, who is not asked, is not given a dose that would kill them, not even having agreed while up; unless
+     * overdoses do not kill, and up to there they are treated all the same.
+     */
+    @GameTest(template = EMPTY)
+    public static void downedAreNotFedToDeath(GameTestHelper h) {
+        ServerPlayer medic = survivor(h);
+        ServerPlayer downed = near(h);
+        Body body = Bodies.of(downed);
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.PAINKILLER.get(), 8));
+        // Agreed to while up, a lethal dose and all.
+        body.setDrugLoad(120);
+        expect(h, Treatments.request(medic, downed.getId(), 0, Part.HEAD), Treatments.Kind.ASKED, null, "a lethal painkiller to someone up");
+        Downed.enter(downed, body, downed.damageSources().generic());
+        Treatments.answer(downed, medic.getId(), true);
+        h.assertFalse(Treatments.underWay(medic), "a yes from when they were up let a lethal dose through once they were down");
+        expect(h, Treatments.request(medic, downed.getId(), 0, Part.HEAD), Treatments.Kind.REFUSED, "apoc_medical.treat.would_kill", "a lethal painkiller");
+        MedicalConfig.with(MedicalConfig.OVERDOSE_KILLS, false, () ->
+                expect(h, Treatments.request(medic, downed.getId(), 0, Part.HEAD), Treatments.Kind.STARTED, null, "a painkiller while overdoses do not kill"));
+        Treatments.cancel(medic);
+        body.setDrugLoad(110);
+        expect(h, Treatments.request(medic, downed.getId(), 0, Part.HEAD), Treatments.Kind.STARTED, null, "a painkiller to 125");
+        leave(medic);
+        leave(downed);
+        h.succeed();
+    }
+
+    /**
+     * The load counts at the end too. Two medics give a downed player each a dose that would not kill alone: the first
+     * goes in, the second is kept.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 80)
+    public static void twoAtOnceDoNotKill(GameTestHelper h) {
+        ServerPlayer one = survivor(h), two = survivor(h);
+        ServerPlayer downed = near(h);
+        Body body = Bodies.of(downed);
+        Downed.enter(downed, body, downed.damageSources().generic());
+        for (ServerPlayer p : List.of(one, two)) {
+            p.getInventory().setItem(0, new ItemStack(MedicalItems.PAINKILLER.get()));
+            expect(h, Treatments.request(p, downed.getId(), 0, Part.HEAD), Treatments.Kind.STARTED, null, "a painkiller");
+        }
+        // To 120, then 135: set for the last tick alone, as a severe load has symptoms of its own meanwhile.
+        onLastTick(h, one, () -> load(downed, 105));
+        whenDone(h, one, () -> {
+            int left = count(one, MedicalItems.PAINKILLER.get()) + count(two, MedicalItems.PAINKILLER.get());
+            h.assertTrue(left == 1, "of two painkillers that kill together one should be kept, " + left + " were");
+            h.assertTrue(downed.isAlive() && Math.abs(body.drugLoad() - 120) < 1, "the load should be 120, is " + body.drugLoad());
+            for (ServerPlayer p : List.of(one, two, downed)) leave(p);
+        });
+    }
+
+    /** The same for someone up: a yes while the dose was harmless does not cover it once the load has gone up. */
+    @GameTest(template = EMPTY, timeoutTicks = 80)
+    public static void loadGoneUpMeanwhile(GameTestHelper h) {
+        ServerPlayer medic = survivor(h);
+        ServerPlayer patient = near(h);
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.PAINKILLER.get()));
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.HEAD), Treatments.Kind.ASKED, null, "a painkiller");
+        Treatments.answer(patient, medic.getId(), true);
+        onLastTick(h, medic, () -> load(patient, 90));
+        whenDone(h, medic, () -> {
+            h.assertTrue(count(medic, MedicalItems.PAINKILLER.get()) == 1, "agreed to at a load of 0, the painkiller went in at 90");
+            h.assertTrue(Math.abs(Bodies.of(patient).drugLoad() - 90) < 1, "the load should be 90, is " + Bodies.of(patient).drugLoad());
+            leave(medic);
+            leave(patient);
+        });
+    }
+
+    /** A machine acting in its owner's name (a fake player with their id, as Create's deployer is) does not stop the owner's use. */
+    @GameTest(template = EMPTY)
+    public static void machinesDoNotStopTheirOwner(GameTestHelper h) {
+        ServerPlayer owner = survivor(h);
+        ServerPlayer other = near(h);
+        Bodies.of(owner).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        owner.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        FakePlayer machine = FakePlayerFactory.get(h.getLevel(), owner.getGameProfile());
+        h.assertTrue(machine.getUUID().equals(owner.getUUID()), "the test's machine does not have its owner's id");
+        machine.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        expect(h, Treatments.request(owner, owner.getId(), 0, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "the owner's bandage");
+        machine.attack(other);
+        machine.interactOn(other, InteractionHand.MAIN_HAND);
+        machine.gameMode.useItem(machine, h.getLevel(), machine.getMainHandItem(), InteractionHand.MAIN_HAND);
+        shot(h, machine);
+        machine.hurt(machine.damageSources().generic(), 1);
+        h.assertTrue(Treatments.underWay(owner), "a machine stopped its owner's bandaging");
+        owner.attack(other);
+        h.assertFalse(Treatments.underWay(owner), "the owner's own blow did not");
+        leave(owner);
+        leave(other);
+        h.succeed();
+    }
+
+    /**
+     * A yes that comes when the medic has begun something else (a bandage in hand, a use from the screen) leaves them to
+     * it: nothing starts, and the yes counts when they ask again.
+     */
+    @GameTest(template = EMPTY)
+    public static void lateYesLeavesTheMedicToIt(GameTestHelper h) {
+        ServerPlayer medic = survivor(h);
+        ServerPlayer patient = near(h);
+        for (ServerPlayer p : List.of(medic, patient)) Bodies.of(p).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        medic.getInventory().setItem(1, new ItemStack(MedicalItems.BANDAGE.get(), 2));
+        medic.getInventory().setItem(2, new ItemStack(MedicalItems.HERBAL_DRESSING.get(), 2));
+        ItemStack inHand = new ItemStack(MedicalItems.BANDAGE.get());
+        medic.setItemInHand(InteractionHand.OFF_HAND, inHand);
+
+        expect(h, Treatments.request(medic, patient.getId(), 1, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "a bandage");
+        inHand.use(h.getLevel(), medic, InteractionHand.OFF_HAND);
+        h.assertTrue(medic.isUsingItem(), "the medic's own bandage did not start");
+        Treatments.answer(patient, medic.getId(), true);
+        h.assertTrue(medic.isUsingItem() && !Treatments.underWay(medic), "a late yes broke off the bandage in the medic's hand");
+        medic.stopUsingItem();
+        expect(h, Treatments.request(medic, patient.getId(), 1, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "the bandage, agreed to meanwhile");
+        Treatments.cancel(medic);
+
+        expect(h, Treatments.request(medic, patient.getId(), 2, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "a dressing");
+        expect(h, Treatments.request(medic, medic.getId(), 1, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "the medic's own bandage from the screen");
+        listen(patient);
+        Treatments.answer(patient, medic.getId(), true);
+        h.assertTrue(Treatments.underWay(medic) && sent(patient, TreatPackets.Under.class).isEmpty(), "a late yes broke off the use from the screen");
+        leave(medic);
+        leave(patient);
+        h.succeed();
+    }
+
+    /**
+     * Cancelling takes back what one has asked as well: the patient no longer sees it, and their yes starts nothing. It
+     * cannot be asked again at once, or that would be a way to ask over and over.
+     */
+    @GameTest(template = EMPTY)
+    public static void cancellingTakesTheRequestBack(GameTestHelper h) {
+        ServerPlayer medic = survivor(h);
+        ServerPlayer patient = near(h);
+        Bodies.of(patient).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        listen(patient);
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "a bandage");
+        Treatments.cancel(medic);
+        List<TreatPackets.Asked> seen = sent(patient, TreatPackets.Asked.class);
+        h.assertTrue(seen.size() == 2 && seen.get(0).seconds() > 0 && seen.get(1).seconds() == 0 && seen.get(1).user() == medic.getId(),
+                "the patient should see a request and its being taken back, saw " + seen);
+        Treatments.answer(patient, medic.getId(), true);
+        h.assertFalse(Treatments.underWay(medic), "a yes to a request taken back started the use");
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.REFUSED, "apoc_medical.treat.wait", "asking again at once");
         leave(medic);
         leave(patient);
         h.succeed();
@@ -392,6 +598,41 @@ public final class TreatGameTests {
         ServerPlayer p = survivor(h);
         p.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
         return p;
+    }
+
+    /** Runs {@code what} on the server tick {@code user}'s use is about to be done in. */
+    private static void onLastTick(GameTestHelper h, ServerPlayer user, Runnable what) {
+        h.onEachTick(() -> {
+            int[] done = Treatments.progress(user);
+            if (done != null && done[0] == done[1] - 1) what.run();
+        });
+    }
+
+    /** Runs {@code check} once {@code user}'s use is done, and passes if it does. */
+    private static void whenDone(GameTestHelper h, ServerPlayer user, Runnable check) {
+        boolean[] over = {false};
+        h.onEachTick(() -> {
+            if (over[0] || Treatments.underWay(user)) return;
+            over[0] = true;
+            check.run();
+            h.succeed();
+        });
+    }
+
+    /** Gives a player a drug load, its symptoms' dice set so that none strikes on the tick it is there. */
+    private static void load(ServerPlayer player, float load) {
+        player.getRandom().setSeed(1);
+        Bodies.of(player).setDrugLoad(load);
+    }
+
+    private static int count(ServerPlayer player, Item item) {
+        return player.getInventory().countItem(item);
+    }
+
+    /** The one request the patient has had since they were last looked at is to bring them to overdose {@code stage}. */
+    private static void expectStages(GameTestHelper h, ServerPlayer patient, int stage) {
+        List<TreatPackets.Asked> asked = sent(patient, TreatPackets.Asked.class);
+        h.assertTrue(asked.size() == 1 && asked.getFirst().stage() == stage, "the patient should see one request, to stage " + stage + "; saw " + asked);
     }
 
     /** From here on the test player's connection takes the packets to the client, as a real one would, for {@link #sent}. */

@@ -65,13 +65,20 @@ public final class TreatPackets {
         }
     }
 
-    /** The player with entity id {@code user} asks to use {@code item} on your {@code part}; the request lasts {@code seconds}. */
-    public record Asked(int user, Item item, String part, int seconds) implements CustomPacketPayload {
+    /**
+     * The player with entity id {@code user} asks to use {@code item} on your {@code part}; the request lasts
+     * {@code seconds}, 0 when they have taken it back.
+     *
+     * @param stage the overdose stage it would bring you to ({@code Overdose}: 3 the heart faltering, 4 lethal); from 3 on
+     *              you are asked every time
+     */
+    public record Asked(int user, Item item, String part, int stage, int seconds) implements CustomPacketPayload {
         public static final Type<Asked> TYPE = new Type<>(ApocMedical.id("treatment_request"));
         static final StreamCodec<RegistryFriendlyByteBuf, Asked> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Asked::user,
                 ByteBufCodecs.registry(Registries.ITEM), Asked::item,
                 ByteBufCodecs.STRING_UTF8, Asked::part,
+                ByteBufCodecs.VAR_INT, Asked::stage,
                 ByteBufCodecs.VAR_INT, Asked::seconds,
                 Asked::new);
 

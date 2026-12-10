@@ -15,6 +15,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
@@ -54,8 +55,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * the part is checked again, and only then is the item spent and the drug put to work.
  *
  * <p>The packets come from a client that may have been changed, so nothing is left to it: what the patient agreed to is
- * the drug they were shown and no other, a request is not sent again while one is open or just after a no, and the
- * user's hands are kept busy by the server. Once the screen is a server menu, leaving it will stop the use as well.
+ * the drug they were shown and no other, and no worse an overdose ({@link Overdose#mayGive}), a request is not sent
+ * again while one is open or just after a no, and the user's hands are kept busy by the server. Once the screen is a server menu, leaving it will stop the use as well.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Treatments {
@@ -75,9 +76,11 @@ public final class Treatments {
         final int length;
         /** Whether the user was down when it began: going down part way stops it. */
         final boolean userDowned;
+        /** The worst overdose stage the patient agreed to. */
+        final int agreed;
         int done;
 
-        Treatment(ServerPlayer user, UUID patient, int slot, Item item, ResourceLocation drug, Part part, int length, boolean userDowned) {
+        Treatment(ServerPlayer user, UUID patient, int slot, Item item, ResourceLocation drug, Part part, int length, boolean userDowned, int agreed) {
             this.user = user.getUUID();
             this.userId = user.getId();
             this.patient = patient;
@@ -87,14 +90,23 @@ public final class Treatments {
             this.part = part;
             this.length = length;
             this.userDowned = userDowned;
+            this.agreed = agreed;
         }
     }
 
     /** Who asks whom. */
     private record Pair(UUID patient, UUID user) {}
 
-    /** A use waiting for the patient to agree, until the server tick {@code expires}; {@code item} is what they were shown. */
-    private record Request(int slot, Item item, Part part, long expires) {}
+    /**
+     * A use waiting for the patient to agree, until the server tick {@code expires}; {@code item} and the overdose
+     * {@code stage} it would bring them to are what they were shown.
+     */
+    private record Request(int slot, Item item, Part part, int stage, long expires) {}
+
+    /** What the patient agreed to: nothing yet. */
+    private static final int NO = -1;
+    /** The worst overdose stage that takes no asking of its own: up to here, agreeing once is agreeing for a while. */
+    private static final int FREE = Overdose.MODERATE;
 
     /** What the patient agreed to: this drug, from this user. */
     private record Consent(Pair pair, ResourceLocation drug) {}
@@ -120,11 +132,11 @@ public final class Treatments {
      * user's action bar. A new use replaces one under way.
      */
     public static Outcome request(ServerPlayer user, int patientId, int slot, @Nullable Part part) {
-        return request(user, patientId, slot, part, false);
+        return request(user, patientId, slot, part, NO);
     }
 
-    /** @param agreed the patient has just agreed to this very use */
-    private static Outcome request(ServerPlayer user, int patientId, int slot, @Nullable Part part, boolean agreed) {
+    /** @param agreed the worst overdose stage the patient has just agreed to for this very use; {@link #NO} if they have not */
+    private static Outcome request(ServerPlayer user, int patientId, int slot, @Nullable Part part, int agreed) {
         PlayerActionEvent action = PlayerActionEvent.check(user, ACTION);
         if (action.isCanceled()) {
             return refuse(user, action.reason() != null ? action.reason() : Component.translatable("apoc_medical.treat.refused"));
@@ -139,27 +151,30 @@ public final class Treatments {
                 : whyNot(user, patient, MedicalConfig.value(MedicalConfig.TREAT_RANGE), true);
         if (away != null) return refuse(user, away);
         if (part == null) return refuse(user, Component.translatable("apoc_medical.drug.wrong_part"));
-        if (Drugs.chooseOn(Reconciler.settle(patient), id, drug, part) instanceof Drugs.Nothing nothing) {
-            return refuse(user, nothing.reason());
-        }
-        if (patient != user && !Downed.is(patient) && !agreed) {
+        Body body = Reconciler.settle(patient);
+        Drugs.Choice choice = Drugs.chooseOn(body, id, drug, part);
+        if (choice instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
+        if (patient != user) {
             Pair pair = new Pair(patient.getUUID(), user.getUUID());
-            if (CONSENT.getOrDefault(new Consent(pair, id), -1L) < user.server.getTickCount()) {
-                return ask(user, patient, pair, slot, stack.getItem(), part);
+            if (agreed != NO || CONSENT.getOrDefault(new Consent(pair, id), -1L) >= user.server.getTickCount()) agreed = Math.max(agreed, FREE);
+            boolean gives = choice instanceof Drugs.On on && !on.takeOff();
+            if (gives ? !Overdose.mayGive(body, drug, agreed) : !body.downed() && agreed == NO) {
+                if (body.downed()) return refuse(user, Component.translatable("apoc_medical.treat.would_kill"));
+                return ask(user, patient, pair, slot, stack.getItem(), part, gives ? Overdose.after(body, drug) : Overdose.NONE);
             }
         }
         stop(user);
         user.stopUsingItem();
         boolean downed = Downed.is(user);
         Treatment treatment = new Treatment(user, patient.getUUID(), slot, stack.getItem(), id, part,
-                Drugs.useTicks(Math.max(1, drug.useTicks()), downed), downed);
+                Drugs.useTicks(Math.max(1, drug.useTicks()), downed), downed, Math.max(agreed, FREE));
         UNDER_WAY.put(user.getUUID(), treatment);
         tell(user.server, treatment, treatment.length);
         return new Outcome(Kind.STARTED, null);
     }
 
     /** Asks the patient, unless they have a request of the user's open already or have just turned one down. */
-    private static Outcome ask(ServerPlayer user, ServerPlayer patient, Pair pair, int slot, Item item, Part part) {
+    private static Outcome ask(ServerPlayer user, ServerPlayer patient, Pair pair, int slot, Item item, Part part, int stage) {
         long now = user.server.getTickCount();
         Component asking = Component.translatable("apoc_medical.treat.asking", patient.getDisplayName());
         Request open = REQUESTS.get(pair);
@@ -168,8 +183,8 @@ public final class Treatments {
                 return refuse(user, Component.translatable("apoc_medical.treat.wait", patient.getDisplayName()));
             }
             int seconds = MedicalConfig.value(MedicalConfig.TREAT_REQUEST_SECONDS);
-            REQUESTS.put(pair, new Request(slot, item, part, now + 20L * seconds));
-            BodySync.sendTo(patient, new TreatPackets.Asked(user.getId(), item, part.id(), seconds));
+            REQUESTS.put(pair, new Request(slot, item, part, stage, now + 20L * seconds));
+            BodySync.sendTo(patient, new TreatPackets.Asked(user.getId(), item, part.id(), stage, seconds));
         }
         user.displayClientMessage(asking, true);
         return new Outcome(Kind.ASKED, asking);
@@ -177,8 +192,10 @@ public final class Treatments {
 
     /**
      * The patient's answer to {@code user}'s request (by entity id). Yes starts the use they were asked about, checked
-     * again, if the drug they were shown is still in its slot; once it has started, that user may use that drug on them
-     * for {@code treatConsentSeconds} without asking. No tells the user, who cannot ask again for a while.
+     * again, if the drug they were shown is still in its slot, and lets that user use that drug on them for
+     * {@code treatConsentSeconds} without asking, short of a severe overdose; if it would be a worse one by now than they
+     * were shown, they are asked again. A user who has meanwhile begun something else is left to it, and starts the use
+     * when they like. No tells the user, who cannot ask again for a while.
      */
     public static void answer(ServerPlayer patient, int userId, boolean yes) {
         if (!(patient.serverLevel().getEntity(userId) instanceof ServerPlayer user)) return;
@@ -196,7 +213,9 @@ public final class Treatments {
             refuse(user, Component.translatable("apoc_medical.treat.changed"));
             return;
         }
-        if (request(user, patient.getId(), asked.slot(), asked.part(), true).kind() == Kind.STARTED) {
+        boolean busy = user.isUsingItem() || underWay(user);
+        if (busy) user.displayClientMessage(Component.translatable("apoc_medical.treat.agreed", patient.getDisplayName()), true);
+        if (busy || request(user, patient.getId(), asked.slot(), asked.part(), asked.stage()).kind() == Kind.STARTED) {
             CONSENT.put(new Consent(pair, drug), now + 20L * MedicalConfig.value(MedicalConfig.TREAT_CONSENT_SECONDS));
         }
     }
@@ -205,9 +224,26 @@ public final class Treatments {
         COOLDOWN.put(pair, now + 20L * MedicalConfig.value(MedicalConfig.TREAT_COOLDOWN_SECONDS));
     }
 
-    /** Stops {@code user}'s use under way, if any, without spending the drug. */
+    /**
+     * Stops {@code user}'s use under way, if any, without spending the drug, and takes back what they have asked anyone.
+     * They cannot ask those again for a while, or taking it back would be a way to ask over and over.
+     */
     public static void cancel(ServerPlayer user) {
         stop(user);
+        withdraw(user.server, user.getId(), p -> p.user().equals(user.getUUID()));
+    }
+
+    /** Takes back requests; their patients, where still here, no longer see the one from the entity id {@code userId}. */
+    private static void withdraw(MinecraftServer server, int userId, Predicate<Pair> which) {
+        for (Iterator<Map.Entry<Pair, Request>> it = REQUESTS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<Pair, Request> e = it.next();
+            if (!which.test(e.getKey())) continue;
+            it.remove();
+            cooldown(e.getKey(), server.getTickCount());
+            ServerPlayer patient = server.getPlayerList().getPlayer(e.getKey().patient());
+            Request r = e.getValue();
+            if (patient != null) BodySync.sendTo(patient, new TreatPackets.Asked(userId, r.item(), r.part().id(), r.stage(), 0));
+        }
     }
 
     /** Whether {@code user} has a use under way from the screen. */
@@ -320,8 +356,14 @@ public final class Treatments {
         Drug drug = Drugs.get(t.drug);
         if (drug == null) return;
         Body body = Reconciler.settle(patient);
-        if (Drugs.chooseOn(body, t.drug, drug, t.part) instanceof Drugs.Nothing nothing) {
+        Drugs.Choice choice = Drugs.chooseOn(body, t.drug, drug, t.part);
+        if (choice instanceof Drugs.Nothing nothing) {
             user.displayClientMessage(nothing.reason(), true);
+            return;
+        }
+        // Again: someone else may have given them more meanwhile, or they went down.
+        if (patient != user && choice instanceof Drugs.On on && !on.takeOff() && !Overdose.mayGive(body, drug, t.agreed)) {
+            user.displayClientMessage(Component.translatable(body.downed() ? "apoc_medical.treat.would_kill" : "apoc_medical.treat.more_load"), true);
             return;
         }
         if (Drugs.administer(user, patient, t.drug, t.part) != Drugs.Result.USED || user.getAbilities().instabuild) return;
@@ -346,7 +388,7 @@ public final class Treatments {
     /** Being hurt stops the user's use of an interruptible drug, as it does a use in hand. */
     @SubscribeEvent
     static void hurt(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer user) || event.getOriginalDamage() <= 0) return;
+        if (!(event.getEntity() instanceof ServerPlayer user) || user instanceof FakePlayer || event.getOriginalDamage() <= 0) return;
         Treatment t = UNDER_WAY.get(user.getUUID());
         Drug drug = t == null ? null : Drugs.get(t.drug);
         if (drug != null && drug.interruptible()) stop(user);
@@ -354,10 +396,11 @@ public final class Treatments {
 
     /**
      * Doing anything else stops the use: both hands are busy. Starting to use something in hand, an attack, a click on a
-     * block, an entity or the air, refused by someone else's rule or not; and shooting ({@link #shoots}).
+     * block, an entity or the air, refused by someone else's rule or not; and shooting ({@link #shoots}). Not what a
+     * machine does in its owner's name (a fake player with their id).
      */
     private static void act(@Nullable Entity entity) {
-        if (entity instanceof ServerPlayer user) stop(user);
+        if (entity instanceof ServerPlayer user && !(user instanceof FakePlayer)) stop(user);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST, receiveCanceled = true)
@@ -409,9 +452,9 @@ public final class Treatments {
     /** Someone leaves: their use ends, the patient told, and nobody waits for an answer to or from them. */
     @SubscribeEvent
     static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
-        act(event.getEntity());
-        UUID id = event.getEntity().getUUID();
-        REQUESTS.keySet().removeIf(p -> p.user().equals(id) || p.patient().equals(id));
+        if (!(event.getEntity() instanceof ServerPlayer player) || player instanceof FakePlayer) return;
+        cancel(player);
+        REQUESTS.keySet().removeIf(p -> p.patient().equals(player.getUUID()));
     }
 
     /** The tables belong to the server that kept them: a single player client keeps running after it stops. */

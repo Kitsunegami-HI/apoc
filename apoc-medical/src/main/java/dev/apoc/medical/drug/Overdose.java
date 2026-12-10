@@ -34,6 +34,22 @@ public final class Overdose {
         return NONE;
     }
 
+    /** The stage one more of {@code drug} would bring {@code body} to; none for a drug that adds no load. */
+    static int after(Body body, Drug drug) {
+        return drug.load() > 0 ? stage(body.drugLoad() + drug.load()) : NONE;
+    }
+
+    /**
+     * Whether someone else may give {@code body} one more of {@code drug} (#135), so that nobody is overdosed against
+     * their will. A patient who is up: to the stage they {@code agreed} to and no further. One who is down, who is not
+     * asked: short of it killing them, whatever they agreed to before. What players take themselves is up to them.
+     */
+    static boolean mayGive(Body body, Drug drug, int agreed) {
+        int stage = after(body, drug);
+        if (body.downed()) return stage < LETHAL || !MedicalConfig.value(MedicalConfig.OVERDOSE_KILLS);
+        return stage <= agreed;
+    }
+
     /** One tick of symptoms for a player carrying a load. */
     static void tick(ServerPlayer player, Body body) {
         int stage = stage(body.drugLoad());
