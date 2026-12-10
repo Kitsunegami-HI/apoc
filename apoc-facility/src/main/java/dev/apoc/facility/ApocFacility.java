@@ -1,6 +1,9 @@
 package dev.apoc.facility;
 
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.safehouse.Safehouses;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.SafehouseQuery;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -17,6 +20,7 @@ public final class ApocFacility {
 
     public ApocFacility(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, FacilityConfig.SPEC);
+        ApocServices.provide(SafehouseQuery.KEY, Safehouses.QUERY, MODID);
         FacilityItems.register(modBus);
         FacilityBlocks.register(modBus);
         MilitaryBlocks.register(modBus);

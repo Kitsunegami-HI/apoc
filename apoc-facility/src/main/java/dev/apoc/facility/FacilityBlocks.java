@@ -1,5 +1,7 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.safehouse.SafehouseGeneratorBlock;
+import dev.apoc.facility.safehouse.SafehouseGeneratorBlockEntity;
 import dev.apoc.facility.security.EmergencyExitButtonBlock;
 import dev.apoc.facility.security.KeycardReaderBlock;
 import dev.apoc.facility.security.ReinforcedVentSealBlock;
@@ -22,7 +24,7 @@ import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Registry of Phase-1 restricted-zone enclosure blocks, security doors/shutters, and access terminals. */
+/** Registry of Phase-1 restricted-zone enclosure blocks, security doors/shutters, access terminals, and the safehouse generator. */
 public final class FacilityBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocFacility.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
@@ -60,6 +62,14 @@ public final class FacilityBlocks {
             () -> new KeycardReaderBlock(indestructible(MapColor.COLOR_BLACK, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<EmergencyExitButtonBlock> EMERGENCY_EXIT_BUTTON = registerSimple("emergency_exit_button",
             () -> new EmergencyExitButtonBlock(indestructible(MapColor.COLOR_GREEN, SoundType.METAL).noOcclusion()));
+
+    // --- 3. The safehouse generator (as indestructible, but for mobs) ------------------------------------------------
+    public static final DeferredBlock<SafehouseGeneratorBlock> SAFEHOUSE_GENERATOR = registerSimple("safehouse_generator",
+            () -> new SafehouseGeneratorBlock(indestructible(MapColor.COLOR_GREEN, SoundType.METAL).noOcclusion()));
+
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<SafehouseGeneratorBlockEntity>> SAFEHOUSE_GENERATOR_ENTITY = BLOCK_ENTITIES.register(
+            "safehouse_generator", () -> BlockEntityType.Builder.of(SafehouseGeneratorBlockEntity::new, SAFEHOUSE_GENERATOR.get()).build(null));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<SecurityLockBlockEntity>> LOCK_BLOCK_ENTITY = BLOCK_ENTITIES.register(

@@ -14,6 +14,7 @@
     "apoc_facility:security_shutter_top",
     "apoc_facility:security_shutter",
     "apoc_facility:keycard_reader",
-    "apoc_facility:emergency_exit_button"
+    "apoc_facility:emergency_exit_button",
+    "apoc_facility:safehouse_generator"
   ]
 }

@@ -53,6 +53,7 @@ public final class FacilityCreativeTabs {
     /** What buildings and camps are made of, power and lights, and the marks of ruin. */
     public static final Supplier<CreativeModeTab> BUILDING = tab("building", () -> MilitaryBlocks.WEATHERED_CONCRETE.get(), output -> {
         MilitaryBlocks.accept(output, MilitaryBlocks.CAMOUFLAGE_NET, MilitaryBlocks.TACTICAL_MAP_TABLE);
+        output.accept(FacilityBlocks.SAFEHOUSE_GENERATOR.get());
         MilitaryBlocks.accept(output, MilitaryBlocks.FALLEN_DOOR, null);
     });
     /** Crates and cabinets, and what is in the rooms. */

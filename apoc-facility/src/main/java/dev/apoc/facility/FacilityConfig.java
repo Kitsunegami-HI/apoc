@@ -38,6 +38,19 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Safehouses: the place round a safehouse generator that is on.").push("safehouse");
+    }
+
+    public static final ModConfigSpec.IntValue SAFEHOUSE_RADIUS = BUILDER
+            .comment("How far a safehouse reaches round its generator, in blocks (measured flat, at any height).")
+            .defineInRange("radius", 32, 1, 256);
+
+    public static final ModConfigSpec.IntValue SAFEHOUSE_GENERATOR_DURABILITY = BUILDER
+            .comment("How much damage from mobs a safehouse generator takes before it breaks and the safehouse falls.")
+            .defineInRange("generatorDurability", 200, 1, 1_000_000);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -62,5 +75,13 @@ public final class FacilityConfig {
 
     public static float razorWireInjurySeverity() {
         return (float) (SPEC.isLoaded() ? RAZOR_WIRE_INJURY_SEVERITY.get() : 0.25);
+    }
+
+    public static int safehouseRadius() {
+        return SPEC.isLoaded() ? SAFEHOUSE_RADIUS.get() : 32;
+    }
+
+    public static int safehouseGeneratorDurability() {
+        return SPEC.isLoaded() ? SAFEHOUSE_GENERATOR_DURABILITY.get() : 200;
     }
 }
