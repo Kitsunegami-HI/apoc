@@ -11,9 +11,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
@@ -72,9 +74,29 @@ public final class MapGameTests {
         return new BlockPos(ax, y, az);
     }
 
+    /** Ticks a test waits for surveys at most: at least 10 seconds of real time, see {@link #succeedWhen}. */
+    private static final int WAIT_TICKS = 2000;
+
+    /**
+     * {@link GameTestHelper#succeedWhen}, resting 5 ms of real time after a tick the check did not pass. The GameTest
+     * server runs its ticks back to back, so a timeout in ticks alone may be over in a fraction of a second, while a
+     * survey reads and encodes on background threads: with every module's server running at once, those did not get
+     * their turn in time.
+     */
+    private static void succeedWhen(GameTestHelper h, Runnable check) {
+        h.succeedWhen(() -> {
+            try {
+                check.run();
+            } catch (GameTestAssertException e) {
+                LockSupport.parkNanos(5_000_000L);
+                throw e;
+            }
+        });
+    }
+
     /** Waits for a survey, then checks its report. */
     private static void whenSurveyed(GameTestHelper h, CompletableFuture<SurveyReport> survey, Consumer<SurveyReport> check) {
-        h.succeedWhen(() -> {
+        succeedWhen(h, () -> {
             h.assertTrue(survey.isDone(), "the survey has not finished");
             check.accept(survey.join());
         });
@@ -88,7 +110,7 @@ public final class MapGameTests {
     }
 
     /** Loaded chunks are read on the main thread: heights, map colours and water depth come out as built. */
-    @GameTest(template = FIELD)
+    @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
     public static void surveysLoadedChunks(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos gold = buildCells(h);
@@ -110,7 +132,7 @@ public final class MapGameTests {
      * A chunk that is not loaded is read from its saved data off the main thread, and gives the same samples as the
      * loaded chunk it was saved from; a chunk saved part-way through generation is left alone.
      */
-    @GameTest(template = FIELD, timeoutTicks = 200)
+    @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
     public static void surveysSavedChunks(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos gold = buildCells(h);
@@ -138,7 +160,7 @@ public final class MapGameTests {
     }
 
     /** Surveying where nothing was generated generates nothing. */
-    @GameTest(template = EMPTY, timeoutTicks = 200)
+    @GameTest(template = EMPTY, timeoutTicks = WAIT_TICKS)
     public static void neverGenerates(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         Path regions = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
@@ -162,14 +184,14 @@ public final class MapGameTests {
     }
 
     /** Surveying a chunk again after it changed replaces its samples. */
-    @GameTest(template = FIELD, timeoutTicks = 200)
+    @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
     public static void followsChanges(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos gold = buildCells(h);
         ChunkPos chunk = new ChunkPos(gold);
         CompletableFuture<SurveyReport> first = TerrainSummary.survey(level, chunk, chunk);
         @SuppressWarnings("unchecked") CompletableFuture<SurveyReport>[] second = new CompletableFuture[1];
-        h.succeedWhen(() -> {
+        succeedWhen(h, () -> {
             h.assertTrue(first.isDone(), "the first survey has not finished");
             if (second[0] == null) {
                 for (int dz = 0; dz < 4; dz++) {
@@ -189,7 +211,7 @@ public final class MapGameTests {
      * is saved. Saved with flushing: an ordinary save skips a chunk saved in the last 10 seconds, which the GameTest
      * server, running ticks without waiting, never reaches.
      */
-    @GameTest(template = FIELD, timeoutTicks = 200)
+    @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
     public static void followsSavedChanges(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         h.assertTrue(MapConfig.dimensions().contains("minecraft:overworld"), "the config does not track the overworld by default");
@@ -197,7 +219,7 @@ public final class MapGameTests {
         ChunkPos chunk = new ChunkPos(gold);
         CompletableFuture<SurveyReport> first = TerrainSummary.survey(level, chunk, chunk);
         boolean[] raised = {false};
-        h.succeedWhen(() -> {
+        succeedWhen(h, () -> {
             h.assertTrue(first.isDone(), "the first survey has not finished");
             if (!raised[0]) {
                 raised[0] = true;
