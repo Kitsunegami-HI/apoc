@@ -8,8 +8,10 @@ import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 import javax.annotation.Nullable;
 import net.minecraft.core.HolderLookup;
@@ -137,21 +139,18 @@ public final class RegionStore extends SavedData {
     }
 
     /**
-     * Takes the ark's anchorage off every region marked with it but {@code keep}, each settled at {@code now} first. For
-     * the first look after the server starts, when where the ark was before is not known.
-     *
-     * @return how many were taken off
+     * The ark is over {@code ark} now, and nowhere else: every other region marked with it lets go, whichever those were
+     * (after a restart that is not known: it may have moved just before, or apoc-ark may be gone). Each is settled at
+     * {@code now} first.
      */
-    public synchronized int clearArkAnchors(@Nullable RegionPos keep, long now, RegionRules rules, BaseMiasma base) {
-        int cleared = 0;
-        for (long key : new LongOpenHashSet(states.keySet())) {
-            RegionState s = states.get(key);
-            if (!s.arkAnchored() || (keep != null && keep.asLong() == key)) continue;
-            RegionPos region = RegionPos.fromLong(key);
-            update(region, now, base.of(region), was -> was.withArkAnchored(false, now, rules, base.of(region)));
-            cleared++;
+    public synchronized void setArkAnchors(Set<RegionPos> ark, long now, RegionRules rules, BaseMiasma base) {
+        Set<RegionPos> marked = new HashSet<>(ark);
+        for (Long2ObjectMap.Entry<RegionState> e : states.long2ObjectEntrySet()) {
+            if (e.getValue().arkAnchored()) marked.add(RegionPos.fromLong(e.getLongKey()));
         }
-        return cleared;
+        for (RegionPos region : marked) {
+            update(region, now, base.of(region), s -> s.withArkAnchored(ark.contains(region), now, rules, base.of(region)));
+        }
     }
 
     /** The regions currently marked occupied. */
