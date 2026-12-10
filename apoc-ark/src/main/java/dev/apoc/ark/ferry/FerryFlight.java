@@ -66,11 +66,9 @@ public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
         return leaves != STAYS && time >= liftsOff() + CLIMBING;
     }
 
-    /**
-     * Whether it stands on the pad at {@code time}, or would for anyone whose clock is up to {@code slack} ticks off.
-     */
-    public boolean stands(double time, int slack) {
-        return time >= down + slack && (leaves == STAYS || time < liftsOff() - slack);
+    /** Whether it stands on the pad at {@code time}. */
+    public boolean stands(double time) {
+        return time >= down && (leaves == STAYS || time < liftsOff());
     }
 
     public Pose at(double time) {

@@ -2,11 +2,13 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ferry.Ferries;
+import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryFlight;
 import dev.apoc.ark.ferry.FerryHull;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.service.PickupQuery;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -77,11 +79,22 @@ public final class FerryHullTests {
         void walk(double left, double stern) {
             int steps = (int) Math.ceil(Math.max(Math.abs(left), Math.abs(stern)) / 0.1);
             Vec3 step = left().scale(left / steps).add(stern().scale(stern / steps)).add(0, -0.3, 0);
-            for (int i = 0; i < steps; i++) player.move(MoverType.SELF, step);
+            FerryHull.asOnAClient(() -> {
+                for (int i = 0; i < steps; i++) player.move(MoverType.SELF, step);
+            });
         }
 
         void fall(double by) {
-            player.move(MoverType.SELF, new Vec3(0, -by, 0));
+            FerryHull.asOnAClient(() -> player.move(MoverType.SELF, new Vec3(0, -by, 0)));
+        }
+
+        /** What the player's client does as the ferry stands there. */
+        void lift() {
+            ferry().lift(player);
+        }
+
+        Ferry ferry() {
+            return h.getLevel().getEntitiesOfClass(Ferry.class, AABB.ofSize(middle(), 2, 2, 2)).getFirst();
         }
 
         /** Where the player is from the middle of the pad: left, up, stern. */
@@ -139,7 +152,7 @@ public final class FerryHullTests {
             s.walk(4, 0);
             s.at("in by the right door", 0, 1, -1.3);
             // The roof.
-            s.player.move(MoverType.SELF, new Vec3(0, 3, 0));
+            s.fall(-3);
             s.at("against the roof", 0, 52 / 16.0 - 1.8, -1.3);
             s.leave();
             h.succeed();
@@ -150,6 +163,7 @@ public final class FerryHullTests {
     @GameTest(template = ROOM, timeoutTicks = 200)
     public static void solidOnlyWhileItStands(GameTestHelper h) {
         Scene s = Scene.call(h, Direction.NORTH, 20);
+        List<FerryHull> all = new ArrayList<>();
         h.startSequence()
                 .thenExecuteAfter(15, () -> {
                     s.fall(0.2);
@@ -159,8 +173,10 @@ public final class FerryHullTests {
                     s.put(1.4, 0, 0.5);
                 })
                 .thenExecuteAfter(DOWN + 5, () -> {
+                    s.lift();
                     s.fall(0.2);
                     s.at("on its floor", 1.4, 1, 0.5);
+                    all.addAll(pieces(s));
                     s.leave();
                 })
                 .thenExecuteAfter(FerryFlight.SHUTTING, () -> {
@@ -169,8 +185,7 @@ public final class FerryHullTests {
                     s.walk(3, 0);
                     s.at("through where its wall was", 4.4, 0, 0.5);
                 })
-                .thenExecuteAfter(FerryFlight.CLIMBING + 3, () -> h.assertTrue(h.getLevel().getEntitiesOfClass(FerryHull.class,
-                        s.player.getBoundingBox().inflate(12)).isEmpty(), "pieces of it are left"))
+                .thenExecuteAfter(FerryFlight.CLIMBING + 3, () -> h.assertTrue(all.size() == FerryHull.COUNT && all.stream().allMatch(Entity::isRemoved), "pieces of it are left"))
                 .thenSucceed();
     }
 
@@ -214,8 +229,9 @@ public final class FerryHullTests {
     public static void theStepIsNotTheFloor(GameTestHelper h) {
         Scene s = Scene.call(h, Direction.NORTH, 0);
         h.startSequence()
-                .thenExecuteAfter(DOWN, () -> s.put(1.72, 0.5, -1.3))
-                .thenExecuteAfter(3, () -> {
+                .thenExecuteAfter(DOWN, () -> {
+                    s.put(1.72, 0.5, -1.3);
+                    s.lift();
                     s.at("on the step", 1.72, 0.5, -1.3);
                     s.leave();
                 })
@@ -223,7 +239,23 @@ public final class FerryHullTests {
     }
 
     private static List<FerryHull> pieces(Scene s) {
-        return s.h.getLevel().getEntitiesOfClass(FerryHull.class, AABB.ofSize(s.middle(), 12, 12, 12));
+        Ferry ferry = s.ferry();
+        return s.h.getLevel().getEntitiesOfClass(FerryHull.class, AABB.ofSize(s.middle(), 12, 12, 12), piece -> piece.partOf(ferry));
+    }
+
+    /** The server holds nobody to it: whoever's client has not got it yet walks through, and is not put back. */
+    @GameTest(template = ROOM)
+    public static void theServerHoldsNobodyToIt(GameTestHelper h) {
+        Scene s = Scene.call(h, Direction.NORTH, 0);
+        h.runAfterDelay(DOWN, () -> {
+            s.put(0, 1, 0);
+            s.at("aboard", 0, 1, 0);
+            s.player.move(MoverType.SELF, new Vec3(0, -1, 0));
+            s.player.move(MoverType.SELF, new Vec3(4, 0, 0));
+            s.at("out through the wall", -4, 0, 0);
+            s.leave();
+            h.succeed();
+        });
     }
 
     /** Standing on its floor is standing on the ground: the server does not throw people out for flying. */
