@@ -1,6 +1,7 @@
 package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.travel.Companions;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.attach.TravelPermit;
@@ -121,6 +122,7 @@ public final class CompanionTests {
         wolf.setOrderedToSit(true);
         travel(h, player, Level.NETHER, true);
         h.assertFalse(wolf.isRemoved(), "a wolf told to sit went along");
+        h.assertFalse(TestPlayers.has(player, ArkMilestones.COMPANION), "a milestone for bringing nobody");
         noWolfArrives(h, player, "a wolf told to sit arrived with its owner");
     }
 
@@ -181,6 +183,7 @@ public final class CompanionTests {
         h.succeedWhen(() -> {
             List<Cow> there = near(player, Cow.class, c -> c.getLeashHolder() == player);
             h.assertTrue(there.size() == 1, "no cow on the player's lead aboard");
+            h.assertTrue(TestPlayers.has(player, ArkMilestones.COMPANION), "no milestone for bringing it");
             there.get(0).discard();
         });
     }

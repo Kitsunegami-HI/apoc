@@ -2,6 +2,7 @@ package dev.apoc.ark.landing;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkQueryImpl;
@@ -11,6 +12,7 @@ import dev.apoc.fx.CameraShots;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFx;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.ArkQuery;
@@ -341,6 +343,7 @@ public final class PodLaunches {
         }
         if (launch.standard()) ContainerHelper.clearOrCountMatchingItems(player.getInventory(), s -> s.is(ArkItems.DROP_POD.get()), 1, false);
         NeoForge.EVENT_BUS.post(new LandingEvent(player, site, launch.pod));
+        if (launch.standard()) Milestones.grant(player, ArkMilestones.DROP_POD);
     }
 
     /**

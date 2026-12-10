@@ -2,6 +2,7 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.ark.ship.ArkPoint;
@@ -277,7 +278,9 @@ public final class WarehouseTests {
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void withoutMoneySendingIsFree(GameTestHelper h) {
         ServerPlayer player = player(h);
+        h.assertFalse(TestPlayers.has(player, ArkMilestones.DELIVERY), "a milestone before anything was sent");
         h.assertTrue(send(h, player, new ItemStack(Items.DIAMOND, 5), new ItemStack(Items.GOLD_INGOT, 3)) == Delivery.Outcome.SENT, "nothing was sent");
+        h.assertTrue(TestPlayers.has(player, ArkMilestones.DELIVERY), "no milestone for what was sent");
         Warehouse warehouse = Warehouse.of(player);
         h.assertTrue(count(warehouse, Items.DIAMOND) == 5 && count(warehouse, Items.GOLD_INGOT) == 3, "what was sent is not in the warehouse");
         player.closeContainer();
@@ -344,6 +347,7 @@ public final class WarehouseTests {
         NeoForge.EVENT_BUS.addListener(veto);
         try {
             h.assertTrue(send(h, player, new ItemStack(Items.DIAMOND, 5)) == Delivery.Outcome.REFUSED, "a refused delivery went ahead");
+            h.assertFalse(TestPlayers.has(player, ArkMilestones.DELIVERY), "a milestone for a refused delivery");
             h.assertTrue(count(Warehouse.of(player), Items.DIAMOND) == 0, "a refused delivery reached the warehouse");
         } finally {
             NeoForge.EVENT_BUS.unregister(veto);

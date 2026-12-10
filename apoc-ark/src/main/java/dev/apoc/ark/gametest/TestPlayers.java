@@ -4,8 +4,10 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
@@ -33,6 +35,13 @@ final class TestPlayers {
         level.getServer().getPlayerList().placeNewPlayer(connection, player, cookie);
         player.setGameMode(GameType.SURVIVAL);
         return player;
+    }
+
+    /** Whether {@code player} has got the milestone {@code id} ({@code ArkMilestones}), which there must be. */
+    static boolean has(ServerPlayer player, ResourceLocation id) {
+        AdvancementHolder milestone = player.server.getAdvancements().get(id);
+        if (milestone == null) throw new IllegalStateException("there is no milestone " + id);
+        return player.getAdvancements().getOrStartProgress(milestone).isDone();
     }
 
     /** The player logs out. */

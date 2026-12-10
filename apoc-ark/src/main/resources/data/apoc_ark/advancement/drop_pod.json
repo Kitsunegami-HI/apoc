@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "apoc_ark:drop_pod"
+    },
+    "title": {
+      "translate": "apoc_ark.advancement.drop_pod"
+    },
+    "description": {
+      "translate": "apoc_ark.advancement.drop_pod.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

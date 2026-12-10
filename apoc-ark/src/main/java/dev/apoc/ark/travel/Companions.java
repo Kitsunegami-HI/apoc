@@ -2,7 +2,9 @@ package dev.apoc.ark.travel;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -126,8 +128,9 @@ public final class Companions {
         for (Entity entity : going.entities) {
             if (entity.isRemoved() || !entity.isAlive() || entity.level() == there) continue;
             TravelPermit.grant(entity, there.dimension(), PERMIT_TICKS, ISSUER);
-            entity.changeDimension(new DimensionTransition(there, player.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot(),
+            Entity arrived = entity.changeDimension(new DimensionTransition(there, player.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot(),
                     DimensionTransition.DO_NOTHING));
+            if (arrived != null && ArkConfig.rules().isArk(there.dimension())) Milestones.grant(player, ArkMilestones.COMPANION);
         }
     }
 
