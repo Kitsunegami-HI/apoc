@@ -15,6 +15,7 @@ import dev.apoc.facility.security.SecurityLockBlockEntity;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.SortieEvent;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -35,6 +36,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
@@ -345,6 +348,22 @@ public final class FacilityGameTests {
             BlockState state = block.defaultBlockState();
             if (state.getCollisionShape(h.getLevel(), BlockPos.ZERO).isEmpty()) continue;
             h.assertFalse(state.isPathfindable(PathComputationType.LAND), "mobs would walk into " + block);
+        }
+        h.succeed();
+    }
+
+    /** Everything the mod has is in a creative mode tab. */
+    @GameTest(template = "gametest/empty")
+    public static void allIsInATab(GameTestHelper h) {
+        CreativeModeTab.ItemDisplayParameters all = new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), true, h.getLevel().registryAccess());
+        Set<Item> inTabs = new HashSet<>();
+        BuiltInRegistries.CREATIVE_MODE_TAB.entrySet().forEach(e -> {
+            if (!e.getKey().location().getNamespace().equals(ApocFacility.MODID)) return;
+            e.getValue().buildContents(all);
+            e.getValue().getDisplayItems().forEach(stack -> inTabs.add(stack.getItem()));
+        });
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (BuiltInRegistries.ITEM.getKey(item).getNamespace().equals(ApocFacility.MODID)) h.assertTrue(inTabs.contains(item), item + " is in no tab");
         }
         h.succeed();
     }

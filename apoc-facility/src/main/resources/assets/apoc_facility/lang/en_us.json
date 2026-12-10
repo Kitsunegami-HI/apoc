@@ -1,5 +1,8 @@
 {
-  "itemGroup.apoc_facility.facility": "Apoc Facility & Fortifications",
+  "itemGroup.apoc_facility.security": "Facility: Locked Rooms",
+  "itemGroup.apoc_facility.defences": "Military: Defences",
+  "itemGroup.apoc_facility.building": "Military: Building, Power and Ruin",
+  "itemGroup.apoc_facility.furnishing": "Military: Crates and Rooms",
   "block.apoc_facility.reinforced_bunker_concrete": "Reinforced Blast Concrete",
   "block.apoc_facility.reinforced_armor_lining": "Reinforced Armor Lining",
   "block.apoc_facility.reinforced_floor_plate": "Reinforced Armor Floor Plate",
