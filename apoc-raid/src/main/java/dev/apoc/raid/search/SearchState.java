@@ -24,12 +24,11 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * What a searchable container holds and how far it has been searched (design doc: apoc-raid, noise and looting; decided
- * item 21). Each slot is either world loot or was put there by a player:
+ * item 21). An empty slot shows as empty at once; one that holds something holds world loot or what a player put there:
  * <ul>
  * <li>world loot stays hidden until searched. Searching goes slot by slot in order, only while someone has the
- *     container open; each slot takes its {@link Quality}'s time (an empty one {@link #EMPTY_SLOT_TICKS}), times the
- *     container's time scale, over the config's search speed. A searched slot is revealed to everyone, hoppers and
- *     comparators included;
+ *     container open; each slot takes its {@link Quality}'s time, times the container's time scale, over the config's
+ *     search speed. A searched slot is revealed to everyone, hoppers and comparators included;
  * <li>what a player put in shows at once to that player and their squad ({@link Squadmates}); anyone else searches it
  *     like world loot.
  * </ul>
@@ -38,8 +37,6 @@ import net.minecraft.world.item.ItemStack;
  * nobody searching) starts over; the search position is not saved either.
  */
 public final class SearchState {
-    /** Ticks to search an empty slot. */
-    public static final int EMPTY_SLOT_TICKS = 2;
     /** At most six rows of nine. */
     public static final int MAX_SLOTS = 54;
 
@@ -107,18 +104,16 @@ public final class SearchState {
         return items.stream().allMatch(ItemStack::isEmpty);
     }
 
-    /** Whether {@code viewer} sees the slot's contents; null asks for the world (hoppers, comparators, breaking). */
+    /** Whether {@code viewer} sees into the slot, as all do into an empty one; null asks for the world (hoppers, comparators, breaking). */
     public boolean visibleTo(int slot, @Nullable Player viewer) {
-        if (revealed.get(slot)) return true;
+        if (revealed.get(slot) || items.get(slot).isEmpty()) return true;
         UUID placer = placedBy[slot];
         return placer != null && viewer instanceof ServerPlayer player && Squadmates.knows(player, placer);
     }
 
     /** Ticks it takes to search the slot. */
     public int ticksToReveal(int slot) {
-        ItemStack stack = items.get(slot);
-        int base = stack.isEmpty() ? EMPTY_SLOT_TICKS : Quality.of(stack).ticks();
-        return Math.max(1, Math.round(base * timeScale / (float) RaidConfig.searchSpeed()));
+        return Math.max(1, Math.round(Quality.of(items.get(slot)).ticks() * timeScale / (float) RaidConfig.searchSpeed()));
     }
 
     /**
@@ -157,11 +152,9 @@ public final class SearchState {
         return cursor < 0 ? 0 : Math.min(1, progress / (float) ticksToReveal(cursor));
     }
 
-    /** The first slot not yet revealed that some searcher cannot see; -1 if there is none, or nobody searches. */
+    /** The first slot some searcher cannot see into; -1 if there is none, or nobody searches. */
     private int nextToSearch(Collection<? extends Player> searchers) {
-        if (searchers.isEmpty()) return -1;
         for (int i = 0; i < items.size(); i++) {
-            if (revealed.get(i)) continue;
             for (Player p : searchers) {
                 if (!visibleTo(i, p)) return i;
             }
