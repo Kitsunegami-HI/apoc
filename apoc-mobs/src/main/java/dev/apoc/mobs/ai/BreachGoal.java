@@ -5,6 +5,7 @@ import dev.apoc.mobs.threat.Ability;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Objects;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -32,6 +33,8 @@ public class BreachGoal extends Goal {
 
     private final Infected mob;
     private @Nullable BlockPos block;
+    /** The generator it was going for as it started; null if it was after its target. */
+    private @Nullable BlockPos generator;
     private BlockState state;
     private int hits, needed;
     /** The crack stage last sent to clients, so it is sent only when it changes (as vanilla's door breaking does). */
@@ -50,6 +53,7 @@ public class BreachGoal extends Goal {
         Path path = mob.getNavigation().getPath();
         boolean blocked = mob.horizontalCollision || path == null || path.isDone() || !path.canReach();
         if (!blocked) return false;
+        generator = mob.generator();
         block = blocker(to);
         return block != null;
     }
@@ -65,7 +69,9 @@ public class BreachGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return block != null && destination() != null && mob.canBreak() && mob.level().getBlockState(block) == state && block.closerToCenterThan(mob.position(), 2.5);
+        // Not for somewhere it is no longer going.
+        return block != null && Objects.equals(generator, mob.generator()) && destination() != null && mob.canBreak()
+                && mob.level().getBlockState(block) == state && block.closerToCenterThan(mob.position(), 2.5);
     }
 
     @Override

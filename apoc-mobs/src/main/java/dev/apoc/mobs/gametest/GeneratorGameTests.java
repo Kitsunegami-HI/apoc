@@ -2,8 +2,11 @@ package dev.apoc.mobs.gametest;
 
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.ai.BreachGoal;
 import dev.apoc.mobs.ai.Breaking;
 import dev.apoc.mobs.ai.GeneratorGoal;
+import dev.apoc.mobs.anatomy.Anatomies;
+import dev.apoc.mobs.anatomy.AnatomyState;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.ArrayList;
@@ -12,11 +15,18 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -82,28 +92,89 @@ public final class GeneratorGameTests {
         });
     }
 
-    /** A player it sees but cannot get at (up a pillar) sends it to the generator; down within reach, it goes for them. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "generator-player", timeoutTicks = 600)
+    /**
+     * A player it sees but cannot get at (up a pillar) sends it to the generator. Another who comes near it turns to,
+     * though it still sees the first; and the first too, once down.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "generator-player", timeoutTicks = 900)
     public static void aPlayerItCanGetAtComesFirst(GameTestHelper h) {
         House house = new House(h, 10);
         for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(5, y, 8), Blocks.STONE);
-        ServerPlayer player = TestPlayers.fighter(h, new Vec3(5.5, 3, 8.5));
+        ServerPlayer up = TestPlayers.fighter(h, new Vec3(5.5, 3, 8.5));
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), ACROSS);
+        ServerPlayer[] other = new ServerPlayer[1];
         h.startSequence()
                 .thenWaitUntil(() -> {
-                    h.assertTrue(s.getTarget() == player, "it has not seen the player");
+                    h.assertTrue(s.getTarget() == up, "it has not seen the player");
                     h.assertTrue(!house.hits.isEmpty(), "with the player out of reach it has not hit the generator");
                 })
+                .thenExecute(() -> other[0] = TestPlayers.fighter(h, new Vec3(8.5, 0, 9.5)))
+                .thenWaitUntil(() -> h.assertTrue(s.generator() == null && other[0].getLastHurtByMob() == s, "it has not struck the one who came"))
+                .thenExecute(() -> {
+                    TestPlayers.leave(other[0]);
+                    house.hits.clear();
+                })
+                .thenWaitUntil(() -> h.assertTrue(!house.hits.isEmpty(), "with them gone it has not gone back to the generator"))
                 .thenExecute(() -> {
                     Vec3 down = h.absoluteVec(new Vec3(8.5, 0, 9.5));
-                    player.teleportTo(down.x, down.y, down.z);
+                    up.teleportTo(down.x, down.y, down.z);
                 })
-                .thenWaitUntil(() -> {
-                    h.assertTrue(s.generator() == null, "with the player within reach it is still at the generator");
-                    h.assertTrue(player.getLastHurtByMob() == s, "it has not struck the player");
-                })
-                .thenExecute(() -> over(player))
+                .thenWaitUntil(() -> h.assertTrue(s.generator() == null && up.getLastHurtByMob() == s, "it has not struck the one come down"))
+                .thenExecute(() -> over(up))
                 .thenSucceed();
+    }
+
+    /** Busy with a door on the way to the generator, it leaves it for a player it can get at. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "generator-leave", timeoutTicks = 600)
+    public static void itLeavesTheDoorForAPlayer(GameTestHelper h) {
+        Breaking.resetBudget();
+        new House(h, 10);
+        // Straight behind it as it stands in the doorway, where it sees them.
+        ServerPlayer player = TestPlayers.fighter(h, new Vec3(8.5, 0, 3.5));
+        player.setGameMode(GameType.CREATIVE);
+        BlockPos door = ThreatGameTests.wall(h, Blocks.STONE.defaultBlockState(), true);
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), ACROSS);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(s.goalSelector.getAvailableGoals().stream()
+                        .anyMatch(g -> g.isRunning() && g.getGoal() instanceof BreachGoal), "it is not at the door"))
+                .thenExecute(() -> player.setGameMode(GameType.SURVIVAL))
+                .thenWaitUntil(() -> h.assertTrue(player.getLastHurtByMob() == s, "it has not struck the player"))
+                .thenExecute(() -> {
+                    h.assertBlockPresent(Blocks.OAK_DOOR, door);
+                    over(player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * With no arms it cannot break the door its target is behind, so it has no way to it; and it bites the generator,
+     * though a bite does not reach as far as a path leaves it.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "generator-armless", timeoutTicks = 600)
+    public static void armlessItBitesTheGenerator(GameTestHelper h) {
+        House house = new House(h, 10);
+        ServerPlayer player = bystander(h);
+        for (int x = 11; x <= 13; x++) for (int z = 5; z <= 7; z++) for (int y = 0; y < 3; y++) {
+            if (x != 12 || z != 6) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
+        }
+        BlockState door = Blocks.OAK_DOOR.defaultBlockState();
+        h.setBlock(new BlockPos(12, 0, 7), door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+        h.setBlock(new BlockPos(12, 1, 7), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        Villager prey = h.spawn(EntityType.VILLAGER, new Vec3(12.5, 0, 6.5));
+        prey.setNoAi(true);
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), ACROSS);
+        CompoundTag limbs = new CompoundTag();
+        limbs.putIntArray("limb_states", new int[] {2, 2, 0, 0});
+        AnatomyState state = AnatomyState.CODEC.parse(NbtOps.INSTANCE, limbs).getOrThrow();
+        s.setData(Anatomies.STATE, state);
+        s.anatomyChanged(Anatomies.of(s.getType()), state, null);
+        h.assertTrue(s.isArmless(), "it has arms");
+        h.runAfterDelay(2, () -> s.setTarget(prey));
+        h.succeedWhen(() -> {
+            h.assertTrue(s.getTarget() == prey, "it has lost its target");
+            h.assertTrue(!house.hits.isEmpty() && house.hits.getFirst().damage == s.blow(true), "it has not bitten the generator");
+            over(player);
+        });
     }
 
     /** A door in the way to the generator it breaks, with no target behind it. */

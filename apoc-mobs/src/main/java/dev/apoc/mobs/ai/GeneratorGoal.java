@@ -2,6 +2,7 @@ package dev.apoc.mobs.ai;
 
 import dev.apoc.lib.service.SafehouseQuery;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.threat.Ability;
 import java.util.EnumSet;
 import java.util.Optional;
 import java.util.Set;
@@ -66,13 +67,21 @@ public class GeneratorGoal extends Goal {
         if (level.getNearestPlayer(mob.getX(), mob.getY(), mob.getZ(), PLAYER_RANGE,
                 e -> e instanceof Player p && p.isAlive() && !p.isSpectator()) == null) return null;
         LivingEntity target = mob.getTarget();
-        return target != null && target.isAlive() && canGetAt(target) ? null : safehouse.get().generator();
+        if (target != null && target.isAlive() && canGetAt(target)) return null;
+        // Its hunt keeps to one it sees, though it cannot get at them: whoever is nearest, if it can, it turns to.
+        LivingEntity nearest = Targets.best(mob);
+        if (nearest != null && nearest != target && canGetAt(nearest)) {
+            mob.setTarget(nearest);
+            return null;
+        }
+        return safehouse.get().generator();
     }
 
     private boolean canGetAt(LivingEntity target) {
         if (mob.canStrike(target)) return true;
         if (scout == null) scout = new GroundPathNavigation(mob, mob.level());
-        scout.setCanOpenDoors(mob.getNavigation() instanceof GroundPathNavigation ground && ground.canOpenDoors());
+        // A closed door it can break is a way; one it cannot is none.
+        scout.setCanOpenDoors(mob.canBreak() && mob.has(Ability.BREAK_DOORS));
         Path path = scout.createPath(target, 1);
         return path != null && path.canReach();
     }
@@ -102,6 +111,10 @@ public class GeneratorGoal extends Goal {
             if ((mob.tickCount + mob.getId()) % 10 == 0) {
                 Set<BlockPos> beside = Direction.Plane.HORIZONTAL.stream().map(generator::relative).collect(Collectors.toSet());
                 mob.getNavigation().moveTo(mob.getNavigation().createPath(beside, 0), speed);
+            }
+            // The last step: a path may leave it half a block short, too far for a bite.
+            if (mob.getNavigation().isDone() && generator.closerToCenterThan(mob.position(), 2)) {
+                mob.getMoveControl().setWantedPosition(generator.getX() + 0.5, generator.getY(), generator.getZ() + 0.5, speed);
             }
             return;
         }
