@@ -34,6 +34,12 @@ public final class ArkQueryImpl implements ArkQuery {
         return LandingArea.current(server).map(LandingArea::region);
     }
 
+    /** Every region the landing area reaches into: the anchor's, and those next to it that the area reaches. */
+    @Override
+    public Set<RegionPos> arkRegions(MinecraftServer server) {
+        return LandingArea.current(server).map(LandingArea::regions).orElse(Set.of());
+    }
+
     /** The anchor (the world spawn by default); y is the surface's sea level, not the ground: find the ground yourself. */
     @Override
     public Optional<GlobalPos> anchorage(MinecraftServer server) {

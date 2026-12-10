@@ -227,6 +227,7 @@ public final class AtmosphereClient {
         DRIFT.clear();
         MOVED.clear();
         FLASH.reset();
+        AtmosphereRenderer.forgetHeights();
         indoor = indoorBefore = 0;
         inAir = inAirBefore = 1;
         lastFrame = Double.NaN;

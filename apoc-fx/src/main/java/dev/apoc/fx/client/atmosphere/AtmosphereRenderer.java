@@ -285,7 +285,7 @@ public final class AtmosphereRenderer {
             return;
         }
         BlockPos at = camera.getBlockPosition();
-        if (!REFRESH.due(at.getX(), at.getZ())) return;
+        if (!REFRESH.due(mc.level, at.getX(), at.getZ())) return;
         mapX = at.getX() - MAP / 2;
         mapZ = at.getZ() - MAP / 2;
         for (int z = 0; z < MAP; z++) {
@@ -340,6 +340,15 @@ public final class AtmosphereRenderer {
         GlStateManager._glBindVertexArray(0);
         GlStateManager._glBindBuffer(GL15.GL_ARRAY_BUFFER, 0);
         BufferUploader.invalidate();
+    }
+
+    /**
+     * The height map no longer stands: leaving the world or the dimension. No particles are drawn until it is read
+     * again, at the next tick that wants them.
+     */
+    static void forgetHeights() {
+        mapValid = false;
+        REFRESH.invalidate();
     }
 
     /** Frees the GL objects (a new world reuses them otherwise; this is for when the atmosphere is done for good). */

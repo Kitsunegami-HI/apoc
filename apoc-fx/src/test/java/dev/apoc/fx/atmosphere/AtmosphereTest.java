@@ -393,16 +393,31 @@ class AtmosphereTest {
     /** Particles gone and back while the camera stands still (a second storm, clear then set) read the map again. */
     @Test
     void theHeightMapIsReadAgainWhenParticlesComeBack() {
+        Object here = new Object();
         MapRefresh r = new MapRefresh(20, 8);
-        assertTrue(r.due(5, 5), "the first tick reads it");
-        for (int i = 1; i < 20; i++) assertFalse(r.due(5, 5));
-        assertTrue(r.due(5, 5), "every 20 ticks");
-        assertTrue(r.due(13, 5), "a move of 8 blocks reads it at once");
+        assertTrue(r.due(here, 5, 5), "the first tick reads it");
+        for (int i = 1; i < 20; i++) assertFalse(r.due(here, 5, 5));
+        assertTrue(r.due(here, 5, 5), "every 20 ticks");
+        assertTrue(r.due(here, 13, 5), "a move of 8 blocks reads it at once");
         for (int round = 0; round < 1000; round++) {
             r.invalidate();
-            assertTrue(r.due(13, 5), "back after the particles were gone: read again where it was");
-            for (int i = 1; i < 5; i++) assertFalse(r.due(13, 5));
+            assertTrue(r.due(here, 13, 5), "back after the particles were gone: read again where it was");
+            for (int i = 1; i < 5; i++) assertFalse(r.due(here, 13, 5));
         }
+    }
+
+    /**
+     * A change of dimension or world, with the camera landing within 8 blocks of where the old map was read and the
+     * particles back before any tick without them: the old level's map is not used.
+     */
+    @Test
+    void theHeightMapIsReadAgainInAnotherLevel() {
+        Object overworld = new Object(), nether = new Object();
+        MapRefresh r = new MapRefresh(20, 8);
+        assertTrue(r.due(overworld, 5, 5));
+        assertFalse(r.due(overworld, 6, 5));
+        assertTrue(r.due(nether, 6, 5), "another level reads it at once");
+        assertFalse(r.due(nether, 6, 5));
     }
 
     // Changes of strength.
