@@ -33,6 +33,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -208,6 +209,53 @@ public final class SortieGameTests {
         } finally {
             SortieTestHooks.stop();
             RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Where the risk zone is a distance from spawn, walking out over its edge extracts and leaves the player where they
+     * are; found farther in, they teleported, and gave the sortie up.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void walkingOutExtracts(GameTestHelper h) {
+        ServerPlayer walker = RaidTestPlayers.at(h, 1.5, 1, 1.5), teleporter = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        BlockPos spawn = h.getLevel().getSharedSpawnPos(), at = walker.blockPosition();
+        double distance = Math.hypot(at.getX() - spawn.getX(), at.getZ() - spawn.getZ());
+        SortieTestHooks.record();
+        try {
+            RaidConfig.RISK_MIN_DISTANCE.set(distance - 5);
+            for (ServerPlayer player : List.of(walker, teleporter)) {
+                Sorties.check(player);
+                h.assertTrue(Sorties.current(player).active(), "no sortie past the edge");
+                ItemStack stamped = notes(1);
+                Intel.stampWith(player.server, stamped, Sorties.current(player).id());
+                player.getInventory().setItem(0, stamped);
+            }
+            // The edge passes them by, as they would pass it.
+            Vec3 stood = walker.position();
+            RaidConfig.RISK_MIN_DISTANCE.set(distance + 5);
+            Sorties.check(walker);
+            h.assertFalse(Sorties.current(walker).active(), "the sortie still runs past the edge");
+            h.assertTrue(walker.getInventory().getItem(0).isEmpty(), "walking out did not settle the intel: " + walker.getInventory().getItem(0));
+            h.assertTrue(walker.position().equals(stood), "walking out took the player to " + walker.position());
+            RaidConfig.RISK_MIN_DISTANCE.set(distance + 500);
+            Sorties.check(teleporter);
+            h.assertFalse(Sorties.current(teleporter).active(), "the sortie still runs far out of the zone");
+            List<SortieEvent> all = SortieTestHooks.stop();
+            List<SortieEvent.Extract> extracts = events(all, SortieEvent.Extract.class, walker);
+            h.assertTrue(extracts.size() == 1 && extracts.getFirst().method().equals(Sorties.ON_FOOT), "walking out: " + extracts);
+            List<SortieEvent.Fail> fails = events(all, SortieEvent.Fail.class, teleporter);
+            h.assertTrue(fails.size() == 1 && fails.getFirst().reason() == SortieEvent.Reason.ABANDONED, "teleporting out: " + fails);
+            h.assertTrue(events(all, SortieEvent.Extract.class, teleporter).isEmpty(), "teleporting out extracted");
+            // The next check, still outside, starts nothing.
+            Sorties.check(walker);
+            h.assertFalse(Sorties.current(walker).active(), "a sortie started outside the zone");
+        } finally {
+            RaidConfig.RISK_MIN_DISTANCE.set(0.0);
+            SortieTestHooks.stop();
+            RaidTestPlayers.leave(walker);
+            RaidTestPlayers.leave(teleporter);
         }
         h.succeed();
     }

@@ -44,10 +44,11 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * <ul>
  * <li>{@link #extract}: the intel stamped with it is settled ({@link Settlement}), {@link SortieEvent.Extract} is posted
  *     and the player goes home: to the ark's return point ({@link ArkQuery}) or, without the ark, their bed or the world
- *     spawn;
+ *     spawn. Where the risk zone is a distance from spawn, walking out over its edge is extracting too, and leaves them
+ *     where they are;
  * <li>final death ({@link LivingDeathEvent}, lowest priority, not cancelled): {@link SortieEvent.Fail} (died);
- * <li>found outside the risk zone without extracting (a teleport; on foot where the zone is a distance from spawn):
- *     the sortie is given up, its intel voided, {@link SortieEvent.Fail} (abandoned).
+ * <li>found anywhere else outside the risk zone (a teleport, another dimension): the sortie is given up, its intel voided,
+ *     {@link SortieEvent.Fail} (abandoned).
  * </ul>
  * Each way the player is shown a summary ({@link SortieSummary}): at once as they extract or give up, after they respawn
  * for a death ({@link Debriefs}).
@@ -58,6 +59,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 public final class Sorties {
     /** The extraction method of {@code /apoc_raid sortie extract}. */
     public static final ResourceLocation BY_COMMAND = ApocRaid.id("command");
+    /** Walking out of the risk zone. */
+    public static final ResourceLocation ON_FOOT = ApocRaid.id("on_foot");
+    /** Found this far past the risk zone's edge at most, for each tick since the last look, one has not teleported: no one flies faster. */
+    private static final int BLOCKS_PER_TICK = 4;
     /** Who grants the travel permit home. */
     public static final ResourceLocation PERMIT_ISSUER = ApocRaid.id("extraction");
 
@@ -108,13 +113,19 @@ public final class Sorties {
         return sortie;
     }
 
-    /** Starts or gives up {@code player}'s sortie by where they are. */
+    /** Starts or ends {@code player}'s sortie by where they are. */
     public static void check(ServerPlayer player) {
         if (player.isSpectator() || !player.isAlive()) return;
         boolean inRisk = RiskZones.contains(player.serverLevel(), player.blockPosition());
         boolean running = current(player).active();
         if (inRisk && !running && startsOnEntering()) start(player, player.blockPosition());
-        else if (!inRisk && running) abandon(player);
+        else if (!inRisk && running) {
+            if (RiskZones.justOutside(player.serverLevel(), player.blockPosition(), BLOCKS_PER_TICK * RaidConfig.checkIntervalTicks())) {
+                extract(player, ON_FOOT, false);
+            } else {
+                abandon(player);
+            }
+        }
     }
 
     /**
@@ -140,13 +151,17 @@ public final class Sorties {
      * @return the summary, or empty if they were on no sortie
      */
     public static Optional<SortieSummary> extract(ServerPlayer player, ResourceLocation method) {
+        return extract(player, method, true);
+    }
+
+    private static Optional<SortieSummary> extract(ServerPlayer player, ResourceLocation method, boolean home) {
         Sortie sortie = current(player);
         if (!sortie.active()) return Optional.empty();
         SortieSummary summary = Settlement.settle(player, sortie, method);
         end(player, sortie, SortieLedger.Ending.EXTRACTED);
         PlayerDifficulty.extracted(player);
         NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
-        sendHome(player);
+        if (home) sendHome(player);
         summary.sendTo(player);
         return Optional.of(summary);
     }

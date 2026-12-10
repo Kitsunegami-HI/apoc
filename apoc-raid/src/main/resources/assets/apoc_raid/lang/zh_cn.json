@@ -90,6 +90,7 @@
   "item.apoc_raid.extraction_key": "撤离钥匙",
   "apoc_raid.extraction.apoc_raid.fixed_point": "固定撤离点",
   "apoc_raid.extraction.apoc_raid.signal": "信号撤离",
+  "apoc_raid.extraction.apoc_raid.on_foot": "走出风险区",
   "apoc_raid.extraction.apoc_raid.pickup": "呼叫接应",
   "apoc_raid.extraction.pickup.called": "已呼叫接应，%s 秒后到",
   "apoc_raid.extraction.pickup.leaving": "%s 秒后起飞",
