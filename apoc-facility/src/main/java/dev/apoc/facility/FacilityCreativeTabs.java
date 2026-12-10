@@ -40,10 +40,13 @@ public final class FacilityCreativeTabs {
         // Keys & keycards
         output.accept(FacilityItems.STOREROOM_KEY.get());
         output.accept(FacilityItems.ARMORY_KEY.get());
+        output.accept(FacilityItems.UNDERGROUND_WHITE_KEYCARD.get());
         output.accept(FacilityItems.MILITARY_GREEN_KEYCARD.get());
+        output.accept(FacilityItems.HOSPITAL_YELLOW_KEYCARD.get());
         output.accept(FacilityItems.BASE_BLUE_KEYCARD.get());
         output.accept(FacilityItems.BUNKER_RED_KEYCARD.get());
         output.accept(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get());
+        output.accept(FacilityItems.UNDERGROUND_BLACK_KEYCARD.get());
     });
     /** Fortifications and fixed weapons. */
     public static final Supplier<CreativeModeTab> DEFENCES = tab("defences", () -> MilitaryBlocks.SANDBAG.get(), output -> {
