@@ -1,5 +1,5 @@
 {
-  "parent": "apoc_raid:extracted",
+  "parent": "apoc:root",
   "display": {
     "icon": {
       "id": "apoc_raid:pickup_beacon"

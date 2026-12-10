@@ -63,7 +63,8 @@ public final class RaidMilestones {
     @SubscribeEvent
     static void onSurge(SurgeEvent.PhaseChanged event) {
         if (event.to() == SurgePhase.WAVE) begin(event.server(), SURGE);
-        else if (event.from() == SurgePhase.WAVE && event.to() == SurgePhase.EBB) end(event.server(), SURGE);
+        else if (event.to() == SurgePhase.EBB) end(event.server(), SURGE);
+        else OUT.remove(SURGE); // called off
     }
 
     @SubscribeEvent
@@ -100,7 +101,11 @@ public final class RaidMilestones {
 
     @SubscribeEvent
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.isEndConquered()) return;
+        // Home from the End is a change of dimension, not a death.
+        if (event.isEndConquered()) {
+            if (!out(event.getEntity())) gone(event.getEntity());
+            return;
+        }
         gone(event.getEntity());
         if (event.getEntity() instanceof ServerPlayer player && !SecureBox.of(player).isEmpty()) Milestones.grant(player, SECURE_BOX);
     }

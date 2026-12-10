@@ -140,12 +140,12 @@ public final class MilestoneGameTests {
         h.succeed();
     }
 
-    /** Being in an ash storm as it begins to ease, and alive since it began; not being where it did not reach. */
+    /** Being in an ash storm as it begins to ease, and alive since it began; not coming late, or being where it did not reach. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void livingThroughAnAshStorm(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         MinecraftServer server = level.getServer();
-        ServerPlayer in = player(h), outside = player(h);
+        ServerPlayer in = player(h), outside = player(h), late = in;
         try {
             RegionPos eye = RegionPos.of(in.blockPosition());
             BlockPos far = eye.offset(20, 0).center(0);
@@ -154,13 +154,16 @@ public final class MilestoneGameTests {
             Disasters.next(server);
             Disasters.elapse(server, 3 * DisasterKind.TICKS_PER_MINUTE); // up to its full force
             h.assertFalse(has(h, in, RaidMilestones.ASH_STORM), "before it eases");
+            late = player(h);
             Disasters.next(server);
             h.assertTrue(has(h, in, RaidMilestones.ASH_STORM), "living through it is not");
             h.assertFalse(has(h, outside, RaidMilestones.ASH_STORM), "being out of its reach is");
+            h.assertFalse(has(h, late, RaidMilestones.ASH_STORM), "coming late is");
         } finally {
             Disasters.stop(server);
             RaidTestPlayers.leave(in);
             RaidTestPlayers.leave(outside);
+            RaidTestPlayers.leave(late);
         }
         h.succeed();
     }
