@@ -2,6 +2,7 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.safehouse.Safehouses;
+import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.worldgen.OtherModsProcessor;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SafehouseQuery;
@@ -27,6 +28,7 @@ public final class ApocFacility {
         MilitaryBlocks.register(modBus);
         FacilityCreativeTabs.register(modBus);
         OtherModsProcessor.register(modBus);
+        SiteKeys.register(modBus);
     }
 
     public static ResourceLocation id(String path) {

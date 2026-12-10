@@ -3,6 +3,7 @@ package dev.apoc.facility.security;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.VoxelShapes;
+import dev.apoc.facility.site.Sites;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -120,7 +121,7 @@ public class KeycardReaderBlock extends BaseEntityBlock {
     private void swipe(ServerLevel level, BlockPos pos, BlockState state, Player player) {
         if (!(level.getBlockEntity(pos) instanceof SecurityLockBlockEntity be)) return;
         AccessLock lock = be.lock();
-        boolean taken = !lock.isLocked() || SecurityGate.present(player, lock);
+        boolean taken = !lock.isLocked() || SecurityGate.present(player, lock, Sites.at(level, pos));
         level.setBlock(pos, state.setValue(STATUS, taken ? Status.UNLOCKED : Status.DENIED), Block.UPDATE_ALL);
         level.scheduleTick(pos, this, taken ? SHOW_TICKS : SHOW_DENIED_TICKS);
         if (taken) {
