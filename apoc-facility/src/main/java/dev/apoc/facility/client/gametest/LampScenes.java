@@ -112,6 +112,7 @@ public final class LampScenes {
                 look(mc, SHOTS.get(shot));
                 if (t < SETTLE + (shot == 0 ? 100 : 0)) return;
                 String name = "apoc-facility-lamps-" + SHOTS.get(shot).name() + ".png";
+                if (SHOTS.get(shot).name().equals("tower")) tell(mc);
                 Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-facility scene {}: {}", name, m.getString()));
                 if (shot + 1 < SHOTS.size()) {
                     turn(mc, shot + 1);
@@ -133,6 +134,16 @@ public final class LampScenes {
                 if (t == 40) mc.stop();
             }
         }
+    }
+
+    /** What the client's world has where the tower's lamp shines: so that a dark picture can be told from a dark world. */
+    private static void tell(Minecraft mc) {
+        int points = 0, light = 0;
+        for (BlockPos p : BlockPos.betweenClosed(115, GROUND, -12, 134, GROUND + 3, 12)) {
+            if (mc.level.getBlockState(p).is(FacilityLights.LIGHT_POINT.get())) points++;
+            light = Math.max(light, mc.level.getBrightness(LightLayer.BLOCK, p));
+        }
+        LOG.info("apoc-facility lamps: the client has {} points of light before the tower, light {} at most (15, or they are not lit)", points, light);
     }
 
     @SubscribeEvent

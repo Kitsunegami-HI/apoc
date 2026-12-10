@@ -10,7 +10,11 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -70,7 +74,10 @@ public class LampBlockEntity extends BlockEntity {
             if (!level.getBlockState(at).is(FacilityLights.LIGHT_POINT.get())) level.setBlock(at, FacilityLights.LIGHT_POINT.get().defaultBlockState(), FLAGS);
             changed |= points.add(point);
         }
-        if (changed) setChanged();
+        if (changed) {
+            setChanged();
+            level.getChunkSource().blockChanged(worldPosition); // the clients are told of the points, see relight
+        }
         return waiting ? LampBlock.WAITING : on ? LampBlock.LOOK_AGAIN : 0;
     }
 
@@ -109,6 +116,32 @@ public class LampBlockEntity extends BlockEntity {
             }
         }
         return all ? Lit.NO : Lit.UNKNOWN;
+    }
+
+    /**
+     * On the client, now and then: has the light worked out again at points that are dark. A client works out the light
+     * of a block that changes by itself, but not in a chunk that has only just come and whose light is not switched on
+     * yet, and it does not come back to it. That is just when a lamp puts its points.
+     */
+    public void relight() {
+        if (level == null || !level.isClientSide) return;
+        for (LongIterator it = points.iterator(); it.hasNext(); ) {
+            BlockPos at = BlockPos.of(it.nextLong());
+            BlockState state = level.getBlockState(at);
+            if (state.is(FacilityLights.LIGHT_POINT.get()) && level.getBrightness(LightLayer.BLOCK, at) < state.getLightEmission(level, at)) {
+                level.getLightEngine().checkBlock(at);
+            }
+        }
+    }
+
+    @Override
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        return saveCustomOnly(registries);
+    }
+
+    @Override
+    public Packet<ClientGamePacketListener> getUpdatePacket() {
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     /** Newly there, or come with its chunk (a structure's, for the first time). */
