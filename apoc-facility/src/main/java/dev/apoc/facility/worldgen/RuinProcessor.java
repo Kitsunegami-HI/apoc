@@ -200,8 +200,10 @@ public final class RuinProcessor extends StructureProcessor {
             if (s.hasProperty(PowerState.STATE) && !s.is(FacilityBlocks.SAFEHOUSE_GENERATOR.get())) s = s.setValue(PowerState.STATE, chance(0.7) ? PowerState.BROKEN : PowerState.OFF);
             if (s.hasProperty(FixedWeaponBlock.BROKEN)) s = s.setValue(FixedWeaponBlock.BROKEN, chance(0.8));
             if (s.hasProperty(SandbagBlock.DAMAGED)) s = s.setValue(SandbagBlock.DAMAGED, chance(0.7));
-            if (s.hasProperty(IndustrialShelfBlock.CONDITION)) s = s.setValue(IndustrialShelfBlock.CONDITION,
-                    chance(0.5) ? IndustrialShelfBlock.Condition.COLLAPSED : IndustrialShelfBlock.Condition.EMPTY);
+            // A stocked one is a container, and those are left as they are.
+            if (s.hasProperty(IndustrialShelfBlock.CONDITION) && s.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.EMPTY && chance(0.5)) {
+                s = s.setValue(IndustrialShelfBlock.CONDITION, IndustrialShelfBlock.Condition.COLLAPSED);
+            }
             if (s.hasProperty(WeaponRackBlock.DISPLAY)) s = s.setValue(WeaponRackBlock.DISPLAY, WeaponRackBlock.Display.EMPTY);
             if (s.getBlock() instanceof TentWallBlock && chance(0.3)) s = s.setValue(TentWallBlock.OPEN, true);
             states[i] = s;

@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.KeycardReaderBlock;
 import dev.apoc.facility.security.SecurityGate;
 import dev.apoc.facility.security.SecurityLockBlockEntity;
@@ -106,13 +107,13 @@ public final class SiteKeys {
     /** The rooms of {@code site} whose keys may lie in a container at {@code pos}: all but those it is locked in with. */
     public static List<ResourceLocation> roomsFor(ServerLevel level, Site site, BlockPos pos) {
         List<ResourceLocation> rooms = new ArrayList<>(rooms(level, site));
-        if (!rooms.isEmpty()) rooms.removeAll(lockedIn(level, site, pos));
+        if (!rooms.isEmpty()) locksRound(level, site, pos).forEach(lock -> rooms.removeAll(lock.keyRooms()));
         return rooms;
     }
 
-    /** The rooms whose doors shut {@code pos} in: between it and the outside there is nothing else but what cannot be broken. */
-    private static Set<ResourceLocation> lockedIn(ServerLevel level, Site site, BlockPos pos) {
-        Set<ResourceLocation> doors = new HashSet<>();
+    /** The locks that shut {@code pos} in: between it and the outside there is nothing but their doors and what cannot be broken. */
+    public static Set<AccessLock> locksRound(ServerLevel level, Site site, BlockPos pos) {
+        Set<AccessLock> locks = new HashSet<>();
         Set<BlockPos> room = new HashSet<>(Set.of(pos));
         ArrayDeque<BlockPos> todo = new ArrayDeque<>(room);
         while (!todo.isEmpty()) {
@@ -122,13 +123,13 @@ public final class SiteKeys {
                 if (!site.box().isInside(next) || !level.hasChunkAt(next) || room.size() > ROOM) return Set.of();
                 if (level.getBlockState(next).getDestroySpeed(level, next) < 0) {
                     SecurityGate gate = SecurityGate.at(level, next);
-                    if (gate != null) doors.addAll(gate.lock().keyRooms());
+                    if (gate != null) locks.addAll(gate.locks());
                 } else if (room.add(next)) {
                     todo.add(next);
                 }
             }
         }
-        return doors;
+        return locks;
     }
 
     private static Optional<ItemStack> oneOf(Site site, List<ResourceLocation> rooms, RandomSource random) {
@@ -158,7 +159,7 @@ public final class SiteKeys {
         });
     }
 
-    /** Adds keys to whatever a container in a site is filled with: a search, a chest. */
+    /** Adds keys, and keycards ({@link KeycardDrop}), to whatever a container in a site is filled with: a search, a chest. */
     private static final class InContainers extends LootModifier {
         static final MapCodec<InContainers> CODEC = RecordCodecBuilder.mapCodec(i -> codecStart(i).apply(i, InContainers::new));
 
@@ -173,7 +174,9 @@ public final class SiteKeys {
             // A container's loot has a place, and no one but perhaps a player to it: no block broken, no mob killed, nothing fished.
             if (origin != null && (opener == null || opener instanceof Player) && !context.hasParam(LootContextParams.BLOCK_STATE)
                     && !context.hasParam(LootContextParams.DAMAGE_SOURCE) && !context.hasParam(LootContextParams.TOOL)) {
-                inContainer(context.getLevel(), BlockPos.containing(origin), context.getRandom()).ifPresent(loot::add);
+                BlockPos pos = BlockPos.containing(origin);
+                inContainer(context.getLevel(), pos, context.getRandom()).ifPresent(loot::add);
+                loot.addAll(KeycardDrop.inContainer(context.getLevel(), pos, context.getRandom()));
             }
             return loot;
         }

@@ -1,0 +1,11 @@
+{
+  "card": "apoc_facility:containment_purple_keycard",
+  "structures": [
+    "apoc_facility:bunker",
+    "apoc_facility:bunker_desert"
+  ],
+  "behind": [
+    "apoc_facility:bunker_core"
+  ],
+  "chance": 0.35
+}
