@@ -1,0 +1,8 @@
+{
+  "offers": [
+    {"id": "here", "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_trade"}],
+     "reward": {"type": "apoc:item", "item": {"id": "minecraft:stick"}}},
+    {"id": "absent", "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "no_such_mod"}],
+     "reward": {"type": "apoc:item", "item": {"id": "no_such_mod:no_such_item"}}}
+  ]
+}

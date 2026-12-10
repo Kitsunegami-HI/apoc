@@ -1,0 +1,109 @@
+{
+  "title": {"translate": "apoc_trade.merchant.mechanic.shelf"},
+  "offers": [
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}],
+      "id": "drop_pod",
+      "price": [{"type": "apoc:money", "amount": 200}],
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:drop_pod"}},
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "id": "signal_flare",
+      "price": [{"type": "apoc:money", "amount": 60}],
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:signal_flare"}},
+      "limit": 4,
+      "category": "sortie"
+    },
+    {
+      "id": "torches",
+      "price": [{"type": "apoc:money", "amount": 30}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:torch", "count": 16}},
+      "category": "sortie"
+    },
+    {
+      "id": "coal",
+      "price": [{"type": "apoc:money", "amount": 30}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:coal", "count": 8}},
+      "category": "materials"
+    },
+    {
+      "id": "iron_block",
+      "price": [{"type": "apoc:money", "amount": 120}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_block"}},
+      "category": "materials"
+    },
+    {
+      "id": "pickaxe",
+      "price": [{"type": "apoc:money", "amount": 50}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_pickaxe"}},
+      "category": "tools"
+    },
+    {
+      "id": "shovel",
+      "price": [{"type": "apoc:money", "amount": 25}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_shovel"}},
+      "category": "tools"
+    },
+    {
+      "id": "flint_and_steel",
+      "price": [{"type": "apoc:money", "amount": 20}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:flint_and_steel"}},
+      "category": "tools"
+    },
+    {
+      "id": "bucket",
+      "price": [{"type": "apoc:money", "amount": 45}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:bucket"}},
+      "category": "tools",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "id": "shears",
+      "price": [{"type": "apoc:money", "amount": 35}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:shears"}},
+      "category": "tools",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "id": "diamond_pickaxe",
+      "price": [{"type": "apoc:money", "amount": 400}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_pickaxe"}},
+      "category": "tools",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "id": "buy_redstone",
+      "icon": {"id": "minecraft:redstone", "count": 16},
+      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:redstone"}, "count": 16}],
+      "reward": {"type": "apoc_trade:money", "amount": 24},
+      "limit": 4,
+      "category": "buyback"
+    },
+    {
+      "id": "buy_repeater",
+      "icon": {"id": "minecraft:repeater", "count": 4},
+      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:repeater"}, "count": 4}],
+      "reward": {"type": "apoc_trade:money", "amount": 12},
+      "limit": 4,
+      "category": "buyback"
+    },
+    {
+      "id": "buy_comparator",
+      "icon": {"id": "minecraft:comparator", "count": 2},
+      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:comparator"}, "count": 2}],
+      "reward": {"type": "apoc_trade:money", "amount": 10},
+      "limit": 4,
+      "category": "buyback"
+    },
+    {
+      "id": "buy_piston",
+      "icon": {"id": "minecraft:piston", "count": 4},
+      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:piston"}, "count": 4}],
+      "reward": {"type": "apoc_trade:money", "amount": 12},
+      "limit": 4,
+      "category": "buyback"
+    }
+  ]
+}

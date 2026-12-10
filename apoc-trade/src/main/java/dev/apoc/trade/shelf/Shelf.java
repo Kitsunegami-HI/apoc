@@ -30,6 +30,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import org.slf4j.Logger;
 
 /**
@@ -70,7 +71,8 @@ import org.slf4j.Logger;
  *
  * <p>An offer whose reward pays money ({@code apoc_trade:money}, also inside {@code apoc:all}) must have a {@code limit}:
  * one without is left out when the data loads, with a warning, so no shelf is an unlimited source of money (design doc,
- * income and sinks). A shelf left with no offers is left out too.
+ * income and sinks). An offer may have {@code neoforge:conditions} of its own ({@code neoforge:mod_loaded}, for another
+ * mod's items) and is left out when they fail. A shelf left with no offers is left out too.
  */
 public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> offers, Optional<ResourceLocation> style) {
     private static final Logger LOG = LogUtils.getLogger();
@@ -184,7 +186,7 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
     public static final Codec<Shelf> CODEC = RecordCodecBuilder.create(i -> i.group(
             ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(Shelf::title),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("restock_minutes", DAY_MINUTES).forGetter(Shelf::restockMinutes),
-            Offer.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("offers").forGetter(Shelf::offers),
+            ConditionalOps.decodeListWithElementConditions(Offer.CODEC).fieldOf("offers").forGetter(Shelf::offers),
             ResourceLocation.CODEC.optionalFieldOf("style").forGetter(Shelf::style)
     ).apply(i, Shelf::new));
 

@@ -1,0 +1,11 @@
+{
+  "name": {"translate": "apoc_trade.merchant.smith.name"},
+  "shelf": "apoc_trade:smith",
+  "faction": "apoc_trade:farm",
+  "greetings": [
+    {"translate": "apoc_trade.merchant.smith.greeting.1"},
+    {"translate": "apoc_trade.merchant.smith.greeting.2"},
+    {"translate": "apoc_trade.merchant.smith.greeting.3"},
+    {"translate": "apoc_trade.merchant.smith.greeting.4"}
+  ]
+}
