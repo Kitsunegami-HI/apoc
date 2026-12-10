@@ -36,6 +36,14 @@ LEFT_LEG = Cube('left_leg', 16, 48, 4, 12, 4)
 CORE = Cube('core', 0, 32, 4, 3, 1)
 CUBES = (HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG, CORE)
 
+# The vanilla player skin's outer layer, over the same body (half a texel proud of the head, a quarter elsewhere).
+HAT = Cube('hat', 32, 0, 8, 8, 8)
+JACKET = Cube('jacket', 16, 32, 8, 12, 4)
+RIGHT_SLEEVE = Cube('right_sleeve', 40, 32, 4, 12, 4)
+LEFT_SLEEVE = Cube('left_sleeve', 48, 48, 4, 12, 4)
+RIGHT_PANTS = Cube('right_pants', 0, 32, 4, 12, 4)
+LEFT_PANTS = Cube('left_pants', 0, 48, 4, 12, 4)
+
 
 class Part:
     """Paints one cube of the sheet by face. Coordinates count from each face's top left as you look at it."""

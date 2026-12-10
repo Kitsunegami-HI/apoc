@@ -11,7 +11,7 @@ import json
 import re
 from pathlib import Path
 
-from . import containers, facility, facility_military, hud, infected, loot, medical, pod, trade, ui
+from . import containers, facility, facility_military, hud, infected, loot, medical, merchants, pod, trade, ui
 
 SOURCES = {
     'ark': (pod,),
@@ -19,7 +19,7 @@ SOURCES = {
     'medical': (medical, hud),
     'mobs': (infected,),
     'raid': (loot, containers),
-    'trade': (trade,),
+    'trade': (trade, merchants),
     'ui': (ui,),
 }
 """Which generators draw each mod's art."""

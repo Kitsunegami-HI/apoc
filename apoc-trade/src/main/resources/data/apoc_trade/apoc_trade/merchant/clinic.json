@@ -1,6 +1,6 @@
 {
   "name": {"translate": "apoc_trade.merchant.clinic.name"},
-  "skin": "minecraft:textures/entity/player/wide/alex.png",
+  "skin": "apoc_trade:textures/entity/merchant/clinic.png",
   "shelf": "apoc_trade:clinic",
   "faction": "apoc_trade:clinic",
   "greetings": [
