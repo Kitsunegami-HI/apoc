@@ -22,9 +22,10 @@ public interface PickupQuery {
     List<Pad> pads(ServerLevel level);
 
     /**
-     * A landing pad: a square, {@code radius} blocks to each side of its beacon (3 is 7 by 7).
+     * A landing pad: a square, {@code radius} blocks to each side of its beacon (3 is 7 by 7). People stand on it, and a
+     * craft comes down on it, in the layer above the beacon.
      *
-     * @param beacon where its beacon stands, in the middle, on the pad's floor
+     * @param beacon its beacon: the block in the middle of its floor, flush with it
      */
     record Pad(BlockPos beacon, int radius) {
         public Pad {
