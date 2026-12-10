@@ -36,6 +36,7 @@ public final class DrugPoses {
         if (firstPerson) return;
         float partial = Math.max(0, Math.min(1, ageInTicks - entity.tickCount));
         DrugUse use = DrugUse.of(entity, partial);
+        if (use == null) use = DrugUse.fromScreen(entity, partial);
         if (use == null) return;
         boolean right = use.itemArm() == HumanoidArm.RIGHT;
         ModelPart item = right ? model.rightArm : model.leftArm, free = right ? model.leftArm : model.rightArm;

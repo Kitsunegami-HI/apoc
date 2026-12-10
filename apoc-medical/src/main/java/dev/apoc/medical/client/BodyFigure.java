@@ -1,0 +1,149 @@
+package dev.apoc.medical.client;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.apoc.medical.MedicalClientConfig;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.net.BodyState;
+import dev.apoc.ui.client.Rect;
+import dev.apoc.ui.client.UiDraw;
+import dev.apoc.ui.client.UiLayer;
+import dev.apoc.ui.client.UiSkin;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.PlayerModelPart;
+
+/**
+ * A player from the front in their own skin, as a mirror shows them (their left arm on the left, as the HUD's figure), a
+ * block to each part: coloured as the HUD colours it, with the marks of its wounds. A click picks the part.
+ */
+public final class BodyFigure extends AbstractWidget {
+    /** The figure's size, in pixels of the skin. */
+    static final int WIDTH = 16, HEIGHT = 32;
+    /** How strongly a part's colour covers the skin; a mark's size, and how far apart they are. */
+    private static final int COVER = 0x80000000, MARK = 7, MARK_STEP = 8;
+
+    private final int scale;
+    private final AbstractClientPlayer player;
+    private final Supplier<BodyState> state;
+    private final Supplier<Part> picked;
+    private final Consumer<Part> pick;
+
+    BodyFigure(int x, int y, int scale, AbstractClientPlayer player, Supplier<BodyState> state, Supplier<Part> picked, Consumer<Part> pick) {
+        super(x, y, WIDTH * scale, HEIGHT * scale, Component.empty());
+        this.scale = scale;
+        this.player = player;
+        this.state = state;
+        this.picked = picked;
+        this.pick = pick;
+    }
+
+    /** Where a part is on the figure, in pixels of the skin. */
+    static Rect pixels(Part part) {
+        return switch (part) {
+            case HEAD -> new Rect(4, 0, 8, 8);
+            case CHEST -> new Rect(4, 8, 8, 6);
+            case ABDOMEN -> new Rect(4, 14, 8, 6);
+            case LEFT_ARM -> new Rect(0, 8, 4, 12);
+            case RIGHT_ARM -> new Rect(12, 8, 4, 12);
+            case LEFT_LEG -> new Rect(4, 20, 4, 12);
+            case RIGHT_LEG -> new Rect(8, 20, 4, 12);
+        };
+    }
+
+    /** Where a part is on the screen. */
+    public Rect rectOf(Part part) {
+        Rect r = pixels(part);
+        return new Rect(getX() + r.x() * scale, getY() + r.y() * scale, r.width() * scale, r.height() * scale);
+    }
+
+    private @Nullable Part partAt(double x, double y) {
+        for (Part p : Part.ALL) if (rectOf(p).contains(x, y)) return p;
+        return null;
+    }
+
+    static Component name(Part part) {
+        return Component.translatable("apoc_medical.part." + part.id());
+    }
+
+    @Override
+    protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        skin(g);
+        BodyState body = state.get();
+        for (Part p : Part.ALL) {
+            Rect r = rectOf(p);
+            if (body != null) {
+                int colour = HudMath.partColor(body.parts().get(p.ordinal()), p == Part.CHEST && body.down().lethal(),
+                        MedicalClientConfig.bodyHudColorBlind());
+                UiDraw.fill(g, r, colour & 0xFFFFFF | COVER);
+            }
+            UiDraw.outline(g, r, 0x80000000);
+        }
+        if (body != null) for (Part p : Part.ALL) marks(g, rectOf(p), p, body.parts().get(p.ordinal()));
+        UiDraw.outline(g, rectOf(picked.get()), UiSkin.get().colour(UiSkin.FOCUS));
+        Part hovered = isHovered() ? partAt(mouseX, mouseY) : null;
+        if (hovered != null) {
+            UiDraw.outline(g, rectOf(hovered), 0xFFFFFFFF);
+            UiLayer ui = UiLayer.current();
+            if (ui != null) ui.tooltip(name(hovered));
+        }
+    }
+
+    /** The front of the player's skin, then its second layer where they wear it. */
+    private void skin(GuiGraphics g) {
+        PlayerSkin skin = player.getSkin();
+        ResourceLocation t = skin.texture();
+        // A slim arm is a pixel narrower, at its outer side.
+        int arm = skin.model() == PlayerSkin.Model.SLIM ? 3 : 4;
+        face(g, t, 4, 0, 8, 8, 8, 8);
+        face(g, t, 4, 8, 8, 12, 20, 20);
+        face(g, t, 4 - arm, 8, arm, 12, 36, 52);
+        face(g, t, 12, 8, arm, 12, 44, 20);
+        face(g, t, 4, 20, 4, 12, 20, 52);
+        face(g, t, 8, 20, 4, 12, 4, 20);
+        if (player.isModelPartShown(PlayerModelPart.HAT)) face(g, t, 4, 0, 8, 8, 40, 8);
+        if (player.isModelPartShown(PlayerModelPart.JACKET)) face(g, t, 4, 8, 8, 12, 20, 36);
+        if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) face(g, t, 4 - arm, 8, arm, 12, 52, 52);
+        if (player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) face(g, t, 12, 8, arm, 12, 44, 36);
+        if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) face(g, t, 4, 20, 4, 12, 4, 52);
+        if (player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG)) face(g, t, 8, 20, 4, 12, 4, 36);
+    }
+
+    /** {@code w × h} of the skin from u,v, at x,y on the figure: turned about, as a mirror does. */
+    private void face(GuiGraphics g, ResourceLocation texture, int x, int y, int w, int h, int u, int v) {
+        RenderSystem.enableBlend();
+        g.blit(texture, getX() + x * scale, getY() + y * scale, w * scale, h * scale, u + w, v, -w, h, 64, 64);
+        RenderSystem.disableBlend();
+    }
+
+    /** The part's marks in its middle: down a limb, across the rest. */
+    private static void marks(GuiGraphics g, Rect r, Part part, BodyState.PartState state) {
+        boolean down = part.limb();
+        List<HudMath.Mark> marks = HudMath.marks(state, ((down ? r.height() : r.width()) - MARK) / MARK_STEP + 1);
+        int length = marks.size() * MARK_STEP - 1;
+        for (int i = 0; i < marks.size(); i++) {
+            int along = i * MARK_STEP - length / 2, across = -MARK / 2;
+            HudMath.Mark m = marks.get(i);
+            BodyHud.mark(g, Minecraft.getInstance().getGuiSprites(), m.injury(), m.treated(),
+                    r.centreX() + (down ? across : along), r.centreY() + (down ? along : across));
+        }
+    }
+
+    @Override
+    public void onClick(double x, double y) {
+        Part part = partAt(x, y);
+        if (part != null) pick.accept(part);
+    }
+
+    @Override
+    protected void updateWidgetNarration(NarrationElementOutput output) {}
+}

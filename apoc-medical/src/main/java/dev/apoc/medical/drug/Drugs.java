@@ -124,15 +124,8 @@ public final class Drugs {
         Part best = null;
         float bestScore = Float.NEGATIVE_INFINITY;
         for (Part part : Part.ALL) {
-            if (!drug.allows(part) || on(body, id, part)) continue;
-            float score;
-            if (looks) {
-                score = woundScore(body, drug, part);
-                if (score == Float.NEGATIVE_INFINITY) continue;
-            } else {
-                if (unfillable(body, part) != null) continue;
-                score = -body.fraction(part);
-            }
+            if (on(body, id, part) || whyNot(body, drug, part) != null) continue;
+            float score = looks ? woundScore(body, drug, part) : -body.fraction(part);
             if (score > bestScore) {
                 bestScore = score;
                 best = part;
@@ -151,31 +144,16 @@ public final class Drugs {
      * drug that stays on until taken off (a tourniquet), put on the part it is on, comes off.
      */
     public static Choice chooseOn(Body body, ResourceLocation id, Drug drug, Part part) {
-        if (drug.has(Drug.EffectTypes.STABILIZE) && (!body.lethal() || body.stabilized())) {
-            return new Nothing(Component.translatable("apoc_medical.drug.no_lethal_wound"));
-        }
-        if (drug.target() != Drug.Target.PART) return new On(null, false);
-        if (!drug.allows(part)) return new Nothing(Component.translatable("apoc_medical.drug.wrong_part"));
-        if (on(body, id, part)) {
+        if (drug.target() == Drug.Target.PART && on(body, id, part)) {
             return drug.curve().indefinite() ? new On(part, true) : new Nothing(Component.translatable("apoc_medical.drug.already_on"));
         }
-        if (!drug.treats().isEmpty() || !drug.seeks().isEmpty()) {
-            if (woundScore(body, drug, part) == Float.NEGATIVE_INFINITY) {
-                return new Nothing(Component.translatable("apoc_medical.drug.nothing_here"));
-            }
-        } else {
-            Component why = unfillable(body, part);
-            if (why != null) return new Nothing(why);
-        }
-        return new On(part, false);
+        Component why = whyNot(body, drug, part);
+        if (why != null) return new Nothing(why);
+        return new On(drug.target() == Drug.Target.PART ? part : null, false);
     }
 
-    /** Why a drug that looks for no wound (a field kit) cannot fill {@code part}; null if it can. */
-    private static @Nullable Component unfillable(Body body, Part part) {
-        if (body.disabled(part)) return Component.translatable("apoc_medical.drug.part_disabled");
-        if (part == Part.CHEST && body.lethal()) return Component.translatable("apoc_medical.drug.lethal_chest");
-        if (body.hp(part) >= body.max(part) - 1e-3f) return Component.translatable("apoc_medical.drug.part_full");
-        return null;
+    private static @Nullable Component whyNot(Body body, Drug drug, Part part) {
+        return PartRule.of(drug).whyNot(part, BodySync.part(body, part), body.lethal(), body.stabilized());
     }
 
     /** How much a part needs the drug: by which of its wounds it looks for (earlier first), then severity, then emptiness. */

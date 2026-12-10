@@ -40,9 +40,9 @@ public final class BodySync {
     /**
      * The channel's version: raise it whenever a packet's layout changes, so a client and server that differ are told so
      * when joining instead of failing on a packet later. 2: the drug use motions (#132) added animations, which
-     * {@link DrugSync} sends by position.
+     * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
      */
-    static final String VERSION = "2";
+    static final String VERSION = "3";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -64,13 +64,7 @@ public final class BodySync {
     /** The state of {@code player}'s body as their client would see it. Numbers rounded to a hundredth. */
     public static BodyState state(ServerPlayer player, Body body) {
         List<BodyState.PartState> parts = new ArrayList<>(Part.COUNT);
-        for (Part p : Part.ALL) {
-            List<BodyState.WoundState> wounds = new ArrayList<>();
-            for (Map.Entry<ResourceLocation, Wound> e : body.wounds(p).entrySet()) {
-                wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
-            }
-            parts.add(new BodyState.PartState(round(body.hp(p)), round(body.max(p)), body.heavy(p), List.copyOf(wounds)));
-        }
+        for (Part p : Part.ALL) parts.add(part(body, p));
         BodyState.DownState down = new BodyState.DownState(body.downed(), seconds(body.downed() ? body.downedTicks() : 0), body.lethal(),
                 seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0), body.stabilized(), round(Rescue.progress(player)));
         ServerPlayer helping = Rescue.helping(player);
@@ -78,6 +72,15 @@ public final class BodySync {
                 Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)), Overdose.stage(body.drugLoad()),
                 round(Drugs.level(body, Drug.EffectTypes.DROWSY, null)));
         return new BodyState(List.copyOf(parts), feel, down);
+    }
+
+    /** One part of the body as a client would see it. */
+    public static BodyState.PartState part(Body body, Part part) {
+        List<BodyState.WoundState> wounds = new ArrayList<>();
+        for (Map.Entry<ResourceLocation, Wound> e : body.wounds(part).entrySet()) {
+            wounds.add(new BodyState.WoundState(e.getKey(), round(e.getValue().severity()), e.getValue().treated()));
+        }
+        return new BodyState.PartState(round(body.hp(part)), round(body.max(part)), body.heavy(part), List.copyOf(wounds));
     }
 
     private static int seconds(int ticks) {

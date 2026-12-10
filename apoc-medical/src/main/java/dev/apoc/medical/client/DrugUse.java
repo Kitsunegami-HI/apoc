@@ -33,6 +33,17 @@ record DrugUse(Drug.Animation animation, float progress, InteractionHand hand, H
         return new DrugUse(info.animation(), progress, hand, arm);
     }
 
+    /**
+     * The use of a drug from the medical screen under way (#135), or null: for the arms' motion in third person only, as
+     * the drug is in no hand.
+     */
+    static @Nullable DrugUse fromScreen(LivingEntity entity, float partialTick) {
+        ClientTreatment.Use use = ClientTreatment.use(entity.getId());
+        DrugSync.Info info = use == null ? null : DrugSync.info(use.under().item());
+        if (info == null || !info.animation().custom()) return null;
+        return new DrugUse(info.animation(), use.progress(partialTick), InteractionHand.MAIN_HAND, entity.getMainArm());
+    }
+
     float phase() {
         return DrugMotion.phase(animation, progress);
     }

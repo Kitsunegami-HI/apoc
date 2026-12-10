@@ -1,0 +1,249 @@
+package dev.apoc.medical.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Part;
+import dev.apoc.medical.client.BodyFigure;
+import dev.apoc.medical.client.ClientTreatment;
+import dev.apoc.medical.client.MedicalKeys;
+import dev.apoc.medical.client.MedicalScreen;
+import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.injury.Injuries;
+import dev.apoc.ui.client.ItemGrid;
+import dev.apoc.ui.client.Rect;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import javax.annotation.Nullable;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import org.slf4j.Logger;
+
+/**
+ * Development only (not in the jar): photographs the medical screen (#135) with {@code ./gradlew :apoc-medical:runClient
+ * -PmedicalScenes=screen}, in Chinese, in a superflat world: the inventory with its button; the screen opened by it, on
+ * the picked chest and on a disabled leg, with the server refusing something; a bandage dragged over a part it does not go on and one it does; it being
+ * used; someone else's wounds, by the key with them in the crosshairs; one's own while downed; and the smallest windows.
+ * Driven as a player would (key, mouse), against the single player server. Pictures go to
+ * {@code run/screenshots/apoc-medical-screen-<shot>.png}; then the client quits.
+ */
+@EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
+public final class ScreenScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = "screen".equals(System.getProperty("apoc.medical.scenes"));
+    /** Ticks to let things settle, and to wait for anything before giving up on the run. */
+    private static final int SETTLE = 20, PATIENCE = 600;
+    private static final int GROUND = -60;
+    /** The bandages' place in the inventory, as a cell of the screen's grid (the hotbar's first). */
+    private static final int BANDAGES = 27;
+
+    /** What to do, what to wait for then, and the picture to take once it has settled (null for none). */
+    private record Step(Consumer<Minecraft> act, Predicate<Minecraft> ready, @Nullable String shot) {}
+
+    private static final List<Step> STEPS = List.of(
+            new Step(mc -> {}, mc -> {
+                if (mc.screen instanceof AccessibilityOnboardingScreen) {
+                    mc.options.onboardAccessibility = false;
+                    mc.options.save();
+                    mc.setScreen(new TitleScreen());
+                }
+                return mc.screen instanceof TitleScreen && mc.getOverlay() == null;
+            }, null),
+            new Step(mc -> {
+                mc.getLanguageManager().setSelected("zh_cn");
+                mc.reloadResourcePacks();
+            }, mc -> mc.getOverlay() == null, null),
+            new Step(HudScenes::createWorld, mc -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, null),
+            new Step(mc -> {
+                mc.getTutorial().setStep(TutorialSteps.NONE);
+                mc.options.pauseOnLostFocus = false;
+                window(mc, 1600, 900, 3);
+                onServer(mc, ScreenScenes::kit);
+            }, mc -> mc.screen == null, null),
+            new Step(mc -> mc.setScreen(new InventoryScreen(mc.player)), mc -> mc.screen instanceof InventoryScreen, "inventory"),
+            new Step(mc -> {
+                AbstractWidget button = widget(mc, "InventoryButton");
+                mc.screen.mouseClicked(button.getX() + 5, button.getY() + 5, 0);
+            }, mc -> mc.screen instanceof MedicalScreen, "own"),
+            new Step(mc -> click(mc, figure(mc).rectOf(Part.LEFT_LEG)), mc -> true, "leg"),
+            new Step(mc -> onServer(mc, p -> p.displayClientMessage(Component.translatable("apoc_medical.drug.already_on"), true)), mc -> true, "refused"),
+            new Step(mc -> drag(mc, Part.HEAD), mc -> true, "drag-denied"),
+            new Step(mc -> drag(mc, Part.ABDOMEN), mc -> true, "drag-ok"),
+            new Step(mc -> release(mc, Part.ABDOMEN), mc -> ClientTreatment.use(mc.player.getId()) != null, "using"),
+            new Step(mc -> {
+                mc.screen.onClose();
+                onServer(mc, ScreenScenes::medic);
+            }, mc -> mc.screen == null && mc.crosshairPickEntity != null, null),
+            new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, "other"),
+            new Step(mc -> {
+                mc.screen.onClose();
+                window(mc, 960, 540, 2);
+            }, mc -> mc.screen == null, null),
+            new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, "other-small"),
+            new Step(mc -> window(mc, 640, 480, 2), mc -> true, "other-smallest"),
+            new Step(mc -> {
+                mc.screen.onClose();
+                window(mc, 1600, 900, 3);
+                onServer(mc, p -> {
+                    Downed.enter(p, Bodies.of(p), p.damageSources().generic());
+                    Bodies.apply(p, Bodies.of(p));
+                });
+            }, mc -> mc.screen == null && Downed.is(mc.player), null),
+            new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, "downed"));
+
+    private static int step = -1, ticks;
+    private static boolean shoot;
+
+    private ScreenScenes() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ENABLED || shoot || step >= STEPS.size()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (step < 0) {
+            next(mc);
+            return;
+        }
+        Step now = STEPS.get(step);
+        if (++ticks > PATIENCE) {
+            LOG.error("apoc-medical screen scenes gave up at step {}", step);
+            step = STEPS.size();
+            mc.stop();
+        } else if (ticks >= SETTLE && now.ready().test(mc)) {
+            mc.getToasts().clear();
+            if (now.shot() == null) next(mc);
+            else shoot = true;
+        }
+    }
+
+    @SubscribeEvent
+    static void frame(RenderFrameEvent.Post event) {
+        if (!ENABLED || !shoot) return;
+        Minecraft mc = Minecraft.getInstance();
+        String file = "apoc-medical-screen-" + STEPS.get(step).shot() + ".png";
+        Screenshot.grab(mc.gameDirectory, file, mc.getMainRenderTarget(), m -> LOG.info("apoc-medical screen scene {}: {}", file, m.getString()));
+        shoot = false;
+        next(mc);
+    }
+
+    private static void next(Minecraft mc) {
+        step++;
+        ticks = 0;
+        if (step >= STEPS.size()) {
+            LOG.info("apoc-medical screen scenes done");
+            mc.stop();
+            return;
+        }
+        if (!(mc.screen instanceof MedicalScreen)) mouseTo(mc, 0, 0);
+        STEPS.get(step).act().accept(mc);
+    }
+
+    // --- on the server
+
+    private static void onServer(Minecraft mc, Consumer<ServerPlayer> what) {
+        mc.getSingleplayerServer().execute(() -> what.accept(mc.getSingleplayerServer().getPlayerList().getPlayers().getFirst()));
+    }
+
+    /** The HUD scenes' sample of wounds, and drugs and other things to carry. */
+    private static void kit(ServerPlayer player) {
+        HudScenes.wound(player);
+        Inventory inventory = player.getInventory();
+        inventory.clearContent();
+        inventory.setItem(0, new ItemStack(MedicalItems.BANDAGE.get(), 5));
+        inventory.setItem(1, new ItemStack(MedicalItems.TOURNIQUET.get(), 2));
+        inventory.setItem(2, new ItemStack(MedicalItems.PAINKILLER.get(), 3));
+        inventory.setItem(3, new ItemStack(Items.IRON_SWORD));
+        inventory.setItem(9, new ItemStack(MedicalItems.FIELD_KIT.get()));
+        inventory.setItem(10, new ItemStack(MedicalItems.SPLINT.get()));
+        inventory.setItem(11, new ItemStack(Items.COBBLESTONE, 64));
+        inventory.setItem(20, new ItemStack(Items.BREAD, 12));
+    }
+
+    /** Someone hurt, two blocks in front. */
+    private static void medic(ServerPlayer player) {
+        ServerPlayer other = HudScenes.mockPlayer(player.getServer(), "Medic");
+        player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 0, 10);
+        other.teleportTo(player.serverLevel(), 0.5, GROUND, 2.5, 180, 0);
+        Body body = Bodies.of(other);
+        body.set(Part.CHEST, body.max(Part.CHEST) * 0.4f);
+        body.set(Part.RIGHT_ARM, 0);
+        body.addWound(Part.CHEST, Injuries.HEAVY_BLEED, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.FRACTURE, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.BURN, 1);
+        body.wound(Part.RIGHT_ARM, Injuries.BURN).setTreated(true);
+        // Enough to be nauseous: the screen says so, and not why.
+        body.setDrugLoad(50);
+        Bodies.apply(other, body);
+    }
+
+    // --- at the client
+
+    private static void window(Minecraft mc, int width, int height, int gui) {
+        mc.getWindow().setWindowed(width, height);
+        mc.options.guiScale().set(gui);
+        mc.resizeDisplay();
+    }
+
+    private static AbstractWidget widget(Minecraft mc, String type) {
+        for (GuiEventListener child : mc.screen.children()) {
+            if (child instanceof AbstractWidget w && w.getClass().getSimpleName().equals(type)) return w;
+        }
+        throw new IllegalStateException("no " + type + " on " + mc.screen);
+    }
+
+    private static BodyFigure figure(Minecraft mc) {
+        return (BodyFigure) widget(mc, "BodyFigure");
+    }
+
+    /** Puts the mouse where the screen draws its drags and tooltips. */
+    private static void mouseTo(Minecraft mc, double x, double y) {
+        double scale = mc.getWindow().getGuiScale();
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, x * scale, "xpos");
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, mc.mouseHandler, y * scale, "ypos");
+    }
+
+    private static void click(Minecraft mc, Rect r) {
+        mc.screen.mouseClicked(r.centreX(), r.centreY(), 0);
+        mc.screen.mouseReleased(r.centreX(), r.centreY(), 0);
+    }
+
+    /** Drags the bandages (picking them up first, if they are not being dragged yet) over a part. */
+    private static void drag(Minecraft mc, Part part) {
+        Rect to = figure(mc).rectOf(part);
+        MedicalScreen screen = (MedicalScreen) mc.screen;
+        if (!screen.ui().isDragging()) {
+            Rect from = ((ItemGrid) widget(mc, "ItemGrid")).cellRect(BANDAGES);
+            screen.mouseClicked(from.centreX(), from.centreY(), 0);
+        }
+        screen.mouseDragged(to.centreX(), to.centreY(), 0, 0, 0);
+        mouseTo(mc, to.centreX(), to.centreY());
+    }
+
+    private static void release(Minecraft mc, Part part) {
+        Rect at = figure(mc).rectOf(part);
+        mc.screen.mouseReleased(at.centreX(), at.centreY(), 0);
+        mouseTo(mc, 0, 0);
+    }
+}
