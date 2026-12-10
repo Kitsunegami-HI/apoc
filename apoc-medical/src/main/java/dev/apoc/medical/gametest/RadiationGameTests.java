@@ -28,6 +28,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.BlockHitResult;
@@ -48,7 +49,7 @@ public final class RadiationGameTests {
         Body body = Bodies.of(player);
         Radiation.expose(player, 60);
         Radiation.expose(player, 39);
-        for (int i = 0; i < 60; i++) Radiation.second(player, body);
+        for (int i = 0; i < 60; i++) Radiation.second(player, body, 0);
         has(h, body, 99);
         feels(h, player, Map.of());
         h.assertTrue(Scan.of(7, body).dose() == 99 && !Scan.of(7, body).clear(), "scanned as " + Scan.of(7, body));
@@ -61,10 +62,10 @@ public final class RadiationGameTests {
                 Symptom.BLEEDING, 1, Symptom.FRAILTY, 1));
         h.assertTrue(BodySync.state(player, body).feel().pain() == 3, "in pain " + BodySync.state(player, body).feel().pain());
         Radiation.expose(player, 149);
-        Radiation.second(player, body);
+        Radiation.second(player, body, 0);
         h.assertFalse(player.isDeadOrDying(), "dead of " + Radiation.dose(body));
         Radiation.expose(player, 1);
-        Radiation.second(player, body);
+        Radiation.second(player, body, 0);
         TestEvents.Death death = TestEvents.death(player);
         h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.radiation"), "died of " + death);
         leave(player);
@@ -155,6 +156,27 @@ public final class RadiationGameTests {
         h.succeed();
     }
 
+    /** Each second, the dose of where they are, the suit keeping it out; none for someone in creative. */
+    @GameTest(template = EMPTY)
+    public static void whereThereIsSome(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        Radiation.second(player, body, 10);
+        Radiation.second(player, body, 10);
+        has(h, body, 20);
+        for (var piece : MedicalItems.HAZMAT) wear(player, new ItemStack(piece.get()));
+        Radiation.second(player, body, 10);
+        has(h, body, 20);
+        player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+        Radiation.second(player, body, 10);
+        has(h, body, 22.5f);
+        player.setGameMode(GameType.CREATIVE);
+        Radiation.second(player, body, 10);
+        has(h, body, 22.5f);
+        leave(player);
+        h.succeed();
+    }
+
     /** Switched off, there is none. */
     @GameTest(template = EMPTY)
     public static void withoutRadiation(GameTestHelper h) {
@@ -163,7 +185,7 @@ public final class RadiationGameTests {
         Radiation.expose(player, 700);
         MedicalConfig.without(Subsystem.RADIATION, () -> {
             Radiation.expose(player, 700);
-            Radiation.second(player, body);
+            Radiation.second(player, body, 0);
         });
         h.assertTrue(player.isAlive(), "dead of it");
         has(h, body, 0);

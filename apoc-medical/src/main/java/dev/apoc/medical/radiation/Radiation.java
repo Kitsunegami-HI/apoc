@@ -1,5 +1,6 @@
 package dev.apoc.medical.radiation;
 
+import dev.apoc.lib.service.RadiationQuery;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.Subsystem;
@@ -20,9 +21,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Radiation (design doc, medical: M2.5): a dose that only ever adds up, never felt as it is taken. Past each of three
- * marks the player is sicker, with what being data ({@code illness/radiation.json}); past the fourth they die. A suit
- * ({@link HazmatItem}) keeps it out, iodine taken beforehand half of it, and other drugs take some of it out again.
+ * Radiation (design doc, medical: M2.5): a dose that only ever adds up, never felt as it is taken, where there is any
+ * ({@link RadiationQuery}, apoc-facility's). Past each of three marks the player is sicker, with what being data
+ * ({@code illness/radiation.json}); past the fourth they die. A suit ({@link HazmatItem}) keeps it out, iodine taken
+ * beforehand half of it, and other drugs take some of it out again.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Radiation {
@@ -68,13 +70,14 @@ public final class Radiation {
         if (event.getServer().getTickCount() % 20 != 0) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             Body body = Bodies.peek(player);
-            if (body != null && !player.isDeadOrDying()) second(player, body);
+            if (body != null && !player.isDeadOrDying()) second(player, body, RadiationQuery.get().at(player.serverLevel(), player.position()));
         }
     }
 
-    /** One second of carrying a dose. Public for GameTests, which run the clock by hand. */
-    public static void second(ServerPlayer player, Body body) {
+    /** One second of where they would take {@code around}, and of the dose they carry. Public for GameTests, which run the clock by hand. */
+    public static void second(ServerPlayer player, Body body, double around) {
         if (!Subsystem.RADIATION.on()) body.setDose(RADIATION, 0);
+        expose(player, (float) around);
         if (!(dose(body) > 0) || dose(body) < MedicalConfig.value(MedicalConfig.DOSE_LETHAL) || player.getAbilities().invulnerable) return;
         DamagePipeline.kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DEATH)));
     }
