@@ -2,28 +2,47 @@ package dev.apoc.ark.client;
 
 import dev.apoc.ark.ferry.FerryBerth;
 import dev.apoc.ark.ferry.FerryPayloads;
+import dev.apoc.ark.landing.Bearing;
 import dev.apoc.ark.landing.PodLaunches;
+import dev.apoc.ui.client.Panel;
+import dev.apoc.ui.client.Rect;
+import dev.apoc.ui.client.ScrollList;
+import dev.apoc.ui.client.TextBlock;
+import dev.apoc.ui.client.UiButton;
+import dev.apoc.ui.client.UiDraw;
+import dev.apoc.ui.client.UiScreen;
+import dev.apoc.ui.client.UiSkin;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The ferry screen: the map, and beside it a button for each place the ferry flies to: the camp, and each safehouse
- * under the ark, marked on the map by the same name. Pressing one sends it off; the server checks again.
+ * The ferry screen: the map, and beside it the places the ferry flies to: the camp, and each safehouse under the ark,
+ * with which way and how far from the camp it is. Picking one and pressing the button (or a double click) sends it off;
+ * the server checks again.
  */
-public final class FerryScreen extends Screen {
-    private static final int BUTTON_WIDTH = 110, BUTTON_HEIGHT = 20, GAP = 6;
+public final class FerryScreen extends UiScreen {
+    /** Somewhere the ferry flies to. */
+    private record Place(Component name, Component where, ResourceLocation to, BlockPos target) {}
 
     private final FerryPayloads.OpenFerryScreen open;
+    private final List<Place> places = new ArrayList<>();
+    private Place chosen;
 
     private FerryScreen(FerryPayloads.OpenFerryScreen open) {
         super(Component.translatable("apoc_ark.ferry_screen.title"));
         this.open = open;
+        places.add(new Place(LandingMap.camp(), Component.translatable("apoc_ark.ferry_screen.below"), PodLaunches.CAMP, BlockPos.ZERO));
+        for (int i = 0; i < open.safehouses().size(); i++) {
+            BlockPos generator = open.safehouses().get(i);
+            Bearing from = Bearing.of(generator.getX() - open.area().centerX(), generator.getZ() - open.area().centerZ());
+            places.add(new Place(LandingMap.safehouse(i), from.text(), FerryBerth.SAFEHOUSE, generator));
+        }
+        chosen = places.getFirst();
     }
 
     /** Opens the screen the server asked for. */
@@ -33,36 +52,30 @@ public final class FerryScreen extends Screen {
 
     @Override
     protected void init() {
-        int size = LandingMap.size(width, height);
-        addRenderableWidget(LandingMap.widget(open.area(), width, height, () -> LandingMap.places(open.area(), open.safehouses())));
-        addRenderableWidget(Button.builder(Component.translatable("gui.cancel"), b -> onClose())
-                .bounds((width - BUTTON_WIDTH) / 2, LandingMap.TOP + size + 22, BUTTON_WIDTH, BUTTON_HEIGHT).build());
-        // As many as there is room for: the nearest the camp come first.
-        place(0, Component.translatable("apoc_ark.pod_screen.camp_marker"), PodLaunches.CAMP, BlockPos.ZERO);
-        for (int i = 0; i < Math.min(open.safehouses().size(), size / (BUTTON_HEIGHT + GAP) - 1); i++) {
-            place(i + 1, Component.translatable("apoc_ark.pod_screen.safehouse", i + 1), FerryBerth.SAFEHOUSE, open.safehouses().get(i));
-        }
+        UiSkin skin = UiSkin.get();
+        Panel panel = addPanel(LandingMap.panel(width, height, title));
+        addRenderableWidget(UiButton.close(panel, this::onClose));
+        addRenderableWidget(LandingMap.map(panel, open.area(), () -> LandingMap.places(open.area(), open.safehouses())));
+
+        Rect beside = LandingMap.beside(panel);
+        Rect button = beside.bottom(skin.buttonHeight());
+        Rect hint = beside.withoutBottom(button.height() + skin.gap()).bottom(3 * (font.lineHeight + 1));
+        addRenderableWidget(new UiButton(button, Component.translatable("apoc_ark.ferry_screen.go"), b -> go(chosen)));
+        addRenderableWidget(new TextBlock(hint)).lines(List.of(TextBlock.Line.of(Component.translatable("apoc_ark.ferry_screen.hint"), UiSkin.MUTED)));
+        Rect list = beside.withoutBottom(button.height() + hint.height() + 2 * skin.gap());
+        addRenderableWidget(new ScrollList<Place>(list)
+                .columns(List.of(
+                        ScrollList.Column.text(Component.empty(), 2, Place::name),
+                        ScrollList.Column.text(Component.empty(), 3, UiDraw.Align.RIGHT, Place::where)))
+                .header(false)
+                .rows(places)
+                .select(chosen)
+                .onSelect(place -> chosen = place)
+                .onActivate(this::go));
     }
 
-    /** The {@code index}th button of those beside the map. */
-    private void place(int index, Component label, ResourceLocation to, BlockPos target) {
-        int left = (width - LandingMap.size(width, height)) / 2;
-        int wide = Math.min(BUTTON_WIDTH, left - 2 * GAP);
-        addRenderableWidget(Button.builder(label, b -> {
-            PacketDistributor.sendToServer(new FerryPayloads.FerryChoice(open.desk(), to, target));
-            onClose();
-        }).bounds(left - GAP - wide, LandingMap.TOP + index * (BUTTON_HEIGHT + GAP), wide, BUTTON_HEIGHT).build());
-    }
-
-    @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
-        g.drawCenteredString(font, Component.translatable("apoc_ark.ferry_screen.hint"), width / 2, LandingMap.TOP + LandingMap.size(width, height) + 7, 0xC0C0C0);
-    }
-
-    @Override
-    public boolean isPauseScreen() {
-        return false;
+    private void go(Place place) {
+        PacketDistributor.sendToServer(new FerryPayloads.FerryChoice(open.desk(), place.to(), place.target()));
+        onClose();
     }
 }
