@@ -5,6 +5,7 @@ import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.recycler.RecyclerView;
 import dev.apoc.trade.recycler.Recycling;
+import dev.apoc.trade.value.Values;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.ui.client.DropCheck;
 import dev.apoc.ui.client.DropTarget;
@@ -32,8 +33,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView> {
     /** One picked slot and what the sale would do with it. */
-    record Entry(int slot, ItemStack stack, long unit, int take, RecyclerProfile.Refusal refusal) {
-        long fetches() {
+    record Entry(int slot, ItemStack stack, double unit, int take, RecyclerProfile.Refusal refusal) {
+        double fetches() {
             return unit * take;
         }
     }
@@ -128,7 +129,7 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
     /** Works out the bin again from the latest prices; slots that were emptied leave it. */
     private void update(RecyclerView view) {
         picked.removeIf(slot -> playerInventory.getItem(slot).isEmpty());
-        long[] units = new long[picked.size()];
+        double[] units = new double[picked.size()];
         int[] counts = new int[picked.size()];
         for (int i = 0; i < picked.size(); i++) {
             units[i] = view.slot(picked.get(i)).unit();
@@ -154,9 +155,7 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
     }
 
     private long total() {
-        long sum = 0;
-        for (Entry e : entries) sum += e.fetches();
-        return sum;
+        return Recycling.total(entries.stream().mapToDouble(Entry::unit).toArray(), entries.stream().mapToInt(Entry::take).toArray());
     }
 
     @Override
@@ -256,7 +255,7 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
 
     private static Component fetchText(Entry e) {
         if (e.refusal() != RecyclerProfile.Refusal.NONE) return Component.literal("-");
-        return Component.literal(String.valueOf(e.fetches()));
+        return Component.literal(Values.text(e.fetches()));
     }
 
     private static int fetchColour(Entry e) {

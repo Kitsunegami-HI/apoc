@@ -3,16 +3,52 @@
     "valuables": {
       "full": 800,
       "items": [
-        {"ingredient": {"item": "minecraft:diamond"}, "price": 25},
-        {"ingredient": {"item": "minecraft:emerald"}, "price": 10},
-        {"ingredient": {"item": "minecraft:name_tag"}, "price": 12},
-        {"ingredient": {"item": "minecraft:saddle"}, "price": 12},
-        {"ingredient": {"tag": "minecraft:decorated_pot_sherds"}, "price": 8},
-        {"ingredient": {"item": "minecraft:nautilus_shell"}, "price": 8},
-        {"ingredient": {"item": "minecraft:echo_shard"}, "price": 10},
-        {"ingredient": {"item": "minecraft:heart_of_the_sea"}, "price": 60},
-        {"ingredient": {"item": "minecraft:totem_of_undying"}, "price": 60},
-        {"ingredient": {"item": "minecraft:enchanted_golden_apple"}, "price": 80}
+        {"ingredient": {"item": "minecraft:diamond"}},
+        {"ingredient": {"item": "minecraft:emerald"}},
+        {"ingredient": {"item": "minecraft:name_tag"}},
+        {"ingredient": {"item": "minecraft:saddle"}},
+        {"ingredient": {"tag": "minecraft:decorated_pot_sherds"}},
+        {"ingredient": {"item": "minecraft:nautilus_shell"}},
+        {"ingredient": {"item": "minecraft:echo_shard"}},
+        {"ingredient": {"item": "minecraft:heart_of_the_sea"}},
+        {"ingredient": {"item": "minecraft:totem_of_undying"}},
+        {"ingredient": {"item": "minecraft:enchanted_golden_apple"}}
+      ]
+    },
+    "surplus": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "full": 2000,
+      "items": [
+        {"ingredient": {"item": "apoc_raid:scrap_wiring"}},
+        {"ingredient": {"item": "apoc_raid:screw_tin"}},
+        {"ingredient": {"item": "apoc_raid:ration_can"}},
+        {"ingredient": {"item": "apoc_raid:dry_batteries"}},
+        {"ingredient": {"item": "apoc_raid:gun_oil"}},
+        {"ingredient": {"item": "apoc_raid:dog_tags"}},
+        {"ingredient": {"item": "apoc_raid:electronic_parts"}},
+        {"ingredient": {"item": "apoc_raid:gas_filter"}},
+        {"ingredient": {"item": "apoc_raid:radio_parts"}},
+        {"ingredient": {"item": "apoc_raid:ballistic_fabric"}},
+        {"ingredient": {"item": "apoc_raid:surgical_set"}},
+        {"ingredient": {"item": "apoc_raid:field_phone"}}
+      ]
+    },
+    "secrets": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "full": 8000,
+      "items": [
+        {"ingredient": {"item": "apoc_raid:optical_lens"}},
+        {"ingredient": {"item": "apoc_raid:tool_set"}},
+        {"ingredient": {"item": "apoc_raid:circuit_board"}},
+        {"ingredient": {"item": "apoc_raid:plastic_explosive"}},
+        {"ingredient": {"item": "apoc_raid:encrypted_drive"}},
+        {"ingredient": {"item": "apoc_raid:night_vision_tube"}},
+        {"ingredient": {"item": "apoc_raid:guidance_chip"}},
+        {"ingredient": {"item": "apoc_raid:mana_crystal"}},
+        {"ingredient": {"item": "apoc_raid:radar_module"}},
+        {"ingredient": {"item": "apoc_raid:sealed_dossier"}},
+        {"ingredient": {"item": "apoc_raid:reactor_core"}},
+        {"ingredient": {"item": "apoc_raid:pathogen_sample"}}
       ]
     }
   }

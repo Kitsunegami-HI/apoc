@@ -47,8 +47,8 @@ public final class Buyback {
                 for (int i = 0; i < group.items().size(); i++) {
                     BuybackList.Entry e = group.items().get(i);
                     boolean wanted = urgent.contains(key(list, name, i));
-                    lines.add(new BuybackView.Line(icon(e.ingredient()),
-                            wanted ? e.price() * TradeConfig.rules().market().urgentPrice() : e.price(), n, wanted));
+                    ItemStack icon = icon(e.ingredient());
+                    lines.add(new BuybackView.Line(icon, e.price(icon) * urgently(wanted), n, wanted));
                     entries.add(e);
                 }
             });
@@ -72,10 +72,15 @@ public final class Buyback {
         for (int i = 0; i < entries.size(); i++) {
             if (!entries.get(i).ingredient().test(stack)) continue;
             double whole = stack.isDamageableItem() ? (stack.getMaxDamage() - stack.getDamageValue()) / (double) stack.getMaxDamage() : 1;
-            double price = lines.get(i).price() * whole;
+            double price = entries.get(i).price(stack) * urgently(lines.get(i).urgent()) * whole;
             return price > 0 ? new BuybackView.Quote(price, lines.get(i).group()) : BuybackView.Quote.NONE;
         }
         return BuybackView.Quote.NONE;
+    }
+
+    /** How many times the price a thing fetches. */
+    private static double urgently(boolean urgent) {
+        return urgent ? TradeConfig.rules().market().urgentPrice() : 1;
     }
 
     private static String key(ResourceLocation list, String group, int index) {

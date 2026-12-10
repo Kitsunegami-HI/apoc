@@ -23,7 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
  */
 public record RecyclerView(Component title, boolean missing, long balance, long cap, long capLeft, List<SlotQuote> slots) {
     /** One inventory slot: its price per item, or why it is not taken. */
-    public record SlotQuote(long unit, RecyclerProfile.Refusal refusal) {}
+    public record SlotQuote(double unit, RecyclerProfile.Refusal refusal) {}
 
     public static RecyclerView build(ServerPlayer player, ResourceLocation profileId, @Nullable RecyclerProfile profile) {
         long balance = Accounts.get(player.server).total(player.getUUID());
@@ -58,7 +58,7 @@ public record RecyclerView(Component title, boolean missing, long balance, long 
                 buf.writeVarLong(v.capLeft());
                 buf.writeVarInt(v.slots().size());
                 for (SlotQuote q : v.slots()) {
-                    buf.writeVarLong(q.unit());
+                    buf.writeDouble(q.unit());
                     buf.writeEnum(q.refusal());
                 }
             },
@@ -71,7 +71,7 @@ public record RecyclerView(Component title, boolean missing, long balance, long 
                 int n = buf.readVarInt();
                 if (n < 0 || n > PointMenu.INVENTORY_SLOTS) throw new IllegalArgumentException("not an inventory: " + n + " slots");
                 List<SlotQuote> slots = new ArrayList<>(n);
-                for (int i = 0; i < n; i++) slots.add(new SlotQuote(buf.readVarLong(), buf.readEnum(RecyclerProfile.Refusal.class)));
+                for (int i = 0; i < n; i++) slots.add(new SlotQuote(buf.readDouble(), buf.readEnum(RecyclerProfile.Refusal.class)));
                 return new RecyclerView(title, missing, balance, cap, capLeft, slots);
             });
 }

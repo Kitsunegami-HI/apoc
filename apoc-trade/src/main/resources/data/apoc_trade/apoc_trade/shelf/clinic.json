@@ -3,25 +3,21 @@
   "offers": [
     {
       "id": "healing",
-      "price": [{"type": "apoc:money", "amount": 60}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:healing"}}}},
       "limit": 4
     },
     {
       "id": "milk",
-      "price": [{"type": "apoc:money", "amount": 20}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:milk_bucket"}}
     },
     {
       "id": "regeneration",
-      "price": [{"type": "apoc:money", "amount": 90}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}},
       "limit": 2,
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 2}
     },
     {
       "id": "golden_apple",
-      "price": [{"type": "apoc:money", "amount": 120}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:golden_apple"}},
       "limit": 2,
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 3}

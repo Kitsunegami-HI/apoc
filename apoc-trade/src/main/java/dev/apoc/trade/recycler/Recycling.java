@@ -28,48 +28,23 @@ public final class Recycling {
      * fit under the cap. {@code units} are the stacks' prices per item (0: not taken). Plain arithmetic, so the screen
      * shows exactly what the server will do.
      */
-    public static int[] allocate(long[] units, int[] counts, long capLeft) {
-        long remaining = Math.max(0, capLeft);
+    public static int[] allocate(double[] units, int[] counts, long capLeft) {
+        double remaining = Math.max(0, capLeft);
         int[] take = new int[units.length];
         for (int i = 0; i < units.length; i++) {
             if (units[i] <= 0 || counts[i] <= 0) continue;
-            int n = (int) Math.min(counts[i], remaining / units[i]);
+            int n = (int) Math.min(counts[i], remaining / units[i] + 1e-6);
             take[i] = n;
-            remaining -= n * units[i];
+            remaining = Math.max(0, remaining - n * units[i]);
         }
         return take;
     }
 
-    /** The money {@code take} of each stack fetches. */
-    public static long total(long[] units, int[] take) {
-        long sum = 0;
+    /** The money {@code take} of each stack fetches: rounded down, as a whole. */
+    public static long total(double[] units, int[] take) {
+        double sum = 0;
         for (int i = 0; i < units.length; i++) sum += units[i] * take[i];
-        return sum;
-    }
-
-    /**
-     * What selling {@code stacks} would do with {@code capLeft} of today's cap left: how many of each stack are taken
-     * (in order, while the cap lasts) and what they fetch.
-     */
-    public record Quote(long total, int[] take, int taken, int left, boolean anySellable) {}
-
-    public static Quote quote(RecyclerProfile profile, List<ItemStack> stacks, long capLeft) {
-        long[] units = new long[stacks.size()];
-        int[] counts = new int[stacks.size()];
-        boolean anySellable = false;
-        for (int i = 0; i < stacks.size(); i++) {
-            ItemStack stack = stacks.get(i);
-            units[i] = profile.unitPrice(stack);
-            counts[i] = stack.getCount();
-            anySellable |= units[i] > 0 && !stack.isEmpty();
-        }
-        int[] take = allocate(units, counts, capLeft);
-        int taken = 0, left = 0;
-        for (int i = 0; i < take.length; i++) {
-            taken += take[i];
-            left += stacks.get(i).isEmpty() ? 0 : counts[i] - take[i];
-        }
-        return new Quote(total(units, take), take, taken, left, anySellable);
+        return (long) (sum + 1e-6);
     }
 
     /** How much more {@code player} can get from recyclers today. */
@@ -123,7 +98,7 @@ public final class Recycling {
         if (!validSlots(slots)) return Result.of(Outcome.BAD_SLOTS);
         Inventory inv = player.getInventory();
         long day = TradeClock.day();
-        long[] units = new long[slots.size()];
+        double[] units = new double[slots.size()];
         int[] counts = new int[slots.size()];
         boolean anySellable = false;
         for (int i = 0; i < slots.size(); i++) {

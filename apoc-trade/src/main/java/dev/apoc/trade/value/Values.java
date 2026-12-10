@@ -99,6 +99,12 @@ public final class Values implements ItemValues {
         return potion != null ? potion : item;
     }
 
+    /** What one of {@code stack} is worth, unworn; 0 if nobody knows. */
+    public static double each(ItemStack stack) {
+        Price price = price(stack);
+        return price == null ? 0 : price.value();
+    }
+
     @Nullable
     private static Price potion(Worked w, Item item, Holder<Potion> potion) {
         Price plain = w.potions.get(potion);

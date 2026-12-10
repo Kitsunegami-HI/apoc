@@ -1,14 +1,20 @@
 package dev.apoc.trade.buyback;
 
+import com.google.common.collect.Maps;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.trade.TradeConfig;
+import dev.apoc.trade.value.Values;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 
 /**
  * What a merchant buys: {@code data/<namespace>/apoc_trade/buyback/<path>.json}, named by the merchant's
@@ -28,16 +34,22 @@ import net.minecraft.world.item.crafting.Ingredient;
  * }
  * }</pre>
  *
- * {@code price} is for one, whole; the first entry that matches an item counts. The things of a group fill it together,
+ * {@code price} is for one, whole; without it, it is a share (config {@code [value] buyback}) of what the thing is worth
+ * ({@link Values}). The first entry that matches an item counts. A group may have {@code neoforge:conditions}. The things of a group fill it together,
  * for everyone on the server: as it fills to {@code full} (in money's worth) its prices fall, and at that it takes no
  * more until it has emptied a little ({@link Market}). Recyclers take nothing that is on a list.
  */
 public record BuybackList(Map<String, Group> groups) {
-    public record Entry(Ingredient ingredient, double price) {
+    public record Entry(Ingredient ingredient, Optional<Double> price) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Entry::ingredient),
-                Codec.doubleRange(0, 1_000_000).fieldOf("price").forGetter(Entry::price)
+                Codec.doubleRange(0, 1_000_000).optionalFieldOf("price").forGetter(Entry::price)
         ).apply(i, Entry::new));
+
+        /** What one of {@code stack}, which it takes, fetches whole. */
+        public double price(ItemStack stack) {
+            return price.orElseGet(() -> Values.each(stack) * TradeConfig.rules().values().buyback());
+        }
     }
 
     public record Group(int full, List<Entry> items) {
@@ -48,8 +60,17 @@ public record BuybackList(Map<String, Group> groups) {
     }
 
     public static final Codec<BuybackList> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Codec.unboundedMap(Codec.STRING, Group.CODEC).fieldOf("groups").forGetter(BuybackList::groups)
+            Codec.unboundedMap(Codec.STRING, ConditionalOps.createConditionalCodec(Group.CODEC))
+                    .<Map<String, Group>>xmap(BuybackList::met, groups -> Maps.transformValues(groups, Optional::of))
+                    .fieldOf("groups").forGetter(BuybackList::groups)
     ).apply(i, BuybackList::new));
+
+    /** The groups whose conditions are met. */
+    private static Map<String, Group> met(Map<String, Optional<Group>> groups) {
+        Map<String, Group> met = new LinkedHashMap<>();
+        groups.forEach((name, group) -> group.ifPresent(g -> met.put(name, g)));
+        return met;
+    }
 
     public static final CodecJsonLoader<BuybackList> LOADER = new CodecJsonLoader<>("apoc_trade/buyback", CODEC) {};
 

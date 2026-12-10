@@ -1,5 +1,6 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
@@ -80,7 +81,12 @@ public final class RecyclerTests {
         h.assertTrue(p.appraise(new ItemStack(Items.BRICK)).unit() == 5 && p.appraise(new ItemStack(Items.BRICK)).taken(), "an ingot is taken at 5");
 
         RecyclerProfile shipped = RecyclerProfile.LOADER.get(RecyclerProfile.DEFAULT).orElse(null);
-        h.assertTrue(shipped != null && shipped.unitPrice(new ItemStack(Items.STONE)) == 1, "apoc-trade ships the default profile at 1 an item");
+        h.assertTrue(shipped != null && Math.abs(shipped.unitPrice(new ItemStack(Items.BRICK)) - ItemValues.of(new ItemStack(Items.BRICK)) / 5) < 1e-9,
+                "the profile that ships pays a fifth of what a thing is worth");
+        h.assertTrue(shipped.appraise(new ItemStack(Items.BEDROCK)).refusal() == RecyclerProfile.Refusal.NOT_TAKEN, "what nobody knows the worth of is not taken");
+        double[] units = {0.03, 2.5};
+        int[] take = Recycling.allocate(units, new int[] {40, 3}, 6);
+        h.assertTrue(take[0] == 40 && take[1] == 1 && Recycling.total(units, take) == 3, "under a cap of 6, 40 at 0.03 and one at 2.5 make 3, not " + Recycling.total(units, take));
         h.succeed();
     }
 

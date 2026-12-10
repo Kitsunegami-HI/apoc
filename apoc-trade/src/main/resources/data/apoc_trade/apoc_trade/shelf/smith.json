@@ -3,87 +3,73 @@
   "offers": [
     {
       "id": "logs",
-      "price": [{"type": "apoc:money", "amount": 64}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:oak_log", "count": 8}},
       "category": "materials"
     },
     {
       "id": "cobblestone",
-      "price": [{"type": "apoc:money", "amount": 32}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:cobblestone", "count": 16}},
       "category": "materials"
     },
     {
       "id": "bricks",
-      "price": [{"type": "apoc:money", "amount": 40}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bricks", "count": 16}},
       "category": "materials"
     },
     {
       "id": "glass",
-      "price": [{"type": "apoc:money", "amount": 24}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:glass", "count": 8}},
       "category": "materials"
     },
     {
       "id": "iron",
-      "price": [{"type": "apoc:money", "amount": 48}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_ingot", "count": 4}},
       "category": "materials"
     },
     {
       "id": "copper",
-      "price": [{"type": "apoc:money", "amount": 32}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:copper_ingot", "count": 8}},
       "category": "materials"
     },
     {
       "id": "leather",
-      "price": [{"type": "apoc:money", "amount": 32}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:leather", "count": 4}},
       "category": "materials"
     },
     {
       "id": "wool",
-      "price": [{"type": "apoc:money", "amount": 32}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:white_wool", "count": 8}},
       "category": "materials"
     },
     {
       "id": "arrows",
-      "price": [{"type": "apoc:money", "amount": 40}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:arrow", "count": 16}},
       "limit": 8,
       "category": "ammo"
     },
     {
       "id": "sword",
-      "price": [{"type": "apoc:money", "amount": 60}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_sword"}},
       "category": "weapons"
     },
     {
       "id": "axe",
-      "price": [{"type": "apoc:money", "amount": 70}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_axe"}},
       "category": "weapons"
     },
     {
       "id": "bow",
-      "price": [{"type": "apoc:money", "amount": 50}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:bow"}},
       "category": "weapons"
     },
     {
       "id": "crossbow",
-      "price": [{"type": "apoc:money", "amount": 90}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:crossbow"}},
       "category": "weapons",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 2}
     },
     {
       "id": "diamond_sword",
-      "price": [{"type": "apoc:money", "amount": 350}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_sword"}},
       "category": "weapons",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 3}
