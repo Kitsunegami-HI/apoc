@@ -221,7 +221,8 @@ public final class Director {
      * <ol>
      * <li>the server's {@code spawn-monsters} (monsters only);
      * <li>the director's switches: {@code enabled}, then {@code dimensions};
-     * <li>no-spawn zones: the config's, the admins', the camp's and the safehouses' ({@link NoSpawnZones}), then the safe zones regions report;
+     * <li>a spawn zone, the config's or the admins' ({@link SpawnZones}), says yes, and the next two are not asked;
+     * <li>no-spawn zones: the config's, the admins', the camp's and the safehouses', then the safe zones regions report;
      * <li>the spot itself, checked by {@link #findSpawnPos} afterwards (ground, distance, sight, light, shut-in spaces,
      *     other mods' {@code PositionCheck}).
      * </ol>
@@ -248,12 +249,18 @@ public final class Director {
 
     private static Veto veto(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category, BlockPos at,
                              boolean camp) {
-        if (!serverSpawnsMonsters && category == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
-        if (!settings.enabled()) return Veto.DIRECTOR_OFF;
-        if (!settings.dimensions().contains(level.dimension().location())) return Veto.DIMENSION_OFF;
-        if (NoSpawnZones.covers(level, at, settings.noSpawnZones(), camp)) return Veto.NO_SPAWN_ZONE;
+        Veto off = switches(serverSpawnsMonsters, settings, level, category);
+        if (off != Veto.NONE || SpawnZones.allow(level, at, settings.spawnZones())) return off;
+        if (SpawnZones.forbid(level, at, settings.noSpawnZones(), camp)) return Veto.NO_SPAWN_ZONE;
         if (settings.respectSafeZones() && RegionQuery.get().at(level, at).safeZone()) return Veto.SAFE_ZONE;
         return Veto.NONE;
+    }
+
+    /** The vetoes that are switches, whatever the place. */
+    static Veto switches(boolean serverSpawnsMonsters, DirectorSettings settings, ServerLevel level, MobCategory category) {
+        if (!serverSpawnsMonsters && category == MobCategory.MONSTER) return Veto.SERVER_NO_MONSTERS;
+        if (!settings.enabled()) return Veto.DIRECTOR_OFF;
+        return settings.dimensions().contains(level.dimension().location()) ? Veto.NONE : Veto.DIMENSION_OFF;
     }
 
     /** What stopped a spawn, highest first; {@link #NONE} if nothing above the spot's own checks did. */
@@ -327,7 +334,9 @@ public final class Director {
         centre = centre.scale(1.0 / cluster.size());
         BlockPos middle = BlockPos.containing(centre);
         RegionQuery.Info region = RegionQuery.get().at(level, middle);
-        if (settings.respectSafeZones() && region.safeZone()) return Look.NONE;
+        // In a safe zone nothing comes to them but in a spawn zone.
+        boolean safe = settings.respectSafeZones() && region.safeZone();
+        if (safe && cluster.stream().allMatch(p -> spawnZonesNear(level, p, settings).isEmpty())) return Look.NONE;
         // Who the players are and how long they have stayed out: how many come, and how strong (#87).
         Pressure pressure = Pressure.of(level, cluster, middle, region, settings);
         float miasma = Math.min(region.miasma(), pressure.miasmaCap());
@@ -360,8 +369,9 @@ public final class Director {
         Map<SpawnPool.Role, Map<Long, Integer>> capped = new EnumMap<>(SpawnPool.Role.class);
         for (Mob mob : DirectorIndex.in(level.dimension())) {
             long key = RegionPos.of(mob.blockPosition()).asLong();
-            perRegion.merge(key, 1, Integer::sum);
             for (SpawnPool.Role role : CAPPED) if (DirectorIndex.is(mob, role)) capped.computeIfAbsent(role, r -> new HashMap<>()).merge(key, 1, Integer::sum);
+            if (mob.hasData(SpawnMarkers.FROM)) continue; // those of a building count to the server's cap alone
+            perRegion.merge(key, 1, Integer::sum);
             if (cluster.stream().anyMatch(p -> p.distanceToSqr(mob) <= reach * reach)) near++;
         }
         int total = DirectorIndex.total();
@@ -393,7 +403,7 @@ public final class Director {
             EntityType<?> type = entry.type().orElseThrow();
             Predicate<BlockPos> place = spot -> entry.indoor().allows(indoors(level, spot))
                     && entry.matches(night, strengthAt.apply(spot).region(), strengthAt.apply(spot).miasma());
-            Optional<BlockPos> first = findSpawnPos(level, cluster, type, placing, random, hotspot, cells, place, pressure.weights(), weather);
+            Optional<BlockPos> first = findSpawnPos(level, cluster, type, placing, random, hotspot, cells, place, pressure.weights(), weather, safe);
             if (first.isEmpty()) {
                 // Out of the shut-in walk's budget every spot reads as shut in; and a few misses in a row mean no room now.
                 if (settings.enclosedCheck() && cells[0] <= 0 || ++misses >= MAX_MISSES) break;
@@ -475,22 +485,24 @@ public final class Director {
      * {@code minDistance} and {@code maxDistance} from one of the cluster's players, at least {@code minDistance} from
      * every player, seen by none, in a ticking chunk inside the world border, not in a player's building ({@link #enclosure}), and (with
      * {@code lightRules}) for a monster no brighter in block light than the dimension allows monsters. With a hot spot
-     * the direction leans towards it.
+     * the direction leans towards it. What would come in a no-spawn zone or a safe zone comes to a spawn zone within reach
+     * instead, if there is one.
      */
     public static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                   DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot) {
         Weather weather = cluster.isEmpty() ? Weather.clear(settings) : Weather.at(level, middle(cluster), settings);
         return findSpawnPos(level, cluster, type, weather.placing(settings), random, hotspot,
-                new int[] {settings.enclosedCellsPerLook()}, spot -> true, null, weather);
+                new int[] {settings.enclosedCellsPerLook()}, spot -> true, null, weather, false);
     }
 
     /**
      * ...placed around a player of the cluster drawn by {@code weights} (their {@link Pressure} shares), or any alike, the
-     * direction leaning on noise and from behind as {@code weather} says.
+     * direction leaning on noise and from behind as {@code weather} says; if they are {@code safe} (in a safe zone), only in
+     * a spawn zone.
      */
     private static Optional<BlockPos> findSpawnPos(ServerLevel level, List<? extends Player> cluster, EntityType<?> type,
                                                    DirectorSettings settings, RandomSource random, @Nullable Vec3 hotspot, int[] cells,
-                                                   Predicate<BlockPos> place, @Nullable List<Double> weights, Weather weather) {
+                                                   Predicate<BlockPos> place, @Nullable List<Double> weights, Weather weather, boolean safe) {
         List<ServerPlayer> everyone = activePlayers(level);
         ToDoubleFunction<Player> sight = sightOf(level);
         for (int attempt = 0; attempt < settings.spawnAttempts(); attempt++) {
@@ -499,9 +511,28 @@ public final class Director {
             double distance = settings.minDistance() + random.nextDouble() * (settings.maxDistance() - settings.minDistance());
             BlockPos ground = groundNear(level, type, Mth.floor(anchor.getX() + Math.cos(angle) * distance), anchor.getBlockY(),
                     Mth.floor(anchor.getZ() + Math.sin(angle) * distance), place);
+            List<SpawnZone> zones = spawnZonesNear(level, anchor, settings);
+            if (zones.isEmpty()) {
+                if (safe) continue;
+            } else if (ground != null && (safe ? !SpawnZones.allow(level, ground, settings.spawnZones()) : forbidden(level, ground, settings))) {
+                SpawnZone zone = zones.get(random.nextInt(zones.size()));
+                BlockPos in = zone.somewhere(anchor.blockPosition(), Mth.ceil(settings.maxDistance()), random);
+                ground = groundNear(level, type, in.getX(), in.getY(), in.getZ(), place.and(spot -> zone.covers(level.dimension(), spot)));
+            }
             if (ground != null && fits(level, type, ground, cluster, everyone, settings, sight, cells)) return Optional.of(ground);
         }
         return Optional.empty();
+    }
+
+    /** The spawn zones within reach of {@code player}'s spawns. */
+    private static List<SpawnZone> spawnZonesNear(ServerLevel level, Player player, DirectorSettings settings) {
+        return SpawnZones.spawnZonesNear(level, player.blockPosition(), Mth.ceil(settings.maxDistance()), settings.spawnZones());
+    }
+
+    /** Whether a no-spawn zone or a safe zone keeps {@code at} free. */
+    private static boolean forbidden(ServerLevel level, BlockPos at, DirectorSettings settings) {
+        Veto veto = veto(true, settings, level, MobCategory.MONSTER, at);
+        return veto == Veto.NO_SPAWN_ZONE || veto == Veto.SAFE_ZONE;
     }
 
     /**
@@ -569,26 +600,28 @@ public final class Director {
     private static @Nullable BlockPos groundNear(ServerLevel level, EntityType<?> type, int x, int y, int z, Predicate<BlockPos> place) {
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, y, z);
         if (!level.isPositionEntityTicking(at)) return null; // never load or spawn into chunks that are not running
-        boolean anyPlacement = SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.NO_RESTRICTIONS;
         int top = Math.min(y + VERTICAL_REACH, level.getMaxBuildHeight() - 2);
         int bottom = Math.max(y - VERTICAL_REACH, level.getMinBuildHeight() + 1);
         for (int ay = top; ay >= bottom; ay--) {
             at.setY(ay);
-            if (!place.test(at)) continue;
-            if (!SpawnPlacements.isSpawnPositionOk(type, level, at)) continue;
-            if (anyPlacement) {
-                // No placement rules of its own (most mods' mobs): ground vanilla would spawn on (not a barrier, not
-                // bedrock), and feet and head out of fluids and walls.
-                BlockPos below = at.below();
-                BlockPos head = at.above();
-                if (!level.getBlockState(below).isValidSpawn(level, below, type)) continue;
-                if (!NaturalSpawner.isValidEmptySpawnBlock(level, at, level.getBlockState(at), level.getFluidState(at), type)) continue;
-                if (!NaturalSpawner.isValidEmptySpawnBlock(level, head, level.getBlockState(head), level.getFluidState(head), type)) continue;
-            }
-            if (!level.noCollision(type.getSpawnAABB(x + 0.5, ay, z + 0.5))) continue;
-            return at.immutable();
+            if (place.test(at) && canStand(level, type, at)) return at.immutable();
         }
         return null;
+    }
+
+    /** Whether {@code type} can stand at {@code at}, in a chunk that is running. */
+    static boolean canStand(ServerLevel level, EntityType<?> type, BlockPos at) {
+        if (!SpawnPlacements.isSpawnPositionOk(type, level, at)) return false;
+        if (SpawnPlacements.getPlacementType(type) == SpawnPlacementTypes.NO_RESTRICTIONS) {
+            // No placement rules of its own (most mods' mobs): ground vanilla would spawn on (not a barrier, not
+            // bedrock), and feet and head out of fluids and walls.
+            BlockPos below = at.below();
+            BlockPos head = at.above();
+            if (!level.getBlockState(below).isValidSpawn(level, below, type)) return false;
+            if (!NaturalSpawner.isValidEmptySpawnBlock(level, at, level.getBlockState(at), level.getFluidState(at), type)) return false;
+            if (!NaturalSpawner.isValidEmptySpawnBlock(level, head, level.getBlockState(head), level.getFluidState(head), type)) return false;
+        }
+        return level.noCollision(type.getSpawnAABB(at.getX() + 0.5, at.getY(), at.getZ() + 0.5));
     }
 
     private static boolean fits(ServerLevel level, EntityType<?> type, BlockPos at, List<? extends Player> cluster,
@@ -834,7 +867,7 @@ public final class Director {
                 && !(mob instanceof OwnableEntity owned && owned.getOwnerUUID() != null);
     }
 
-    private static List<ServerPlayer> activePlayers(ServerLevel level) {
+    static List<ServerPlayer> activePlayers(ServerLevel level) {
         List<ServerPlayer> players = new ArrayList<>();
         for (ServerPlayer p : level.players()) if (p.isAlive() && !p.isSpectator()) players.add(p);
         return players;

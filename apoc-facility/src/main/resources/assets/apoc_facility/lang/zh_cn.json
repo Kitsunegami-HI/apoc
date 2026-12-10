@@ -162,5 +162,11 @@
   "apoc_facility.advancement.safehouse": "灯还亮着",
   "apoc_facility.advancement.safehouse.description": "启动一座安全屋的发电机",
   "apoc_facility.advancement.repair": "再撑一夜",
-  "apoc_facility.advancement.repair.description": "修好一台被打坏的安全屋发电机"
+  "apoc_facility.advancement.repair.description": "修好一台被打坏的安全屋发电机",
+  "apoc_facility.machine_gun.ammo": "剩余 %s 发",
+  "death.attack.apoc_facility.machine_gun": "%1$s被%2$s用重机枪扫倒了",
+  "death.attack.apoc_facility.machine_gun.item": "%1$s被%2$s用重机枪扫倒了",
+  "entity.apoc_facility.gun_seat": "重机枪",
+  "subtitles.apoc_facility.machine_gun.fire": "重机枪开火",
+  "subtitles.apoc_facility.machine_gun.empty": "重机枪空响"
 }

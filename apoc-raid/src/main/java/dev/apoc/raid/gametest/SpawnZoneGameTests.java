@@ -1,0 +1,375 @@
+package dev.apoc.raid.gametest;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.SafehouseQuery;
+import dev.apoc.raid.ApocRaid;
+
+import dev.apoc.raid.director.Director;
+import dev.apoc.raid.director.DirectorIndex;
+import dev.apoc.raid.director.DirectorSettings;
+import dev.apoc.raid.director.SpawnMarkerBlockEntity;
+import dev.apoc.raid.director.SpawnMarkers;
+import dev.apoc.raid.director.SpawnPool;
+import dev.apoc.raid.director.SpawnZone;
+import dev.apoc.raid.director.SpawnZones;
+import dev.apoc.raid.extraction.Camps;
+import dev.apoc.raid.extraction.Safehouses;
+import dev.apoc.raid.region.Regions;
+import dev.apoc.raid.sortie.Sorties;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * Where monsters are named a place: the spawn zones, which outrank the no-spawn zones, and the spawn markers of
+ * buildings. Distances are shrunk to the arena (3-7 blocks), as in {@link DirectorGameTests}; each test has a batch of its
+ * own.
+ */
+@GameTestHolder(ApocRaid.MODID)
+@PrefixGameTestTemplate(false)
+public final class SpawnZoneGameTests {
+    private static final String ARENA = "gametest/arena";
+    private static final double CENTRE = 8.5;
+    /** Looking west, away from the arena's east side. */
+    private static final float WEST = 90, EAST = -90;
+    private static final BlockPos MARKER = new BlockPos(13, 0, 8);
+    /** A pool for markers alone: skeletons (GameTest data, not in the jar). */
+    private static final ResourceLocation POOL = ApocRaid.id("gametest/marker");
+    private static final ResourceLocation HAVEN = ApocRaid.id("gametest/haven");
+    private static final List<SpawnPool> SKELETONS = List.of(new SpawnPool(List.of(), List.of(), 1, 5,
+            List.of(SpawnPool.Entry.of(ResourceLocation.withDefaultNamespace("skeleton"), 1))));
+
+    private SpawnZoneGameTests() {}
+
+    private static DirectorSettings settings(int capPerPlayer, int capPerRegion, int capServer, double reclaim) {
+        return settings(capPerPlayer, capPerRegion, capServer, reclaim, 64);
+    }
+
+    private static DirectorSettings settings(int capPerPlayer, int capPerRegion, int capServer, double reclaim, int attempts) {
+        DirectorSettings d = DirectorSettings.DEFAULT;
+        return new DirectorSettings(20, 40, 16, 3, 7, 50, 50, 50, capPerPlayer, capPerRegion, capServer, reclaim,
+                5 * 60_000L, attempts, d.lightRules(), d.enabled(), d.dimensions(), List.of(), d.respectSafeZones(), d.enclosedCheck(),
+                d.enclosedMaxCells(), 1_000_000, d.enclosedPlayerShare());
+    }
+
+    private static DirectorSettings settings() {
+        return settings(30, 60, 300, 96);
+    }
+
+    private static ServerPlayer playerAt(GameTestHelper h, double x, double z, float yRot) {
+        ServerPlayer player = RaidTestPlayers.at(h, x, 0, z);
+        turn(player, yRot);
+        return player;
+    }
+
+    private static void turn(ServerPlayer player, float yRot) {
+        player.setYRot(yRot);
+        player.setYHeadRot(yRot); // where they look
+    }
+
+    private static void discard(List<Mob> mobs) {
+        for (Mob mob : mobs) mob.getRootVehicle().getSelfAndPassengers().toList().forEach(e -> e.discard());
+    }
+
+    private static int command(ServerLevel level, String what) {
+        var source = level.getServer().createCommandSourceStack().withLevel(level).withPermission(2).withSuppressedOutput();
+        try {
+            return level.getServer().getCommands().getDispatcher().execute("apoc_raid " + what, source);
+        } catch (CommandSyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * A spawn zone comes after the switches and before everything that keeps a place free: the no-spawn zones of the config
+     * and the admins, the camp, a safehouse, a region's safe zone.
+     */
+    @GameTest(template = ARENA, batch = "spawn_zone_veto")
+    public static void spawnZonesOutrankNoSpawnZones(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(new BlockPos(8, 0, 8));
+        BlockPos beside = at.offset(3, 0, 0);
+        RegionPos region = RegionPos.of(at);
+        DirectorSettings none = settings();
+        DirectorSettings spawn = none.withSpawnZones(List.of(SpawnZone.column("test", Level.OVERWORLD, at, 2)));
+        DirectorSettings both = spawn.withNoSpawnZones(List.of(SpawnZone.column("test", Level.OVERWORLD, at, 8)));
+        try {
+            veto(h, Director.Veto.NONE, both, at, "in a no-spawn zone of the config");
+            veto(h, Director.Veto.NO_SPAWN_ZONE, both, beside, "beside it, in the no-spawn zone");
+            h.assertTrue(Director.veto(false, both, level, EntityType.ZOMBIE, at) == Director.Veto.SERVER_NO_MONSTERS, "spawn-monsters does not stop it");
+            veto(h, Director.Veto.DIRECTOR_OFF, both.withSwitches(false, both.dimensions()), at, "with the director off");
+            veto(h, Director.Veto.DIMENSION_OFF, both.withSwitches(true, List.of(Level.NETHER.location())), at, "in a dimension it is not on in");
+
+            SpawnZones.of(level.getServer()).put(SpawnZones.Kind.NO_SPAWN, SpawnZone.column("gametest_zones", Level.OVERWORLD, at, 8));
+            veto(h, Director.Veto.NONE, spawn, at, "in an admin's no-spawn zone");
+            SpawnZones.of(level.getServer()).remove(SpawnZones.Kind.NO_SPAWN, "gametest_zones");
+            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), at));
+            veto(h, Director.Veto.NONE, spawn, at, "in the camp");
+            veto(h, Director.Veto.NO_SPAWN_ZONE, none, at, "in the camp, without it");
+            Camps.setTestAnchorage(null);
+            Safehouses.setTestQuery(ExtractionGameTests.safehouses(level, List.of(new SafehouseQuery.Safehouse(at, 8))));
+            veto(h, Director.Veto.NONE, spawn, at, "in a safehouse");
+            veto(h, Director.Veto.NO_SPAWN_ZONE, none, at, "in a safehouse, without it");
+            Safehouses.setTestQuery(null);
+            Regions.pin(level, region, Optional.of(HAVEN));
+            veto(h, Director.Veto.NONE, spawn, at, "in a safe zone");
+            veto(h, Director.Veto.SAFE_ZONE, none, at, "in a safe zone, without it");
+        } finally {
+            SpawnZones.of(level.getServer()).remove(SpawnZones.Kind.NO_SPAWN, "gametest_zones");
+            Camps.setTestAnchorage(null);
+            Safehouses.setTestQuery(null);
+            Regions.pin(level, region, Optional.empty());
+        }
+        h.succeed();
+    }
+
+    private static void veto(GameTestHelper h, Director.Veto expected, DirectorSettings settings, BlockPos at, String where) {
+        Director.Veto got = Director.veto(true, settings, h.getLevel(), EntityType.ZOMBIE, at);
+        h.assertTrue(got == expected, where + ", the veto is " + got + ", not " + expected);
+    }
+
+    /**
+     * In the middle of a no-spawn zone, or over one, or in a safe zone, what would come comes to a spawn zone an admin set, however
+     * small, and nowhere else (one place tried for each: a place drawn at random seldom lies in it); with that gone, nothing.
+     */
+    @GameTest(template = ARENA, batch = "spawn_zone_look")
+    public static void theDirectorFillsASpawnZone(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, WEST);
+        SpawnZone zone = SpawnZone.box("gametest_zone", Level.OVERWORLD, h.absolutePos(new BlockPos(13, 0, 7)), h.absolutePos(new BlockPos(14, 2, 9)));
+        DirectorSettings open = settings(30, 60, 300, 96, 1);
+        DirectorSettings shut = open.withNoSpawnZones(List.of(SpawnZone.column("test", Level.OVERWORLD, player.blockPosition(), 64)));
+        RegionPos region = RegionPos.of(player.blockPosition());
+        List<Mob> spawned = new ArrayList<>();
+        try {
+            BlockPos a = zone.from(), b = zone.to();
+            h.assertTrue(command(level, "spawnzone add gametest_zone box " + a.getX() + " " + a.getY() + " " + a.getZ() + " " + b.getX() + " "
+                    + b.getY() + " " + b.getZ()) == 1, "/apoc_raid spawnzone add did not add it");
+            Vec3 floor = player.position();
+            BlockPos low = player.blockPosition().offset(-64, 0, -64), high = player.blockPosition().offset(64, 2, 64);
+            DirectorSettings below = open.withNoSpawnZones(List.of(SpawnZone.box("test", Level.OVERWORLD, low, high)));
+            for (String where : List.of("in a no-spawn zone", "over a no-spawn zone", "in a safe zone")) {
+                DirectorSettings s = where.equals("in a no-spawn zone") ? shut : where.equals("over a no-spawn zone") ? below : open;
+                player.setPos(floor.add(0, s == below ? 3 : 0, 0));
+                if (s == open) Regions.pin(level, region, Optional.of(HAVEN));
+                List<Mob> now = new ArrayList<>();
+                for (int look = 0; look < 4; look++) {
+                    List<Mob> came = Director.evaluate(level, List.of(player), s, SKELETONS, level.getRandom(), 1, 0);
+                    now.addAll(came);
+                    discard(came); // out of the next one's way
+                }
+                h.assertTrue(now.size() >= 3, where + ", " + now.size() + " came to the spawn zone in four looks");
+                for (Mob mob : now) {
+                    h.assertTrue(zone.covers(level.dimension(), mob.blockPosition()), where + ", one came outside the spawn zone, at " + h.relativePos(mob.blockPosition()));
+                }
+            }
+            Regions.pin(level, region, Optional.empty());
+            h.assertTrue(command(level, "spawnzone list") == 1, "/apoc_raid spawnzone list does not show it");
+            h.assertTrue(command(level, "spawnzone remove gametest_zone") == 1, "/apoc_raid spawnzone remove did not remove it");
+            for (int look = 0; look < 4; look++) spawned.addAll(Director.evaluate(level, List.of(player), shut, SKELETONS, level.getRandom()));
+            h.assertTrue(spawned.isEmpty(), "with the spawn zone gone, some came to the no-spawn zone");
+        } finally {
+            SpawnZones.of(level.getServer()).remove(SpawnZones.Kind.SPAWN, "gametest_zone");
+            Regions.pin(level, region, Optional.empty());
+            RaidTestPlayers.leave(player);
+            discard(spawned);
+        }
+        h.succeed();
+    }
+
+    // ---- markers ----
+
+    /** A marker at {@link #MARKER} that brings {@code count} out of {@link #POOL} within {@code radius}. */
+    private static SpawnMarkerBlockEntity marker(GameTestHelper h, int count, int radius) {
+        h.setBlock(MARKER, SpawnMarkers.BLOCK.get());
+        SpawnMarkerBlockEntity marker = h.getBlockEntity(MARKER);
+        CompoundTag data = new CompoundTag();
+        data.putString("pool", POOL.toString());
+        data.putInt("count", count);
+        data.putInt("radius", radius);
+        marker.loadCustomOnly(data, h.getLevel().registryAccess());
+        return marker;
+    }
+
+    /** Mobs spawn (the GameTest server's rules say not) while {@code test} runs, and the marker is taken away after it. */
+    private static void withMarkers(GameTestHelper h, List<Mob> spawned, ServerPlayer player, Runnable test) {
+        GameRules.BooleanValue spawning = h.getLevel().getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING);
+        boolean was = spawning.get();
+        try {
+            spawning.set(true, h.getLevel().getServer());
+            test.run();
+        } finally {
+            spawning.set(was, h.getLevel().getServer());
+            h.setBlock(MARKER, Blocks.AIR);
+            RaidTestPlayers.leave(player);
+            discard(spawned);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Once someone on a sortie is about, a marker brings as many as it says, out of its pool, near it; once in each of its
+     * region's epochs, those still there counting. They are the director's and come as its own, but stay: it does not
+     * reclaim them, nor count them to what it may have round a player or in a region. They count to the server's cap.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_epoch")
+    public static void aMarkerBringsItsMonstersOnceAnEpoch(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 3, 2);
+        BlockPos at = h.absolutePos(MARKER);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "with nobody on a sortie, some came");
+            Sorties.start(player, player.blockPosition());
+            h.assertTrue(SpawnMarkers.look(marker, settings(30, 60, DirectorIndex.total(), 96)).isEmpty(), "past the server's cap, some came");
+            List<Mob> first = SpawnMarkers.look(marker, settings());
+            spawned.addAll(first);
+            h.assertTrue(first.size() == 3, "a marker for 3 brought " + first.size());
+            for (Mob mob : first) {
+                BlockPos off = mob.blockPosition().subtract(at);
+                h.assertTrue(mob.getType() == EntityType.SKELETON && DirectorIndex.isDirectors(mob), "it brought " + mob);
+                h.assertTrue(Math.max(Math.abs(off.getX()), Math.abs(off.getZ())) <= 2 && Math.abs(off.getY()) <= 2, "one came " + off + " from it");
+                h.assertTrue(mob.isPersistenceRequired() && at.equals(mob.getData(SpawnMarkers.FROM)), "one would not stay: " + mob);
+            }
+            Director.reclaim(level, settings(30, 60, 300, 1));
+            h.assertTrue(first.stream().noneMatch(Mob::isRemoved), "the director reclaimed some");
+
+            // They leave the director its own room: 2 round a player, 2 in the region.
+            List<Mob> director = Director.evaluate(level, List.of(player), settings(2, 2, 300, 96), SKELETONS, level.getRandom());
+            spawned.addAll(director);
+            h.assertTrue(!director.isEmpty(), "with the marker's about, the director has no room");
+            discard(director);
+
+            first.getFirst().discard();
+            h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "some came twice in one epoch");
+            Regions.refresh(level, RegionPos.of(at));
+            List<Mob> second = SpawnMarkers.look(marker, settings());
+            spawned.addAll(second);
+            h.assertTrue(second.size() == 1, "in the next epoch, two of the three still there, " + second.size() + " came");
+            CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
+            marker.loadCustomOnly(saved, level.registryAccess());
+            discard(spawned);
+            h.assertTrue(SpawnMarkers.look(marker, settings()).isEmpty(), "loaded again, it has forgotten it brought some in this epoch");
+        });
+    }
+
+    /**
+     * Nothing comes while a player sees the place or is near it, nor unless someone on a sortie is within reach, nor where
+     * mobs do not spawn or the director is off; a no-spawn zone does not stop it.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_seen")
+    public static void aMarkerWaitsUnseen(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 6.5, CENTRE, EAST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 0);
+        BlockPos at = h.absolutePos(MARKER);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            none(h, marker, settings(), "before a player's eyes");
+            turn(player, WEST);
+            Vec3 here = player.position();
+            player.moveTo(at.getX() - 1.5, here.y, here.z, WEST, 0);
+            none(h, marker, settings(), "two blocks behind a player");
+            player.moveTo(at.getX() - SpawnMarkers.REACH - 1, here.y, here.z, WEST, 0);
+            none(h, marker, settings(), "out of reach");
+            player.moveTo(here.x, here.y, here.z, WEST, 0);
+            none(h, marker, settings().withSwitches(false, settings().dimensions()), "with the director off");
+            none(h, marker, settings().withSwitches(true, List.of(Level.NETHER.location())), "in a dimension it is not on in");
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, level.getServer());
+            none(h, marker, settings(), "with doMobSpawning off");
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(true, level.getServer());
+            Camps.setTestAnchorage(GlobalPos.of(level.dimension(), at));
+            try {
+                spawned.addAll(SpawnMarkers.look(marker, settings().withNoSpawnZones(List.of(SpawnZone.column("test", Level.OVERWORLD, at, 64)))));
+            } finally {
+                Camps.setTestAnchorage(null);
+            }
+            h.assertTrue(spawned.size() == 1 && spawned.getFirst().blockPosition().equals(at), "unseen, in the camp and a no-spawn zone, " + spawned + " came");
+        });
+    }
+
+    private static void none(GameTestHelper h, SpawnMarkerBlockEntity marker, DirectorSettings settings, String when) {
+        List<Mob> came = SpawnMarkers.look(marker, settings);
+        discard(came);
+        h.assertTrue(came.isEmpty(), when + ", some came");
+    }
+
+    /** A marker that names no pool draws from its region's; one that names a pool there is not brings nothing. */
+    @GameTest(template = ARENA, batch = "spawn_marker_pool")
+    public static void aMarkerWithoutAPoolTakesTheRegions(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 2, 2);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            CompoundTag data = new CompoundTag();
+            data.putString("pool", "apoc_raid:gametest/no_such_pool");
+            marker.loadCustomOnly(data, level.registryAccess());
+            none(h, marker, settings(), "out of a pool there is not");
+            marker.loadCustomOnly(new CompoundTag(), level.registryAccess());
+            h.assertTrue(marker.pool().isEmpty() && marker.least() == 1 && marker.most() == 3 && marker.radius() == 4, "without data, the marker says otherwise");
+            spawned.addAll(SpawnMarkers.look(marker, settings()));
+            h.assertTrue(!spawned.isEmpty(), "out of the region's pools nothing came");
+            h.assertTrue(Director.evaluate(level, List.of(player), settings(), List.of(new SpawnPool(List.of(), List.of(), 1, 5, SKELETONS.getFirst().entries(), true)),
+                    level.getRandom()).isEmpty(), "the director drew from a pool for markers alone");
+        });
+    }
+
+    /** To those who hold none it is not there: nothing to touch or hit, mined by nobody, and a block goes in its place. */
+    @GameTest(template = ARENA, batch = "spawn_marker_block")
+    public static void aMarkerIsNotThere(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(MARKER);
+        ServerPlayer player = playerAt(h, CENTRE, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 1, 0);
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            BlockState state = level.getBlockState(at);
+            h.assertTrue(state.getShape(level, at, CollisionContext.of(player)).isEmpty() && state.getCollisionShape(level, at).isEmpty(), "it can be touched");
+            h.assertTrue(state.getDestroySpeed(level, at) < 0 && state.canBeReplaced(), "it can be mined, or is in the way");
+            h.assertFalse(state.isFaceSturdy(level, at, Direction.UP), "it can be stood on");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(SpawnMarkers.ITEM.get()));
+            h.assertFalse(state.getShape(level, at, CollisionContext.of(player)).isEmpty(), "who holds one cannot touch it");
+
+            // Its data: a number, a list or an array, whichever the template's tools write.
+            ListTag list = new ListTag();
+            list.add(IntTag.valueOf(2));
+            list.add(IntTag.valueOf(5));
+            CompoundTag asList = new CompoundTag();
+            asList.put("count", list);
+            marker.loadCustomOnly(asList, level.registryAccess());
+            h.assertTrue(marker.least() == 2 && marker.most() == 5, "a count of [2, 5] is read as " + marker.least() + " to " + marker.most());
+            CompoundTag saved = marker.saveCustomOnly(level.registryAccess());
+            marker.loadCustomOnly(new CompoundTag(), level.registryAccess());
+            marker.loadCustomOnly(saved, level.registryAccess());
+            h.assertTrue(marker.least() == 2 && marker.most() == 5, "saved, a count of [2, 5] is read as " + marker.least() + " to " + marker.most());
+        });
+    }
+}

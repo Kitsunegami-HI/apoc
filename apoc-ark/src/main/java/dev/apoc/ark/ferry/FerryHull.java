@@ -19,8 +19,8 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * One of the solid pieces of a ferry: floor, steps, walls, roof. Nothing to see; what people walk on and into while the
- * ferry stands on its pad ({@link Ferry#stands}), and nothing at all while it flies. The pieces follow the model
+ * One of the solid pieces of a ferry: floor, steps, walls, roof, shut doors. Nothing to see; what people walk on and
+ * into while the ferry stands on its pad ({@link Ferry#stands}), and nothing at all while it flies. The pieces follow the model
  * ({@code FerryModel}), but for the benches and the door's lintel (too low to walk under), which are not solid. They are
  * neither clicked nor shot.
  *
@@ -66,9 +66,11 @@ public final class FerryHull extends Entity {
             new Piece(21, 24, 18, 46, 31, 47), new Piece(-24, -21, 18, 46, 31, 47),
             new Piece(8, 22, FLOOR, 52, -36, -34), new Piece(-22, -8, FLOOR, 52, -36, -34),
             // The roof, in two halves.
-            new Piece(-24, 24, 52, 54, -50, -2), new Piece(-24, 24, 52, 54, -2, 46));
-    /** The pieces that are the floor: the first so many. */
-    private static final int FLOORS = 2;
+            new Piece(-24, 24, 52, 54, -50, -2), new Piece(-24, 24, 52, 54, -2, 46),
+            // The doors, shut: at the sides, and the ramp.
+            new Piece(23, 25, FLOOR, 52, -31, -11), new Piece(-25, -23, FLOOR, 52, -31, -11), new Piece(-21, 21, FLOOR, 46, 31, 33));
+    /** The pieces that are the floor: the first so many. And the doors: the last. */
+    private static final int FLOORS = 2, DOORS = 3;
     /** How many pieces a ferry has. */
     public static final int COUNT = PIECES.size();
 
@@ -170,7 +172,7 @@ public final class FerryHull extends Entity {
     }
 
     private boolean stands() {
-        return level().getEntity(entityData.get(FERRY)) instanceof Ferry ferry && ferry.stands();
+        return level().getEntity(entityData.get(FERRY)) instanceof Ferry ferry && ferry.stands() && (entityData.get(PIECE) < COUNT - DOORS || ferry.shut());
     }
 
     @Override

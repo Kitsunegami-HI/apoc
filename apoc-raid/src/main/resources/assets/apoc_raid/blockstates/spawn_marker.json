@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "apoc_raid:block/spawn_marker" }
+  }
+}

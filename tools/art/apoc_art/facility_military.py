@@ -1432,29 +1432,8 @@ def export(root: Path) -> list[Path]:
     write_horizontal_bs('medical_screen')
     write_json('models/item/medical_screen.json', item_block(f'{BLK}medical_screen'))
 
-    # 5.19..5.26 extra small props: hazmat_rack, iv_stand, ration_box, water/fuel jerrycan, sleeping_bag,
+    # 5.19..5.26 extra small props: hazmat_rack (hazmat.py), iv_stand, ration_box, water/fuel jerrycan, sleeping_bag,
     # first_aid_kit (stripe band, NO red cross), steel_footlocker
-    hz_suit = Canvas(16, 16)
-    soft_burlap(hz_suit, HAZARD, 0, 0, 15, 15, 'haz-suit', base=3.6, contrast=0.22)
-    hz_suit.vline(7, 2, 13, HAZARD[1])
-    hz_suit.vline(8, 2, 13, HAZARD[5])
-    hz_suit.hline(2, 13, 9, P.CHARCOAL[1])
-    write_tex('block/hazmat_suit', hz_suit)
-    write_json('models/block/hazmat_rack.json', block_model(
-        {'h': f'{BLK}hazmat_suit', 'i': f'{BLK}iron_frame', 'd': f'{BLK}dark_iron'},
-        [
-            box_el((2, 13.5, 14), (14, 15, 16), 'i', 'i', 'i', 'i'),
-            box_el((5.5, 11.5, 11), (10.5, 15.5, 14.5), 'h', 'h', 'h', 'h'),
-            box_el((6.2, 12.2, 10.6), (9.8, 14.2, 11.2), 'd', 'd', 'd', 'd'),
-            box_el((4.5, 4.5, 11.5), (11.5, 11.5, 14.5), 'h', 'h', 'h', 'h'),
-            box_el((2.5, 5.5, 12), (4.5, 11, 14), 'h', 'h', 'h', 'h'),
-            box_el((11.5, 5.5, 12), (13.5, 11, 14), 'h', 'h', 'h', 'h'),
-            box_el((5, 0, 11.5), (7.5, 4.5, 14.5), 'd', 'd', 'd', 'd'),
-            box_el((8.5, 0, 11.5), (11, 4.5, 14.5), 'd', 'd', 'd', 'd'),
-        ]))
-    write_horizontal_bs('hazmat_rack')
-    write_json('models/item/hazmat_rack.json', item_block(f'{BLK}hazmat_rack'))
-
     iv_bag = Canvas(16, 16, fill=(145, 215, 228, 195))
     bevel(iv_bag, P.CALCITE, 0, 0, 15, 15, 6, 4)
     iv_bag.hline(3, 12, 8, (220, 248, 252, 220))
@@ -1568,7 +1547,8 @@ def export(root: Path) -> list[Path]:
     bevel(stainless, P.IRON, 0, 0, 15, 15, 5, 2)
     write_tex('block/military_stainless', stainless)
 
-    def write_weapon_multipart(name: str, base_part: str, head_part: str, base_els, head_els, brk_els, tex_map):
+    def write_weapon_multipart(name: str, base_part: str, head_part: str, base_els, head_els, brk_els, tex_map, turns=False):
+        # turns: the block entity draws the whole head, which it turns; the block state leaves it out
         write_json(f'models/block/{name}_{base_part}.json', block_model(tex_map, base_els))
         write_json(f'models/block/{name}_{head_part}.json', block_model(tex_map, head_els))
         write_json(f'models/block/{name}_{head_part}_broken.json', block_model(tex_map, brk_els))
@@ -1582,6 +1562,8 @@ def export(root: Path) -> list[Path]:
                 base_apply['y'] = yrot
             mp.append({'when': {'facing': f}, 'apply': base_apply})
             for brk, sfx in (('false', ''), ('true', '_broken')):
+                if turns and brk == 'false':
+                    continue
                 h_apply = {'model': f'{BLK}{name}_{head_part}{sfx}'}
                 if yrot:
                     h_apply['y'] = yrot
@@ -1618,7 +1600,7 @@ def export(root: Path) -> list[Path]:
         box_el((4, 0.2, 4), (7, 3, 7), 'o', 'o', 'o', 'o'),
     ]
     write_weapon_multipart('heavy_machine_gun', 'mount', 'gun', hmg_mount, hmg_gun, hmg_brk,
-                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'r': f'{BLK}hmg_receiver'})
+                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'r': f'{BLK}hmg_receiver'}, turns=True)
 
     # 5a.2 mortar (heavy baseplate + slanted mortar tube & bipod)
     mortar_base = [

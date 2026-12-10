@@ -11,15 +11,6 @@
     {
       "when": {
         "facing": "north",
-        "broken": "false"
-      },
-      "apply": {
-        "model": "apoc_facility:block/heavy_machine_gun_gun"
-      }
-    },
-    {
-      "when": {
-        "facing": "north",
         "broken": "true"
       },
       "apply": {
@@ -32,16 +23,6 @@
       },
       "apply": {
         "model": "apoc_facility:block/heavy_machine_gun_mount",
-        "y": 90
-      }
-    },
-    {
-      "when": {
-        "facing": "east",
-        "broken": "false"
-      },
-      "apply": {
-        "model": "apoc_facility:block/heavy_machine_gun_gun",
         "y": 90
       }
     },
@@ -67,16 +48,6 @@
     {
       "when": {
         "facing": "south",
-        "broken": "false"
-      },
-      "apply": {
-        "model": "apoc_facility:block/heavy_machine_gun_gun",
-        "y": 180
-      }
-    },
-    {
-      "when": {
-        "facing": "south",
         "broken": "true"
       },
       "apply": {
@@ -90,16 +61,6 @@
       },
       "apply": {
         "model": "apoc_facility:block/heavy_machine_gun_mount",
-        "y": 270
-      }
-    },
-    {
-      "when": {
-        "facing": "west",
-        "broken": "false"
-      },
-      "apply": {
-        "model": "apoc_facility:block/heavy_machine_gun_gun",
         "y": 270
       }
     },

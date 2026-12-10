@@ -34,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 public final class Ferry extends Entity {
     private static final EntityDataAccessor<Long> SET_OUT = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> DOWN = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Long> OPENS = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> LEAVES = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> LIFTS_OFF = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Boolean> TURNS = SynchedEntityData.defineId(Ferry.class, EntityDataSerializers.BOOLEAN);
@@ -57,16 +58,17 @@ public final class Ferry extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(SET_OUT, 0L).define(DOWN, 0L).define(LEAVES, FerryFlight.STAYS).define(LIFTS_OFF, FerryFlight.STAYS).define(TURNS, false);
+        builder.define(SET_OUT, 0L).define(DOWN, 0L).define(OPENS, 0L).define(LEAVES, FerryFlight.STAYS).define(LIFTS_OFF, FerryFlight.STAYS).define(TURNS, false);
     }
 
     public FerryFlight flight() {
-        return new FerryFlight(entityData.get(SET_OUT), entityData.get(DOWN), entityData.get(LEAVES), entityData.get(LIFTS_OFF), entityData.get(TURNS));
+        return new FerryFlight(entityData.get(SET_OUT), entityData.get(DOWN), entityData.get(OPENS), entityData.get(LEAVES), entityData.get(LIFTS_OFF), entityData.get(TURNS));
     }
 
     void fly(FerryFlight flight) {
         entityData.set(SET_OUT, flight.setOut());
         entityData.set(DOWN, flight.down());
+        entityData.set(OPENS, flight.opens());
         entityData.set(LEAVES, flight.leaves());
         entityData.set(LIFTS_OFF, flight.liftsOff());
         entityData.set(TURNS, flight.turns());
@@ -84,7 +86,16 @@ public final class Ferry extends Entity {
 
     /** Whether it stands on its pad, for people to walk in and out of. */
     boolean stands() {
-        return flight().stands(level().isClientSide() ? time(1) : level().getGameTime());
+        return flight().stands(now());
+    }
+
+    /** Whether its doors are shut, or nearly. */
+    boolean shut() {
+        return flight().at(now()).doors() < 0.5f;
+    }
+
+    private double now() {
+        return level().isClientSide() ? time(1) : level().getGameTime();
     }
 
     @Override
@@ -138,7 +149,7 @@ public final class Ferry extends Entity {
             play(SoundEvents.MACE_SMASH_GROUND_HEAVY, 3, 0.5f);
             play(SoundEvents.ANVIL_LAND, 1, 0.5f);
         }
-        if (flewIn && passed(flight.down() + 8)) play(SoundEvents.IRON_DOOR_OPEN, 2, 0.5f);
+        if (flight.opens() < flight.leaves() && passed(flight.opens())) play(SoundEvents.IRON_DOOR_OPEN, 2, 0.5f);
         if (flight.leaves() != FerryFlight.STAYS && flight.leaves() >= flight.down()) {
             if (passed(flight.leaves())) play(SoundEvents.IRON_DOOR_CLOSE, 2, 0.5f);
             if (passed(flight.liftsOff())) play(SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 3, 0.5f);

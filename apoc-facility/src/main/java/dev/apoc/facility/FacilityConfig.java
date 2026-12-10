@@ -38,6 +38,59 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The heavy machine gun.").push("heavyMachineGun");
+    }
+
+    public static final ModConfigSpec.IntValue MACHINE_GUN_AMMO_MIN = BUILDER
+            .comment("The fewest rounds one is found with. Rolled as someone first mans it, and again after each surge.")
+            .defineInRange("ammoMin", 60, 0, 100_000);
+
+    public static final ModConfigSpec.IntValue MACHINE_GUN_AMMO_MAX = BUILDER
+            .comment("The most rounds one is found with.")
+            .defineInRange("ammoMax", 200, 0, 100_000);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_DAMAGE = BUILDER
+            .comment("Damage a round does to the first it strikes.")
+            .defineInRange("damage", 16.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.IntValue MACHINE_GUN_TARGETS = BUILDER
+            .comment("How many a round goes through, the last included.")
+            .defineInRange("targets", 2, 1, 100);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_PIERCE = BUILDER
+            .comment("How much of its damage a round keeps for the next.")
+            .defineInRange("pierce", 0.7, 0.0, 1.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_RATE = BUILDER
+            .comment("Rounds a second.")
+            .defineInRange("rate", 8.0, 0.1, 100.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_RANGE = BUILDER
+            .comment("How far a round goes from the muzzle, in blocks.")
+            .defineInRange("range", 96.0, 1.0, 256.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_ARC = BUILDER
+            .comment("How far it turns to either side, in degrees.")
+            .defineInRange("arc", 70.0, 0.0, 180.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_UP = BUILDER
+            .comment("How far it tilts up, in degrees.")
+            .defineInRange("up", 45.0, 0.0, 90.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_DOWN = BUILDER
+            .comment("How far it tilts down, in degrees.")
+            .defineInRange("down", 25.0, 0.0, 90.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_RECOIL = BUILDER
+            .comment("How far each round kicks the gunner's view up, in degrees.")
+            .defineInRange("recoil", 0.4, 0.0, 45.0);
+
+    public static final ModConfigSpec.DoubleValue MACHINE_GUN_NOISE = BUILDER
+            .comment("How far it is heard as it fires, in blocks.")
+            .defineInRange("noise", 64.0, 0.0, 256.0);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Safehouses: the place round a safehouse generator that is on.").push("safehouse");
     }
 
@@ -55,8 +108,8 @@ public final class FacilityConfig {
     }
 
     public static final ModConfigSpec.DoubleValue KEY_CONTAINER_CHANCE = BUILDER
-            .comment("The chance that a container in the building has one, as its loot is rolled.")
-            .defineInRange("containerChance", 0.5, 0.0, 1.0);
+            .comment("The chance that a container in the building, not locked up itself, has one, as its loot is rolled.")
+            .defineInRange("unlockedContainerChance", 0.3, 0.0, 1.0);
 
     public static final ModConfigSpec.DoubleValue KEY_MOB_CHANCE = BUILDER
             .comment("The chance that a hostile mob killed by a player in the building or near it has one.")
@@ -95,7 +148,7 @@ public final class FacilityConfig {
     }
 
     public static double keyContainerChance() {
-        return SPEC.isLoaded() ? KEY_CONTAINER_CHANCE.get() : 0.5;
+        return SPEC.isLoaded() ? KEY_CONTAINER_CHANCE.get() : 0.3;
     }
 
     public static double keyMobChance() {
@@ -108,6 +161,54 @@ public final class FacilityConfig {
 
     public static int safehouseRadius() {
         return SPEC.isLoaded() ? SAFEHOUSE_RADIUS.get() : 32;
+    }
+
+    public static int machineGunAmmoMin() {
+        return SPEC.isLoaded() ? MACHINE_GUN_AMMO_MIN.get() : 60;
+    }
+
+    public static int machineGunAmmoMax() {
+        return SPEC.isLoaded() ? MACHINE_GUN_AMMO_MAX.get() : 200;
+    }
+
+    public static float machineGunDamage() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_DAMAGE.get() : 16.0);
+    }
+
+    public static int machineGunTargets() {
+        return SPEC.isLoaded() ? MACHINE_GUN_TARGETS.get() : 2;
+    }
+
+    public static float machineGunPierce() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_PIERCE.get() : 0.7);
+    }
+
+    public static float machineGunRate() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_RATE.get() : 8.0);
+    }
+
+    public static double machineGunRange() {
+        return SPEC.isLoaded() ? MACHINE_GUN_RANGE.get() : 96.0;
+    }
+
+    public static float machineGunArc() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_ARC.get() : 70.0);
+    }
+
+    public static float machineGunUp() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_UP.get() : 45.0);
+    }
+
+    public static float machineGunDown() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_DOWN.get() : 25.0);
+    }
+
+    public static float machineGunRecoil() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_RECOIL.get() : 0.4);
+    }
+
+    public static float machineGunNoise() {
+        return (float) (SPEC.isLoaded() ? MACHINE_GUN_NOISE.get() : 64.0);
     }
 
     public static int safehouseGeneratorDurability() {

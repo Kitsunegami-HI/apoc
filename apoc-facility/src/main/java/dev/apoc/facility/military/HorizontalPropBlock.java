@@ -71,7 +71,8 @@ public class HorizontalPropBlock extends Block implements SimpleWaterloggedBlock
         CONSOLE("console", Block.box(1, 0, 2, 15, 12, 14)),
         TERMINAL("terminal", Block.box(1, 0, 2, 15, 13, 14)),
         CONDUIT("conduit", Block.box(4, 0, 4, 12, 16, 12)),
-        HAZMAT_RACK("hazmat_rack", Block.box(2, 0, 10, 14, 16, 16)),
+        /** Two blocks tall, in one: the suit on it is a person's size. */
+        HAZMAT_RACK("hazmat_rack", Block.box(1, 0, 10, 15, 31, 16)),
         IV_STAND("iv_stand", Block.box(5, 0, 5, 11, 16, 11)),
         RATION_BOX("ration_box", Block.box(3, 0, 4, 13, 7, 12)),
         JERRYCAN("jerrycan", Block.box(5, 0, 4, 11, 10, 12)),

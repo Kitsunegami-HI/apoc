@@ -57,6 +57,17 @@ class FerryFlightTest {
     }
 
     @Test
+    void keepsItsDoorsShutUntilItOpensThem() {
+        FerryFlight shut = FerryFlight.shut(1000);
+        assertEquals(0, shut.at(9000).doors(), 1e-6);
+        assertEquals(0, shut.at(1000).up(), 1e-6);
+        FerryFlight opening = shut.opening(1200).leaving(1320, false);
+        assertEquals(0, opening.at(1200).doors(), 1e-6);
+        assertEquals(1, opening.at(1260).doors(), 1e-6);
+        assertEquals(0, opening.at(1320 + FerryFlight.SHUTTING).doors(), 1e-6);
+    }
+
+    @Test
     void turnsBackFromWhereItIs() {
         for (long at = 1000; at <= 1300; at += 25) {
             FerryFlight off = COMING.leaving(at, true);

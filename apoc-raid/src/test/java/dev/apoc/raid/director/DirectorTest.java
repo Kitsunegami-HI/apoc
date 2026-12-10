@@ -89,14 +89,14 @@ class DirectorTest {
 
     @Test
     void noSpawnZonesParseAndCover() {
-        NoSpawnZone column = NoSpawnZone.parse("minecraft:overworld radius 100 64 -100 16").orElseThrow();
+        SpawnZone column = SpawnZone.parse("minecraft:overworld radius 100 64 -100 16").orElseThrow();
         assertEquals(Level.OVERWORLD, column.dimension());
         assertTrue(column.covers(Level.OVERWORLD, new BlockPos(110, -50, -100)), "a column covers every height");
         assertTrue(column.covers(Level.OVERWORLD, new BlockPos(100, 300, -116)));
         assertFalse(column.covers(Level.OVERWORLD, new BlockPos(112, 64, -112)), "17 blocks out is outside a radius of 16");
         assertFalse(column.covers(Level.NETHER, new BlockPos(100, 64, -100)), "a zone holds in its own dimension only");
 
-        NoSpawnZone box = NoSpawnZone.parse(" minecraft:the_nether  box 10 0 10 -10 20 -10 ").orElseThrow();
+        SpawnZone box = SpawnZone.parse(" minecraft:the_nether  box 10 0 10 -10 20 -10 ").orElseThrow();
         assertTrue(box.covers(Level.NETHER, new BlockPos(-10, 0, 10)), "corners are in, in either order");
         assertFalse(box.covers(Level.NETHER, new BlockPos(0, 21, 0)));
         assertEquals("minecraft:the_nether box -10 0 -10 10 20 10", box.describe());
@@ -104,8 +104,25 @@ class DirectorTest {
         for (String bad : List.of("", "minecraft:overworld", "minecraft:overworld radius 1 2 3", "minecraft:overworld radius 0 0 0 0",
                 "minecraft:overworld box 1 2 3 4 5", "minecraft:overworld sphere 0 0 0 5", "Not A Dimension radius 0 0 0 5",
                 "minecraft:overworld radius x 0 0 5")) {
-            assertTrue(NoSpawnZone.parse(bad).isEmpty(), "parsed: " + bad);
+            assertTrue(SpawnZone.parse(bad).isEmpty(), "parsed: " + bad);
         }
+    }
+
+    @Test
+    void aPlaceInAZoneIsDrawnWithinReach() {
+        RandomSource random = RandomSource.create(1);
+        BlockPos from = new BlockPos(0, 70, 0);
+        SpawnZone box = SpawnZone.box("box", Level.OVERWORLD, new BlockPos(20, 60, -3), new BlockPos(90, 64, 3));
+        SpawnZone column = SpawnZone.column("column", Level.OVERWORLD, new BlockPos(2_000_000_000, 0, 0), 2_000_000_000);
+        for (int i = 0; i < 200; i++) {
+            BlockPos in = box.somewhere(from, 32, random);
+            assertTrue(box.covers(Level.OVERWORLD, in) && in.getX() <= 32 && in.getY() == 64, "drew " + in + " in the box");
+            BlockPos at = column.somewhere(from, 32, random);
+            assertTrue(Math.abs(at.getX()) <= 32 && at.getX() >= 0 && Math.abs(at.getZ()) <= 32 && at.getY() == 70, "drew " + at + " in the column");
+        }
+        assertTrue(box.near(Level.OVERWORLD, from, 20) && !box.near(Level.OVERWORLD, from, 19));
+        assertFalse(box.near(Level.NETHER, from, 64));
+        assertFalse(box.near(Level.OVERWORLD, new BlockPos(40, 60, 40), 36));
     }
 
     @Test

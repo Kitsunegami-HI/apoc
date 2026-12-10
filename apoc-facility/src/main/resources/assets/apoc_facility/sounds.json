@@ -1,0 +1,10 @@
+{
+  "machine_gun.fire": {
+    "subtitle": "subtitles.apoc_facility.machine_gun.fire",
+    "sounds": [{"name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "pitch": 0.9}]
+  },
+  "machine_gun.empty": {
+    "subtitle": "subtitles.apoc_facility.machine_gun.empty",
+    "sounds": [{"name": "minecraft:block.dispenser.fail", "type": "event"}]
+  }
+}

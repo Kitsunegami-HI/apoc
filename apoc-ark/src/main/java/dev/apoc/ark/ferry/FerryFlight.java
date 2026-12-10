@@ -3,18 +3,19 @@ package dev.apoc.ark.ferry;
 import net.minecraft.util.Mth;
 
 /**
- * One visit of the ferry to a pad, told by five values, so the server sends only those and every client works out the
+ * One visit of the ferry to a pad, told by six values, so the server sends only those and every client works out the
  * flight by itself, frame by frame: down from the sky, fast at first and slower and slower; a stand on the pad with its
  * doors open; and up and away. Times are the level's game time.
  *
  * @param setOut when it came into sight, {@link #HEIGHT} blocks over the pad
  * @param down   when it stands on the pad; {@code setOut} for one that was there all along
+ * @param opens  when its doors start to open; {@link #STAYS} until that is known
  * @param leaves when it shuts its doors to leave, or turns back if it is not down yet; {@link #STAYS} until that is known
  * @param liftsOff when it lifts off, or turns back; {@link #STAYS} until that is known
  * @param turns  whether it turns round as it leaves (it was called off) instead of flying on
  */
-public record FerryFlight(long setOut, long down, long leaves, long liftsOff, boolean turns) {
-    /** {@link #leaves} of one that has not been told to leave. */
+public record FerryFlight(long setOut, long down, long opens, long leaves, long liftsOff, boolean turns) {
+    /** {@link #leaves} of one that has not been told to leave, and {@link #opens} of one not told to open. */
     public static final long STAYS = Long.MAX_VALUE;
     /** How far over the pad it comes into sight, and how far behind it. */
     public static final double HEIGHT = 60, BEHIND = 16;
@@ -42,19 +43,29 @@ public record FerryFlight(long setOut, long down, long leaves, long liftsOff, bo
      */
     public record Pose(double up, double on, float turned, float doors, float legs, float thrust) {}
 
-    /** The flight down to a pad, by {@code down}. */
+    /** The flight down to a pad, by {@code down}; or one that has stood there open all along, if that is {@code setOut}. */
     public static FerryFlight coming(long setOut, long down) {
-        return new FerryFlight(setOut, down, STAYS, STAYS, false);
+        return new FerryFlight(setOut, down, down > setOut ? down + SETTLING : down - OPENING, STAYS, STAYS, false);
+    }
+
+    /** One that stands on its pad, as of {@code now}, with its doors shut. */
+    public static FerryFlight shut(long now) {
+        return new FerryFlight(now, now, STAYS, STAYS, STAYS, false);
+    }
+
+    /** This flight, with the ferry opening its doors at {@code now}. */
+    public FerryFlight opening(long now) {
+        return new FerryFlight(setOut, down, now, leaves, liftsOff, turns);
     }
 
     /** This flight, with the ferry leaving at {@code now}. */
     public FerryFlight leaving(long now, boolean turns) {
-        return new FerryFlight(setOut, down, now, now >= down ? now + SHUTTING : now, turns);
+        return new FerryFlight(setOut, down, opens, now, now >= down ? now + SHUTTING : now, turns);
     }
 
     /** This flight, with the ferry shutting its doors at {@code now}, and lifting off at {@code liftsOff}. */
     public FerryFlight leaving(long now, long liftsOff) {
-        return new FerryFlight(setOut, down, now, liftsOff, false);
+        return new FerryFlight(setOut, down, opens, now, liftsOff, false);
     }
 
     /** Whether it leaves from the pad, rather than turning back on its way there. */
@@ -89,7 +100,7 @@ public record FerryFlight(long setOut, long down, long leaves, long liftsOff, bo
         float doors = 0, thrust = 1;
         if (standing) {
             up += sink(time);
-            float open = setOut == down ? 1 : (float) smooth((time - down - SETTLING) / OPENING);
+            float open = (float) smooth((time - opens) / OPENING);
             float idle = setOut == down ? 1 : (float) smooth((time - down) / OPENING);
             float shut = leaves == STAYS ? 0 : (float) smooth((time - leaves) / SHUTTING);
             float roused = leaves == STAYS ? 0 : (float) smooth((time - liftsOff + SHUTTING) / SHUTTING);
