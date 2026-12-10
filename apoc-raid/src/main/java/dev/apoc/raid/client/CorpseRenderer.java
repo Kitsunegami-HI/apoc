@@ -21,10 +21,14 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.entity.SkullBlockEntity;
 
 /**
- * A corpse: vanilla's player model in the dead player's skin, lying on its side as vanilla lays out the dead. The skin is
- * looked up by the owner's UUID; the default skin stands in until it arrives.
+ * A corpse: vanilla's player model in the dead player's skin, as big as the player was, in one of the
+ * {@link dev.apoc.raid.corpse.CorpsePose}s. The skin is looked up by the owner's UUID; the default skin stands in until
+ * it arrives.
  */
 public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
+    /** The size vanilla draws players at. */
+    static final float SCALE = 0.9375f;
+
     private final PlayerModel<LivingEntity> wide;
     private final PlayerModel<LivingEntity> slim;
     private final Map<UUID, CompletableFuture<PlayerSkin>> skins = new HashMap<>();
@@ -33,6 +37,9 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
         super(context);
         wide = new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER), false);
         slim = new PlayerModel<>(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+        // Models are made as a baby's is drawn, and these are never told otherwise as a living player's is.
+        wide.young = false;
+        slim.young = false;
         shadowRadius = 0.5f;
     }
 
@@ -48,9 +55,10 @@ public class CorpseRenderer extends EntityRenderer<CorpseEntity> {
         PlayerSkin skin = corpse.owner().map(this::skin).orElse(DefaultPlayerSkin.get(net.minecraft.Util.NIL_UUID));
         PlayerModel<LivingEntity> model = skin.model() == PlayerSkin.Model.SLIM ? slim : wide;
         pose.pushPose();
+        // As a living player is drawn: facing -z, the feet on the ground, at their size.
         pose.mulPose(Axis.YP.rotationDegrees(180 - corpse.getYRot()));
-        pose.mulPose(Axis.ZP.rotationDegrees(90));
-        pose.scale(-1, -1, 1);
+        CorpseBody.pose(corpse.pose(), model, pose);
+        pose.scale(-SCALE, -SCALE, SCALE);
         pose.translate(0, -1.501f, 0);
         model.renderToBuffer(pose, buffers.getBuffer(model.renderType(skin.texture())), light, OverlayTexture.NO_OVERLAY);
         pose.popPose();

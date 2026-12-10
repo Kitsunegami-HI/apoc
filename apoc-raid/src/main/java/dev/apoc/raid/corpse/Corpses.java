@@ -57,9 +57,10 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Corpses {
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocRaid.MODID);
+    /** Its own size is what it rests on the ground with; the body is as big as a player ({@link CorpsePose}). */
     public static final Supplier<EntityType<CorpseEntity>> TYPE = ENTITIES.register("corpse",
             () -> EntityType.Builder.<CorpseEntity>of(CorpseEntity::new, MobCategory.MISC)
-                    .sized(1.0f, 0.5f).clientTrackingRange(8).fireImmune().build("corpse"));
+                    .sized(0.5f, 0.4f).clientTrackingRange(8).fireImmune().build("corpse"));
 
     /**
      * The corpse a player left in their last death, as it was when the death was over.
@@ -208,6 +209,7 @@ public final class Corpses {
 
     private static void spawn(ServerLevel level, CorpseEntity corpse) {
         corpse.spawned = true;
+        corpse.lay();
         level.addFreshEntity(corpse);
         NeoForge.EVENT_BUS.post(new CorpseEvent.Created(level, corpse.blockPosition(), corpse.getUUID(), corpse.owner().orElseThrow()));
     }

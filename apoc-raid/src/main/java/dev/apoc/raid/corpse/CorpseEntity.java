@@ -10,9 +10,11 @@ import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.squad.Squadmates;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -30,7 +32,10 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.entity.PartEntity;
 
 /**
  * A player's corpse (design doc: apoc-raid, corpses). It holds what they carried, each item in the slot it was in
@@ -39,14 +44,15 @@ import net.neoforged.neoforge.common.NeoForge;
  * the owner and their squad (as it stands when someone looks, decided item 27) may open it; it is gone after
  * {@code lifetimeMinutes}, with whatever is left ({@link CorpseEvent.Expired}, also when anything else destroys it
  * before it is emptied: the void, {@code /kill}). The owner, sneaking, puts everything back on in one go. A corpse with
- * no owner (summoned, copied without one) is dropped at once. Its look, a player in the dead player's skin lying down,
- * is the client's.
+ * no owner (summoned, copied without one) is dropped at once. It looks like the dead player lying down, in one of a few
+ * poses ({@link CorpsePose}): where it comes to rest it lies as it has room to ({@link CorpseLie}).
  */
 public class CorpseEntity extends Entity implements Searchable {
     /** The slots that mirror the owner's inventory; past them, what else dropped. */
     public static final int INVENTORY_SLOTS = 41;
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> OWNER_NAME = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<Integer> POSE = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.INT);
 
     private final SearchState search = new SearchState();
     private long diedAt;
@@ -56,10 +62,32 @@ public class CorpseEntity extends Entity implements Searchable {
     boolean spawned;
     /** Who took something while it was open, so each looter is told of once per opening. */
     private final Set<UUID> lootedThisOpening = new HashSet<>();
+    private final CorpsePart[] parts = new CorpsePart[CorpsePose.MAX_PIECES];
+    /** Where it was last laid out; null before it has been. */
+    private @Nullable Vec3 laidAt;
 
     public CorpseEntity(EntityType<? extends CorpseEntity> type, Level level) {
         super(type, level);
         search.fill(Collections.nCopies(SearchState.MAX_SLOTS, ItemStack.EMPTY), 1);
+        for (int i = 0; i < parts.length; i++) parts[i] = new CorpsePart(this);
+        // As the dragon does: the parts' ids follow its own, on the client as on the server.
+        setId(ENTITY_COUNTER.getAndAdd(parts.length + 1) + 1);
+    }
+
+    @Override
+    public void setId(int id) {
+        super.setId(id);
+        for (int i = 0; i < parts.length; i++) parts[i].setId(id + i + 1);
+    }
+
+    @Override
+    public boolean isMultipartEntity() {
+        return true;
+    }
+
+    @Override
+    public PartEntity<?>[] getParts() {
+        return parts;
     }
 
     /** A corpse for {@code player}, where they died, with nothing on it yet. */
@@ -76,6 +104,7 @@ public class CorpseEntity extends Entity implements Searchable {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(OWNER, Optional.empty());
         builder.define(OWNER_NAME, "");
+        builder.define(POSE, CorpsePose.BACK.ordinal());
     }
 
     public Optional<UUID> owner() {
@@ -88,6 +117,26 @@ public class CorpseEntity extends Entity implements Searchable {
 
     public long diedAt() {
         return diedAt;
+    }
+
+    /** How the body lies, facing {@link #getYRot}. */
+    public CorpsePose pose() {
+        return CorpsePose.values()[entityData.get(POSE)];
+    }
+
+    /** Lays it out on the ground it is on. */
+    void lay() {
+        CorpseLie lie = CorpseLie.find(level(), position(), getYRot(), CorpsePose.wanted(getUUID()));
+        entityData.set(POSE, lie.pose().ordinal());
+        setPos(lie.at());
+        setYRot(lie.yaw());
+        laidAt = position();
+        placeParts();
+    }
+
+    private void placeParts() {
+        List<CorpsePose.Piece> pieces = pose().pieces();
+        for (int i = 0; i < parts.length; i++) parts[i].place(pieces.get(Math.min(i, pieces.size() - 1)).box(position(), getYRot()));
     }
 
     @Override
@@ -212,6 +261,9 @@ public class CorpseEntity extends Entity implements Searchable {
         move(MoverType.SELF, getDeltaMovement());
         setDeltaMovement(getDeltaMovement().multiply(0.5, 0.98, 0.5));
         if (onGround()) setDeltaMovement(getDeltaMovement().multiply(1, 0, 1));
+        // Come to rest somewhere new: fallen there, or washed up, or just read from a save of before corpses had poses.
+        if (!level().isClientSide && onGround() && getDeltaMovement().lengthSqr() < 1e-4 && (laidAt == null || laidAt.distanceToSqr(position()) > 0.01)) lay();
+        placeParts();
         if (!level().isClientSide && tickCount % 20 == 0) {
             ServerLevel server = (ServerLevel) level();
             if (age(server.getServer()) >= RaidConfig.corpseLifetimeMinutes() * 60L * 20L) expire();
@@ -254,8 +306,25 @@ public class CorpseEntity extends Entity implements Searchable {
     }
 
     @Override
+    public boolean canBeHitByProjectile() {
+        return false;
+    }
+
+    @Override
     public boolean isPushable() {
         return false;
+    }
+
+    /** The whole body, which is longer than its own box. */
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return getBoundingBox().inflate(1.5);
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = 64 * getViewScale();
+        return distance < far * far;
     }
 
     @Override
@@ -263,6 +332,11 @@ public class CorpseEntity extends Entity implements Searchable {
         if (tag.hasUUID("owner")) entityData.set(OWNER, Optional.of(tag.getUUID("owner")));
         entityData.set(OWNER_NAME, tag.getString("owner_name"));
         diedAt = tag.getLong("died_at");
+        CorpsePose pose = CorpsePose.CODEC.byName(tag.getString("pose"));
+        if (pose != null) {
+            entityData.set(POSE, pose.ordinal());
+            laidAt = position();
+        }
         if (tag.contains("search")) search.load(tag.getCompound("search"), registryAccess());
     }
 
@@ -271,6 +345,7 @@ public class CorpseEntity extends Entity implements Searchable {
         owner().ifPresent(o -> tag.putUUID("owner", o));
         tag.putString("owner_name", ownerName());
         tag.putLong("died_at", diedAt);
+        if (laidAt != null) tag.putString("pose", pose().getSerializedName());
         CompoundTag items = new CompoundTag();
         search.save(items, registryAccess());
         tag.put("search", items);
