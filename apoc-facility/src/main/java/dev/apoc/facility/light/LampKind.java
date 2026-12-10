@@ -59,10 +59,11 @@ public enum LampKind implements StringRepresentable {
     /** Lights a round of ground below it. */
     MAST {
         /**
-         * Its points are on every other crossing of a grid this wide, so seven apart, and none under itself. Light
-         * falls off along the axes, in diamonds: like this, no ground between them is darker than it need be.
+         * Its points are on every other crossing of a grid this wide, so less than six apart, and none under itself.
+         * Light falls off along the axes, in diamonds: like this, no ground between them is darker than it need be.
+         * Wider, and shader packs, whose light falls off faster than vanilla's, show it as so many spots.
          */
-        private static final int GRID = 5;
+        private static final int GRID = 4;
         private static final int RADIUS = 24, DEPTH = 48, OVER_GROUND = 3;
 
         @Override

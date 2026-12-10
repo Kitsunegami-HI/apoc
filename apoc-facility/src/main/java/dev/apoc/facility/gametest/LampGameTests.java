@@ -235,7 +235,7 @@ public final class LampGameTests {
         h.setBlock(new BlockPos(24, 12, 24), lamp(MilitaryBlocks.MAST_HEAD.get(), PowerState.ON));
         h.runAfterDelay(LOOKED, () -> {
             List<BlockPos> points = points(h);
-            h.assertTrue(points.size() >= 12 && points.size() <= 32, points.size() + " points of light");
+            h.assertTrue(points.size() >= 20 && points.size() <= 60, points.size() + " points of light");
             int hidden = 0;
             for (BlockPos p : points) {
                 h.assertTrue(p.getY() == 4, "three blocks up from the floor, not at " + p);
