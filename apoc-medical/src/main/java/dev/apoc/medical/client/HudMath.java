@@ -21,14 +21,20 @@ public final class HudMath {
 
     /**
      * A part's colour, ARGB: dark grey when disabled, dark red for a lethally wounded chest, red to orange to yellow by
-     * how full it is while heavily hurt, green fading to yellow-green while lightly hurt.
+     * how full it is while heavily hurt, green fading to yellow-green while lightly hurt. {@code colorBlind}: the same
+     * scale from sky blue through yellow and orange to magenta instead, which those who confuse red and green can tell
+     * apart (#131).
      */
-    public static int partColor(BodyState.PartState part, boolean lethalChest) {
-        if (lethalChest) return 0xFF7A1010;
+    public static int partColor(BodyState.PartState part, boolean lethalChest, boolean colorBlind) {
+        if (lethalChest) return colorBlind ? 0xFF5A0830 : 0xFF7A1010;
         if (part.disabled()) return 0xFF303030;
         float f = Mth.clamp(part.hp() / Math.max(part.max(), 1e-3f), 0, 1);
-        if (part.heavy()) return lerp(0xFFC02020, 0xFFE0A020, Math.min(1, f / 0.5f));
-        return lerp(0xFFC8C830, 0xFF40B040, Mth.clamp((f - 0.5f) / 0.5f, 0, 1));
+        if (part.heavy()) {
+            float t = Math.min(1, f / 0.5f);
+            return colorBlind ? lerp(0xFFB0186A, 0xFFE08020, t) : lerp(0xFFC02020, 0xFFE0A020, t);
+        }
+        float t = Mth.clamp((f - 0.5f) / 0.5f, 0, 1);
+        return colorBlind ? lerp(0xFFE8D040, 0xFF3C9CD8, t) : lerp(0xFFC8C830, 0xFF40B040, t);
     }
 
     /** How bad the pain feels, in words: 0 none, 1 mild (from 1), 2 moderate (from 3), 3 severe (from 6). */

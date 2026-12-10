@@ -408,6 +408,30 @@ public final class DrugGameTests {
         h.succeed();
     }
 
+    /**
+     * A use that starts on the tick after another stopped is a use of its own, even when it takes just the ticks the other
+     * would have had left (a painkiller's 40 after a bandage stopped with 41 to go).
+     */
+    @GameTest(template = EMPTY)
+    public static void nextUseHasItsOwnLength(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Bodies.of(player).addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        ItemStack bandage = new ItemStack(MedicalItems.BANDAGE.get()), painkiller = new ItemStack(MedicalItems.PAINKILLER.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, bandage);
+        bandage.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        int length = painkiller.getUseDuration(player);
+        for (int t = 0; t < 60 && player.getUseItemRemainingTicks() > length; t++) tick(player);
+        h.assertTrue(player.getUseItemRemainingTicks() == length && UseClock.length(player, -1) == 60,
+                "the bandage should have " + length + " of its 60 ticks left, has " + player.getUseItemRemainingTicks());
+        player.stopUsingItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, painkiller);
+        painkiller.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        tick(player);
+        h.assertTrue(UseClock.length(player, -1) == length, "the painkiller's use took the bandage's length: " + UseClock.length(player, -1));
+        leave(player);
+        h.succeed();
+    }
+
     /** One server tick of a player: the level counts it, and the connection runs it. */
     private static void tick(ServerPlayer player) {
         player.tickCount++;

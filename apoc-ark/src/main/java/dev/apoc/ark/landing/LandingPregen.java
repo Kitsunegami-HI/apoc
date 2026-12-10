@@ -37,17 +37,21 @@ import org.slf4j.Logger;
  *   <li><b>Generate</b>: every chunk of the area not surveyed by then is asked for with a temporary ticket
  *   ({@code apoc_ark_pregen}), nearest the anchor first: up to {@code [pregen] chunksPerTick} each tick and
  *   {@value #MAX_WAITING} waiting at once. While the average tick is longer than {@code pauseAboveMspt} it slows to one
- *   chunk every {@value #BUSY_EVERY} ticks, so a server that is always that busy still gets there. The chunk is
- *   generated off the main thread; once it is a full chunk its ticket goes, and it unloads (and is saved) as any chunk
- *   nobody holds. Nothing stays loaded.</li>
+ *   chunk every {@value #BUSY_EVERY} ticks, so a server that is always that busy still gets there. A chunk wholly past
+ *   the world border, as the border is when its turn comes, is left out. The chunk is generated off the main thread;
+ *   once it is a full chunk its ticket goes, and it unloads (and is saved) as any chunk nobody holds. Nothing stays
+ *   loaded.</li>
  *   <li><b>Survey again</b>, so the new ground shows on the map whether or not apoc-map surveys passively.</li>
  * </ol>
  *
  * Once ready, the world's ark data notes the area ({@code apoc_ark_ship.dat}): it is done once per world per area, and
  * {@code /apoc_ark landing prepare} does it again. With {@code chunksPerTick} 0 only the first step runs, on every start,
  * and nothing is noted. Turned to 0 part-way, generation lets the chunks it asked for finish, the new ground is
- * surveyed, and it stops there with a warning, the area not noted. The pod screen shows how far it has got; standard
- * pods land only on surveyed ground anyway.
+ * surveyed, and it stops there with a warning, the area not noted; turned back on (a config reload), it carries on by
+ * itself. An area with chunks left out past the world border is not noted either, so they are done on a later start if
+ * the border has widened. The world border is checked every tick: when it moves (as {@code /worldborder} does) and cuts
+ * the area, a warning is logged once. The pod screen shows how far it has got; standard pods land only on surveyed
+ * ground anyway.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class LandingPregen {
@@ -76,16 +80,17 @@ public final class LandingPregen {
      * @param total     the chunks the area reaches into
      * @param existing  how many of them had been generated (and surveyed) before
      * @param generated how many have been generated since
+     * @param pastBorder how many were left out, wholly past the world border
      * @param waiting   how many are asked for and not generated yet
      * @param paused    whether the server is busy, so generation is down to a chunk every {@value #BUSY_EVERY} ticks
      * @param generating whether generation is on ({@code chunksPerTick} above 0); once ready, whether it was at the end
      * @param millis    how long it has taken so far, or took
      */
-    public record Progress(LandingArea area, Phase phase, int total, int existing, int generated, int waiting, boolean paused,
-                           boolean generating, long millis) {
+    public record Progress(LandingArea area, Phase phase, int total, int existing, int generated, int pastBorder, int waiting,
+                           boolean paused, boolean generating, long millis) {
         /** 0–100: 100 when ready, and generated whole; with generation off, how much of it exists. */
         public int percent() {
-            int done = (int) ((existing + generated) * 100L / Math.max(1, total));
+            int done = (int) ((existing + generated + pastBorder) * 100L / Math.max(1, total));
             if (phase == Phase.READY) return generating ? 100 : Math.min(100, done);
             return Math.min(99, done);
         }
@@ -98,10 +103,12 @@ public final class LandingPregen {
         @Nullable CompletableFuture<SurveyReport> survey;
         final ArrayDeque<ChunkPos> queue = new ArrayDeque<>();
         final List<ChunkPos> waiting = new ArrayList<>();
-        int existing, generated;
+        int existing, generated, pastBorder;
         boolean paused, generating;
         /** Generation was turned off part-way: this many chunks were left. */
         int leftWhenStopped = -1;
+        /** It ended early because generation was off, from the start or part-way: it starts again once that is on. */
+        boolean cutShort;
         long lastAsked = Long.MIN_VALUE / 2;
         long generationStarted, generationNanos, finished;
 
@@ -111,7 +118,8 @@ public final class LandingPregen {
 
         Progress progress() {
             long end = phase == Phase.READY ? finished : System.nanoTime();
-            return new Progress(area, phase, area.chunkCount(), existing, generated, waiting.size(), paused, generating, (end - started) / 1_000_000);
+            return new Progress(area, phase, area.chunkCount(), existing, generated, pastBorder, waiting.size(), paused, generating,
+                    (end - started) / 1_000_000);
         }
     }
 
@@ -119,6 +127,8 @@ public final class LandingPregen {
     /** The area looked at last tick, to notice when it moves. */
     private static @Nullable LandingArea seen;
     private static volatile boolean busyForTests;
+    /** The world border over the area last tick, to notice when it moves. */
+    private static @Nullable BorderLine borderSeen;
 
     private LandingPregen() {}
 
@@ -171,13 +181,22 @@ public final class LandingPregen {
         LandingArea area = LandingArea.current(server).orElse(null);
         if (!Objects.equals(area, seen)) {
             seen = area;
+            borderSeen = null;
             stop(server);
             if (area != null) {
-                warnIfOutOfBounds(server, area);
+                warnIfMovedIn(area);
                 if (!ready(server, area)) job = new Job(area);
             }
         }
+        if (area != null) checkBorder(server, area);
         Job j = job;
+        if (j != null && j.phase == Phase.READY && j.cutShort && ArkConfig.pregen().chunksPerTick() > 0) {
+            // Turned back on (a config reload) with the area left part-done: carry on, from what is there now.
+            LOG.info("Generation is on again: carrying on with the landing area round {} {} on {}", j.area.centerX(), j.area.centerZ(),
+                    j.area.surface().location());
+            stop(server);
+            j = job = new Job(j.area);
+        }
         if (j != null && j.phase != Phase.READY) tick(server, j);
     }
 
@@ -212,6 +231,7 @@ public final class LandingPregen {
                 j.survey = null;
                 queueUnsurveyed(surface, j);
                 if (!j.generating || j.queue.isEmpty()) {
+                    j.cutShort = !j.generating;
                     ready(server, j, j.generating);
                 } else {
                     j.phase = Phase.GENERATING;
@@ -231,17 +251,26 @@ public final class LandingPregen {
                 long now = server.getTickCount();
                 j.paused = busy(server, budget);
                 int allowed = !j.generating ? 0 : !j.paused ? budget.chunksPerTick() : now - j.lastAsked >= BUSY_EVERY ? 1 : 0;
-                for (int asked = 0; asked < allowed && j.waiting.size() < MAX_WAITING && !j.queue.isEmpty(); asked++) {
+                WorldBorder border = surface.getWorldBorder();
+                for (int asked = 0; asked < allowed && j.waiting.size() < MAX_WAITING && !j.queue.isEmpty(); ) {
                     ChunkPos pos = j.queue.poll();
+                    if (!touches(border, pos)) {
+                        j.pastBorder++;
+                        continue;
+                    }
                     surface.getChunkSource().addRegionTicket(TICKET, pos, 0, pos);
                     j.waiting.add(pos);
                     j.lastAsked = now;
+                    asked++;
                 }
                 if (j.waiting.isEmpty() && (j.queue.isEmpty() || !j.generating)) {
                     // All generated, or generation turned off with nothing left waiting: survey what there is now.
                     j.generationNanos = System.nanoTime() - j.generationStarted;
-                    if (!j.queue.isEmpty()) j.leftWhenStopped = j.queue.size();
-                    j.queue.clear();
+                    if (!j.queue.isEmpty()) {
+                        j.leftWhenStopped = j.queue.size();
+                        j.cutShort = true;
+                        j.queue.clear();
+                    }
                     j.phase = Phase.RESURVEYING;
                 }
             }
@@ -249,7 +278,7 @@ public final class LandingPregen {
                 if (j.survey == null) j.survey = TerrainSummary.survey(surface, j.area.fromChunk(), j.area.toChunk());
                 if (!j.survey.isDone()) return;
                 j.survey = null;
-                ready(server, j, j.leftWhenStopped < 0);
+                ready(server, j, j.leftWhenStopped < 0 && j.pastBorder == 0);
             }
             case READY -> {}
         }
@@ -260,18 +289,41 @@ public final class LandingPregen {
         return busyForTests || budget.pauseAboveMspt() > 0 && server.getAverageTickTimeNanos() > budget.pauseAboveMspt() * 1_000_000L;
     }
 
-    /** Warns, when the ark comes to {@code area}, if it is not where the config put it or reaches past the world border. */
-    private static void warnIfOutOfBounds(MinecraftServer server, LandingArea area) {
+    /** Warns, when the ark comes to {@code area}, if it is not where the config put it (moved in from the world's edge). */
+    private static void warnIfMovedIn(LandingArea area) {
         ArkConfig.ship().anchor().filter(a -> a.x() != area.centerX() || a.z() != area.centerZ()).ifPresent(a -> LOG.warn(
                 "[ark] anchor {} {} is too near the edge of the world for a landing area {} blocks each way: the ark anchors at {} {}",
                 a.x(), a.z(), area.radius(), area.centerX(), area.centerZ()));
+    }
+
+    /**
+     * A world border, taken where it is heading: one on the move ({@code /worldborder set <size> <seconds>}) counts as
+     * where it will stop, so the move is one change.
+     */
+    private record BorderLine(double centerX, double centerZ, double size) {
+        static BorderLine of(WorldBorder border) {
+            return new BorderLine(border.getCenterX(), border.getCenterZ(), border.getLerpTarget());
+        }
+    }
+
+    /** Warns once each time the world border moves (or the ark comes to {@code area}) if it cuts the area. */
+    private static void checkBorder(MinecraftServer server, LandingArea area) {
         ServerLevel surface = server.getLevel(area.surface());
-        if (surface == null || area.within(surface.getWorldBorder())) return;
-        WorldBorder border = surface.getWorldBorder();
+        if (surface == null) return;
+        BorderLine line = BorderLine.of(surface.getWorldBorder());
+        if (line.equals(borderSeen)) return;
+        borderSeen = line;
+        if (area.within(line.centerX(), line.centerZ(), line.size())) return;
         LOG.warn("The landing area round {} {} on {} ({} blocks each way) reaches past the world border (centre {} {}, size {}):"
-                        + " pods land only inside the border. Move [ark] anchor, shrink landingRadius or widen the border.",
-                area.centerX(), area.centerZ(), area.surface().location(), area.radius(), (long) border.getCenterX(), (long) border.getCenterZ(),
-                (long) border.getSize());
+                        + " pods land only inside the border, and pre-generation leaves out the chunks past it. Move [ark] anchor,"
+                        + " shrink landingRadius or widen the border.", area.centerX(), area.centerZ(), area.surface().location(), area.radius(),
+                (long) line.centerX(), (long) line.centerZ(), (long) line.size());
+    }
+
+    /** Whether any column of {@code chunk} is inside {@code border} as it is now. */
+    private static boolean touches(WorldBorder border, ChunkPos chunk) {
+        return chunk.getMaxBlockX() >= border.getMinX() && chunk.getMinBlockX() < border.getMaxX()
+                && chunk.getMaxBlockZ() >= border.getMinZ() && chunk.getMinBlockZ() < border.getMaxZ();
     }
 
     /** Queues the area's chunks not surveyed yet, nearest the anchor first, and counts the others as there already. */
@@ -298,18 +350,20 @@ public final class LandingPregen {
         j.finished = System.nanoTime();
         if (note) ArkState.get(server).markLandingAreaReady(j.area.key(), true);
         LandingArea a = j.area;
+        String pastBorder = j.pastBorder == 0 ? "" : "; " + j.pastBorder + " past the world border left out";
         if (j.leftWhenStopped >= 0) {
             LOG.warn("Generation of the landing area round {} {} on {} was turned off part-way ([pregen] chunksPerTick is 0): {} chunks"
-                            + " generated, {} not. Standard pods land only on ground that exists; /apoc_ark landing prepare finishes it once"
-                            + " generation is on again.", a.centerX(), a.centerZ(), a.surface().location(), j.generated, j.leftWhenStopped);
+                            + " generated, {} not{}. Standard pods land only on ground that exists; it carries on by itself once generation"
+                            + " is on again.", a.centerX(), a.centerZ(), a.surface().location(), j.generated, j.leftWhenStopped, pastBorder);
         } else if (j.generated > 0) {
-            LOG.info("Landing area round {} {} on {} ready in {} s: {} chunks generated in {} s ({} a second), {} there already",
+            LOG.info("Landing area round {} {} on {} ready in {} s: {} chunks generated in {} s ({} a second), {} there already{}",
                     a.centerX(), a.centerZ(), a.surface().location(), String.format("%.1f", (j.finished - j.started) / 1e9), j.generated,
-                    String.format("%.1f", j.generationNanos / 1e9), String.format("%.0f", j.generated / Math.max(1e-9, j.generationNanos / 1e9)), j.existing);
+                    String.format("%.1f", j.generationNanos / 1e9), String.format("%.0f", j.generated / Math.max(1e-9, j.generationNanos / 1e9)),
+                    j.existing, pastBorder);
         } else {
-            LOG.info("Landing area round {} {} on {} surveyed in {} s: {} of its {} chunks there{}", a.centerX(), a.centerZ(),
-                    a.surface().location(), String.format("%.1f", (j.finished - j.started) / 1e9), j.existing, a.chunkCount(),
-                    note ? "" : " (generation is off: [pregen] chunksPerTick is 0)");
+            LOG.info("Landing area round {} {} on {} surveyed in {} s: {} of its {} chunks there{}{}", a.centerX(), a.centerZ(),
+                    a.surface().location(), String.format("%.1f", (j.finished - j.started) / 1e9), j.existing, a.chunkCount(), pastBorder,
+                    j.generating ? "" : " (generation is off: [pregen] chunksPerTick is 0)");
         }
     }
 }

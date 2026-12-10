@@ -266,9 +266,10 @@ public final class PodBlockTests {
     /**
      * Neither half hides the faces next to it ({@code noOcclusion}): the top of the block under the pod is still drawn
      * round the foot ring. Neither stops light, because neither fills its block: the pod's blocks are lit, as a pod made
-     * into an opaque cube would not be (dark inside, and its model drawn black).
+     * into an opaque cube would not be (dark inside, and its model drawn black). Light is worked out on another thread
+     * and the GameTest server does not wait between ticks, so on a busy machine it takes many of them to come.
      */
-    @GameTest(template = ROOM)
+    @GameTest(template = ROOM, timeoutTicks = 6000)
     public static void podHidesNoFaceAndStopsNoLight(GameTestHelper h) {
         floor(h);
         BlockPos lower = pod(h, new BlockPos(3, 1, 3));
