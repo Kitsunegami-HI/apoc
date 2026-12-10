@@ -182,6 +182,10 @@ public final class MilitaryBlockGameTests {
                     MilitaryBlocks.FIELD_GENERATOR.get(),
                     MilitaryBlocks.INFRARED_SENSOR.get(),
                     MilitaryBlocks.BROADCAST_SPEAKER.get(),
+                    MilitaryBlocks.SEARCHLIGHT.get(),
+                    MilitaryBlocks.SURGICAL_LAMP.get(),
+                    MilitaryBlocks.VITAL_MONITOR.get(),
+                    MilitaryBlocks.FIELD_STOVE.get(),
             };
             for (int i = 0; i < powerBlocks.length; i++) {
                 BlockPos rel = new BlockPos(1 + (i % 4), 2, 3 + (i / 4));
@@ -220,6 +224,29 @@ public final class MilitaryBlockGameTests {
                 "decorative container/locker appearance blocks should have no BlockEntity");
         h.assertFalse(MilitaryBlocks.EQUIPMENT_CRATE.get().defaultBlockState().hasBlockEntity(),
                 "military container appearance blocks should have no BlockEntity");
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest/empty")
+    public static void fixedWeaponsMatchContract(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        ItemStack pickaxe = new ItemStack(Items.NETHERITE_PICKAXE);
+        BlockPos abs = h.absolutePos(new BlockPos(2, 2, 2));
+        Block[] weapons = {
+                MilitaryBlocks.HEAVY_MACHINE_GUN.get(),
+                MilitaryBlocks.MORTAR.get(),
+                MilitaryBlocks.AUTO_TURRET.get(),
+        };
+        for (Block weapon : weapons) {
+            BlockState def = weapon.defaultBlockState();
+            h.assertTrue(def.getProperties().size() == 2, weapon + " must only declare facing and broken properties");
+            h.assertFalse(def.hasBlockEntity(), weapon + " must have no BlockEntity");
+            h.assertTrue(Block.getDrops(def, level, abs, null, player, pickaxe).isEmpty(),
+                    weapon + " must have noLootTable()");
+            h.assertFalse(def.isValidSpawn(level, abs, EntityType.ZOMBIE),
+                    weapon + " must disallow mob spawning");
+        }
         h.succeed();
     }
 

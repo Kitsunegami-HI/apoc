@@ -1,0 +1,73 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/dark_iron",
+    "d": "apoc_facility:block/dark_iron",
+    "i": "apoc_facility:block/iron_frame",
+    "o": "apoc_facility:block/olive_plate",
+    "h": "apoc_facility:block/hazard",
+    "l": "apoc_facility:block/auto_turret_lens"
+  },
+  "elements": [
+    {
+      "from": [4.5, 8.8, 4],
+      "to": [11.5, 13, 12.5],
+      "faces": {
+        "north": {
+          "uv": [4.5, 3, 11.5, 7.2],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [4.5, 3, 11.5, 7.2],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [3.5, 3, 12, 7.2],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [4, 3, 12.5, 7.2],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [4.5, 4, 11.5, 12.5],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [4.5, 3.5, 11.5, 12],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [5, 9.5, 1.5],
+      "to": [6.2, 10.6, 4],
+      "faces": {
+        "north": {
+          "uv": [9.8, 5.4, 11, 6.5],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [5, 5.4, 6.2, 6.5],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [12, 5.4, 14.5, 6.5],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [1.5, 5.4, 4, 6.5],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [5, 1.5, 6.2, 4],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [5, 12, 6.2, 14.5],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_mount"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head_broken"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_mount",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head_broken",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_mount",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head_broken",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_mount",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "broken": "false"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/auto_turret_head_broken",
+        "y": 270
+      }
+    }
+  ]
+}
