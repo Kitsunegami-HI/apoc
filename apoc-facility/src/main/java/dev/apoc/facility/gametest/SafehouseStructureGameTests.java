@@ -8,14 +8,22 @@ import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
 import dev.apoc.facility.military.WireMeshFenceBlock;
+import dev.apoc.facility.worldgen.OtherModsProcessor;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FurnaceBlock;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -39,6 +47,59 @@ public final class SafehouseStructureGameTests {
     public static void safehouseDesertValidates(GameTestHelper h) {
         validateVariant(h, "desert", "safehouse_desert", Blocks.SAND, MilitaryBlocks.DESERT_CAMOUFLAGE_NET.get());
         h.succeed();
+    }
+
+    /**
+     * Other mods' blocks: a swap whose mod is there takes its place in the template, turned with it; one whose mod is
+     * not leaves the template's block. Where the safehouse keeps room for them: the middle of its pad, and two cells of
+     * its hall with their backs to a wall and room in front.
+     */
+    @GameTest(template = "gametest/empty_48", batch = "structures")
+    public static void otherModsBlocksTakeTheirPlaces(GameTestHelper h) {
+        StructureTemplate template = h.getLevel().getStructureManager().get(ApocFacility.id("safehouse/woodland")).orElseThrow();
+        StructurePlaceSettings turned = new StructurePlaceSettings().setKnownShape(true).setRotation(Rotation.CLOCKWISE_90);
+        BlockPos cell = new BlockPos(7, 1, 15), pad = new BlockPos(7, 6, 11);
+        turned.addProcessor(new OtherModsProcessor(List.of(swap(cell, "minecraft:furnace", "north"), swap(pad, "apoc_nowhere:nothing", "north"))));
+        BlockPos origin = h.absolutePos(new BlockPos(30, 1, 5));
+        template.placeInWorld(h.getLevel(), origin, origin, turned, h.getLevel().random, Block.UPDATE_CLIENTS);
+        var furnace = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, cell)));
+        h.assertTrue(furnace.is(Blocks.FURNACE) && furnace.getValue(FurnaceBlock.FACING) == Direction.EAST, "not a furnace turned east: " + furnace);
+        var floor = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, pad)));
+        h.assertTrue(floor.is(Blocks.WHITE_CONCRETE), "a block of no mod's left " + floor);
+        h.succeed();
+    }
+
+    /** The places the safehouse's own list of them has. */
+    @GameTest(template = "gametest/empty_48", batch = "structures")
+    public static void theSafehouseHasRoomForThem(GameTestHelper h) {
+        var lists = h.getLevel().registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
+        var list = lists.getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, ApocFacility.id("safehouse"))).value();
+        List<BlockPos> places = list.list().stream().filter(OtherModsProcessor.class::isInstance)
+                .flatMap(p -> ((OtherModsProcessor) p).swaps().stream()).map(OtherModsProcessor.Swap::at).toList();
+        h.assertTrue(places.size() == 3, "not three places but " + places);
+        for (String variant : List.of("woodland", "desert")) {
+            BlockPos origin = new BlockPos(0, 1, 0);
+            StructureTestHelper.placeStructure(h, ApocFacility.id("safehouse/" + variant), origin, Blocks.GRASS_BLOCK);
+            BlockPos pad = places.get(0);
+            h.assertBlockPresent(Blocks.WHITE_CONCRETE, origin.offset(pad));
+            for (BlockPos at : BlockPos.betweenClosed(pad.offset(-3, 1, -3), pad.offset(3, 3, 3))) h.assertBlockPresent(Blocks.AIR, origin.offset(at));
+            for (BlockPos cell : places.subList(1, 3)) {
+                for (BlockPos at : List.of(cell, cell.above(), cell.north(), cell.north().above())) h.assertBlockPresent(Blocks.AIR, origin.offset(at));
+                for (BlockPos at : List.of(cell.below(), cell.south())) {
+                    h.assertTrue(h.getBlockState(origin.offset(at)).isSolidRender(h.getLevel(), h.absolutePos(origin.offset(at))), "nothing solid at " + at);
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    private static OtherModsProcessor.Swap swap(BlockPos at, String block, String facing) {
+        CompoundTag properties = new CompoundTag();
+        properties.putString("facing", facing);
+        CompoundTag state = new CompoundTag();
+        state.putString("Name", block);
+        state.put("Properties", properties);
+        return new OtherModsProcessor.Swap(at, state);
     }
 
     private static void validateVariant(

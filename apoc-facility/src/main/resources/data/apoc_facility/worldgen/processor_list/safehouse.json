@@ -1,0 +1,12 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        { "at": [7, 6, 11], "state": { "Name": "apoc_raid:pickup_beacon", "Properties": { "safehouse": "true" } } },
+        { "at": [7, 1, 15], "state": { "Name": "apoc_ark:warehouse_cabinet", "Properties": { "facing": "north" } } },
+        { "at": [8, 1, 15], "state": { "Name": "apoc_ark:delivery_machine", "Properties": { "facing": "north" } } }
+      ]
+    }
+  ]
+}
