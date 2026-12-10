@@ -1,11 +1,13 @@
 package dev.apoc.ark.ferry;
 
+import dev.apoc.fx.CameraShots;
 import java.util.List;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -93,6 +95,13 @@ public final class FerrySeat extends Entity {
         passenger.yRotO += back;
         passenger.setYRot(passenger.getYRot() + back);
         passenger.setYHeadRot(passenger.getYRot());
+    }
+
+    /** Whoever leaves it has seen enough. */
+    @Override
+    protected void removePassenger(Entity passenger) {
+        super.removePassenger(passenger);
+        if (passenger instanceof ServerPlayer player) CameraShots.stop(player);
     }
 
     @Override

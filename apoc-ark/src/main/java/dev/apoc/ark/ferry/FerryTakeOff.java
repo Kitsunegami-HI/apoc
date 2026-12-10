@@ -22,7 +22,8 @@ final class FerryTakeOff {
     /** The white: ticks until it is full, full, and until it is gone. */
     private static final int WHITE_IN = 15, WHITE_HOLD = 20, WHITE_OUT = 20;
     /** When, in ticks after the countdown: everyone sits; the cut to outside, just before it lifts off; the white. */
-    private static final int SITS = BLACK_IN, OUTSIDE = SITS + WAIT + ALONG + 2, WHITE = OUTSIDE + 62;
+    static final int SITS = BLACK_IN;
+    private static final int OUTSIDE = SITS + WAIT + ALONG + 2, WHITE = OUTSIDE + 62;
     /** When it lifts off, and when its passengers are set down. */
     static final int LIFTS_OFF = OUTSIDE + 4, OVER = WHITE + WHITE_IN;
 

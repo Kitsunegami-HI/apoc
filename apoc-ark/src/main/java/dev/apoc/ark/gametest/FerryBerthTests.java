@@ -32,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -176,12 +177,13 @@ public final class FerryBerthTests {
     }
 
     /**
-     * Everyone on the berth goes to the camp, a block each, but not one who has stepped off it, nor one who may not.
+     * Everyone on the berth goes to the camp, a block each, but not one who has stepped off it, nor one who may not; nor
+     * one who has left their seat before it has got there: stepped out, been teleported, died or logged out and in again.
      * Nobody else sends the ferry off meanwhile, nor before it is back.
      */
     @GameTest(template = ROOM, batch = CAMP, timeoutTicks = TIMEOUT)
     public static void everyoneOnTheBerthGoesToTheCamp(GameTestHelper h) {
-        List<ServerPlayer> going = new ArrayList<>(), staying = new ArrayList<>();
+        List<ServerPlayer> going = new ArrayList<>(), leaving = new ArrayList<>(), staying = new ArrayList<>();
         ServerPlayer[] refused = new ServerPlayer[1];
         Consumer<PlayerActionEvent> veto = e -> {
             if (e.player() == refused[0] && e.action().equals(PodLaunches.LAUNCH_ACTION)) e.deny(Component.literal("downed"));
@@ -193,6 +195,7 @@ public final class FerryBerthTests {
                     going.add(atTheBerth(h, 0, 0));
                     going.add(atTheBerth(h, 3, -3));
                     going.add(atTheBerth(h, -3, 2));
+                    for (int i = 0; i < 4; i++) leaving.add(atTheBerth(h, i - 2, 3));
                     staying.add(atTheBerth(h, 0, 0));
                     staying.add(atTheBerth(h, 4, 0));
                     refused[0] = atTheBerth(h, 1, 1);
@@ -208,11 +211,21 @@ public final class FerryBerthTests {
                     BlockPos off = berth(h).pos().offset(0, 0, 5);
                     staying.getFirst().teleportTo(off.getX() + 0.5, off.getY(), off.getZ() + 0.5);
                 })
-                .thenWaitUntil(() -> areSeated(h, going))
+                .thenWaitUntil(() -> areSeated(h, Stream.concat(going.stream(), leaving.stream()).toList()))
                 .thenExecute(() -> {
                     for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone sits in the ferry who should have stayed");
-                    // One of them steps out; they go with the others all the same.
-                    going.getFirst().stopRiding();
+                    ServerPlayer out = leaving.get(0), teleported = leaving.get(1), dead = leaving.get(2), gone = leaving.get(3);
+                    out.stopRiding();
+                    BlockPos far = berth(h).pos().offset(0, 0, 5);
+                    teleported.teleportTo(teleported.serverLevel(), far.getX() + 0.5, far.getY(), far.getZ() + 0.5, 0, 0);
+                    // As their client would say; until then nothing hurts them.
+                    dead.hasChangedDimension();
+                    dead.setRespawnPosition(Level.NETHER, far, 0, true, false);
+                    dead.kill();
+                    h.assertTrue(dead.isDeadOrDying(), "could not kill them");
+                    TestPlayers.leave(gone);
+                    staying.addAll(List.of(out, teleported, dead.server.getPlayerList().respawn(dead, false, Entity.RemovalReason.KILLED), TestPlayers.rejoin(gone)));
+                    for (ServerPlayer p : staying) h.assertTrue(p.getVehicle() == null, "someone is still in the ferry who has left it");
                 })
                 .thenWaitUntil(() -> {
                     for (ServerPlayer p : going) landedAt(h, p, PodLaunches.CAMP);
@@ -225,7 +238,7 @@ public final class FerryBerthTests {
                         BlockPos at = p.blockPosition();
                         h.assertTrue(Math.abs(at.getX() - 256) <= 8 && Math.abs(at.getZ() - 256) <= 8, "landed at " + at + ", not at the camp");
                     }
-                    for (ServerPlayer p : staying) h.assertTrue(p.level().dimension() == Level.NETHER && !LANDED.containsKey(p), "someone went who should have stayed");
+                    for (ServerPlayer p : staying) h.assertTrue(p.level().dimension() == Level.NETHER && !LANDED.containsKey(p), "someone went who should have stayed: number " + staying.indexOf(p));
                     for (ServerPlayer p : going) {
                         h.assertTrue(TestPlayers.has(p, ArkMilestones.FERRY) && !TestPlayers.has(p, ArkMilestones.SAFEHOUSE), "not the milestones of going to the camp");
                     }

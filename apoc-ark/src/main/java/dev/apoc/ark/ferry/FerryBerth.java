@@ -45,7 +45,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * (#222). A ferry stands there. Someone picks where to at the ferry desk, the camp under the ark or a safehouse that is
  * on; {@link #COUNTDOWN} ticks later everyone who stands on the berth goes, for free, whoever picked: not in squads,
  * and whoever has stepped off stays. Each is asked for as a pod launch is ({@link PodLaunches#LAUNCH_ACTION}); one
- * refused stays. They watch themselves take off ({@link FerryTakeOff}), and are set down as the screen is white.
+ * refused stays. They watch themselves take off ({@link FerryTakeOff}), and whoever is still in their seat as the
+ * screen goes white is set down; one who has logged out, died or been teleported away meanwhile is not.
  *
  * <p>They are set down on the pad there ({@link PickupQuery}), a block each, aboard a ferry that stands there for a moment
  * before it flies off, or beside it once that is full. One that has come there for a pickup does for both. With no pad it is where a pod would come down: at the camp, or by the safehouse's generator. The ferry at
@@ -200,7 +201,7 @@ public final class FerryBerth {
         if (trip.leftAt >= 0) {
             int tick = (int) (now - trip.leftAt);
             if (tick >= FerryTakeOff.OVER) setDown(server, trip);
-            else Ferries.ferry(berthed).ifPresent(ferry -> FerryTakeOff.tick(ferry, passengers(server, trip), tick));
+            else Ferries.ferry(berthed).ifPresent(ferry -> FerryTakeOff.tick(ferry, passengers(server, trip, tick), tick));
         } else if (now >= trip.leavesAt) {
             leave(server, trip, now);
         } else if ((trip.leavesAt - now) % 20 == 0) {
@@ -236,28 +237,28 @@ public final class FerryBerth {
         away = true;
     }
 
-    /** Those aboard who are still with us, and on the ark. */
-    private static List<ServerPlayer> passengers(MinecraftServer server, Trip trip) {
+    /** Those still aboard, {@code tick} ticks after it has left: from when they sit, those in their seats. */
+    private static List<ServerPlayer> passengers(MinecraftServer server, Trip trip, int tick) {
         return trip.aboard.stream().map(server.getPlayerList()::getPlayer)
-                .filter(p -> p != null && p.isAlive() && p.level().dimension().equals(ArkDimension.key())).toList();
+                .filter(p -> p != null && p.isAlive() && (tick > FerryTakeOff.SITS ? p.getVehicle() instanceof FerrySeat : p.level().dimension().equals(ArkDimension.key()))).toList();
     }
 
     /** The passengers' screens are white: down they go, and a ferry stands on the pad there. */
     private static void setDown(MinecraftServer server, Trip trip) {
         ServerLevel surface = PodLaunches.surface(server);
         LandingArea area = LandingArea.current(server).orElse(null);
+        List<ServerPlayer> passengers = passengers(server, trip, FerryTakeOff.OVER);
         // It may look different there by now.
-        List<BlockPos> places = surface == null || area == null ? List.of() : places(surface, area, trip, trip.aboard.size());
+        List<BlockPos> places = surface == null || area == null ? List.of() : places(surface, area, trip, passengers.size());
         if (places.isEmpty()) {
-            passengers(server, trip).forEach(ServerPlayer::stopRiding);
-            callOff(server, Component.translatable("apoc_ark.ferry.no_site"));
+            passengers.forEach(ServerPlayer::stopRiding);
+            callOff(server, passengers.isEmpty() ? null : Component.translatable("apoc_ark.ferry.no_site"));
             return;
         }
         // First the ferry, so they have a floor to stand on.
-        if (trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), trip.aboard, STANDS);
-        for (int i = 0; i < trip.aboard.size(); i++) {
-            ServerPlayer player = server.getPlayerList().getPlayer(trip.aboard.get(i));
-            if (player == null || !player.isAlive() || !player.level().dimension().equals(ArkDimension.key())) continue;
+        if (trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), passengers.stream().map(ServerPlayer::getUUID).toList(), STANDS);
+        for (int i = 0; i < passengers.size(); i++) {
+            ServerPlayer player = passengers.get(i);
             BlockPos place = places.get(i);
             if (!PodLaunches.bringDown(player, surface, place)) continue;
             NeoForge.EVENT_BUS.post(new LandingEvent(player, place, trip.to));

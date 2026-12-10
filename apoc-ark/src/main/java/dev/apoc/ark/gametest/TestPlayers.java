@@ -27,7 +27,11 @@ public final class TestPlayers {
      * @param beforeJoining run on the player before they join: to make them a returning player, say
      */
     public static ServerPlayer join(ServerLevel level, Consumer<ServerPlayer> beforeJoining) {
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "test-player"), false);
+        return join(level, new GameProfile(UUID.randomUUID(), "test-player"), beforeJoining);
+    }
+
+    private static ServerPlayer join(ServerLevel level, GameProfile profile, Consumer<ServerPlayer> beforeJoining) {
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
         beforeJoining.accept(player);
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
@@ -42,6 +46,11 @@ public final class TestPlayers {
         AdvancementHolder milestone = player.server.getAdvancements().get(id);
         if (milestone == null) throw new IllegalStateException("there is no milestone " + id);
         return player.getAdvancements().getOrStartProgress(milestone).isDone();
+    }
+
+    /** One who has logged out logs in again. */
+    static ServerPlayer rejoin(ServerPlayer left) {
+        return join(left.serverLevel(), left.getGameProfile(), p -> {});
     }
 
     /** The player logs out. */
