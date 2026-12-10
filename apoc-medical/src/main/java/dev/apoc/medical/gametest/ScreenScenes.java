@@ -12,6 +12,7 @@ import dev.apoc.medical.client.MedicalKeys;
 import dev.apoc.medical.client.MedicalScreen;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.ui.client.ItemGrid;
 import dev.apoc.ui.client.Rect;
@@ -47,7 +48,8 @@ import org.slf4j.Logger;
  * -PmedicalScenes=screen}, in Chinese, in a superflat world: the inventory with its button; the screen opened by it, on
  * the picked chest and on a disabled leg, then in the colour-blind colours, with the server refusing something; a bandage
  * dragged over a part it does not go on and one it does; it being used; someone else's wounds, by the key with them in
- * the crosshairs; the smallest windows, in English too; and one's own while downed.
+ * the crosshairs; the smallest windows, in English too; a health scanner being used on them and what it found; and one's
+ * own while downed.
  * Driven as a player would (key, mouse), against the single player server. Pictures go to
  * {@code run/screenshots/apoc-medical-screen-<shot>.png}; then the client quits.
  */
@@ -109,6 +111,18 @@ public final class ScreenScenes {
                 mc.resizeDisplay();
                 click(mc, figure(mc).rectOf(Part.RIGHT_ARM));
             }, mc -> true, "other-smallest-en"),
+            new Step(mc -> language(mc, "zh_cn"), mc -> mc.getOverlay() == null, null),
+            new Step(mc -> {
+                mc.screen.onClose();
+                window(mc, 1600, 900, 3);
+                mc.player.getInventory().selected = 4;
+                onServer(mc, ScreenScenes::sicken);
+            }, mc -> mc.screen == null && mc.crosshairPickEntity != null && mc.player.getMainHandItem().is(MedicalItems.HEALTH_SCANNER), null),
+            new Step(mc -> mc.options.keyUse.setDown(true), mc -> mc.player.isUsingItem(), "scanning"),
+            new Step(mc -> {}, mc -> mc.screen instanceof MedicalScreen, "scan"),
+            new Step(mc -> window(mc, 640, 480, 2), mc -> true, "scan-smallest"),
+            new Step(mc -> language(mc, "en_us"), mc -> mc.getOverlay() == null, null),
+            new Step(Minecraft::resizeDisplay, mc -> true, "scan-smallest-en"),
             new Step(mc -> language(mc, "zh_cn"), mc -> mc.getOverlay() == null, null),
             new Step(mc -> {
                 mc.screen.onClose();
@@ -203,6 +217,19 @@ public final class ScreenScenes {
         // Enough to be nauseous: the screen says so, and not why.
         body.setDrugLoad(50);
         Bodies.apply(other, body);
+    }
+
+    /** A scanner to hold, and the one in front infected, a carrier and further overdosed, so a scan finds all there is. */
+    private static void sicken(ServerPlayer player) {
+        player.getInventory().setItem(4, new ItemStack(MedicalItems.HEALTH_SCANNER.get()));
+        player.getInventory().selected = 4;
+        for (ServerPlayer other : player.getServer().getPlayerList().getPlayers()) {
+            if (other == player) continue;
+            Body body = Bodies.of(other);
+            body.setDrugLoad(75);
+            body.setInfection(Infection.onset() + Infection.stage() + 400);
+            body.setCarrier(true);
+        }
     }
 
     // --- at the client

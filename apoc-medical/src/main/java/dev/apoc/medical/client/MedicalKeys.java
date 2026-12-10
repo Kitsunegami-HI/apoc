@@ -6,6 +6,7 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.net.TreatPackets;
+import dev.apoc.medical.scan.Scan;
 import dev.apoc.ui.client.UiButton;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -23,7 +24,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/** Opening the medical screen (#135): a key, on the player looked at or oneself, and a button in the inventory. */
+/** Opening the medical screen (#135): a key, on the player looked at or oneself; a button in the inventory; a scan. */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalKeys {
     public static final KeyMapping OPEN = new KeyMapping("key.apoc_medical.wounds", InputConstants.KEY_H, "key.categories.apoc_medical");
@@ -48,7 +49,15 @@ public final class MedicalKeys {
     }
 
     private static void open(Minecraft mc, AbstractClientPlayer patient) {
-        if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient));
+        if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient, null));
+    }
+
+    /** A scan is done (#158): the screen opens on the player scanned, with what was found, unless something else is open. */
+    public static void scanned(Scan scan) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.screen == null && mc.level != null && mc.level.getEntity(scan.patient()) instanceof AbstractClientPlayer patient) {
+            mc.setScreen(new MedicalScreen(mc.player, patient, scan));
+        }
     }
 
     @SubscribeEvent
