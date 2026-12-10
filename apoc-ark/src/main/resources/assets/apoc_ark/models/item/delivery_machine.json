@@ -1,3 +1,20 @@
 {
-  "parent": "apoc_ark:block/delivery_machine"
+  "parent": "apoc_ark:block/delivery_machine",
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [-0.1, -1.09, 0],
+      "scale": [0.48, 0.48, 0.48]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 2.49, 0.06],
+      "scale": [0.19, 0.19, 0.19]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, -1.02, 0.11],
+      "scale": [0.37, 0.37, 0.37]
+    }
+  }
 }

@@ -5,6 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.ApocRegistries;
 import dev.apoc.lib.data.Condition;
 import dev.apoc.trade.ApocTrade;
+import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,6 +43,11 @@ public record TrustCondition(ResourceLocation faction, int level) implements Con
     @Override
     public boolean test(ServerPlayer player) {
         return Trust.level(player, faction) >= level;
+    }
+
+    /** What to tell a player who does not meet {@code condition}, if it is of this type. */
+    public static Optional<Component> wanting(Optional<Condition> condition) {
+        return condition.map(c -> c instanceof TrustCondition trust ? trust.wanting() : null);
     }
 
     /** What to tell a player who does not meet it. */

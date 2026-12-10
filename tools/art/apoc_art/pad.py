@@ -80,5 +80,10 @@ def pickup_beacon() -> Block:
 
 
 def export(root) -> list:
-    from .export import assets
-    return pickup_beacon().write(assets(root, 'raid', 'apoc_raid'), 'pickup_beacon')
+    from .export import assets, model_json
+    a = assets(root, 'raid', 'apoc_raid')
+    out = pickup_beacon().write(a, 'pickup_beacon')
+    # Its item without the column, which would stand out of the slot.
+    out.append(a / 'models/item/pickup_beacon.json')
+    out[-1].write_text(model_json({'parent': 'apoc_raid:block/pickup_beacon', 'visibility': {'beam': False}}), encoding='utf-8')
+    return out

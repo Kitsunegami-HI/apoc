@@ -1,3 +1,6 @@
 {
-  "parent": "apoc_raid:block/pickup_beacon"
+  "parent": "apoc_raid:block/pickup_beacon",
+  "visibility": {
+    "beam": false
+  }
 }

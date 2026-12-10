@@ -4,6 +4,7 @@ import dev.apoc.trade.buyback.BuybackList;
 import dev.apoc.trade.commission.Commission;
 import dev.apoc.trade.merchant.MerchantProfile;
 import dev.apoc.trade.recycler.RecyclerProfile;
+import dev.apoc.trade.research.Unlock;
 import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.trust.Faction;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -26,5 +27,6 @@ public final class TradeData {
         event.addListener(Faction.LOADER);
         event.addListener(Commission.LOADER);
         event.addListener(BuybackList.LOADER);
+        event.addListener(Unlock.LOADER);
     }
 }

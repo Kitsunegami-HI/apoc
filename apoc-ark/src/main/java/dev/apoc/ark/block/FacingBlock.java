@@ -13,14 +13,17 @@ import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** A full block with a front, placed facing whoever places it, and something to open when it is used. */
+/** A block with a front, placed facing whoever places it, and something to open when it is used. */
 public abstract class FacingBlock extends HorizontalDirectionalBlock {
     protected FacingBlock(Properties properties) {
         super(properties);
@@ -88,6 +91,8 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
     /** Where the ferry at the berth is sent to the camp or a safehouse ({@link FerryDesks}). */
     public static final class FerryDesk extends FacingBlock {
         public static final MapCodec<FerryDesk> CODEC = simpleCodec(FerryDesk::new);
+        private static final VoxelShape NORTH = Block.box(0, 0, 2, 16, 14, 16), SOUTH = Block.box(0, 0, 0, 16, 14, 14),
+                WEST = Block.box(2, 0, 0, 16, 14, 16), EAST = Block.box(0, 0, 0, 14, 14, 16);
 
         public FerryDesk(Properties properties) {
             super(properties);
@@ -96,6 +101,17 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
         @Override
         protected MapCodec<FerryDesk> codec() {
             return CODEC;
+        }
+
+        /** A block deep at the back, less in front, and not quite a block tall: the model ferry over it has no body. */
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return switch (state.getValue(FACING)) {
+                case SOUTH -> SOUTH;
+                case WEST -> WEST;
+                case EAST -> EAST;
+                default -> NORTH;
+            };
         }
 
         @Override

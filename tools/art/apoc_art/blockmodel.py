@@ -72,6 +72,14 @@ class Sheet:
         else:
             raise ValueError(f'{self.name}: too much for a 128 sheet')
         ground = self._ground(todo)
+        if self.layer:
+            # Once a texel is wholly clear the game drops every faint one from the mipmaps, and a thin glow is gone from
+            # a few blocks off: leave none wholly clear.
+            first = todo[0][0][0]
+            ground = (*first.convert('RGB').resize((1, 1), Image.BOX).getpixel((0, 0)), 1)
+            for images, _ in todo:
+                for im in images:
+                    im.putalpha(im.getchannel('A').point(lambda a: max(1, a)))
         frames = [Image.new('RGBA', (size, size), ground) for _ in range(self.frames)]
         for (images, uses), (x, y) in zip(todo, places):
             for frame, im in zip(frames, images):
@@ -113,6 +121,21 @@ class Sheet:
                 total[c] += im.getpixel((0, 0))[c] * k
             n += k
         return total[0] // n, total[1] // n, total[2] // n, 255
+
+
+def no_flicker(elements: list[dict]) -> None:
+    """Refuses a model with two faces in one plane that look the same way and overlap: in the game they flicker."""
+    seen = []
+    for k, el in enumerate(elements):
+        lo, hi = el['from'], el['to']
+        for face in el['faces']:
+            across = {'north': 2, 'south': 2, 'west': 0, 'east': 0, 'up': 1, 'down': 1}[face]
+            plane = (face, (lo if face in ('north', 'west', 'down') else hi)[across], repr(el.get('rotation')))
+            u, v = (a for a in range(3) if a != across)
+            for other, other_plane, a, b in seen:
+                if other != k and other_plane == plane and all(min(hi[c], b[c]) - max(lo[c], a[c]) > 1e-6 for c in (u, v)):
+                    raise ValueError(f'two {face} faces share a plane: {lo} to {hi}, and {a} to {b}')
+            seen.append((k, plane, lo, hi))
 
 
 def _num(v: float):
@@ -181,7 +204,8 @@ class Block:
 
     @staticmethod
     def _on_edge(face, lo, hi) -> bool:
-        return {'north': lo[2] == 0, 'south': hi[2] == 16, 'west': lo[0] == 0, 'east': hi[0] == 16,
+        """Whether the block next door, if full, hides this face: it lies in that side of the block, all of it."""
+        return min(lo) >= 0 and max(hi) <= 16 and {'north': lo[2] == 0, 'south': hi[2] == 16, 'west': lo[0] == 0, 'east': hi[0] == 16,
                 'up': hi[1] == 16, 'down': lo[1] == 0}[face]
 
     @staticmethod
@@ -238,6 +262,8 @@ class Block:
         from .containers import display
         from .export import model_json
         m, textures, metas = self.build()
+        for part in m.get('children', {'': m}).values():
+            no_flicker(part['elements'])
         out = [assets / 'models/block' / f'{model}.json']
         out[0].parent.mkdir(parents=True, exist_ok=True)
         out[0].write_text(model_json(m), encoding='utf-8')

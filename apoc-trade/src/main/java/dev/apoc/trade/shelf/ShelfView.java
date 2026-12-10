@@ -9,6 +9,9 @@ import dev.apoc.trade.buyback.Buyback;
 import dev.apoc.trade.buyback.BuybackView;
 import dev.apoc.trade.commission.CommissionView;
 import dev.apoc.trade.point.TradeIcon;
+import dev.apoc.trade.research.ResearchView;
+import dev.apoc.trade.research.UnlockTypes;
+import dev.apoc.trade.research.Unlocks;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
@@ -41,13 +44,17 @@ import net.minecraft.world.item.Items;
  * @param missing    the trade point names a shelf the data packs do not have
  * @param trust      at a faction's merchant: how far the faction trusts the player, in words
  * @param commissions what that merchant has for the player to do
+ * @param research   what that merchant's faction researches
  * @param buyback    what that merchant buys
  */
 public record ShelfView(Component title, Optional<ResourceLocation> style, long balance, boolean accountUsable, long restockAt, int generation, boolean missing,
-                        Optional<Component> trust, List<CommissionView> commissions, Optional<BuybackView> buyback, List<OfferView> offers) {
+                        Optional<Component> trust, List<CommissionView> commissions, List<ResearchView> research, Optional<BuybackView> buyback,
+                        List<OfferView> offers) {
     /** The most offers sent; a shelf with more shows the first ones. */
     public static final int MAX_OFFERS = 512;
     static final int MAX_LINES = 16;
+    private static final StreamCodec<RegistryFriendlyByteBuf, Component> TEXT = ComponentSerialization.TRUSTED_STREAM_CODEC;
+    private static final StreamCodec<RegistryFriendlyByteBuf, ItemStack> STACK = ItemStack.OPTIONAL_STREAM_CODEC;
 
     /** Whether an offer can be bought now, and if not, what stands in the way. */
     public enum Status {
@@ -71,13 +78,29 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
      *             payable, else 0)
      */
     public record CostLine(CostKind kind, ItemStack icon, Component text, long amount, long have) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, CostLine> STREAM_CODEC = StreamCodec.of(
+                (buf, c) -> {
+                    buf.writeEnum(c.kind);
+                    STACK.encode(buf, c.icon);
+                    TEXT.encode(buf, c.text);
+                    buf.writeVarLong(c.amount);
+                    buf.writeVarLong(c.have);
+                },
+                buf -> new CostLine(buf.readEnum(CostKind.class), STACK.decode(buf), TEXT.decode(buf), buf.readVarLong(), buf.readVarLong()));
+
         public boolean payable() {
             return have >= amount;
         }
     }
 
     /** One thing the offer gives, per item bought. */
-    public record RewardLine(ItemStack icon, Component text) {}
+    public record RewardLine(ItemStack icon, Component text) {
+        public static final StreamCodec<RegistryFriendlyByteBuf, RewardLine> STREAM_CODEC = StreamCodec.composite(
+                STACK, RewardLine::icon, TEXT, RewardLine::text, RewardLine::new);
+    }
+
+    /** What something costs a player, whether they can pay it here and now ({@code OK}), and if not, why. */
+    public record Price(List<CostLine> lines, Status status, Optional<Component> reason) {}
 
     /**
      * @param left     how many more the player may buy before the restock, -1 for no limit
@@ -114,54 +137,61 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
         boolean usable = TradeWallet.canSpendHere(player);
         if (shelf == null) {
             return new ShelfView(Component.translatable("apoc_trade.shelf.missing", shelfId.toString()), Optional.empty(), balance, usable, 0,
-                    generation, true, Optional.empty(), List.of(), Optional.empty(), List.of());
+                    generation, true, Optional.empty(), List.of(), List.of(), Optional.empty(), List.of());
         }
         long restockAt = TradeClock.millis() + TradeClock.untilNextPeriod(shelf.restockMillis());
         List<OfferView> offers = new ArrayList<>();
         for (int i = 0; i < shelf.offers().size() && offers.size() < MAX_OFFERS; i++) {
             Shelf.Offer offer = shelf.offers().get(i);
             if (!offer.shownTo(player)) continue;
-            offers.add(offer(player, shelfId, shelf, i, usable ? balance : 0));
+            offers.add(offer(player, shelfId, shelf, i));
         }
         return new ShelfView(shelf.title().orElse(Component.translatable("apoc_trade.shelf.title")), shelf.style(), balance, usable, restockAt,
                 generation, false, faction.flatMap(f -> Trust.line(player, f)),
-                faction.map(f -> CommissionView.build(player, f)).orElse(List.of()), buyback.flatMap(b -> Buyback.view(player, b)), offers);
+                faction.map(f -> CommissionView.build(player, f)).orElse(List.of()), faction.map(f -> ResearchView.build(player, f)).orElse(List.of()),
+                buyback.flatMap(b -> Buyback.view(player, b)), offers);
     }
 
-    private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index, long spendable) {
+    private static OfferView offer(ServerPlayer player, ResourceLocation shelfId, Shelf shelf, int index) {
         Shelf.Offer offer = shelf.offers().get(index);
         ItemStack icon = offer.iconStack();
         List<RewardLine> rewards = new ArrayList<>();
         rewardLines(offer.reward(), rewards);
-        List<CostLine> costs = new ArrayList<>();
-        boolean available = true;
-        for (Cost cost : offer.price()) {
-            available &= cost.available();
-            costLines(cost, player, spendable, costs);
-        }
+        Price price = price(player, offer.price());
+        List<CostLine> costs = price.lines();
         int limit = offer.limit().orElse(-1);
         int left = ShelfTrade.left(player, shelfId, shelf, index).orElse(-1);
 
-        Status status;
-        Optional<Component> reason = Optional.empty();
+        Status status = price.status();
+        Optional<Component> reason = price.reason();
         if (!offer.unlockedFor(player)) {
             status = Status.LOCKED;
             reason = offer.lockedReason();
         } else if (left == 0) {
             status = Status.SOLD_OUT;
             reason = Optional.of(Component.translatable("apoc_trade.shelf.sold_out"));
-        } else if (!available || costs.stream().anyMatch(c -> c.kind() == CostKind.MONEY) && !TradeWallet.canSpendHere(player)) {
-            status = Status.UNAVAILABLE;
-            reason = Optional.of(Component.translatable(available ? "apoc_trade.shelf.account_elsewhere" : "apoc_trade.shelf.unavailable"));
-        } else if (!offer.price().stream().allMatch(c -> c.canPay(player))) {
-            status = Status.SHORT;
-            reason = Optional.of(shortReason(costs));
-        } else {
-            status = Status.OK;
         }
         int max = status != Status.OK ? 0 : offer.oneAtATime() ? Math.min(1, maxCount(costs, left)) : maxCount(costs, left);
         return new OfferView(shelf.key(index), icon, icon.getHoverName(), offer.category(), cap(rewards), cap(costs), left, limit, max,
                 status, reason);
+    }
+
+    /** What {@code price} is for {@code player} here and now. */
+    public static Price price(ServerPlayer player, List<Cost> price) {
+        boolean usable = TradeWallet.canSpendHere(player);
+        long spendable = usable ? Accounts.get(player.server).total(player.getUUID()) : 0;
+        List<CostLine> lines = new ArrayList<>();
+        boolean available = true;
+        for (Cost cost : price) {
+            available &= cost.available();
+            costLines(cost, player, spendable, lines);
+        }
+        if (!available) return new Price(lines, Status.UNAVAILABLE, Optional.of(Component.translatable("apoc_trade.shelf.unavailable")));
+        if (!usable && lines.stream().anyMatch(c -> c.kind() == CostKind.MONEY)) {
+            return new Price(lines, Status.UNAVAILABLE, Optional.of(Component.translatable("apoc_trade.shelf.account_elsewhere")));
+        }
+        if (!price.stream().allMatch(c -> c.canPay(player))) return new Price(lines, Status.SHORT, Optional.of(shortReason(lines)));
+        return new Price(lines, Status.OK, Optional.empty());
     }
 
     private static <T> List<T> cap(List<T> lines) {
@@ -216,6 +246,8 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
             ItemStack[] options = items.ingredient().getItems();
             ItemStack icon = options.length == 0 ? new ItemStack(Items.BARRIER) : options[0].copyWithCount(1);
             out.add(new CostLine(CostKind.ITEMS, icon, cost.describe(), items.count(), count(player, items)));
+        } else if (cost instanceof UnlockTypes.NotesCost notes) {
+            out.add(new CostLine(CostKind.ITEMS, new ItemStack(UnlockTypes.RESEARCH_NOTES.get()), cost.describe(), notes.count(), Unlocks.notes(player)));
         } else if (cost instanceof Costs.ExperienceLevels levels) {
             out.add(new CostLine(CostKind.LEVELS, new ItemStack(Items.EXPERIENCE_BOTTLE), cost.describe(), levels.levels(), player.experienceLevel));
         } else {
@@ -244,6 +276,11 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
             out.add(new RewardLine(new ItemStack(TradeIcon.BALANCE), Mailbox.money(money.amount())));
         } else if (reward instanceof Rewards.Experience xp) {
             out.add(new RewardLine(new ItemStack(Items.EXPERIENCE_BOTTLE), Component.translatable("apoc_trade.shelf.gives.experience", xp.points())));
+        } else if (reward instanceof UnlockTypes.Notes notes) {
+            out.add(new RewardLine(new ItemStack(UnlockTypes.RESEARCH_NOTES.get()),
+                    Component.translatable("apoc_trade.shelf.gives.item", notes.count(), UnlockTypes.RESEARCH_NOTES.get().getDescription())));
+        } else if (reward instanceof UnlockTypes.Give unlock) {
+            out.add(new RewardLine(new ItemStack(UnlockTypes.BLUEPRINT_FRAGMENT.get()), unlock.describe()));
         } else {
             out.add(new RewardLine(new ItemStack(Items.PAPER), Component.translatable("apoc_trade.shelf.gives.other")));
         }
@@ -251,27 +288,15 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
 
     // --- on the wire
 
-    private static final StreamCodec<RegistryFriendlyByteBuf, Component> TEXT = ComponentSerialization.TRUSTED_STREAM_CODEC;
-    private static final StreamCodec<RegistryFriendlyByteBuf, ItemStack> STACK = ItemStack.OPTIONAL_STREAM_CODEC;
-
     private static void writeOffer(RegistryFriendlyByteBuf buf, OfferView o) {
         buf.writeUtf(o.key(), 256);
         STACK.encode(buf, o.icon());
         TEXT.encode(buf, o.name());
         buf.writeOptional(o.category(), (b, c) -> b.writeUtf(c, 32));
         buf.writeVarInt(o.rewards().size());
-        for (RewardLine r : o.rewards()) {
-            STACK.encode(buf, r.icon());
-            TEXT.encode(buf, r.text());
-        }
+        for (RewardLine r : o.rewards()) RewardLine.STREAM_CODEC.encode(buf, r);
         buf.writeVarInt(o.costs().size());
-        for (CostLine c : o.costs()) {
-            buf.writeEnum(c.kind());
-            STACK.encode(buf, c.icon());
-            TEXT.encode(buf, c.text());
-            buf.writeVarLong(c.amount());
-            buf.writeVarLong(c.have());
-        }
+        for (CostLine c : o.costs()) CostLine.STREAM_CODEC.encode(buf, c);
         buf.writeVarInt(o.left() + 1);
         buf.writeVarInt(o.limit() + 1);
         buf.writeVarInt(o.maxCount());
@@ -287,12 +312,10 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
         Optional<String> category = buf.readOptional(b -> b.readUtf(32));
         int rewardCount = lines(buf);
         List<RewardLine> rewards = new ArrayList<>(rewardCount);
-        for (int i = 0; i < rewardCount; i++) rewards.add(new RewardLine(STACK.decode(buf), TEXT.decode(buf)));
+        for (int i = 0; i < rewardCount; i++) rewards.add(RewardLine.STREAM_CODEC.decode(buf));
         int costCount = lines(buf);
         List<CostLine> costs = new ArrayList<>(costCount);
-        for (int i = 0; i < costCount; i++) {
-            costs.add(new CostLine(buf.readEnum(CostKind.class), STACK.decode(buf), TEXT.decode(buf), buf.readVarLong(), buf.readVarLong()));
-        }
+        for (int i = 0; i < costCount; i++) costs.add(CostLine.STREAM_CODEC.decode(buf));
         int left = buf.readVarInt() - 1;
         int limit = buf.readVarInt() - 1;
         int max = buf.readVarInt();
@@ -320,6 +343,8 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 v.trust().ifPresent(t -> TEXT.encode(buf, t));
                 buf.writeVarInt(v.commissions().size());
                 for (CommissionView c : v.commissions()) CommissionView.STREAM_CODEC.encode(buf, c);
+                buf.writeVarInt(v.research().size());
+                for (ResearchView r : v.research()) ResearchView.STREAM_CODEC.encode(buf, r);
                 buf.writeBoolean(v.buyback().isPresent());
                 v.buyback().ifPresent(b -> BuybackView.STREAM_CODEC.encode(buf, b));
                 buf.writeVarInt(v.offers().size());
@@ -336,11 +361,13 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
                 Optional<Component> trust = buf.readBoolean() ? Optional.of(TEXT.decode(buf)) : Optional.empty();
                 List<CommissionView> commissions = new ArrayList<>();
                 for (int left = buf.readVarInt(); left > 0; left--) commissions.add(CommissionView.STREAM_CODEC.decode(buf));
+                List<ResearchView> research = new ArrayList<>();
+                for (int left = buf.readVarInt(); left > 0; left--) research.add(ResearchView.STREAM_CODEC.decode(buf));
                 Optional<BuybackView> buyback = buf.readBoolean() ? Optional.of(BuybackView.STREAM_CODEC.decode(buf)) : Optional.empty();
                 int n = buf.readVarInt();
                 if (n < 0 || n > MAX_OFFERS) throw new IllegalArgumentException("too many offers: " + n);
                 List<OfferView> offers = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) offers.add(readOffer(buf));
-                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, commissions, buyback, offers);
+                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, trust, commissions, research, buyback, offers);
             });
 }
