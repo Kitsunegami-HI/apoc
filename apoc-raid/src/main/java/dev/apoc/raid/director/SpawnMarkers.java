@@ -1,0 +1,226 @@
+package dev.apoc.raid.director;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.lib.region.RegionPos;
+import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.sortie.Sorties;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
+import java.util.function.ToDoubleFunction;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.registries.NeoForgeRegistries;
+import org.slf4j.Logger;
+
+/**
+ * Spawn markers ({@link SpawnMarkerBlock}), which say where in a building monsters are: once in each of its region's
+ * epochs, as someone on a sortie comes within {@link #REACH} blocks, each brings a few out of a spawn pool, on floors
+ * round it that nobody sees or is near. It is a spawn zone of its own: no-spawn zones do not stop it, the director's
+ * switches and what stops all spawning do.
+ *
+ * <p>What it brings are the director's monsters and come as its own do (infected dormant, as any natural spawn), but
+ * stay: they do not despawn and are not reclaimed, and they count to the server's cap alone, not to what the director
+ * may have round a player or in a region. Those still there as the next are due count towards them.
+ *
+ * <p>Markers are looked at only while their chunks are loaded, a few numbers each; nothing scans for them.
+ */
+@EventBusSubscriber(modid = ApocRaid.MODID)
+public final class SpawnMarkers {
+    private static final Logger LOG = LogUtils.getLogger();
+    /** How near someone on a sortie has to come, in blocks. */
+    public static final int REACH = 48;
+    /** Markers are looked at this often (ticks). */
+    private static final int EVERY = 20;
+    /** Places tried for each monster in one look. */
+    private static final int ATTEMPTS = 16;
+
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocRaid.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocRaid.MODID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocRaid.MODID);
+
+    public static final DeferredBlock<SpawnMarkerBlock> BLOCK = BLOCKS.register("spawn_marker",
+            () -> new SpawnMarkerBlock(BlockBehaviour.Properties.of().noCollission().replaceable().noOcclusion().strength(-1, 3_600_000).noLootTable()));
+    public static final DeferredItem<BlockItem> ITEM = ITEMS.registerSimpleBlockItem(BLOCK);
+    @SuppressWarnings("DataFlowIssue") // the block entity type's data fixer type is null, as for every modded one
+    public static final Supplier<BlockEntityType<SpawnMarkerBlockEntity>> ENTITY = BLOCK_ENTITIES.register("spawn_marker",
+            () -> BlockEntityType.Builder.of(SpawnMarkerBlockEntity::new, BLOCK.get()).build(null));
+    /** On a monster a marker brought: where the marker is. Saved with it. */
+    public static final Supplier<AttachmentType<BlockPos>> FROM = ATTACHMENTS.register("spawn_marker",
+            () -> AttachmentType.builder(() -> BlockPos.ZERO).serialize(BlockPos.CODEC).build());
+
+    /** The markers in loaded chunks. */
+    private static final Set<SpawnMarkerBlockEntity> LOADED = new LinkedHashSet<>();
+    /** Pools markers have asked for in vain, each complained of once. */
+    private static final Set<ResourceLocation> MISSING = new HashSet<>();
+
+    private SpawnMarkers() {}
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        ATTACHMENTS.register(modBus);
+        modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
+            if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) event.accept(ITEM.get());
+        });
+    }
+
+    static void loaded(SpawnMarkerBlockEntity marker) {
+        LOADED.add(marker);
+    }
+
+    static void unloaded(SpawnMarkerBlockEntity marker) {
+        LOADED.remove(marker);
+    }
+
+    @SubscribeEvent
+    static void onServerTick(ServerTickEvent.Post event) {
+        if (LOADED.isEmpty() || event.getServer().getTickCount() % EVERY != 0) return;
+        DirectorSettings settings = RaidConfig.director();
+        for (SpawnMarkerBlockEntity marker : List.copyOf(LOADED)) look(marker, settings);
+    }
+
+    /** One look at {@code marker}: what it brings now, if anything. */
+    public static List<Mob> look(SpawnMarkerBlockEntity marker, DirectorSettings settings) {
+        if (!(marker.getLevel() instanceof ServerLevel level) || marker.isRemoved() || !settings.enabled()) return List.of();
+        BlockPos at = marker.getBlockPos();
+        Vec3 centre = Vec3.atCenterOf(at);
+        List<ServerPlayer> everyone = Director.activePlayers(level);
+        List<ServerPlayer> near = everyone.stream().filter(p -> p.position().closerThan(centre, REACH) && Sorties.current(p).active()).toList();
+        if (near.isEmpty() || !Director.mobsSpawn(level) || !level.isPositionEntityTicking(at)) return List.of();
+        RegionQuery.Info region = RegionQuery.get().at(level, at);
+        if (marker.cameIn(region.epoch())) return List.of();
+
+        RandomSource random = level.getRandom();
+        int wanted = Mth.randomBetweenInclusive(random, marker.least(), marker.most());
+        for (Mob mob : DirectorIndex.in(level.dimension())) {
+            if (mob.hasData(FROM) && mob.getData(FROM).equals(at)) wanted--;
+        }
+        if (wanted <= 0) {
+            marker.came(region.epoch());
+            return List.of();
+        }
+        List<Mob> came = bring(level, marker, settings, region, near, everyone, wanted, random);
+        if (!came.isEmpty()) marker.came(region.epoch());
+        return came;
+    }
+
+    private static List<Mob> bring(ServerLevel level, SpawnMarkerBlockEntity marker, DirectorSettings settings, RegionQuery.Info region,
+                                   List<ServerPlayer> near, List<ServerPlayer> everyone, int wanted, RandomSource random) {
+        BlockPos at = marker.getBlockPos();
+        boolean night = level.isNight();
+        boolean monsters = level.getServer().isSpawningMonsters();
+        // As strong as the director's would be here, for those who come (#87).
+        Pressure pressure = Pressure.of(level, near, at, region, settings);
+        Pressure.Strength strength = Pressure.strengthAt(level, at, pressure.groupD(), RaidConfig.difficulty());
+        List<SpawnPool.Entry> entries = pools(level, marker, region).stream().flatMap(pool -> pool.entries().stream())
+                .filter(e -> e.matches(night, strength.region(), strength.miasma()) && e.type()
+                        .filter(type -> Director.switches(monsters, settings, level, type.getCategory()) == Director.Veto.NONE).isPresent())
+                .toList();
+        DirectorRoles roles = RaidConfig.roles();
+        ToDoubleFunction<Player> sight = Director.sightOf(level);
+        List<Mob> came = new ArrayList<>();
+        for (int tries = 0; tries < 2 * wanted && came.size() < wanted && DirectorIndex.total() < settings.capServer(); tries++) {
+            List<SpawnPool.Entry> open = entries.stream().filter(e -> !full(level, e, at, roles)).toList();
+            if (open.isEmpty()) break;
+            // A pool it names is drawn from by weight alone; out of the region's, as the director draws.
+            Optional<SpawnPool.Entry> drawn = marker.pool().isPresent() ? Optional.of(Director.pickEntry(open, random))
+                    : roles.pick(open, region.surge(), strength.eliteScale(), random);
+            if (drawn.isEmpty()) break;
+            SpawnPool.Entry entry = drawn.get();
+            EntityType<?> type = entry.type().orElseThrow();
+            BlockPos spot = spot(level, type, at, marker.radius(), random, place -> level.getWorldBorder().isWithinBounds(place)
+                    && entry.indoor().allows(Director.indoors(level, place)) && hidden(place, type, everyone, settings, sight));
+            if (spot == null) continue;
+            List<Mob> stack = Director.spawn(level, type, spot, random, settings.capServer() - DirectorIndex.total(), MobSpawnType.NATURAL);
+            for (Mob mob : stack) {
+                DirectorIndex.setRole(mob, mob.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
+                mob.setData(FROM, at);
+                mob.setPersistenceRequired();
+            }
+            came.addAll(stack);
+        }
+        return came;
+    }
+
+    /** The pools it draws from: the one it names, or those that apply in its region. */
+    private static List<SpawnPool> pools(ServerLevel level, SpawnMarkerBlockEntity marker, RegionQuery.Info region) {
+        ResourceLocation id = marker.pool().orElse(null);
+        if (id == null) return SpawnPools.all().stream().filter(pool -> pool.appliesIn(level.dimension(), region)).toList();
+        SpawnPool pool = SpawnPools.LOADER.entries().get(id);
+        if (pool == null && MISSING.add(id)) LOG.warn("The spawn marker at {} names spawn pool {}, which there is not", marker.getBlockPos().toShortString(), id);
+        return pool == null ? List.of() : List.of(pool);
+    }
+
+    /** Whether {@code entry} is of a role its region has as many of as it may. */
+    private static boolean full(ServerLevel level, SpawnPool.Entry entry, BlockPos at, DirectorRoles roles) {
+        RegionPos region = RegionPos.of(at);
+        for (SpawnPool.Role role : Director.caps(entry)) {
+            long there = DirectorIndex.in(level.dimension()).stream().filter(m -> DirectorIndex.is(m, role) && RegionPos.of(m.blockPosition()).equals(region)).count();
+            if (there >= roles.capPerRegion(role)) return true;
+        }
+        return false;
+    }
+
+    /** Somewhere within {@code radius} blocks of {@code at} (each way) that {@code place} takes, its height first; null if none was found. */
+    private static @Nullable BlockPos spot(ServerLevel level, EntityType<?> type, BlockPos at, int radius, RandomSource random, Predicate<BlockPos> place) {
+        for (int attempt = 0; attempt < ATTEMPTS; attempt++) {
+            BlockPos column = at.offset(Mth.randomBetweenInclusive(random, -radius, radius), 0, Mth.randomBetweenInclusive(random, -radius, radius));
+            if (!level.isPositionEntityTicking(column)) continue;
+            for (int i = 0; i <= 2 * radius; i++) {
+                BlockPos spot = column.above(i % 2 == 0 ? i / 2 : -(i + 1) / 2); // 0, -1, 1, -2, 2...
+                if (Director.canStand(level, type, spot) && place.test(spot)) return spot;
+            }
+        }
+        return null;
+    }
+
+    /** Whether nobody would see a {@code type} come at {@code place}, or is as near it as the director keeps off players. */
+    private static boolean hidden(BlockPos place, EntityType<?> type, List<ServerPlayer> everyone, DirectorSettings settings, ToDoubleFunction<Player> sight) {
+        Vec3 feet = Vec3.atBottomCenterOf(place);
+        for (ServerPlayer p : everyone) {
+            if (p.position().closerThan(feet, settings.minDistance()) || Director.seenBy(p, feet, type.getHeight(), sight.applyAsDouble(p))) return false;
+        }
+        return true;
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        LOADED.clear();
+        MISSING.clear();
+    }
+}
