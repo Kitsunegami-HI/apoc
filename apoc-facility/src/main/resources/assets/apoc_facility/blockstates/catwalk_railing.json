@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/catwalk_railing",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/catwalk_railing",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/catwalk_railing",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/catwalk_railing",
+      "y": 270
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/sleeping_bag",
+    "b": "apoc_facility:block/sleeping_bag",
+    "p": "apoc_facility:block/sleeping_pillow"
+  },
+  "elements": [
+    {
+      "from": [2, 0, 0],
+      "to": [14, 2.5, 16],
+      "faces": {
+        "north": {
+          "uv": [2, 13.5, 14, 16],
+          "texture": "#b"
+        },
+        "south": {
+          "uv": [2, 13.5, 14, 16],
+          "texture": "#b"
+        },
+        "east": {
+          "uv": [0, 13.5, 16, 16],
+          "texture": "#b"
+        },
+        "west": {
+          "uv": [0, 13.5, 16, 16],
+          "texture": "#b"
+        },
+        "up": {
+          "uv": [2, 0, 14, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [2, 0, 14, 16],
+          "texture": "#b"
+        }
+      }
+    },
+    {
+      "from": [3, 2.5, 1],
+      "to": [13, 4, 5],
+      "faces": {
+        "north": {
+          "uv": [3, 12, 13, 13.5],
+          "texture": "#p"
+        },
+        "south": {
+          "uv": [3, 12, 13, 13.5],
+          "texture": "#p"
+        },
+        "east": {
+          "uv": [11, 12, 15, 13.5],
+          "texture": "#p"
+        },
+        "west": {
+          "uv": [1, 12, 5, 13.5],
+          "texture": "#p"
+        },
+        "up": {
+          "uv": [3, 1, 13, 5],
+          "texture": "#p"
+        },
+        "down": {
+          "uv": [3, 11, 13, 15],
+          "texture": "#p"
+        }
+      }
+    }
+  ]
+}

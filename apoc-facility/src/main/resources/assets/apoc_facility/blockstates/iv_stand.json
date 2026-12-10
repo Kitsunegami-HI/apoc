@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/iv_stand",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/iv_stand",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/iv_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/iv_stand",
+      "y": 270
+    }
+  }
+}

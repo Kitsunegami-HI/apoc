@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/vent_grate",
+    "g": "apoc_facility:block/vent_grate",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 13],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#g"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#g"
+        },
+        "east": {
+          "uv": [0, 0, 3, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [13, 0, 16, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 13, 16, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [0, 0, 16, 3],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

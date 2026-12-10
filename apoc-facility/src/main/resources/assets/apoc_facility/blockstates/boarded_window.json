@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "broken=false,facing=north": {
+      "model": "apoc_facility:block/boarded_window",
+      "y": 0
+    },
+    "broken=false,facing=east": {
+      "model": "apoc_facility:block/boarded_window",
+      "y": 90
+    },
+    "broken=false,facing=south": {
+      "model": "apoc_facility:block/boarded_window",
+      "y": 180
+    },
+    "broken=false,facing=west": {
+      "model": "apoc_facility:block/boarded_window",
+      "y": 270
+    },
+    "broken=true,facing=north": {
+      "model": "apoc_facility:block/boarded_window_broken",
+      "y": 0
+    },
+    "broken=true,facing=east": {
+      "model": "apoc_facility:block/boarded_window_broken",
+      "y": 90
+    },
+    "broken=true,facing=south": {
+      "model": "apoc_facility:block/boarded_window_broken",
+      "y": 180
+    },
+    "broken=true,facing=west": {
+      "model": "apoc_facility:block/boarded_window_broken",
+      "y": 270
+    }
+  }
+}

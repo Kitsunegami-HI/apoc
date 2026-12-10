@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/security_camera_off",
+    "c": "apoc_facility:block/security_camera_off",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [6.5, 7, 12],
+      "to": [9.5, 10, 16],
+      "faces": {
+        "north": {
+          "uv": [6.5, 6, 9.5, 9],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [6.5, 6, 9.5, 9],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [0, 6, 4, 9],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [12, 6, 16, 9],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [6.5, 12, 9.5, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [6.5, 0, 9.5, 4],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [5, 6, 8],
+      "to": [11, 12, 13],
+      "faces": {
+        "north": {
+          "uv": [5, 4, 11, 10],
+          "texture": "#c"
+        },
+        "south": {
+          "uv": [5, 4, 11, 10],
+          "texture": "#c"
+        },
+        "east": {
+          "uv": [3, 4, 8, 10],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [8, 4, 13, 10],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [5, 8, 11, 13],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [5, 3, 11, 8],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

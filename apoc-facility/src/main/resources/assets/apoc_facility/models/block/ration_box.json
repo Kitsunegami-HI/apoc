@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ration_box",
+    "r": "apoc_facility:block/ration_box"
+  },
+  "elements": [
+    {
+      "from": [3, 0, 4],
+      "to": [13, 7, 12],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        }
+      }
+    }
+  ]
+}

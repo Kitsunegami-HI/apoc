@@ -1,0 +1,296 @@
+package dev.apoc.facility.military;
+
+import dev.apoc.facility.ApocFacility;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredItem;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * Separate registry for Phase-1 military fortifications, four military container props, camp/ventilation,
+ * power/comms/lighting, interiors, and overrun decals. Kept isolated from {@code FacilityBlocks} so security and
+ * military PRs do not conflict.
+ */
+public final class MilitaryBlocks {
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocFacility.MODID);
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
+    private static final List<DeferredBlock<? extends Block>> TAB_ORDER = new ArrayList<>();
+
+    // --- 1. Field fortifications & checkpoints (13 blocks; ONLY sandbag drops itself) ------------------------------
+    public static final DeferredBlock<SandbagBlock> SANDBAG = reg("sandbag",
+            () -> new SandbagBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.SAND).strength(1.5f, 6.0f).sound(SoundType.SAND).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> GABION_BARRIER = reg("gabion_barrier",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.GABION,
+                    prop(MapColor.SAND, 4.0f, 12.0f, SoundType.GRAVEL)));
+    public static final DeferredBlock<HorizontalPropBlock> JERSEY_BARRIER = reg("jersey_barrier",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERSEY_BARRIER,
+                    prop(MapColor.STONE, 3.5f, 10.0f, SoundType.STONE).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> CZECH_HEDGEHOG = reg("czech_hedgehog",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CZECH_HEDGEHOG,
+                    prop(MapColor.METAL, 4.5f, 10.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<RazorWireBlock> RAZOR_WIRE = reg("razor_wire",
+            () -> new RazorWireBlock(prop(MapColor.METAL, 1.0f, 2.0f, SoundType.CHAIN).noCollission().noOcclusion()));
+    public static final DeferredBlock<WireMeshFenceBlock> WIRE_MESH_FENCE = reg("wire_mesh_fence",
+            () -> new WireMeshFenceBlock(prop(MapColor.METAL, 2.0f, 4.0f, SoundType.CHAIN).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WIRE_MESH_TOP = reg("wire_mesh_top",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WIRE_MESH_TOP,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.CHAIN).noOcclusion()));
+    public static final DeferredBlock<BarrierGateBlock> BARRIER_GATE = reg("barrier_gate",
+            () -> new BarrierGateBlock(prop(MapColor.COLOR_YELLOW, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<BarrierGatePoleBlock> BARRIER_GATE_POLE = reg("barrier_gate_pole",
+            () -> new BarrierGatePoleBlock(prop(MapColor.COLOR_RED, 1.0f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> TRAFFIC_BARRIER = reg("traffic_barrier",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TRAFFIC_BARRIER,
+                    prop(MapColor.COLOR_YELLOW, 1.0f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<Block> WARNING_BLOCK = reg("warning_block",
+            () -> new Block(prop(MapColor.COLOR_YELLOW, 2.5f, 6.0f, SoundType.STONE)));
+    public static final DeferredBlock<HorizontalPropBlock> BALLISTIC_SHIELD_WALL = reg("ballistic_shield_wall",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.BALLISTIC_SHIELD,
+                    prop(MapColor.METAL, 2.5f, 8.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WARNING_POST = reg("warning_post",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WARNING_POST,
+                    prop(MapColor.COLOR_ORANGE, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 2. Military containers (appearance & facing only; 2-long weapon_case uses 2 distinct IDs) -------------------
+    public static final DeferredBlock<HorizontalPropBlock> EQUIPMENT_CRATE = reg("equipment_crate",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL)));
+    public static final DeferredBlock<HorizontalPropBlock> AMMO_CRATE = reg("ammo_crate",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.AMMO_CRATE,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WEAPON_CASE_LEFT = reg("weapon_case_left",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WEAPON_CASE,
+                    prop(MapColor.COLOR_BLACK, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WEAPON_CASE_RIGHT = reg("weapon_case_right",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WEAPON_CASE,
+                    prop(MapColor.COLOR_BLACK, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> TRANSIT_CASE = reg("transit_case",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TRANSIT_CASE,
+                    prop(MapColor.COLOR_BLACK, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 3. Camp, shelter, cladding & ventilation (canopy & tents carry solid collision for ash-storm shelter) ------
+    public static final DeferredBlock<HorizontalPropBlock> CAMOUFLAGE_NET = reg("camouflage_net",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CANOPY_THIN,
+                    prop(MapColor.COLOR_GREEN, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MILITARY_TENT_ROOF = reg("military_tent_roof",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TENT_ROOF,
+                    prop(MapColor.COLOR_GREEN, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<TentWallBlock> MILITARY_TENT_WALL = reg("military_tent_wall",
+            () -> new TentWallBlock(prop(MapColor.COLOR_GREEN, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> CORRUGATED_SHEET = reg("corrugated_sheet",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.THIN_WALL,
+                    prop(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<Block> WEATHERED_CONCRETE = reg("weathered_concrete",
+            () -> new Block(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<SlabBlock> WEATHERED_CONCRETE_SLAB = reg("weathered_concrete_slab",
+            () -> new SlabBlock(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<StairBlock> WEATHERED_CONCRETE_STAIRS = reg("weathered_concrete_stairs",
+            () -> new StairBlock(WEATHERED_CONCRETE.get().defaultBlockState(),
+                    prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<WallBlock> WEATHERED_CONCRETE_WALL = reg("weathered_concrete_wall",
+            () -> new WallBlock(prop(MapColor.STONE, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<HorizontalPropBlock> METAL_CATWALK = reg("metal_catwalk",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CATWALK,
+                    prop(MapColor.METAL, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> CATWALK_RAILING = reg("catwalk_railing",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CATWALK_RAILING,
+                    prop(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<BoardedWindowBlock> BOARDED_WINDOW = reg("boarded_window",
+            () -> new BoardedWindowBlock(prop(MapColor.WOOD, 1.5f, 3.0f, SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> VENT_DUCT = reg("vent_duct",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+                    prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL)));
+    public static final DeferredBlock<HorizontalPropBlock> VENT_GRATE = reg("vent_grate",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WALL_PLATE, true,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> EXHAUST_FAN = reg("exhaust_fan",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_PLATE, true, false,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 4. Power, comms, sensors & lighting (unified on/off/broken; zero NoiseEvent; constant light on beacon) ---
+    public static final DeferredBlock<PowerStateBlock> FIELD_GENERATOR = reg("field_generator",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.GENERATOR, false, false,
+                    prop(MapColor.COLOR_GREEN, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> TRAILER_GENERATOR = reg("trailer_generator",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.FULL, false, false,
+                    prop(MapColor.COLOR_GREEN, 3.0f, 8.0f, SoundType.METAL)));
+    public static final DeferredBlock<PowerStateBlock> RADIO_STATION = reg("radio_station",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.CONSOLE, false, true,
+                    litProp(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL, 3).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> COMMS_ANTENNA = reg("comms_antenna",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.ANTENNA,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> BROADCAST_SPEAKER = reg("broadcast_speaker",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.SPEAKER, true, false,
+                    prop(MapColor.METAL, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> FLOODLIGHT = reg("floodlight",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.FLOODLIGHT, false, true,
+                    litProp(MapColor.COLOR_YELLOW, 0.5f, 2.0f, SoundType.METAL, 15).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> INDUSTRIAL_LAMP = reg("industrial_lamp",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.CEILING_LAMP, false, true,
+                    litProp(MapColor.METAL, 0.5f, 2.0f, SoundType.METAL, 13).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> EMERGENCY_BEACON = reg("emergency_beacon",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.BEACON, true, true,
+                    litProp(MapColor.COLOR_RED, 0.5f, 2.0f, SoundType.GLASS, 10).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> EXIT_SIGN = reg("exit_sign",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_SIGN, true, true,
+                    litProp(MapColor.COLOR_GREEN, 0.5f, 2.0f, SoundType.METAL, 6).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> SECURITY_CAMERA = reg("security_camera",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.CAMERA, true, true,
+                    prop(MapColor.METAL, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> INFRARED_SENSOR = reg("infrared_sensor",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.SENSOR, true, true,
+                    prop(MapColor.COLOR_BLACK, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> ELECTRIC_BREAKER = reg("electric_breaker",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.BREAKER, true, true,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 5. Command, barracks, storage & field medical (2-tall locker uses 2 distinct IDs) --------------------------
+    public static final DeferredBlock<HorizontalPropBlock> TACTICAL_MAP_TABLE = reg("tactical_map_table",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TABLE,
+                    prop(MapColor.COLOR_GREEN, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> BRIEFING_BOARD = reg("briefing_board",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WALL_BOARD, true,
+                    prop(MapColor.WOOD, 1.0f, 2.0f, SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> RUGGED_TERMINAL = reg("rugged_terminal",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.TERMINAL, false, true,
+                    litProp(MapColor.COLOR_GREEN, 1.5f, 4.0f, SoundType.METAL, 5).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> SERVER_RACK = reg("server_rack",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.FULL, false, true,
+                    litProp(MapColor.COLOR_BLACK, 2.5f, 6.0f, SoundType.METAL, 3)));
+    public static final DeferredBlock<HorizontalPropBlock> BUNK_BED_FRAME = reg("bunk_bed_frame",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOW_FRAME,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FOLDING_TABLE = reg("folding_table",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TABLE,
+                    prop(MapColor.METAL, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FOLDING_CHAIR = reg("folding_chair",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CHAIR,
+                    prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<WeaponRackBlock> WEAPON_RACK = reg("weapon_rack",
+            () -> new WeaponRackBlock(prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<IndustrialShelfBlock> INDUSTRIAL_SHELF = reg("industrial_shelf",
+            () -> new IndustrialShelfBlock(prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> TALL_LOCKER_BOTTOM = reg("tall_locker_bottom",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> TALL_LOCKER_TOP = reg("tall_locker_top",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> OIL_DRUM = reg("oil_drum",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.BARREL,
+                    prop(MapColor.COLOR_RED, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> SUPPLY_PALLET = reg("supply_pallet",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.PALLET,
+                    prop(MapColor.WOOD, 1.0f, 2.0f, SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FIRE_EXTINGUISHER = reg("fire_extinguisher",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.EXTINGUISHER,
+                    prop(MapColor.COLOR_RED, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<MilitarySignBlock> MILITARY_SIGN = reg("military_sign",
+            () -> new MilitarySignBlock(prop(MapColor.COLOR_YELLOW, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> MAGITECH_CONDUIT = reg("magitech_conduit",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.CONDUIT, false, true,
+                    litProp(MapColor.COLOR_PURPLE, 2.5f, 6.0f, SoundType.COPPER, 4).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FIELD_STRETCHER = reg("field_stretcher",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.STRETCHER,
+                    prop(MapColor.COLOR_GREEN, 0.8f, 2.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MEDICAL_SCREEN = reg("medical_screen",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.THIN_WALL,
+                    prop(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> HAZMAT_RACK = reg("hazmat_rack",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.HAZMAT_RACK, true,
+                    prop(MapColor.COLOR_YELLOW, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> IV_STAND = reg("iv_stand",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.IV_STAND,
+                    prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> RATION_BOX = reg("ration_box",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.RATION_BOX,
+                    prop(MapColor.WOOD, 0.6f, 1.5f, SoundType.WOOD).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> WATER_JERRYCAN = reg("water_jerrycan",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERRYCAN,
+                    prop(MapColor.COLOR_GREEN, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FUEL_JERRYCAN = reg("fuel_jerrycan",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERRYCAN,
+                    prop(MapColor.COLOR_RED, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> SLEEPING_BAG = reg("sleeping_bag",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.SLEEPING_BAG,
+                    prop(MapColor.COLOR_GREEN, 0.5f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> FIRST_AID_KIT = reg("first_aid_kit",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FIRST_AID_KIT,
+                    prop(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> STEEL_FOOTLOCKER = reg("steel_footlocker",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FOOTLOCKER,
+                    prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
+
+    // --- 6. Overrun / fallen damage & decals (all decals are noCollission + replaceable + noLootTable) ---------------
+    public static final DeferredBlock<HorizontalPropBlock> FALLEN_DOOR = reg("fallen_door",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FALLEN_DOOR,
+                    prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<SurfaceDecalBlock> BULLET_HOLES = reg("bullet_holes",
+            () -> new SurfaceDecalBlock(decalProp()));
+    public static final DeferredBlock<SurfaceDecalBlock> SURFACE_CRACKS = reg("surface_cracks",
+            () -> new SurfaceDecalBlock(decalProp()));
+    public static final DeferredBlock<FloorDecalBlock> BROKEN_GLASS_DEBRIS = reg("broken_glass_debris",
+            () -> new FloorDecalBlock(decalProp()));
+    public static final DeferredBlock<FloorDecalBlock> SCATTERED_PAPERS = reg("scattered_papers",
+            () -> new FloorDecalBlock(decalProp()));
+    public static final DeferredBlock<FloorDecalBlock> ASH_SCORCH_DECAL = reg("ash_scorch_decal",
+            () -> new FloorDecalBlock(decalProp()));
+
+    private MilitaryBlocks() {}
+
+    public static void register(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+    }
+
+    public static void appendCreativeTab(CreativeModeTab.Output output) {
+        for (DeferredBlock<? extends Block> block : TAB_ORDER) {
+            output.accept(block.get());
+        }
+    }
+
+    private static BlockBehaviour.Properties prop(MapColor color, float hardness, float blast, SoundType sound) {
+        return BlockBehaviour.Properties.of()
+                .mapColor(color)
+                .strength(hardness, blast)
+                .sound(sound)
+                .noLootTable();
+    }
+
+    private static BlockBehaviour.Properties litProp(
+            MapColor color, float hardness, float blast, SoundType sound, int lightLevel) {
+        return prop(color, hardness, blast, sound)
+                .lightLevel(s -> s.getValue(PowerState.STATE) == PowerState.ON ? lightLevel : 0);
+    }
+
+    private static BlockBehaviour.Properties decalProp() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.NONE)
+                .noCollission()
+                .replaceable()
+                .noLootTable()
+                .instabreak()
+                .noOcclusion();
+    }
+
+    private static <T extends Block> DeferredBlock<T> reg(String name, Supplier<T> factory) {
+        DeferredBlock<T> block = BLOCKS.register(name, factory);
+        DeferredItem<BlockItem> ignored = ITEMS.registerSimpleBlockItem(block);
+        TAB_ORDER.add(block);
+        return block;
+    }
+}
