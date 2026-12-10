@@ -1,0 +1,9 @@
+{
+  "faction": "apoc_trade:mages",
+  "title": {"translate": "apoc_trade.commission.mages_glowstone.title"},
+  "text": {"translate": "apoc_trade.commission.mages_glowstone.text"},
+  "task": {"type": "deliver", "ingredient": {"item": "minecraft:glowstone_dust"}, "count": 8},
+  "reward": {"type": "apoc_trade:money", "amount": 15, "reason": "apoc_trade:commission"},
+  "trust": 20,
+  "daily": true
+}

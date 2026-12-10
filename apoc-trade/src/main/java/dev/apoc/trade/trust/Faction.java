@@ -16,7 +16,7 @@ import net.minecraft.network.chat.ComponentSerialization;
  * }</pre>
  *
  * {@code trust} is how much money a player must have traded with it, in all, for level 2, level 3 and so on; everyone
- * starts at level 1.
+ * starts at level 1. A level some {@link dev.apoc.trade.commission.Commission} promotes to takes doing that as well.
  */
 public record Faction(Component name, List<Long> trust) {
     public static final Codec<Faction> CODEC = RecordCodecBuilder.create(i -> i.group(
@@ -25,11 +25,4 @@ public record Faction(Component name, List<Long> trust) {
     ).apply(i, Faction::new));
 
     public static final CodecJsonLoader<Faction> LOADER = new CodecJsonLoader<>("apoc_trade/faction", CODEC) {};
-
-    /** The trust level of a player who traded {@code traded} with it. */
-    public int level(long traded) {
-        int level = 1;
-        for (long needed : trust) if (traded >= needed) level++;
-        return level;
-    }
 }

@@ -2,6 +2,7 @@ package dev.apoc.trade.gametest;
 
 import dev.apoc.lib.data.Condition;
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.commission.Commission;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.merchant.MerchantProfile;
 import dev.apoc.trade.shelf.Shelf;
@@ -160,7 +161,7 @@ public final class MerchantTests {
         });
     }
 
-    /** The five merchants in the jar each have a faction, something to say and a shelf with offers for its trust. */
+    /** The five merchants in the jar each have a faction, something to say, and offers and promotions for its trust. */
     @GameTest(template = EMPTY)
     public static void shippedMerchantsAreComplete(GameTestHelper h) {
         for (String id : List.of("military", "mages", "clinic", "scavengers", "farm")) {
@@ -172,6 +173,9 @@ public final class MerchantTests {
             for (int level = 2; level <= 3; level++) {
                 Condition trust = new TrustCondition(p.faction().get(), level);
                 h.assertTrue(shelf.offers().stream().anyMatch(o -> o.condition().equals(Optional.of(trust))), p.shelf() + " has nothing for " + trust);
+                int to = level;
+                h.assertTrue(Commission.LOADER.entries().values().stream().anyMatch(c -> c.faction().equals(p.faction().get()) && c.promotes() == to),
+                        id + " has no promotion to " + level);
             }
         }
         h.succeed();

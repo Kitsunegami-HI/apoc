@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/guild", "title": "Test extract", "task": {"type": "deliver", "ingredient": {"item": "minecraft:bone"}, "count": 5, "extracted": true}}

@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/guild", "title": "Test promote", "task": {"type": "deliver", "ingredient": {"item": "minecraft:stick"}, "count": 1}, "promotes": 3}

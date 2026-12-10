@@ -1,0 +1,1 @@
+{"faction": "apoc_trade:gametest/guild", "title": "Test kill", "task": {"type": "kill", "entity": "#minecraft:undead", "count": 2}}

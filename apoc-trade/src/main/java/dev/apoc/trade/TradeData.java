@@ -1,5 +1,6 @@
 package dev.apoc.trade;
 
+import dev.apoc.trade.commission.Commission;
 import dev.apoc.trade.merchant.MerchantProfile;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.shelf.Shelf;
@@ -22,5 +23,6 @@ public final class TradeData {
         event.addListener(Shelf.LOADER);
         event.addListener(MerchantProfile.LOADER);
         event.addListener(Faction.LOADER);
+        event.addListener(Commission.LOADER);
     }
 }

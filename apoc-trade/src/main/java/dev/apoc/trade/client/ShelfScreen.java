@@ -1,5 +1,6 @@
 package dev.apoc.trade.client;
 
+import dev.apoc.trade.commission.CommissionView;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfView;
@@ -19,13 +20,16 @@ import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * A shelf's screen: tabs by category, the offers on the left (icon, name, price, what is left this restock; greyed with
  * the reason when they cannot be had), the selected offer's details on the right (what it gives, what it costs and what
- * the player has of that, the restock), a quantity and the buy button. The balance counts at the top.
+ * the player has of that, the restock), a quantity and the buy button. The balance counts at the top. At a faction's
+ * merchant the last tab is its commissions instead: the list, the selected one's details, and a button that takes it on
+ * or hands it in.
  */
 public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
     // State kept across layouts.
@@ -34,10 +38,18 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
     @Nullable
     private String tab;
     private long quantity = 1;
+    /** Whether the commissions' tab is up, rather than offers. */
+    private boolean commissions;
+    @Nullable
+    private ResourceLocation selectedCommission;
     private List<String> laidOutCategories = List.of();
 
     // The current layout's widgets.
+    @Nullable
     private ScrollList<ShelfView.OfferView> list;
+    @Nullable
+    private ScrollList<CommissionView> commissionList;
+    private UiButton act;
     private TextBlock details;
     private NumberInput amount;
     private UiButton buy;
@@ -84,16 +96,22 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         ShelfView view = menu.view();
         laidOutCategories = categories(view);
         if (tab != null && !laidOutCategories.contains(tab)) tab = null;
+        boolean merchant = view.trust().isPresent();
+        commissions &= merchant;
         Rect rest = content;
-        if (!laidOutCategories.isEmpty()) {
+        if (merchant || !laidOutCategories.isEmpty()) {
             List<Component> names = new ArrayList<>();
             names.add(Component.translatable("apoc_trade.shelf.all"));
             for (String c : laidOutCategories) names.add(categoryName(c));
+            if (merchant) names.add(Component.translatable("apoc_trade.commission.tab"));
             TabBar tabs = addRenderableWidget(new TabBar(content.top(skin.metric(UiSkin.TAB_HEIGHT))));
-            tabs.tabs(names).select(tab == null ? 0 : laidOutCategories.indexOf(tab) + 1).onSelect(i -> {
-                tab = i == 0 ? null : laidOutCategories.get(i - 1);
-                refreshRows(menu.view());
-                updateDetails(menu.view());
+            tabs.tabs(names).select(commissions ? names.size() - 1 : tab == null ? 0 : laidOutCategories.indexOf(tab) + 1).onSelect(i -> {
+                boolean was = commissions;
+                commissions = merchant && i == names.size() - 1;
+                if (!commissions) tab = i == 0 ? null : laidOutCategories.get(i - 1);
+                // The two are laid out differently; not now, while the tab bar takes the click.
+                if (commissions != was) minecraft.tell(this::rebuildWidgets);
+                else viewChanged(menu.view());
             });
             rest = content.withoutTop(skin.metric(UiSkin.TAB_HEIGHT));
         }
@@ -110,7 +128,7 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         addDrawn((g, mx, my, pt) -> {
             UiDraw.inset(g, listBox);
             UiDraw.inset(g, detailBox);
-            drawHead(g, mx, my);
+            if (!commissions) drawHead(g, mx, my);
             menu.view().trust().ifPresent(trust -> {
                 boolean cut = UiDraw.textIn(g, trust, trustBox, UiSkin.get().colour(UiSkin.MUTED));
                 if (cut && trustBox.contains(mx, my)) ui.tooltip(trust);
@@ -118,6 +136,12 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
             drawNotice(g, noticeBox);
         });
 
+        list = null;
+        commissionList = null;
+        if (commissions) {
+            layoutCommissions(listInner.withoutBottom(trustBox.height()), inner);
+            return;
+        }
         list = addRenderableWidget(new ScrollList<ShelfView.OfferView>(listInner.withoutBottom(trustBox.height())))
                 .columns(List.of(
                         ScrollList.Column.icon(o -> UiIcon.item(o.icon())),
@@ -161,10 +185,69 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         buy = addRenderableWidget(new UiButton(footer.bottom(skin.buttonHeight()), Component.translatable("apoc_trade.shelf.buy"), b -> buy()));
     }
 
+    private void layoutCommissions(Rect listBox, Rect inner) {
+        UiSkin skin = UiSkin.get();
+        commissionList = addRenderableWidget(new ScrollList<CommissionView>(listBox))
+                .columns(List.of(
+                        ScrollList.Column.text(Component.translatable("apoc_trade.commission.column.title"), 1, CommissionView::title),
+                        ScrollList.Column.fixed(Component.translatable("apoc_trade.commission.column.state"), 48, UiDraw.Align.RIGHT, ShelfScreen::stateText)))
+                .emptyText(Component.translatable("apoc_trade.commission.empty"))
+                .onSelect(c -> {
+                    selectedCommission = c.id();
+                    updateCommission(c);
+                });
+        act = addRenderableWidget(new UiButton(inner.bottom(skin.buttonHeight()), Component.translatable("apoc_trade.commission.accept"), b -> {
+            if (selectedCommission != null) PacketDistributor.sendToServer(new TradePayloads.Commission(menu.containerId, selectedCommission));
+        }));
+        Rect rest = inner.withoutBottom(skin.buttonHeight() + skin.gap());
+        noticeBox = rest.bottom(10);
+        details = addRenderableWidget(new TextBlock(rest.withoutBottom(12)));
+    }
+
+    /** Where the player stands with it: not taken on, under way, or ready to hand in. */
+    private static Component stateText(CommissionView c) {
+        if (!c.accepted()) return Component.translatable("apoc_trade.commission.state.new");
+        if (c.wanting().isEmpty()) return Component.translatable("apoc_trade.commission.state.ready").withColor(UiSkin.get().colour(UiSkin.POSITIVE));
+        return c.goal() > 1 ? Component.literal(c.progress() + " / " + c.goal()) : Component.translatable("apoc_trade.commission.state.active");
+    }
+
+    private void refreshCommissions(ShelfView view) {
+        commissionList.rows(view.commissions());
+        CommissionView chosen = null;
+        for (CommissionView c : view.commissions()) if (chosen == null || c.id().equals(selectedCommission)) chosen = c;
+        selectedCommission = chosen == null ? null : chosen.id();
+        commissionList.select(chosen);
+        updateCommission(chosen);
+    }
+
+    private void updateCommission(@Nullable CommissionView c) {
+        List<TextBlock.Line> lines = new ArrayList<>();
+        if (c != null) {
+            lines.add(TextBlock.Line.of(c.title(), UiSkin.TITLE));
+            c.kind().ifPresent(kind -> lines.add(TextBlock.Line.of(kind, UiSkin.MUTED)));
+            c.text().ifPresent(text -> lines.add(TextBlock.Line.of(text, UiSkin.BODY)));
+            lines.add(TextBlock.Line.gap());
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.commission.task"), UiSkin.HEADER));
+            lines.add(TextBlock.Line.of(c.task(), UiSkin.BODY));
+            lines.add(TextBlock.Line.gap());
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.commission.pays"), UiSkin.HEADER));
+            for (ShelfView.RewardLine r : c.rewards()) lines.add(TextBlock.Line.of(UiIcon.item(r.icon()), r.text()));
+        }
+        details.lines(lines);
+        act.setMessage(Component.translatable(c != null && c.accepted() ? "apoc_trade.commission.hand_in" : "apoc_trade.commission.accept"));
+        act.enabledUnless(c == null ? Component.translatable("apoc_trade.commission.empty") : c.accepted() ? c.wanting().orElse(null) : null);
+    }
+
     @Override
     protected void viewChanged(ShelfView view) {
+        // A tab was just picked, and the layout for it is on its way.
+        if ((commissions ? commissionList : list) == null) return;
         if (!categories(view).equals(laidOutCategories)) {
             rebuildWidgets();
+            return;
+        }
+        if (commissions) {
+            refreshCommissions(view);
             return;
         }
         refreshRows(view);
@@ -275,7 +358,7 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
     public void tick() {
         super.tick();
         // The countdown in the details.
-        if (++ticks % 20 == 0 && details != null) updateDetails(menu.view());
+        if (++ticks % 20 == 0 && list != null) updateDetails(menu.view());
     }
 
     private List<Component> rowTooltip(ShelfView.OfferView o) {
