@@ -39,6 +39,7 @@ import org.slf4j.Logger;
  * {
  *   "title": "Rations",
  *   "restock_minutes": 1440,
+ *   "style": "apoc_ui:arcane",
  *   "offers": [
  *     {
  *       "id": "bread",
@@ -54,7 +55,9 @@ import org.slf4j.Logger;
  * }
  * }</pre>
  *
- * Only {@code offers}, and in each offer {@code reward}, are required. {@code price} is a list of the lib's {@link Cost}s,
+ * Only {@code offers}, and in each offer {@code reward}, are required. {@code style} is the apoc-ui skin the screen draws
+ * the shelf in (such as {@code apoc_ui:arcane} for a magic-side merchant; none: the default skin, and so is an id no
+ * resource pack has). {@code price} is a list of the lib's {@link Cost}s,
  * all of them paid (none: free); {@code limit} is how many times one player may buy the offer per restock (none: no
  * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
  * whose {@code condition} fails is shown greyed out with {@code locked_text} (a text component) as the reason, or, with no
@@ -68,9 +71,14 @@ import org.slf4j.Logger;
  * one without is left out when the data loads, with a warning, so no shelf is an unlimited source of money (design doc,
  * income and sinks). A shelf left with no offers is left out too.
  */
-public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> offers) {
+public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> offers, Optional<ResourceLocation> style) {
     private static final Logger LOG = LogUtils.getLogger();
     public static final int DAY_MINUTES = 24 * 60;
+
+    /** A shelf in the default skin (tests and scenes). */
+    public Shelf(Optional<Component> title, int restockMinutes, List<Offer> offers) {
+        this(title, restockMinutes, offers, Optional.empty());
+    }
 
     public record Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward,
                         Optional<Integer> limit, Optional<Condition> condition, Optional<String> category,
@@ -170,7 +178,8 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
     public static final Codec<Shelf> CODEC = RecordCodecBuilder.create(i -> i.group(
             ComponentSerialization.CODEC.optionalFieldOf("title").forGetter(Shelf::title),
             ExtraCodecs.POSITIVE_INT.optionalFieldOf("restock_minutes", DAY_MINUTES).forGetter(Shelf::restockMinutes),
-            Offer.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("offers").forGetter(Shelf::offers)
+            Offer.CODEC.listOf(1, Integer.MAX_VALUE).fieldOf("offers").forGetter(Shelf::offers),
+            ResourceLocation.CODEC.optionalFieldOf("style").forGetter(Shelf::style)
     ).apply(i, Shelf::new));
 
     /** Every shelf in the loaded data packs, as {@link #checked} leaves it. */
@@ -216,7 +225,7 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             LOG.warn("Shelf {} has no offers left; it is left out", id);
             return Optional.empty();
         }
-        return Optional.of(new Shelf(shelf.title(), shelf.restockMinutes(), List.copyOf(kept)));
+        return Optional.of(new Shelf(shelf.title(), shelf.restockMinutes(), List.copyOf(kept), shelf.style()));
     }
 
     /** Reads {@code data/<namespace>/apoc_trade/shelf/}, then {@link #checked checks} each shelf. */

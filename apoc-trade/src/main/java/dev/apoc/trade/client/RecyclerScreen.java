@@ -227,15 +227,15 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
         if (stack.isEmpty()) return List.of();
         RecyclerView.SlotQuote q = menu.view().slot(slot);
         UiSkin skin = UiSkin.get();
-        if (q.refusal() != RecyclerProfile.Refusal.NONE) return List.of(refusalText(q.refusal()).copy().withColor(skin.colour(UiSkin.NEGATIVE)));
+        if (q.refusal() != RecyclerProfile.Refusal.NONE) return List.of(refusalText(q.refusal()).copy().withColor(skin.tooltipColour(UiSkin.NEGATIVE)));
         List<Component> lines = new ArrayList<>();
-        lines.add(Component.translatable("apoc_trade.recycler.price_each", Mailbox.money(q.unit())).withColor(skin.colour(UiSkin.PRICE)));
+        lines.add(Component.translatable("apoc_trade.recycler.price_each", Mailbox.money(q.unit())).withColor(skin.tooltipColour(UiSkin.PRICE)));
         if (stack.getCount() > 1) {
             lines.add(Component.translatable("apoc_trade.recycler.price_stack", stack.getCount(), Mailbox.money(q.unit() * stack.getCount()))
-                    .withColor(skin.colour(UiSkin.PRICE)));
+                    .withColor(skin.tooltipColour(UiSkin.PRICE)));
         }
         lines.add(Component.translatable(picked.contains(slot) ? "apoc_trade.recycler.already" : "apoc_trade.recycler.click_add")
-                .withColor(skin.colour(UiSkin.MUTED)));
+                .withColor(skin.tooltipColour(UiSkin.MUTED)));
         return lines;
     }
 
@@ -243,14 +243,14 @@ public final class RecyclerScreen extends TradeScreen<RecyclerMenu, RecyclerView
         UiSkin skin = UiSkin.get();
         List<Component> lines = new ArrayList<>();
         if (e.refusal() != RecyclerProfile.Refusal.NONE) {
-            lines.add(refusalText(e.refusal()).copy().withColor(skin.colour(UiSkin.NEGATIVE)));
+            lines.add(refusalText(e.refusal()).copy().withColor(skin.tooltipColour(UiSkin.NEGATIVE)));
         } else {
-            lines.add(Component.translatable("apoc_trade.recycler.price_each", Mailbox.money(e.unit())).withColor(skin.colour(UiSkin.PRICE)));
+            lines.add(Component.translatable("apoc_trade.recycler.price_each", Mailbox.money(e.unit())).withColor(skin.tooltipColour(UiSkin.PRICE)));
             if (e.take() < e.stack().getCount()) {
-                lines.add(Component.translatable("apoc_trade.recycler.partial_row", e.take(), e.stack().getCount()).withColor(skin.colour(UiSkin.WARNING)));
+                lines.add(Component.translatable("apoc_trade.recycler.partial_row", e.take(), e.stack().getCount()).withColor(skin.tooltipColour(UiSkin.WARNING)));
             }
         }
-        lines.add(Component.translatable("apoc_trade.recycler.click_remove").withColor(skin.colour(UiSkin.MUTED)));
+        lines.add(Component.translatable("apoc_trade.recycler.click_remove").withColor(skin.tooltipColour(UiSkin.MUTED)));
         return lines;
     }
 

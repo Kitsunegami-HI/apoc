@@ -6,11 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.serialization.JsonOps;
+import dev.apoc.ui.SkinSpec;
+import dev.apoc.ui.Skins;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -21,28 +24,57 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every sprite the widgets draw is in the skin, with an mcmeta vanilla accepts that matches the picture; both language
- * files name every key the code uses.
+ * Every skin the library ships has a style that reads cleanly, and either all the sprites the widgets draw or none, each
+ * with an mcmeta vanilla accepts that matches the picture. A skin with sprites of its own has all the colours and sizes
+ * too. Both language files name every key the code uses.
  */
 class SkinAssetsTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources"));
-    private static final Path SPRITES = RESOURCES.resolve("assets/apoc_ui/textures/gui/sprites");
+
+    private static Path file(ResourceLocation id) {
+        return RESOURCES.resolve("assets").resolve(id.getNamespace()).resolve(id.getPath());
+    }
+
+    private static List<ResourceLocation> sprites(ResourceLocation skin) {
+        return UiSprites.ALL.stream().map(s -> Skins.sprite(skin, UiSprites.name(s))).filter(s -> Files.exists(file(Skins.picture(s)))).toList();
+    }
 
     @Test
-    void everySpriteIsThereAndStretchesAsItSays() throws IOException {
-        for (ResourceLocation sprite : UiSprites.ALL) {
-            Path png = SPRITES.resolve(sprite.getPath() + ".png");
-            assertTrue(Files.isRegularFile(png), "no sprite " + sprite);
-            BufferedImage image = ImageIO.read(png.toFile());
-            Path meta = SPRITES.resolve(sprite.getPath() + ".png.mcmeta");
-            if (!Files.exists(meta)) continue;
-            JsonObject json = JsonParser.parseString(Files.readString(meta)).getAsJsonObject();
-            GuiSpriteScaling scaling = GuiSpriteScaling.CODEC.parse(JsonOps.INSTANCE, json.getAsJsonObject("gui").get("scaling"))
-                    .getOrThrow(e -> new AssertionError(sprite + ".png.mcmeta: " + e));
-            if (scaling instanceof GuiSpriteScaling.NineSlice nine) {
-                assertEquals(image.getWidth(), nine.width(), sprite + ": nine-slice width is the picture's");
-                assertEquals(image.getHeight(), nine.height(), sprite + ": nine-slice height is the picture's");
+    void everySkinHasAllItsSpritesOrNone() throws IOException {
+        assertEquals(UiSprites.ALL.size(), sprites(Skins.DEFAULT).size(), "the default skin has every sprite");
+        for (ResourceLocation skin : Skins.BUILT_IN) {
+            List<ResourceLocation> sprites = sprites(skin);
+            assertTrue(sprites.isEmpty() || sprites.size() == UiSprites.ALL.size(), skin + " has only " + sprites);
+            for (ResourceLocation sprite : sprites) {
+                Path png = file(Skins.picture(sprite));
+                BufferedImage image = ImageIO.read(png.toFile());
+                Path meta = png.resolveSibling(png.getFileName() + ".mcmeta");
+                if (!Files.exists(meta)) continue;
+                JsonObject json = JsonParser.parseString(Files.readString(meta)).getAsJsonObject();
+                GuiSpriteScaling scaling = GuiSpriteScaling.CODEC.parse(JsonOps.INSTANCE, json.getAsJsonObject("gui").get("scaling"))
+                        .getOrThrow(e -> new AssertionError(sprite + ".png.mcmeta: " + e));
+                if (scaling instanceof GuiSpriteScaling.NineSlice nine) {
+                    assertEquals(image.getWidth(), nine.width(), sprite + ": nine-slice width is the picture's");
+                    assertEquals(image.getHeight(), nine.height(), sprite + ": nine-slice height is the picture's");
+                }
             }
+        }
+    }
+
+    @Test
+    void everySkinsStyleReadsCleanly() throws IOException {
+        for (ResourceLocation skin : Skins.BUILT_IN) {
+            SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(file(Skins.styleFile(skin)))));
+            assertEquals(List.of(), parsed.problems(), skin.toString());
+            Set<String> colours = parsed.spec().colours().keySet();
+            for (String key : colours) {
+                if (key.startsWith("tooltip.")) {
+                    assertTrue(SkinSpec.STANDARD_COLOURS.containsKey(key.replaceFirst("tooltip", "text")), skin + ": no text colour for " + key);
+                }
+            }
+            if (sprites(skin).isEmpty()) continue;
+            assertTrue(colours.containsAll(SkinSpec.STANDARD_COLOURS.keySet()), skin + " lacks colours");
+            assertTrue(parsed.spec().metrics().keySet().containsAll(SkinSpec.STANDARD_METRICS.keySet()), skin + " lacks sizes");
         }
     }
 

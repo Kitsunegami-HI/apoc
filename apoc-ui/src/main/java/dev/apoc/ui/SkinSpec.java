@@ -11,15 +11,16 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * What a skin's style json says ({@code assets/apoc_ui/ui_style.json}, the format of art's style samples for #133):
- * named colours and named sizes in sections, and whether text has a shadow. The look itself is the sprites beside it
- * ({@code assets/apoc_ui/textures/gui/sprites/ui/}); a resource pack replaces either or both.
+ * What a skin's style json says ({@code assets/<namespace>/apoc_ui/skin/<path>.json}, see {@link Skins}; the format of
+ * art's style samples for #133): named colours and named sizes in sections, and whether text has a shadow. The look
+ * itself is the skin's sprites ({@code textures/gui/sprites/skin/<path>/}); a resource pack replaces either or both.
  *
  * <pre>{@code
  * {
  *   "name": "placeholder",
  *   "shadow": false,
  *   "text":    { "body": "#E6E0D2", "title": "#F0C890" },
+ *   "tooltip": { "body": "#E6E0D2" },
  *   "lines":   { "divider": "#3A3C42" },
  *   "fills":   { "backdrop": "#A0101114" },
  *   "spacing": { "padding": 8, "row_height": 20 },
@@ -33,7 +34,10 @@ import java.util.Optional;
  * changes. Unknown sections and keys are kept, so a mod can keep colours and sizes of its own in the skin (read with a
  * default of its own). A bad entry is skipped and reported; the rest still loads.
  *
- * <p>Common code (no client classes), so a server-side test can check the file the library ships.
+ * <p>{@code tooltip} is optional: the {@code text} colours as they are in tooltips, under the same names, for a skin whose
+ * tooltips are dark and panels light. Where there is none, the {@code text} colour is used.
+ *
+ * <p>Common code (no client classes), so a server-side test can check the files the library ships.
  */
 public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<String, Integer> colours, Map<String, Integer> metrics) {
     /** The largest size accepted (timings are in milliseconds). */
