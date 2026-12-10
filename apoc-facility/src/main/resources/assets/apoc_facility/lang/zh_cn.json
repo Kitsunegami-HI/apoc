@@ -149,5 +149,6 @@
   "structure.apoc_facility.road_outpost": "路卡",
   "structure.apoc_facility.safehouse": "安全屋",
   "structure.apoc_facility.small_camp": "野战营地",
-  "structure.apoc_facility.strongpoint": "据点"
+  "structure.apoc_facility.strongpoint": "据点",
+  "structure.apoc_facility.military_base": "军事基地"
 }

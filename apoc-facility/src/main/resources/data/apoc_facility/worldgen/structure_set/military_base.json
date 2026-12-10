@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_facility:military_base",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_facility:military_base_desert",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 64,
+    "separation": 24,
+    "salt": 58319427,
+    "exclusion_zone": {
+      "other_set": "apoc_facility:military",
+      "chunk_count": 5
+    }
+  }
+}

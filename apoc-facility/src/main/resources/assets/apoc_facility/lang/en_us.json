@@ -149,5 +149,6 @@
   "structure.apoc_facility.road_outpost": "Checkpoint",
   "structure.apoc_facility.safehouse": "Safehouse",
   "structure.apoc_facility.small_camp": "Field Camp",
-  "structure.apoc_facility.strongpoint": "Strongpoint"
+  "structure.apoc_facility.strongpoint": "Strongpoint",
+  "structure.apoc_facility.military_base": "Military Base"
 }
