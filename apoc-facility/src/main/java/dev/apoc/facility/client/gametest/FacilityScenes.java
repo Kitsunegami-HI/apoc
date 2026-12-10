@@ -51,7 +51,9 @@ public final class FacilityScenes {
     private static final int SCENE_TICKS = 20;
 
     private static final BlockPos ORIGIN_WATCH_WOOD = new BlockPos(0, -61, 0);
+    private static final BlockPos ORIGIN_ROAD_WOOD = new BlockPos(50, -61, 0);
     private static final BlockPos ORIGIN_WATCH_DESERT = new BlockPos(0, -61, 60);
+    private static final BlockPos ORIGIN_ROAD_DESERT = new BlockPos(50, -61, 60);
 
     private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
 
@@ -68,7 +70,17 @@ public final class FacilityScenes {
             new Shot("apoc-facility-watch_outpost-interior.png", ORIGIN_WATCH_WOOD, 6000L,
                     new Vec3(5.6, 2.3, 8.7), new Vec3(3.9, 1.4, 7.6)),
             new Shot("apoc-facility-watch_outpost-desert.png", ORIGIN_WATCH_DESERT, 6000L,
-                    new Vec3(-4.5, 11.0, -5.5), new Vec3(9.5, 5.0, 9.5))
+                    new Vec3(-4.5, 11.0, -5.5), new Vec3(9.5, 5.0, 9.5)),
+
+            // Road Outpost (Woodland + Desert)
+            new Shot("apoc-facility-road_outpost-day.png", ORIGIN_ROAD_WOOD, 6000L,
+                    new Vec3(-3.5, 11.5, -7.0), new Vec3(14.5, 4.0, 9.5)),
+            new Shot("apoc-facility-road_outpost-night.png", ORIGIN_ROAD_WOOD, 18000L,
+                    new Vec3(-3.5, 11.5, -7.0), new Vec3(14.5, 4.0, 9.5)),
+            new Shot("apoc-facility-road_outpost-interior.png", ORIGIN_ROAD_WOOD, 6000L,
+                    new Vec3(10.2, 3.8, 14.5), new Vec3(15.5, 2.7, 11.2)),
+            new Shot("apoc-facility-road_outpost-desert.png", ORIGIN_ROAD_DESERT, 6000L,
+                    new Vec3(-3.5, 11.5, -7.0), new Vec3(14.5, 4.0, 9.5))
     );
     private static List<Shot> shots = List.of();
 
@@ -186,7 +198,9 @@ public final class FacilityScenes {
         }
 
         placeTemplate(overworld, "watch_outpost/woodland", ORIGIN_WATCH_WOOD);
+        placeTemplate(overworld, "road_outpost/woodland", ORIGIN_ROAD_WOOD);
         placeTemplate(overworld, "watch_outpost/desert", ORIGIN_WATCH_DESERT);
+        placeTemplate(overworld, "road_outpost/desert", ORIGIN_ROAD_DESERT);
     }
 
     private static void placeTemplate(ServerLevel level, String path, BlockPos origin) {
