@@ -64,6 +64,8 @@
     "apoc_facility:mortar",
     "apoc_facility:auto_turret",
     "apoc_facility:searchlight",
+    "apoc_facility:mast_pole",
+    "apoc_facility:mast_head",
     "apoc_facility:ammo_shelf",
     "apoc_facility:ordnance_rack",
     "apoc_facility:gun_workbench",

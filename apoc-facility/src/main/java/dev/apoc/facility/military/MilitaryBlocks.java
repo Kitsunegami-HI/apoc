@@ -1,6 +1,8 @@
 package dev.apoc.facility.military;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.light.LampBlock;
+import dev.apoc.facility.light.LampKind;
 import dev.apoc.facility.weapon.HeavyMachineGunBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -254,9 +256,13 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<FixedWeaponBlock> AUTO_TURRET = reg("auto_turret",
             () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.AUTO_TURRET,
                     prop(MapColor.METAL, 3.5f, 9.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<PowerStateBlock> SEARCHLIGHT = reg("searchlight",
-            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.SEARCHLIGHT, false, true,
-                    litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
+    public static final DeferredBlock<LampBlock> SEARCHLIGHT = reg("searchlight",
+            () -> new LampBlock(LampKind.SEARCHLIGHT, litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> MAST_POLE = reg("mast_pole",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.ANTENNA,
+                    prop(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<LampBlock> MAST_HEAD = reg("mast_head",
+            () -> new LampBlock(LampKind.MAST, litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
 
     // --- 5b. Armory / ordnance warehouse props (4 IDs) --------------------------------------------------------------
     public static final DeferredBlock<HorizontalPropBlock> AMMO_SHELF = reg("ammo_shelf",
