@@ -7,6 +7,7 @@ import dev.apoc.ark.protect.ArkBuilders;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.ark.warehouse.Delivery;
 import dev.apoc.ark.warehouse.DeliveryMenu;
 import dev.apoc.ark.warehouse.Warehouse;
@@ -209,21 +210,21 @@ public final class WarehouseTests {
         use(h, player, ArkBlocks.WAREHOUSE_CABINET.get());
         h.assertFalse(player.containerMenu instanceof WarehouseMenu, "a cabinet on the surface opened");
         try {
-            Warehouse.setTestSafehouses(safehouse(h.absolutePos(AT).offset(0, 0, 6)));
+            Safehouses.setTestQuery(safehouse(h.absolutePos(AT).offset(0, 0, 6)));
             use(h, player, ArkBlocks.WAREHOUSE_CABINET.get());
             h.assertFalse(player.containerMenu instanceof WarehouseMenu, "a cabinet outside the safehouse opened");
-            Warehouse.setTestSafehouses(safehouse(h.absolutePos(AT).offset(0, 0, 5)));
+            Safehouses.setTestQuery(safehouse(h.absolutePos(AT).offset(0, 0, 5)));
             use(h, player, ArkBlocks.WAREHOUSE_CABINET.get());
             h.assertTrue(player.containerMenu instanceof WarehouseMenu && player.containerMenu.stillValid(player), "a cabinet in a safehouse did not open");
-            Warehouse.setTestSafehouses(safehouse(null));
+            Safehouses.setTestQuery(safehouse(null));
             h.assertFalse(player.containerMenu.stillValid(player), "the cabinet stayed open when the safehouse fell");
-            Warehouse.setTestSafehouses(safehouse(h.absolutePos(AT)));
+            Safehouses.setTestQuery(safehouse(h.absolutePos(AT)));
             h.assertTrue(player.containerMenu.stillValid(player), "the cabinet is shut in a safehouse");
             player.setHealth(0);
             h.assertFalse(player.containerMenu.stillValid(player), "the cabinet stayed open for a dead player");
             player.setHealth(20);
         } finally {
-            Warehouse.setTestSafehouses(null);
+            Safehouses.setTestQuery(null);
         }
         TestPlayers.leave(player);
         h.succeed();
@@ -249,7 +250,7 @@ public final class WarehouseTests {
         Warehouse.of(player).setStackInSlot(9, new ItemStack(Items.DIAMOND, 5));
         try {
             ArkConfig.overrideStorage(new ArkConfig.Storage(9, 0));
-            Warehouse.setTestSafehouses(safehouse(h.absolutePos(AT)));
+            Safehouses.setTestQuery(safehouse(h.absolutePos(AT)));
             use(h, player, ArkBlocks.WAREHOUSE_CABINET.get());
             player.containerMenu.clicked(9, 0, ClickType.QUICK_MOVE, player);
             h.assertTrue(count(Warehouse.of(player), Items.DIAMOND) == 5, "a slot out of use gave up what is in it");
@@ -263,7 +264,7 @@ public final class WarehouseTests {
             player.closeContainer();
             h.assertTrue(send(h, player, player.getInventory().getItem(0)) == Delivery.Outcome.NO_ROOM, "the machine sent to a full warehouse");
         } finally {
-            Warehouse.setTestSafehouses(null);
+            Safehouses.setTestQuery(null);
             ArkConfig.overrideStorage(null);
         }
         TestPlayers.leave(player);

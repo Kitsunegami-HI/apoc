@@ -43,6 +43,8 @@
   "apoc_ark.pod_screen.surveying": "Surveying %s%%",
   "apoc_ark.pod_screen.camp": "Land at Camp (Free)",
   "apoc_ark.pod_screen.camp_marker": "Camp",
+  "apoc_ark.pod_screen.safehouse": "Safehouse %s",
+  "apoc_ark.pod.safehouse_down": "That safehouse is no longer on",
   "apoc_ark.pod_screen.standard": "Land There",
   "apoc_ark.command.pod.launched": "Launched %s pods",
   "apoc_ark.command.landing.none": "There is no landing area: no ark, or no ground below it",

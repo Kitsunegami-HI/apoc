@@ -335,13 +335,13 @@ public final class StandardPodTests {
             }
         }
         h.assertTrue(pod != null, "no landing pod in the pod bay");
-        PodPayloads.PodChoice choice = new PodPayloads.PodChoice(pod, PodLaunches.CAMP, 0, 0);
+        PodPayloads.PodChoice choice = new PodPayloads.PodChoice(pod, PodLaunches.CAMP, BlockPos.ZERO);
 
         ServerPlayer far = h.makeMockServerPlayerInLevel();
         ArkTravel.bringAboard(far, state.spot(ArkPoint.ARRIVALS).orElseThrow(), ApocArk.id("gametest"));
         h.assertFalse(PodScreens.choose(far, choice), "a choice from across the ark launched a pod");
         h.assertFalse(PodLaunches.launching(far), "a refused choice is on its way");
-        h.assertFalse(PodScreens.choose(far, new PodPayloads.PodChoice(far.blockPosition().below(), PodLaunches.CAMP, 0, 0)),
+        h.assertFalse(PodScreens.choose(far, new PodPayloads.PodChoice(far.blockPosition().below(), PodLaunches.CAMP, BlockPos.ZERO)),
                 "a choice naming a block that is no pod launched one");
 
         ServerPlayer near = atThePodBay(h);
