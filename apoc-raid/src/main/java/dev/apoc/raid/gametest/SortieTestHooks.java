@@ -7,10 +7,14 @@ import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.sortie.SortieSummary;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 
@@ -32,9 +36,23 @@ final class SortieTestHooks {
 
     private SortieTestHooks() {}
 
+    /** Players taken to have a client that shows summaries and says so ({@link #showsSummaries}). */
+    private static final Set<UUID> SHOWING = ConcurrentHashMap.newKeySet();
+    private static final Predicate<ServerPlayer> REAL_CLIENTS = SortieSummary.shownTo;
+
     /** Starts keeping the summaries sent, if not already: before anything a test looks for in {@link #summariesTo}. */
     static void keepSummaries() {
         SortieSummary.onSend = (player, summary) -> SUMMARIES.add(new Sent(player.getUUID(), summary));
+        SortieSummary.shownTo = player -> SHOWING.contains(player.getUUID()) || REAL_CLIENTS.test(player);
+    }
+
+    /**
+     * Takes {@code player} (and them respawned) to have a client that shows summaries and says when it has: the server
+     * keeps a death's summary for them until it hears so. A test player otherwise has none.
+     */
+    static void showsSummaries(ServerPlayer player) {
+        keepSummaries();
+        SHOWING.add(player.getUUID());
     }
 
     /** The summaries sent to {@code player} so far, oldest first. */

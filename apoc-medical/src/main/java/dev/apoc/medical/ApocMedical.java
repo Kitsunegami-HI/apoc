@@ -7,6 +7,7 @@ import dev.apoc.medical.client.BodyHud;
 import dev.apoc.medical.client.DrugHands;
 import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.drug.UseClock;
 import dev.apoc.medical.net.BodySync;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
@@ -30,6 +31,7 @@ public final class ApocMedical {
         Bodies.register(modBus);
         MedicalItems.register(modBus);
         DrugSounds.register(modBus);
+        UseClock.register(modBus);
         modBus.addListener(BodySync::register);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modBus.addListener(BodyHud::register);

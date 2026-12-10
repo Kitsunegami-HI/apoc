@@ -58,7 +58,7 @@ import org.slf4j.Logger;
  * open, in a 1600x900 window and in a 1280x720 one, where it shrinks to clear the chat; downed and being got up by a
  * second player; up again with the lethal wound's clock under the wound list; then, seen from behind, crawling on two
  * disabled legs and standing on them on a painkiller, #112; then each drug use motion part way through a real use, in
- * first person and from the front, #132), all at GUI scale 3, then quits. The state is the server's own, sent to the
+ * first person and from the front, #132, and a few again crouching and downed), all at GUI scale 3, then quits. The state is the server's own, sent to the
  * client as in play; each shot logs the pose the client holds. {@code -PmedicalScenes=hud} or {@code =drugs} takes only
  * those shots.
  */
@@ -72,12 +72,18 @@ public final class HudScenes {
 
     /**
      * A shot: its name, the HUD scale, the window's size, whether the chat is open, what to set up on the server first,
-     * how long to wait before it, where the camera is, and whether the use key is held from a few ticks in (a drug use).
+     * how long to wait before it, where the camera is, whether the use key is held from a few ticks in (a drug use), and
+     * whether the sneak key is held.
      */
     private record Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks,
-            CameraType camera, boolean use) {
+            CameraType camera, boolean use, boolean crouch) {
         Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks) {
-            this(name, scale, width, height, chat, setup, ticks, CameraType.FIRST_PERSON, false);
+            this(name, scale, width, height, chat, setup, ticks, CameraType.FIRST_PERSON, false, false);
+        }
+
+        Shot(String name, double scale, int width, int height, boolean chat, Consumer<ServerPlayer> setup, int ticks, CameraType camera,
+                boolean use) {
+            this(name, scale, width, height, chat, setup, ticks, camera, use, false);
         }
 
         boolean hud() {
@@ -105,7 +111,15 @@ public final class HudScenes {
             use("splint", MedicalItems.SPLINT, b -> b.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1), 27),
             use("pill", MedicalItems.PAINKILLER, b -> b.addWound(Part.CHEST, Injuries.PAIN, 1), 20),
             use("drink", MedicalItems.HERBAL_TEA, b -> hp(b, Part.CHEST, 0.6f), 30),
-            use("kit", MedicalItems.FIELD_KIT, b -> hp(b, Part.LEFT_ARM, 0.5f), 13)).flatMap(List::stream).toList();
+            use("kit", MedicalItems.FIELD_KIT, b -> hp(b, Part.LEFT_ARM, 0.5f), 13),
+            // The arms lean with the body crouching, and lying on the front the motion moves ahead of the head, off the
+            // ground: a two-handed motion low and high in its loop, and the hand to the mouth.
+            List.of(new Shot("use-wrap-crouch-front", 1.0, 1600, 900, false,
+                    p -> holding(p, MedicalItems.BANDAGE.get(), b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1)), USE_AT + 25,
+                    CameraType.THIRD_PERSON_FRONT, true, true)),
+            downed("wrap", MedicalItems.BANDAGE, b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1), 25),
+            downed("splint", MedicalItems.SPLINT, b -> b.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1), 27),
+            downed("pill", MedicalItems.PAINKILLER, b -> b.addWound(Part.CHEST, Injuries.PAIN, 1), 20)).flatMap(List::stream).toList();
     private static final List<Shot> SHOTS = ALL_SHOTS.stream()
             .filter(s -> !"hud".equals(WHICH) || s.hud())
             .filter(s -> !"drugs".equals(WHICH) || !s.hud())
@@ -201,6 +215,7 @@ public final class HudScenes {
             mc.resizeDisplay();
         }
         mc.options.keyUse.setDown(false);
+        mc.options.keyShift.setDown(shot.crouch());
         mc.options.setCameraType(shot.camera());
         mc.gui.getChat().clearMessages(false);
         if (shot.chat()) {
@@ -271,6 +286,22 @@ public final class HudScenes {
         Consumer<ServerPlayer> setup = player -> holding(player, drug.get(), wound);
         return List.of(new Shot("use-" + motion + "-first", 1.0, 1600, 900, false, setup, USE_AT + at, CameraType.FIRST_PERSON, true),
                 new Shot("use-" + motion + "-front", 1.0, 1600, 900, false, setup, USE_AT + at, CameraType.THIRD_PERSON_FRONT, true));
+    }
+
+    /**
+     * The same use downed (#132 follow-up), lying on the front, in first person and from the front; {@code at} as for a
+     * standing use, stretched as the use is (half as long again by default) to catch the motion at the same point.
+     */
+    private static List<Shot> downed(String motion, Supplier<? extends Item> drug, Consumer<Body> wound, int at) {
+        Consumer<ServerPlayer> setup = player -> {
+            holding(player, drug.get(), wound);
+            Downed.enter(player, Bodies.of(player), player.damageSources().generic());
+            Bodies.apply(player, Bodies.of(player));
+        };
+        // The shots are listed before the server config loads: the default downedUseFactor, 1.5.
+        int ticks = USE_AT + at * 3 / 2;
+        return List.of(new Shot("use-" + motion + "-downed-first", 1.0, 1600, 900, false, setup, ticks, CameraType.FIRST_PERSON, true),
+                new Shot("use-" + motion + "-downed-front", 1.0, 1600, 900, false, setup, ticks, CameraType.THIRD_PERSON_FRONT, true));
     }
 
     /** A whole, standing body with one thing wrong, the drug in the main hand and nothing in the other. */

@@ -1,5 +1,6 @@
 package dev.apoc.medical.drug;
 
+import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -14,6 +15,7 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.UseAnim;
+import org.slf4j.Logger;
 
 /**
  * A drug, as data ({@code data/<namespace>/apoc_medical/drug/<name>.json}; design: 医疗 药品与用药 v0.1). Which item it
@@ -132,7 +134,9 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         PILL(UseAnim.NONE, 1, 0.45f),
         KIT(UseAnim.NONE, 3, 0.5f);
 
-        static final Codec<Animation> CODEC = StringRepresentable.fromEnum(Animation::values);
+        /** Reads {@code bandage}, the old name of {@code wrap} (before #132), as {@code wrap}, with a warning. */
+        static final Codec<Animation> CODEC = Codec.STRING.comapFlatMap(Animation::byName, Animation::getSerializedName);
+        private static final Logger LOG = LogUtils.getLogger();
         final UseAnim anim;
         /** How many times the motion goes round over one use; 0 for none of apoc-medical's own. */
         public final int beats;
@@ -143,6 +147,15 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
             this.anim = anim;
             this.beats = beats;
             this.soundAt = soundAt;
+        }
+
+        static DataResult<Animation> byName(String name) {
+            if (name.equals("bandage")) {
+                LOG.warn("Drug animation \"bandage\" is deprecated and read as \"wrap\"; rename it in the data pack");
+                return DataResult.success(WRAP);
+            }
+            for (Animation a : values()) if (a.getSerializedName().equals(name)) return DataResult.success(a);
+            return DataResult.error(() -> "Unknown drug animation: " + name);
         }
 
         /** One of apoc-medical's own motions, drawn by it rather than by vanilla. */
