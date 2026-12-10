@@ -2,6 +2,7 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.ferry.FerryBerth;
@@ -204,6 +205,10 @@ public final class FerryBerthTests {
                         h.assertTrue(Math.abs(at.getX() - 256) <= 8 && Math.abs(at.getZ() - 256) <= 8, "landed at " + at + ", not at the camp");
                     }
                     for (ServerPlayer p : staying) h.assertTrue(p.level().dimension() == Level.NETHER && !LANDED.containsKey(p), "someone went who should have stayed");
+                    for (ServerPlayer p : going) {
+                        h.assertTrue(TestPlayers.has(p, ArkMilestones.FERRY) && !TestPlayers.has(p, ArkMilestones.SAFEHOUSE), "not the milestones of going to the camp");
+                    }
+                    for (ServerPlayer p : staying) h.assertFalse(TestPlayers.has(p, ArkMilestones.FERRY), "a milestone for staying");
                     h.assertTrue(berthed(h).orElseThrow().leaves() != FerryFlight.STAYS, "the ferry stays at its berth");
                     h.assertFalse(FerryBerth.depart(staying.get(1), PodLaunches.CAMP, BlockPos.ZERO), "it was sent off while it was away");
                 })
@@ -245,6 +250,8 @@ public final class FerryBerthTests {
                     int dx = Math.abs(at.getX() - generator.getX()), dz = Math.abs(at.getZ() - generator.getZ());
                     h.assertTrue(at.getY() == FEET && Math.max(dx, dz) == 3, "landed at " + at + ", not on the open floor round " + generator);
                     h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).isEmpty(), "a ferry stands where there is no pad");
+                    h.assertTrue(TestPlayers.has(players.getFirst(), ArkMilestones.FERRY) && TestPlayers.has(players.getFirst(), ArkMilestones.SAFEHOUSE),
+                            "not the milestones of going to a safehouse");
                 })
                 .thenWaitUntil(() -> waitsAtTheBerth(h))
                 .thenExecute(() -> {

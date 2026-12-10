@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "apoc_ark:delivery_machine"
+    },
+    "title": {
+      "translate": "apoc_ark.advancement.delivery"
+    },
+    "description": {
+      "translate": "apoc_ark.advancement.delivery.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

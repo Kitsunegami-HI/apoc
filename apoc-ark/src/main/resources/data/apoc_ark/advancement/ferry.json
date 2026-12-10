@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "apoc_ark:ferry_desk"
+    },
+    "title": {
+      "translate": "apoc_ark.advancement.ferry"
+    },
+    "description": {
+      "translate": "apoc_ark.advancement.ferry.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
