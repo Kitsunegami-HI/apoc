@@ -100,6 +100,7 @@ public final class FxClient {
      * with the level; atmospheres with the level or the dimension (they outlast a respawn).
      */
     public static void reset() {
+        Malaise.jump(Malaise.NONE);
         ScreenState.clear();
         CameraDirector.reset();
     }

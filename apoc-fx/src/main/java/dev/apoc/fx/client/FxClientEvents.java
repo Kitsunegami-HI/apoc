@@ -52,6 +52,7 @@ public final class FxClientEvents {
         FxClock.tick(mc);
         // Only on ticks the clock counted, or holding the cover would run its timeline backwards.
         ScreenState.tick(mc.screen instanceof ReceivingLevelScreen && mc.level != null && !mc.isPaused());
+        if (mc.level != null && !mc.isPaused()) Malaise.tick();
         Dissolves.tick();
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
     }

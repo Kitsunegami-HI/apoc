@@ -1,0 +1,13 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:malaise",
+  "samplers": [{ "name": "DiffuseSampler" }],
+  "uniforms": [
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "Ghost", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Fever", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Lights", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Gray", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Time", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}

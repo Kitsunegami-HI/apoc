@@ -40,6 +40,7 @@ import org.lwjgl.opengl.GL30;
  *     beams of light ({@link LightBeams}), after the particles and before the grade;</li>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
+ *     <li>how it looks to a player who is unwell ({@link Malaise});</li>
  *     <li>the film grade of a camera shot ({@link CameraShot#cinema()}).</li>
  * </ol>
  * A new pass goes in by what it should work on: dimming and colour changes before glowing effects, stylising after
@@ -57,7 +58,7 @@ public final class FxPasses {
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
     /** {@code airDepth}: the atmosphere or the beams need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, atmosphere, beams, airDepth;
+    private static boolean wantDepth, depthValid, dissolving, atmosphere, beams, airDepth, unwell;
 
     private FxPasses() {}
 
@@ -68,6 +69,7 @@ public final class FxPasses {
         dissolving = Dissolves.active();
         atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
         beams = LightBeams.frame();
+        unwell = Malaise.drawn();
         airDepth = beams || atmosphere && AtmosphereRenderer.needsDepth();
         wantDepth = ScreenState.focus() != null || dissolving || airDepth;
         if (!anyActive() && !wantDepth) return;
@@ -85,7 +87,7 @@ public final class FxPasses {
     }
 
     private static boolean anyActive() {
-        return atmosphere || beams || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return atmosphere || beams || unwell || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -181,6 +183,23 @@ public final class FxPasses {
                 sh.safeGetUniform("Amount").set(w);
                 quad(sh, main);
             }
+        }
+
+        if (unwell && FxShaders.malaise != null) {
+            Malaise m = Malaise.now();
+            double seconds = FxClock.now() / 20;
+            boolean steady = mc.options.hideLightningFlash().get();
+            blit(main, copy, GL11.GL_NEAREST);
+            ShaderInstance sh = FxShaders.malaise;
+            sh.setSampler("DiffuseSampler", copy.getColorTextureId());
+            sh.safeGetUniform("OutSize").set((float) main.width, (float) main.height);
+            sh.safeGetUniform("Ghost").set(m.doubling(seconds) * Malaise.distortion());
+            sh.safeGetUniform("Fever").set(m.throb(seconds, steady));
+            sh.safeGetUniform("Lights").set(steady ? 0 : m.lights());
+            sh.safeGetUniform("Gray").set(m.gray());
+            // An hour on, it starts over: a float keeps no more than that exactly enough.
+            sh.safeGetUniform("Time").set((float) (seconds % 3600));
+            quad(sh, main);
         }
 
         float grade = CameraDirector.has(CameraShot.CINEMA) ? CameraDirector.weight() : 0;

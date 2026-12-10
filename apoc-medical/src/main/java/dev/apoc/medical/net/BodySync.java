@@ -44,9 +44,9 @@ public final class BodySync {
      * when joining instead of failing on a packet later. 2: the drug use motions (#132) added animations, which
      * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
      * 4: the infection's symptoms (#187). 5: where a drug goes has what it cures as well (the surgery kit, #135).
-     * 6: symptoms by name (M2.5).
+     * 6: symptoms by name (M2.5). 7: two more of them.
      */
-    static final String VERSION = "6";
+    static final String VERSION = "7";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
