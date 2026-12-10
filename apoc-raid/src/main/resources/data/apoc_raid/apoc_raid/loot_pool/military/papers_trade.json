@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_trade" }],
+  "sort": "papers",
+  "items": [
+    {"item": "apoc_trade:research_notes", "weight": 3, "worth": 40},
+    {"item": "apoc_trade:blueprint_fragment", "weight": 3, "worth": 40}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "sort": "gear",
+  "items": [
+    {"item": "minecraft:leather_helmet", "weight": 4, "worth": 16},
+    {"item": "minecraft:leather_chestplate", "weight": 4, "worth": 26},
+    {"item": "minecraft:leather_leggings", "weight": 4, "worth": 22},
+    {"item": "minecraft:leather_boots", "weight": 4, "worth": 13},
+    {"item": "minecraft:chainmail_helmet", "weight": 5, "worth": 18},
+    {"item": "minecraft:chainmail_chestplate", "weight": 5, "worth": 30},
+    {"item": "minecraft:chainmail_leggings", "weight": 5, "worth": 26},
+    {"item": "minecraft:chainmail_boots", "weight": 5, "worth": 15},
+    {"item": "minecraft:iron_helmet", "weight": 5, "worth": 21},
+    {"item": "minecraft:iron_chestplate", "weight": 5, "worth": 34},
+    {"item": "minecraft:iron_leggings", "weight": 5, "worth": 30},
+    {"item": "minecraft:iron_boots", "weight": 5, "worth": 17},
+    {"item": "minecraft:diamond_helmet", "weight": 1, "worth": 130},
+    {"item": "minecraft:diamond_chestplate", "weight": 1, "worth": 210},
+    {"item": "minecraft:diamond_leggings", "weight": 1, "worth": 185},
+    {"item": "minecraft:diamond_boots", "weight": 1, "worth": 105},
+    {"item": "minecraft:torch", "max": 16, "weight": 6, "worth": 0.3},
+    {"item": "minecraft:flint_and_steel", "weight": 4, "worth": 5},
+    {"item": "minecraft:shears", "weight": 3, "worth": 9},
+    {"item": "minecraft:iron_pickaxe", "weight": 3, "worth": 14},
+    {"item": "minecraft:iron_shovel", "weight": 3, "worth": 5},
+    {"item": "minecraft:bucket", "weight": 3, "worth": 13},
+    {"item": "minecraft:compass", "weight": 3, "worth": 19},
+    {"item": "minecraft:clock", "weight": 2, "worth": 28},
+    {"item": "minecraft:spyglass", "weight": 3, "worth": 5},
+    {"item": "minecraft:lead", "max": 2, "weight": 2, "worth": 4},
+    {"item": "apoc_raid:signal_flare", "max": 2, "weight": 4, "worth": 15},
+    {"item": "minecraft:ender_pearl", "max": 4, "weight": 1, "worth": 8}
+  ]
+}

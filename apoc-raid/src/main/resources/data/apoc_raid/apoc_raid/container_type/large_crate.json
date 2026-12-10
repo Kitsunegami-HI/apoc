@@ -1,6 +1,13 @@
 {
+  "value": 1.5,
+  "sorts": [
+    "junk",
+    "food",
+    "ammo",
+    "gear",
+    "goods"
+  ],
   "loot_table": "apoc_raid:container/large_crate",
   "rows": 6,
-  "search_time": 1.0,
-  "tier_bonus": 1
+  "search_time": 1.0
 }

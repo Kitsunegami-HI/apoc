@@ -1,0 +1,17 @@
+{
+  "sort": "medicine",
+  "items": [
+    {"item": "minecraft:glass_bottle", "max": 4, "weight": 6, "worth": 0.5},
+    {"item": "minecraft:honey_bottle", "max": 2, "weight": 6, "worth": 3},
+    {"item": "minecraft:glistering_melon_slice", "max": 3, "weight": 4, "worth": 7},
+    {"item": "minecraft:fermented_spider_eye", "max": 3, "weight": 2, "worth": 3},
+    {"item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:healing"}}}, "weight": 6, "worth": 10},
+    {"item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}, "weight": 5, "worth": 18},
+    {"item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:strong_healing"}}}, "weight": 3, "worth": 15},
+    {"item": {"id": "minecraft:splash_potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:healing"}}}, "weight": 3, "worth": 14},
+    {"item": "minecraft:golden_apple", "max": 2, "weight": 3, "worth": 50},
+    {"item": "minecraft:enchanted_golden_apple", "weight": 1, "worth": 80},
+    {"item": "apoc_raid:gas_filter", "max": 2, "weight": 4, "worth": 22},
+    {"item": "apoc_raid:surgical_set", "weight": 4, "worth": 30}
+  ]
+}

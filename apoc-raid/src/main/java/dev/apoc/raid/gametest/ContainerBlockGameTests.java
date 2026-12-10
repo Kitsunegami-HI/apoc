@@ -474,22 +474,4 @@ public final class ContainerBlockGameTests {
         h.assertTrue(data != null && data.copyTag().getString("type").equals("apoc_raid:sack"), "picked the kind " + data);
         h.succeed();
     }
-
-    /** tier_bonus: the kind finds what a higher tier would (fixed_graded: +2), kept within 1-5. */
-    @GameTest(template = EMPTY)
-    public static void tierBonusLiftsTheRoll(GameTestHelper h) {
-        h.setBlock(new BlockPos(1, 1, 1), Loot.BLOCK.get());
-        LootContainerBlockEntity container = h.getBlockEntity(new BlockPos(1, 1, 1));
-        container.setType(ApocRaid.id("gametest/fixed_graded"));
-        container.prepare(region(1), null);
-        boolean diamond = false;
-        for (int i = 0; i < container.search().size(); i++) diamond |= container.search().item(i).is(Items.DIAMOND);
-        h.assertTrue(diamond, "a tier 1 region with +2 did not roll what tier 3 finds");
-        ContainerType graded = ContainerTypes.get(ApocRaid.id("gametest/fixed_graded")).orElseThrow();
-        h.assertTrue(graded.rollingIn(region(5)).tier() == 5, "the bonus went past tier 5");
-        h.assertTrue(new ContainerType(graded.lootTable(), 1, 1, -4).rollingIn(region(2)).tier() == 1, "a negative bonus went under tier 1");
-        h.assertTrue(ContainerTypes.get(ApocRaid.id("locker")).orElseThrow().tierBonus() == 1
-                && ContainerTypes.get(ApocRaid.id("supply")).orElseThrow().tierBonus() == 2, "the shipped grades are off");
-        h.succeed();
-    }
 }

@@ -1,6 +1,9 @@
 {
+  "value": 1.8,
+  "sorts": [
+    "weapon"
+  ],
   "loot_table": "apoc_raid:container/weapon_crate",
   "rows": 2,
-  "search_time": 1.0,
-  "tier_bonus": 1
+  "search_time": 1.0
 }

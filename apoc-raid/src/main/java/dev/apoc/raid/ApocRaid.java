@@ -17,6 +17,7 @@ import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.gate.SpawnGate;
 import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.loot.MilitaryGoods;
 import dev.apoc.raid.loot.world.SearchableBlocks;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.RaidRegionQuery;
@@ -50,6 +51,7 @@ public final class ApocRaid {
         SpawnGate.register(modBus);
         SearchMenu.register(modBus);
         Loot.register(modBus);
+        MilitaryGoods.register(modBus);
         SearchableBlocks.register(modBus);
         Sorties.register(modBus);
         PlayerDifficulty.register(modBus);

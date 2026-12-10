@@ -1,4 +1,8 @@
 {
+  "value": 1.8,
+  "sorts": [
+    "goods"
+  ],
   "loot_table": "apoc_raid:container/suitcase",
   "rows": 1,
   "search_time": 1.0

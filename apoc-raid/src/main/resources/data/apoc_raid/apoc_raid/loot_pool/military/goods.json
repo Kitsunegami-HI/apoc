@@ -1,0 +1,29 @@
+{
+  "sort": "goods",
+  "items": [
+    {"item": "apoc_raid:scrap_wiring", "max": 3, "worth": 5},
+    {"item": "apoc_raid:screw_tin", "max": 2, "worth": 6},
+    {"item": "apoc_raid:ration_can", "max": 2, "worth": 8},
+    {"item": "apoc_raid:dry_batteries", "max": 3, "worth": 8},
+    {"item": "apoc_raid:gun_oil", "max": 2, "worth": 10},
+    {"item": "apoc_raid:dog_tags", "max": 2, "worth": 12},
+    {"item": "apoc_raid:electronic_parts", "max": 3, "weight": 8, "worth": 20},
+    {"item": "apoc_raid:gas_filter", "max": 2, "weight": 8, "worth": 22},
+    {"item": "apoc_raid:radio_parts", "max": 2, "weight": 8, "worth": 25},
+    {"item": "apoc_raid:ballistic_fabric", "max": 2, "weight": 8, "worth": 28},
+    {"item": "apoc_raid:surgical_set", "weight": 8, "worth": 30},
+    {"item": "apoc_raid:field_phone", "weight": 8, "worth": 32},
+    {"item": "apoc_raid:optical_lens", "max": 2, "weight": 6, "worth": 45},
+    {"item": "apoc_raid:tool_set", "weight": 6, "worth": 50},
+    {"item": "apoc_raid:circuit_board", "max": 2, "weight": 6, "worth": 60},
+    {"item": "apoc_raid:plastic_explosive", "max": 2, "weight": 6, "worth": 70},
+    {"item": "apoc_raid:encrypted_drive", "weight": 6, "worth": 80},
+    {"item": "apoc_raid:night_vision_tube", "weight": 6, "worth": 90},
+    {"item": "apoc_raid:guidance_chip", "weight": 4, "worth": 130},
+    {"item": "apoc_raid:mana_crystal", "weight": 4, "worth": 150},
+    {"item": "apoc_raid:radar_module", "weight": 4, "worth": 180},
+    {"item": "apoc_raid:sealed_dossier", "weight": 4, "worth": 200},
+    {"item": "apoc_raid:reactor_core", "weight": 2, "worth": 300},
+    {"item": "apoc_raid:pathogen_sample", "weight": 2, "worth": 350}
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "sort": "valuables",
+  "items": [
+    {"item": "minecraft:gold_nugget", "max": 8, "weight": 6, "worth": 0.7},
+    {"item": "minecraft:gold_ingot", "max": 4, "weight": 8, "worth": 6},
+    {"item": "minecraft:emerald", "max": 4, "weight": 8, "worth": 10},
+    {"item": "minecraft:diamond", "max": 3, "weight": 6, "worth": 25},
+    {"item": "minecraft:lapis_lazuli", "max": 8, "weight": 5, "worth": 0.5},
+    {"item": "minecraft:quartz", "max": 8, "weight": 5, "worth": 3},
+    {"item": "minecraft:amethyst_shard", "max": 6, "weight": 4, "worth": 2},
+    {"item": "minecraft:ender_pearl", "max": 3, "weight": 3, "worth": 8},
+    {"item": "minecraft:golden_apple", "weight": 3, "worth": 50},
+    {"item": "minecraft:experience_bottle", "max": 6, "weight": 3, "worth": 8},
+    {"item": "minecraft:netherite_scrap", "weight": 2, "worth": 40},
+    {"item": "minecraft:echo_shard", "max": 2, "weight": 2, "worth": 10},
+    {"item": "minecraft:totem_of_undying", "weight": 1, "worth": 60},
+    {"item": "minecraft:heart_of_the_sea", "weight": 1, "worth": 60},
+    {"item": "apoc_raid:mana_crystal", "weight": 3, "worth": 150},
+    {"item": "apoc_raid:reactor_core", "weight": 1, "worth": 300}
+  ]
+}

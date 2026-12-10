@@ -1,0 +1,28 @@
+{
+  "structures": {
+    "apoc_facility:watch_outpost": 1,
+    "apoc_facility:watch_outpost_desert": 1,
+    "apoc_facility:road_outpost": 1,
+    "apoc_facility:road_outpost_desert": 1,
+    "apoc_facility:small_camp": 1.2,
+    "apoc_facility:small_camp_desert": 1.2,
+    "apoc_facility:safehouse": 1.2,
+    "apoc_facility:safehouse_desert": 1.2,
+    "apoc_facility:strongpoint": 1.5,
+    "apoc_facility:strongpoint_desert": 1.5,
+    "apoc_facility:military_base": 2,
+    "apoc_facility:military_base_desert": 2,
+    "apoc_facility:bunker": 2.5,
+    "apoc_facility:bunker_desert": 2.5
+  },
+  "elsewhere": 0.7,
+  "locks": {
+    "apoc_facility:military_storage": 1.5,
+    "apoc_facility:military_armory": 2,
+    "apoc_facility:military_common": 2,
+    "apoc_facility:military_hospital": 2.5,
+    "apoc_facility:modern_base": 3,
+    "apoc_facility:bunker_core": 4,
+    "apoc_facility:magitech_containment": 5
+  }
+}

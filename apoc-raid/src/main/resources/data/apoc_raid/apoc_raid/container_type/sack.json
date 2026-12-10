@@ -1,4 +1,9 @@
 {
+  "value": 0.4,
+  "sorts": [
+    "junk",
+    "food"
+  ],
   "loot_table": "apoc_raid:container/sack",
   "rows": 1,
   "search_time": 0.5

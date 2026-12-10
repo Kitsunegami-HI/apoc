@@ -1,0 +1,29 @@
+{
+  "sort": "junk",
+  "items": [
+    {"item": "minecraft:string", "max": 4, "weight": 8, "worth": 0.75},
+    {"item": "minecraft:stick", "max": 6, "weight": 4, "worth": 0.1},
+    {"item": "minecraft:leather", "max": 3, "weight": 6, "worth": 3},
+    {"item": "minecraft:coal", "max": 6, "weight": 8, "worth": 1},
+    {"item": "minecraft:iron_nugget", "max": 8, "weight": 8, "worth": 0.45},
+    {"item": "minecraft:copper_ingot", "max": 4, "weight": 7, "worth": 1.25},
+    {"item": "minecraft:iron_ingot", "max": 4, "weight": 6, "worth": 4},
+    {"item": "minecraft:redstone", "max": 6, "weight": 5, "worth": 1.5},
+    {"item": "minecraft:glass_bottle", "max": 3, "weight": 4, "worth": 0.5},
+    {"item": "minecraft:paper", "max": 6, "weight": 4, "worth": 0.3},
+    {"item": "minecraft:bone", "max": 3, "weight": 4, "worth": 0.5},
+    {"item": "minecraft:flint", "max": 3, "weight": 4, "worth": 0.3},
+    {"item": "minecraft:rotten_flesh", "max": 4, "weight": 5, "worth": 0.3},
+    {"item": "minecraft:feather", "max": 4, "weight": 4, "worth": 0.3},
+    {"item": "minecraft:slime_ball", "max": 3, "weight": 2, "worth": 2},
+    {"item": "minecraft:gold_nugget", "max": 6, "weight": 3, "worth": 0.7},
+    {"item": "minecraft:chain", "max": 3, "weight": 3, "worth": 5},
+    {"item": "minecraft:tripwire_hook", "max": 2, "weight": 2, "worth": 3},
+    {"item": "minecraft:rail", "max": 6, "weight": 2, "worth": 2},
+    {"item": "minecraft:bucket", "weight": 2, "worth": 13},
+    {"item": "minecraft:torch", "max": 8, "weight": 6, "worth": 0.3},
+    {"item": "apoc_raid:scrap_wiring", "max": 3, "weight": 6, "worth": 5},
+    {"item": "apoc_raid:screw_tin", "max": 2, "weight": 6, "worth": 6},
+    {"item": "apoc_raid:dry_batteries", "max": 3, "weight": 5, "worth": 8}
+  ]
+}

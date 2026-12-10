@@ -1,0 +1,28 @@
+{
+  "values": {
+    "apoc_raid:scrap_wiring": 5,
+    "apoc_raid:screw_tin": 6,
+    "apoc_raid:ration_can": 8,
+    "apoc_raid:dry_batteries": 8,
+    "apoc_raid:gun_oil": 10,
+    "apoc_raid:dog_tags": 12,
+    "apoc_raid:electronic_parts": 20,
+    "apoc_raid:gas_filter": 22,
+    "apoc_raid:radio_parts": 25,
+    "apoc_raid:ballistic_fabric": 28,
+    "apoc_raid:surgical_set": 30,
+    "apoc_raid:field_phone": 32,
+    "apoc_raid:optical_lens": 45,
+    "apoc_raid:tool_set": 50,
+    "apoc_raid:circuit_board": 60,
+    "apoc_raid:plastic_explosive": 70,
+    "apoc_raid:encrypted_drive": 80,
+    "apoc_raid:night_vision_tube": 90,
+    "apoc_raid:guidance_chip": 130,
+    "apoc_raid:mana_crystal": 150,
+    "apoc_raid:radar_module": 180,
+    "apoc_raid:sealed_dossier": 200,
+    "apoc_raid:reactor_core": 300,
+    "apoc_raid:pathogen_sample": 350
+  }
+}

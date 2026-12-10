@@ -1,0 +1,6 @@
+{
+  "structures": {
+    "minecraft:desert_pyramid": 3,
+    "#minecraft:village": { "value": 4, "theme": "apoc_raid:gametest/village" }
+  }
+}

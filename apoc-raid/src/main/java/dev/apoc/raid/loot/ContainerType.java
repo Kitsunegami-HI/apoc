@@ -2,7 +2,7 @@ package dev.apoc.raid.loot;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.apoc.lib.service.RegionQuery;
+import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -14,27 +14,22 @@ import net.minecraft.world.level.storage.loot.LootTable;
  * how it searches. Its block entity names the kind ({@code "type"}); what the container looks like is its block and
  * {@code look} ({@link ContainerLook}), apart from the kind.
  *
- * @param lootTable  rolled when the container is opened and has not been rolled in the region's current epoch; its
+ * @param value      what it holds is worth this many times as much as a plain container's ({@link LootByValue}); 0: it
+ *                   holds nothing but what its loot table has
+ * @param sorts      the sorts of thing it holds ({@link LootPool})
+ * @param lootTable  what it holds besides, rolled as it is opened and has not been in the region's current epoch; its
  *                   conditions may ask about the region ({@code apoc_raid:region})
  * @param rows       rows of nine slots, 1-6
  * @param searchTime multiplies the time each slot takes to search (a safe is slow, wreckage quick)
- * @param tierBonus  added to the region's tier for the roll's {@code apoc_raid:region} conditions (kept within 1-5): the
- *                   better grades of container (#86) find what a higher tier would, from the same loot table
  */
-public record ContainerType(ResourceKey<LootTable> lootTable, int rows, float searchTime, int tierBonus) {
+public record ContainerType(double value, List<String> sorts, ResourceKey<LootTable> lootTable, int rows, float searchTime) {
     public static final Codec<ContainerType> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.doubleRange(0, 1000).optionalFieldOf("value", 0.0).forGetter(ContainerType::value),
+            Codec.STRING.listOf().optionalFieldOf("sorts", List.of()).forGetter(ContainerType::sorts),
             ResourceKey.codec(Registries.LOOT_TABLE).fieldOf("loot_table").forGetter(ContainerType::lootTable),
             Codec.intRange(1, 6).optionalFieldOf("rows", 3).forGetter(ContainerType::rows),
-            Codec.floatRange(0.1f, 10f).optionalFieldOf("search_time", 1f).forGetter(ContainerType::searchTime),
-            Codec.intRange(-4, 4).optionalFieldOf("tier_bonus", 0).forGetter(ContainerType::tierBonus)
+            Codec.floatRange(0.1f, 10f).optionalFieldOf("search_time", 1f).forGetter(ContainerType::searchTime)
     ).apply(i, ContainerType::new));
-
-    /** {@code region} as this kind rolls in it: its tier moved by {@link #tierBonus}, kept within 1-5. */
-    public RegionQuery.Info rollingIn(RegionQuery.Info region) {
-        if (tierBonus == 0) return region;
-        int tier = Math.clamp(region.tier() + tierBonus, 1, 5);
-        return new RegionQuery.Info(region.miasma(), region.depletion(), tier, region.regionType(), region.surge(), region.safeZone(), region.epoch());
-    }
 
     /** The kind's name: {@code apoc_raid.container_type.<namespace>.<path, dots for slashes>} in the language files. */
     public static Component name(ResourceLocation type) {

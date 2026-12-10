@@ -1,0 +1,18 @@
+{
+  "sort": "papers",
+  "items": [
+    {"item": "minecraft:paper", "max": 8, "worth": 0.3},
+    {"item": "minecraft:book", "max": 3, "weight": 8, "worth": 4},
+    {"item": "minecraft:writable_book", "weight": 4, "worth": 5},
+    {"item": "minecraft:map", "weight": 5, "worth": 5},
+    {"item": "minecraft:ink_sac", "max": 4, "weight": 3, "worth": 1},
+    {"item": "minecraft:feather", "max": 4, "weight": 3, "worth": 0.3},
+    {"item": "minecraft:name_tag", "weight": 4, "worth": 12},
+    {"item": "minecraft:compass", "weight": 3, "worth": 19},
+    {"item": "minecraft:clock", "weight": 2, "worth": 28},
+    {"item": "minecraft:experience_bottle", "max": 4, "weight": 3, "worth": 8},
+    {"item": "apoc_raid:dog_tags", "max": 3, "weight": 6, "worth": 12},
+    {"item": "apoc_raid:encrypted_drive", "weight": 4, "worth": 80},
+    {"item": "apoc_raid:sealed_dossier", "weight": 3, "worth": 200}
+  ]
+}
