@@ -24,5 +24,10 @@
     "apoc_facility:modern_base": 3,
     "apoc_facility:bunker_core": 4,
     "apoc_facility:magitech_containment": 5
-  }
+  },
+  "radiation": [
+    { "dose": 0, "value": 1.3 },
+    { "dose": 4, "value": 1.6 },
+    { "dose": 7, "value": 2 }
+  ]
 }
