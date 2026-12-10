@@ -160,7 +160,7 @@ public final class MerchantTests {
         });
     }
 
-    /** The seven merchants in the jar each have a faction, something to say and a shelf with offers for its trust. */
+    /** The five merchants in the jar each have a faction, something to say and a shelf with offers for its trust. */
     @GameTest(template = EMPTY)
     public static void shippedMerchantsAreComplete(GameTestHelper h) {
         for (String id : List.of("military", "mages", "clinic", "scavengers", "farm", "mechanic", "smith")) {
