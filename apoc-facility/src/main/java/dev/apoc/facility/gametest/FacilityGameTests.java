@@ -17,6 +17,7 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.SortieEvent;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -135,6 +136,26 @@ public final class FacilityGameTests {
             h.assertTrue(noises.get() >= 1, "opening security door should emit NoiseEvent");
         } finally {
             NeoForge.EVENT_BUS.unregister(noiseListener);
+        }
+        h.succeed();
+    }
+
+    /** Each colour opens its own rooms and no other's, and the white card, a ticket, none. */
+    @GameTest(template = "gametest/empty")
+    public static void eachKeycardOpensItsOwnLockOnly(GameTestHelper h) {
+        Map<Item, String> rooms = Map.of(
+                FacilityItems.MILITARY_GREEN_KEYCARD.get(), "military_common",
+                FacilityItems.HOSPITAL_YELLOW_KEYCARD.get(), "military_hospital",
+                FacilityItems.BASE_BLUE_KEYCARD.get(), "modern_base",
+                FacilityItems.BUNKER_RED_KEYCARD.get(), "bunker_core",
+                FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get(), "magitech_containment",
+                FacilityItems.UNDERGROUND_BLACK_KEYCARD.get(), "underground_core");
+        ItemStack ticket = new ItemStack(FacilityItems.UNDERGROUND_WHITE_KEYCARD.get());
+        for (String room : rooms.values()) {
+            AccessLock lock = new AccessLock(Optional.empty(), List.of(ApocFacility.id(room)), LockMode.KEYCARD_ONLY, 0);
+            rooms.forEach((card, opens) -> h.assertTrue(lock.matchesStack(new ItemStack(card)) == opens.equals(room),
+                    card + (opens.equals(room) ? " does not open " : " opens ") + room));
+            h.assertFalse(lock.matchesStack(ticket), "the white card opens " + room);
         }
         h.succeed();
     }

@@ -99,6 +99,8 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         }
         int leftWidth = Math.max(150, rest.width() * 56 / 100);
         Rect listBox = rest.left(leftWidth);
+        Rect listInner = listBox.inset(3);
+        Rect trustBox = listInner.bottom(view.trust().isPresent() ? 12 : 0).inset(2, 0);
         Rect detailBox = rest.withoutLeft(leftWidth + skin.gap());
         Rect inner = detailBox.inset(skin.padding() / 2 + 2);
         detailHead = inner.top(26);
@@ -109,10 +111,14 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
             UiDraw.inset(g, listBox);
             UiDraw.inset(g, detailBox);
             drawHead(g, mx, my);
+            menu.view().trust().ifPresent(trust -> {
+                boolean cut = UiDraw.textIn(g, trust, trustBox, UiSkin.get().colour(UiSkin.MUTED));
+                if (cut && trustBox.contains(mx, my)) ui.tooltip(trust);
+            });
             drawNotice(g, noticeBox);
         });
 
-        list = addRenderableWidget(new ScrollList<ShelfView.OfferView>(listBox.inset(3)))
+        list = addRenderableWidget(new ScrollList<ShelfView.OfferView>(listInner.withoutBottom(trustBox.height())))
                 .columns(List.of(
                         ScrollList.Column.icon(o -> UiIcon.item(o.icon())),
                         ScrollList.Column.custom(Component.translatable("apoc_trade.shelf.column.item"), 0, 1, new ScrollList.Cell<>() {

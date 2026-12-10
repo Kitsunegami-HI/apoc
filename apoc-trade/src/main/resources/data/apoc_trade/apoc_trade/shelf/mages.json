@@ -16,13 +16,15 @@
       "id": "pearl",
       "price": [{"type": "apoc:money", "amount": 60}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:ender_pearl"}},
-      "limit": 4
+      "limit": 4,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:mages", "level": 2}
     },
     {
       "id": "experience",
       "price": [{"type": "apoc:money", "amount": 50}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:experience_bottle", "count": 4}},
-      "limit": 4
+      "limit": 4,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:mages", "level": 3}
     }
   ]
 }

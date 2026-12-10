@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -47,6 +48,21 @@ public final class FacilityItems {
     public static final DeferredItem<FacilityKeycardItem> CONTAINMENT_PURPLE_KEYCARD = ITEMS.register("containment_purple_keycard",
             () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
                     AccessCredential.ofCategories(ApocFacility.id("magitech_containment"))));
+    public static final DeferredItem<FacilityKeycardItem> HOSPITAL_YELLOW_KEYCARD = ITEMS.register("hospital_yellow_keycard",
+            () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
+                    AccessCredential.ofCategories(ApocFacility.id("military_hospital"))));
+    public static final DeferredItem<FacilityKeycardItem> UNDERGROUND_BLACK_KEYCARD = ITEMS.register("underground_black_keycard",
+            () -> new FacilityKeycardItem(new Item.Properties().stacksTo(1),
+                    AccessCredential.ofCategories(ApocFacility.id("underground_core"))));
+
+    /** The ticket to the underground facility. It opens no lock; the facility's entrance, once there is one, will take it. */
+    public static final DeferredItem<Item> UNDERGROUND_WHITE_KEYCARD = ITEMS.register("underground_white_keycard",
+            () -> new Item(new Item.Properties().stacksTo(1)) {
+                @Override
+                public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+                    tooltip.add(Component.translatable("apoc_facility.tooltip.keycard_single_use"));
+                }
+            });
 
     private FacilityItems() {}
 

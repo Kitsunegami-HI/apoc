@@ -15,28 +15,31 @@
       "category": "weapons"
     },
     {
+      "id": "shield",
+      "price": [{"type": "apoc:money", "amount": 50}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:shield"}},
+      "category": "armor"
+    },
+    {
       "id": "crossbow",
       "price": [{"type": "apoc:money", "amount": 90}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:crossbow"}},
-      "category": "weapons"
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
     },
     {
       "id": "helmet",
       "price": [{"type": "apoc:money", "amount": 80}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_helmet"}},
-      "category": "armor"
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
     },
     {
       "id": "chestplate",
       "price": [{"type": "apoc:money", "amount": 140}],
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_chestplate"}},
-      "category": "armor"
-    },
-    {
-      "id": "shield",
-      "price": [{"type": "apoc:money", "amount": 50}],
-      "reward": {"type": "apoc:item", "item": {"id": "minecraft:shield"}},
-      "category": "armor"
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     }
   ]
 }

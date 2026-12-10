@@ -11,6 +11,7 @@ import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.BodyWatch;
 import dev.apoc.medical.net.ClientBody;
 import dev.apoc.medical.net.TreatPackets;
+import dev.apoc.medical.scan.Scan;
 import dev.apoc.ui.Skins;
 import dev.apoc.ui.client.DropCheck;
 import dev.apoc.ui.client.DropTarget;
@@ -49,7 +50,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * <p>Laid out as a record card (#133): above, the figure, the picked part and all seven parts; below, the inventory and
  * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
  *
- * <p>An overdose, an infection and the like show as symptoms only, never by name or number (design doc, medical).
+ * <p>An overdose, an infection and the like show as symptoms only, never by name or number (design doc, medical), unless
+ * a health scanner opened it: then what it found ({@link Scan}) leads the whole body's lines, as it was when scanned.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalScreen extends UiScreen {
@@ -70,6 +72,7 @@ public final class MedicalScreen extends UiScreen {
 
     private final LocalPlayer player;
     private final AbstractClientPlayer patient;
+    private final @Nullable Scan scan;
     private Part picked = Part.CHEST;
     private @Nullable Component notice;
     private long noticed;
@@ -78,11 +81,13 @@ public final class MedicalScreen extends UiScreen {
     /** The columns above (the figure's chart, the picked part, all seven) and below (the inventory, the whole body); the strip between. */
     private Rect chart, part, list, pack, rest, strip;
 
-    MedicalScreen(LocalPlayer player, AbstractClientPlayer patient) {
+    /** @param scan what a health scanner found, to show while it is open; null without one */
+    MedicalScreen(LocalPlayer player, AbstractClientPlayer patient, @Nullable Scan scan) {
         super(patient == player ? Component.translatable("apoc_medical.screen.title")
                 : Component.translatable("apoc_medical.screen.title.other", patient.getDisplayName()));
         this.player = player;
         this.patient = patient;
+        this.scan = scan;
         if (patient != player) PacketDistributor.sendToServer(new BodyWatch.Look(patient.getId()));
     }
 
@@ -176,7 +181,10 @@ public final class MedicalScreen extends UiScreen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         BodyState body = state();
         details.lines(body == null ? List.of() : details(body));
-        whole.lines(body == null ? List.of() : whole(body));
+        List<TextBlock.Line> lines = new ArrayList<>();
+        if (scan != null) lines.addAll(found(scan));
+        if (body != null) lines.addAll(whole(body));
+        whole.lines(lines);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
@@ -359,6 +367,27 @@ public final class MedicalScreen extends UiScreen {
         if (symptoms.overdose() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.overdose." + Math.min(3, symptoms.overdose()))));
         if (symptoms.sickness() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.sickness." + symptoms.sickness())));
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_symptoms"), UiSkin.MUTED));
+        return lines;
+    }
+
+    /** What a health scanner found, under its own heading. */
+    private static List<TextBlock.Line> found(Scan scan) {
+        List<TextBlock.Line> lines = new ArrayList<>();
+        lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan"), UiSkin.HEADER));
+        if (scan.overdose() > 0) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.overdose." + Math.min(3, scan.overdose()), scan.load()), UiSkin.NEGATIVE));
+        } else if (scan.load() > 0) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.load", scan.load())));
+        }
+        String clock = HudMath.clock(scan.seconds());
+        if (scan.stage() > 0) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.infected.stage", scan.stage(), clock), UiSkin.NEGATIVE));
+        } else if (scan.stage() == 0) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.infected", clock), UiSkin.NEGATIVE));
+        }
+        if (scan.carrier()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.carrier"), UiSkin.NEGATIVE));
+        if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
+        lines.add(TextBlock.Line.gap());
         return lines;
     }
 

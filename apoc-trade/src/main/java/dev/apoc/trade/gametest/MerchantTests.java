@@ -1,11 +1,15 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.data.Condition;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.merchant.MerchantProfile;
 import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.shelf.ShelfMenu;
+import dev.apoc.trade.trust.Faction;
+import dev.apoc.trade.trust.TrustCondition;
 import java.util.List;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -156,14 +160,19 @@ public final class MerchantTests {
         });
     }
 
-    /** The five merchants in the jar each have a faction, something to say and a shelf that loads. */
+    /** The five merchants in the jar each have a faction, something to say and a shelf with offers for its trust. */
     @GameTest(template = EMPTY)
     public static void shippedMerchantsAreComplete(GameTestHelper h) {
         for (String id : List.of("military", "mages", "clinic", "scavengers", "farm")) {
             MerchantProfile p = MerchantProfile.LOADER.get(ApocTrade.id(id)).orElse(null);
             h.assertTrue(p != null, "no merchant " + id);
-            h.assertTrue(p.faction().isPresent() && !p.greetings().isEmpty(), id + " lacks a faction or greetings");
-            h.assertTrue(Shelf.LOADER.get(p.shelf()).isPresent(), id + "'s shelf " + p.shelf() + " did not load");
+            h.assertTrue(p.faction().flatMap(Faction.LOADER::get).isPresent() && !p.greetings().isEmpty(), id + " lacks a faction or greetings");
+            Shelf shelf = Shelf.LOADER.get(p.shelf()).orElse(null);
+            h.assertTrue(shelf != null, id + "'s shelf " + p.shelf() + " did not load");
+            for (int level = 2; level <= 3; level++) {
+                Condition trust = new TrustCondition(p.faction().get(), level);
+                h.assertTrue(shelf.offers().stream().anyMatch(o -> o.condition().equals(Optional.of(trust))), p.shelf() + " has nothing for " + trust);
+            }
         }
         h.succeed();
     }
