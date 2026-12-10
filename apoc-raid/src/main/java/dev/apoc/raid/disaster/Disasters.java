@@ -16,12 +16,9 @@ import dev.apoc.raid.surge.SurgeRules;
 import dev.apoc.raid.surge.Surges;
 import it.unimi.dsi.fastutil.longs.Long2FloatOpenHashMap;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -94,10 +91,6 @@ public final class Disasters {
     public static final CodecJsonLoader<DisasterKind> LOADER = new CodecJsonLoader<>("apoc_raid/disaster", DisasterKind.CODEC) {};
 
     private static volatile @Nullable DisasterClock clock;
-    /** Who has been told the disaster under way has reached them. */
-    private static final Set<UUID> TOLD = new HashSet<>();
-    /** Who has been told what the open sky costs in it. */
-    private static final Set<UUID> HINTED = new HashSet<>();
 
     private Disasters() {}
 
@@ -175,27 +168,33 @@ public final class Disasters {
         follow(server);
     }
 
-    /** One calm of the surge, or of the schedule itself while the surge is off. */
-    record Calm(long id, long start, long end) {}
-
-    private static Optional<Calm> calm(MinecraftServer server, DisasterClock c, long now) {
+    /** The calm the schedule stands in: the surge's, or one of its own while the surge is off ({@link DisasterClock#calm}). */
+    private static Optional<DisasterClock.Calm> calm(MinecraftServer server, DisasterClock c, long now) {
         SurgeRules surge = RaidConfig.surge();
-        if (surge.enabled()) return Surges.calm(server).map(k -> new Calm(k.number(), k.start(), k.end()));
-        if (c.ownCalmEnd < 0 || now >= c.ownCalmEnd) {
-            c.ownCalms++;
-            c.ownCalmStart = c.ownCalmEnd >= 0 && now - c.ownCalmEnd < DisasterClock.PAUSE_TICKS ? c.ownCalmEnd : now;
-            c.ownCalmEnd = c.ownCalmStart + surge.length(SurgePhase.CALM, server.overworld().getRandom());
-            c.setDirty();
-        }
-        return Optional.of(new Calm(-c.ownCalms, c.ownCalmStart, c.ownCalmEnd));
+        Storm s = c.storm;
+        long notBefore = s == null ? now : Math.max(now, s.end());
+        return c.calm(now, surge.enabled(), surge.enabled() ? Surges.calm(server) : Optional.empty(),
+                () -> surge.length(SurgePhase.CALM, server.overworld().getRandom()), notBefore);
     }
 
     /**
-     * Rolls once for each calm; brings what was planned when its time comes and a player is out to meet it; while a surge
-     * is on, drops the plan and makes what is under way clear.
+     * What is under way is over at least {@code beforeSurgeMinutes} before the calm ends, whatever started it: one an admin
+     * started late, or one pushed back by a pause of the schedule, begins clearing in time.
+     */
+    private static void fit(DisasterClock c, DisasterRules rules, DisasterClock.Calm calm, long now) {
+        Storm s = c.storm;
+        if (s != null && s.fit(calm.end() - DisasterKind.ticks(rules.beforeSurgeMinutes()), now)) {
+            c.setDirty();
+            LOG.info("Disaster {} ({}): clears in time for the next surge", s.index(), s.kind());
+        }
+    }
+
+    /**
+     * Rolls once for each calm; brings what was planned when its time comes and a player is out to meet it; keeps what is
+     * under way clear of the next surge; while a surge is on, drops the plan and makes what is under way clear.
      */
     static void plan(MinecraftServer server, DisasterClock c, DisasterRules rules, long now) {
-        Optional<Calm> calm = calm(server, c, now);
+        Optional<DisasterClock.Calm> calm = calm(server, c, now);
         if (calm.isEmpty()) {
             c.dropPlan();
             Storm s = c.storm;
@@ -206,12 +205,12 @@ public final class Disasters {
             }
             return;
         }
-        Calm k = calm.get();
+        DisasterClock.Calm k = calm.get();
+        fit(c, rules, k, now);
         RandomSource random = server.overworld().getRandom();
-        if (k.id() != c.rolledFor) {
-            c.rolledFor = k.id();
+        if (!k.rolled()) {
+            c.markRolled();
             c.dropPlan();
-            c.setDirty();
             if (random.nextDouble() < rules.chance()) {
                 pick(random).ifPresent(id -> kind(id).flatMap(kind -> rules.window(k.start(), k.end(), kind.longestTicks())).ifPresent(w -> {
                     c.plannedKind = id;
@@ -267,6 +266,22 @@ public final class Disasters {
     }
 
     /**
+     * Starts {@code id} now by an admin's hand: as {@link #start}, and it is this calm's disaster, so what was planned is
+     * dropped and the calm counts as rolled for, unless {@code keepPlan} (then the plan still comes once this is over, if it
+     * still fits). It clears in time for the next surge like any other.
+     */
+    public static Optional<Storm> startByCommand(MinecraftServer server, ResourceLocation id, ServerLevel level, RegionPos eye,
+                                                 boolean keepPlan) {
+        Optional<Storm> started = start(server, id, level, eye);
+        DisasterClock c = clock(server);
+        if (started.isPresent() && c != null && !keepPlan) {
+            c.dropPlan();
+            if (RaidConfig.disasters().enabled() && calm(server, c, Regions.now(server)).isPresent()) c.markRolled();
+        }
+        return started;
+    }
+
+    /**
      * Starts {@code id} now with its eye at {@code eye}, in place of any under way (which is stopped first). Fails if the kind
      * is not in the data, or does not come in {@code level}.
      */
@@ -292,8 +307,6 @@ public final class Disasters {
                 random.nextFloat() * 360, c.count);
         c.storm = storm;
         c.setDirty();
-        TOLD.clear();
-        HINTED.clear();
         warn(level, storm, kind);
         LOG.info("Disaster {} ({}): warning, eye at region {},{} in {}", storm.index(), id, eye.x(), eye.z(), level.dimension().location());
         post(server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING);
@@ -351,8 +364,6 @@ public final class Disasters {
         }
         c.storm = null;
         c.setDirty();
-        TOLD.clear();
-        HINTED.clear();
     }
 
     private static void post(MinecraftServer server, Storm s, DisasterEvent.Phase from, DisasterEvent.Phase to) {
@@ -384,13 +395,17 @@ public final class Disasters {
             if (player.isSpectator()) continue;
             Storm.Here h = s.here(player.getX(), player.getZ(), now, RegionPos.sizeBlocks());
             if (h == null || h.intensity() <= 0) continue;
-            if (h.phase() == DisasterEvent.Phase.ACTIVE && TOLD.add(player.getUUID())) {
+            if (h.phase() == DisasterEvent.Phase.ACTIVE && s.told.add(player.getUUID())) {
+                c.setDirty();
                 player.displayClientMessage(text(s.kind(), "arrived", "apoc_raid.disaster.arrived"), true);
                 playWarning(player, kind.get());
             }
             if (exposure.isPresent() && exposed(player, exposure.get())) {
                 player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * CHECK_EVERY / 20.0));
-                if (HINTED.add(player.getUUID())) player.displayClientMessage(text(s.kind(), "exposed", "apoc_raid.disaster.exposed"), true);
+                if (s.hinted.add(player.getUUID())) {
+                    c.setDirty();
+                    player.displayClientMessage(text(s.kind(), "exposed", "apoc_raid.disaster.exposed"), true);
+                }
             }
         }
     }
@@ -421,9 +436,18 @@ public final class Disasters {
         }
     }
 
+    /**
+     * The kind's warning sound, to this player. One only a resource pack's {@code sounds.json} names (a data pack's disaster)
+     * is not in the registry: it goes as a direct sound, which the client plays by its id all the same.
+     */
     private static void playWarning(ServerPlayer player, DisasterKind kind) {
-        kind.sounds().warning().map(BuiltInRegistries.SOUND_EVENT::get)
+        kind.sounds().warning().map(Disasters::soundEvent)
                 .ifPresent(sound -> player.playNotifySound(sound, SoundSource.WEATHER, 1, 1));
+    }
+
+    /** The registered sound event of {@code id}, or one made for it. */
+    static SoundEvent soundEvent(ResourceLocation id) {
+        return BuiltInRegistries.SOUND_EVENT.getOptional(id).orElseGet(() -> SoundEvent.createVariableRangeEvent(id));
     }
 
     private static final String[] DIRECTIONS = {"north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"};
@@ -545,8 +569,6 @@ public final class Disasters {
     @SubscribeEvent
     static void onServerStopped(ServerStoppedEvent event) {
         clock = null;
-        TOLD.clear();
-        HINTED.clear();
     }
 
     /**

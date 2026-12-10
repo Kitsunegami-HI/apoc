@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
@@ -48,9 +50,9 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * leaves none, and nothing here depends on apoc-medical being installed). The corpse takes the whole inventory, slot by
  * slot, before vanilla would drop it (items with the curse of vanishing vanish, as vanilla has them), then whatever
  * else drops in the same death ({@link LivingDropsEvent}: other mods' slots). Intel keeps its sortie stamp. With
- * {@code keepInventory} on nothing drops, so there is no corpse; with nothing to hold there is none either. Until they
- * respawn the player keeps a note of the corpse and what it held ({@link #LEFT}), for the summary of a sortie that ended
- * in death (#129).
+ * {@code keepInventory} on nothing drops, so there is no corpse; with nothing to hold there is none either. The player
+ * keeps a note of the corpse and what it held ({@link #LEFT}) for the summary of a sortie that ended in death (#129),
+ * which looks for the corpse as it is by then ({@link #look}).
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Corpses {
@@ -78,8 +80,9 @@ public final class Corpses {
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocRaid.MODID);
     /**
-     * On players: the corpse they left in their last death, from the death until they respawn (kept through the death,
-     * saved with them while they lie dead). Taken off by whoever reads it at the respawn ({@code Debriefs}).
+     * On players: the corpse they left in their last death, from the death until the summary that uses it has been shown
+     * (kept through the death, saved with them). Each final death takes the last one off first; {@code Debriefs} takes
+     * it off once it is done with it.
      */
     public static final Supplier<AttachmentType<Left>> LEFT = ATTACHMENTS.register("left_corpse",
             () -> AttachmentType.builder(() -> new Left(new UUID(0, 0), GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO), 0, List.of()))
@@ -97,7 +100,9 @@ public final class Corpses {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onDeath(LivingDeathEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player) || player.isSpectator()) return;
+        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        player.removeData(LEFT);
+        if (player.isSpectator()) return;
         ServerLevel level = player.serverLevel();
         if (!RaidConfig.corpsesEnabled() || level.getGameRules().getBoolean(GameRules.RULE_KEEPINVENTORY)) return;
         CorpseEntity corpse = CorpseEntity.of(player, Regions.now(level.getServer()));
@@ -135,12 +140,47 @@ public final class Corpses {
     /** Notes on the dead player the corpse they left and what it holds now; nothing if it was never put in the level. */
     private static void note(ServerPlayer player, CorpseEntity corpse) {
         if (!corpse.spawned) return;
+        player.setData(LEFT, new Left(corpse.getUUID(), GlobalPos.of(corpse.level().dimension(), corpse.blockPosition()), corpse.diedAt(), items(corpse)));
+    }
+
+    /** How a corpse looked for turned out. */
+    public enum Sighting {
+        /** Loaded: where it lies and what it holds now. */
+        FOUND,
+        /**
+         * Not where it was last seen, though that is loaded: carried off (water, a piston) into a chunk that is not loaded,
+         * or emptied or destroyed. Nothing tells which.
+         */
+        MISSING,
+        /** Where it was last seen is not loaded: it is taken to be there still. */
+        UNKNOWN
+    }
+
+    /**
+     * The corpse {@code left} names, as it is now if it is loaded ({@code left} then holds where it lies and what it
+     * holds), else as noted.
+     */
+    public record Look(Left left, Sighting sighting) {}
+
+    /** Looks for the corpse {@code left} names. */
+    public static Look look(MinecraftServer server, Left left) {
+        ServerLevel level = server.getLevel(left.pos().dimension());
+        if (level == null) return new Look(left, Sighting.UNKNOWN);
+        if (level.getEntity(left.corpse()) instanceof CorpseEntity corpse && !corpse.isRemoved()) {
+            return new Look(new Left(left.corpse(), GlobalPos.of(corpse.level().dimension(), corpse.blockPosition()), corpse.diedAt(), items(corpse)),
+                    Sighting.FOUND);
+        }
+        return new Look(left, level.areEntitiesLoaded(ChunkPos.asLong(left.pos().pos())) ? Sighting.MISSING : Sighting.UNKNOWN);
+    }
+
+    /** What {@code corpse} holds now, slot by slot (copies, empty slots left out). */
+    public static List<ItemStack> items(CorpseEntity corpse) {
         List<ItemStack> items = new ArrayList<>();
         for (int i = 0; i < corpse.search().size(); i++) {
             ItemStack stack = corpse.search().item(i);
             if (!stack.isEmpty()) items.add(stack.copy());
         }
-        player.setData(LEFT, new Left(corpse.getUUID(), GlobalPos.of(corpse.level().dimension(), corpse.blockPosition()), corpse.diedAt(), items));
+        return items;
     }
 
     @SubscribeEvent

@@ -117,4 +117,36 @@ class DirectorTest {
         assertTrue(SpawnPool.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"entries\": [{\"entity\": \"minecraft:zombie\", \"weight\": 0}]}")).isError());
     }
+
+    /** Share of {@code n} draws of {@link Director#angle} for which {@code test} holds of the direction drawn. */
+    private static double share(Director.Weather w, Vec3 look, Vec3 toHotspot, java.util.function.Predicate<Vec3> test) {
+        RandomSource random = RandomSource.create(42);
+        int n = 20_000;
+        int hits = 0;
+        for (int i = 0; i < n; i++) {
+            double a = Director.angle(w, look, toHotspot, random);
+            if (test.test(new Vec3(Math.cos(a), 0, Math.sin(a)))) hits++;
+        }
+        return (double) hits / n;
+    }
+
+    /**
+     * Noise comes first: in an ash storm (0.9 towards noise, 0.5 from behind) with a hot spot ahead, nine in ten go towards
+     * it and only about 5% from behind (7.5% with the even rest); without a hot spot, half come from behind (three in
+     * four with the even rest). Clear weather is even all round.
+     */
+    @Test
+    void noiseFirstThenBehind() {
+        Director.Weather storm = new Director.Weather(1.3, 16, 40, 0.5, 0.9);
+        Vec3 look = new Vec3(0, 0, 1);
+        Vec3 ahead = new Vec3(0, 0, 10);
+        double cos45 = Math.cos(Math.toRadians(45)) - 1e-9;
+        java.util.function.Predicate<Vec3> behind = d -> d.dot(look) < 0;
+        assertTrue(share(storm, look, ahead, d -> d.dot(look) >= cos45) >= 0.9, "a hot spot ahead does not draw nine in ten");
+        assertEquals(0.075, share(storm, look, ahead, behind), 0.01, "with a hot spot, from behind");
+        assertEquals(0.75, share(storm, look, null, behind), 0.01, "without a hot spot, from behind");
+        Director.Weather clear = new Director.Weather(1, 24, 64, 0, 0.6);
+        assertEquals(0.5, share(clear, look, null, behind), 0.01, "clear weather is not even all round");
+        assertEquals(0.6 + 0.4 * 0.25, share(clear, look, ahead, d -> d.dot(look) >= cos45), 0.01, "clear weather leans 60% on noise");
+    }
 }
