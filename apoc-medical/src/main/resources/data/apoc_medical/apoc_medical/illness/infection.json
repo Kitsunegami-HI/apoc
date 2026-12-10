@@ -3,6 +3,7 @@
     {},
     {"symptoms": {"fever": 1, "weakness": 1}},
     {"symptoms": {"fever": 1, "weakness": 1, "gray_skin": 1}},
-    {"symptoms": {"fever": 1, "weakness": 2, "gray_skin": 1, "faintness": 1}}
+    {"symptoms": {"fever": 1, "weakness": 2, "gray_skin": 1, "faintness": 1}},
+    {"symptoms": {"fever": 2, "weakness": 1, "gray_skin": 1, "colorless": 1}}
   ]
 }

@@ -27,8 +27,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -107,6 +111,20 @@ public final class MobsScenes {
             still(level, InfectedTypes.SHAMBLER_ELITE.get(), 0.0, 3.1, 145);
             still(level, InfectedTypes.RUNNER_ELITE.get(), 1.0, 3.1, 215);
         }));
+        // One who has risen (design decision 57): in what they wore, with what they held; bare; helmeted, an arm gone; crawling.
+        SCENES.add(new Scene("risen", 20, front, 0, 14, level -> {
+            Infected armed = still(level, InfectedTypes.RISEN.get(), -1.0, 3.5, 180);
+            wear(armed, Items.IRON_SWORD, Items.SHIELD, Items.AIR, Items.IRON_CHESTPLATE, Items.LEATHER_LEGGINGS, Items.IRON_BOOTS);
+            still(level, InfectedTypes.RISEN.get(), 0.5, 3.5, 180);
+            Infected hurt = still(level, InfectedTypes.RISEN.get(), 2.0, 3.5, 180);
+            wear(hurt, Items.AIR, Items.AIR, Items.IRON_HELMET, Items.AIR, Items.AIR, Items.AIR);
+            body(hurt, 1, false, 0, 2, 0, 0);
+        }));
+        SCENES.add(new Scene("risen_crawl", 10, new Vec3(4.5, GROUND, 3.5), 90, 20, level -> {
+            Infected crawling = still(level, InfectedTypes.RISEN.get(), 0.5, 3.5, 180);
+            wear(crawling, Items.AIR, Items.AIR, Items.AIR, Items.IRON_CHESTPLATE, Items.AIR, Items.AIR);
+            body(crawling, 0, 0, 0, 2);
+        }));
         SCENES.add(new Scene("shamble", 50, new Vec3(5.5, GROUND, 4.5), 90, 12, level -> {
             Infected s = still(level, InfectedTypes.SHAMBLER.get(), 0.5, 10.5, 180);
             s.setNoAi(false);
@@ -152,6 +170,12 @@ public final class MobsScenes {
     }
 
     private MobsScenes() {}
+
+    /** Puts things on it: in the right hand, the left, then head to foot. */
+    static void wear(Infected infected, Item... things) {
+        EquipmentSlot[] slots = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        for (int i = 0; i < slots.length; i++) infected.setItemSlot(slots[i], new ItemStack(things[i]));
+    }
 
     /** Sets {@code infected}'s limbs (right arm, left arm, right leg, left leg: 0 intact, 1 crippled, 2 severed). */
     static void body(Infected infected, int rightArm, int leftArm, int rightLeg, int leftLeg) {

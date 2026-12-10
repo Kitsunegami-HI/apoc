@@ -233,7 +233,10 @@ public final class MedicalConfig {
     public static final Setting<Integer> STAGE_SECONDS = whole("stageSeconds", 240, 120, 120, 1, 36000,
             "How long each of the four stages lasts, in seconds.");
     public static final Setting<Double> WASTING_DAMAGE = number("wastingDamage", 0.15, 0.25, 0.35, 0.0, 20.0,
-            "Damage each second from the third stage on, over the whole body. A first guess.");
+            "Damage each second from the third stage on until the last minute, over the whole body. A first guess.");
+    public static final ModConfigSpec.IntValue BITTEN_SECONDS = BUILDER
+            .comment("How long an animal or a companion lives once someone in the last minute has bitten it, in seconds.")
+            .defineInRange("bittenSeconds", 600, 1, 36000);
 
     static {
         BUILDER.pop();

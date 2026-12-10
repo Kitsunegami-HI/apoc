@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "apoc_medical:infection", "required": false},
+    {"id": "#apoc_mobs:gametest/turns", "required": false}
+  ]
+}

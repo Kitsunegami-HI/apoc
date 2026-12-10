@@ -54,7 +54,7 @@ public final class ScanGameTests {
         body.setInfection(Infection.onset());
         finds(h, body, new Scan(7, 0, 0, 1, 480, false, List.of()), "in the first stage");
         body.setInfection(Infection.end() - 30);
-        finds(h, body, new Scan(7, 0, 0, 4, 2, false, List.of()), "nearly dead of it");
+        finds(h, body, new Scan(7, 0, 0, 5, 2, false, List.of()), "nearly dead of it");
         leave(player);
         h.succeed();
     }
