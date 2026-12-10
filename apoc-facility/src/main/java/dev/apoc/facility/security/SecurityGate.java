@@ -113,7 +113,7 @@ public final class SecurityGate {
         AccessLock lock = lock();
         boolean device = level.getBlockState(parts.getFirst()).getBlock() instanceof SecurityDoorBlock door && door.needsDevice()
                 || lock.isLocked() && lock.mode() == LockMode.KEYCARD_ONLY;
-        boolean reader = device || hasLockedReader();
+        boolean reader = device || !readerLocks().isEmpty();
         if (!lock.isLocked() && !reader) {
             if (isOpen()) close();
             else setOpen(true);
@@ -167,17 +167,25 @@ public final class SecurityGate {
         return AccessLock.unlocked(LockMode.EITHER, 0);
     }
 
-    /** Whether a locked reader works it. */
-    private boolean hasLockedReader() {
+    /** Every lock that opens it: its own, if it is locked, and those of the readers that work it. */
+    public List<AccessLock> locks() {
+        List<AccessLock> locks = readerLocks();
+        if (lock().isLocked()) locks.add(lock());
+        return locks;
+    }
+
+    /** The locks of the locked readers that work it. */
+    private List<AccessLock> readerLocks() {
+        List<AccessLock> locks = new ArrayList<>();
         for (BlockPos part : parts) {
             for (BlockPos p : BlockPos.betweenClosed(part.offset(-REACH, -PANELS - REACH, -REACH), part.offset(REACH, REACH + 1, REACH))) {
                 if (!(level.getBlockState(p).getBlock() instanceof KeycardReaderBlock)) continue;
                 if (!(level.getBlockEntity(p) instanceof SecurityLockBlockEntity be) || !be.lock().isLocked()) continue;
                 SecurityGate its = nearest(level, p);
-                if (its != null && parts.contains(its.parts.getFirst())) return true;
+                if (its != null && parts.contains(its.parts.getFirst())) locks.add(be.lock());
             }
         }
-        return false;
+        return locks;
     }
 
     public boolean isOpen() {

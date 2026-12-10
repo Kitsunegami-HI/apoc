@@ -1,0 +1,221 @@
+package dev.apoc.facility.gametest;
+
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.security.AccessLock;
+import dev.apoc.facility.security.FacilityKeycardItem;
+import dev.apoc.facility.security.LockMode;
+import dev.apoc.facility.site.KeycardDrop;
+import dev.apoc.facility.site.Site;
+import dev.apoc.facility.site.SiteKeys;
+import dev.apoc.facility.site.Sites;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureStart;
+import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
+import net.minecraft.world.level.levelgen.structure.pools.DimensionPadding;
+import net.minecraft.world.level.levelgen.structure.pools.JigsawPlacement;
+import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Where keycards are come by ({@link KeycardDrop}): in every container of every sort of building, each built far off. */
+@GameTestHolder(ApocFacility.MODID)
+@PrefixGameTestTemplate(false)
+public final class KeycardGameTests {
+    private static final String EMPTY = "gametest/empty", BATCH = "keycards";
+    private static final String NONE = "no lock", GREEN = "military_common", YELLOW = "military_hospital", BLUE = "modern_base", RED = "bunker_core",
+            PURPLE = "magitech_containment", STORAGE = "military_storage", ARMORY = "military_armory";
+    /** Rolls enough for one in fifty to turn up: that it does not is one in 10^17. */
+    private static final int ROLLS = 2000;
+
+    private KeycardGameTests() {}
+
+    /** The containers behind one sort of lock: how many the building has, and the cards that may be in each, with the chance. */
+    private record Room(int containers, Map<? extends Supplier<? extends Item>, Double> cards) {
+        Map<Item, Double> odds() {
+            return cards.entrySet().stream().collect(Collectors.toMap(e -> e.getKey().get(), Map.Entry::getValue));
+        }
+    }
+
+    private static final Room NOTHING = new Room(0, Map.of());
+
+    private static Room room(int containers) {
+        return new Room(containers, Map.of());
+    }
+
+    /** In the base: the doors up to the blue one, each with the card to the next behind it. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theBaseLeadsFromGreenToRed(GameTestHelper h) {
+        check(h, 0, "military_base", "military_base/woodland/start", "base_anchor", Map.of(
+                NONE, new Room(7, Map.of(FacilityItems.MILITARY_GREEN_KEYCARD, 0.06, FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.02)),
+                GREEN, new Room(3, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.3)),
+                YELLOW, new Room(2, Map.of(FacilityItems.BASE_BLUE_KEYCARD, 0.25)),
+                BLUE, new Room(5, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.5)),
+                STORAGE, room(3), ARMORY, room(4)));
+        h.succeed();
+    }
+
+    /** In the bunker: the red card to its core, and the purple one in it. Most of its containers are the warehouse's 110 shelves. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theBunkerLeadsFromRedToPurple(GameTestHelper h) {
+        check(h, 1, "bunker", "bunker/woodland/start", "bunker_anchor", Map.of(
+                NONE, new Room(124, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
+                RED, new Room(4, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
+                PURPLE, room(3), STORAGE, room(11), ARMORY, room(4)));
+        h.succeed();
+    }
+
+    /** In the small ones: the first card, whether the room is locked or not; but none in a safehouse. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theSmallBuildingsHaveTheFirst(GameTestHelper h) {
+        int nth = 2;
+        for (String kind : List.of("watch_outpost", "road_outpost", "small_camp", "strongpoint", "safehouse")) {
+            check(h, nth++, kind, kind + "/woodland", null, null);
+        }
+        h.succeed();
+    }
+
+    /** A card is never behind the door it opens, though its file says nothing of doors. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void noCardIsBehindItsOwnDoor(GameTestHelper h) {
+        Site site = new Site(ApocFacility.id("site/test"), "T0T-00", ApocFacility.id("military_base"), new BoundingBox(BlockPos.ZERO));
+        KeycardDrop anywhere = new KeycardDrop(FacilityItems.MILITARY_GREEN_KEYCARD.get(), List.of(site.kind()), Optional.empty(), 1);
+        h.assertTrue(anywhere.fits(site, Set.of()), "it is not where there is no door");
+        h.assertTrue(anywhere.fits(site, Set.of(lock(YELLOW, LockMode.KEYCARD_ONLY))), "it is not behind another door");
+        h.assertTrue(anywhere.fits(site, Set.of(lock(GREEN, LockMode.KEY_ONLY))), "it is not behind a door that takes a key alone");
+        h.assertFalse(anywhere.fits(site, Set.of(lock(YELLOW, LockMode.KEYCARD_ONLY), lock(GREEN, LockMode.EITHER))), "it is behind its own door");
+        KeycardDrop unlocked = new KeycardDrop(anywhere.card(), anywhere.structures(), Optional.of(List.of()), 1);
+        // A door that is for one building and names no category is locked all the same.
+        h.assertFalse(unlocked.fits(site, Set.of(new AccessLock(Optional.of(ApocFacility.id("here")), List.of(), LockMode.KEY_ONLY, 0))), "behind a lock it is where there is none");
+        h.succeed();
+    }
+
+    private static AccessLock lock(String category, LockMode mode) {
+        return new AccessLock(Optional.empty(), List.of(ApocFacility.id(category)), mode, 0);
+    }
+
+    /** The files name cards and buildings there are, the desert's with the woodland's. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theFilesNameWhatThereIs(GameTestHelper h) {
+        Set<ResourceLocation> structures = h.getLevel().registryAccess().registryOrThrow(Registries.STRUCTURE).keySet();
+        KeycardDrop.LOADER.entries().forEach((id, drop) -> {
+            h.assertTrue(drop.card() instanceof FacilityKeycardItem, id + " is of no keycard: " + drop.card());
+            for (ResourceLocation kind : drop.structures()) {
+                ResourceLocation twin = kind.withPath(path -> path.endsWith("_desert") ? path.substring(0, path.length() - "_desert".length()) : path + "_desert");
+                h.assertTrue(structures.contains(kind), id + " names no structure: " + kind);
+                h.assertTrue(drop.structures().contains(twin), id + " has " + kind + " but not " + twin);
+            }
+        });
+        h.succeed();
+    }
+
+    /**
+     * Builds a {@code kind} of building and looks in all its containers: what may be in each, and what is, rolled over and over.
+     *
+     * @param rooms what is behind its locks; null: the first card anywhere, or nothing in a safehouse
+     */
+    private static void check(GameTestHelper h, int nth, String kind, String pool, String anchor, Map<String, Room> rooms) {
+        ServerLevel level = h.getLevel();
+        Map<String, Integer> containers = new TreeMap<>();
+        BoundingBox box = build(h, nth, kind, pool, anchor);
+        for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+            if (!isContainer(level.getBlockState(p))) continue;
+            BlockPos at = p.immutable();
+            Site site = Sites.at(level, at).orElseThrow(() -> new AssertionError("a container of the " + kind + " is in no site: " + at));
+            h.assertTrue(site.kind().equals(ApocFacility.id(kind)), "the " + kind + " is a " + site.kind());
+            String behind = SiteKeys.locksRound(level, site, at).stream().flatMap(lock -> lock.allowedCategories().stream()).map(ResourceLocation::getPath)
+                    .collect(Collectors.toCollection(TreeSet::new)).stream().collect(Collectors.collectingAndThen(Collectors.joining(" "), s -> s.isEmpty() ? NONE : s));
+            Map<Item, Double> odds = rooms != null ? rooms.getOrDefault(behind, NOTHING).odds()
+                    : kind.equals("safehouse") ? Map.of() : Map.of(FacilityItems.MILITARY_GREEN_KEYCARD.get(), 0.04);
+            Map<Item, Double> found = KeycardDrop.at(level, at).stream().collect(Collectors.toMap(KeycardDrop::card, KeycardDrop::chance));
+            h.assertTrue(found.equals(odds), "in the " + kind + ", behind " + behind + ": " + found + ", not " + odds);
+            // Every one of a room is alike, so one of them is rolled.
+            if (containers.merge(behind, 1, Integer::sum) == 1) {
+                Set<Item> rolled = rolled(level, at, odds.keySet());
+                h.assertTrue(rolled.equals(odds.keySet()), "in the " + kind + ", behind " + behind + " there lay " + rolled + ", not " + odds.keySet());
+            }
+        }
+        if (rooms == null) {
+            h.assertFalse(containers.isEmpty(), "the " + kind + " has no container");
+        } else {
+            Map<String, Integer> counts = new TreeMap<>();
+            rooms.forEach((behind, room) -> counts.put(behind, room.containers));
+            h.assertTrue(containers.equals(counts), "the " + kind + "'s containers are " + containers + ", not " + counts);
+        }
+    }
+
+    /** The keycards in chests' worth of loot rolled at {@code at}: at least twenty, until all those {@code wanted} turned up. */
+    private static Set<Item> rolled(ServerLevel level, BlockPos at, Set<Item> wanted) {
+        LootTable chest = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+        Set<Item> cards = new HashSet<>();
+        for (int i = 0; i < ROLLS && (i < 20 || !cards.containsAll(wanted)); i++) {
+            LootParams params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(at)).create(LootContextParamSets.CHEST);
+            for (ItemStack stack : chest.getRandomItems(params)) {
+                if (stack.getItem() instanceof FacilityKeycardItem) cards.add(stack.getItem());
+            }
+        }
+        return cards;
+    }
+
+    /** What raid lets players search. */
+    private static boolean isContainer(BlockState state) {
+        return List.<Supplier<? extends Block>>of(MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.AMMO_CRATE, MilitaryBlocks.WEAPON_CASE_LEFT,
+                MilitaryBlocks.TRANSIT_CASE, MilitaryBlocks.TALL_LOCKER_BOTTOM, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.FIRST_AID_KIT,
+                MilitaryBlocks.INDUSTRIAL_SHELF, MilitaryBlocks.RATION_BOX, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.MEDICINE_CABINET,
+                MilitaryBlocks.STEEL_WARDROBE).stream().anyMatch(block -> state.is(block.get()));
+    }
+
+    /** Builds a {@code kind} of building, high enough to dig down from, with the chunks remembering it, and says where it is. */
+    private static BoundingBox build(GameTestHelper h, int nth, String kind, String pool, String anchor) {
+        ServerLevel level = h.getLevel();
+        Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, ApocFacility.id(kind)));
+        ChunkPos at = new ChunkPos(300 + 16 * nth, 300);
+        ChunkGenerator generator = level.getChunkSource().getGenerator();
+        Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), generator, generator.getBiomeSource(),
+                level.getChunkSource().randomState(), level.getStructureManager(), level.getSeed(), at, level, biome -> true);
+        PiecesContainer pieces = JigsawPlacement.addPieces(context, level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL).getHolderOrThrow(
+                        ResourceKey.create(Registries.TEMPLATE_POOL, ApocFacility.id(pool))), Optional.ofNullable(anchor).map(ApocFacility::id), 7,
+                new BlockPos(at.getMinBlockX(), 80, at.getMinBlockZ()), false, Optional.empty(), 116, PoolAliasLookup.EMPTY, DimensionPadding.ZERO,
+                LiquidSettings.APPLY_WATERLOGGING).orElseThrow(() -> new AssertionError("no " + kind)).getPiecesBuilder().build();
+        StructureStart start = new StructureStart(structure, at, 0, pieces);
+        BoundingBox box = pieces.calculateBoundingBox();
+        ChunkPos.rangeClosed(new ChunkPos(new BlockPos(box.minX(), 0, box.minZ())), new ChunkPos(new BlockPos(box.maxX(), 0, box.maxZ()))).forEach(c -> {
+            start.placeInChunk(level, level.structureManager(), generator, level.getRandom(), new BoundingBox(c.getMinBlockX(), level.getMinBuildHeight(),
+                    c.getMinBlockZ(), c.getMaxBlockX(), level.getMaxBuildHeight(), c.getMaxBlockZ()), c);
+            level.getChunk(c.x, c.z).addReferenceForStructure(structure, at.toLong());
+        });
+        level.getChunk(at.x, at.z).setStartForStructure(structure, start);
+        return box;
+    }
+}

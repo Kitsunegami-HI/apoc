@@ -1,0 +1,14 @@
+{
+  "card": "apoc_facility:military_green_keycard",
+  "structures": [
+    "apoc_facility:watch_outpost",
+    "apoc_facility:watch_outpost_desert",
+    "apoc_facility:road_outpost",
+    "apoc_facility:road_outpost_desert",
+    "apoc_facility:small_camp",
+    "apoc_facility:small_camp_desert",
+    "apoc_facility:strongpoint",
+    "apoc_facility:strongpoint_desert"
+  ],
+  "chance": 0.04
+}
