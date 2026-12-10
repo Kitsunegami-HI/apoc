@@ -1,0 +1,28 @@
+{
+  "values": {
+    "minecraft:wheat_seeds": 0.1,
+    "minecraft:poisonous_potato": 0.1,
+    "minecraft:beetroot_seeds": 0.1,
+    "minecraft:carved_pumpkin": 1.5,
+    "minecraft:melon_slice": 0.25,
+    "minecraft:cocoa_beans": 0.3,
+    "minecraft:apple": 0.5,
+    "minecraft:sweet_berries": 0.2,
+    "minecraft:glow_berries": 0.3,
+    "minecraft:rabbit": 1.25,
+    "minecraft:wheat": 0.4,
+    "minecraft:carrot": 0.4,
+    "minecraft:potato": 0.4,
+    "minecraft:beetroot": 0.4,
+    "minecraft:sugar_cane": 0.3,
+    "minecraft:pumpkin": 1.5,
+    "minecraft:melon": 2,
+    "minecraft:egg": 0.3,
+    "minecraft:beef": 1.5,
+    "minecraft:porkchop": 1.5,
+    "minecraft:chicken": 1,
+    "minecraft:mutton": 1,
+    "minecraft:honey_bottle": 3,
+    "minecraft:suspicious_stew": 1.5
+  }
+}

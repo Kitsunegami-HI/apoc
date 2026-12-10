@@ -1,0 +1,13 @@
+{
+  "values": {
+    "minecraft:end_stone": 0.3,
+    "minecraft:chorus_fruit": 1,
+    "minecraft:chorus_flower": 2,
+    "minecraft:chorus_plant": 0.5,
+    "minecraft:shulker_shell": 15,
+    "minecraft:dragon_breath": 12,
+    "minecraft:dragon_head": 80,
+    "minecraft:elytra": 250,
+    "minecraft:dragon_egg": 500
+  }
+}

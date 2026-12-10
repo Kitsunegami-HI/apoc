@@ -323,5 +323,10 @@
   "apoc_trade.advancement.unlock": "Know-How",
   "apoc_trade.advancement.unlock.description": "Unlock something by research or blueprint",
   "apoc_trade.advancement.bounty": "Dead or Alive",
-  "apoc_trade.advancement.bounty.description": "Be paid a bounty"
+  "apoc_trade.advancement.bounty.description": "Be paid a bounty",
+  "apoc_trade.value.set": "set",
+  "apoc_trade.value.worked": "worked out",
+  "apoc_trade.value.none": "none",
+  "apoc_trade.command.value.held": "%1$s × %2$s: %3$s (%4$s each, %5$s)",
+  "apoc_trade.command.value.listed": "%s things, written to %s"
 }

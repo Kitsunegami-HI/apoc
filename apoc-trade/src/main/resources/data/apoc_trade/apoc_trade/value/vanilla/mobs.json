@@ -1,0 +1,21 @@
+{
+  "values": {
+    "minecraft:rotten_flesh": 0.2,
+    "minecraft:bone": 0.8,
+    "minecraft:slime_ball": 2,
+    "minecraft:feather": 0.3,
+    "minecraft:armadillo_scute": 2,
+    "minecraft:goat_horn": 4,
+    "minecraft:breeze_rod": 8,
+    "minecraft:rabbit_foot": 10,
+    "minecraft:ender_pearl": 8,
+    "minecraft:phantom_membrane": 5,
+    "minecraft:spider_eye": 1,
+    "minecraft:gunpowder": 3,
+    "minecraft:leather": 3,
+    "minecraft:rabbit_hide": 1,
+    "#minecraft:wool": 1.25,
+    "minecraft:string": 0.75,
+    "minecraft:honeycomb": 1
+  }
+}

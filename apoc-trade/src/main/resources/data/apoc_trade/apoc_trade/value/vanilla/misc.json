@@ -1,0 +1,17 @@
+{
+  "values": {
+    "minecraft:snowball": 0.05,
+    "minecraft:bee_nest": 5,
+    "minecraft:bundle": 5,
+    "minecraft:firework_star": 3.5,
+    "minecraft:water_bucket": 12.75,
+    "minecraft:milk_bucket": 13,
+    "minecraft:lava_bucket": 13.5,
+    "minecraft:powder_snow_bucket": 13,
+    "minecraft:filled_map": 20,
+    "minecraft:written_book": 5,
+    "minecraft:chipped_anvil": 90,
+    "minecraft:damaged_anvil": 45,
+    "#c:shulker_boxes": 34
+  }
+}
