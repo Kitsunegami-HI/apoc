@@ -1,0 +1,8 @@
+{
+  "item": "apoc_medical:iv_bag",
+  "tier": "standard",
+  "use_ticks": 100,
+  "target": "body",
+  "animation": "kit",
+  "effects": [{"type": "apoc_medical:drip", "level": 400}]
+}

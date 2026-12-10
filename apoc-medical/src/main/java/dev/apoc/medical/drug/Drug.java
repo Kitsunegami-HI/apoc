@@ -89,6 +89,13 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         return false;
     }
 
+    /** The levels of its effects of {@code type}, added up. */
+    public float level(ResourceLocation type) {
+        float sum = 0;
+        for (Effect e : allEffects()) if (e.type().equals(type)) sum += e.level();
+        return sum;
+    }
+
     /** Every effect it has while active, side effects included. */
     public Iterable<Effect> allEffects() {
         return () -> java.util.stream.Stream.concat(effects.stream(), sideEffects.stream()).iterator();
@@ -265,8 +272,15 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         /** While it lasts, takes the next infection on itself and is used up (a charm). */
         public static final ResourceLocation WARD_INFECTION = ApocMedical.id("ward_infection");
 
+        /** While it lasts, keeps {@code level} (0–1) of the radiation around out (iodine). */
+        public static final ResourceLocation BLOCK_RADIATION = ApocMedical.id("block_radiation");
+        /** Once at full strength, takes {@code level} of the radiation dose out. */
+        public static final ResourceLocation PURGE_RADIATION = ApocMedical.id("purge_radiation");
+        /** As {@link #PURGE_RADIATION}, but only given to someone lying on a surgery bed. */
+        public static final ResourceLocation DRIP = ApocMedical.id("drip");
+
         public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, STABILIZE,
-                CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION);
+                CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION, BLOCK_RADIATION, PURGE_RADIATION, DRIP);
 
         private EffectTypes() {}
     }

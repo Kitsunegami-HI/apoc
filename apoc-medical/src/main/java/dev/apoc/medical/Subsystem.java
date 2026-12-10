@@ -30,7 +30,9 @@ public enum Subsystem {
     /** Off: drugs leave no load behind. */
     OVERDOSE("overdose", "Drug load and overdoses."),
     /** Off: nobody falls ill of anything else, and whoever was no longer is. */
-    ILLNESS("illness", "Illnesses other than the infection and an overdose.");
+    ILLNESS("illness", "Illnesses other than the infection, an overdose and radiation sickness."),
+    /** Off: nobody takes a dose of radiation, and whoever has one no longer does. */
+    RADIATION("radiation", "Radiation and the sickness it makes.");
 
     private static final Logger LOG = LogUtils.getLogger();
     private static volatile Set<Subsystem> yielded = Set.of();

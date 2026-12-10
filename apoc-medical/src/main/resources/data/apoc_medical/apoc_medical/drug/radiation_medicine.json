@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:radiation_medicine",
+  "tier": "standard",
+  "use_ticks": 60,
+  "target": "self",
+  "animation": "pill",
+  "load": 20,
+  "effects": [{"type": "apoc_medical:purge_radiation", "level": 150}]
+}
