@@ -248,7 +248,7 @@ public final class FerryBerthTests {
         ServerLevel surface = surface(h);
         BlockPos generator = new BlockPos(400, FEET, 400), beacon = generator.offset(20, 5, 0);
         SafehouseQuery.Safehouse safehouse = new SafehouseQuery.Safehouse(generator, 32);
-        List<ServerPlayer> players = new ArrayList<>();
+        List<ServerPlayer> players = new ArrayList<>(), caller = new ArrayList<>();
         h.startSequence()
                 .thenWaitUntil(() -> waitsAtTheBerth(h))
                 .thenExecute(() -> {
@@ -325,19 +325,23 @@ public final class FerryBerthTests {
                 .thenWaitUntil(() -> waitsAtTheBerth(h))
                 .thenExecute(() -> {
                     LANDED.clear();
-                    ServerPlayer caller = players.getFirst();
-                    caller.setYRot(Direction.EAST.toYRot());
-                    NeoForge.EVENT_BUS.post(new PickupEvent.Called(surface, PADS.getLast(), caller, 0, 400));
+                    caller.add(players.getFirst());
                     players.clear();
                     for (int i = 0; i < 4; i++) players.add(atTheBerth(h, i, 2));
                     h.assertTrue(FerryBerth.depart(players.getFirst(), FerryBerth.SAFEHOUSE, generator), "it did not leave for the pad again");
+                })
+                .thenWaitUntil(() -> areSeated(h, players))
+                // Once they are off, someone down there calls for a pickup.
+                .thenExecute(() -> {
+                    caller.getFirst().setYRot(Direction.EAST.toYRot());
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Called(surface, PADS.getLast(), caller.getFirst(), 0, 400));
                 })
                 .thenWaitUntil(() -> {
                     for (ServerPlayer p : players) landedAt(h, p, FerryBerth.SAFEHOUSE);
                 })
                 .thenExecute(() -> {
                     FerryFlight there = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow();
-                    h.assertTrue(there.leaves() == FerryFlight.STAYS, "another ferry came to a pad that has one");
+                    h.assertTrue(there.leaves() == FerryFlight.STAYS && surface.getEntitiesOfClass(Ferry.class, new AABB(beacon).inflate(2)).size() == 1, "another ferry came to a pad that has one");
                     // That one faces east: aboard it one goes far out to the west only.
                     for (ServerPlayer p : players) {
                         BlockPos off = p.blockPosition().subtract(beacon);

@@ -40,6 +40,8 @@ final class FerryTakeOff {
             passengers.forEach(p -> ScreenFx.cover(p, ScreenCover.black(BLACK_IN, BLACK_HOLD, BLACK_OUT)));
         } else if (tick == SITS) {
             for (int i = 0; i < passengers.size(); i++) FerrySeat.seat(ferry, passengers.get(i), i);
+            // An open screen would hide it all.
+            passengers.forEach(ServerPlayer::closeContainer);
             play(passengers, aboard(ferry, STERN, STERN_LOOKS).timing(0, 2 * WAIT, 0));
         } else if (tick == SITS + WAIT) {
             play(passengers, aboard(ferry, BOW, BOW_LOOKS).timing(ALONG, 20, 0));

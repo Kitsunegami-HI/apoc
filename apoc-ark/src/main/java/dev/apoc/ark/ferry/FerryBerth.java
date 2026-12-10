@@ -86,13 +86,12 @@ public final class FerryBerth {
         final long leavesAt;
         /** The surface chunks it holds loaded. */
         final Set<ChunkPos> held = new HashSet<>();
-        /** Once it has left: who is aboard, where each is set down, and since when. */
+        /** Once it has left: who is aboard, and since when. */
         final List<UUID> aboard = new ArrayList<>();
-        final List<BlockPos> places = new ArrayList<>();
+        long leftAt = -1;
         @Nullable BlockPos pad;
         /** The way the ferry on the pad over {@link #pad} faces; no pad if none is to come there, or one has already. */
         Direction facing = Direction.NORTH;
-        long leftAt = -1;
 
         Trip(ResourceLocation to, BlockPos target, Component name, long leavesAt) {
             this.to = to;
@@ -226,8 +225,7 @@ public final class FerryBerth {
             else going.add(player);
         }
         if (!going.isEmpty()) trip.facing = going.getFirst().getDirection();
-        if (!waits && !going.isEmpty()) trip.places.addAll(places(surface, area, trip, going.size()));
-        if (trip.places.isEmpty()) {
+        if (waits || going.isEmpty() || places(surface, area, trip, going.size()).isEmpty()) {
             callOff(server, going.isEmpty() ? null : Component.translatable("apoc_ark.ferry.no_site"));
             return;
         }
@@ -247,12 +245,20 @@ public final class FerryBerth {
     /** The passengers' screens are white: down they go, and a ferry stands on the pad there. */
     private static void setDown(MinecraftServer server, Trip trip) {
         ServerLevel surface = PodLaunches.surface(server);
-        // First the ferry, so they have a floor to stand on; unless one has been called there meanwhile.
-        if (surface != null && trip.pad != null && Ferries.holding(GlobalPos.of(surface.dimension(), trip.pad)).isEmpty()) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), trip.aboard, STANDS);
-        for (int i = 0; surface != null && i < trip.aboard.size(); i++) {
+        LandingArea area = LandingArea.current(server).orElse(null);
+        // It may look different there by now.
+        List<BlockPos> places = surface == null || area == null ? List.of() : places(surface, area, trip, trip.aboard.size());
+        if (places.isEmpty()) {
+            passengers(server, trip).forEach(ServerPlayer::stopRiding);
+            callOff(server, Component.translatable("apoc_ark.ferry.no_site"));
+            return;
+        }
+        // First the ferry, so they have a floor to stand on.
+        if (trip.pad != null) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), trip.aboard, STANDS);
+        for (int i = 0; i < trip.aboard.size(); i++) {
             ServerPlayer player = server.getPlayerList().getPlayer(trip.aboard.get(i));
             if (player == null || !player.isAlive() || !player.level().dimension().equals(ArkDimension.key())) continue;
-            BlockPos place = trip.places.get(i);
+            BlockPos place = places.get(i);
             if (!PodLaunches.bringDown(player, surface, place)) continue;
             NeoForge.EVENT_BUS.post(new LandingEvent(player, place, trip.to));
             Milestones.grant(player, ArkMilestones.FERRY);
@@ -295,9 +301,11 @@ public final class FerryBerth {
     /**
      * A place each for {@code count} people: on the pad, aboard the ferry and then beside it; with no pad, or no room on
      * it, where a pod would come down. They share only when there are more people than places; empty if there is none.
+     * It also says on which pad a ferry is to stand, if any.
      */
     private static List<BlockPos> places(ServerLevel surface, LandingArea area, Trip trip, int count) {
         List<BlockPos> free = new ArrayList<>();
+        trip.pad = null;
         pad(surface, trip).filter(p -> surface.hasChunksAt(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius()))).ifPresent(p -> {
             Optional<Direction> there = Ferries.holding(GlobalPos.of(surface.dimension(), p.beacon()));
             there.ifPresent(facing -> trip.facing = facing);
