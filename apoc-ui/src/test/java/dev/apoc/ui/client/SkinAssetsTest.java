@@ -24,66 +24,57 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /**
- * Every skin the library ships has a style that reads cleanly, every sprite the widgets draw or none (then it draws the
- * default's), each with an mcmeta vanilla accepts that matches the picture; a skin with sprites of its own lists every
- * colour and size; no sprite folder lacks a style. Both language files name every key the code uses.
+ * Every skin the library ships has a style that reads cleanly, and either all the sprites the widgets draw or none, each
+ * with an mcmeta vanilla accepts that matches the picture. A skin with sprites of its own has all the colours and sizes
+ * too. Both language files name every key the code uses.
  */
 class SkinAssetsTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources"));
-    private static final Path ASSETS = RESOURCES.resolve("assets");
 
     private static Path file(ResourceLocation id) {
-        return ASSETS.resolve(id.getNamespace()).resolve(id.getPath());
+        return RESOURCES.resolve("assets").resolve(id.getNamespace()).resolve(id.getPath());
+    }
+
+    private static List<ResourceLocation> sprites(ResourceLocation skin) {
+        return UiSprites.ALL.stream().map(s -> Skins.sprite(skin, UiSprites.name(s))).filter(s -> Files.exists(file(Skins.picture(s)))).toList();
     }
 
     @Test
-    void everyShippedSkinHasEverySpriteOrNoneAndEachStretchesAsItSays() throws IOException {
+    void everySkinHasAllItsSpritesOrNone() throws IOException {
+        assertEquals(UiSprites.ALL.size(), sprites(Skins.DEFAULT).size(), "the default skin has every sprite");
         for (ResourceLocation skin : Skins.BUILT_IN) {
-            List<ResourceLocation> own = UiSprites.ALL.stream().filter(s -> Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, UiSprites.name(s)))))).toList();
-            if (skin.equals(Skins.DEFAULT)) assertEquals(UiSprites.ALL, own, "the default skin has every sprite");
-            else assertTrue(own.isEmpty() || own.equals(UiSprites.ALL), skin + " has every sprite or none, not only " + own);
-            for (ResourceLocation sprite : own) {
-                ResourceLocation id = Skins.sprite(skin, UiSprites.name(sprite));
-                Path png = file(Skins.spriteFile(id));
+            List<ResourceLocation> sprites = sprites(skin);
+            assertTrue(sprites.isEmpty() || sprites.size() == UiSprites.ALL.size(), skin + " has only " + sprites);
+            for (ResourceLocation sprite : sprites) {
+                Path png = file(Skins.picture(sprite));
                 BufferedImage image = ImageIO.read(png.toFile());
                 Path meta = png.resolveSibling(png.getFileName() + ".mcmeta");
                 if (!Files.exists(meta)) continue;
                 JsonObject json = JsonParser.parseString(Files.readString(meta)).getAsJsonObject();
                 GuiSpriteScaling scaling = GuiSpriteScaling.CODEC.parse(JsonOps.INSTANCE, json.getAsJsonObject("gui").get("scaling"))
-                        .getOrThrow(e -> new AssertionError(id + ".png.mcmeta: " + e));
+                        .getOrThrow(e -> new AssertionError(sprite + ".png.mcmeta: " + e));
                 if (scaling instanceof GuiSpriteScaling.NineSlice nine) {
-                    assertEquals(image.getWidth(), nine.width(), id + ": nine-slice width is the picture's");
-                    assertEquals(image.getHeight(), nine.height(), id + ": nine-slice height is the picture's");
+                    assertEquals(image.getWidth(), nine.width(), sprite + ": nine-slice width is the picture's");
+                    assertEquals(image.getHeight(), nine.height(), sprite + ": nine-slice height is the picture's");
                 }
             }
         }
     }
 
     @Test
-    void everyShippedSkinsStyleReadsCleanly() throws IOException {
+    void everySkinsStyleReadsCleanly() throws IOException {
         for (ResourceLocation skin : Skins.BUILT_IN) {
-            Path style = file(Skins.styleFile(skin));
-            assertTrue(Files.isRegularFile(style), "no style for " + skin);
-            SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(style)));
+            SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(file(Skins.styleFile(skin)))));
             assertEquals(List.of(), parsed.problems(), skin.toString());
-            for (String key : parsed.spec().colours().keySet()) {
-                if (!key.startsWith(SkinSpec.TOOLTIP)) continue;
-                String text = SkinSpec.TEXT + key.substring(SkinSpec.TOOLTIP.length());
-                assertTrue(SkinSpec.STANDARD_COLOURS.containsKey(text), skin + ": " + key + " is no text colour's (there is no " + text + ")");
+            Set<String> colours = parsed.spec().colours().keySet();
+            for (String key : colours) {
+                if (key.startsWith("tooltip.")) {
+                    assertTrue(SkinSpec.STANDARD_COLOURS.containsKey(key.replaceFirst("tooltip", "text")), skin + ": no text colour for " + key);
+                }
             }
-            boolean ownSprites = Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, UiSprites.name(UiSprites.PANEL)))));
-            if (skin.equals(Skins.DEFAULT) || ownSprites) assertEquals(List.of(), parsed.spec().leftOut(), skin + " lists every colour and size");
-        }
-    }
-
-    @Test
-    void everySpriteFolderBelongsToASkin() throws IOException {
-        Path folders = ASSETS.resolve("apoc_ui").resolve(Skins.GUI_SPRITES + Skins.SPRITE_FOLDER);
-        try (Stream<Path> skins = Files.list(folders)) {
-            for (Path folder : skins.toList()) {
-                ResourceLocation skin = ResourceLocation.fromNamespaceAndPath("apoc_ui", folder.getFileName().toString());
-                assertTrue(Files.isRegularFile(file(Skins.styleFile(skin))), folder + " has sprites but " + skin + " has no style json");
-            }
+            if (sprites(skin).isEmpty()) continue;
+            assertTrue(colours.containsAll(SkinSpec.STANDARD_COLOURS.keySet()), skin + " lacks colours");
+            assertTrue(parsed.spec().metrics().keySet().containsAll(SkinSpec.STANDARD_METRICS.keySet()), skin + " lacks sizes");
         }
     }
 

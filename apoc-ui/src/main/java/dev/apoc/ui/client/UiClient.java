@@ -8,11 +8,10 @@ import dev.apoc.ui.SkinSpec;
 import dev.apoc.ui.Skins;
 import java.io.IOException;
 import java.io.Reader;
+import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,23 +29,10 @@ import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import org.slf4j.Logger;
 
-/**
- * The library's client hooks: reading the skins on each resource reload, the skin of the screen showing, and tooltips
- * on the skin's sprite.
- */
+/** The library's client hooks: reading the skins on each resource reload, and tooltips on the skin's sprite. */
 @EventBusSubscriber(modid = ApocUi.MODID, value = Dist.CLIENT)
 public final class UiClient {
     private static final Logger LOG = LogUtils.getLogger();
-    /** @deprecated each skin has a file: {@link Skins#styleFile}; this is the default skin's. */
-    @Deprecated
-    public static final ResourceLocation SKIN_FILE = Skins.styleFile(Skins.DEFAULT);
-
-    static {
-        UiSkin.screenSkin(() -> {
-            Minecraft mc = Minecraft.getInstance();
-            return mc != null && mc.screen instanceof UiHost host ? host.skin() : null;
-        });
-    }
 
     private UiClient() {}
 
@@ -79,42 +65,40 @@ public final class UiClient {
         event.setBorderEnd(0);
     }
 
-    /** What a reload found: each skin's style (every pack's json, each over the ones below) and the skin sprites. */
-    record Found(Map<ResourceLocation, SkinSpec> styles, Set<ResourceLocation> sprites) {}
+    /** What a reload found: each skin's style, and every skin sprite. */
+    record Found(Map<ResourceLocation, SkinSpec> styles, Set<ResourceLocation> pictures) {}
 
-    /** Every skin's style json in every pack, bottom of the pack list first, each over the ones below; and every skin sprite. */
+    /** Every skin's style json in every pack, bottom of the pack list first, each over the ones below. */
     static final class SkinLoader extends SimplePreparableReloadListener<Found> {
         @Override
         protected Found prepare(ResourceManager resources, ProfilerFiller profiler) {
-            Map<ResourceLocation, SkinSpec> styles = new LinkedHashMap<>();
-            for (Map.Entry<ResourceLocation, List<Resource>> file
-                    : resources.listResourceStacks(Skins.STYLE_FOLDER, f -> f.getPath().endsWith(".json")).entrySet()) {
-                Optional<ResourceLocation> id = Skins.ofStyleFile(file.getKey());
-                if (id.isEmpty()) continue;
-                SkinSpec skin = SkinSpec.EMPTY;
-                for (Resource resource : file.getValue()) {
-                    try (Reader reader = resource.openAsReader()) {
-                        SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseReader(reader));
-                        for (String problem : parsed.problems()) LOG.warn("apoc-ui skin {} in pack {}: {}", id.get(), resource.sourcePackId(), problem);
-                        skin = parsed.spec().over(skin);
-                    } catch (IOException | JsonParseException e) {
-                        LOG.warn("apoc-ui skin {} in pack {} could not be read: {}", id.get(), resource.sourcePackId(), e.toString());
-                    }
+            Map<ResourceLocation, SkinSpec> styles = new HashMap<>();
+            resources.listResourceStacks(Skins.STYLE_FOLDER, f -> f.getPath().endsWith(".json"))
+                    .forEach((file, stack) -> styles.put(Skins.ofStyleFile(file), read(file, stack)));
+            Set<ResourceLocation> pictures = new HashSet<>();
+            for (ResourceLocation file : resources.listResources(Skins.PICTURE_FOLDER, f -> f.getPath().endsWith(".png")).keySet()) {
+                pictures.add(Skins.ofPicture(file));
+            }
+            return new Found(styles, pictures);
+        }
+
+        private static SkinSpec read(ResourceLocation file, List<Resource> stack) {
+            SkinSpec skin = SkinSpec.EMPTY;
+            for (Resource resource : stack) {
+                try (Reader reader = resource.openAsReader()) {
+                    SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseReader(reader));
+                    for (String problem : parsed.problems()) LOG.warn("apoc-ui style {} in pack {}: {}", file, resource.sourcePackId(), problem);
+                    skin = parsed.spec().over(skin);
+                } catch (IOException | JsonParseException e) {
+                    LOG.warn("apoc-ui style {} in pack {} could not be read: {}", file, resource.sourcePackId(), e.toString());
                 }
-                styles.put(id.get(), skin);
             }
-            if (!styles.containsKey(Skins.DEFAULT)) LOG.warn("apoc-ui: no pack has the default skin's style {}", Skins.styleFile(Skins.DEFAULT));
-            Set<ResourceLocation> sprites = new HashSet<>();
-            for (ResourceLocation picture : resources.listResources(Skins.GUI_SPRITES + Skins.SPRITE_FOLDER, f -> f.getPath().endsWith(".png")).keySet()) {
-                Skins.ofSpriteFile(picture).ifPresent(sprites::add);
-            }
-            return new Found(styles, sprites);
+            return skin;
         }
 
         @Override
         protected void apply(Found found, ResourceManager resources, ProfilerFiller profiler) {
-            UiSkin.load(found.styles(), found.sprites());
-            LOG.debug("apoc-ui skins: {}", found.styles().keySet());
+            UiSkin.load(found.styles(), found.pictures());
         }
     }
 }

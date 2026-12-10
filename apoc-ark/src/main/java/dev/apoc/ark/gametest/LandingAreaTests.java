@@ -10,6 +10,7 @@ import dev.apoc.lib.service.ArkQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
@@ -35,6 +36,10 @@ public final class LandingAreaTests {
     private static final String ROOM = "gametest/room";
 
     private LandingAreaTests() {}
+
+    private static boolean within(LandingArea area, WorldBorder border) {
+        return area.within(border.getCenterX(), border.getCenterZ(), border.getSize());
+    }
 
     /** With no anchor in the config, the landing area is the square of landingRadius round the world spawn. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
@@ -72,6 +77,43 @@ public final class LandingAreaTests {
     }
 
     /**
+     * The ark's regions are every region the landing area reaches into, and no other: each column of the area (every
+     * 16th, and the edges) is in one of them, and each of them holds a column of the area. This batch's area, x and z
+     * 0 to 512, reaches just into the next regions east and south.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    public static void theArksRegionsAreAllTheLandingAreaReaches(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = LandingArea.current(server).orElseThrow(() -> new IllegalStateException("no landing area"));
+        Set<RegionPos> regions = ArkQuery.get().arkRegions(server);
+        h.assertTrue(regions.contains(ArkQuery.get().arkRegion(server).orElseThrow()), "the ark's regions leave out the anchor's: " + regions);
+        List<Integer> xs = new ArrayList<>(), zs = new ArrayList<>();
+        for (int d = 0; d < 2 * area.radius(); d += 16) {
+            xs.add(area.minX() + d);
+            zs.add(area.minZ() + d);
+        }
+        xs.add(area.maxX());
+        zs.add(area.maxZ());
+        for (int x : xs) {
+            for (int z : zs) {
+                RegionPos region = RegionPos.of(new BlockPos(x, 0, z));
+                h.assertTrue(regions.contains(region), "the area reaches into region " + region + " at " + x + " " + z + ", not in " + regions);
+            }
+        }
+        int side = RegionPos.sizeBlocks();
+        for (RegionPos region : regions) {
+            boolean overlaps = region.minBlockX() <= area.maxX() && region.minBlockX() + side - 1 >= area.minX()
+                    && region.minBlockZ() <= area.maxZ() && region.minBlockZ() + side - 1 >= area.minZ();
+            h.assertTrue(overlaps, "region " + region + " is not under the landing area " + area);
+        }
+        if (side == 512) {
+            h.assertTrue(regions.equals(Set.of(new RegionPos(0, 0), new RegionPos(1, 0), new RegionPos(0, 1), new RegionPos(1, 1))),
+                    "x and z 0 to 512 reach into regions 0 and 1 each way, not " + regions);
+        }
+        h.succeed();
+    }
+
+    /**
      * A chunk the area's edge cuts through: sites found in it are inside the area, whatever order its columns are
      * tried in. The flat test world has somewhere to stand on every column, so without the area some would be outside.
      */
@@ -98,7 +140,7 @@ public final class LandingAreaTests {
         LandingArea area = LandingArea.of(server, ArkConfig.Ship.DEFAULT.over(Level.OVERWORLD, 30_000_000, -29_999_900, 256)).orElseThrow();
         int limit = LandingArea.WORLD_EDGE - 256;
         h.assertTrue(area.centerX() == limit && area.centerZ() == -limit, "an anchor at the edge of the world was not moved in: " + area);
-        h.assertTrue(area.within(new WorldBorder()), "the landing area reaches past the widest world border: " + area);
+        h.assertTrue(within(area, new WorldBorder()), "the landing area reaches past the widest world border: " + area);
         h.succeed();
     }
 
@@ -123,7 +165,7 @@ public final class LandingAreaTests {
         }
         h.assertTrue(outside.isEmpty(), "sites past the world border: " + outside);
         h.assertFalse(unbounded.isEmpty(), "no site would have been past the border anyway: the test shows nothing");
-        h.assertFalse(area.within(border), "the landing area is taken as inside a border that cuts it");
+        h.assertFalse(within(area, border), "the landing area is taken as inside a border that cuts it");
         h.succeed();
     }
 }

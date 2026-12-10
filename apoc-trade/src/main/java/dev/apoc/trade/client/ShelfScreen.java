@@ -46,7 +46,11 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
 
     public ShelfScreen(ShelfMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
-        skin(menu.view().style().orElse(null));
+    }
+
+    @Override
+    public UiSkin skin() {
+        return UiSkin.of(menu.view().style().orElse(null));
     }
 
     @Override
@@ -153,8 +157,6 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
 
     @Override
     protected void viewChanged(ShelfView view) {
-        // A reload may have given the shelf another style: the layout is made again in it before the next frame.
-        skin(view.style().orElse(null));
         if (!categories(view).equals(laidOutCategories)) {
             rebuildWidgets();
             return;
