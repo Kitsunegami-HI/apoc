@@ -1,0 +1,7 @@
+{
+  "stages": [
+    {"seconds": 10},
+    {"seconds": 20, "symptoms": {"fever": 2, "cough": 1, "aches": 1}},
+    {"seconds": 30, "symptoms": {"weakness": 2, "aches": 2, "nausea": 1}}
+  ]
+}

@@ -1,12 +1,16 @@
 package dev.apoc.medical.net;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.illness.Symptom;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 
 /**
  * What a player's client knows of their own body: every part's health and state, the wounds on it, the pain, and what
@@ -73,18 +77,20 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
     /**
      * Symptoms, whose causes stay hidden (decision 47).
      *
-     * @param overdose the drug load's stage (0 none, 1 nausea, 2 vomiting and shaking, 3 the heart faltering, 4 lethal)
-     * @param sickness what the infection does now (0 nothing, 1 fever, 2 wasting, 3 failing); an infection that does not
-     *                 show yet is not sent
-     * @param drowsy   how drowsy drugs make the player (the edge of sight darkens)
+     * @param felt   which, and how bad; aches are in the pain instead
+     * @param drowsy how drowsy drugs make the player (the edge of sight darkens)
      */
-    public record Symptoms(int overdose, int sickness, float drowsy) {
-        public static final Symptoms NONE = new Symptoms(0, 0, 0);
+    public record Symptoms(Map<Symptom, Integer> felt, float drowsy) {
+        public static final Symptoms NONE = new Symptoms(Map.of(), 0);
         static final StreamCodec<RegistryFriendlyByteBuf, Symptoms> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Symptoms::overdose,
-                ByteBufCodecs.VAR_INT, Symptoms::sickness,
+                ByteBufCodecs.map(n -> new EnumMap<>(Symptom.class), NeoForgeStreamCodecs.enumCodec(Symptom.class), ByteBufCodecs.VAR_INT), Symptoms::felt,
                 ByteBufCodecs.FLOAT, Symptoms::drowsy,
                 Symptoms::new);
+
+        /** How bad {@code symptom} is; 0 for not at all. */
+        public int level(Symptom symptom) {
+            return felt.getOrDefault(symptom, 0);
+        }
     }
 
     /** One wound: which injury, how bad, whether treated. */

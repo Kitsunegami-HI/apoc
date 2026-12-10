@@ -10,8 +10,8 @@ import dev.apoc.medical.downed.Rescue;
 import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.DrugSync;
 import dev.apoc.medical.drug.Drugs;
-import dev.apoc.medical.drug.Overdose;
-import dev.apoc.medical.infection.Infection;
+import dev.apoc.medical.illness.Illnesses;
+import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.ArrayList;
@@ -44,8 +44,9 @@ public final class BodySync {
      * when joining instead of failing on a packet later. 2: the drug use motions (#132) added animations, which
      * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
      * 4: the infection's symptoms (#187). 5: where a drug goes has what it cures as well (the surgery kit, #135).
+     * 6: symptoms by name (M2.5).
      */
-    static final String VERSION = "5";
+    static final String VERSION = "6";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -73,8 +74,15 @@ public final class BodySync {
         ServerPlayer helping = Rescue.helping(player);
         BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && Conditions.canSprint(player),
                 Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)),
-                new BodyState.Symptoms(Overdose.stage(body.drugLoad()), Infection.symptoms(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))));
+                new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))));
         return new BodyState(List.copyOf(parts), feel, down);
+    }
+
+    /** What the player is told they feel: not the aches, which would tell them from a wound's pain. */
+    private static Map<Symptom, Integer> felt(Body body) {
+        Map<Symptom, Integer> felt = Illnesses.symptoms(body);
+        felt.remove(Symptom.ACHES);
+        return felt;
     }
 
     /** One part of the body as a client would see it: with {@link Subsystem#PARTS} off, as full as the rest. */

@@ -231,14 +231,20 @@ public final class MedicalConfig {
     public static final Setting<Integer> INCUBATION_SECONDS = whole("incubationSeconds", 480, 240, 240, 0, 36000,
             "How long from the end of the window to the first stage, in seconds.");
     public static final Setting<Integer> STAGE_SECONDS = whole("stageSeconds", 240, 120, 120, 1, 36000,
-            "How long each of the four stages lasts, in seconds: nothing, fever, wasting, failing.");
-    public static final Setting<Double> FEVER_SLOWNESS = number("feverSlowness", 0.1, 0.15, 0.15, 0.0, 1.0,
-            "Walking speed lost from the second stage on, as a share. A first guess.");
+            "How long each of the four stages lasts, in seconds.");
     public static final Setting<Double> WASTING_DAMAGE = number("wastingDamage", 0.15, 0.25, 0.35, 0.0, 20.0,
             "Damage each second from the third stage on, over the whole body. A first guess.");
-    public static final Setting<Double> FAILING_WEAKNESS = number("failingWeakness", 0.2, 0.3, 0.4, 0.0, 1.0,
-            "Walking speed, attack damage and speed, and mining speed lost in the last stage, as a share; no sprinting",
-            "either. A first guess.");
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("What being ill feels like, whichever illness it is.").push("symptoms");
+    }
+
+    public static final Setting<Double> WEAKNESS = number("weakness", 0.1, 0.15, 0.15, 0.0, 1.0,
+            "Walking speed lost while weak, as a share. A first guess.");
+    public static final Setting<Double> BAD_WEAKNESS = number("badWeakness", 0.2, 0.3, 0.4, 0.0, 1.0,
+            "Walking speed, attack damage and speed, and mining speed lost while badly weak, as a share; no sprinting either.",
+            "A first guess.");
 
     static {
         BUILDER.pop();

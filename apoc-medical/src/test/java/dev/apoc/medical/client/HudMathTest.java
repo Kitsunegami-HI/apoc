@@ -4,9 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import dev.apoc.medical.illness.Symptom;
 import dev.apoc.medical.net.BodyState;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
@@ -63,9 +67,23 @@ class HudMathTest {
         for (int i = 0; i < 7; i++) parts.add(new BodyState.PartState(10, 10, false, List.of()));
         BodyState sound = new BodyState(parts, new BodyState.Feel(0, true, false, 0, BodyState.Symptoms.NONE), BodyState.DownState.NONE);
         assertEquals(0, HudMath.vignette(sound), 1e-6);
-        BodyState down = new BodyState(parts, new BodyState.Feel(0, false, false, 0, new BodyState.Symptoms(0, 0, 1)), new BodyState.DownState(true, 80, true, 0, false, 0));
+        BodyState down = new BodyState(parts, new BodyState.Feel(0, false, false, 0, new BodyState.Symptoms(Map.of(), 1)), new BodyState.DownState(true, 80, true, 0, false, 0));
         assertEquals(0.7f, HudMath.vignette(down), 1e-6);
         assertTrue(HudMath.vignette(down) <= 1);
+        BodyState faint = new BodyState(parts, new BodyState.Feel(0, true, false, 0, new BodyState.Symptoms(Map.of(Symptom.FAINTNESS, 1), 0)), BodyState.DownState.NONE);
+        assertEquals(0.6f, HudMath.vignette(faint), 1e-6);
+    }
+
+    @Test
+    void symptomsComeAFewToALine() {
+        Map<Symptom, Integer> felt = new EnumMap<>(Symptom.class);
+        assertEquals(0, HudMath.symptomLines(new BodyState.Symptoms(felt, 0)).size());
+        felt.put(Symptom.FEVER, 2);
+        assertEquals(List.of(Component.translatable("apoc_medical.symptom.fever.2")), HudMath.symptomLines(new BodyState.Symptoms(felt, 0)));
+        for (Symptom s : List.of(Symptom.WEAKNESS, Symptom.COUGH, Symptom.TREMOR)) felt.put(s, 1);
+        List<Component> lines = HudMath.symptomLines(new BodyState.Symptoms(felt, 0));
+        assertEquals(2, lines.size(), "three words to a line");
+        assertEquals(Component.translatable("apoc_medical.symptom.tremor.1"), lines.getLast());
     }
 
     @Test

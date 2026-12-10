@@ -15,11 +15,9 @@ import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.injury.Bleeding;
-import dev.apoc.medical.injury.Conditions;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -28,7 +26,6 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -40,24 +37,23 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *
  * <ol>
  *   <li>the window, in which a disinfectant or an antibiotic ends it ({@link #clean});</li>
- *   <li>a quiet while, then four stages as long as each other: nothing, a fever (slow), wasting (health lost all the
- *       time), failing (slower, weaker, no sprinting);</li>
+ *   <li>a quiet while, then four stages as long as each other, from the third on losing health all the time. What each
+ *       feels like is data ({@link dev.apoc.medical.illness.Illnesses#INFECTION});</li>
  *   <li>death, and one of the infected gets up where the player fell.</li>
  * </ol>
  *
  * <p>An inhibitor stops it at any time, and leaves the player a carrier: the next infection starts at the first stage,
  * past the window. A purifying core ends it and the carrying. A charm in effect takes the next infection on itself.
  *
- * <p>The player is told none of this: only what they feel shows (decision 47, {@link #symptoms}).
+ * <p>The player is told none of this: only what they feel shows (decision 47).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Infection {
     /** What the infection deals while wasting, and the death it ends in: whoever dies of it turns. */
     public static final ResourceKey<DamageType> INFECTION = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("infection"));
-    /** What the player feels: nothing, though they may well be infected; or one of the last three stages. */
-    public static final int NONE = 0, FEVER = 1, WASTING = 2, FAILING = 3;
     private static final int STAGES = 4;
-    private static final ResourceLocation DEBUFF = ApocMedical.id("infection");
+    /** The stage from which it eats at the body. */
+    private static final int WASTING = 3;
 
     private Infection() {}
 
@@ -161,11 +157,6 @@ public final class Infection {
         return body.infection() < onset() ? 0 : Math.min(STAGES, 1 + (body.infection() - onset()) / stage());
     }
 
-    /** What the player feels of it: {@link #NONE} until the second stage, then {@link #FEVER}, {@link #WASTING}, {@link #FAILING}. */
-    public static int symptoms(Body body) {
-        return body.infected() ? Math.max(NONE, stageOf(body) - 1) : NONE;
-    }
-
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
@@ -184,19 +175,11 @@ public final class Infection {
                 return;
             }
             // Not while downed: then the downed clock is the bleeding.
-            if (symptoms(body) >= WASTING && body.infection() % 20 == 0 && !body.downed()) {
+            if (stageOf(body) >= WASTING && body.infection() % 20 == 0 && !body.downed()) {
                 DamagePipeline.hurtDirectly(player, Reconciler.settle(player), source(player), HitLocation.WHOLE_BODY,
                         (float) (double) MedicalConfig.value(MedicalConfig.WASTING_DAMAGE));
-                if (player.isDeadOrDying()) return;
             }
         }
-        int symptoms = symptoms(body);
-        float weak = symptoms == FAILING ? (float) -MedicalConfig.value(MedicalConfig.FAILING_WEAKNESS) : 0;
-        float slow = symptoms == NONE ? 0 : symptoms == FAILING ? weak : (float) -MedicalConfig.value(MedicalConfig.FEVER_SLOWNESS);
-        Conditions.hold(player.getAttribute(Attributes.MOVEMENT_SPEED), DEBUFF, slow);
-        Conditions.hold(player.getAttribute(Attributes.ATTACK_DAMAGE), DEBUFF, weak);
-        Conditions.hold(player.getAttribute(Attributes.ATTACK_SPEED), DEBUFF, weak);
-        Conditions.hold(player.getAttribute(Attributes.BLOCK_BREAK_SPEED), DEBUFF, weak);
     }
 
     /** Whoever dies of it turns: one of the infected gets up where they fell. Without any (no mod adds them), nothing does. */

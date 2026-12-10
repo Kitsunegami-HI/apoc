@@ -8,6 +8,7 @@ import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.DrugSync;
 import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.Surgery;
+import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.BodyWatch;
@@ -385,9 +386,7 @@ public final class MedicalScreen extends UiScreen {
         int pain = HudMath.painLevel(body.pain());
         if (pain > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.pain." + pain)));
         if (body.breathless()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.breathless")));
-        BodyState.Symptoms symptoms = body.feel().symptoms();
-        if (symptoms.overdose() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.overdose." + Math.min(3, symptoms.overdose()))));
-        if (symptoms.sickness() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.sickness." + symptoms.sickness())));
+        for (Component line : HudMath.symptomLines(body.feel().symptoms())) lines.add(TextBlock.Line.of(line));
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_symptoms"), UiSkin.MUTED));
         return lines;
     }
@@ -408,6 +407,7 @@ public final class MedicalScreen extends UiScreen {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.infected", clock), UiSkin.NEGATIVE));
         }
         if (scan.carrier()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.carrier"), UiSkin.NEGATIVE));
+        for (ResourceLocation id : scan.others()) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(id)), UiSkin.NEGATIVE));
         if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
         lines.add(TextBlock.Line.gap());
         return lines;

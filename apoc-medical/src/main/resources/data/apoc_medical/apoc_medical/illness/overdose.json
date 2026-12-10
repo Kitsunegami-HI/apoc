@@ -1,0 +1,7 @@
+{
+  "stages": [
+    {"symptoms": {"nausea": 1, "dizziness": 1}},
+    {"symptoms": {"nausea": 2, "dizziness": 1, "tremor": 1}},
+    {"symptoms": {"nausea": 2, "dizziness": 2, "tremor": 1, "palpitations": 1, "faintness": 1}}
+  ]
+}

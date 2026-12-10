@@ -28,7 +28,9 @@ public enum Subsystem {
     /** Off: nobody is infected, and whoever was no longer is. */
     INFECTION("infection", "The infection."),
     /** Off: drugs leave no load behind. */
-    OVERDOSE("overdose", "Drug load and overdoses.");
+    OVERDOSE("overdose", "Drug load and overdoses."),
+    /** Off: nobody falls ill of anything else, and whoever was no longer is. */
+    ILLNESS("illness", "Illnesses other than the infection and an overdose.");
 
     private static final Logger LOG = LogUtils.getLogger();
     private static volatile Set<Subsystem> yielded = Set.of();
