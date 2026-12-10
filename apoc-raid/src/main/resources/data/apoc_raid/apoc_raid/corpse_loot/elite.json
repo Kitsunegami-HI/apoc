@@ -1,0 +1,5 @@
+{
+  "entity": "#apoc:elite",
+  "value": 2,
+  "sorts": ["weapon", "gear", "goods", "valuables"]
+}

@@ -66,7 +66,7 @@ public final class LootValueGameTests {
     }
 
     /** What {@code things}, bought from {@code pool}, are worth. */
-    private static double worth(List<ItemStack> things, List<LootPool.Entry> pool) {
+    static double worth(List<ItemStack> things, List<LootPool.Entry> pool) {
         return things.stream().mapToDouble(s -> s.getCount() * LootByValue.worth(pool.stream().filter(e -> ItemStack.isSameItemSameComponents(e.item(), s)).findFirst().orElseThrow())).sum();
     }
 

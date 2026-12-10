@@ -1,0 +1,5 @@
+{
+  "entity": "#apoc:boss",
+  "value": 10,
+  "sorts": ["weapon", "gear", "goods", "valuables"]
+}

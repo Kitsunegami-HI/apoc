@@ -1,0 +1,5 @@
+{
+  "entity": "minecraft:stray",
+  "value": 1,
+  "sorts": ["food"]
+}
