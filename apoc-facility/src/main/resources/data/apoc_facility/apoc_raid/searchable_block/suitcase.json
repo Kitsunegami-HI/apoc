@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:transit_case"
+  ],
+  "type": "apoc_raid:suitcase"
+}

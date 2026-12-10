@@ -14,6 +14,15 @@
     "apoc_facility:security_shutter_top",
     "apoc_facility:security_shutter",
     "apoc_facility:keycard_reader",
-    "apoc_facility:emergency_exit_button"
+    "apoc_facility:emergency_exit_button",
+    "apoc_facility:ammo_crate",
+    "apoc_facility:equipment_crate",
+    "apoc_facility:weapon_case_left",
+    "apoc_facility:transit_case",
+    "apoc_facility:tall_locker_bottom",
+    "apoc_facility:steel_footlocker",
+    "apoc_facility:first_aid_kit",
+    "apoc_facility:industrial_shelf",
+    "apoc_facility:ration_box"
   ]
 }

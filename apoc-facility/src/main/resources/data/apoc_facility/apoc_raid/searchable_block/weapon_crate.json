@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "apoc_facility:equipment_crate",
+    "apoc_facility:weapon_case_left"
+  ],
+  "type": "apoc_raid:weapon_crate"
+}
