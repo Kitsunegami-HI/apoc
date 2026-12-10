@@ -1,0 +1,131 @@
+package dev.apoc.ark.ferry;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.lib.event.PickupEvent;
+import dev.apoc.lib.service.PickupQuery;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
+
+/**
+ * The ark's ferry (#222; decided item 53): it fetches people from the pads of camps and safehouses. The calling and the
+ * extracting are apoc-raid's; the ferry only does as {@link PickupEvent} tells. It comes down when it is called, stands
+ * on the pad in time, and leaves when the pickup does; called off, it turns round.
+ *
+ * <p>What is on its way lives in memory, as the pickups do: a restart forgets it. The entity ({@link Ferry}) is there
+ * only while the pad's chunk is: it goes with the chunk, and comes back with it if it is still due there.
+ */
+@EventBusSubscriber(modid = ApocArk.MODID)
+public final class Ferries {
+    private static final DeferredRegister<EntityType<?>> TYPES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocArk.MODID);
+    public static final Supplier<EntityType<Ferry>> FERRY = TYPES.register("ferry", () -> EntityType.Builder.<Ferry>of(Ferry::new, MobCategory.MISC)
+            .sized(9, 3.5f).noSave().noSummon().fireImmune().clientTrackingRange(16).updateInterval(20).setShouldReceiveVelocityUpdates(false)
+            .build("ferry"));
+
+    private static final List<Visit> VISITS = new ArrayList<>();
+
+    private Ferries() {}
+
+    public static void register(IEventBus modBus) {
+        TYPES.register(modBus);
+    }
+
+    /** A ferry bound for the pad over the block at {@code beacon}, or there, or leaving it. */
+    private static final class Visit {
+        final GlobalPos beacon;
+        final float facing;
+        FerryFlight flight;
+        @Nullable Ferry ferry;
+
+        Visit(GlobalPos beacon, float facing, FerryFlight flight) {
+            this.beacon = beacon;
+            this.facing = facing;
+            this.flight = flight;
+        }
+
+        void fly(FerryFlight flight) {
+            this.flight = flight;
+            if (ferry != null) ferry.fly(flight);
+        }
+    }
+
+    /** The ferry visiting the pad over the block at {@code beacon}: the newest, if one is still flying off. */
+    public static Optional<FerryFlight> visiting(ServerLevel level, BlockPos beacon) {
+        GlobalPos at = GlobalPos.of(level.dimension(), beacon);
+        return VISITS.reversed().stream().filter(v -> v.beacon.equals(at)).findFirst().map(v -> v.flight);
+    }
+
+    @SubscribeEvent
+    static void onCalled(PickupEvent.Called event) {
+        long now = event.level().getGameTime();
+        // It comes the way its caller faces, so its ramp comes down before them.
+        VISITS.add(new Visit(key(event.level(), event.pad()), Direction.fromYRot(event.by().getYRot()).toYRot(),
+                FerryFlight.coming(now, now + event.arrivesIn())));
+    }
+
+    @SubscribeEvent
+    static void onDeparted(PickupEvent.Departed event) {
+        leave(event, false);
+    }
+
+    @SubscribeEvent
+    static void onCancelled(PickupEvent.Cancelled event) {
+        leave(event, true);
+    }
+
+    private static void leave(PickupEvent event, boolean turns) {
+        GlobalPos at = key(event.level(), event.pad());
+        for (Visit visit : VISITS) {
+            if (visit.beacon.equals(at) && visit.flight.leaves() == FerryFlight.STAYS) visit.fly(visit.flight.leaving(event.level().getGameTime(), turns));
+        }
+    }
+
+    private static GlobalPos key(ServerLevel level, PickupQuery.Pad pad) {
+        return GlobalPos.of(level.dimension(), pad.beacon());
+    }
+
+    @SubscribeEvent
+    static void onTick(ServerTickEvent.Post event) {
+        VISITS.removeIf(visit -> {
+            ServerLevel level = event.getServer().getLevel(visit.beacon.dimension());
+            if (level != null && !visit.flight.gone(level.getGameTime())) {
+                if (visit.ferry == null || visit.ferry.isRemoved()) visit.ferry = appear(level, visit);
+                return false;
+            }
+            if (visit.ferry != null) visit.ferry.discard();
+            return true;
+        });
+    }
+
+    /** Puts {@code visit}'s ferry at its pad, if the pad is loaded. */
+    private static @Nullable Ferry appear(ServerLevel level, Visit visit) {
+        BlockPos pad = visit.beacon.pos().above();
+        if (!level.isPositionEntityTicking(pad)) return null;
+        Ferry ferry = new Ferry(FERRY.get(), level);
+        Vec3 at = Vec3.atBottomCenterOf(pad);
+        ferry.moveTo(at.x, at.y, at.z, visit.facing, 0);
+        ferry.fly(visit.flight);
+        return level.addFreshEntity(ferry) ? ferry : null;
+    }
+
+    @SubscribeEvent
+    static void onServerStopped(ServerStoppedEvent event) {
+        VISITS.clear();
+    }
+}

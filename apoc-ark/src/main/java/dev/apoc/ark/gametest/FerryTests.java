@@ -1,0 +1,136 @@
+package dev.apoc.ark.gametest;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ferry.Ferries;
+import dev.apoc.ark.ferry.Ferry;
+import dev.apoc.ark.ferry.FerryFlight;
+import dev.apoc.lib.event.PickupEvent;
+import dev.apoc.lib.service.PickupQuery;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The ferry that comes for a pickup (#222). apoc-raid, which posts the pickups, is not here: the tests post them. */
+@GameTestHolder(ApocArk.MODID)
+@PrefixGameTestTemplate(false)
+public final class FerryTests {
+    private static final String ROOM = "gametest/room";
+    private static final int ARRIVES_IN = 40, LEAVES_IN = 80;
+
+    private FerryTests() {}
+
+    private static PickupQuery.Pad pad(GameTestHelper h) {
+        return new PickupQuery.Pad(h.absolutePos(new BlockPos(4, 0, 4)), 3);
+    }
+
+    private static void call(GameTestHelper h) {
+        NeoForge.EVENT_BUS.post(new PickupEvent.Called(h.getLevel(), pad(h), TestPlayers.join(h.getLevel(), p -> {}), ARRIVES_IN, LEAVES_IN));
+    }
+
+    private static List<Ferry> ferries(GameTestHelper h) {
+        return h.getLevel().getEntities(Ferries.FERRY.get(), new AABB(pad(h).beacon()).inflate(1), e -> true);
+    }
+
+    private static Ferry ferry(GameTestHelper h) {
+        List<Ferry> all = ferries(h);
+        h.assertTrue(all.size() == 1, "ferries at the pad: " + all.size());
+        return all.getFirst();
+    }
+
+    private static FerryFlight.Pose pose(GameTestHelper h) {
+        return ferry(h).flight().at(h.getLevel().getGameTime());
+    }
+
+    /** Called, it comes down from the sky, is down when the pickup is, and flies off once that has left. */
+    @GameTest(template = ROOM, timeoutTicks = 400)
+    public static void comesForAPickupAndLeavesWithIt(GameTestHelper h) {
+        h.startSequence()
+                .thenExecute(() -> call(h))
+                .thenExecuteAfter(2, () -> {
+                    h.assertTrue(pose(h).up() > FerryFlight.HEIGHT * 0.7, "it starts only " + pose(h).up() + " blocks up");
+                    BlockPos at = ferry(h).blockPosition();
+                    h.assertTrue(at.equals(pad(h).beacon().above()), "it is at " + at + ", not in the pad's layer");
+                })
+                .thenExecuteAfter(ARRIVES_IN - 4, () -> h.assertTrue(pose(h).up() > 0 && pose(h).doors() == 0, "it is down early"))
+                .thenExecuteAfter(LEAVES_IN - ARRIVES_IN, () -> {
+                    h.assertTrue(Math.abs(pose(h).up()) < 0.3 && pose(h).doors() == 1, "it does not stand there with its doors open: " + pose(h));
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Departed(h.getLevel(), pad(h), List.of()));
+                })
+                .thenExecuteAfter(FerryFlight.SHUTTING + FerryFlight.CLIMBING / 2, () -> h.assertTrue(pose(h).up() > 5 && pose(h).turned() == 0, "it does not fly on: " + pose(h)))
+                .thenExecuteAfter(FerryFlight.CLIMBING / 2 + 2, () -> h.assertTrue(ferries(h).isEmpty(), "it is still there"))
+                .thenSucceed();
+    }
+
+    /** Called off on its way, it turns round and is gone; called again meanwhile, the next comes all the same, and is called off in its turn. */
+    @GameTest(template = ROOM, timeoutTicks = 400)
+    public static void turnsBackWhenCalledOff(GameTestHelper h) {
+        h.startSequence()
+                .thenExecute(() -> call(h))
+                .thenExecuteAfter(ARRIVES_IN / 2, () -> NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(h.getLevel(), pad(h))))
+                .thenExecuteAfter(FerryFlight.CLIMBING / 2, () -> {
+                    h.assertTrue(pose(h).turned() > 90 && pose(h).up() > 5, "it does not turn back: " + pose(h));
+                    call(h);
+                })
+                .thenExecuteAfter(2, () -> {
+                    h.assertTrue(ferries(h).size() == 2, "ferries at the pad: " + ferries(h).size());
+                    FerryFlight next = Ferries.visiting(h.getLevel(), pad(h).beacon()).orElseThrow();
+                    h.assertTrue(next.leaves() == FerryFlight.STAYS, "the one called second is called off too");
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(h.getLevel(), pad(h)));
+                })
+                .thenExecuteAfter(FerryFlight.CLIMBING / 2, () -> h.assertTrue(ferries(h).size() == 1, "the one called off first is still there"))
+                .thenWaitUntil(() -> h.assertTrue(ferries(h).isEmpty(), "it is still there"))
+                .thenSucceed();
+    }
+
+    /** It is not saved; it goes with its chunk and comes back with it, further on in the same flight. */
+    @GameTest(template = ROOM)
+    public static void goesAndComesBackWithItsChunk(GameTestHelper h) {
+        AtomicReference<Ferry> first = new AtomicReference<>();
+        h.startSequence()
+                .thenExecute(() -> call(h))
+                .thenExecuteAfter(2, () -> {
+                    first.set(ferry(h));
+                    h.assertFalse(first.get().save(new CompoundTag()), "it would be saved");
+                    // As the server does with the entities of a chunk it unloads.
+                    first.get().setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                })
+                .thenExecuteAfter(2, () -> {
+                    Ferry now = ferry(h);
+                    h.assertTrue(now != first.get() && now.flight().equals(first.get().flight()), "it did not come back as it was");
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(h.getLevel(), pad(h)));
+                })
+                .thenSucceed();
+    }
+
+    /** Nothing meets it: not to be hurt, ridden, stood on, clicked, built against or shot at. */
+    @GameTest(template = ROOM)
+    public static void isOnlyThereToLookAt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        h.startSequence()
+                .thenExecute(() -> call(h))
+                .thenExecuteAfter(2, () -> {
+                    Ferry ferry = ferry(h);
+                    ServerPlayer player = TestPlayers.join(level, p -> {});
+                    player.setGameMode(GameType.CREATIVE);
+                    h.assertFalse(ferry.hurt(level.damageSources().genericKill(), 1000) || player.startRiding(ferry), "it can be hurt or ridden");
+                    level.explode(null, ferry.getX(), ferry.getY() + 1, ferry.getZ(), 3, Level.ExplosionInteraction.NONE);
+                    h.assertTrue(ferry.isAlive(), "it was destroyed");
+                    h.assertFalse(ferry.canBeCollidedWith() || ferry.isPickable() || ferry.isPushable() || ferry.blocksBuilding
+                            || ferry.canBeHitByProjectile(), "it is in the way");
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(level, pad(h)));
+                })
+                .thenSucceed();
+    }
+}
