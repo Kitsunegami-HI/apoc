@@ -4,6 +4,8 @@ import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkRespawns;
+import dev.apoc.ark.warehouse.StorageMenu;
+import dev.apoc.ark.warehouse.Warehouse;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +27,8 @@ public final class ApocArk {
         ArkBlocks.register(modBus);
         ArkItems.register(modBus);
         ArkRespawns.register(modBus);
+        Warehouse.register(modBus);
+        StorageMenu.register(modBus);
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
     }
 

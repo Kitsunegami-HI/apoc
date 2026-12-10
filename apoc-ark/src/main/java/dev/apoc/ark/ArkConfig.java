@@ -3,6 +3,7 @@ package dev.apoc.ark;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.ark.ship.ArkDimension;
+import dev.apoc.ark.warehouse.Warehouse;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -155,6 +156,21 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("warehouse");
+    }
+
+    private static final ModConfigSpec.IntValue WAREHOUSE_SLOTS = BUILDER
+            .comment("Server: how many slots each player's own warehouse has. Made smaller, what lies in the slots past it stays",
+                    "there, out of reach, until it is made larger again.")
+            .defineInRange("slots", Warehouse.MAX_SLOTS, 1, Warehouse.MAX_SLOTS);
+
+    private static final ModConfigSpec.IntValue DELIVERY_PRICE = BUILDER
+            .comment("Server: what a delivery machine asks for each stack it sends to the player's warehouse, in apoc-trade's",
+                    "money. Without apoc-trade it is free.")
+            .defineInRange("deliveryPrice", 20, 0, 1_000_000);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -228,6 +244,16 @@ public final class ArkConfig {
         public static final Aboard DEFAULT = new Aboard(false, false);
     }
 
+    /**
+     * The players' warehouses.
+     *
+     * @param slots         how many slots each has
+     * @param deliveryPrice what a delivery machine asks for a stack
+     */
+    public record Storage(int slots, int deliveryPrice) {
+        public static final Storage DEFAULT = new Storage(Warehouse.MAX_SLOTS, 20);
+    }
+
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
     private static volatile Ship loadedShip = Ship.DEFAULT;
@@ -236,6 +262,8 @@ public final class ArkConfig {
     private static volatile @Nullable Pregen pregenOverride;
     private static volatile Aboard loadedAboard = Aboard.DEFAULT;
     private static volatile @Nullable Aboard aboardOverride;
+    private static volatile Storage loadedStorage = Storage.DEFAULT;
+    private static volatile @Nullable Storage storageOverride;
 
     private ArkConfig() {}
 
@@ -279,6 +307,16 @@ public final class ArkConfig {
         aboardOverride = aboard;
     }
 
+    public static Storage storage() {
+        Storage o = storageOverride;
+        return o != null ? o : loadedStorage;
+    }
+
+    /** For GameTests: go by {@code storage} instead of the config until called again with null. */
+    public static void overrideStorage(@Nullable Storage storage) {
+        storageOverride = storage;
+    }
+
     @SubscribeEvent
     static void onLoad(ModConfigEvent.Loading event) {
         if (event.getConfig().getSpec() == SPEC) reload();
@@ -296,6 +334,7 @@ public final class ArkConfig {
             loadedShip = Ship.DEFAULT;
             loadedPregen = Pregen.DEFAULT;
             loadedAboard = Aboard.DEFAULT;
+            loadedStorage = Storage.DEFAULT;
         }
     }
 
@@ -304,6 +343,7 @@ public final class ArkConfig {
         loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), ANCHOR.get(), LANDING_RADIUS.get(), HULL_TEMPLATE.get(), HULL_CENTER.get(), HOVER_HEIGHT.get());
         loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
+        loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
         String region = RETIRED_REGION.get();
         if (!region.isBlank()) {
             LOG.warn("apoc_ark-server.toml: [ark] region = \"{}\" is retired and ignored (#130). The landing area is now the square of"

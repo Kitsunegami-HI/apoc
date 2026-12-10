@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_ark:block/warehouse_cabinet"
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/warehouse_cabinet",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/warehouse_cabinet",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/warehouse_cabinet",
+      "y": 270
+    }
+  }
+}
