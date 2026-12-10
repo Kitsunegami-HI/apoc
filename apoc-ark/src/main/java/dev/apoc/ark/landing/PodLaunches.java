@@ -16,7 +16,6 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -96,7 +95,8 @@ public final class PodLaunches {
     static final int SHOT_IN = 15, SHOT_HOLD = 60, SHOT_OUT = 15;
     static final int COVER_IN = 15, COVER_HOLD = 20, COVER_OUT = 20;
     static final int PERMIT_TICKS = 200;
-    private static final TicketType<ChunkPos> TICKET = TicketType.create("apoc_ark_landing", Comparator.comparingLong(ChunkPos::toLong), MAX_WAIT + 200);
+    /** One player's ticket, so a launch letting go of a chunk leaves it loaded for another player's bound for it too. */
+    private static final TicketType<UUID> TICKET = TicketType.create("apoc_ark_landing", UUID::compareTo, MAX_WAIT + 200);
 
     private static final Map<UUID, Launch> LAUNCHES = new HashMap<>();
 
@@ -288,12 +288,12 @@ public final class PodLaunches {
     }
 
     /**
-     * The site, among the columns {@code allowed}. The camp: the lowest ground near the anchor, where apoc-raid's
-     * extraction circle settles. The standard pod: the nearest standable column to the point picked.
+     * The site, among the columns {@code allowed}. The camp: where apoc-raid's extraction circle settles by the anchor.
+     * The standard pod: the nearest standable column to the point picked.
      */
     private static Optional<BlockPos> site(Launch launch, ServerLevel surface, Predicate<BlockPos> allowed) {
         return launch.standard() ? LandingSites.nearest(surface, launch.target, NEAR, allowed)
-                : LandingSites.lowest(surface, launch.target, CAMP_NEAR, allowed);
+                : LandingSites.camp(surface, launch.target, CAMP_NEAR, allowed);
     }
 
     /** Whether the launch's site, on {@code top}, is still one. */
@@ -303,7 +303,7 @@ public final class PodLaunches {
 
     private static void hold(Launch launch, ServerLevel surface, ChunkPos pos) {
         launch.loading.add(pos);
-        surface.getChunkSource().addRegionTicket(TICKET, pos, 0, pos);
+        surface.getChunkSource().addRegionTicket(TICKET, pos, 0, launch.player);
     }
 
     /** The screen is white: checks the site and the launch once more, then sends the player down. */
@@ -360,12 +360,12 @@ public final class PodLaunches {
     }
 
     private static void releaseLoading(Launch launch, ServerLevel surface) {
-        for (ChunkPos pos : launch.loading) surface.getChunkSource().removeRegionTicket(TICKET, pos, 0, pos);
+        for (ChunkPos pos : launch.loading) surface.getChunkSource().removeRegionTicket(TICKET, pos, 0, launch.player);
         launch.loading.clear();
     }
 
     private static void releaseSite(Launch launch, ServerLevel surface) {
-        if (launch.siteChunk != null) surface.getChunkSource().removeRegionTicket(TICKET, launch.siteChunk, 0, launch.siteChunk);
+        if (launch.siteChunk != null) surface.getChunkSource().removeRegionTicket(TICKET, launch.siteChunk, 0, launch.player);
         launch.siteChunk = null;
         launch.site = null;
     }

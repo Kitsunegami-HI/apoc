@@ -105,21 +105,25 @@ public final class LandingSiteTests {
         h.succeed();
     }
 
-    /** The lowest place round a column: down in a dip, though it is further than the ground beside it; a roof will do. */
+    /**
+     * The camp round a column is where apoc-raid's circle settles: the lowest ground, down in a dip, though it is
+     * further than the ground beside it (a roof will do); or, with no standing there, the nearest place to it.
+     */
     @GameTest(template = ROOM, skyAccess = true)
-    public static void theLowestPlaceIsFoundRoundAColumn(GameTestHelper h) {
+    public static void theCampIsTheLowestGround(GameTestHelper h) {
         BlockPos column = h.absolutePos(new BlockPos(3, 3, 3));
         Predicate<BlockPos> room = p -> Math.abs(p.getX() - column.getX()) <= 2 && Math.abs(p.getZ() - column.getZ()) <= 2;
         for (BlockPos p : BlockPos.betweenClosed(new BlockPos(1, 3, 1), new BlockPos(5, 3, 5))) h.setBlock(p, Blocks.STONE);
-        Optional<BlockPos> level = LandingSites.lowest(h.getLevel(), column, 8, room);
+        Optional<BlockPos> level = LandingSites.camp(h.getLevel(), column, 8, room);
         h.assertTrue(level.equals(Optional.of(column.above())), "on a level roof, the place is not the column itself but " + level);
-        BlockPos dip = new BlockPos(1, 2, 5);
+        BlockPos dip = new BlockPos(1, 2, 5), inTheDip = h.absolutePos(dip).above();
         h.setBlock(dip.above(), Blocks.AIR);
         h.setBlock(dip, Blocks.STONE);
-        Optional<BlockPos> low = LandingSites.lowest(h.getLevel(), column, 8, room);
-        h.assertTrue(low.equals(Optional.of(h.absolutePos(dip).above())), "the lowest place is the dip at " + h.absolutePos(dip) + ", not " + low);
+        Optional<BlockPos> low = LandingSites.camp(h.getLevel(), column, 8, room);
+        h.assertTrue(low.equals(Optional.of(inTheDip)), "the place is not the dip at " + inTheDip + " but " + low);
         h.setBlock(dip, Blocks.MAGMA_BLOCK);
-        h.assertTrue(LandingSites.lowest(h.getLevel(), column, 8, room).equals(level), "the lowest place is on magma");
+        Optional<BlockPos> beside = LandingSites.camp(h.getLevel(), column, 8, room);
+        h.assertTrue(beside.isPresent() && beside.get().distManhattan(inTheDip) == 2, "with magma in the dip at " + inTheDip + ", the place is not beside it but " + beside);
         h.succeed();
     }
 }

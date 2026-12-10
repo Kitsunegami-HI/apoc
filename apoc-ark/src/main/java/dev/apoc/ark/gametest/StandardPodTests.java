@@ -173,6 +173,33 @@ public final class StandardPodTests {
         h.succeed();
     }
 
+    /** Two pods bound for the same ground: one called off lets go of its chunks, and the other's stay loaded. */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
+    public static void aLaunchCalledOffLeavesAnothersChunksLoaded(GameTestHelper h) {
+        ServerPlayer leaver = atThePodBay(h), stayer = atThePodBay(h);
+        BlockPos pick = new BlockPos(400, 0, 100);
+        CompletableFuture<SurveyReport> surveyed = prepare(h, pick);
+        AtomicBoolean launched = new AtomicBoolean(), left = new AtomicBoolean();
+        h.succeedWhen(() -> {
+            if (!launched.get()) {
+                h.assertTrue(surveyed.isDone(), "the ground is still being surveyed");
+                h.assertTrue(PodLaunches.launchStandard(leaver, pick.getX(), pick.getZ()) && PodLaunches.launchStandard(stayer, pick.getX(), pick.getZ()),
+                        "the standard pods did not launch");
+                launched.set(true);
+            }
+            if (!left.get()) {
+                h.assertTrue(PodLaunches.site(leaver).isPresent() && PodLaunches.site(leaver).equals(PodLaunches.site(stayer)), "no sites yet");
+                BlockPos home = h.absolutePos(new BlockPos(3, 1, 3));
+                leaver.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, Set.of(), 0, 0);
+                left.set(true);
+            }
+            h.assertFalse(PodLaunches.launching(leaver), "the launch went on after the player left");
+            h.assertTrue(PodLaunches.launching(stayer), "the other launch is over already");
+            ChunkPos chunk = new ChunkPos(PodLaunches.site(stayer).orElseThrow());
+            h.assertTrue(PodDropTests.holdsTicket(surface(h), chunk), "the launch called off let go of the other's chunk " + chunk);
+        });
+    }
+
     /** With no drop pod there is no picking a site, only the camp; with one thrown away as the pod seals, no drop. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
     public static void standardPodNeedsADropPod(GameTestHelper h) {

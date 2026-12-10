@@ -33,8 +33,6 @@ public final class PodScreen extends Screen {
 
     private final PodPayloads.OpenPodScreen open;
     private final int minX, minZ, maxX, maxZ;
-    /** How many drop pods the player carries. */
-    private final int dropPods;
     private @Nullable MapPick picked;
     private Component status;
     private @Nullable Button standard;
@@ -47,9 +45,8 @@ public final class PodScreen extends Screen {
         this.minZ = area.minZ();
         this.maxX = area.maxX();
         this.maxZ = area.maxZ();
-        this.dropPods = PodLaunches.dropPods(Minecraft.getInstance().player);
         this.status = !open.standard() ? Component.translatable("apoc_ark.pod_screen.bay_down")
-                : dropPods > 0 ? Component.translatable("apoc_ark.pod_screen.pick", dropPods)
+                : dropPods() > 0 ? Component.translatable("apoc_ark.pod_screen.pick", dropPods())
                 : Component.translatable("apoc_ark.pod_screen.no_drop_pod");
     }
 
@@ -95,8 +92,13 @@ public final class PodScreen extends Screen {
         return all;
     }
 
+    /** How many drop pods the player carries. */
+    private static int dropPods() {
+        return PodLaunches.dropPods(Minecraft.getInstance().player);
+    }
+
     private void pick(MapPick pick) {
-        if (!open.standard() || dropPods == 0) return;
+        if (!open.standard() || dropPods() == 0) return;
         if (pick.blockX() < minX || pick.blockX() > maxX || pick.blockZ() < minZ || pick.blockZ() > maxZ) {
             picked = null;
             status = Component.translatable("apoc_ark.pod_screen.outside");
@@ -108,7 +110,7 @@ public final class PodScreen extends Screen {
             status = Component.translatable("apoc_ark.pod_screen.not_surveyed");
         } else {
             picked = pick;
-            status = Component.translatable("apoc_ark.pod_screen.picked", pick.blockX(), pick.blockZ(), dropPods);
+            status = Component.translatable("apoc_ark.pod_screen.picked", pick.blockX(), pick.blockZ(), dropPods());
         }
         updateStandard();
     }

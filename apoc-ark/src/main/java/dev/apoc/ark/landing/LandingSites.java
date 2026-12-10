@@ -86,18 +86,23 @@ public final class LandingSites {
     }
 
     /**
-     * The lowest {@link #firm} place within {@code radius} blocks of {@code column} along x and along z (the nearest of
-     * the lowest), among the columns {@code allowed} lets through (only their x and z count). The chunks there must be
-     * loaded.
+     * The place to stand at the camp round {@code column}, within {@code radius} blocks of it along x and along z, among
+     * the columns {@code allowed} lets through (only their x and z count). apoc-raid's extraction circle settles on the
+     * lowest ground there that is solid and dry, the nearest of it; the place is the {@link #firm} one nearest to that.
+     * The chunks there must be loaded.
      */
-    public static Optional<BlockPos> lowest(LevelReader level, BlockPos column, int radius, Predicate<BlockPos> allowed) {
-        List<BlockPos> places = new ArrayList<>();
+    public static Optional<BlockPos> camp(LevelReader level, BlockPos column, int radius, Predicate<BlockPos> allowed) {
+        List<BlockPos> ground = new ArrayList<>();
         for (int x = column.getX() - radius; x <= column.getX() + radius; x++) {
             for (int z = column.getZ() - radius; z <= column.getZ() + radius; z++) {
                 BlockPos top = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
-                if (allowed.test(top) && top.getY() >= level.getMinBuildHeight() && firm(level, top)) places.add(top.above());
+                if (!allowed.test(top) || top.getY() < level.getMinBuildHeight()) continue;
+                BlockState floor = level.getBlockState(top);
+                if (floor.getFluidState().isEmpty() && floor.isFaceSturdy(level, top, Direction.UP)) ground.add(top);
             }
         }
-        return places.stream().min(Comparator.comparingInt((BlockPos p) -> p.getY()).thenComparingDouble(p -> p.distSqr(column.atY(p.getY()))));
+        Optional<BlockPos> centre = ground.stream().min(Comparator.comparingInt((BlockPos p) -> p.getY())
+                .thenComparingDouble(p -> p.distSqr(column.atY(p.getY()))));
+        return centre.flatMap(c -> ground.stream().filter(p -> firm(level, p)).min(Comparator.comparingDouble(p -> p.distSqr(c)))).map(BlockPos::above);
     }
 }
