@@ -27,6 +27,12 @@ public final class MedicalClientConfig {
                     "game's GUI scale.")
             .defineInRange("bodyHudScale", 1.0, 0.5, 2.0);
 
+    /** Public for the same reason. */
+    public static final ModConfigSpec.BooleanValue BODY_HUD_COLOR_BLIND = BUILDER
+            .comment("Colour the body status HUD's figure for colour blindness: sky blue, yellow, orange, magenta as a part is hurt",
+                    "more, instead of green, yellow, red.")
+            .define("bodyHudColorBlind", false);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MedicalClientConfig() {}
@@ -49,6 +55,10 @@ public final class MedicalClientConfig {
 
     public static double bodyHudScale() {
         return SPEC.isLoaded() ? BODY_HUD_SCALE.getAsDouble() : BODY_HUD_SCALE.getDefault();
+    }
+
+    public static boolean bodyHudColorBlind() {
+        return SPEC.isLoaded() && BODY_HUD_COLOR_BLIND.getAsBoolean();
     }
 
     public static List<? extends String> keysWhileDowned() {

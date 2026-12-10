@@ -36,10 +36,25 @@ class HudMathTest {
         BodyState.PartState full = new BodyState.PartState(10, 10, false, List.of());
         BodyState.PartState heavy = new BodyState.PartState(2, 10, true, List.of());
         BodyState.PartState gone = new BodyState.PartState(0, 10, true, List.of());
-        assertEquals(0xFF40B040, HudMath.partColor(full, false));
-        assertEquals(0xFF303030, HudMath.partColor(gone, false));
-        assertEquals(0xFF7A1010, HudMath.partColor(full, true));
-        assertNotEquals(HudMath.partColor(full, false), HudMath.partColor(heavy, false));
+        assertEquals(0xFF40B040, HudMath.partColor(full, false, false));
+        assertEquals(0xFF303030, HudMath.partColor(gone, false, false));
+        assertEquals(0xFF7A1010, HudMath.partColor(full, true, false));
+        assertNotEquals(HudMath.partColor(full, false, false), HudMath.partColor(heavy, false, false));
+    }
+
+    @Test
+    void colorBlindPartColours() {
+        BodyState.PartState full = new BodyState.PartState(10, 10, false, List.of());
+        BodyState.PartState half = new BodyState.PartState(5, 10, false, List.of());
+        BodyState.PartState heavyHalf = new BodyState.PartState(5, 10, true, List.of());
+        BodyState.PartState nearlyGone = new BodyState.PartState(1e-7f, 10, true, List.of());
+        BodyState.PartState gone = new BodyState.PartState(0, 10, true, List.of());
+        assertEquals(0xFF3C9CD8, HudMath.partColor(full, false, true), "whole is sky blue");
+        assertEquals(0xFFE8D040, HudMath.partColor(half, false, true), "half is yellow");
+        assertEquals(0xFFE08020, HudMath.partColor(heavyHalf, false, true), "heavily hurt starts orange");
+        assertEquals(0xFFB0186A, HudMath.partColor(nearlyGone, false, true), "and ends magenta");
+        assertEquals(0xFF303030, HudMath.partColor(gone, false, true), "disabled is dark grey in both");
+        assertEquals(0xFF5A0830, HudMath.partColor(full, true, true), "a lethal chest is dark magenta");
     }
 
     @Test
