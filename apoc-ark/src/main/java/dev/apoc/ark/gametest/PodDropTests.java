@@ -33,15 +33,15 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
  * A pod refused between finding its site and dropping, in batch {@value ArkDimensionTests#SHIP} (the nether is the ark,
- * the flat overworld the surface), and one that finds no site. Batch {@value #NOWHERE} makes
- * the nether both the ark and the surface, anchored far from the hull: every nether column tops out at the bedrock
- * roof, where nobody is set down, so no site exists.
+ * the flat overworld the surface); one that finds no site, and one called off while it looks. Their batches,
+ * {@value #NOWHERE} and {@value #CALLED_OFF}, make the nether both the ark and the surface, anchored far from the hull:
+ * every nether column tops out at the bedrock roof, where nobody is set down, so no site exists.
  */
 @GameTestHolder(ApocArk.MODID)
 @PrefixGameTestTemplate(false)
 public final class PodDropTests {
     private static final String ROOM = "gametest/room";
-    static final String NOWHERE = "apoc_ark.pod_nowhere";
+    static final String NOWHERE = "apoc_ark.pod_nowhere", CALLED_OFF = "apoc_ark.pod_called_off";
 
     private PodDropTests() {}
 
@@ -52,6 +52,20 @@ public final class PodDropTests {
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.NETHER, 768, 768, 256));
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         if (!ArkHull.place(server)) throw new IllegalStateException("could not place the hull in the stand-in ark");
+    }
+
+    /**
+     * The same again, for the other of the two tests there: every pod goes to the one camp, so run together, one would
+     * hold the chunks the other looks to see let go.
+     */
+    @BeforeBatch(batch = CALLED_OFF)
+    public static void nowhereToLandAgain(ServerLevel level) {
+        nowhereToLand(level);
+    }
+
+    @AfterBatch(batch = CALLED_OFF)
+    public static void afterCalledOff(ServerLevel level) {
+        afterNowhere(level);
     }
 
     @AfterBatch(batch = NOWHERE)
@@ -120,7 +134,7 @@ public final class PodDropTests {
     }
 
     /** Called off while chunks are still loading (the player left the ark): those chunks are let go too. */
-    @GameTest(template = ROOM, batch = NOWHERE, timeoutTicks = 600)
+    @GameTest(template = ROOM, batch = CALLED_OFF, timeoutTicks = 600)
     public static void callingOffMidSearchLetsTheChunksGo(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
         ServerLevel nether = (ServerLevel) player.level();
