@@ -177,7 +177,7 @@ public final class TradeScenes {
                     money(p, 900);
                     Unlocks.take(p, ApocTrade.id("bottled_experience"));
                     Unlocks.setNotes(p, 3);
-                    p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI, 12));
+                    p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI, 5));
                 }, s -> clickTab(s, 2), s -> new double[] {0, 0}),
                 new Scene("merchant_researching", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> {
                     money(p, 900);

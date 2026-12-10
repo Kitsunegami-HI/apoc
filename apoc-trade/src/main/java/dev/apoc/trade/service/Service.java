@@ -7,6 +7,7 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.shelf.ShelfTrade;
+import dev.apoc.trade.value.Values;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import java.util.List;
 import java.util.Locale;
@@ -39,7 +40,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * the prices are the config's {@code [services]}.
  */
 public enum Service implements StringRepresentable {
-    /** Mends it; dearer each time the same thing is mended. Only what is in {@code #apoc_trade:repairable}. */
+    /** Mends it, for a share of what it is worth; dearer each time the same thing is mended. Only what is in {@code #apoc_trade:repairable}. */
     REPAIR {
         @Override
         public boolean applies(ItemStack stack) {
@@ -48,7 +49,9 @@ public enum Service implements StringRepresentable {
 
         @Override
         double cost(ItemStack stack, TradeConfig.ServiceRules rules) {
-            return stack.getDamageValue() * rules.repair() * (1 + rules.repairMore() * stack.getOrDefault(Registry.REPAIRS, 0));
+            double worth = Values.each(stack);
+            double point = worth > 0 ? worth * rules.repairShare() / stack.getMaxDamage() : rules.repairPoint();
+            return stack.getDamageValue() * point * (1 + rules.repairMore() * stack.getOrDefault(Registry.REPAIRS, 0));
         }
 
         @Override

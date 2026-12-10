@@ -3,6 +3,6 @@
   "title": {"translate": "apoc_trade.commission.military_powder.title"},
   "text": {"translate": "apoc_trade.commission.military_powder.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:gunpowder"}, "count": 8, "extracted": true},
-  "reward": {"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 35, "reason": "apoc_trade:commission"},
   "trust": 100
 }

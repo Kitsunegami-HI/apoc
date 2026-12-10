@@ -3,6 +3,6 @@
   "title": {"translate": "apoc_trade.commission.mages_endermen.title"},
   "text": {"translate": "apoc_trade.commission.mages_endermen.text"},
   "task": {"type": "kill", "entity": "minecraft:enderman", "count": 5},
-  "reward": {"type": "apoc_trade:money", "amount": 150, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
   "trust": 100
 }

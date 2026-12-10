@@ -3,7 +3,7 @@
   "title": {"translate": "apoc_trade.commission.military_leather.title"},
   "text": {"translate": "apoc_trade.commission.military_leather.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:leather"}, "count": 8},
-  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 35, "reason": "apoc_trade:commission"},
   "trust": 20,
   "daily": true
 }

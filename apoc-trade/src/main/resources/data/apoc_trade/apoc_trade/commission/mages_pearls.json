@@ -3,6 +3,6 @@
   "title": {"translate": "apoc_trade.commission.mages_pearls.title"},
   "text": {"translate": "apoc_trade.commission.mages_pearls.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:ender_pearl"}, "count": 4, "extracted": true},
-  "reward": {"type": "apoc_trade:money", "amount": 100, "reason": "apoc_trade:commission"},
+  "reward": {"type": "apoc_trade:money", "amount": 50, "reason": "apoc_trade:commission"},
   "promotes": 2
 }

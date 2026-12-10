@@ -6,7 +6,7 @@
   "reward": {
     "type": "apoc:all",
     "rewards": [
-      {"type": "apoc_trade:money", "amount": 30, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:money", "amount": 10, "reason": "apoc_trade:commission"},
       {"type": "apoc_trade:notes"}
     ]
   },

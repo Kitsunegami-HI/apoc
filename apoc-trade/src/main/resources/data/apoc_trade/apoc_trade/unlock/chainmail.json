@@ -11,9 +11,9 @@
   "research": {
     "faction": "apoc_trade:military",
     "price": [
-      {"type": "apoc_trade:notes", "count": 4},
+      {"type": "apoc_trade:notes", "count": 2},
       {"type": "apoc:items", "ingredient": {"item": "minecraft:chain"}, "count": 8},
-      {"type": "apoc:money", "amount": 200}
+      {"type": "apoc:money", "amount": 100}
     ],
     "minutes": 180,
     "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
