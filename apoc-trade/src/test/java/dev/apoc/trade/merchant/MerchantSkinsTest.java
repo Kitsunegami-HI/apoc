@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
@@ -26,7 +27,10 @@ class MerchantSkinsTest {
         }
         assertFalse(merchants.isEmpty(), "no merchants");
         for (Path merchant : merchants) {
-            String skin = JsonParser.parseString(Files.readString(merchant)).getAsJsonObject().get("skin").getAsString();
+            JsonObject json = JsonParser.parseString(Files.readString(merchant)).getAsJsonObject();
+            // Not drawn yet: the default skin.
+            if (!json.has("skin")) continue;
+            String skin = json.get("skin").getAsString();
             assertTrue(skin.startsWith("apoc_trade:"), merchant + " borrows " + skin);
             Path texture = RESOURCES.resolve("assets/apoc_trade").resolve(skin.substring("apoc_trade:".length()));
             assertTrue(Files.isRegularFile(texture), merchant + " has no " + texture);

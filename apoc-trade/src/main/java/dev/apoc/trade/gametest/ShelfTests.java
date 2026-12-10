@@ -604,6 +604,14 @@ public final class ShelfTests {
         h.succeed();
     }
 
+    /** An offer of another mod's goods is left out when that mod is not there, and the rest of the shelf stays. */
+    @GameTest(template = EMPTY)
+    public static void offersMayBeConditional(GameTestHelper h) {
+        Shelf shelf = Shelf.LOADER.get(ApocTrade.id("gametest/conditional")).orElse(null);
+        h.assertTrue(shelf != null && shelf.offers().size() == 1 && shelf.key(0).equals("here"), "only the first offer should load: " + shelf);
+        h.succeed();
+    }
+
     private static byte[] encode(GameTestHelper h, ShelfView view) {
         RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         ShelfView.STREAM_CODEC.encode(buf, view);

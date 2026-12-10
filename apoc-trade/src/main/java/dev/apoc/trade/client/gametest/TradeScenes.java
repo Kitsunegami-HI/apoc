@@ -368,8 +368,8 @@ public final class TradeScenes {
             level.getEntities(Merchant.TYPE.get(), m -> true).forEach(Merchant::discard);
             if (scene.name().startsWith("merchant")) {
                 level.setBlockAndUpdate(BLOCK, Blocks.AIR.defaultBlockState());
-                int x = -2;
-                for (String id : new String[] {"military", "mages", "clinic", "scavengers", "farm"}) {
+                int x = -3;
+                for (String id : new String[] {"mechanic", "military", "mages", "clinic", "scavengers", "farm", "smith"}) {
                     Merchant merchant = new Merchant(Merchant.TYPE.get(), level);
                     merchant.setMerchant(ApocTrade.id(id));
                     merchant.moveTo(BLOCK.getX() + 0.5 + x++, BLOCK.getY(), BLOCK.getZ() + 1.5, 180, 0);

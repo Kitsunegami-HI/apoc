@@ -1,0 +1,11 @@
+{
+  "name": {"translate": "apoc_trade.merchant.mechanic.name"},
+  "shelf": "apoc_trade:mechanic",
+  "faction": "apoc_trade:military",
+  "greetings": [
+    {"translate": "apoc_trade.merchant.mechanic.greeting.1"},
+    {"translate": "apoc_trade.merchant.mechanic.greeting.2"},
+    {"translate": "apoc_trade.merchant.mechanic.greeting.3"},
+    {"translate": "apoc_trade.merchant.mechanic.greeting.4"}
+  ]
+}
