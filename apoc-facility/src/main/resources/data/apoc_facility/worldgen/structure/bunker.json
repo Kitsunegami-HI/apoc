@@ -4,7 +4,7 @@
   "biomes": "#apoc_facility:has_structure/bunker_woodland",
   "step": "surface_structures",
   "spawn_overrides": {},
-  "terrain_adaptation": "none",
+  "terrain_adaptation": "beard_thin",
   "start_pool": "apoc_facility:bunker/woodland/start",
   "start_jigsaw_name": "apoc_facility:bunker_anchor",
   "size": 7,

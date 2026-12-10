@@ -7,6 +7,8 @@ import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.point.TradeMenus;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.Recycling;
+import dev.apoc.trade.research.Unlock;
+import dev.apoc.trade.research.Unlocks;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
@@ -140,6 +142,16 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         markDirty();
         Commissions.Result r = Commissions.act(viewer, faction.get(), id);
         TradePayloads.notice(viewer, this, r.success(), r.text());
+    }
+
+    /** Has the merchant's faction begin to research the unlock {@code id}, and tells the player how it went. */
+    public void research(ResourceLocation id) {
+        if (faction.isEmpty()) return;
+        markDirty();
+        long balance = Accounts.get(viewer.server).total(viewer.getUUID());
+        Optional<Component> refused = Unlocks.research(viewer, faction.get(), id);
+        TradePayloads.notice(viewer, this, refused.isEmpty(),
+                refused.orElseGet(() -> traded(balance, Component.translatable("apoc_trade.research.begun", Unlock.title(id)))));
     }
 
     /** Server: which load of the shelf data the current view shows. */

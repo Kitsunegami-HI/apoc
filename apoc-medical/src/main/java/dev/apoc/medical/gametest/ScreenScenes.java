@@ -11,7 +11,9 @@ import dev.apoc.medical.client.ClientTreatment;
 import dev.apoc.medical.client.MedicalKeys;
 import dev.apoc.medical.client.MedicalScreen;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.drug.SurgeryBedBlock;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.ui.client.ItemGrid;
@@ -21,6 +23,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import javax.annotation.Nullable;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
@@ -37,8 +40,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -54,8 +60,8 @@ import org.slf4j.Logger;
  * -PmedicalScenes=screen}, in Chinese, in a superflat world: the inventory with its button; the screen opened by it, on
  * the picked chest and on a disabled leg, then in the colour-blind colours, with the server refusing something; a bandage
  * dragged over a part it does not go on and one it does; it being used; someone else's wounds, by the key with them in
- * the crosshairs; the smallest windows, in English too; a health scanner being used on them and what it found; a surgery
- * bed, and operating at it; and one's own while downed.
+ * the crosshairs; the smallest windows, in English too; a health scanner being used on them and what it found; lying
+ * on a surgery bed, operating there, how it looks, and someone else lying there; and one's own while downed.
  * Driven as a player would (key, mouse), against the single player server. Pictures go to
  * {@code run/screenshots/apoc-medical-screen-<shot>.png}; then the client quits.
  */
@@ -68,7 +74,7 @@ public final class ScreenScenes {
     private static final int GROUND = -60;
     /** The bandages' place in the inventory, as a cell of the screen's grid (the hotbar's first). */
     private static final int BANDAGES = 27;
-    /** Where the surgery bed goes, beside the player. */
+    /** Where the surgery bed goes, beside the player: its foot, its head to the south. */
     private static final BlockPos BED = new BlockPos(1, GROUND, 0);
 
     /** What to do, what to wait for then, and the picture to take once it has settled (null for none). */
@@ -135,12 +141,22 @@ public final class ScreenScenes {
             new Step(mc -> {
                 mc.screen.onClose();
                 window(mc, 1600, 900, 3);
-                onServer(mc, p -> p.serverLevel().setBlockAndUpdate(BED, MedicalItems.SURGERY_BED.get().defaultBlockState()));
+                onServer(mc, ScreenScenes::bed);
             }, mc -> mc.screen == null && mc.level.getBlockState(BED).is(MedicalItems.SURGERY_BED), null),
             new Step(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(BED), Direction.WEST, BED, false)),
                     mc -> mc.screen instanceof MedicalScreen, "bed"),
             new Step(mc -> button(mc, "apoc_medical.screen.operate").onPress(), mc -> ClientTreatment.use(mc.player.getId()) != null, "operating"),
             new Step(mc -> window(mc, 640, 480, 2), mc -> true, "bed-smallest"),
+            new Step(mc -> {
+                mc.screen.onClose();
+                window(mc, 1600, 900, 3);
+            }, mc -> mc.screen == null && Lying.is(mc.player), "lying"),
+            new Step(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK), mc -> true, "lying-third"),
+            new Step(mc -> {
+                mc.options.setCameraType(CameraType.FIRST_PERSON);
+                onServer(mc, ScreenScenes::layMedic);
+            }, mc -> mc.screen == null && mc.crosshairPickEntity instanceof Player other && Lying.is(other), "lying-other"),
+            new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, "bed-other"),
             new Step(mc -> {
                 mc.screen.onClose();
                 window(mc, 1600, 900, 3);
@@ -246,6 +262,21 @@ public final class ScreenScenes {
             body.setDrugLoad(75);
             body.setInfection(Infection.onset() + Infection.stage() + 400);
             body.setCarrier(true);
+        }
+    }
+
+    private static void bed(ServerPlayer player) {
+        BlockState bed = MedicalItems.SURGERY_BED.get().defaultBlockState().setValue(SurgeryBedBlock.FACING, Direction.SOUTH);
+        player.serverLevel().setBlockAndUpdate(BED, bed.setValue(SurgeryBedBlock.PART, BedPart.FOOT));
+        player.serverLevel().setBlockAndUpdate(BED.south(), bed.setValue(SurgeryBedBlock.PART, BedPart.HEAD));
+    }
+
+    /** The player up and beside the bed, looking at the other one, who lies on it instead. */
+    private static void layMedic(ServerPlayer player) {
+        player.stopRiding();
+        player.teleportTo(player.serverLevel(), -0.8, GROUND, 1.5, -90, 18);
+        for (ServerPlayer other : player.getServer().getPlayerList().getPlayers()) {
+            if (other != player) player.serverLevel().getBlockState(BED).useWithoutItem(player.serverLevel(), other, new BlockHitResult(Vec3.atCenterOf(BED), Direction.WEST, BED, false));
         }
     }
 

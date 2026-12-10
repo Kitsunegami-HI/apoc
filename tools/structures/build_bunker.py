@@ -926,13 +926,15 @@ def _write_sparse_nbt(out_path: Path, sx: int, sy: int, sz: int, cells: dict, en
 def _write_pool(variant: str, pool_name: str, templates: list[str]) -> None:
     path = POOL_BASE / variant / f"{pool_name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
+    # The start piece's floor is Y=0, eleven layers up from its bottom: the land comes up to that.
+    kind = {"element_type": "apoc_facility:sunk_pool_element", "ground_level": 11} if pool_name == "start" else {"element_type": "minecraft:single_pool_element"}
     elements = []
     for tpl in templates:
         # 2:1 ruined vs intact via apoc_facility:ruined (all 4 locked vaults sit sealed inside their single tile)
         elements.append({
             "weight": 2,
             "element": {
-                "element_type": "minecraft:single_pool_element",
+                **kind,
                 "location": f"apoc_facility:bunker/{variant}/{tpl}",
                 "projection": "rigid",
                 "processors": "apoc_facility:ruined",
@@ -941,7 +943,7 @@ def _write_pool(variant: str, pool_name: str, templates: list[str]) -> None:
         elements.append({
             "weight": 1,
             "element": {
-                "element_type": "minecraft:single_pool_element",
+                **kind,
                 "location": f"apoc_facility:bunker/{variant}/{tpl}",
                 "projection": "rigid",
                 "processors": "minecraft:empty",

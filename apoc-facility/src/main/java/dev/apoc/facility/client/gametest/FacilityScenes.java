@@ -55,14 +55,16 @@ public final class FacilityScenes {
     private static final BlockPos ORIGIN_ROAD_WOOD = new BlockPos(50, -61, 0);
     private static final BlockPos ORIGIN_SAFE_WOOD = new BlockPos(100, -61, 0);
     private static final BlockPos ORIGIN_CAMP_WOOD = new BlockPos(150, -61, 0);
+    private static final BlockPos ORIGIN_STRONG_WOOD = new BlockPos(200, -61, 0);
+    private static final BlockPos ORIGIN_BASE_WOOD = new BlockPos(300, -44, 0);
     private static final BlockPos ORIGIN_WATCH_DESERT = new BlockPos(0, -61, 60);
     private static final BlockPos ORIGIN_ROAD_DESERT = new BlockPos(50, -61, 60);
     private static final BlockPos ORIGIN_SAFE_DESERT = new BlockPos(100, -61, 60);
     private static final BlockPos ORIGIN_CAMP_DESERT = new BlockPos(150, -61, 60);
-    private static final BlockPos ORIGIN_STRONG_WOOD = new BlockPos(200, -61, 0);
     private static final BlockPos ORIGIN_STRONG_DESERT = new BlockPos(200, -61, 70);
-    private static final BlockPos ORIGIN_BUNKER_WOOD = new BlockPos(300, -10, 0);
-    private static final BlockPos ORIGIN_BUNKER_DESERT = new BlockPos(300, -10, 100);
+    private static final BlockPos ORIGIN_BASE_DESERT = new BlockPos(300, -44, 130);
+    private static final BlockPos ORIGIN_BUNKER_WOOD = new BlockPos(500, -10, 0);
+    private static final BlockPos ORIGIN_BUNKER_DESERT = new BlockPos(500, -10, 100);
 
     private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
 
@@ -125,6 +127,20 @@ public final class FacilityScenes {
                     new Vec3(23.5, 3.2, 8.5), new Vec3(23.5, 2.2, 28.0)),
             new Shot("apoc-facility-strongpoint-desert.png", ORIGIN_STRONG_DESERT, 6000L,
                     new Vec3(-12.0, 22.0, -12.0), new Vec3(23.0, 4.5, 21.0)),
+
+            // Military Base (Woodland + Desert, 96x48x96 multi-tile Jigsaw + ground/underground blast complexes)
+            new Shot("apoc-facility-military_base-day.png", ORIGIN_BASE_WOOD, 6000L,
+                    new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0)),
+            new Shot("apoc-facility-military_base-night.png", ORIGIN_BASE_WOOD, 18000L,
+                    new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0)),
+            new Shot("apoc-facility-military_base-courtyard.png", ORIGIN_BASE_WOOD, 6000L,
+                    new Vec3(48.0, 5.5, 16.0), new Vec3(48.0, 3.0, 52.0)),
+            new Shot("apoc-facility-military_base-ground_bunker.png", ORIGIN_BASE_WOOD, 6000L,
+                    new Vec3(60.0, 5.0, 86.0), new Vec3(71.5, 2.5, 76.0)),
+            new Shot("apoc-facility-military_base-underground.png", ORIGIN_BASE_WOOD, 6000L,
+                    new Vec3(41.5, -9.2, 51.0), new Vec3(58.0, -10.8, 41.0)),
+            new Shot("apoc-facility-military_base-desert.png", ORIGIN_BASE_DESERT, 6000L,
+                    new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0)),
 
             // Underground Bunker (Woodland + Desert, Soviet 4-tier 64x59x64 multi-tile complex)
             new Shot("apoc-facility-bunker-surface_day.png", ORIGIN_BUNKER_WOOD, 6000L,
@@ -299,9 +315,29 @@ public final class FacilityScenes {
         placeTemplate(overworld, "strongpoint/woodland", ORIGIN_STRONG_WOOD);
         placeTemplate(overworld, "strongpoint/desert", ORIGIN_STRONG_DESERT);
 
+        if ("military_base".equals(MODE) || "all".equals(MODE)) {
+            for (int z = -20; z <= 115; z++) {
+                for (int x = 281; x <= 416; x++) {
+                    for (int y = -61; y <= -45; y++) {
+                        overworld.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                    overworld.setBlock(new BlockPos(x, -44, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            for (int z = 116; z <= 246; z++) {
+                for (int x = 281; x <= 416; x++) {
+                    for (int y = -61; y <= -45; y++) {
+                        overworld.setBlock(new BlockPos(x, y, z), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                    overworld.setBlock(new BlockPos(x, -44, z), Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+            }
+            placeMultiTileBase(overworld, "woodland", ORIGIN_BASE_WOOD);
+            placeMultiTileBase(overworld, "desert", ORIGIN_BASE_DESERT);
+        }
         if ("bunker".equals(MODE) || "all".equals(MODE)) {
             for (int z = -20; z <= 80; z++) {
-                for (int x = 281; x <= 380; x++) {
+                for (int x = 481; x <= 580; x++) {
                     for (int y = -13; y <= -11; y++) {
                         overworld.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
@@ -309,7 +345,7 @@ public final class FacilityScenes {
                 }
             }
             for (int z = 81; z <= 180; z++) {
-                for (int x = 281; x <= 380; x++) {
+                for (int x = 481; x <= 580; x++) {
                     for (int y = -13; y <= -11; y++) {
                         overworld.setBlock(new BlockPos(x, y, z), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
@@ -338,6 +374,23 @@ public final class FacilityScenes {
                 case 1 -> -31;
                 default -> -43;
             };
+            BlockPos at = origin.offset(t[0] * 32, dy, t[2] * 32);
+            tpl.placeInWorld(level, at, at, settings, level.random, Block.UPDATE_CLIENTS);
+        }
+    }
+
+    private static void placeMultiTileBase(ServerLevel level, String variant, BlockPos origin) {
+        List<int[]> tiles = List.of(
+                new int[]{0, 1, 0}, new int[]{1, 1, 0}, new int[]{2, 1, 0},
+                new int[]{0, 1, 1}, new int[]{1, 1, 1}, new int[]{2, 1, 1},
+                new int[]{0, 1, 2}, new int[]{1, 1, 2}, new int[]{2, 1, 2},
+                new int[]{1, 0, 1}, new int[]{2, 0, 1});
+        StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE);
+        for (int[] t : tiles) {
+            ResourceLocation id = ApocFacility.id("military_base/" + variant + "/tile_" + t[0] + "_" + t[1] + "_" + t[2]);
+            StructureTemplate tpl = level.getStructureManager().get(id)
+                    .orElseThrow(() -> new IllegalStateException("Missing base jigsaw tile: " + id));
+            int dy = t[1] == 1 ? -4 : -16;
             BlockPos at = origin.offset(t[0] * 32, dy, t[2] * 32);
             tpl.placeInWorld(level, at, at, settings, level.random, Block.UPDATE_CLIENTS);
         }

@@ -1,0 +1,21 @@
+{
+  "title": {"translate": "apoc_trade.unlock.chainmail.title"},
+  "text": {"translate": "apoc_trade.unlock.chainmail.text"},
+  "recipes": [
+    "apoc_trade:chainmail_helmet",
+    "apoc_trade:chainmail_chestplate",
+    "apoc_trade:chainmail_leggings",
+    "apoc_trade:chainmail_boots"
+  ],
+  "pieces": 3,
+  "research": {
+    "faction": "apoc_trade:military",
+    "price": [
+      {"type": "apoc_trade:notes", "count": 4},
+      {"type": "apoc:items", "ingredient": {"item": "minecraft:chain"}, "count": 8},
+      {"type": "apoc:money", "amount": 200}
+    ],
+    "minutes": 180,
+    "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+  }
+}

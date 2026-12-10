@@ -1,0 +1,14 @@
+{
+  "title": "Spear",
+  "recipes": ["apoc_trade:gametest/spear"],
+  "pieces": 3,
+  "research": {
+    "faction": "apoc_trade:gametest/guild",
+    "price": [
+      {"type": "apoc_trade:notes", "count": 2},
+      {"type": "apoc:items", "ingredient": {"item": "minecraft:stick"}},
+      {"type": "apoc:money", "amount": 50}
+    ],
+    "minutes": 60
+  }
+}

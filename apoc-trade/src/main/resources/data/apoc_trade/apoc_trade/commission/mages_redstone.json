@@ -3,7 +3,13 @@
   "title": {"translate": "apoc_trade.commission.mages_redstone.title"},
   "text": {"translate": "apoc_trade.commission.mages_redstone.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:redstone"}, "count": 16},
-  "reward": {"type": "apoc_trade:money", "amount": 30, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 30, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:notes"}
+    ]
+  },
   "trust": 20,
   "daily": true
 }

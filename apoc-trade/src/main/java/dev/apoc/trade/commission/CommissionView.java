@@ -59,10 +59,7 @@ public record CommissionView(ResourceLocation id, Component title, Optional<Comp
                 buf.writeBoolean(v.accepted);
                 writeOptional(buf, v.wanting);
                 buf.writeVarInt(v.rewards.size());
-                for (ShelfView.RewardLine r : v.rewards) {
-                    ItemStack.OPTIONAL_STREAM_CODEC.encode(buf, r.icon());
-                    TEXT.encode(buf, r.text());
-                }
+                for (ShelfView.RewardLine r : v.rewards) ShelfView.RewardLine.STREAM_CODEC.encode(buf, r);
             },
             buf -> {
                 ResourceLocation id = buf.readResourceLocation();
@@ -75,9 +72,7 @@ public record CommissionView(ResourceLocation id, Component title, Optional<Comp
                 boolean accepted = buf.readBoolean();
                 Optional<Component> wanting = readOptional(buf);
                 List<ShelfView.RewardLine> rewards = new ArrayList<>();
-                for (int n = buf.readVarInt(); n > 0; n--) {
-                    rewards.add(new ShelfView.RewardLine(ItemStack.OPTIONAL_STREAM_CODEC.decode(buf), TEXT.decode(buf)));
-                }
+                for (int n = buf.readVarInt(); n > 0; n--) rewards.add(ShelfView.RewardLine.STREAM_CODEC.decode(buf));
                 return new CommissionView(id, title, kind, text, task, progress, goal, accepted, wanting, rewards);
             });
 

@@ -1,0 +1,4 @@
+{
+  "items": "apoc_trade:research_notes",
+  "reward": {"type": "apoc_trade:notes"}
+}

@@ -5,6 +5,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
+import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -89,37 +90,49 @@ public final class ShelfTrade {
         if (count > 1 && offer.oneAtATime()) return Result.of(Outcome.ONE_AT_A_TIME);
         long period = TradeClock.period(shelf.restockMillis());
         if (left(player, shelfId, shelf, index).map(n -> n < count).orElse(false)) return Result.of(Outcome.SOLD_OUT);
-        for (Cost cost : offer.price()) {
-            if (!cost.available()) return Result.of(Outcome.UNAVAILABLE);
-        }
-        for (Cost cost : offer.price()) {
-            if (!cost.canPay(player)) return Result.of(Outcome.CANT_AFFORD);
-        }
+        Outcome paid = pay(player, offer.price(), count, () -> {
+            for (int n = 0; n < count; n++) offer.reward().grant(player);
+        }, count + " of offer " + shelf.key(index) + " of " + shelfId);
+        if (paid != Outcome.BOUGHT) return Result.of(paid);
+        ShelfLedger.get(player.server).add(shelfId, period, shelf.key(index), player.getUUID(), count);
+        return new Result(Outcome.BOUGHT, count, Optional.empty());
+    }
 
+    /** Pays {@code price}, all of it or nothing: {@link Outcome#BOUGHT}, or why not. {@code what} is what it is for, in the log. */
+    public static Outcome pay(ServerPlayer player, List<Cost> price, String what) {
+        return pay(player, price, 1, () -> {}, what);
+    }
+
+    /** Pays {@code price} {@code count} times, then gives {@code goods}; if any of it fails, none of it happened. */
+    private static Outcome pay(ServerPlayer player, List<Cost> price, int count, Runnable goods, String what) {
+        for (Cost cost : price) {
+            if (!cost.available()) return Outcome.UNAVAILABLE;
+        }
+        for (Cost cost : price) {
+            if (!cost.canPay(player)) return Outcome.CANT_AFFORD;
+        }
         try (Transaction tx = Transaction.begin(player)) {
             try {
                 // Every item's price first, then every item's goods: nothing is given until all is paid.
                 for (int n = 0; n < count; n++) {
-                    for (Cost cost : offer.price()) {
+                    for (Cost cost : price) {
                         if (cost.pay(player)) continue;
                         // Enough for some of them, not for all: nothing bought.
                         boolean shortOf = n > 0 && !cost.canPay(player);
                         tx.rollback();
-                        if (shortOf) return Result.of(Outcome.CANT_AFFORD);
-                        LOG.warn("{} could pay {} on {} but paying it failed; put back", player.getGameProfile().getName(),
-                                cost.describe().getString(), shelfId);
-                        return Result.of(Outcome.FAILED);
+                        if (shortOf) return Outcome.CANT_AFFORD;
+                        LOG.warn("{} could pay {} for {} but paying it failed; put back", player.getGameProfile().getName(),
+                                cost.describe().getString(), what);
+                        return Outcome.FAILED;
                     }
                 }
-                for (int n = 0; n < count; n++) offer.reward().grant(player);
+                goods.run();
             } catch (RuntimeException e) {
                 tx.rollback();
-                LOG.error("Buying {} of offer {} of {} failed for {}; put back", count, shelf.key(index), shelfId,
-                        player.getGameProfile().getName(), e);
-                return Result.of(Outcome.FAILED);
+                LOG.error("Buying {} failed for {}; put back", what, player.getGameProfile().getName(), e);
+                return Outcome.FAILED;
             }
         }
-        ShelfLedger.get(player.server).add(shelfId, period, shelf.key(index), player.getUUID(), count);
-        return new Result(Outcome.BOUGHT, count, Optional.empty());
+        return Outcome.BOUGHT;
     }
 }

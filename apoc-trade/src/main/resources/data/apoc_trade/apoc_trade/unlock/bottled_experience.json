@@ -1,0 +1,14 @@
+{
+  "title": {"translate": "apoc_trade.unlock.bottled_experience.title"},
+  "text": {"translate": "apoc_trade.unlock.bottled_experience.text"},
+  "recipes": ["apoc_trade:experience_bottle"],
+  "research": {
+    "faction": "apoc_trade:mages",
+    "price": [
+      {"type": "apoc_trade:notes", "count": 2},
+      {"type": "apoc:items", "ingredient": {"item": "minecraft:lapis_lazuli"}, "count": 16},
+      {"type": "apoc:money", "amount": 100}
+    ],
+    "minutes": 60
+  }
+}

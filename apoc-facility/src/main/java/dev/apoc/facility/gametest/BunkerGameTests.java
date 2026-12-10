@@ -113,7 +113,7 @@ public final class BunkerGameTests {
             BlockPos absBase,
             int chunkSeedOffset) {
         ResourceLocation structId = ApocFacility.id(structureName);
-        StructureTestHelper.assertWorldgenRegistered(h, structId, ApocFacility.id("bunker"));
+        StructureTestHelper.assertWorldgenRegistered(h, structId);
 
         ServerLevel level = h.getLevel();
         RegistryAccess registries = level.registryAccess();

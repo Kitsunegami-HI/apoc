@@ -3,15 +3,20 @@ package dev.apoc.medical.drug;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.scan.ScannerItem;
 import java.util.List;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -51,8 +56,14 @@ public final class MedicalItems {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocMedical.MODID);
     /** Surgery on whoever uses it ({@link Surgery}). Placeholder looks. */
     public static final DeferredBlock<SurgeryBedBlock> SURGERY_BED = BLOCKS.registerBlock("surgery_bed", SurgeryBedBlock::new,
-            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops());
+            BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
+                    .pushReaction(PushReaction.DESTROY));
     public static final DeferredItem<BlockItem> SURGERY_BED_ITEM = ITEMS.registerSimpleBlockItem(SURGERY_BED);
+
+    private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMedical.MODID);
+    public static final DeferredHolder<EntityType<?>, EntityType<SurgeryBedSeat>> SURGERY_BED_SEAT = ENTITIES.register("surgery_bed_seat",
+            () -> EntityType.Builder.<SurgeryBedSeat>of(SurgeryBedSeat::new, MobCategory.MISC).sized(0.1f, 0.1f).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(10).updateInterval(Integer.MAX_VALUE).build("surgery_bed_seat"));
 
     private MedicalItems() {}
 
@@ -63,6 +74,7 @@ public final class MedicalItems {
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        ENTITIES.register(modBus);
         modBus.addListener(MedicalItems::creativeTab);
     }
 
