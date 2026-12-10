@@ -75,7 +75,7 @@ public final class SummaryScenes {
     private static final int SETTLE = 30;
     /** Ticks to wait for something before giving up on the run. */
     private static final int PATIENCE = 600;
-    private static final int[] BIG = {1440, 810};
+    static final int[] BIG = {1440, 810};
     private static final int[] SMALL = {1280, 720};
 
     private enum Stage {
@@ -261,7 +261,7 @@ public final class SummaryScenes {
     }
 
     /** The window at {@code size} and GUI scale 3. */
-    private static void window(Minecraft mc, int[] size) {
+    static void window(Minecraft mc, int[] size) {
         mc.getWindow().setWindowed(size[0], size[1]);
         mc.options.guiScale().set(3);
         mc.resizeDisplay();
@@ -288,7 +288,7 @@ public final class SummaryScenes {
     }
 
     /** Puts the mouse at {@code x, y} in GUI pixels, as if it had moved there (the window's cursor stays where it is). */
-    private static void mouseTo(Minecraft mc, double x, double y) {
+    static void mouseTo(Minecraft mc, double x, double y) {
         double scale = mc.getWindow().getGuiScale();
         try {
             Field xpos = MouseHandler.class.getDeclaredField("xpos");
@@ -360,12 +360,12 @@ public final class SummaryScenes {
         mc.stop();
     }
 
-    private static void language(Minecraft mc, String code) {
+    static void language(Minecraft mc, String code) {
         mc.getLanguageManager().setSelected(code);
         mc.reloadResourcePacks();
     }
 
-    private static ServerPlayer player(MinecraftServer server) {
+    static ServerPlayer player(MinecraftServer server) {
         return server.getPlayerList().getPlayers().getFirst();
     }
 
@@ -404,7 +404,7 @@ public final class SummaryScenes {
         server.getWorldData().overworldData().setGameTime(level.getGameTime() + seconds * 20L);
     }
 
-    private static void createWorld(Minecraft mc) {
+    static void createWorld(Minecraft mc) {
         Path saves = mc.getLevelSource().getBaseDir();
         String name;
         try {

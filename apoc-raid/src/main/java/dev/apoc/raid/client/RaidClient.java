@@ -5,6 +5,7 @@ import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.loot.ContainerLook;
 import dev.apoc.raid.loot.Loot;
 import dev.apoc.raid.search.SearchMenu;
+import dev.apoc.raid.secure.SecureBoxMenu;
 import dev.apoc.raid.sortie.SortieSummary;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
@@ -23,6 +24,7 @@ public final class RaidClient {
     @SubscribeEvent
     static void registerScreens(RegisterMenuScreensEvent event) {
         for (var type : SearchMenu.TYPES) event.register(type.get(), SearchScreen::new);
+        event.register(SecureBoxMenu.TYPE.get(), SecureBoxScreen::new);
     }
 
     @SubscribeEvent
