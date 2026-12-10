@@ -3,13 +3,19 @@ package dev.apoc.fx.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.apoc.fx.client.FxPasses;
+import dev.apoc.fx.client.SectionRedraw;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import javax.annotation.Nullable;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.state.BlockState;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -42,5 +48,22 @@ public abstract class LevelRendererMixin {
                                                 Matrix4f modelView, Matrix4f projection, Operation<Void> original) {
         if (type == RenderType.translucent()) FxPasses.captureDepth(modelView, projection);
         original.call(self, type, x, y, z, modelView, projection);
+    }
+
+    // For SectionRedraw (#150). require = 0: a renderer that takes these methods over only turns that off. Sodium does not.
+
+    @Inject(method = "setLevel", at = @At("RETURN"), require = 0)
+    private void apoc_fx$levelChanged(@Nullable ClientLevel level, CallbackInfo ci) {
+        SectionRedraw.levelChanged(level != null);
+    }
+
+    @Inject(method = "allChanged", at = @At("RETURN"), require = 0)
+    private void apoc_fx$allChanged(CallbackInfo ci) {
+        SectionRedraw.allChanged();
+    }
+
+    @Inject(method = "blockChanged", at = @At("HEAD"), require = 0)
+    private void apoc_fx$blockChanged(BlockGetter level, BlockPos pos, BlockState before, BlockState after, int flags, CallbackInfo ci) {
+        SectionRedraw.blockChanged(pos);
     }
 }

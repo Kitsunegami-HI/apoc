@@ -153,8 +153,12 @@ public final class FxScenes {
         SCENES.add(new Scene("atmosphere_timed", AtmosphereScenes::timedStart, AtmosphereScenes.TIMED_END + 4, AtmosphereScenes::timedTick));
         // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
         SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
-        // A white cover over a move to the Nether (#55). Keep it last: it leaves the player in the Nether.
+        // A white cover over a move to the Nether (#55): it leaves the player in the Nether.
         SCENES.add(new Scene("cover_dimension", CrossingScene::start, CrossingScene.MIN_WAIT, CrossingScene::tick));
+        // Blocks changed just after a change of dimension (#150), with the redraw and without; ends in the overworld. The
+        // first trip of a session misses the most without it, so "with" goes first and has nothing made easy for it.
+        SCENES.add(new Scene("redraw_on", () -> RedrawScene.start(true), RedrawScene.MIN_WAIT, RedrawScene::tick));
+        SCENES.add(new Scene("redraw_off", () -> RedrawScene.start(false), RedrawScene.MIN_WAIT, RedrawScene::tick));
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
@@ -277,6 +281,7 @@ public final class FxScenes {
             if (!CrossingScene.ready()) return;
             CrossingScene.report();
         }
+        if (SCENES.get(index).name().startsWith("redraw_") && !RedrawScene.ready()) return;
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-fx-" + SCENES.get(index).name() + ".png";
         if (SCENES.get(index).name().startsWith("atmosphere")) {
