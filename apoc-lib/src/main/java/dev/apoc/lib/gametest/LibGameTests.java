@@ -7,8 +7,10 @@ import dev.apoc.lib.ApocLib;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.data.Condition;
+import dev.apoc.lib.data.Conditions;
 import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Costs;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.event.DisasterEvent;
@@ -71,6 +73,21 @@ public final class LibGameTests {
             RegionQuery.Info info = RegionQuery.get().at(h.getLevel(), h.absolutePos(BlockPos.ZERO));
             h.assertTrue(info.equals(RegionQuery.Info.NEUTRAL), "expected a neutral region, got " + info);
         }
+        h.succeed();
+    }
+
+    /** A milestone is granted whole, and once; one that no data pack has is not. */
+    @GameTest(template = EMPTY)
+    public static void milestonesAreGrantedOnce(GameTestHelper h) {
+        ServerPlayer player = h.makeMockServerPlayerInLevel();
+        ResourceLocation id = ApocLib.id("gametest/milestone");
+        Condition reached = new Conditions.Advancement(id);
+        h.assertFalse(reached.test(player), "they have it already");
+        h.assertTrue(Milestones.grant(player, id) && reached.test(player), "they did not get it");
+        h.assertFalse(Milestones.grant(player, id), "they got it twice");
+        h.assertFalse(Milestones.grant(player, ApocLib.id("gametest/no_such_milestone")), "they got one there is not");
+        h.assertTrue(player.server.getAdvancements().get(ApocLib.id("root")) != null, "there is no root for them");
+        player.server.getPlayerList().remove(player);
         h.succeed();
     }
 

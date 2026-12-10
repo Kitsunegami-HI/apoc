@@ -1,0 +1,7 @@
+{
+  "parent": "apoc:root",
+  "criteria": {
+    "one": {"trigger": "minecraft:impossible"},
+    "another": {"trigger": "minecraft:impossible"}
+  }
+}
