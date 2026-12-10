@@ -1,0 +1,9 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:plain_doors",
+      "chance": 0.35,
+      "door": "minecraft:acacia_door"
+    }
+  ]
+}

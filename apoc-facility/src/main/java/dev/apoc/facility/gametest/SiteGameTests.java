@@ -6,8 +6,11 @@ import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.FacilityItems;
 import dev.apoc.facility.FacilityMilestones;
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.security.AccessLock;
+import dev.apoc.facility.security.LockMode;
 import dev.apoc.facility.security.SecurityDoorBlock;
 import dev.apoc.facility.security.SecurityGate;
+import dev.apoc.facility.security.SecurityLockBlockEntity;
 import dev.apoc.facility.site.Site;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.site.Sites;
@@ -61,8 +64,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SiteGameTests {
     private static final String EMPTY = "gametest/empty", BATCH = "sites";
     private static final ResourceLocation STORAGE = ApocFacility.id("military_storage");
-    /** How many rolls make sure: one in 2^40 that a container with a key in half of its rolls has none. */
-    private static final int ROLLS = 40;
+    /** How many rolls make sure: one in 2^41 that a container with a key in three of ten rolls has none. */
+    static final int ROLLS = 80;
 
     private SiteGameTests() {}
 
@@ -135,7 +138,7 @@ public final class SiteGameTests {
     }
 
     /** The keys in {@value #ROLLS} chests' worth of loot rolled at {@code at}. */
-    private static List<ItemStack> keysRolled(ServerLevel level, BlockPos at) {
+    static List<ItemStack> keysRolled(ServerLevel level, BlockPos at) {
         LootTable chest = level.getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
         List<ItemStack> keys = new ArrayList<>();
         for (int i = 0; i < ROLLS; i++) {
@@ -235,6 +238,24 @@ public final class SiteGameTests {
         h.assertTrue(keysRolled(a.level, new BlockPos(a.site.box().minX() - 4, a.hall.getY(), a.hall.getZ())).isEmpty(), "a chest outside has its key");
         h.assertTrue(keysRolled(h.getLevel(), h.absolutePos(BlockPos.ZERO)).isEmpty(), "a chest far off has a key");
         h.succeed();
+    }
+
+    /** A container that is locked up has no key at all, not the one to another room either (owner, 2026-12-11). */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void lockedContainersHoldNoKeys(GameTestHelper h) {
+        Built a = build(h, 5);
+        ResourceLocation armory = ApocFacility.id("military_armory");
+        hangKeyDoor(a.level, a.hall.above(2), armory);
+        h.assertTrue(SiteKeys.roomsFor(a.level, a.site, a.hall).equals(List.of(armory, STORAGE)), "in its hall are the keys to " + SiteKeys.roomsFor(a.level, a.site, a.hall));
+        h.assertTrue(SiteKeys.roomsFor(a.level, a.site, a.vault).isEmpty(), "in its vault are the keys to " + SiteKeys.roomsFor(a.level, a.site, a.vault));
+        h.assertTrue(keysRolled(a.level, a.vault).isEmpty(), "a key lies in the vault");
+        h.succeed();
+    }
+
+    /** Puts the lower half of a door at {@code at} that wants the key to {@code room}; it shuts nothing in. */
+    static void hangKeyDoor(ServerLevel level, BlockPos at, ResourceLocation room) {
+        level.setBlock(at, FacilityBlocks.ARMORY_GRATE_DOOR.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        ((SecurityLockBlockEntity) level.getBlockEntity(at)).setLock(new AccessLock(Optional.empty(), List.of(room), LockMode.KEY_ONLY, 0));
     }
 
     /** Hostile mobs near it have them, when a player killed them. */

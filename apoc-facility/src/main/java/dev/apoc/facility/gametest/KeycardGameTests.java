@@ -190,7 +190,7 @@ public final class KeycardGameTests {
     }
 
     /** What raid lets players search. */
-    private static boolean isContainer(BlockState state) {
+    static boolean isContainer(BlockState state) {
         if (state.is(MilitaryBlocks.INDUSTRIAL_SHELF.get())) return state.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.STOCKED;
         return List.<Supplier<? extends Block>>of(MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.AMMO_CRATE, MilitaryBlocks.WEAPON_CASE_LEFT,
                 MilitaryBlocks.TRANSIT_CASE, MilitaryBlocks.TALL_LOCKER_BOTTOM, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.FIRST_AID_KIT,
@@ -199,7 +199,7 @@ public final class KeycardGameTests {
     }
 
     /** Builds a {@code kind} of building, high enough to dig down from, with the chunks remembering it, and says where it is. */
-    private static BoundingBox build(GameTestHelper h, int nth, String kind, String pool, String anchor) {
+    static BoundingBox build(GameTestHelper h, int nth, String kind, String pool, String anchor) {
         ServerLevel level = h.getLevel();
         Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(ResourceKey.create(Registries.STRUCTURE, ApocFacility.id(kind)));
         ChunkPos at = new ChunkPos(300 + 16 * nth, 300);

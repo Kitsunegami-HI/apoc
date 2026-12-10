@@ -14,6 +14,7 @@ public final class FacilityProcessors {
     private static final DeferredRegister<StructureProcessorType<?>> TYPES = DeferredRegister.create(Registries.STRUCTURE_PROCESSOR, ApocFacility.MODID);
 
     static final Supplier<StructureProcessorType<OtherModsProcessor>> OTHER_MODS = register("other_mods", OtherModsProcessor.CODEC);
+    static final Supplier<StructureProcessorType<PlainDoorsProcessor>> PLAIN_DOORS = register("plain_doors", PlainDoorsProcessor.CODEC);
     static final Supplier<StructureProcessorType<RuinProcessor>> RUIN = register("ruin", RuinProcessor.CODEC);
 
     private FacilityProcessors() {}
