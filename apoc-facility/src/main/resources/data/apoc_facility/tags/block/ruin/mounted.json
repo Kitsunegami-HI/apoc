@@ -1,0 +1,12 @@
+{
+  "values": [
+    "apoc_facility:military_sign",
+    "apoc_facility:exit_sign",
+    "apoc_facility:security_camera",
+    "apoc_facility:infrared_sensor",
+    "apoc_facility:electric_breaker",
+    "apoc_facility:military_bulletin_board",
+    "apoc_facility:broadcast_speaker",
+    "apoc_facility:vent_grate"
+  ]
+}
