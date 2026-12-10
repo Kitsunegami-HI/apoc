@@ -8,9 +8,9 @@ import net.neoforged.bus.api.Event;
 
 /**
  * A pickup is called to a landing pad ({@link PickupQuery}), and then either leaves or is called off: each
- * {@link Called} is followed by one {@link Departed} or one {@link Cancelled}, unless the server stops first. apoc-raid
- * posts these and does the extracting; apoc-ark's craft only follows them. Server side, on the game bus; not
- * cancellable. Lib 1.5.0.
+ * {@link Called} is followed by one {@link Leaving} and then one {@link Departed}, or by one {@link Cancelled}, unless
+ * the server stops first. apoc-raid posts these and does the extracting; apoc-ark's craft only follows them. Server
+ * side, on the game bus; not cancellable. Lib 1.5.0; {@link Leaving} 1.8.0.
  */
 public abstract class PickupEvent extends Event {
     private final ServerLevel level;
@@ -56,6 +56,36 @@ public abstract class PickupEvent extends Event {
 
         public int leavesIn() {
             return leavesIn;
+        }
+    }
+
+    /**
+     * It leaves, with those aboard; nothing calls it off any more. A craft that takes its time to be off says how long
+     * ({@link #take}): {@link Departed} follows that much later, at once by default, and those still aboard by then
+     * ({@link dev.apoc.lib.service.PickupCraft}) are extracted. Whom it does not have aboard any more right after this
+     * (the downed, who cannot sit) are extracted at once.
+     */
+    public static class Leaving extends PickupEvent {
+        private final List<ServerPlayer> aboard;
+        private int takes;
+
+        public Leaving(ServerLevel level, PickupQuery.Pad pad, List<ServerPlayer> aboard) {
+            super(level, pad);
+            this.aboard = List.copyOf(aboard);
+        }
+
+        public List<ServerPlayer> aboard() {
+            return aboard;
+        }
+
+        /** Ticks from now until it has {@link Departed}. */
+        public int takes() {
+            return takes;
+        }
+
+        /** It takes {@code ticks} to be off; the longest that anyone says counts. */
+        public void take(int ticks) {
+            takes = Math.max(takes, ticks);
         }
     }
 

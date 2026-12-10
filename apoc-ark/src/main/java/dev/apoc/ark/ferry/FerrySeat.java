@@ -1,5 +1,6 @@
 package dev.apoc.ark.ferry;
 
+import dev.apoc.ark.ApocArk;
 import dev.apoc.fx.CameraShots;
 import java.util.List;
 import net.minecraft.core.Direction;
@@ -8,16 +9,22 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 
 /**
  * Where someone sits in a ferry as it takes off, or stands once the benches are full: nothing to see, and gone as soon
- * as they leave it. On clients it goes with the ferry, and so do they; on the server both stay where the ferry stood.
+ * as they leave it. On clients it goes with the ferry, and so do they; on the server both stay where the ferry stood, but
+ * nothing there hurts them.
  */
+@EventBusSubscriber(modid = ApocArk.MODID)
 public final class FerrySeat extends Entity {
     private static final EntityDataAccessor<Integer> FERRY = SynchedEntityData.defineId(FerrySeat.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> BENCH = SynchedEntityData.defineId(FerrySeat.class, EntityDataSerializers.BOOLEAN);
@@ -97,11 +104,21 @@ public final class FerrySeat extends Entity {
         passenger.setYHeadRot(passenger.getYRot());
     }
 
+    /** Whether it is in {@code ferry}. */
+    boolean in(Ferry ferry) {
+        return entityData.get(FERRY) == ferry.getId();
+    }
+
     /** Whoever leaves it has seen enough. */
     @Override
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         if (passenger instanceof ServerPlayer player) CameraShots.stop(player);
+    }
+
+    @SubscribeEvent
+    static void hurts(EntityInvulnerabilityCheckEvent event) {
+        if (event.getEntity().getVehicle() instanceof FerrySeat && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) event.setInvulnerable(true);
     }
 
     @Override
