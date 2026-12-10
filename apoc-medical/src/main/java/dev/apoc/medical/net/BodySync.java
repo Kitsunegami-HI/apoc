@@ -10,6 +10,7 @@ import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.DrugSync;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Overdose;
+import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.ArrayList;
@@ -41,8 +42,9 @@ public final class BodySync {
      * The channel's version: raise it whenever a packet's layout changes, so a client and server that differ are told so
      * when joining instead of failing on a packet later. 2: the drug use motions (#132) added animations, which
      * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
+     * 4: the infection's symptoms (#187).
      */
-    static final String VERSION = "3";
+    static final String VERSION = "4";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -69,8 +71,8 @@ public final class BodySync {
                 seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0), body.stabilized(), round(Rescue.progress(player)));
         ServerPlayer helping = Rescue.helping(player);
         BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && Conditions.canSprint(player),
-                Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)), Overdose.stage(body.drugLoad()),
-                round(Drugs.level(body, Drug.EffectTypes.DROWSY, null)));
+                Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)),
+                new BodyState.Symptoms(Overdose.stage(body.drugLoad()), Infection.symptoms(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))));
         return new BodyState(List.copyOf(parts), feel, down);
     }
 

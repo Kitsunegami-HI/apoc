@@ -15,7 +15,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * apoc-medical's items and blocks: the M1 drugs (design: 医疗 药品与用药, the drug table's M1 rows), each a
+ * apoc-medical's items and blocks: the drugs (design: 医疗 药品与用药, the drug table), each a
  * {@link DrugItem} whose drug data says what it does, so a pack can retune any of them without code; and, as M1
  * placeholders (decision 30), a surgery kit and a surgery bed for the lethal wound. Placeholder textures.
  */
@@ -35,8 +35,15 @@ public final class MedicalItems {
     /** Placeholder for M1 (decision 30): stops the lethal wound draining. Fractures and the rest come with surgery in M2. */
     public static final DeferredItem<DrugItem> SURGERY_KIT = drug("surgery_kit", 4);
 
+    /** Against the infection (#187), each by its drug data's effect. They pass for used whether there was one or not. */
+    public static final DeferredItem<DrugItem> DISINFECTANT = drug("disinfectant", 16);
+    public static final DeferredItem<DrugItem> ANTIBIOTICS = drug("antibiotics", 16);
+    public static final DeferredItem<DrugItem> INHIBITOR = drug("inhibitor", 8);
+    public static final DeferredItem<DrugItem> PURIFYING_CORE = drug("purifying_core", 1);
+    public static final DeferredItem<DrugItem> WARDING_CHARM = drug("warding_charm", 1);
+
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
-            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT);
+            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocMedical.MODID);
     /** Placeholder for M1 (decision 30): ends the lethal wound of whoever uses it. */

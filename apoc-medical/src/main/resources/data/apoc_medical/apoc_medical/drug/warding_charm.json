@@ -1,0 +1,8 @@
+{
+  "item": "apoc_medical:warding_charm",
+  "tier": "standard",
+  "use_ticks": 40,
+  "target": "body",
+  "curve": {"hold": -1},
+  "effects": [{"type": "apoc_medical:ward_infection"}]
+}

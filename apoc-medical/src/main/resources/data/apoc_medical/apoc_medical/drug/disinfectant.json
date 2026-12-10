@@ -1,0 +1,8 @@
+{
+  "item": "apoc_medical:disinfectant",
+  "tier": "mild",
+  "use_ticks": 80,
+  "target": "body",
+  "animation": "wrap",
+  "effects": [{"type": "apoc_medical:clean_infection"}]
+}

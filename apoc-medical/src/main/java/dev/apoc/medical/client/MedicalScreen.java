@@ -355,8 +355,9 @@ public final class MedicalScreen extends UiScreen {
         int pain = HudMath.painLevel(body.pain());
         if (pain > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.pain." + pain)));
         if (body.breathless()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.breathless")));
-        int overdose = body.feel().overdose();
-        if (overdose > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.overdose." + Math.min(3, overdose))));
+        BodyState.Symptoms symptoms = body.feel().symptoms();
+        if (symptoms.overdose() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.overdose." + Math.min(3, symptoms.overdose()))));
+        if (symptoms.sickness() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.sickness." + symptoms.sickness())));
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_symptoms"), UiSkin.MUTED));
         return lines;
     }

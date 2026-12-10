@@ -3,6 +3,7 @@ package dev.apoc.medical.damage;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalTags;
 import dev.apoc.medical.body.HitLocation;
+import dev.apoc.medical.body.Part;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -23,8 +24,23 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Hits {
-    /** Per hit: shares of the damage by part ordinal. Weak, so hits that never reach the body (blocked, cancelled) go. */
-    private static final Map<DamageContainer, float[]> SHARES = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * Where a hit lands.
+     *
+     * @param shares  of the damage, by part ordinal, summing to 1
+     * @param through the share of the hit the armour on those parts let through
+     */
+    public record Hit(float[] shares, float through) {
+        /** The part it lands on most. */
+        public Part part() {
+            int most = 0;
+            for (int i = 1; i < shares.length; i++) if (shares[i] > shares[most]) most = i;
+            return Part.ALL[most];
+        }
+    }
+
+    /** Weak, so hits that never reach the body (blocked, cancelled) go. */
+    private static final Map<DamageContainer, Hit> HITS = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Hits() {}
 
@@ -39,19 +55,19 @@ public final class Hits {
         if (source.is(MedicalTags.PASSTHROUGH)) return;
         DamageContainer container = event.getContainer();
         float[] shares = HitLocation.of(player, source).clone();
-        SHARES.put(container, shares);
+        HITS.put(container, new Hit(shares, 1));
         if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, vanilla) -> {
             float[] landed = new float[shares.length];
-            float reduction = PartArmor.reduction(player, c.getSource(), c.getNewDamage(), shares, landed);
-            SHARES.put(c, landed);
+            float damage = c.getNewDamage(), reduction = PartArmor.reduction(player, c.getSource(), damage, shares, landed);
+            HITS.put(c, new Hit(landed, damage > 0 ? 1 - reduction / damage : 1));
             return reduction;
         });
     }
 
     /** Where the hit lands: as decided when it came in, after armour; worked out now if it never came in that way. */
-    public static float[] of(ServerPlayer player, DamageContainer container) {
-        float[] shares = SHARES.remove(container);
-        return shares != null ? shares : HitLocation.of(player, container.getSource());
+    public static Hit of(ServerPlayer player, DamageContainer container) {
+        Hit hit = HITS.remove(container);
+        return hit != null ? hit : new Hit(HitLocation.of(player, container.getSource()), 1);
     }
 }

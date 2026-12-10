@@ -9,6 +9,11 @@
     "apoc_medical:burn_dressing",
     "apoc_medical:field_kit",
     "apoc_medical:painkiller",
-    "apoc_medical:surgery_kit"
+    "apoc_medical:surgery_kit",
+    "apoc_medical:disinfectant",
+    "apoc_medical:antibiotics",
+    "apoc_medical:inhibitor",
+    "apoc_medical:purifying_core",
+    "apoc_medical:warding_charm"
   ]
 }

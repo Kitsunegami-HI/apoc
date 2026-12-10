@@ -1,6 +1,7 @@
 {
   "values": [
     "apoc_medical:bleed_out",
-    "apoc_medical:overdose"
+    "apoc_medical:overdose",
+    "apoc_medical:infection"
   ]
 }

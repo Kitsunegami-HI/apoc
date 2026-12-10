@@ -151,6 +151,61 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("The infection. The infected (#apoc:infected) pass it on by biting (#apoc:bite) and, on a part that bleeds, by any",
+                "other melee hit; armour lowers the chance as it lowers the hit. In the window a disinfectant or an antibiotic ends",
+                "it; then it lies quiet, then come four stages, then death.").push("infection");
+    }
+
+    public static final ModConfigSpec.DoubleValue BITE_CHANCE = BUILDER
+            .comment("Chance that a bite infects.")
+            .defineInRange("biteChance", 0.3, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue OPEN_WOUND_FACTOR = BUILDER
+            .comment("A bite on a bleeding part: the chance times this.")
+            .defineInRange("openWoundFactor", 1.5, 1.0, 10.0);
+    public static final ModConfigSpec.DoubleValue LIGHT_BLEED_CHANCE = BUILDER
+            .comment("Chance that a claw infects on a part that bleeds lightly.")
+            .defineInRange("lightBleedChance", 0.05, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue HEAVY_BLEED_CHANCE = BUILDER
+            .comment("Chance that a claw infects on a part that bleeds heavily.")
+            .defineInRange("heavyBleedChance", 0.12, 0.0, 1.0);
+    public static final ModConfigSpec.IntValue WINDOW_SECONDS = BUILDER
+            .comment("How long after the infecting hit a disinfectant or an antibiotic still helps, in seconds.")
+            .defineInRange("windowSeconds", 60, 0, 36000);
+    public static final ModConfigSpec.IntValue INCUBATION_SECONDS = BUILDER
+            .comment("How long from the end of the window to the first stage, in seconds.")
+            .defineInRange("incubationSeconds", 240, 0, 36000);
+    public static final ModConfigSpec.IntValue STAGE_SECONDS = BUILDER
+            .comment("How long each of the four stages lasts, in seconds: nothing, fever, wasting, failing.")
+            .defineInRange("stageSeconds", 120, 1, 36000);
+    public static final ModConfigSpec.DoubleValue FEVER_SLOWNESS = BUILDER
+            .comment("Walking speed lost from the second stage on, as a share. A first guess.")
+            .defineInRange("feverSlowness", 0.15, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue WASTING_DAMAGE = BUILDER
+            .comment("Damage each second from the third stage on, over the whole body. A first guess.")
+            .defineInRange("wastingDamage", 0.25, 0.0, 20.0);
+    public static final ModConfigSpec.DoubleValue FAILING_WEAKNESS = BUILDER
+            .comment("Walking speed, attack damage and speed, and mining speed lost in the last stage, as a share; no sprinting",
+                    "either. A first guess.")
+            .defineInRange("failingWeakness", 0.3, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Blood draws monsters (decision 44): while a player bleeds, and for a while after, they give off a scent every",
+                "five seconds, as loud as a noise of so many blocks.").push("scent");
+    }
+
+    public static final ModConfigSpec.DoubleValue LIGHT_BLEED_SCENT = BUILDER
+            .comment("Loudness while the worst bleed is a light one.")
+            .defineInRange("lightBleed", 16.0, 0.0, 256.0);
+    public static final ModConfigSpec.DoubleValue HEAVY_BLEED_SCENT = BUILDER
+            .comment("Loudness while any bleed is a heavy one.")
+            .defineInRange("heavyBleed", 32.0, 0.0, 256.0);
+    public static final ModConfigSpec.IntValue SCENT_SECONDS = BUILDER
+            .comment("How long the scent hangs on once the bleeding stops, in seconds.")
+            .defineInRange("lingerSeconds", 30, 0, 3600);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Armour by body part: a hit is reduced only by the pieces covering where it lands (helmet: head;",
                 "chestplate: chest, abdomen, arms; leggings and boots: legs). Armour from anything else covers every part.").push("armor");
     }

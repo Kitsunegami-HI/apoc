@@ -1,0 +1,7 @@
+{
+  "item": "apoc_medical:purifying_core",
+  "tier": "lifesaving",
+  "use_ticks": 60,
+  "target": "body",
+  "effects": [{"type": "apoc_medical:cure_infection"}]
+}

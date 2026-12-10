@@ -61,9 +61,9 @@ class HudMathTest {
     void vignetteTakesTheStrongest() {
         List<BodyState.PartState> parts = new ArrayList<>();
         for (int i = 0; i < 7; i++) parts.add(new BodyState.PartState(10, 10, false, List.of()));
-        BodyState sound = new BodyState(parts, new BodyState.Feel(0, true, false, 0, 0, 0), BodyState.DownState.NONE);
+        BodyState sound = new BodyState(parts, new BodyState.Feel(0, true, false, 0, BodyState.Symptoms.NONE), BodyState.DownState.NONE);
         assertEquals(0, HudMath.vignette(sound), 1e-6);
-        BodyState down = new BodyState(parts, new BodyState.Feel(0, false, false, 0, 0, 1), new BodyState.DownState(true, 80, true, 0, false, 0));
+        BodyState down = new BodyState(parts, new BodyState.Feel(0, false, false, 0, new BodyState.Symptoms(0, 0, 1)), new BodyState.DownState(true, 80, true, 0, false, 0));
         assertEquals(0.7f, HudMath.vignette(down), 1e-6);
         assertTrue(HudMath.vignette(down) <= 1);
     }

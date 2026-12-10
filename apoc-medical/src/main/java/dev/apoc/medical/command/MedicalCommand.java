@@ -8,10 +8,12 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
 import com.mojang.brigadier.arguments.FloatArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import java.util.Arrays;
@@ -32,9 +34,10 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_medical body|down|revive|stabilize|operate|injure|cure}, for operators: show a player's body (parts,
- * their state, wounds, pain, the lethal wound), down them, get them up, do a surgery kit's work (stop the lethal wound's
- * drain) or a surgery bed's (end it), give a part an injury, take every wound off.
+ * {@code /apoc_medical body|down|revive|stabilize|operate|injure|infect|cure}, for operators: show a player's body (parts,
+ * their state, wounds, pain, the lethal wound, the infection), down them, get them up, do a surgery kit's work (stop the
+ * lethal wound's drain) or a surgery bed's (end it), give a part an injury, infect them (or put the infection so many
+ * seconds along), take every wound and the infection off.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class MedicalCommand {
@@ -67,6 +70,11 @@ public final class MedicalCommand {
                 .then(Commands.literal("operate")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"), Downed::operate, "commands.apoc_medical.operate"))))
+                .then(Commands.literal("infect")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .executes(c -> infect(c.getSource(), EntityArgument.getPlayers(c, "targets"), 0))
+                                .then(Commands.argument("seconds", IntegerArgumentType.integer(0, 36000))
+                                        .executes(c -> infect(c.getSource(), EntityArgument.getPlayers(c, "targets"), IntegerArgumentType.getInteger(c, "seconds"))))))
                 .then(Commands.literal("cure")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> cure(c.getSource(), EntityArgument.getPlayers(c, "targets"))))));
@@ -97,8 +105,18 @@ public final class MedicalCommand {
     }
 
     private static int cure(CommandSourceStack source, Collection<ServerPlayer> targets) {
-        for (ServerPlayer player : targets) Bodies.of(player).removeWoundsIf((id, wound) -> true);
+        for (ServerPlayer player : targets) {
+            Body body = Bodies.of(player);
+            body.removeWoundsIf((id, wound) -> true);
+            Infection.cure(body);
+        }
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.cure", targets.size()), true);
+        return targets.size();
+    }
+
+    private static int infect(CommandSourceStack source, Collection<ServerPlayer> targets, int seconds) {
+        for (ServerPlayer player : targets) Bodies.of(player).setInfection(20 * seconds);
+        source.sendSuccess(() -> Component.translatable("commands.apoc_medical.infect", targets.size()), true);
         return targets.size();
     }
 
@@ -122,6 +140,10 @@ public final class MedicalCommand {
             source.sendSuccess(() -> line, false);
         }
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.pain", number(Conditions.pain(body))), false);
+        if (body.infected()) {
+            source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.infection", body.infection() / 20, Infection.stageOf(body)), false);
+        }
+        if (body.carrier()) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.carrier"), false);
         return 1;
     }
 

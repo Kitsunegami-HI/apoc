@@ -162,7 +162,10 @@ class BodyTest {
         body.addWound(Part.RIGHT_LEG, bleed, 0.5f);
         body.wound(Part.RIGHT_LEG, bleed).setTreated(true);
         body.addDose(ResourceLocation.fromNamespaceAndPath("apoc_medical", "miasma"), 2);
+        body.setInfection(0);
+        body.setCarrier(true);
         Body copy = new Body();
+        assertFalse(copy.infected());
         copy.deserializeNBT(null, body.serializeNBT(null));
         assertEquals(4, copy.hp(Part.RIGHT_LEG), EPS);
         assertTrue(copy.heavy(Part.RIGHT_LEG));
@@ -172,6 +175,10 @@ class BodyTest {
         assertEquals(0.5f, wound.severity(), EPS);
         assertTrue(wound.treated());
         assertEquals(body.doses(), copy.doses());
+        assertEquals(0, copy.infection());
+        assertTrue(copy.carrier());
+        copy.deserializeNBT(null, new Body().serializeNBT(null));
+        assertFalse(copy.infected() || copy.carrier());
     }
 
     @Test

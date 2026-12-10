@@ -19,8 +19,8 @@ import org.jetbrains.annotations.UnmodifiableView;
 /**
  * One player's body: the health of each part, which is the only true record of how hurt they are (design doc,
  * medical, principle 1), and the vanilla health worked out from it. Plus the downed mark, the fatal mark (a death
- * apoc-medical has decided, such as a fall that empties the chest), the wounds on each part, and doses as recorded
- * through the lib's {@code MedicalApi}.
+ * apoc-medical has decided, such as a fall that empties the chest), the wounds on each part, the infection, and doses as
+ * recorded through the lib's {@code MedicalApi}.
  *
  * <p>Each part is in one of three states (design doc, medical: three stages of injury; decision 30). Above half its
  * maximum it is lightly hurt and fills up again on its own. Once it drops below half it is <em>heavily</em> hurt, until
@@ -38,6 +38,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public static final float BASE_HEALTH = 20;
     /** The vanilla health of a downed player: still alive to vanilla, and plainly close to death to anyone reading it. */
     public static final float DOWNED_HEALTH = 1;
+    /** What {@link #infection} is on a body that is not infected. */
+    public static final int NOT_INFECTED = -1;
     /** Below this share of its maximum a part is heavily hurt; natural recovery and general healing stop here. */
     public static final float HEAVY = 0.5f;
     /** How far past half a part has to be to count as lightly hurt again: past float rounding, not just at the cap. */
@@ -73,6 +75,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private final List<Dose> drugs = new ArrayList<>();
     /** The hidden drug load (design: 医疗 药品与用药): added by each use, metabolised away over time. */
     private float drugLoad;
+    /** Ticks since the player was infected; {@link #NOT_INFECTED} otherwise. */
+    private int infection = NOT_INFECTED;
+    /** An infection was stopped with an inhibitor: the next one skips its quiet beginning. */
+    private boolean carrier;
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
     float expected = Float.NaN;
     /** The part the last hit landed on most, if any; where an injury given without a part goes. Not saved. */
@@ -463,6 +469,29 @@ public final class Body implements INBTSerializable<CompoundTag> {
         this.drugLoad = Float.isFinite(load) ? Math.max(0, load) : 0;
     }
 
+    /** Infected, whether it shows yet or not. */
+    public boolean infected() {
+        return infection >= 0;
+    }
+
+    /** Ticks since the player was infected; {@link #NOT_INFECTED} if they are not. */
+    public int infection() {
+        return infection;
+    }
+
+    public void setInfection(int ticks) {
+        this.infection = Math.max(NOT_INFECTED, ticks);
+    }
+
+    /** A carrier: an infection was stopped with an inhibitor, and the next one starts at its first stage. */
+    public boolean carrier() {
+        return carrier;
+    }
+
+    public void setCarrier(boolean carrier) {
+        this.carrier = carrier;
+    }
+
     public @UnmodifiableView Map<ResourceLocation, Float> doses() {
         return Collections.unmodifiableMap(doses);
     }
@@ -496,6 +525,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
         for (Dose d : drugs) drugList.add(d.save());
         tag.put("drugs", drugList);
         tag.putFloat("drug_load", drugLoad);
+        if (infected()) tag.putInt("infection", infection);
+        if (carrier) tag.putBoolean("carrier", true);
         return tag;
     }
 
@@ -540,6 +571,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
             if (d != null) drugs.add(d);
         }
         setDrugLoad(tag.getFloat("drug_load"));
+        setInfection(tag.contains("infection", Tag.TAG_INT) ? tag.getInt("infection") : NOT_INFECTED);
+        carrier = tag.getBoolean("carrier");
     }
 
     private static CompoundTag write(Map<ResourceLocation, Float> map) {
