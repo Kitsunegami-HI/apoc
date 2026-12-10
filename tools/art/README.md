@@ -13,6 +13,9 @@
 | `skin.py`、`infected.py` | apoc-mobs 感染体的 64×64 皮肤和共用发光层，按 `InfectedModel` 的贴图布局逐面画 |
 | `loot.py`、`containers.py`、`pod.py` | apoc-raid 搜刮容器的各种外观、apoc-ark 降落舱：方块模型 JSON 和贴图 |
 | `partmodel.py`、`ferry.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222） |
+| `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，伸出一格的部件不会被游戏的角落阴影算黑 |
+| `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
+| `pad.py`、`generator.py`、`surgery.py` | apoc-raid 的呼叫台、apoc-facility 的安全屋发电机、apoc-medical 的手术床 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张 |
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
 | `medical.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条），全部 10 种 |
@@ -47,11 +50,15 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | --- | --- | --- |
 | apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `textures/item/landing_pod.png`；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
+| apoc-ark | 泊位台、仓库柜、送货机：`models/block/`、`textures/block/` 的 `ferry_desk`、`warehouse_cabinet`、`delivery_machine`，泊位台和送货机的物品模型（#222、#184） | `arkkit.py` |
+| apoc-facility | 安全屋发电机的三种样子：`models/block/safehouse_generator_<on、off、broken>.json`、同名贴图（开着的还有一张动画的 `safehouse_generator_on_live.png`）、物品模型（#185） | `generator.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
+| apoc-medical | 手术床，两格长：`models/block/surgery_bed_foot.json`、`surgery_bed_head.json`、`textures/block/surgery_bed.png`、`blockstates/surgery_bed.json`（`facing` 是从床尾到床头的方向，`part` 是 `foot`、`head`，同原版的床）、物品模型 | `surgery.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
+| apoc-raid | 呼叫台：`models/block/pickup_beacon.json`、`textures/block/pickup_beacon.png`，会动的两张 `pickup_beacon_light.png`（灯）、`pickup_beacon_beam.png`（一格高的光柱）（#185） | `pad.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91） | `trade.py` |
 | apoc-trade | 七个商人的皮肤：`textures/entity/merchant/` 的 `military`、`mechanic`、`mages`、`clinic`、`scavengers`、`farm`、`smith`（#186） | `merchants.py` |
 | apoc-ui | 三套皮肤 `copper`（A 方舟铜铆，默认）、`ledger`（B 病历卡）、`arcane`（C 魔导终端）：`textures/gui/sprites/skin/<皮肤>/` 各 27 张精灵图和 mcmeta，样式 json `apoc_ui/skin/<皮肤>.json`（#133） | `ui.py` |
