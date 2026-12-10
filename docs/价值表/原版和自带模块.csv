@@ -1,0 +1,1600 @@
+物品,价值,怎么来的,ID,配方
+龙蛋,500,手填,minecraft:dragon_egg,
+鞘翅,250,手填,minecraft:elytra,
+下界之星,200,手填,minecraft:nether_star,
+沉重核心,120,手填,minecraft:heavy_core,
+开裂的铁砧,90,手填,minecraft:chipped_anvil,
+龙首,80,手填,minecraft:dragon_head,
+附魔金苹果,80,手填,minecraft:enchanted_golden_apple,
+三叉戟,80,手填,minecraft:trident,
+海洋之心,60,手填,minecraft:heart_of_the_sea,
+锻造模板,60,手填,minecraft:netherite_upgrade_smithing_template,
+锻造模板,60,手填,minecraft:silence_armor_trim_smithing_template,
+不死图腾,60,手填,minecraft:totem_of_undying,
+锻造模板,55,手填,minecraft:vex_armor_trim_smithing_template,
+钻石马铠,50,手填,minecraft:diamond_horse_armor,
+锻造模板,50,手填,minecraft:ward_armor_trim_smithing_template,
+损坏的铁砧,45,手填,minecraft:damaged_anvil,
+锻造模板,45,手填,minecraft:spire_armor_trim_smithing_template,
+锻造模板,40,手填,minecraft:eye_armor_trim_smithing_template,
+锻造模板,40,手填,minecraft:flow_armor_trim_smithing_template,
+音乐唱片,40,手填,minecraft:music_disc_otherside,
+下界合金碎片,40,手填,minecraft:netherite_scrap,
+猪灵的头,40,手填,minecraft:piglin_head,
+远古残骸,38,手填,minecraft:ancient_debris,
+苦力怕的头,35,手填,minecraft:creeper_head,
+音乐唱片,35,手填,minecraft:music_disc_creator,
+音乐唱片,35,手填,minecraft:music_disc_pigstep,
+骷髅头颅,35,手填,minecraft:skeleton_skull,
+嗅探兽蛋,35,手填,minecraft:sniffer_egg,
+锻造模板,35,手填,minecraft:snout_armor_trim_smithing_template,
+锻造模板,35,手填,minecraft:tide_armor_trim_smithing_template,
+僵尸的头,35,手填,minecraft:zombie_head,
+黑色潜影盒,34,手填,minecraft:black_shulker_box,
+蓝色潜影盒,34,手填,minecraft:blue_shulker_box,
+棕色潜影盒,34,手填,minecraft:brown_shulker_box,
+青色潜影盒,34,手填,minecraft:cyan_shulker_box,
+灰色潜影盒,34,手填,minecraft:gray_shulker_box,
+绿色潜影盒,34,手填,minecraft:green_shulker_box,
+淡蓝色潜影盒,34,手填,minecraft:light_blue_shulker_box,
+淡灰色潜影盒,34,手填,minecraft:light_gray_shulker_box,
+黄绿色潜影盒,34,手填,minecraft:lime_shulker_box,
+品红色潜影盒,34,手填,minecraft:magenta_shulker_box,
+橙色潜影盒,34,手填,minecraft:orange_shulker_box,
+粉红色潜影盒,34,手填,minecraft:pink_shulker_box,
+紫色潜影盒,34,手填,minecraft:purple_shulker_box,
+红色潜影盒,34,手填,minecraft:red_shulker_box,
+潜影盒,34,手填,minecraft:shulker_box,
+白色潜影盒,34,手填,minecraft:white_shulker_box,
+黄色潜影盒,34,手填,minecraft:yellow_shulker_box,
+锻造模板,30,手填,minecraft:bolt_armor_trim_smithing_template,
+锁链胸甲,30,手填,minecraft:chainmail_chestplate,
+金马铠,30,手填,minecraft:golden_horse_armor,
+不祥试炼钥匙,30,手填,minecraft:ominous_trial_key,
+锻造模板,30,手填,minecraft:rib_armor_trim_smithing_template,
+音乐唱片,28,手填,minecraft:music_disc_precipice,
+锁链护腿,26,手填,minecraft:chainmail_leggings,
+深层钻石矿石,25,手填,minecraft:deepslate_diamond_ore,
+钻石,25,手填,minecraft:diamond,
+钻石矿石,25,手填,minecraft:diamond_ore,
+锻造模板,25,手填,minecraft:host_armor_trim_smithing_template,
+音乐唱片,25,手填,minecraft:music_disc_creator_music_box,
+音乐唱片,25,手填,minecraft:music_disc_relic,
+锻造模板,25,手填,minecraft:raiser_armor_trim_smithing_template,
+锻造模板,25,手填,minecraft:shaper_armor_trim_smithing_template,
+锻造模板,25,手填,minecraft:wayfinder_armor_trim_smithing_template,
+锻造模板,25,手填,minecraft:wild_armor_trim_smithing_template,
+凋灵骷髅头颅,25,手填,minecraft:wither_skeleton_skull,
+锻造模板,22,手填,minecraft:dune_armor_trim_smithing_template,
+锻造模板,22,手填,minecraft:sentry_armor_trim_smithing_template,
+锻造模板,20,手填,minecraft:coast_armor_trim_smithing_template,
+地图,20,手填,minecraft:filled_map,
+铁马铠,20,手填,minecraft:iron_horse_armor,
+美西螈桶,18,手填,minecraft:axolotl_bucket,
+锁链头盔,18,手填,minecraft:chainmail_helmet,
+旗帜图案,18,手填,minecraft:flow_banner_pattern,
+旗帜图案,18,手填,minecraft:guster_banner_pattern,
+音乐唱片,18,手填,minecraft:music_disc_11,
+音乐唱片,18,手填,minecraft:music_disc_blocks,
+音乐唱片,18,手填,minecraft:music_disc_chirp,
+音乐唱片,18,手填,minecraft:music_disc_far,
+音乐唱片,18,手填,minecraft:music_disc_mall,
+音乐唱片,18,手填,minecraft:music_disc_mellohi,
+音乐唱片,18,手填,minecraft:music_disc_stal,
+音乐唱片,18,手填,minecraft:music_disc_strad,
+音乐唱片,18,手填,minecraft:music_disc_wait,
+音乐唱片,18,手填,minecraft:music_disc_ward,
+钟,15,手填,minecraft:bell,
+锁链靴子,15,手填,minecraft:chainmail_boots,
+附魔书,15,手填,minecraft:enchanted_book,
+恶魂之泪,15,手填,minecraft:ghast_tear,
+音乐唱片,15,手填,minecraft:music_disc_13,
+音乐唱片,15,手填,minecraft:music_disc_cat,
+旗帜图案,15,手填,minecraft:piglin_banner_pattern,
+潜影壳,15,手填,minecraft:shulker_shell,
+蝌蚪桶,15,手填,minecraft:tadpole_bucket,
+试炼钥匙,15,手填,minecraft:trial_key,
+湿海绵,15,手填,minecraft:wet_sponge,
+河豚桶,14.5,手填,minecraft:pufferfish_bucket,
+热带鱼桶,14,手填,minecraft:tropical_fish_bucket,
+鳕鱼桶,13.6,手填,minecraft:cod_bucket,
+鲑鱼桶,13.6,手填,minecraft:salmon_bucket,
+熔岩桶,13.5,手填,minecraft:lava_bucket,
+奶桶,13,手填,minecraft:milk_bucket,
+细雪桶,13,手填,minecraft:powder_snow_bucket,
+水桶,12.75,手填,minecraft:water_bucket,
+龙息,12,手填,minecraft:dragon_breath,
+斑驳的铜块,12,手填,minecraft:exposed_copper,
+命名牌,12,手填,minecraft:name_tag,
+不祥之瓶,12,手填,minecraft:ominous_bottle,
+氧化的铜块,12,手填,minecraft:oxidized_copper,
+鞍,12,手填,minecraft:saddle,
+锈蚀的铜块,12,手填,minecraft:weathered_copper,
+深层绿宝石矿石,10,手填,minecraft:deepslate_emerald_ore,
+回响碎片,10,手填,minecraft:echo_shard,
+绿宝石,10,手填,minecraft:emerald,
+绿宝石矿石,10,手填,minecraft:emerald_ore,
+旗帜图案,10,手填,minecraft:globe_banner_pattern,
+兔子脚,10,手填,minecraft:rabbit_foot,
+紫水晶簇,8,手填,minecraft:amethyst_cluster,
+垂钓纹样陶片,8,手填,minecraft:angler_pottery_sherd,
+弓箭纹样陶片,8,手填,minecraft:archer_pottery_sherd,
+举臂纹样陶片,8,手填,minecraft:arms_up_pottery_sherd,
+利刃纹样陶片,8,手填,minecraft:blade_pottery_sherd,
+旋风棒,8,手填,minecraft:breeze_rod,
+佳酿纹样陶片,8,手填,minecraft:brewer_pottery_sherd,
+烈焰纹样陶片,8,手填,minecraft:burn_pottery_sherd,
+危机纹样陶片,8,手填,minecraft:danger_pottery_sherd,
+末影珍珠,8,手填,minecraft:ender_pearl,
+附魔之瓶,8,手填,minecraft:experience_bottle,
+探险纹样陶片,8,手填,minecraft:explorer_pottery_sherd,
+涡流纹样陶片,8,手填,minecraft:flow_pottery_sherd,
+挚友纹样陶片,8,手填,minecraft:friend_pottery_sherd,
+旋风纹样陶片,8,手填,minecraft:guster_pottery_sherd,
+爱心纹样陶片,8,手填,minecraft:heart_pottery_sherd,
+心碎纹样陶片,8,手填,minecraft:heartbreak_pottery_sherd,
+狼嚎纹样陶片,8,手填,minecraft:howl_pottery_sherd,
+采矿纹样陶片,8,手填,minecraft:miner_pottery_sherd,
+悲恸纹样陶片,8,手填,minecraft:mourner_pottery_sherd,
+鹦鹉螺壳,8,手填,minecraft:nautilus_shell,
+富饶纹样陶片,8,手填,minecraft:plenty_pottery_sherd,
+珍宝纹样陶片,8,手填,minecraft:prize_pottery_sherd,
+刮削纹样陶片,8,手填,minecraft:scrape_pottery_sherd,
+幽匿尖啸体,8,手填,minecraft:sculk_shrieker,
+麦捆纹样陶片,8,手填,minecraft:sheaf_pottery_sherd,
+树荫纹样陶片,8,手填,minecraft:shelter_pottery_sherd,
+头颅纹样陶片,8,手填,minecraft:skull_pottery_sherd,
+嗅探纹样陶片,8,手填,minecraft:snort_pottery_sherd,
+深层红石矿石,6.75,手填,minecraft:deepslate_redstone_ore,
+红石矿石,6.75,手填,minecraft:redstone_ore,
+烈焰棒,6,手填,minecraft:blaze_rod,
+深层金矿石,6,手填,minecraft:deepslate_gold_ore,
+金锭,6,手填,minecraft:gold_ingot,
+金矿石,6,手填,minecraft:gold_ore,
+幽匿催发体,6,手填,minecraft:sculk_catalyst,
+海龟鳞甲,6,手填,minecraft:turtle_scute,
+粗金,5.5,手填,minecraft:raw_gold,
+蜂巢,5,手填,minecraft:bee_nest,
+收纳袋,5,手填,minecraft:bundle,
+下界金矿石,5,手填,minecraft:nether_gold_ore,
+赭黄蛙明灯,5,手填,minecraft:ochre_froglight,
+珠光蛙明灯,5,手填,minecraft:pearlescent_froglight,
+幻翼膜,5,手填,minecraft:phantom_membrane,
+青翠蛙明灯,5,手填,minecraft:verdant_froglight,
+成书,5,手填,minecraft:written_book,
+哭泣的黑曜石,4,手填,minecraft:crying_obsidian,
+深层铁矿石,4,手填,minecraft:deepslate_iron_ore,
+唱片残片,4,手填,minecraft:disc_fragment_5,
+斑驳的铜活板门,4,手填,minecraft:exposed_copper_trapdoor,
+山羊角,4,手填,minecraft:goat_horn,
+铁锭,4,手填,minecraft:iron_ingot,
+铁矿石,4,手填,minecraft:iron_ore,
+岩浆膏,4,手填,minecraft:magma_cream,
+氧化的铜活板门,4,手填,minecraft:oxidized_copper_trapdoor,
+幽匿感测体,4,手填,minecraft:sculk_sensor,
+海龟蛋,4,手填,minecraft:turtle_egg,
+锈蚀的铜活板门,4,手填,minecraft:weathered_copper_trapdoor,
+凋灵玫瑰,4,手填,minecraft:wither_rose,
+铜矿石,3.5,手填,minecraft:copper_ore,
+深层铜矿石,3.5,手填,minecraft:deepslate_copper_ore,
+烟火之星,3.5,手填,minecraft:firework_star,
+粗铁,3.5,手填,minecraft:raw_iron,
+深层青金石矿石,3.25,手填,minecraft:deepslate_lapis_ore,
+青金石矿石,3.25,手填,minecraft:lapis_ore,
+蜘蛛网,3,手填,minecraft:cobweb,
+镶金黑石,3,手填,minecraft:gilded_blackstone,
+火药,3,手填,minecraft:gunpowder,
+蜂蜜瓶,3,手填,minecraft:honey_bottle,
+皮革,3,手填,minecraft:leather,
+下界石英矿石,3,手填,minecraft:nether_quartz_ore,
+海晶砂粒,3,手填,minecraft:prismarine_crystals,
+下界石英,3,手填,minecraft:quartz,
+斑驳的铜门,2.5,手填,minecraft:exposed_copper_door,
+黑曜石,2.5,手填,minecraft:obsidian,
+氧化的铜门,2.5,手填,minecraft:oxidized_copper_door,
+海晶碎片,2.5,手填,minecraft:prismarine_shard,
+锈蚀的铜门,2.5,手填,minecraft:weathered_copper_door,
+紫水晶碎片,2,手填,minecraft:amethyst_shard,
+犰狳鳞甲,2,手填,minecraft:armadillo_scute,
+紫颂花,2,手填,minecraft:chorus_flower,
+西瓜,2,手填,minecraft:melon,
+河豚,2,手填,minecraft:pufferfish,
+黏液球,2,手填,minecraft:slime_ball,
+可疑的沙砾,2,手填,minecraft:suspicious_gravel,
+可疑的沙子,2,手填,minecraft:suspicious_sand,
+生牛肉,1.5,手填,minecraft:beef,
+雕刻南瓜,1.5,手填,minecraft:carved_pumpkin,
+荧光墨囊,1.5,手填,minecraft:glow_ink_sac,
+大型紫晶芽,1.5,手填,minecraft:large_amethyst_bud,
+瓶子草,1.5,手填,minecraft:pitcher_plant,
+生猪排,1.5,手填,minecraft:porkchop,
+南瓜,1.5,手填,minecraft:pumpkin,
+红石粉,1.5,手填,minecraft:redstone,
+菌光体,1.5,手填,minecraft:shroomlight,
+谜之炖菜,1.5,手填,minecraft:suspicious_stew,
+火把花,1.5,手填,minecraft:torchflower,
+热带鱼,1.5,手填,minecraft:tropical_fish,
+金合欢原木,1.25,手填,minecraft:acacia_log,
+金合欢木,1.25,手填,minecraft:acacia_wood,
+白桦原木,1.25,手填,minecraft:birch_log,
+白桦木,1.25,手填,minecraft:birch_wood,
+黑色羊毛,1.25,手填,minecraft:black_wool,
+蓝色羊毛,1.25,手填,minecraft:blue_wool,
+棕色羊毛,1.25,手填,minecraft:brown_wool,
+樱花原木,1.25,手填,minecraft:cherry_log,
+樱花木,1.25,手填,minecraft:cherry_wood,
+铜锭,1.25,手填,minecraft:copper_ingot,
+绯红菌核,1.25,手填,minecraft:crimson_hyphae,
+绯红菌柄,1.25,手填,minecraft:crimson_stem,
+青色羊毛,1.25,手填,minecraft:cyan_wool,
+深色橡木原木,1.25,手填,minecraft:dark_oak_log,
+深色橡木,1.25,手填,minecraft:dark_oak_wood,
+灰色羊毛,1.25,手填,minecraft:gray_wool,
+绿色羊毛,1.25,手填,minecraft:green_wool,
+丛林原木,1.25,手填,minecraft:jungle_log,
+丛林木,1.25,手填,minecraft:jungle_wood,
+淡蓝色羊毛,1.25,手填,minecraft:light_blue_wool,
+淡灰色羊毛,1.25,手填,minecraft:light_gray_wool,
+黄绿色羊毛,1.25,手填,minecraft:lime_wool,
+品红色羊毛,1.25,手填,minecraft:magenta_wool,
+红树原木,1.25,手填,minecraft:mangrove_log,
+红树木,1.25,手填,minecraft:mangrove_wood,
+橡木原木,1.25,手填,minecraft:oak_log,
+橡木,1.25,手填,minecraft:oak_wood,
+橙色羊毛,1.25,手填,minecraft:orange_wool,
+粉红色羊毛,1.25,手填,minecraft:pink_wool,
+紫色羊毛,1.25,手填,minecraft:purple_wool,
+生兔肉,1.25,手填,minecraft:rabbit,
+红色羊毛,1.25,手填,minecraft:red_wool,
+云杉原木,1.25,手填,minecraft:spruce_log,
+云杉木,1.25,手填,minecraft:spruce_wood,
+去皮金合欢原木,1.25,手填,minecraft:stripped_acacia_log,
+去皮金合欢木,1.25,手填,minecraft:stripped_acacia_wood,
+去皮白桦原木,1.25,手填,minecraft:stripped_birch_log,
+去皮白桦木,1.25,手填,minecraft:stripped_birch_wood,
+去皮樱花原木,1.25,手填,minecraft:stripped_cherry_log,
+去皮樱花木,1.25,手填,minecraft:stripped_cherry_wood,
+去皮绯红菌核,1.25,手填,minecraft:stripped_crimson_hyphae,
+去皮绯红菌柄,1.25,手填,minecraft:stripped_crimson_stem,
+去皮深色橡木原木,1.25,手填,minecraft:stripped_dark_oak_log,
+去皮深色橡木,1.25,手填,minecraft:stripped_dark_oak_wood,
+去皮丛林原木,1.25,手填,minecraft:stripped_jungle_log,
+去皮丛林木,1.25,手填,minecraft:stripped_jungle_wood,
+去皮红树原木,1.25,手填,minecraft:stripped_mangrove_log,
+去皮红树木,1.25,手填,minecraft:stripped_mangrove_wood,
+去皮橡木原木,1.25,手填,minecraft:stripped_oak_log,
+去皮橡木,1.25,手填,minecraft:stripped_oak_wood,
+去皮云杉原木,1.25,手填,minecraft:stripped_spruce_log,
+去皮云杉木,1.25,手填,minecraft:stripped_spruce_wood,
+去皮诡异菌核,1.25,手填,minecraft:stripped_warped_hyphae,
+去皮诡异菌柄,1.25,手填,minecraft:stripped_warped_stem,
+诡异菌核,1.25,手填,minecraft:warped_hyphae,
+诡异菌柄,1.25,手填,minecraft:warped_stem,
+白色羊毛,1.25,手填,minecraft:white_wool,
+黄色羊毛,1.25,手填,minecraft:yellow_wool,
+生鸡肉,1,手填,minecraft:chicken,
+紫颂果,1,手填,minecraft:chorus_fruit,
+煤炭,1,手填,minecraft:coal,
+煤矿石,1,手填,minecraft:coal_ore,
+生鳕鱼,1,手填,minecraft:cod,
+深层煤矿石,1,手填,minecraft:deepslate_coal_ore,
+蜜脾,1,手填,minecraft:honeycomb,
+中型紫晶芽,1,手填,minecraft:medium_amethyst_bud,
+生羊肉,1,手填,minecraft:mutton,
+下界疣,1,手填,minecraft:nether_wart,
+瓶子草荚果,1,手填,minecraft:pitcher_pod,
+兔子皮,1,手填,minecraft:rabbit_hide,
+粗铜,1,手填,minecraft:raw_copper,
+生鲑鱼,1,手填,minecraft:salmon,
+蜘蛛眼,1,手填,minecraft:spider_eye,
+火把花种子,1,手填,minecraft:torchflower_seeds,
+去皮竹块,0.9,手填,minecraft:stripped_bamboo_block,
+骨头,0.8,手填,minecraft:bone,
+荧石粉,0.75,手填,minecraft:glowstone_dust,
+线,0.75,手填,minecraft:string,
+苹果,0.5,手填,minecraft:apple,
+紫颂植株,0.5,手填,minecraft:chorus_plant,
+墨囊,0.5,手填,minecraft:ink_sac,
+青金石,0.5,手填,minecraft:lapis_lazuli,
+岩浆块,0.5,手填,minecraft:magma_block,
+菌丝体,0.5,手填,minecraft:mycelium,
+幽匿块,0.5,手填,minecraft:sculk,
+小型紫晶芽,0.5,手填,minecraft:small_amethyst_bud,
+孢子花,0.5,手填,minecraft:spore_blossom,
+甜菜根,0.4,手填,minecraft:beetroot,
+脑纹珊瑚块,0.4,手填,minecraft:brain_coral_block,
+气泡珊瑚块,0.4,手填,minecraft:bubble_coral_block,
+胡萝卜,0.4,手填,minecraft:carrot,
+火珊瑚块,0.4,手填,minecraft:fire_coral_block,
+鹿角珊瑚块,0.4,手填,minecraft:horn_coral_block,
+马铃薯,0.4,手填,minecraft:potato,
+管珊瑚块,0.4,手填,minecraft:tube_coral_block,
+小麦,0.4,手填,minecraft:wheat,
+大型垂滴叶,0.3,手填,minecraft:big_dripleaf,
+棕色蘑菇方块,0.3,手填,minecraft:brown_mushroom_block,
+方解石,0.3,手填,minecraft:calcite,
+可可豆,0.3,手填,minecraft:cocoa_beans,
+绯红菌岩,0.3,手填,minecraft:crimson_nylium,
+鸡蛋,0.3,手填,minecraft:egg,
+末地石,0.3,手填,minecraft:end_stone,
+羽毛,0.3,手填,minecraft:feather,
+燧石,0.3,手填,minecraft:flint,
+盛开的杜鹃花丛,0.3,手填,minecraft:flowering_azalea,
+发光浆果,0.3,手填,minecraft:glow_berries,
+苔藓块,0.3,手填,minecraft:moss_block,
+蘑菇柄,0.3,手填,minecraft:mushroom_stem,
+红色蘑菇方块,0.3,手填,minecraft:red_mushroom_block,
+海泡菜,0.3,手填,minecraft:sea_pickle,
+甘蔗,0.3,手填,minecraft:sugar_cane,
+诡异菌岩,0.3,手填,minecraft:warped_nylium,
+诡异疣块,0.3,手填,minecraft:warped_wart_block,
+樱花树苗,0.25,手填,minecraft:cherry_sapling,
+绯红菌,0.25,手填,minecraft:crimson_fungus,
+西瓜片,0.25,手填,minecraft:melon_slice,
+滴水石锥,0.25,手填,minecraft:pointed_dripstone,
+幽匿脉络,0.25,手填,minecraft:sculk_vein,
+小型垂滴叶,0.25,手填,minecraft:small_dripleaf,
+灵魂沙,0.25,手填,minecraft:soul_sand,
+灵魂土,0.25,手填,minecraft:soul_soil,
+诡异菌,0.25,手填,minecraft:warped_fungus,
+绒球葱,0.2,手填,minecraft:allium,
+杜鹃花丛,0.2,手填,minecraft:azalea,
+黑石,0.2,手填,minecraft:blackstone,
+兰花,0.2,手填,minecraft:blue_orchid,
+脑纹珊瑚,0.2,手填,minecraft:brain_coral,
+脑纹珊瑚扇,0.2,手填,minecraft:brain_coral_fan,
+棕色蘑菇,0.2,手填,minecraft:brown_mushroom,
+气泡珊瑚,0.2,手填,minecraft:bubble_coral,
+气泡珊瑚扇,0.2,手填,minecraft:bubble_coral_fan,
+深色橡树树苗,0.2,手填,minecraft:dark_oak_sapling,
+火珊瑚,0.2,手填,minecraft:fire_coral,
+火珊瑚扇,0.2,手填,minecraft:fire_coral_fan,
+盛开的杜鹃树叶,0.2,手填,minecraft:flowering_azalea_leaves,
+青蛙卵,0.2,手填,minecraft:frogspawn,
+发光地衣,0.2,手填,minecraft:glow_lichen,
+鹿角珊瑚,0.2,手填,minecraft:horn_coral,
+鹿角珊瑚扇,0.2,手填,minecraft:horn_coral_fan,
+冰,0.2,手填,minecraft:ice,
+丛林树苗,0.2,手填,minecraft:jungle_sapling,
+丁香,0.2,手填,minecraft:lilac,
+铃兰,0.2,手填,minecraft:lily_of_the_valley,
+睡莲,0.2,手填,minecraft:lily_pad,
+红树胎生苗,0.2,手填,minecraft:mangrove_propagule,
+红树根,0.2,手填,minecraft:mangrove_roots,
+牡丹,0.2,手填,minecraft:peony,
+灰化土,0.2,手填,minecraft:podzol,
+红色蘑菇,0.2,手填,minecraft:red_mushroom,
+玫瑰丛,0.2,手填,minecraft:rose_bush,
+腐肉,0.2,手填,minecraft:rotten_flesh,
+向日葵,0.2,手填,minecraft:sunflower,
+甜浆果,0.2,手填,minecraft:sweet_berries,
+管珊瑚,0.2,手填,minecraft:tube_coral,
+管珊瑚扇,0.2,手填,minecraft:tube_coral_fan,
+缠怨藤,0.2,手填,minecraft:twisting_vines,
+垂泪藤,0.2,手填,minecraft:weeping_vines,
+金合欢树苗,0.15,手填,minecraft:acacia_sapling,
+杜鹃树叶,0.15,手填,minecraft:azalea_leaves,
+蓝花美耳草,0.15,手填,minecraft:azure_bluet,
+玄武岩,0.15,手填,minecraft:basalt,
+白桦树苗,0.15,手填,minecraft:birch_sapling,
+黑色混凝土,0.15,手填,minecraft:black_concrete,
+蓝色混凝土,0.15,手填,minecraft:blue_concrete,
+棕色混凝土,0.15,手填,minecraft:brown_concrete,
+仙人掌,0.15,手填,minecraft:cactus,
+樱花树叶,0.15,手填,minecraft:cherry_leaves,
+黏土球,0.15,手填,minecraft:clay_ball,
+矢车菊,0.15,手填,minecraft:cornflower,
+绯红菌索,0.15,手填,minecraft:crimson_roots,
+青色混凝土,0.15,手填,minecraft:cyan_concrete,
+灰色混凝土,0.15,手填,minecraft:gray_concrete,
+绿色混凝土,0.15,手填,minecraft:green_concrete,
+垂根,0.15,手填,minecraft:hanging_roots,
+大型蕨,0.15,手填,minecraft:large_fern,
+淡蓝色混凝土,0.15,手填,minecraft:light_blue_concrete,
+淡灰色混凝土,0.15,手填,minecraft:light_gray_concrete,
+黄绿色混凝土,0.15,手填,minecraft:lime_concrete,
+品红色混凝土,0.15,手填,minecraft:magenta_concrete,
+下界苗,0.15,手填,minecraft:nether_sprouts,
+橡树树苗,0.15,手填,minecraft:oak_sapling,
+橙色混凝土,0.15,手填,minecraft:orange_concrete,
+橙色郁金香,0.15,手填,minecraft:orange_tulip,
+滨菊,0.15,手填,minecraft:oxeye_daisy,
+粉红色混凝土,0.15,手填,minecraft:pink_concrete,
+粉红色花簇,0.15,手填,minecraft:pink_petals,
+粉红色郁金香,0.15,手填,minecraft:pink_tulip,
+紫色混凝土,0.15,手填,minecraft:purple_concrete,
+红色混凝土,0.15,手填,minecraft:red_concrete,
+红沙,0.15,手填,minecraft:red_sand,
+红色郁金香,0.15,手填,minecraft:red_tulip,
+缠根泥土,0.15,手填,minecraft:rooted_dirt,
+云杉树苗,0.15,手填,minecraft:spruce_sapling,
+藤蔓,0.15,手填,minecraft:vine,
+诡异菌索,0.15,手填,minecraft:warped_roots,
+白色混凝土,0.15,手填,minecraft:white_concrete,
+白色郁金香,0.15,手填,minecraft:white_tulip,
+黄色混凝土,0.15,手填,minecraft:yellow_concrete,
+金合欢树叶,0.1,手填,minecraft:acacia_leaves,
+竹子,0.1,手填,minecraft:bamboo,
+甜菜种子,0.1,手填,minecraft:beetroot_seeds,
+白桦树叶,0.1,手填,minecraft:birch_leaves,
+蒲公英,0.1,手填,minecraft:dandelion,
+深色橡树树叶,0.1,手填,minecraft:dark_oak_leaves,
+失活的脑纹珊瑚,0.1,手填,minecraft:dead_brain_coral,
+失活的脑纹珊瑚块,0.1,手填,minecraft:dead_brain_coral_block,
+失活的脑纹珊瑚扇,0.1,手填,minecraft:dead_brain_coral_fan,
+失活的气泡珊瑚,0.1,手填,minecraft:dead_bubble_coral,
+失活的气泡珊瑚块,0.1,手填,minecraft:dead_bubble_coral_block,
+失活的气泡珊瑚扇,0.1,手填,minecraft:dead_bubble_coral_fan,
+枯萎的灌木,0.1,手填,minecraft:dead_bush,
+失活的火珊瑚,0.1,手填,minecraft:dead_fire_coral,
+失活的火珊瑚块,0.1,手填,minecraft:dead_fire_coral_block,
+失活的火珊瑚扇,0.1,手填,minecraft:dead_fire_coral_fan,
+失活的鹿角珊瑚,0.1,手填,minecraft:dead_horn_coral,
+失活的鹿角珊瑚块,0.1,手填,minecraft:dead_horn_coral_block,
+失活的鹿角珊瑚扇,0.1,手填,minecraft:dead_horn_coral_fan,
+失活的管珊瑚,0.1,手填,minecraft:dead_tube_coral,
+失活的管珊瑚块,0.1,手填,minecraft:dead_tube_coral_block,
+失活的管珊瑚扇,0.1,手填,minecraft:dead_tube_coral_fan,
+蕨,0.1,手填,minecraft:fern,
+草方块,0.1,手填,minecraft:grass_block,
+丛林树叶,0.1,手填,minecraft:jungle_leaves,
+海带,0.1,手填,minecraft:kelp,
+红树树叶,0.1,手填,minecraft:mangrove_leaves,
+泥巴,0.1,手填,minecraft:mud,
+下界岩,0.1,手填,minecraft:netherrack,
+橡树树叶,0.1,手填,minecraft:oak_leaves,
+毒马铃薯,0.1,手填,minecraft:poisonous_potato,
+虞美人,0.1,手填,minecraft:poppy,
+海草,0.1,手填,minecraft:seagrass,
+矮草丛,0.1,手填,minecraft:short_grass,
+云杉树叶,0.1,手填,minecraft:spruce_leaves,
+高草丛,0.1,手填,minecraft:tall_grass,
+凝灰岩,0.1,手填,minecraft:tuff,
+小麦种子,0.1,手填,minecraft:wheat_seeds,
+深板岩圆石,0.08,手填,minecraft:cobbled_deepslate,
+圆石,0.05,手填,minecraft:cobblestone,
+泥土,0.05,手填,minecraft:dirt,
+沙砾,0.05,手填,minecraft:gravel,
+沙子,0.05,手填,minecraft:sand,
+雪球,0.05,手填,minecraft:snowball,
+隔离收容磁卡（紫卡）,300,手填,apoc_facility:containment_purple_keycard,
+地下设施核心磁卡（黑卡）,300,手填,apoc_facility:underground_black_keycard,
+地堡核心磁卡（红卡）,200,手填,apoc_facility:bunker_red_keycard,
+现代基地磁卡（蓝卡）,120,手填,apoc_facility:base_blue_keycard,
+地下设施通行证（白卡）,120,手填,apoc_facility:underground_white_keycard,
+军医院磁卡（黄卡）,80,手填,apoc_facility:hospital_yellow_keycard,
+军械库黑钢钥匙,50,手填,apoc_facility:armory_key,
+军用通用磁卡（绿卡）,50,手填,apoc_facility:military_green_keycard,
+储藏室钢钥匙,25,手填,apoc_facility:storeroom_key,
+净化核心,120,手填,apoc_medical:purifying_core,
+手术床,80,手填,apoc_medical:surgery_bed,
+抗感染护符,60,手填,apoc_medical:warding_charm,
+手术包,50,手填,apoc_medical:surgery_kit,
+野战急救包,40,手填,apoc_medical:field_kit,
+健康扫描仪,40,手填,apoc_medical:health_scanner,
+抑制剂,40,手填,apoc_medical:inhibitor,
+抗生素,25,手填,apoc_medical:antibiotics,
+消毒剂,8,手填,apoc_medical:disinfectant,
+止血敷料,8,手填,apoc_medical:hemostatic_dressing,
+止痛片,8,手填,apoc_medical:painkiller,
+烧伤敷料,6,手填,apoc_medical:burn_dressing,
+止血带,6,手填,apoc_medical:tourniquet,
+草药茶,4,手填,apoc_medical:herbal_tea,
+夹板,4,手填,apoc_medical:splint,
+绷带,3,手填,apoc_medical:bandage,
+草药敷料,3,手填,apoc_medical:herbal_dressing,
+病原体样本,350,手填,apoc_raid:pathogen_sample,
+术式炉芯,300,手填,apoc_raid:reactor_core,
+绝密卷宗,200,手填,apoc_raid:sealed_dossier,
+雷达组件,180,手填,apoc_raid:radar_module,
+军用魔晶,150,手填,apoc_raid:mana_crystal,
+制导芯片,130,手填,apoc_raid:guidance_chip,
+夜视像管,90,手填,apoc_raid:night_vision_tube,
+加密硬盘,80,手填,apoc_raid:encrypted_drive,
+塑性炸药,70,手填,apoc_raid:plastic_explosive,
+军规电路板,60,手填,apoc_raid:circuit_board,
+精密工具组,50,手填,apoc_raid:tool_set,
+光学镜片,45,手填,apoc_raid:optical_lens,
+撤离钥匙,40,手填,apoc_raid:extraction_key,
+情报笔记,40,手填,apoc_raid:field_notes,
+野战电话,32,手填,apoc_raid:field_phone,
+手术器械包,30,手填,apoc_raid:surgical_set,
+防弹纤维布,28,手填,apoc_raid:ballistic_fabric,
+电台零件,25,手填,apoc_raid:radio_parts,
+滤毒罐,22,手填,apoc_raid:gas_filter,
+灰晶,20,手填,apoc_raid:ash_crystal,
+电子元件,20,手填,apoc_raid:electronic_parts,
+信号弹,15,手填,apoc_raid:signal_flare,
+身份牌,12,手填,apoc_raid:dog_tags,
+擦枪油,10,手填,apoc_raid:gun_oil,
+干电池,8,手填,apoc_raid:dry_batteries,
+军用罐头,8,手填,apoc_raid:ration_can,
+盒装螺丝,6,手填,apoc_raid:screw_tin,
+废线束,5,手填,apoc_raid:scrap_wiring,
+蓝图碎片,40,手填,apoc_trade:blueprint_fragment,
+研究笔记,40,手填,apoc_trade:research_notes,
+下界合金块,1825.74,算的,minecraft:netherite_block,
+下界合金胸甲,486.36,算的,minecraft:netherite_chestplate,minecraft:netherite_chestplate_smithing
+下界合金护腿,458.8,算的,minecraft:netherite_leggings,minecraft:netherite_leggings_smithing
+下界合金头盔,403.67,算的,minecraft:netherite_helmet,minecraft:netherite_helmet_smithing
+下界合金靴子,376.11,算的,minecraft:netherite_boots,minecraft:netherite_boots_smithing
+下界合金斧,348.93,算的,minecraft:netherite_axe,minecraft:netherite_axe_smithing
+下界合金镐,348.93,算的,minecraft:netherite_pickaxe,minecraft:netherite_pickaxe_smithing
+下界合金锄,321.36,算的,minecraft:netherite_hoe,minecraft:netherite_hoe_smithing
+下界合金剑,321.17,算的,minecraft:netherite_sword,minecraft:netherite_sword_smithing
+下界合金锹,293.8,算的,minecraft:netherite_shovel,minecraft:netherite_shovel_smithing
+钻石块,236.25,算的,minecraft:diamond_block,
+信标,218.66,算的,minecraft:beacon,
+钻石胸甲,210,算的,minecraft:diamond_chestplate,
+磁石,204.18,算的,minecraft:lodestone,
+下界合金锭,193.2,算的,minecraft:netherite_ingot,
+钻石护腿,183.75,算的,minecraft:diamond_leggings,
+铁砧,135.87,算的,minecraft:anvil,
+重锤,134.4,算的,minecraft:mace,
+钻石头盔,131.25,算的,minecraft:diamond_helmet,
+潮涌核心,130.2,算的,minecraft:conduit,
+钻石靴子,105,算的,minecraft:diamond_boots,
+追溯指针,103.29,算的,minecraft:recovery_compass,
+绿宝石块,94.5,算的,minecraft:emerald_block,
+旗帜图案,84.33,算的,minecraft:mojang_banner_pattern,
+钻石斧,79.11,算的,minecraft:diamond_axe,
+钻石镐,79.11,算的,minecraft:diamond_pickaxe,
+附魔台,67.35,算的,minecraft:enchanting_table,
+金块,56.7,算的,minecraft:gold_block,
+钻石锄,52.86,算的,minecraft:diamond_hoe,
+钻石剑,52.68,算的,minecraft:diamond_sword,
+粗金块,51.98,算的,minecraft:raw_gold_block,
+金苹果,50.93,算的,minecraft:golden_apple,
+金胸甲,50.4,算的,minecraft:golden_chestplate,
+漏斗矿车,47.14,算的,minecraft:hopper_minecart,
+金护腿,44.1,算的,minecraft:golden_leggings,
+TNT矿车,38.81,算的,minecraft:tnt_minecart,
+铁块,37.8,算的,minecraft:iron_block,
+音乐唱片,37.8,算的,minecraft:music_disc_5,
+旗帜图案,37.08,算的,minecraft:creeper_banner_pattern,
+重生锚,35.12,算的,minecraft:respawn_anchor,
+铁胸甲,33.6,算的,minecraft:iron_chestplate,
+末影箱,33.29,算的,minecraft:ender_chest,
+粗铁块,33.08,算的,minecraft:raw_iron_block,
+金头盔,31.5,算的,minecraft:golden_helmet,
+海龟壳,31.5,算的,minecraft:turtle_helmet,
+炼药锅,29.4,算的,minecraft:cauldron,
+铁护腿,29.4,算的,minecraft:iron_leggings,
+末地水晶,29.15,算的,minecraft:end_crystal,
+唱片机,29.01,算的,minecraft:jukebox,
+合成器,27.64,算的,minecraft:crafter,
+时钟,26.78,算的,minecraft:clock,
+钻石锹,26.61,算的,minecraft:diamond_shovel,
+旗帜图案,26.58,算的,minecraft:skull_banner_pattern,
+海晶灯,26.25,算的,minecraft:sea_lantern,
+金靴子,25.2,算的,minecraft:golden_boots,
+皮革外套,25.2,算的,minecraft:leather_chestplate,
+运输矿车,24.94,算的,minecraft:chest_minecart,
+海晶石砖楼梯,24.81,算的,minecraft:prismarine_brick_stairs,minecraft:prismarine_brick_stairs_from_prismarine_stonecutting
+漏斗,23.89,算的,minecraft:hopper,
+海晶石砖,23.63,算的,minecraft:prismarine_bricks,
+暗海晶石楼梯,22.63,算的,minecraft:dark_prismarine_stairs,minecraft:dark_prismarine_stairs_from_dark_prismarine_stonecutting
+动力矿车,22.49,算的,minecraft:furnace_minecart,
+高炉,22.23,算的,minecraft:blast_furnace,
+皮革马铠,22.05,算的,minecraft:leather_horse_armor,
+皮革裤子,22.05,算的,minecraft:leather_leggings,
+空地图,21.94,算的,minecraft:map,
+暗海晶石,21.55,算的,minecraft:dark_prismarine,
+铁头盔,21,算的,minecraft:iron_helmet,
+矿车,21,算的,minecraft:minecart,
+金斧,19.26,算的,minecraft:golden_axe,
+金镐,19.26,算的,minecraft:golden_pickaxe,
+黏液块,18.9,算的,minecraft:slime_block,
+指南针,18.38,算的,minecraft:compass,
+蓝冰,17.86,算的,minecraft:blue_ice,
+滞留型神龟药水（延长）,16.82,算的,minecraft:lingering_potion minecraft:long_turtle_master,brewing minecraft:redstone
+铁靴子,16.8,算的,minecraft:iron_boots,
+铁活板门,16.8,算的,minecraft:iron_trapdoor,
+讲台,16.59,算的,minecraft:lectern,
+滞留型神龟药水（加强）,16.57,算的,minecraft:lingering_potion minecraft:strong_turtle_master,brewing minecraft:glowstone_dust
+滞留型神龟药水,16.26,算的,minecraft:lingering_potion minecraft:turtle_master,brewing minecraft:turtle_helmet
+TNT,15.96,算的,minecraft:tnt,
+皮革帽子,15.75,算的,minecraft:leather_helmet,
+书架,15.12,算的,minecraft:bookshelf,
+海绵,15.1,算的,minecraft:sponge,
+红石块,14.18,算的,minecraft:redstone_block,
+涂蜡的斑驳铜块,13.65,算的,minecraft:waxed_exposed_copper,minecraft:waxed_exposed_copper_from_honeycomb
+涂蜡的氧化铜块,13.65,算的,minecraft:waxed_oxidized_copper,minecraft:waxed_oxidized_copper_from_honeycomb
+涂蜡的锈蚀铜块,13.65,算的,minecraft:waxed_weathered_copper,minecraft:waxed_weathered_copper_from_honeycomb
+涂蜡的铜块,13.45,算的,minecraft:waxed_copper_block,minecraft:waxed_copper_block_from_honeycomb
+平滑石英楼梯,13.34,算的,minecraft:smooth_quartz_stairs,minecraft:smooth_quartz_stairs_from_smooth_quartz_stonecutting
+雕纹石英块,13.23,算的,minecraft:chiseled_quartz_block,minecraft:chiseled_quartz_block_from_quartz_block_stonecutting
+石英砖,13.23,算的,minecraft:quartz_bricks,minecraft:quartz_bricks_from_quartz_block_stonecutting
+石英柱,13.23,算的,minecraft:quartz_pillar,minecraft:quartz_pillar_from_quartz_block_stonecutting
+石英楼梯,13.23,算的,minecraft:quartz_stairs,minecraft:quartz_stairs_from_quartz_block_stonecutting
+金锄,12.96,算的,minecraft:golden_hoe,
+铁斧,12.96,算的,minecraft:iron_axe,
+铁镐,12.96,算的,minecraft:iron_pickaxe,
+金剑,12.78,算的,minecraft:golden_sword,
+喷溅型神龟药水（延长）,12.76,算的,minecraft:splash_potion minecraft:long_turtle_master,brewing minecraft:redstone
+涂蜡的斑驳铜灯,12.72,算的,minecraft:waxed_exposed_copper_bulb,
+涂蜡的氧化铜灯,12.72,算的,minecraft:waxed_oxidized_copper_bulb,
+涂蜡的锈蚀铜灯,12.72,算的,minecraft:waxed_weathered_copper_bulb,
+平滑石英块,12.7,算的,minecraft:smooth_quartz,
+铁桶,12.6,算的,minecraft:bucket,
+皮革靴子,12.6,算的,minecraft:leather_boots,
+轻质测重压力板,12.6,算的,minecraft:light_weighted_pressure_plate,
+石英块,12.6,算的,minecraft:quartz_block,
+狼铠,12.6,算的,minecraft:wolf_armor,
+涂蜡的铜灯,12.56,算的,minecraft:waxed_copper_bulb,
+喷溅型神龟药水（加强）,12.51,算的,minecraft:splash_potion minecraft:strong_turtle_master,brewing minecraft:glowstone_dust
+海晶石砖台阶,12.4,算的,minecraft:prismarine_brick_slab,minecraft:prismarine_brick_slab_from_prismarine_stonecutting
+喷溅型神龟药水,12.19,算的,minecraft:splash_potion minecraft:turtle_master,brewing minecraft:turtle_helmet
+滞留型渗浆药水,12.06,算的,minecraft:lingering_potion minecraft:oozing,brewing minecraft:slime_block
+蜂蜜块,11.94,算的,minecraft:honey_block,
+铜块,11.81,算的,minecraft:copper_block,
+末影之眼,11.71,算的,minecraft:ender_eye,
+神龟药水（延长）,11.69,算的,minecraft:potion minecraft:long_turtle_master,brewing minecraft:redstone
+神龟药水（加强）,11.44,算的,minecraft:potion minecraft:strong_turtle_master,brewing minecraft:glowstone_dust
+斑驳的铜灯,11.42,算的,minecraft:exposed_copper_bulb,
+氧化的铜灯,11.42,算的,minecraft:oxidized_copper_bulb,
+锈蚀的铜灯,11.42,算的,minecraft:weathered_copper_bulb,
+滞留型再生药水（延长）,11.32,算的,minecraft:lingering_potion minecraft:long_regeneration,brewing minecraft:redstone
+暗海晶石台阶,11.31,算的,minecraft:dark_prismarine_slab,
+铜灯,11.27,算的,minecraft:copper_bulb,
+神龟药水,11.12,算的,minecraft:potion minecraft:turtle_master,brewing minecraft:turtle_helmet
+滞留型再生药水（加强）,11.07,算的,minecraft:lingering_potion minecraft:strong_regeneration,brewing minecraft:glowstone_dust
+海晶石楼梯,11.03,算的,minecraft:prismarine_stairs,minecraft:prismarine_stairs_from_prismarine_stonecutting
+海晶石墙,11.03,算的,minecraft:prismarine_wall,minecraft:prismarine_wall_from_prismarine_stonecutting
+滞留型再生药水,10.76,算的,minecraft:lingering_potion minecraft:regeneration,brewing minecraft:ghast_tear
+校频幽匿感测体,10.5,算的,minecraft:calibrated_sculk_sensor,
+海晶石,10.5,算的,minecraft:prismarine,
+阳光探测器,10.47,算的,minecraft:daylight_detector,
+标靶,10.27,算的,minecraft:target,
+锻造台,9.78,算的,minecraft:smithing_table,
+滞留型跳跃药水（延长）,9.66,算的,minecraft:lingering_potion minecraft:long_leaping,brewing minecraft:redstone
+红石灯,9.61,算的,minecraft:redstone_lamp,
+黏性活塞,9.47,算的,minecraft:sticky_piston,
+煤炭块,9.45,算的,minecraft:coal_block,
+下界疣块,9.45,算的,minecraft:nether_wart_block,
+粗铜块,9.45,算的,minecraft:raw_copper_block,
+滞留型跳跃药水（加强）,9.41,算的,minecraft:lingering_potion minecraft:strong_leaping,brewing minecraft:glowstone_dust
+红石比较器,9.15,算的,minecraft:comparator,
+滞留型跳跃药水,9.09,算的,minecraft:lingering_potion minecraft:leaping,brewing minecraft:rabbit_foot
+滞留型隐身药水（延长）,9.02,算的,minecraft:lingering_potion minecraft:long_invisibility,brewing minecraft:fermented_spider_eye
+弩,8.8,算的,minecraft:crossbow,
+铁锄,8.76,算的,minecraft:iron_hoe,
+铁剑,8.58,算的,minecraft:iron_sword,
+滞留型隐身药水,8.45,算的,minecraft:lingering_potion minecraft:invisibility,brewing minecraft:fermented_spider_eye
+滞留型夜视药水（延长）,8.42,算的,minecraft:lingering_potion minecraft:long_night_vision,brewing minecraft:redstone
+滞留型蓄风药水,8.42,算的,minecraft:lingering_potion minecraft:wind_charged,brewing minecraft:breeze_rod
+紫水晶块,8.4,算的,minecraft:amethyst_block,
+重质测重压力板,8.4,算的,minecraft:heavy_weighted_pressure_plate,
+铁门,8.4,算的,minecraft:iron_door,
+剪刀,8.4,算的,minecraft:shears,
+滞留型治疗药水（加强）,8.12,算的,minecraft:lingering_potion minecraft:strong_healing,brewing minecraft:glowstone_dust
+黑色旗帜,8.06,算的,minecraft:black_banner,
+蓝色旗帜,8.06,算的,minecraft:blue_banner,
+棕色旗帜,8.06,算的,minecraft:brown_banner,
+青色旗帜,8.06,算的,minecraft:cyan_banner,
+灰色旗帜,8.06,算的,minecraft:gray_banner,
+绿色旗帜,8.06,算的,minecraft:green_banner,
+淡蓝色旗帜,8.06,算的,minecraft:light_blue_banner,
+淡灰色旗帜,8.06,算的,minecraft:light_gray_banner,
+黄绿色旗帜,8.06,算的,minecraft:lime_banner,
+品红色旗帜,8.06,算的,minecraft:magenta_banner,
+橙色旗帜,8.06,算的,minecraft:orange_banner,
+粉红色旗帜,8.06,算的,minecraft:pink_banner,
+紫色旗帜,8.06,算的,minecraft:purple_banner,
+红色旗帜,8.06,算的,minecraft:red_banner,
+白色旗帜,8.06,算的,minecraft:white_banner,
+黄色旗帜,8.06,算的,minecraft:yellow_banner,
+滞留型缓降药水（延长）,7.99,算的,minecraft:lingering_potion minecraft:long_slow_falling,brewing minecraft:redstone
+喷溅型渗浆药水,7.99,算的,minecraft:splash_potion minecraft:oozing,brewing minecraft:slime_block
+滞留型夜视药水,7.86,算的,minecraft:lingering_potion minecraft:night_vision,brewing minecraft:golden_carrot
+滞留型治疗药水,7.81,算的,minecraft:lingering_potion minecraft:healing,brewing minecraft:glistering_melon_slice
+滞留型抗火药水（延长）,7.66,算的,minecraft:lingering_potion minecraft:long_fire_resistance,brewing minecraft:redstone
+滞留型缓降药水,7.42,算的,minecraft:lingering_potion minecraft:slow_falling,brewing minecraft:phantom_membrane
+滞留型力量药水（延长）,7.37,算的,minecraft:lingering_potion minecraft:long_strength,brewing minecraft:redstone
+喷溅型再生药水（延长）,7.26,算的,minecraft:splash_potion minecraft:long_regeneration,brewing minecraft:redstone
+滞留型力量药水（加强）,7.12,算的,minecraft:lingering_potion minecraft:strong_strength,brewing minecraft:glowstone_dust
+滞留型抗火药水,7.09,算的,minecraft:lingering_potion minecraft:fire_resistance,brewing minecraft:magma_cream
+滞留型迟缓药水（延长）,7.03,算的,minecraft:lingering_potion minecraft:long_slowness,brewing minecraft:redstone
+活塞,7.02,算的,minecraft:piston,
+喷溅型再生药水（加强）,7.01,算的,minecraft:splash_potion minecraft:strong_regeneration,brewing minecraft:glowstone_dust
+滞留型伤害药水（加强）,7,算的,minecraft:lingering_potion minecraft:strong_harming,brewing minecraft:glowstone_dust
+滞留型水肺药水（延长）,6.99,算的,minecraft:lingering_potion minecraft:long_water_breathing,brewing minecraft:redstone
+渗浆药水,6.92,算的,minecraft:potion minecraft:oozing,brewing minecraft:slime_block
+花岗岩楼梯,6.84,算的,minecraft:granite_stairs,minecraft:granite_stairs_from_granite_stonecutting
+花岗岩墙,6.84,算的,minecraft:granite_wall,minecraft:granite_wall_from_granite_stonecutting
+磨制花岗岩,6.84,算的,minecraft:polished_granite,
+磨制花岗岩楼梯,6.84,算的,minecraft:polished_granite_stairs,minecraft:polished_granite_stairs_from_granite_stonecutting
+滞留型力量药水,6.81,算的,minecraft:lingering_potion minecraft:strength,brewing minecraft:blaze_powder
+滞留型迟缓药水（加强）,6.78,算的,minecraft:lingering_potion minecraft:strong_slowness,brewing minecraft:glowstone_dust
+滞留型盘丝药水,6.76,算的,minecraft:lingering_potion minecraft:weaving,brewing minecraft:cobweb
+滞留型伤害药水,6.69,算的,minecraft:lingering_potion minecraft:harming,brewing minecraft:fermented_spider_eye
+喷溅型再生药水,6.69,算的,minecraft:splash_potion minecraft:regeneration,brewing minecraft:ghast_tear
+平滑石英台阶,6.67,算的,minecraft:smooth_quartz_slab,
+金锹,6.66,算的,minecraft:golden_shovel,
+滞留型剧毒药水（延长）,6.66,算的,minecraft:lingering_potion minecraft:long_poison,brewing minecraft:redstone
+侦测器,6.62,算的,minecraft:observer,
+石英台阶,6.62,算的,minecraft:quartz_slab,
+动力铁轨,6.59,算的,minecraft:powered_rail,
+花岗岩,6.51,算的,minecraft:granite,
+酿造台,6.46,算的,minecraft:brewing_stand,
+滞留型迟缓药水,6.46,算的,minecraft:lingering_potion minecraft:slowness,brewing minecraft:fermented_spider_eye
+滞留型虚弱药水（延长）,6.45,算的,minecraft:lingering_potion minecraft:long_weakness,brewing minecraft:redstone
+滞留型迅捷药水（延长）,6.43,算的,minecraft:lingering_potion minecraft:long_swiftness,brewing minecraft:redstone
+滞留型水肺药水,6.42,算的,minecraft:lingering_potion minecraft:water_breathing,brewing minecraft:pufferfish
+滞留型剧毒药水（加强）,6.41,算的,minecraft:lingering_potion minecraft:strong_poison,brewing minecraft:glowstone_dust
+荧光物品展示框,6.4,算的,minecraft:glow_item_frame,
+金胡萝卜,6.3,算的,minecraft:golden_carrot,
+盾牌,6.27,算的,minecraft:shield,
+再生药水（延长）,6.19,算的,minecraft:potion minecraft:long_regeneration,brewing minecraft:redstone
+滞留型迅捷药水（加强）,6.18,算的,minecraft:lingering_potion minecraft:strong_swiftness,brewing minecraft:glowstone_dust
+闪烁的西瓜片,6.14,算的,minecraft:glistering_melon_slice,
+滞留型剧毒药水,6.09,算的,minecraft:lingering_potion minecraft:poison,brewing minecraft:spider_eye
+再生药水（加强）,5.94,算的,minecraft:potion minecraft:strong_regeneration,brewing minecraft:glowstone_dust
+滞留型虚弱药水,5.89,算的,minecraft:lingering_potion minecraft:weakness,brewing minecraft:fermented_spider_eye
+滞留型迅捷药水,5.86,算的,minecraft:lingering_potion minecraft:swiftness,brewing minecraft:sugar
+滞留型虫蚀药水,5.81,算的,minecraft:lingering_potion minecraft:infested,brewing minecraft:stone
+红石中继器,5.73,算的,minecraft:repeater,
+滞留型粗制的药水,5.69,算的,minecraft:lingering_potion minecraft:awkward,brewing minecraft:nether_wart
+烟熏炉,5.69,算的,minecraft:smoker,
+再生药水,5.62,算的,minecraft:potion minecraft:regeneration,brewing minecraft:ghast_tear
+滞留型浓稠的药水,5.61,算的,minecraft:lingering_potion minecraft:thick,brewing minecraft:glowstone_dust
+喷溅型跳跃药水（延长）,5.59,算的,minecraft:splash_potion minecraft:long_leaping,brewing minecraft:redstone
+营火,5.53,算的,minecraft:campfire,
+海晶石台阶,5.51,算的,minecraft:prismarine_slab,minecraft:prismarine_slab_from_prismarine_stonecutting
+运输竹筏,5.5,算的,minecraft:bamboo_chest_raft,
+滞留型平凡的药水,5.41,算的,minecraft:lingering_potion minecraft:mundane,brewing minecraft:stone
+陷阱箱,5.37,算的,minecraft:trapped_chest,
+喷溅型跳跃药水（加强）,5.34,算的,minecraft:splash_potion minecraft:strong_leaping,brewing minecraft:glowstone_dust
+滞留型水瓶,5.29,算的,minecraft:lingering_potion minecraft:water,minecraft:glass_bottle
+涂蜡的斑驳铜活板门,5.25,算的,minecraft:waxed_exposed_copper_trapdoor,minecraft:waxed_exposed_copper_trapdoor_from_honeycomb
+涂蜡的氧化铜活板门,5.25,算的,minecraft:waxed_oxidized_copper_trapdoor,minecraft:waxed_oxidized_copper_trapdoor_from_honeycomb
+涂蜡的锈蚀铜活板门,5.25,算的,minecraft:waxed_weathered_copper_trapdoor,minecraft:waxed_weathered_copper_trapdoor_from_honeycomb
+蜂箱,5.22,算的,minecraft:beehive,
+书与笔,5.19,算的,minecraft:writable_book,
+锁链,5.18,算的,minecraft:chain,
+涂蜡的铜活板门,5.18,算的,minecraft:waxed_copper_trapdoor,minecraft:waxed_copper_trapdoor_from_honeycomb
+喷溅型跳跃药水,5.02,算的,minecraft:splash_potion minecraft:leaping,brewing minecraft:rabbit_foot
+发射器,4.99,算的,minecraft:dispenser,
+黑色床,4.97,算的,minecraft:black_bed,
+蓝色床,4.97,算的,minecraft:blue_bed,
+棕色床,4.97,算的,minecraft:brown_bed,
+青色床,4.97,算的,minecraft:cyan_bed,
+灰色床,4.97,算的,minecraft:gray_bed,
+绿色床,4.97,算的,minecraft:green_bed,
+淡蓝色床,4.97,算的,minecraft:light_blue_bed,
+淡灰色床,4.97,算的,minecraft:light_gray_bed,
+黄绿色床,4.97,算的,minecraft:lime_bed,
+品红色床,4.97,算的,minecraft:magenta_bed,
+橙色床,4.97,算的,minecraft:orange_bed,
+粉红色床,4.97,算的,minecraft:pink_bed,
+紫色床,4.97,算的,minecraft:purple_bed,
+红色床,4.97,算的,minecraft:red_bed,
+白色床,4.97,算的,minecraft:white_bed,
+黄色床,4.97,算的,minecraft:yellow_bed,
+喷溅型隐身药水（延长）,4.95,算的,minecraft:splash_potion minecraft:long_invisibility,brewing minecraft:fermented_spider_eye
+灵魂营火,4.74,算的,minecraft:soul_campfire,
+青金石块,4.73,算的,minecraft:lapis_block,
+望远镜,4.73,算的,minecraft:spyglass,
+金合欢木运输船,4.7,算的,minecraft:acacia_chest_boat,
+白桦木运输船,4.7,算的,minecraft:birch_chest_boat,
+樱花木运输船,4.7,算的,minecraft:cherry_chest_boat,
+深色橡木运输船,4.7,算的,minecraft:dark_oak_chest_boat,
+丛林木运输船,4.7,算的,minecraft:jungle_chest_boat,
+红树木运输船,4.7,算的,minecraft:mangrove_chest_boat,
+橡木运输船,4.7,算的,minecraft:oak_chest_boat,
+云杉木运输船,4.7,算的,minecraft:spruce_chest_boat,
+切石机,4.67,算的,minecraft:stonecutter,
+物品展示框,4.6,算的,minecraft:item_frame,
+激活铁轨,4.57,算的,minecraft:activator_rail,
+铁锹,4.56,算的,minecraft:iron_shovel,
+探测铁轨,4.52,算的,minecraft:detector_rail,
+打火石,4.52,算的,minecraft:flint_and_steel,
+跳跃药水（延长）,4.52,算的,minecraft:potion minecraft:long_leaping,brewing minecraft:redstone
+喷溅型隐身药水,4.39,算的,minecraft:splash_potion minecraft:invisibility,brewing minecraft:fermented_spider_eye
+喷溅型夜视药水（延长）,4.36,算的,minecraft:splash_potion minecraft:long_night_vision,brewing minecraft:redstone
+喷溅型蓄风药水,4.36,算的,minecraft:splash_potion minecraft:wind_charged,brewing minecraft:breeze_rod
+音符盒,4.33,算的,minecraft:note_block,
+灵魂灯笼,4.31,算的,minecraft:soul_lantern,
+遮光玻璃,4.28,算的,minecraft:tinted_glass,
+跳跃药水（加强）,4.27,算的,minecraft:potion minecraft:strong_leaping,brewing minecraft:glowstone_dust
+灯笼,4.24,算的,minecraft:lantern,
+蜜脾块,4.2,算的,minecraft:honeycomb_block,
+书,4.14,算的,minecraft:book,
+喷溅型治疗药水（加强）,4.06,算的,minecraft:splash_potion minecraft:strong_healing,brewing minecraft:glowstone_dust
+跳跃药水,3.96,算的,minecraft:potion minecraft:leaping,brewing minecraft:rabbit_foot
+铜活板门,3.94,算的,minecraft:copper_trapdoor,
+避雷针,3.94,算的,minecraft:lightning_rod,
+喷溅型缓降药水（延长）,3.92,算的,minecraft:splash_potion minecraft:long_slow_falling,brewing minecraft:redstone
+隐身药水（延长）,3.89,算的,minecraft:potion minecraft:long_invisibility,brewing minecraft:fermented_spider_eye
+涂蜡的铜门,3.81,算的,minecraft:waxed_copper_door,minecraft:waxed_copper_door_from_honeycomb
+喷溅型夜视药水,3.79,算的,minecraft:splash_potion minecraft:night_vision,brewing minecraft:golden_carrot
+干草捆,3.78,算的,minecraft:hay_block,
+喷溅型治疗药水,3.74,算的,minecraft:splash_potion minecraft:healing,brewing minecraft:glistering_melon_slice
+涂蜡的斑驳铜门,3.68,算的,minecraft:waxed_exposed_copper_door,minecraft:waxed_exposed_copper_door_from_honeycomb
+涂蜡的氧化铜门,3.68,算的,minecraft:waxed_oxidized_copper_door,minecraft:waxed_oxidized_copper_door_from_honeycomb
+涂蜡的锈蚀铜门,3.68,算的,minecraft:waxed_weathered_copper_door,minecraft:waxed_weathered_copper_door_from_honeycomb
+喷溅型抗火药水（延长）,3.59,算的,minecraft:splash_potion minecraft:long_fire_resistance,brewing minecraft:redstone
+涂蜡的斑驳雕纹铜块,3.58,算的,minecraft:waxed_exposed_chiseled_copper,minecraft:waxed_exposed_chiseled_copper_from_waxed_exposed_copper_stonecutting
+涂蜡的斑驳铜格栅,3.58,算的,minecraft:waxed_exposed_copper_grate,minecraft:waxed_exposed_copper_grate_from_waxed_exposed_copper_stonecutting
+涂蜡的斑驳切制铜块,3.58,算的,minecraft:waxed_exposed_cut_copper,minecraft:waxed_exposed_cut_copper_from_waxed_exposed_copper_stonecutting
+涂蜡的斑驳切制铜楼梯,3.58,算的,minecraft:waxed_exposed_cut_copper_stairs,minecraft:waxed_exposed_cut_copper_stairs_from_waxed_exposed_copper_stonecutting
+涂蜡的氧化雕纹铜块,3.58,算的,minecraft:waxed_oxidized_chiseled_copper,minecraft:waxed_oxidized_chiseled_copper_from_waxed_oxidized_copper_stonecutting
+涂蜡的氧化铜格栅,3.58,算的,minecraft:waxed_oxidized_copper_grate,minecraft:waxed_oxidized_copper_grate_from_waxed_oxidized_copper_stonecutting
+涂蜡的氧化切制铜块,3.58,算的,minecraft:waxed_oxidized_cut_copper,minecraft:waxed_oxidized_cut_copper_from_waxed_oxidized_copper_stonecutting
+涂蜡的氧化切制铜楼梯,3.58,算的,minecraft:waxed_oxidized_cut_copper_stairs,minecraft:waxed_oxidized_cut_copper_stairs_from_waxed_oxidized_copper_stonecutting
+涂蜡的锈蚀雕纹铜块,3.58,算的,minecraft:waxed_weathered_chiseled_copper,minecraft:waxed_weathered_chiseled_copper_from_waxed_weathered_copper_stonecutting
+涂蜡的锈蚀铜格栅,3.58,算的,minecraft:waxed_weathered_copper_grate,minecraft:waxed_weathered_copper_grate_from_waxed_weathered_copper_stonecutting
+涂蜡的锈蚀切制铜块,3.58,算的,minecraft:waxed_weathered_cut_copper,minecraft:waxed_weathered_cut_copper_from_waxed_weathered_copper_stonecutting
+涂蜡的锈蚀切制铜楼梯,3.58,算的,minecraft:waxed_weathered_cut_copper_stairs,minecraft:waxed_weathered_cut_copper_stairs_from_waxed_weathered_copper_stonecutting
+涂蜡的雕纹铜块,3.53,算的,minecraft:waxed_chiseled_copper,minecraft:waxed_chiseled_copper_from_waxed_copper_block_stonecutting
+涂蜡的铜格栅,3.53,算的,minecraft:waxed_copper_grate,minecraft:waxed_copper_grate_from_waxed_copper_block_stonecutting
+涂蜡的切制铜块,3.53,算的,minecraft:waxed_cut_copper,minecraft:waxed_cut_copper_from_waxed_copper_block_stonecutting
+涂蜡的切制铜楼梯,3.53,算的,minecraft:waxed_cut_copper_stairs,minecraft:waxed_cut_copper_stairs_from_waxed_copper_block_stonecutting
+蛋糕,3.5,算的,minecraft:cake,
+花岗岩台阶,3.42,算的,minecraft:granite_slab,minecraft:granite_slab_from_granite_stonecutting
+磨制花岗岩台阶,3.42,算的,minecraft:polished_granite_slab,minecraft:polished_granite_slab_from_granite_stonecutting
+闪长岩楼梯,3.36,算的,minecraft:diorite_stairs,minecraft:diorite_stairs_from_diorite_stonecutting
+闪长岩墙,3.36,算的,minecraft:diorite_wall,
+磨制闪长岩,3.36,算的,minecraft:polished_diorite,
+磨制闪长岩楼梯,3.36,算的,minecraft:polished_diorite_stairs,minecraft:polished_diorite_stairs_from_diorite_stonecutting
+喷溅型缓降药水,3.36,算的,minecraft:splash_potion minecraft:slow_falling,brewing minecraft:phantom_membrane
+隐身药水,3.32,算的,minecraft:potion minecraft:invisibility,brewing minecraft:fermented_spider_eye
+喷溅型力量药水（延长）,3.31,算的,minecraft:splash_potion minecraft:long_strength,brewing minecraft:redstone
+夜视药水（延长）,3.29,算的,minecraft:potion minecraft:long_night_vision,brewing minecraft:redstone
+蓄风药水,3.29,算的,minecraft:potion minecraft:wind_charged,brewing minecraft:breeze_rod
+闪长岩,3.2,算的,minecraft:diorite,
+烈焰粉,3.15,算的,minecraft:blaze_powder,
+斑驳的雕纹铜块,3.15,算的,minecraft:exposed_chiseled_copper,minecraft:exposed_chiseled_copper_from_exposed_copper_stonecutting
+斑驳的铜格栅,3.15,算的,minecraft:exposed_copper_grate,minecraft:exposed_copper_grate_from_exposed_copper_stonecutting
+斑驳的切制铜块,3.15,算的,minecraft:exposed_cut_copper,minecraft:exposed_cut_copper_from_exposed_copper_stonecutting
+斑驳的切制铜楼梯,3.15,算的,minecraft:exposed_cut_copper_stairs,minecraft:exposed_cut_copper_stairs_from_exposed_copper_stonecutting
+荧石,3.15,算的,minecraft:glowstone,
+氧化的雕纹铜块,3.15,算的,minecraft:oxidized_chiseled_copper,minecraft:oxidized_chiseled_copper_from_oxidized_copper_stonecutting
+氧化的铜格栅,3.15,算的,minecraft:oxidized_copper_grate,minecraft:oxidized_copper_grate_from_oxidized_copper_stonecutting
+氧化的切制铜块,3.15,算的,minecraft:oxidized_cut_copper,minecraft:oxidized_cut_copper_from_oxidized_copper_stonecutting
+氧化的切制铜楼梯,3.15,算的,minecraft:oxidized_cut_copper_stairs,minecraft:oxidized_cut_copper_stairs_from_oxidized_copper_stonecutting
+锈蚀的雕纹铜块,3.15,算的,minecraft:weathered_chiseled_copper,minecraft:weathered_chiseled_copper_from_weathered_copper_stonecutting
+锈蚀的铜格栅,3.15,算的,minecraft:weathered_copper_grate,minecraft:weathered_copper_grate_from_weathered_copper_stonecutting
+锈蚀的切制铜块,3.15,算的,minecraft:weathered_cut_copper,minecraft:weathered_cut_copper_from_weathered_copper_stonecutting
+锈蚀的切制铜楼梯,3.15,算的,minecraft:weathered_cut_copper_stairs,minecraft:weathered_cut_copper_stairs_from_weathered_copper_stonecutting
+悬挂式金合欢木告示牌,3.13,算的,minecraft:acacia_hanging_sign,
+悬挂式白桦木告示牌,3.13,算的,minecraft:birch_hanging_sign,
+悬挂式樱花木告示牌,3.13,算的,minecraft:cherry_hanging_sign,
+悬挂式绯红木告示牌,3.13,算的,minecraft:crimson_hanging_sign,
+悬挂式深色橡木告示牌,3.13,算的,minecraft:dark_oak_hanging_sign,
+悬挂式丛林木告示牌,3.13,算的,minecraft:jungle_hanging_sign,
+悬挂式红树木告示牌,3.13,算的,minecraft:mangrove_hanging_sign,
+悬挂式橡木告示牌,3.13,算的,minecraft:oak_hanging_sign,
+悬挂式云杉木告示牌,3.13,算的,minecraft:spruce_hanging_sign,
+悬挂式诡异木告示牌,3.13,算的,minecraft:warped_hanging_sign,
+雕纹铜块,3.1,算的,minecraft:chiseled_copper,minecraft:chiseled_copper_from_copper_block_stonecutting
+铜格栅,3.1,算的,minecraft:copper_grate,minecraft:copper_grate_from_copper_block_stonecutting
+切制铜块,3.1,算的,minecraft:cut_copper,minecraft:cut_copper_from_copper_block_stonecutting
+切制铜楼梯,3.1,算的,minecraft:cut_copper_stairs,minecraft:cut_copper_stairs_from_copper_block_stonecutting
+喷溅型力量药水（加强）,3.06,算的,minecraft:splash_potion minecraft:strong_strength,brewing minecraft:glowstone_dust
+喷溅型抗火药水,3.02,算的,minecraft:splash_potion minecraft:fire_resistance,brewing minecraft:magma_cream
+治疗药水（加强）,2.99,算的,minecraft:potion minecraft:strong_healing,brewing minecraft:glowstone_dust
+喷溅型迟缓药水（延长）,2.96,算的,minecraft:splash_potion minecraft:long_slowness,brewing minecraft:redstone
+喷溅型伤害药水（加强）,2.94,算的,minecraft:splash_potion minecraft:strong_harming,brewing minecraft:glowstone_dust
+喷溅型水肺药水（延长）,2.92,算的,minecraft:splash_potion minecraft:long_water_breathing,brewing minecraft:redstone
+弓,2.91,算的,minecraft:bow,
+缓降药水（延长）,2.86,算的,minecraft:potion minecraft:long_slow_falling,brewing minecraft:redstone
+甜菜汤,2.79,算的,minecraft:beetroot_soup,
+悬挂式竹告示牌,2.76,算的,minecraft:bamboo_hanging_sign,
+箱子,2.76,算的,minecraft:chest,
+画,2.76,算的,minecraft:painting,
+兔肉煲,2.74,算的,minecraft:rabbit_stew,minecraft:rabbit_stew_from_brown_mushroom
+喷溅型力量药水,2.74,算的,minecraft:splash_potion minecraft:strength,brewing minecraft:blaze_powder
+夜视药水,2.72,算的,minecraft:potion minecraft:night_vision,brewing minecraft:golden_carrot
+喷溅型迟缓药水（加强）,2.71,算的,minecraft:splash_potion minecraft:strong_slowness,brewing minecraft:glowstone_dust
+喷溅型盘丝药水,2.69,算的,minecraft:splash_potion minecraft:weaving,brewing minecraft:cobweb
+治疗药水,2.67,算的,minecraft:potion minecraft:healing,brewing minecraft:glistering_melon_slice
+骨块,2.65,算的,minecraft:bone_block,
+红色下界砖楼梯,2.65,算的,minecraft:red_nether_brick_stairs,minecraft:red_nether_brick_stairs_from_red_nether_bricks_stonecutting
+红色下界砖墙,2.65,算的,minecraft:red_nether_brick_wall,
+胡萝卜钓竿,2.64,算的,minecraft:carrot_on_a_stick,
+铜门,2.63,算的,minecraft:copper_door,
+拴绳,2.63,算的,minecraft:lead,
+喷溅型伤害药水,2.62,算的,minecraft:splash_potion minecraft:harming,brewing minecraft:fermented_spider_eye
+雕纹书架,2.61,算的,minecraft:chiseled_bookshelf,
+喷溅型剧毒药水（延长）,2.59,算的,minecraft:splash_potion minecraft:long_poison,brewing minecraft:redstone
+抗火药水（延长）,2.52,算的,minecraft:potion minecraft:long_fire_resistance,brewing minecraft:redstone
+红色下界砖块,2.52,算的,minecraft:red_nether_bricks,
+火焰弹,2.5,算的,minecraft:fire_charge,
+诡异菌钓竿,2.49,算的,minecraft:warped_fungus_on_a_stick,
+竹筏,2.48,算的,minecraft:bamboo_raft,
+黑色蜡烛,2.48,算的,minecraft:black_candle,
+木桶,2.43,算的,minecraft:barrel,
+神龟之箭（延长）,2.42,算的,minecraft:tipped_arrow minecraft:long_turtle_master,brewing minecraft:redstone
+喷溅型虚弱药水（延长）,2.39,算的,minecraft:splash_potion minecraft:long_weakness,brewing minecraft:redstone
+喷溅型迟缓药水,2.39,算的,minecraft:splash_potion minecraft:slowness,brewing minecraft:fermented_spider_eye
+神龟之箭（加强）,2.39,算的,minecraft:tipped_arrow minecraft:strong_turtle_master,brewing minecraft:glowstone_dust
+喷溅型迅捷药水（延长）,2.36,算的,minecraft:splash_potion minecraft:long_swiftness,brewing minecraft:redstone
+喷溅型水肺药水,2.36,算的,minecraft:splash_potion minecraft:water_breathing,brewing minecraft:pufferfish
+绊线钩,2.36,算的,minecraft:tripwire_hook,
+神龟之箭,2.35,算的,minecraft:tipped_arrow minecraft:turtle_master,brewing minecraft:turtle_helmet
+喷溅型剧毒药水（加强）,2.34,算的,minecraft:splash_potion minecraft:strong_poison,brewing minecraft:glowstone_dust
+灰色蜡烛,2.33,算的,minecraft:gray_candle,
+缓降药水,2.29,算的,minecraft:potion minecraft:slow_falling,brewing minecraft:phantom_membrane
+棕色蜡烛,2.26,算的,minecraft:brown_candle,
+织布机,2.26,算的,minecraft:loom,
+力量药水（延长）,2.24,算的,minecraft:potion minecraft:long_strength,brewing minecraft:redstone
+南瓜派,2.22,算的,minecraft:pumpkin_pie,
+绿色蜡烛,2.19,算的,minecraft:green_candle,
+黄绿色蜡烛,2.18,算的,minecraft:lime_candle,
+青色蜡烛,2.15,算的,minecraft:cyan_candle,
+白色蜡烛,2.15,算的,minecraft:white_candle,
+淡蓝色蜡烛,2.13,算的,minecraft:light_blue_candle,
+钓鱼竿,2.12,算的,minecraft:fishing_rod,
+喷溅型迅捷药水（加强）,2.11,算的,minecraft:splash_potion minecraft:strong_swiftness,brewing minecraft:glowstone_dust
+风弹,2.1,算的,minecraft:wind_charge,
+蓝色蜡烛,2.09,算的,minecraft:blue_candle,
+淡灰色蜡烛,2.09,算的,minecraft:light_gray_candle,
+紫色蜡烛,2.07,算的,minecraft:purple_candle,
+橙色蜡烛,2.05,算的,minecraft:orange_candle,
+制图台,2.04,算的,minecraft:cartography_table,
+品红色蜡烛,2.04,算的,minecraft:magenta_candle,
+粉红色蜡烛,2.04,算的,minecraft:pink_candle,
+红色蜡烛,2.04,算的,minecraft:red_candle,
+黄色蜡烛,2.04,算的,minecraft:yellow_candle,
+喷溅型剧毒药水,2.02,算的,minecraft:splash_potion minecraft:poison,brewing minecraft:spider_eye
+制箭台,2.01,算的,minecraft:fletching_table,
+力量药水（加强）,1.99,算的,minecraft:potion minecraft:strong_strength,brewing minecraft:glowstone_dust
+抗火药水,1.96,算的,minecraft:potion minecraft:fire_resistance,brewing minecraft:magma_cream
+投掷器,1.94,算的,minecraft:dropper,
+南瓜灯,1.9,算的,minecraft:jack_o_lantern,
+浮冰,1.89,算的,minecraft:packed_ice,
+迟缓药水（延长）,1.89,算的,minecraft:potion minecraft:long_slowness,brewing minecraft:redstone
+伤害药水（加强）,1.87,算的,minecraft:potion minecraft:strong_harming,brewing minecraft:glowstone_dust
+末地烛,1.86,算的,minecraft:end_rod,
+水肺药水（延长）,1.86,算的,minecraft:potion minecraft:long_water_breathing,brewing minecraft:redstone
+蜡烛,1.84,算的,minecraft:candle,
+喷溅型虚弱药水,1.82,算的,minecraft:splash_potion minecraft:weakness,brewing minecraft:fermented_spider_eye
+刷子,1.81,算的,minecraft:brush,
+喷溅型迅捷药水,1.8,算的,minecraft:splash_potion minecraft:swiftness,brewing minecraft:sugar
+渗浆之箭,1.8,算的,minecraft:tipped_arrow minecraft:oozing,brewing minecraft:slime_block
+安山岩楼梯,1.79,算的,minecraft:andesite_stairs,minecraft:andesite_stairs_from_andesite_stonecutting
+安山岩墙,1.79,算的,minecraft:andesite_wall,minecraft:andesite_wall_from_andesite_stonecutting
+磨制安山岩,1.79,算的,minecraft:polished_andesite,
+磨制安山岩楼梯,1.79,算的,minecraft:polished_andesite_stairs,minecraft:polished_andesite_stairs_from_andesite_stonecutting
+涂蜡的斑驳切制铜台阶,1.79,算的,minecraft:waxed_exposed_cut_copper_slab,minecraft:waxed_exposed_cut_copper_slab_from_waxed_exposed_copper_stonecutting
+涂蜡的氧化切制铜台阶,1.79,算的,minecraft:waxed_oxidized_cut_copper_slab,minecraft:waxed_oxidized_cut_copper_slab_from_waxed_oxidized_copper_stonecutting
+涂蜡的锈蚀切制铜台阶,1.79,算的,minecraft:waxed_weathered_cut_copper_slab,minecraft:waxed_weathered_cut_copper_slab_from_waxed_weathered_copper_stonecutting
+涂蜡的切制铜台阶,1.77,算的,minecraft:waxed_cut_copper_slab,minecraft:waxed_cut_copper_slab_from_waxed_copper_block_stonecutting
+红石火把,1.76,算的,minecraft:redstone_torch,
+喷溅型虫蚀药水,1.74,算的,minecraft:splash_potion minecraft:infested,brewing minecraft:stone
+金合欢木船,1.72,算的,minecraft:acacia_boat,
+竹栅栏门,1.72,算的,minecraft:bamboo_fence_gate,
+白桦木船,1.72,算的,minecraft:birch_boat,
+樱花木船,1.72,算的,minecraft:cherry_boat,
+深色橡木船,1.72,算的,minecraft:dark_oak_boat,
+丛林木船,1.72,算的,minecraft:jungle_boat,
+红树木船,1.72,算的,minecraft:mangrove_boat,
+橡木船,1.72,算的,minecraft:oak_boat,
+云杉木船,1.72,算的,minecraft:spruce_boat,
+安山岩,1.71,算的,minecraft:andesite,
+再生之箭（延长）,1.7,算的,minecraft:tipped_arrow minecraft:long_regeneration,brewing minecraft:redstone
+闪长岩台阶,1.68,算的,minecraft:diorite_slab,minecraft:diorite_slab_from_diorite_stonecutting
+磨制闪长岩台阶,1.68,算的,minecraft:polished_diorite_slab,minecraft:polished_diorite_slab_from_diorite_stonecutting
+光灵箭,1.68,算的,minecraft:spectral_arrow,
+力量药水,1.67,算的,minecraft:potion minecraft:strength,brewing minecraft:blaze_powder
+再生之箭（加强）,1.67,算的,minecraft:tipped_arrow minecraft:strong_regeneration,brewing minecraft:glowstone_dust
+迟缓药水（加强）,1.64,算的,minecraft:potion minecraft:strong_slowness,brewing minecraft:glowstone_dust
+盘丝药水,1.62,算的,minecraft:potion minecraft:weaving,brewing minecraft:cobweb
+喷溅型粗制的药水,1.62,算的,minecraft:splash_potion minecraft:awkward,brewing minecraft:nether_wart
+再生之箭,1.62,算的,minecraft:tipped_arrow minecraft:regeneration,brewing minecraft:ghast_tear
+发酵蛛眼,1.59,算的,minecraft:fermented_spider_eye,
+铁轨,1.59,算的,minecraft:rail,
+斑驳的切制铜台阶,1.58,算的,minecraft:exposed_cut_copper_slab,minecraft:exposed_cut_copper_slab_from_exposed_copper_stonecutting
+铁栏杆,1.58,算的,minecraft:iron_bars,
+氧化的切制铜台阶,1.58,算的,minecraft:oxidized_cut_copper_slab,minecraft:oxidized_cut_copper_slab_from_oxidized_copper_stonecutting
+锈蚀的切制铜台阶,1.58,算的,minecraft:weathered_cut_copper_slab,minecraft:weathered_cut_copper_slab_from_weathered_copper_stonecutting
+牛排,1.55,算的,minecraft:cooked_beef,minecraft:cooked_beef_from_smoking
+熟猪排,1.55,算的,minecraft:cooked_porkchop,minecraft:cooked_porkchop_from_smoking
+切制铜台阶,1.55,算的,minecraft:cut_copper_slab,minecraft:cut_copper_slab_from_copper_block_stonecutting
+伤害药水,1.55,算的,minecraft:potion minecraft:harming,brewing minecraft:fermented_spider_eye
+喷溅型浓稠的药水,1.54,算的,minecraft:splash_potion minecraft:thick,brewing minecraft:glowstone_dust
+剧毒药水（延长）,1.52,算的,minecraft:potion minecraft:long_poison,brewing minecraft:redstone
+竹活板门,1.49,算的,minecraft:bamboo_trapdoor,
+跳跃之箭（延长）,1.48,算的,minecraft:tipped_arrow minecraft:long_leaping,brewing minecraft:redstone
+跳跃之箭（加强）,1.45,算的,minecraft:tipped_arrow minecraft:strong_leaping,brewing minecraft:glowstone_dust
+干海带块,1.42,算的,minecraft:dried_kelp_block,
+金合欢木栅栏门,1.41,算的,minecraft:acacia_fence_gate,
+白桦木栅栏门,1.41,算的,minecraft:birch_fence_gate,
+樱花木栅栏门,1.41,算的,minecraft:cherry_fence_gate,
+绯红木栅栏门,1.41,算的,minecraft:crimson_fence_gate,
+深色橡木栅栏门,1.41,算的,minecraft:dark_oak_fence_gate,
+丛林木栅栏门,1.41,算的,minecraft:jungle_fence_gate,
+红树木栅栏门,1.41,算的,minecraft:mangrove_fence_gate,
+橡木栅栏门,1.41,算的,minecraft:oak_fence_gate,
+云杉木栅栏门,1.41,算的,minecraft:spruce_fence_gate,
+跳跃之箭,1.41,算的,minecraft:tipped_arrow minecraft:leaping,brewing minecraft:rabbit_foot
+诡异木栅栏门,1.41,算的,minecraft:warped_fence_gate,
+隐身之箭（延长）,1.4,算的,minecraft:tipped_arrow minecraft:long_invisibility,brewing minecraft:fermented_spider_eye
+木斧,1.4,算的,minecraft:wooden_axe,
+木镐,1.4,算的,minecraft:wooden_pickaxe,
+工作台,1.38,算的,minecraft:crafting_table,
+木炭,1.35,算的,minecraft:charcoal,
+喷溅型平凡的药水,1.34,算的,minecraft:splash_potion minecraft:mundane,brewing minecraft:stone
+迟缓药水,1.33,算的,minecraft:potion minecraft:slowness,brewing minecraft:fermented_spider_eye
+虚弱药水（延长）,1.32,算的,minecraft:potion minecraft:long_weakness,brewing minecraft:redstone
+红色下界砖台阶,1.32,算的,minecraft:red_nether_brick_slab,minecraft:red_nether_brick_slab_from_red_nether_bricks_stonecutting
+隐身之箭,1.32,算的,minecraft:tipped_arrow minecraft:invisibility,brewing minecraft:fermented_spider_eye
+夜视之箭（延长）,1.32,算的,minecraft:tipped_arrow minecraft:long_night_vision,brewing minecraft:redstone
+蓄风之箭,1.32,算的,minecraft:tipped_arrow minecraft:wind_charged,brewing minecraft:breeze_rod
+熟兔肉,1.3,算的,minecraft:cooked_rabbit,minecraft:cooked_rabbit_from_smoking
+迅捷药水（延长）,1.3,算的,minecraft:potion minecraft:long_swiftness,brewing minecraft:redstone
+水肺药水,1.29,算的,minecraft:potion minecraft:water_breathing,brewing minecraft:pufferfish
+治疗之箭（加强）,1.28,算的,minecraft:tipped_arrow minecraft:strong_healing,brewing minecraft:glowstone_dust
+堆肥桶,1.27,算的,minecraft:composter,
+剧毒药水（加强）,1.27,算的,minecraft:potion minecraft:strong_poison,brewing minecraft:glowstone_dust
+面包,1.26,算的,minecraft:bread,
+缓降之箭（延长）,1.26,算的,minecraft:tipped_arrow minecraft:long_slow_falling,brewing minecraft:redstone
+治疗之箭,1.24,算的,minecraft:tipped_arrow minecraft:healing,brewing minecraft:glistering_melon_slice
+夜视之箭,1.24,算的,minecraft:tipped_arrow minecraft:night_vision,brewing minecraft:golden_carrot
+盔甲架,1.22,算的,minecraft:armor_stand,
+喷溅型水瓶,1.22,算的,minecraft:splash_potion minecraft:water,minecraft:glass_bottle
+抗火之箭（延长）,1.22,算的,minecraft:tipped_arrow minecraft:long_fire_resistance,brewing minecraft:redstone
+紫珀柱,1.21,算的,minecraft:purpur_pillar,minecraft:purpur_pillar_from_purpur_block_stonecutting
+紫珀楼梯,1.21,算的,minecraft:purpur_stairs,minecraft:purpur_stairs_from_purpur_block_stonecutting
+缓降之箭,1.19,算的,minecraft:tipped_arrow minecraft:slow_falling,brewing minecraft:phantom_membrane
+力量之箭（延长）,1.18,算的,minecraft:tipped_arrow minecraft:long_strength,brewing minecraft:redstone
+烟花火箭,1.16,算的,minecraft:firework_rocket,minecraft:firework_rocket_simple
+紫珀块,1.16,算的,minecraft:purpur_block,
+力量之箭（加强）,1.15,算的,minecraft:tipped_arrow minecraft:strong_strength,brewing minecraft:glowstone_dust
+抗火之箭,1.14,算的,minecraft:tipped_arrow minecraft:fire_resistance,brewing minecraft:magma_cream
+迟缓之箭（延长）,1.14,算的,minecraft:tipped_arrow minecraft:long_slowness,brewing minecraft:redstone
+砂轮,1.13,算的,minecraft:grindstone,
+水肺之箭（延长）,1.13,算的,minecraft:tipped_arrow minecraft:long_water_breathing,brewing minecraft:redstone
+伤害之箭（加强）,1.13,算的,minecraft:tipped_arrow minecraft:strong_harming,brewing minecraft:glowstone_dust
+力量之箭,1.11,算的,minecraft:tipped_arrow minecraft:strength,brewing minecraft:blaze_powder
+红砖楼梯,1.1,算的,minecraft:brick_stairs,minecraft:brick_stairs_from_bricks_stonecutting
+红砖墙,1.1,算的,minecraft:brick_wall,minecraft:brick_wall_from_bricks_stonecutting
+爆裂紫颂果,1.1,算的,minecraft:popped_chorus_fruit,
+迟缓之箭（加强）,1.1,算的,minecraft:tipped_arrow minecraft:strong_slowness,brewing minecraft:glowstone_dust
+盘丝之箭,1.1,算的,minecraft:tipped_arrow minecraft:weaving,brewing minecraft:cobweb
+伤害之箭,1.09,算的,minecraft:tipped_arrow minecraft:harming,brewing minecraft:fermented_spider_eye
+剧毒之箭（延长）,1.09,算的,minecraft:tipped_arrow minecraft:long_poison,brewing minecraft:redstone
+迅捷之箭（延长）,1.06,算的,minecraft:tipped_arrow minecraft:long_swiftness,brewing minecraft:redstone
+虚弱之箭（延长）,1.06,算的,minecraft:tipped_arrow minecraft:long_weakness,brewing minecraft:redstone
+迟缓之箭,1.06,算的,minecraft:tipped_arrow minecraft:slowness,brewing minecraft:fermented_spider_eye
+水肺之箭,1.06,算的,minecraft:tipped_arrow minecraft:water_breathing,brewing minecraft:pufferfish
+竹告示牌,1.05,算的,minecraft:bamboo_sign,
+红砖块,1.05,算的,minecraft:bricks,
+熟鸡肉,1.05,算的,minecraft:cooked_chicken,minecraft:cooked_chicken_from_smoking
+熟鳕鱼,1.05,算的,minecraft:cooked_cod,minecraft:cooked_cod_from_smoking
+熟羊肉,1.05,算的,minecraft:cooked_mutton,minecraft:cooked_mutton_from_smoking
+熟鲑鱼,1.05,算的,minecraft:cooked_salmon,minecraft:cooked_salmon_from_smoking
+饰纹陶罐,1.05,算的,minecraft:decorated_pot,minecraft:decorated_pot_simple
+滴水石块,1.05,算的,minecraft:dripstone_block,
+迅捷药水（加强）,1.05,算的,minecraft:potion minecraft:strong_swiftness,brewing minecraft:glowstone_dust
+剧毒之箭（加强）,1.05,算的,minecraft:tipped_arrow minecraft:strong_poison,brewing minecraft:glowstone_dust
+木锄,1.05,算的,minecraft:wooden_hoe,
+金合欢木活板门,1.03,算的,minecraft:acacia_trapdoor,
+白桦木活板门,1.03,算的,minecraft:birch_trapdoor,
+樱花木活板门,1.03,算的,minecraft:cherry_trapdoor,
+绯红木活板门,1.03,算的,minecraft:crimson_trapdoor,
+深色橡木活板门,1.03,算的,minecraft:dark_oak_trapdoor,
+丛林木活板门,1.03,算的,minecraft:jungle_trapdoor,
+红树木活板门,1.03,算的,minecraft:mangrove_trapdoor,
+橡木活板门,1.03,算的,minecraft:oak_trapdoor,
+云杉木活板门,1.03,算的,minecraft:spruce_trapdoor,
+诡异木活板门,1.03,算的,minecraft:warped_trapdoor,
+迅捷之箭（加强）,1.02,算的,minecraft:tipped_arrow minecraft:strong_swiftness,brewing minecraft:glowstone_dust
+剧毒之箭,1.01,算的,minecraft:tipped_arrow minecraft:poison,brewing minecraft:spider_eye
+竹门,0.99,算的,minecraft:bamboo_door,
+竹压力板,0.99,算的,minecraft:bamboo_pressure_plate,
+虚弱之箭,0.99,算的,minecraft:tipped_arrow minecraft:weakness,brewing minecraft:fermented_spider_eye
+虫蚀之箭,0.98,算的,minecraft:tipped_arrow minecraft:infested,brewing minecraft:stone
+迅捷之箭,0.98,算的,minecraft:tipped_arrow minecraft:swiftness,brewing minecraft:sugar
+剧毒药水,0.96,算的,minecraft:potion minecraft:poison,brewing minecraft:spider_eye
+药箭,0.96,算的,minecraft:tipped_arrow minecraft:awkward,brewing minecraft:nether_wart
+竹块,0.95,算的,minecraft:bamboo_block,
+药箭,0.95,算的,minecraft:tipped_arrow minecraft:thick,brewing minecraft:glowstone_dust
+黑色带釉陶瓦,0.94,算的,minecraft:black_glazed_terracotta,
+裂纹下界砖块,0.94,算的,minecraft:cracked_nether_bricks,
+灰色带釉陶瓦,0.92,算的,minecraft:gray_glazed_terracotta,
+药箭,0.92,算的,minecraft:tipped_arrow minecraft:mundane,brewing minecraft:stone
+棕色带釉陶瓦,0.91,算的,minecraft:brown_glazed_terracotta,
+喷溅之箭,0.91,算的,minecraft:tipped_arrow minecraft:water,minecraft:glass_bottle
+安山岩台阶,0.9,算的,minecraft:andesite_slab,
+绿色带釉陶瓦,0.9,算的,minecraft:green_glazed_terracotta,
+黄绿色带釉陶瓦,0.9,算的,minecraft:lime_glazed_terracotta,
+磨制安山岩台阶,0.9,算的,minecraft:polished_andesite_slab,minecraft:polished_andesite_slab_from_andesite_stonecutting
+蓝色带釉陶瓦,0.89,算的,minecraft:blue_glazed_terracotta,
+青色带釉陶瓦,0.89,算的,minecraft:cyan_glazed_terracotta,
+淡蓝色带釉陶瓦,0.89,算的,minecraft:light_blue_glazed_terracotta,
+淡灰色带釉陶瓦,0.89,算的,minecraft:light_gray_glazed_terracotta,
+白色带釉陶瓦,0.89,算的,minecraft:white_glazed_terracotta,
+黑色地毯,0.88,算的,minecraft:black_carpet,
+蓝色地毯,0.88,算的,minecraft:blue_carpet,
+棕色地毯,0.88,算的,minecraft:brown_carpet,
+雕纹下界砖块,0.88,算的,minecraft:chiseled_nether_bricks,minecraft:chiseled_nether_bricks_from_nether_bricks_stonecutting
+青色地毯,0.88,算的,minecraft:cyan_carpet,
+灰色地毯,0.88,算的,minecraft:gray_carpet,
+绿色地毯,0.88,算的,minecraft:green_carpet,
+淡蓝色地毯,0.88,算的,minecraft:light_blue_carpet,
+淡灰色地毯,0.88,算的,minecraft:light_gray_carpet,
+黄绿色地毯,0.88,算的,minecraft:lime_carpet,
+品红色地毯,0.88,算的,minecraft:magenta_carpet,
+品红色带釉陶瓦,0.88,算的,minecraft:magenta_glazed_terracotta,
+下界砖楼梯,0.88,算的,minecraft:nether_brick_stairs,minecraft:nether_brick_stairs_from_nether_bricks_stonecutting
+下界砖墙,0.88,算的,minecraft:nether_brick_wall,minecraft:nether_brick_wall_from_nether_bricks_stonecutting
+橙色地毯,0.88,算的,minecraft:orange_carpet,
+橙色带釉陶瓦,0.88,算的,minecraft:orange_glazed_terracotta,
+粉红色地毯,0.88,算的,minecraft:pink_carpet,
+粉红色带釉陶瓦,0.88,算的,minecraft:pink_glazed_terracotta,
+紫色地毯,0.88,算的,minecraft:purple_carpet,
+紫色带釉陶瓦,0.88,算的,minecraft:purple_glazed_terracotta,
+红色地毯,0.88,算的,minecraft:red_carpet,
+红色带釉陶瓦,0.88,算的,minecraft:red_glazed_terracotta,
+白色地毯,0.88,算的,minecraft:white_carpet,
+黄色地毯,0.88,算的,minecraft:yellow_carpet,
+黄色带釉陶瓦,0.88,算的,minecraft:yellow_glazed_terracotta,
+木剑,0.87,算的,minecraft:wooden_sword,
+黑色陶瓦,0.84,算的,minecraft:black_terracotta,
+下界砖块,0.84,算的,minecraft:nether_bricks,
+竹马赛克楼梯,0.82,算的,minecraft:bamboo_mosaic_stairs,
+灰色陶瓦,0.82,算的,minecraft:gray_terracotta,
+棕色陶瓦,0.81,算的,minecraft:brown_terracotta,
+绿色陶瓦,0.8,算的,minecraft:green_terracotta,
+黄绿色陶瓦,0.8,算的,minecraft:lime_terracotta,
+蓝色陶瓦,0.79,算的,minecraft:blue_terracotta,
+青色陶瓦,0.79,算的,minecraft:cyan_terracotta,
+花盆,0.79,算的,minecraft:flower_pot,
+淡蓝色陶瓦,0.79,算的,minecraft:light_blue_terracotta,
+淡灰色陶瓦,0.79,算的,minecraft:light_gray_terracotta,
+白色陶瓦,0.79,算的,minecraft:white_terracotta,
+竹栅栏,0.78,算的,minecraft:bamboo_fence,
+品红色陶瓦,0.78,算的,minecraft:magenta_terracotta,
+橙色陶瓦,0.78,算的,minecraft:orange_terracotta,
+粉红色陶瓦,0.78,算的,minecraft:pink_terracotta,
+紫色陶瓦,0.78,算的,minecraft:purple_terracotta,
+红色陶瓦,0.78,算的,minecraft:red_terracotta,
+黄色陶瓦,0.78,算的,minecraft:yellow_terracotta,
+平滑红砂岩楼梯,0.77,算的,minecraft:smooth_red_sandstone_stairs,minecraft:smooth_red_sandstone_stairs_from_smooth_red_sandstone_stonecutting
+金合欢木告示牌,0.75,算的,minecraft:acacia_sign,
+白桦木告示牌,0.75,算的,minecraft:birch_sign,
+樱花木告示牌,0.75,算的,minecraft:cherry_sign,
+绯红木告示牌,0.75,算的,minecraft:crimson_sign,
+深色橡木告示牌,0.75,算的,minecraft:dark_oak_sign,
+丛林木告示牌,0.75,算的,minecraft:jungle_sign,
+红树木告示牌,0.75,算的,minecraft:mangrove_sign,
+橡木告示牌,0.75,算的,minecraft:oak_sign,
+虚弱药水,0.75,算的,minecraft:potion minecraft:weakness,brewing minecraft:fermented_spider_eye
+云杉木告示牌,0.75,算的,minecraft:spruce_sign,
+诡异木告示牌,0.75,算的,minecraft:warped_sign,
+竹楼梯,0.74,算的,minecraft:bamboo_stairs,
+迅捷药水,0.73,算的,minecraft:potion minecraft:swiftness,brewing minecraft:sugar
+平滑红砂岩,0.73,算的,minecraft:smooth_red_sandstone,
+陶瓦,0.73,算的,minecraft:terracotta,
+木锹,0.71,算的,minecraft:wooden_shovel,
+金粒,0.7,算的,minecraft:gold_nugget,
+金合欢木门,0.69,算的,minecraft:acacia_door,
+金合欢木压力板,0.69,算的,minecraft:acacia_pressure_plate,
+白桦木门,0.69,算的,minecraft:birch_door,
+白桦木压力板,0.69,算的,minecraft:birch_pressure_plate,
+樱花木门,0.69,算的,minecraft:cherry_door,
+樱花木压力板,0.69,算的,minecraft:cherry_pressure_plate,
+绯红木门,0.69,算的,minecraft:crimson_door,
+绯红木压力板,0.69,算的,minecraft:crimson_pressure_plate,
+深色橡木门,0.69,算的,minecraft:dark_oak_door,
+深色橡木压力板,0.69,算的,minecraft:dark_oak_pressure_plate,
+丛林木门,0.69,算的,minecraft:jungle_door,
+丛林木压力板,0.69,算的,minecraft:jungle_pressure_plate,
+红树木门,0.69,算的,minecraft:mangrove_door,
+红树木压力板,0.69,算的,minecraft:mangrove_pressure_plate,
+蘑菇煲,0.69,算的,minecraft:mushroom_stew,
+橡木门,0.69,算的,minecraft:oak_door,
+橡木压力板,0.69,算的,minecraft:oak_pressure_plate,
+云杉木门,0.69,算的,minecraft:spruce_door,
+云杉木压力板,0.69,算的,minecraft:spruce_pressure_plate,
+诡异木门,0.69,算的,minecraft:warped_door,
+诡异木压力板,0.69,算的,minecraft:warped_pressure_plate,
+虫蚀药水,0.67,算的,minecraft:potion minecraft:infested,brewing minecraft:stone
+雕纹红砂岩,0.66,算的,minecraft:chiseled_red_sandstone,minecraft:chiseled_red_sandstone_from_red_sandstone_stonecutting
+切制红砂岩,0.66,算的,minecraft:cut_red_sandstone,
+下界砖栅栏,0.66,算的,minecraft:nether_brick_fence,
+红砂岩楼梯,0.66,算的,minecraft:red_sandstone_stairs,minecraft:red_sandstone_stairs_from_red_sandstone_stonecutting
+红砂岩墙,0.66,算的,minecraft:red_sandstone_wall,minecraft:red_sandstone_wall_from_red_sandstone_stonecutting
+黏土,0.63,算的,minecraft:clay,
+红砂岩,0.63,算的,minecraft:red_sandstone,
+紫珀台阶,0.61,算的,minecraft:purpur_slab,
+金合欢木栅栏,0.58,算的,minecraft:acacia_fence,
+白桦木栅栏,0.58,算的,minecraft:birch_fence,
+樱花木栅栏,0.58,算的,minecraft:cherry_fence,
+绯红木栅栏,0.58,算的,minecraft:crimson_fence,
+深色橡木栅栏,0.58,算的,minecraft:dark_oak_fence,
+丛林木栅栏,0.58,算的,minecraft:jungle_fence,
+红树木栅栏,0.58,算的,minecraft:mangrove_fence,
+泥砖楼梯,0.58,算的,minecraft:mud_brick_stairs,minecraft:mud_brick_stairs_from_mud_bricks_stonecutting
+泥砖墙,0.58,算的,minecraft:mud_brick_wall,minecraft:mud_brick_wall_from_mud_bricks_stonecutting
+橡木栅栏,0.58,算的,minecraft:oak_fence,
+云杉木栅栏,0.58,算的,minecraft:spruce_fence,
+诡异木栅栏,0.58,算的,minecraft:warped_fence,
+粗制的药水,0.56,算的,minecraft:potion minecraft:awkward,brewing minecraft:nether_wart
+红砖台阶,0.55,算的,minecraft:brick_slab,minecraft:brick_slab_from_bricks_stonecutting
+泥砖,0.55,算的,minecraft:mud_bricks,
+黑色染料,0.53,算的,minecraft:black_dye,
+泥坯,0.53,算的,minecraft:packed_mud,
+金合欢木楼梯,0.52,算的,minecraft:acacia_stairs,
+竹马赛克,0.52,算的,minecraft:bamboo_mosaic,
+白桦木楼梯,0.52,算的,minecraft:birch_stairs,
+樱花木楼梯,0.52,算的,minecraft:cherry_stairs,
+绯红木楼梯,0.52,算的,minecraft:crimson_stairs,
+深色橡木楼梯,0.52,算的,minecraft:dark_oak_stairs,
+丛林木楼梯,0.52,算的,minecraft:jungle_stairs,
+红树木楼梯,0.52,算的,minecraft:mangrove_stairs,
+橡木楼梯,0.52,算的,minecraft:oak_stairs,
+云杉木楼梯,0.52,算的,minecraft:spruce_stairs,
+石斧,0.52,算的,minecraft:stone_axe,
+石镐,0.52,算的,minecraft:stone_pickaxe,
+诡异木楼梯,0.52,算的,minecraft:warped_stairs,
+竹按钮,0.5,算的,minecraft:bamboo_button,
+旗帜图案,0.49,算的,minecraft:flower_banner_pattern,
+竹板,0.47,算的,minecraft:bamboo_planks,
+铁粒,0.47,算的,minecraft:iron_nugget,
+浓稠的药水,0.47,算的,minecraft:potion minecraft:thick,brewing minecraft:glowstone_dust
+石锄,0.47,算的,minecraft:stone_hoe,
+烤马铃薯,0.45,算的,minecraft:baked_potato,minecraft:baked_potato_from_smoking
+下界砖台阶,0.44,算的,minecraft:nether_brick_slab,
+磨制黑石压力板,0.44,算的,minecraft:polished_blackstone_pressure_plate,
+熔炉,0.42,算的,minecraft:furnace,
+梯子,0.42,算的,minecraft:ladder,
+石锹,0.41,算的,minecraft:stone_shovel,
+灰色染料,0.39,算的,minecraft:gray_dye,
+南瓜种子,0.39,算的,minecraft:pumpkin_seeds,
+平滑红砂岩台阶,0.38,算的,minecraft:smooth_red_sandstone_slab,
+灵魂火把,0.37,算的,minecraft:soul_torch,
+金合欢木按钮,0.34,算的,minecraft:acacia_button,
+白桦木按钮,0.34,算的,minecraft:birch_button,
+樱花木按钮,0.34,算的,minecraft:cherry_button,
+绯红木按钮,0.34,算的,minecraft:crimson_button,
+深色橡木按钮,0.34,算的,minecraft:dark_oak_button,
+丛林木按钮,0.34,算的,minecraft:jungle_button,
+红树木按钮,0.34,算的,minecraft:mangrove_button,
+苔石砖楼梯,0.34,算的,minecraft:mossy_stone_brick_stairs,minecraft:mossy_stone_brick_stairs_from_mossy_stone_brick_stonecutting
+苔石砖墙,0.34,算的,minecraft:mossy_stone_brick_wall,minecraft:mossy_stone_brick_wall_from_mossy_stone_brick_stonecutting
+橡木按钮,0.34,算的,minecraft:oak_button,
+云杉木按钮,0.34,算的,minecraft:spruce_button,
+诡异木按钮,0.34,算的,minecraft:warped_button,
+金合欢木板,0.33,算的,minecraft:acacia_planks,
+白桦木板,0.33,算的,minecraft:birch_planks,
+樱花木板,0.33,算的,minecraft:cherry_planks,
+绯红木板,0.33,算的,minecraft:crimson_planks,
+切制红砂岩台阶,0.33,算的,minecraft:cut_red_sandstone_slab,minecraft:cut_red_sandstone_slab_from_red_sandstone_stonecutting
+深色橡木木板,0.33,算的,minecraft:dark_oak_planks,
+丛林木板,0.33,算的,minecraft:jungle_planks,
+红树木板,0.33,算的,minecraft:mangrove_planks,
+橡木木板,0.33,算的,minecraft:oak_planks,
+红砂岩台阶,0.33,算的,minecraft:red_sandstone_slab,minecraft:red_sandstone_slab_from_red_sandstone_stonecutting
+平滑砂岩楼梯,0.33,算的,minecraft:smooth_sandstone_stairs,minecraft:smooth_sandstone_stairs_from_smooth_sandstone_stonecutting
+云杉木板,0.33,算的,minecraft:spruce_planks,
+诡异木板,0.33,算的,minecraft:warped_planks,
+棕色染料,0.32,算的,minecraft:brown_dye,
+末地石砖楼梯,0.32,算的,minecraft:end_stone_brick_stairs,minecraft:end_stone_brick_stairs_from_end_stone_stonecutting
+末地石砖墙,0.32,算的,minecraft:end_stone_brick_wall,minecraft:end_stone_brick_wall_from_end_stone_stonecutting
+末地石砖,0.32,算的,minecraft:end_stone_bricks,minecraft:end_stone_bricks_from_end_stone_stonecutting
+苔石砖,0.32,算的,minecraft:mossy_stone_bricks,minecraft:mossy_stone_bricks_from_vine
+沾泥的红树根,0.32,算的,minecraft:muddy_mangrove_roots,
+纸,0.32,算的,minecraft:paper,
+石头压力板,0.32,算的,minecraft:stone_pressure_plate,
+糖,0.32,算的,minecraft:sugar,minecraft:sugar_from_sugar_cane
+裂纹磨制黑石砖,0.31,算的,minecraft:cracked_polished_blackstone_bricks,
+平滑砂岩,0.31,算的,minecraft:smooth_sandstone,
+火把,0.31,算的,minecraft:torch,
+泥砖台阶,0.29,算的,minecraft:mud_brick_slab,
+石剑,0.29,算的,minecraft:stone_sword,
+骨粉,0.28,算的,minecraft:bone_meal,
+竹马赛克台阶,0.27,算的,minecraft:bamboo_mosaic_slab,
+平凡的药水,0.27,算的,minecraft:potion minecraft:mundane,brewing minecraft:stone
+碗,0.26,算的,minecraft:bowl,
+裂纹石砖,0.26,算的,minecraft:cracked_stone_bricks,
+西瓜种子,0.26,算的,minecraft:melon_seeds,
+竹台阶,0.25,算的,minecraft:bamboo_slab,
+红砖,0.25,算的,minecraft:brick,
+绿色染料,0.25,算的,minecraft:green_dye,
+平滑玄武岩,0.25,算的,minecraft:smooth_basalt,
+平滑石头,0.25,算的,minecraft:smooth_stone,
+黄绿色染料,0.24,算的,minecraft:lime_dye,
+脚手架,0.24,算的,minecraft:scaffolding,
+黑色染色玻璃,0.23,算的,minecraft:black_stained_glass,
+拉杆,0.23,算的,minecraft:lever,
+雕纹砂岩,0.22,算的,minecraft:chiseled_sandstone,minecraft:chiseled_sandstone_from_sandstone_stonecutting
+切制砂岩,0.22,算的,minecraft:cut_sandstone,minecraft:cut_sandstone_from_sandstone_stonecutting
+苔石楼梯,0.22,算的,minecraft:mossy_cobblestone_stairs,minecraft:mossy_cobblestone_stairs_from_mossy_cobblestone_stonecutting
+苔石墙,0.22,算的,minecraft:mossy_cobblestone_wall,
+磨制黑石按钮,0.22,算的,minecraft:polished_blackstone_button,
+砂岩楼梯,0.22,算的,minecraft:sandstone_stairs,minecraft:sandstone_stairs_from_sandstone_stonecutting
+砂岩墙,0.22,算的,minecraft:sandstone_wall,minecraft:sandstone_wall_from_sandstone_stonecutting
+黑石楼梯,0.21,算的,minecraft:blackstone_stairs,minecraft:blackstone_stairs_from_blackstone_stonecutting
+黑石墙,0.21,算的,minecraft:blackstone_wall,minecraft:blackstone_wall_from_blackstone_stonecutting
+雕纹磨制黑石,0.21,算的,minecraft:chiseled_polished_blackstone,minecraft:chiseled_polished_blackstone_from_blackstone_stonecutting
+青色染料,0.21,算的,minecraft:cyan_dye,
+灰色染色玻璃,0.21,算的,minecraft:gray_stained_glass,
+覆地苔藓,0.21,算的,minecraft:moss_carpet,
+苔石,0.21,算的,minecraft:mossy_cobblestone,minecraft:mossy_cobblestone_from_vine
+磨制黑石,0.21,算的,minecraft:polished_blackstone,minecraft:polished_blackstone_from_blackstone_stonecutting
+磨制黑石砖楼梯,0.21,算的,minecraft:polished_blackstone_brick_stairs,minecraft:polished_blackstone_brick_stairs_from_blackstone_stonecutting
+磨制黑石砖墙,0.21,算的,minecraft:polished_blackstone_brick_wall,minecraft:polished_blackstone_brick_wall_from_blackstone_stonecutting
+磨制黑石砖,0.21,算的,minecraft:polished_blackstone_bricks,minecraft:polished_blackstone_bricks_from_blackstone_stonecutting
+磨制黑石楼梯,0.21,算的,minecraft:polished_blackstone_stairs,minecraft:polished_blackstone_stairs_from_blackstone_stonecutting
+磨制黑石墙,0.21,算的,minecraft:polished_blackstone_wall,minecraft:polished_blackstone_wall_from_blackstone_stonecutting
+砂岩,0.21,算的,minecraft:sandstone,
+雪块,0.21,算的,minecraft:snow_block,
+白色染料,0.21,算的,minecraft:white_dye,minecraft:white_dye_from_lily_of_the_valley
+箭,0.2,算的,minecraft:arrow,
+棕色染色玻璃,0.2,算的,minecraft:brown_stained_glass,
+下界砖,0.2,算的,minecraft:nether_brick,
+青色染色玻璃,0.19,算的,minecraft:cyan_stained_glass,
+绿色染色玻璃,0.19,算的,minecraft:green_stained_glass,
+淡蓝色染料,0.19,算的,minecraft:light_blue_dye,minecraft:light_blue_dye_from_blue_white_dye
+黄绿色染色玻璃,0.19,算的,minecraft:lime_stained_glass,
+白色染色玻璃,0.19,算的,minecraft:white_stained_glass,
+蓝色染色玻璃,0.18,算的,minecraft:blue_stained_glass,
+裂纹深板岩砖,0.18,算的,minecraft:cracked_deepslate_bricks,
+裂纹深板岩瓦,0.18,算的,minecraft:cracked_deepslate_tiles,
+深板岩,0.18,算的,minecraft:deepslate,
+淡蓝色染色玻璃,0.18,算的,minecraft:light_blue_stained_glass,
+淡灰色染色玻璃,0.18,算的,minecraft:light_gray_stained_glass,
+紫色染色玻璃,0.18,算的,minecraft:purple_stained_glass,
+金合欢木台阶,0.17,算的,minecraft:acacia_slab,
+白桦木台阶,0.17,算的,minecraft:birch_slab,
+樱花木台阶,0.17,算的,minecraft:cherry_slab,
+绯红木台阶,0.17,算的,minecraft:crimson_slab,
+深色橡木台阶,0.17,算的,minecraft:dark_oak_slab,
+丛林木台阶,0.17,算的,minecraft:jungle_slab,
+品红色染色玻璃,0.17,算的,minecraft:magenta_stained_glass,
+红树木台阶,0.17,算的,minecraft:mangrove_slab,
+苔石砖台阶,0.17,算的,minecraft:mossy_stone_brick_slab,minecraft:mossy_stone_brick_slab_from_mossy_stone_brick_stonecutting
+橡木台阶,0.17,算的,minecraft:oak_slab,
+橙色染色玻璃,0.17,算的,minecraft:orange_stained_glass,
+粉红色染色玻璃,0.17,算的,minecraft:pink_stained_glass,
+红色染色玻璃,0.17,算的,minecraft:red_stained_glass,
+云杉木台阶,0.17,算的,minecraft:spruce_slab,
+木棍,0.17,算的,minecraft:stick,
+诡异木台阶,0.17,算的,minecraft:warped_slab,
+黄色染色玻璃,0.17,算的,minecraft:yellow_stained_glass,
+蓝色染料,0.16,算的,minecraft:blue_dye,minecraft:blue_dye_from_cornflower
+雕纹石砖,0.16,算的,minecraft:chiseled_stone_bricks,minecraft:chiseled_stone_bricks_stone_from_stonecutting
+末地石砖台阶,0.16,算的,minecraft:end_stone_brick_slab,minecraft:end_stone_brick_slab_from_end_stone_stonecutting
+玻璃瓶,0.16,算的,minecraft:glass_bottle,
+淡灰色染料,0.16,算的,minecraft:light_gray_dye,minecraft:light_gray_dye_from_oxeye_daisy
+磨制玄武岩,0.16,算的,minecraft:polished_basalt,
+水瓶,0.16,算的,minecraft:potion minecraft:water,minecraft:glass_bottle
+平滑砂岩台阶,0.16,算的,minecraft:smooth_sandstone_slab,
+石砖楼梯,0.16,算的,minecraft:stone_brick_stairs,minecraft:stone_brick_stairs_from_stone_stonecutting
+石砖墙,0.16,算的,minecraft:stone_brick_wall,minecraft:stone_brick_walls_from_stone_stonecutting
+石砖,0.16,算的,minecraft:stone_bricks,
+石头按钮,0.16,算的,minecraft:stone_button,
+石头楼梯,0.16,算的,minecraft:stone_stairs,minecraft:stone_stairs_from_stone_stonecutting
+干海带,0.15,算的,minecraft:dried_kelp,minecraft:dried_kelp_from_smoking
+玻璃,0.15,算的,minecraft:glass,
+石头,0.15,算的,minecraft:stone,
+曲奇,0.14,算的,minecraft:cookie,
+紫色染料,0.14,算的,minecraft:purple_dye,
+平滑石头台阶,0.13,算的,minecraft:smooth_stone_slab,minecraft:smooth_stone_slab_from_smooth_stone_stonecutting
+黑色混凝土粉末,0.12,算的,minecraft:black_concrete_powder,
+黑石台阶,0.11,算的,minecraft:blackstone_slab,minecraft:blackstone_slab_from_blackstone_stonecutting
+雕纹凝灰岩,0.11,算的,minecraft:chiseled_tuff,minecraft:chiseled_tuff_from_tuff_stonecutting
+雕纹凝灰岩砖,0.11,算的,minecraft:chiseled_tuff_bricks,minecraft:chiseled_tuff_bricks_from_tuff_stonecutting
+切制砂岩台阶,0.11,算的,minecraft:cut_sandstone_slab,minecraft:cut_sandstone_slab_from_sandstone_stonecutting
+品红色染料,0.11,算的,minecraft:magenta_dye,minecraft:magenta_dye_from_lilac
+苔石台阶,0.11,算的,minecraft:mossy_cobblestone_slab,minecraft:mossy_cobblestone_slab_from_mossy_cobblestone_stonecutting
+橙色染料,0.11,算的,minecraft:orange_dye,minecraft:orange_dye_from_red_yellow
+粉红色染料,0.11,算的,minecraft:pink_dye,minecraft:pink_dye_from_peony
+磨制黑石砖台阶,0.11,算的,minecraft:polished_blackstone_brick_slab,minecraft:polished_blackstone_brick_slab_from_blackstone_stonecutting
+磨制黑石台阶,0.11,算的,minecraft:polished_blackstone_slab,minecraft:polished_blackstone_slab_from_blackstone_stonecutting
+磨制凝灰岩,0.11,算的,minecraft:polished_tuff,minecraft:polished_tuff_from_tuff_stonecutting
+磨制凝灰岩楼梯,0.11,算的,minecraft:polished_tuff_stairs,minecraft:polished_tuff_stairs_from_tuff_stonecutting
+磨制凝灰岩墙,0.11,算的,minecraft:polished_tuff_wall,minecraft:polished_tuff_wall_from_tuff_stonecutting
+红色染料,0.11,算的,minecraft:red_dye,minecraft:red_dye_from_poppy
+砂岩台阶,0.11,算的,minecraft:sandstone_slab,
+雪,0.11,算的,minecraft:snow,
+凝灰岩砖楼梯,0.11,算的,minecraft:tuff_brick_stairs,minecraft:tuff_brick_stairs_from_tuff_stonecutting
+凝灰岩砖墙,0.11,算的,minecraft:tuff_brick_wall,minecraft:tuff_brick_wall_from_tuff_stonecutting
+凝灰岩砖,0.11,算的,minecraft:tuff_bricks,minecraft:tuff_bricks_from_tuff_stonecutting
+凝灰岩楼梯,0.11,算的,minecraft:tuff_stairs,minecraft:tuff_stairs_from_tuff_stonecutting
+凝灰岩墙,0.11,算的,minecraft:tuff_wall,minecraft:tuff_wall_from_tuff_stonecutting
+黄色染料,0.11,算的,minecraft:yellow_dye,minecraft:yellow_dye_from_dandelion
+灰色混凝土粉末,0.1,算的,minecraft:gray_concrete_powder,
+黑色染色玻璃板,0.09,算的,minecraft:black_stained_glass_pane,
+棕色混凝土粉末,0.09,算的,minecraft:brown_concrete_powder,
+绿色混凝土粉末,0.09,算的,minecraft:green_concrete_powder,
+棕色染色玻璃板,0.08,算的,minecraft:brown_stained_glass_pane,
+雕纹深板岩,0.08,算的,minecraft:chiseled_deepslate,minecraft:chiseled_deepslate_from_cobbled_deepslate_stonecutting
+深板岩圆石楼梯,0.08,算的,minecraft:cobbled_deepslate_stairs,minecraft:cobbled_deepslate_stairs_from_cobbled_deepslate_stonecutting
+深板岩圆石墙,0.08,算的,minecraft:cobbled_deepslate_wall,minecraft:cobbled_deepslate_wall_from_cobbled_deepslate_stonecutting
+青色混凝土粉末,0.08,算的,minecraft:cyan_concrete_powder,
+深板岩砖楼梯,0.08,算的,minecraft:deepslate_brick_stairs,minecraft:deepslate_brick_stairs_from_cobbled_deepslate_stonecutting
+深板岩砖墙,0.08,算的,minecraft:deepslate_brick_wall,minecraft:deepslate_brick_wall_from_cobbled_deepslate_stonecutting
+深板岩砖,0.08,算的,minecraft:deepslate_bricks,minecraft:deepslate_bricks_from_cobbled_deepslate_stonecutting
+深板岩瓦楼梯,0.08,算的,minecraft:deepslate_tile_stairs,minecraft:deepslate_tile_stairs_from_cobbled_deepslate_stonecutting
+深板岩瓦墙,0.08,算的,minecraft:deepslate_tile_wall,minecraft:deepslate_tile_wall_from_cobbled_deepslate_stonecutting
+深板岩瓦,0.08,算的,minecraft:deepslate_tiles,minecraft:deepslate_tiles_from_cobbled_deepslate_stonecutting
+灰色染色玻璃板,0.08,算的,minecraft:gray_stained_glass_pane,
+淡蓝色混凝土粉末,0.08,算的,minecraft:light_blue_concrete_powder,
+黄绿色混凝土粉末,0.08,算的,minecraft:lime_concrete_powder,
+磨制深板岩,0.08,算的,minecraft:polished_deepslate,minecraft:polished_deepslate_from_cobbled_deepslate_stonecutting
+磨制深板岩楼梯,0.08,算的,minecraft:polished_deepslate_stairs,minecraft:polished_deepslate_stairs_from_cobbled_deepslate_stonecutting
+磨制深板岩墙,0.08,算的,minecraft:polished_deepslate_wall,minecraft:polished_deepslate_wall_from_cobbled_deepslate_stonecutting
+石砖台阶,0.08,算的,minecraft:stone_brick_slab,minecraft:stone_brick_slab_from_stone_stonecutting
+石头台阶,0.08,算的,minecraft:stone_slab,
+白色混凝土粉末,0.08,算的,minecraft:white_concrete_powder,
+蓝色混凝土粉末,0.07,算的,minecraft:blue_concrete_powder,
+蓝色染色玻璃板,0.07,算的,minecraft:blue_stained_glass_pane,
+青色染色玻璃板,0.07,算的,minecraft:cyan_stained_glass_pane,
+绿色染色玻璃板,0.07,算的,minecraft:green_stained_glass_pane,
+淡蓝色染色玻璃板,0.07,算的,minecraft:light_blue_stained_glass_pane,
+淡灰色混凝土粉末,0.07,算的,minecraft:light_gray_concrete_powder,
+淡灰色染色玻璃板,0.07,算的,minecraft:light_gray_stained_glass_pane,
+黄绿色染色玻璃板,0.07,算的,minecraft:lime_stained_glass_pane,
+品红色混凝土粉末,0.07,算的,minecraft:magenta_concrete_powder,
+品红色染色玻璃板,0.07,算的,minecraft:magenta_stained_glass_pane,
+橙色混凝土粉末,0.07,算的,minecraft:orange_concrete_powder,
+橙色染色玻璃板,0.07,算的,minecraft:orange_stained_glass_pane,
+粉红色混凝土粉末,0.07,算的,minecraft:pink_concrete_powder,
+粉红色染色玻璃板,0.07,算的,minecraft:pink_stained_glass_pane,
+紫色混凝土粉末,0.07,算的,minecraft:purple_concrete_powder,
+紫色染色玻璃板,0.07,算的,minecraft:purple_stained_glass_pane,
+红色混凝土粉末,0.07,算的,minecraft:red_concrete_powder,
+红色染色玻璃板,0.07,算的,minecraft:red_stained_glass_pane,
+白色染色玻璃板,0.07,算的,minecraft:white_stained_glass_pane,
+黄色混凝土粉末,0.07,算的,minecraft:yellow_concrete_powder,
+黄色染色玻璃板,0.07,算的,minecraft:yellow_stained_glass_pane,
+玻璃板,0.06,算的,minecraft:glass_pane,
+砂土,0.05,算的,minecraft:coarse_dirt,
+圆石楼梯,0.05,算的,minecraft:cobblestone_stairs,minecraft:cobblestone_stairs_from_cobblestone_stonecutting
+圆石墙,0.05,算的,minecraft:cobblestone_wall,
+磨制凝灰岩台阶,0.05,算的,minecraft:polished_tuff_slab,minecraft:polished_tuff_slab_from_tuff_stonecutting
+凝灰岩砖台阶,0.05,算的,minecraft:tuff_brick_slab,minecraft:tuff_brick_slab_from_tuff_stonecutting
+凝灰岩台阶,0.05,算的,minecraft:tuff_slab,
+深板岩圆石台阶,0.04,算的,minecraft:cobbled_deepslate_slab,minecraft:cobbled_deepslate_slab_from_cobbled_deepslate_stonecutting
+深板岩砖台阶,0.04,算的,minecraft:deepslate_brick_slab,minecraft:deepslate_brick_slab_from_cobbled_deepslate_stonecutting
+深板岩瓦台阶,0.04,算的,minecraft:deepslate_tile_slab,minecraft:deepslate_tile_slab_from_cobbled_deepslate_stonecutting
+磨制深板岩台阶,0.04,算的,minecraft:polished_deepslate_slab,minecraft:polished_deepslate_slab_from_cobbled_deepslate_stonecutting
+圆石台阶,0.03,算的,minecraft:cobblestone_slab,
+降落舱,27.98,算的,apoc_ark:drop_pod,
+紫水晶母岩,,没有价,minecraft:budding_amethyst,
+土径,,没有价,minecraft:dirt_path,
+耕地,,没有价,minecraft:farmland,
+滞留药水,,没有价,minecraft:lingering_potion,
+药水,,没有价,minecraft:potion,
+强化深板岩,,没有价,minecraft:reinforced_deepslate,
+刷怪笼,,没有价,minecraft:spawner,
+喷溅药水,,没有价,minecraft:splash_potion,
+药箭,,没有价,minecraft:tipped_arrow,
+试炼刷怪笼,,没有价,minecraft:trial_spawner,
+宝库,,没有价,minecraft:vault,
+方舟信标,,没有价,apoc_ark:ark_beacon,
+送货机,,没有价,apoc_ark:delivery_machine,
+渡舟泊位台,,没有价,apoc_ark:ferry_desk,
+降落舱发射台,,没有价,apoc_ark:landing_pod,
+降落口底座,,没有价,apoc_ark:landing_pod_base,
+仓库柜,,没有价,apoc_ark:warehouse_cabinet,
+大弹药箱,,没有价,apoc_facility:ammo_crate,
+军械库弹药货架,,没有价,apoc_facility:ammo_shelf,
+战术护甲展示架,,没有价,apoc_facility:armor_stand_military,
+军械库铁网安全门,,没有价,apoc_facility:armory_grate_door,
+灰烬焦痕,,没有价,apoc_facility:ash_scorch_decal,
+自动警戒炮台,,没有价,apoc_facility:auto_turret,
+军用高温消毒锅,,没有价,apoc_facility:autoclave_sterilizer,
+便携射击掩体板,,没有价,apoc_facility:ballistic_shield_wall,
+营房不锈钢便器,,没有价,apoc_facility:barracks_toilet,
+营房铁皮洗手台,,没有价,apoc_facility:barracks_washbasin,
+检查站道闸基座,,没有价,apoc_facility:barrier_gate,
+检查站道闸杆,,没有价,apoc_facility:barrier_gate_pole,
+重型防爆气密门,,没有价,apoc_facility:blast_airlock_door,
+木板封窗,,没有价,apoc_facility:boarded_window,
+作战简报板,,没有价,apoc_facility:briefing_board,
+基地广播喇叭,,没有价,apoc_facility:broadcast_speaker,
+碎玻璃碴,,没有价,apoc_facility:broken_glass_debris,
+弹孔痕迹,,没有价,apoc_facility:bullet_holes,
+营房铁架床,,没有价,apoc_facility:bunk_bed_frame,
+军用伪装网棚,,没有价,apoc_facility:camouflage_net,
+军营打饭台,,没有价,apoc_facility:canteen_counter,
+工业走道护栏,,没有价,apoc_facility:catwalk_railing,
+通讯桅杆天线,,没有价,apoc_facility:comms_antenna,
+波纹铁皮墙,,没有价,apoc_facility:corrugated_sheet,
+反坦克拒马,,没有价,apoc_facility:czech_hedgehog,
+沙漠伪装网,,没有价,apoc_facility:desert_camouflage_net,
+沙漠军用帐篷顶,,没有价,apoc_facility:desert_tent_roof,
+沙漠军用帐篷布墙,,没有价,apoc_facility:desert_tent_wall,
+配电断路箱,,没有价,apoc_facility:electric_breaker,
+应急频闪警示灯,,没有价,apoc_facility:emergency_beacon,
+室内紧急逃生按钮,,没有价,apoc_facility:emergency_exit_button,
+军用装备箱,,没有价,apoc_facility:equipment_crate,
+工业排风扇,,没有价,apoc_facility:exhaust_fan,
+安全出口图示牌,,没有价,apoc_facility:exit_sign,
+倒塌重钢门板,,没有价,apoc_facility:fallen_door,
+便携野战发电机,,没有价,apoc_facility:field_generator,
+战地手术台,,没有价,apoc_facility:field_operating_table,
+军用行军炉灶,,没有价,apoc_facility:field_stove,
+野战折叠担架,,没有价,apoc_facility:field_stretcher,
+挂壁灭火器,,没有价,apoc_facility:fire_extinguisher,
+便携急救箱,,没有价,apoc_facility:first_aid_kit,
+三脚架泛光探照灯,,没有价,apoc_facility:floodlight,
+便携折叠椅,,没有价,apoc_facility:folding_chair,
+便携折叠桌,,没有价,apoc_facility:folding_table,
+军用备用油桶,,没有价,apoc_facility:fuel_jerrycan,
+防爆石笼,,没有价,apoc_facility:gabion_barrier,
+枪械整备工作台,,没有价,apoc_facility:gun_workbench,
+防化服挂架,,没有价,apoc_facility:hazmat_rack,
+三脚架重机枪,,没有价,apoc_facility:heavy_machine_gun,
+工业吸顶长条灯,,没有价,apoc_facility:industrial_lamp,
+工业仓储货架,,没有价,apoc_facility:industrial_shelf,
+红外感应探头,,没有价,apoc_facility:infrared_sensor,
+战地输液架,,没有价,apoc_facility:iv_stand,
+混凝土防撞墩,,没有价,apoc_facility:jersey_barrier,
+电子刷卡终端,,没有价,apoc_facility:keycard_reader,
+魔导能源管道,,没有价,apoc_facility:magitech_conduit,
+高杆灯灯头,,没有价,apoc_facility:mast_head,
+高杆灯灯杆,,没有价,apoc_facility:mast_pole,
+战地折叠屏风,,没有价,apoc_facility:medical_screen,
+军营药品柜,,没有价,apoc_facility:medicine_cabinet,
+军营铁皮长凳,,没有价,apoc_facility:mess_bench,
+军营铁皮餐桌,,没有价,apoc_facility:mess_table,
+钢格栅走道,,没有价,apoc_facility:metal_catwalk,
+军营勤务公告板,,没有价,apoc_facility:military_bulletin_board,
+军营病床（床尾）,,没有价,apoc_facility:military_hospital_bed_foot,
+军营病床（床头）,,没有价,apoc_facility:military_hospital_bed_head,
+军事图示警示牌,,没有价,apoc_facility:military_sign,
+军用帐篷顶,,没有价,apoc_facility:military_tent_roof,
+军用帐篷布墙,,没有价,apoc_facility:military_tent_wall,
+野战迫击炮,,没有价,apoc_facility:mortar,
+军用油桶,,没有价,apoc_facility:oil_drum,
+重型军械架,,没有价,apoc_facility:ordnance_rack,
+野战电台台站,,没有价,apoc_facility:radio_station,
+军用口粮箱,,没有价,apoc_facility:ration_box,
+卷刺铁丝网,,没有价,apoc_facility:razor_wire,
+加固装甲衬墙,,没有价,apoc_facility:reinforced_armor_lining,
+加固防爆混凝土,,没有价,apoc_facility:reinforced_bunker_concrete,
+加固装甲顶棚梁,,没有价,apoc_facility:reinforced_ceiling_beam,
+加固防爆门框,,没有价,apoc_facility:reinforced_door_frame,
+加固装甲地板,,没有价,apoc_facility:reinforced_floor_plate,
+加固封死通风口,,没有价,apoc_facility:reinforced_vent_seal,
+加固防爆观察窗,,没有价,apoc_facility:reinforced_viewport,
+三防军用终端,,没有价,apoc_facility:rugged_terminal,
+安全屋发电机,,没有价,apoc_facility:safehouse_generator,
+粗麻野战沙袋,,没有价,apoc_facility:sandbag,
+散落废纸文件,,没有价,apoc_facility:scattered_papers,
+重型探照灯,,没有价,apoc_facility:searchlight,
+墙挂监控摄像头,,没有价,apoc_facility:security_camera,
+安全卷帘门,,没有价,apoc_facility:security_shutter,
+安全卷帘门顶盒,,没有价,apoc_facility:security_shutter_top,
+机房服务器机柜,,没有价,apoc_facility:server_rack,
+野战睡袋,,没有价,apoc_facility:sleeping_bag,
+营房床尾铁皮箱,,没有价,apoc_facility:steel_footlocker,
+军官铁皮衣柜,,没有价,apoc_facility:steel_wardrobe,
+木质物资托盘,,没有价,apoc_facility:supply_pallet,
+混凝土裂缝,,没有价,apoc_facility:surface_cracks,
+战地手术无影灯,,没有价,apoc_facility:surgical_lamp,
+战术沙盘桌,,没有价,apoc_facility:tactical_map_table,
+双层铁皮更衣柜（下）,,没有价,apoc_facility:tall_locker_bottom,
+双层铁皮更衣柜（上）,,没有价,apoc_facility:tall_locker_top,
+黄黑警戒路障,,没有价,apoc_facility:traffic_barrier,
+重型拖车发电机,,没有价,apoc_facility:trailer_generator,
+三防运输箱,,没有价,apoc_facility:transit_case,
+储藏室加固钢门,,没有价,apoc_facility:vault_steel_door,
+金属通风管道,,没有价,apoc_facility:vent_duct,
+百叶通风栅格,,没有价,apoc_facility:vent_grate,
+野战生命体征监测仪,,没有价,apoc_facility:vital_monitor,
+工业警戒方块,,没有价,apoc_facility:warning_block,
+警示隔离柱,,没有价,apoc_facility:warning_post,
+野战饮水机,,没有价,apoc_facility:water_dispenser_military,
+军用饮水桶,,没有价,apoc_facility:water_jerrycan,
+长枪箱（左）,,没有价,apoc_facility:weapon_case_left,
+长枪箱（右）,,没有价,apoc_facility:weapon_case_right,
+军械库枪架,,没有价,apoc_facility:weapon_rack,
+风化军事混凝土,,没有价,apoc_facility:weathered_concrete,
+风化混凝土台阶,,没有价,apoc_facility:weathered_concrete_slab,
+风化混凝土楼梯,,没有价,apoc_facility:weathered_concrete_stairs,
+风化混凝土墙,,没有价,apoc_facility:weathered_concrete_wall,
+高铁丝网围墙,,没有价,apoc_facility:wire_mesh_fence,
+铁丝网斜刺顶,,没有价,apoc_facility:wire_mesh_top,
+撤离点标记,,没有价,apoc_raid:extraction_marker,
+大型搜刮箱,,没有价,apoc_raid:large_container,
+搜刮箱,,没有价,apoc_raid:loot_container,
+呼叫台,,没有价,apoc_raid:pickup_beacon,
+刷怪标记,,没有价,apoc_raid:spawn_marker,
+挂墙搜刮箱,,没有价,apoc_raid:wall_container,

@@ -31,6 +31,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code recycler ...}, {@code shelf ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
  *   <li>{@code merchant ...}: merchants, see {@link MerchantCommands}.</li>
  *   <li>{@code unlock ...}, {@code notes ...}: what players have unlocked, see {@link UnlockCommands}.</li>
+ *   <li>{@code value ...}: what things are worth, see {@link ValueCommands}.</li>
  *   <li>{@code market check}: looks for things that sell for more than they cost, see {@link Arbitrage}.</li>
  * </ul>
  */
@@ -68,6 +69,7 @@ public final class TradeCommands {
         root.then(MerchantCommands.merchant());
         root.then(UnlockCommands.unlock());
         root.then(UnlockCommands.notes());
+        root.then(ValueCommands.value());
         root.then(Commands.literal("market").then(Commands.literal("check").executes(c -> check(c.getSource()))));
         dispatcher.register(root);
     }

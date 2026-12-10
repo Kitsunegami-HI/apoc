@@ -7,6 +7,7 @@ import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.shelf.Shelf;
+import dev.apoc.trade.value.Recipes;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,9 +19,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
+import net.neoforged.neoforge.common.crafting.SizedIngredient;
 
 /**
  * Looks for money from nothing in the loaded data: something bought off the shelves, or made by recipe from what is,
@@ -33,9 +32,7 @@ public final class Arbitrage {
     private static final int ROUNDS = 30;
 
     /** A way to turn some things and money into others, or into money. */
-    private record Way(String name, double money, List<Input> inputs, Map<Item, Integer> outputs, double pays) {}
-
-    private record Input(Ingredient ingredient, int count) {}
+    private record Way(String name, double money, List<SizedIngredient> inputs, Map<Item, Integer> outputs, double pays) {}
 
     /** The least a thing costs, and how it comes. */
     private record Price(double cost, String how) {}
@@ -49,7 +46,9 @@ public final class Arbitrage {
             if (!which.test(id)) return;
             for (int i = 0; i < shelf.offers().size(); i++) ways.add(offer(id + " " + shelf.key(i), shelf.offers().get(i)));
         });
-        for (RecipeHolder<?> holder : server.getRecipeManager().getRecipes()) recipe(server, holder, ways);
+        for (Recipes.Making m : Recipes.all(server)) {
+            ways.add(new Way("recipe " + m.id(), 0, m.inputs(), Map.of(m.result().getItem(), m.result().getCount()), 0));
+        }
 
         Map<Item, Price> prices = new HashMap<>();
         for (int round = 0; round < ROUNDS; round++) {
@@ -84,7 +83,7 @@ public final class Arbitrage {
 
     private static double cost(Way way, Map<Item, Price> prices) {
         double sum = way.money();
-        for (Input input : way.inputs()) {
+        for (SizedIngredient input : way.inputs()) {
             double least = Double.POSITIVE_INFINITY;
             for (ItemStack option : input.ingredient().getItems()) {
                 Price p = prices.get(option.getItem());
@@ -96,7 +95,7 @@ public final class Arbitrage {
     }
 
     private static Way offer(String name, Shelf.Offer offer) {
-        List<Input> inputs = new ArrayList<>();
+        List<SizedIngredient> inputs = new ArrayList<>();
         double money = 0;
         for (Cost cost : offer.price()) money += price(cost, inputs);
         Map<Item, Integer> outputs = new HashMap<>();
@@ -105,10 +104,10 @@ public final class Arbitrage {
     }
 
     /** The money {@code cost} asks; the items go to {@code inputs}. */
-    private static double price(Cost cost, List<Input> inputs) {
+    private static double price(Cost cost, List<SizedIngredient> inputs) {
         if (cost instanceof Costs.Money money) return money.amount();
         if (cost instanceof Costs.Fallback fallback) return price(fallback.chosen(), inputs);
-        if (cost instanceof Costs.Items items) inputs.add(new Input(items.ingredient(), items.count()));
+        if (cost instanceof Costs.Items items) inputs.add(new SizedIngredient(items.ingredient(), items.count()));
         double sum = 0;
         if (cost instanceof Costs.AllOf all) for (Cost c : all.costs()) sum += price(c, inputs);
         return sum;
@@ -117,15 +116,6 @@ public final class Arbitrage {
     private static double pays(Reward reward) {
         if (reward instanceof TradeRewards.Money money) return money.amount();
         return reward instanceof Rewards.All all ? all.rewards().stream().mapToDouble(Arbitrage::pays).sum() : 0;
-    }
-
-    private static void recipe(MinecraftServer server, RecipeHolder<?> holder, List<Way> ways) {
-        Recipe<?> recipe = holder.value();
-        ItemStack result = recipe.getResultItem(server.registryAccess());
-        if (recipe.isSpecial() || result.isEmpty()) return;
-        List<Input> inputs = new ArrayList<>();
-        for (Ingredient ingredient : recipe.getIngredients()) if (!ingredient.isEmpty()) inputs.add(new Input(ingredient, 1));
-        if (!inputs.isEmpty()) ways.add(new Way("recipe " + holder.id(), 0, inputs, Map.of(result.getItem(), result.getCount()), 0));
     }
 
     /** Where {@code item} sells, and for how much. */

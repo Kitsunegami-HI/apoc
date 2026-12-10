@@ -1,0 +1,33 @@
+{
+  "values": {
+    "minecraft:bell": 15,
+    "minecraft:sniffer_egg": 35,
+    "minecraft:ominous_bottle": 12,
+    "minecraft:trial_key": 15,
+    "minecraft:ominous_trial_key": 30,
+    "minecraft:heavy_core": 120,
+    "minecraft:iron_horse_armor": 20,
+    "minecraft:golden_horse_armor": 30,
+    "minecraft:diamond_horse_armor": 50,
+    "minecraft:skeleton_skull": 35,
+    "minecraft:zombie_head": 35,
+    "minecraft:creeper_head": 35,
+    "minecraft:ochre_froglight": 5,
+    "minecraft:pearlescent_froglight": 5,
+    "minecraft:verdant_froglight": 5,
+    "minecraft:name_tag": 12,
+    "minecraft:saddle": 12,
+    "#minecraft:decorated_pot_sherds": 8,
+    "minecraft:echo_shard": 10,
+    "minecraft:heart_of_the_sea": 60,
+    "minecraft:totem_of_undying": 60,
+    "minecraft:enchanted_golden_apple": 80,
+    "minecraft:chainmail_helmet": 18,
+    "minecraft:chainmail_chestplate": 30,
+    "minecraft:chainmail_leggings": 26,
+    "minecraft:chainmail_boots": 15,
+    "minecraft:trident": 80,
+    "minecraft:enchanted_book": 15,
+    "minecraft:experience_bottle": 8
+  }
+}

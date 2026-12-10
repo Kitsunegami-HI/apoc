@@ -323,5 +323,10 @@
   "apoc_trade.advancement.unlock": "学到手了",
   "apoc_trade.advancement.unlock.description": "靠研究或蓝图解锁一样东西",
   "apoc_trade.advancement.bounty": "提头来见",
-  "apoc_trade.advancement.bounty.description": "领到一笔赏金"
+  "apoc_trade.advancement.bounty.description": "领到一笔赏金",
+  "apoc_trade.value.set": "手填",
+  "apoc_trade.value.worked": "算的",
+  "apoc_trade.value.none": "没有价",
+  "apoc_trade.command.value.held": "%1$s × %2$s：%3$s（每件 %4$s，%5$s）",
+  "apoc_trade.command.value.listed": "%s 样，写到了 %s"
 }

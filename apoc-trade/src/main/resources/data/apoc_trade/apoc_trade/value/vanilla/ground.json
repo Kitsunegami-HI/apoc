@@ -1,0 +1,30 @@
+{
+  "values": {
+    "minecraft:dirt": 0.05,
+    "minecraft:grass_block": 0.1,
+    "minecraft:rooted_dirt": 0.15,
+    "minecraft:podzol": 0.2,
+    "minecraft:mycelium": 0.5,
+    "minecraft:mud": 0.1,
+    "minecraft:sand": 0.05,
+    "minecraft:red_sand": 0.15,
+    "minecraft:gravel": 0.05,
+    "minecraft:clay_ball": 0.15,
+    "minecraft:cobblestone": 0.05,
+    "minecraft:cobbled_deepslate": 0.08,
+    "minecraft:tuff": 0.1,
+    "minecraft:calcite": 0.3,
+    "minecraft:pointed_dripstone": 0.25,
+    "minecraft:obsidian": 2.5,
+    "minecraft:ice": 0.2,
+    "minecraft:suspicious_sand": 2,
+    "minecraft:suspicious_gravel": 2,
+    "minecraft:sculk": 0.5,
+    "minecraft:sculk_vein": 0.25,
+    "minecraft:sculk_sensor": 4,
+    "minecraft:sculk_catalyst": 6,
+    "minecraft:sculk_shrieker": 8,
+    "minecraft:flint": 0.3,
+    "#c:concretes": 0.15
+  }
+}
