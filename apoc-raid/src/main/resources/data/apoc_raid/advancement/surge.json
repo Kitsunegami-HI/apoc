@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:zombie_head"
+    },
+    "title": {
+      "translate": "apoc_raid.advancement.surge"
+    },
+    "description": {
+      "translate": "apoc_raid.advancement.surge.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

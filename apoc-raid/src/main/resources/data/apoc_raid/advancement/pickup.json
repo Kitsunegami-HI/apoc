@@ -1,0 +1,19 @@
+{
+  "parent": "apoc_raid:extracted",
+  "display": {
+    "icon": {
+      "id": "apoc_raid:pickup_beacon"
+    },
+    "title": {
+      "translate": "apoc_raid.advancement.pickup"
+    },
+    "description": {
+      "translate": "apoc_raid.advancement.pickup.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
