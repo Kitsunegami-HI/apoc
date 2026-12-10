@@ -91,6 +91,14 @@ public final class MilitaryBlocks {
                     prop(MapColor.COLOR_GREEN, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
     public static final DeferredBlock<TentWallBlock> MILITARY_TENT_WALL = reg("military_tent_wall",
             () -> new TentWallBlock(prop(MapColor.COLOR_GREEN, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> DESERT_CAMOUFLAGE_NET = reg("desert_camouflage_net",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CANOPY_THIN,
+                    prop(MapColor.SAND, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> DESERT_TENT_ROOF = reg("desert_tent_roof",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TENT_ROOF,
+                    prop(MapColor.SAND, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
+    public static final DeferredBlock<TentWallBlock> DESERT_TENT_WALL = reg("desert_tent_wall",
+            () -> new TentWallBlock(prop(MapColor.SAND, 0.8f, 1.0f, SoundType.WOOL).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> CORRUGATED_SHEET = reg("corrugated_sheet",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.THIN_WALL,
                     prop(MapColor.METAL, 1.5f, 4.0f, SoundType.METAL).noOcclusion()));
