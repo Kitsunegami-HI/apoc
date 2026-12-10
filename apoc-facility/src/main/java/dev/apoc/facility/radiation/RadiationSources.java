@@ -1,0 +1,44 @@
+package dev.apoc.facility.radiation;
+
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.lib.service.RadiationQuery;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
+import java.util.Set;
+import net.minecraft.server.level.ServerLevel;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.level.LevelEvent;
+
+/**
+ * Where the radiation comes from ({@link RadiationQuery}): the radiation sources in loaded chunks, each with its
+ * reach. Nothing scans for them, and nobody is told: they are neither seen nor heard.
+ */
+@EventBusSubscriber(modid = ApocFacility.MODID)
+public final class RadiationSources {
+    private static final Map<ServerLevel, Set<RadiationSourceBlockEntity>> LOADED = new HashMap<>();
+
+    /** What apoc-facility answers the other mods with. */
+    public static final RadiationQuery QUERY = (level, pos) -> {
+        double dose = 0;
+        for (RadiationSourceBlockEntity source : LOADED.getOrDefault(level, Set.of())) dose += source.at(pos);
+        return dose;
+    };
+
+    private RadiationSources() {}
+
+    static void loaded(ServerLevel level, RadiationSourceBlockEntity source) {
+        LOADED.computeIfAbsent(level, l -> new LinkedHashSet<>()).add(source);
+    }
+
+    static void unloaded(ServerLevel level, RadiationSourceBlockEntity source) {
+        Set<RadiationSourceBlockEntity> there = LOADED.get(level);
+        if (there != null) there.remove(source);
+    }
+
+    @SubscribeEvent
+    static void onUnload(LevelEvent.Unload event) {
+        if (event.getLevel() instanceof ServerLevel level) LOADED.remove(level);
+    }
+}

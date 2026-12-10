@@ -2,6 +2,7 @@ package dev.apoc.facility;
 
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.radiation.RadiationSources;
 import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.weapon.FixedWeapons;
@@ -10,6 +11,7 @@ import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.SunkPoolElement;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.LockQuery;
+import dev.apoc.lib.service.RadiationQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -29,6 +31,7 @@ public final class ApocFacility {
         container.registerConfig(ModConfig.Type.SERVER, FacilityConfig.SPEC);
         ApocServices.provide(SafehouseQuery.KEY, Safehouses.QUERY, MODID);
         ApocServices.provide(LockQuery.KEY, SiteKeys::categoriesRound, MODID);
+        ApocServices.provide(RadiationQuery.KEY, RadiationSources.QUERY, MODID);
         FacilityItems.register(modBus);
         FacilityBlocks.register(modBus);
         MilitaryBlocks.register(modBus);

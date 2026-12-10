@@ -1,0 +1,5 @@
+{
+  "variants": {
+    "": { "model": "apoc_facility:block/radiation_source" }
+  }
+}

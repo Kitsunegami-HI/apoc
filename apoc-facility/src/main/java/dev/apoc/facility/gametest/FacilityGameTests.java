@@ -38,6 +38,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
@@ -373,13 +374,13 @@ public final class FacilityGameTests {
         h.succeed();
     }
 
-    /** Everything the mod has is in a creative mode tab. */
+    /** Everything the mod has is in a creative mode tab: one of its own, or the operators'. */
     @GameTest(template = "gametest/empty")
     public static void allIsInATab(GameTestHelper h) {
         CreativeModeTab.ItemDisplayParameters all = new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), true, h.getLevel().registryAccess());
         Set<Item> inTabs = new HashSet<>();
         BuiltInRegistries.CREATIVE_MODE_TAB.entrySet().forEach(e -> {
-            if (!e.getKey().location().getNamespace().equals(ApocFacility.MODID)) return;
+            if (!e.getKey().location().getNamespace().equals(ApocFacility.MODID) && e.getKey() != CreativeModeTabs.OP_BLOCKS) return;
             e.getValue().buildContents(all);
             e.getValue().getDisplayItems().forEach(stack -> inTabs.add(stack.getItem()));
         });
