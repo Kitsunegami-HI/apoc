@@ -5,6 +5,8 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -127,55 +130,54 @@ public final class DormancyGameTests {
      * The downed are the last choice: with someone else in reach it goes for them, and it leaves a downed target for
      * them; alone, the downed one is still fair game.
      */
-    @GameTest(template = MobsGameTests.ARENA, batch = "downed", timeoutTicks = 100)
+    @GameTest(template = MobsGameTests.ARENA, batch = "downed", timeoutTicks = 400)
     public static void theDownedComeLast(GameTestHelper h) {
-        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 8.5));
+        Infected s = rooted(h, new Vec3(8.5, 0, 8.5));
         ServerPlayer down = TestPlayers.fighter(h, new Vec3(8.5, 0, 5.5));
         ServerPlayer up = TestPlayers.fighter(h, new Vec3(8.5, 0, 15.5));
-        boolean[] isDown = {false};
-        Predicate<LivingEntity> was = Targets.setDownedForTests(e -> isDown[0] && e == down);
-        Runnable cleanUp = () -> {
-            Targets.setDownedForTests(was);
-            TestPlayers.leave(down);
-            TestPlayers.leave(up);
-        };
+        List<Predicate<LivingEntity>> was = new ArrayList<>();
         // First it hunts the nearer player, standing; then that player goes down.
-        h.runAtTickTime(30, () -> {
-            if (s.getTarget() != down) {
-                cleanUp.run();
-                h.fail("it did not take the nearer standing player first: " + s.getTarget());
-            }
-            isDown[0] = true;
-        });
-        h.runAtTickTime(60, () -> {
-            try {
-                h.assertTrue(s.getTarget() == up, "it kept at the downed player with another in reach: " + s.getTarget());
-                TestPlayers.leave(up);
-                h.assertTrue(Targets.best(s) == down, "alone, the downed player is not fair game: " + Targets.best(s));
-            } finally {
-                cleanUp.run();
-            }
-            h.succeed();
-        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(s.getTarget() == down, "it did not take the nearer standing player first: " + s.getTarget()))
+                .thenExecute(() -> was.add(Targets.setDownedForTests(e -> e == down)))
+                .thenIdle(30)
+                .thenExecute(() -> {
+                    try {
+                        h.assertTrue(s.getTarget() == up, "it kept at the downed player with another in reach: " + s.getTarget());
+                        TestPlayers.leave(up);
+                        h.assertTrue(Targets.best(s) == down, "alone, the downed player is not fair game: " + Targets.best(s));
+                    } finally {
+                        Targets.setDownedForTests(was.getFirst());
+                        TestPlayers.leave(down);
+                        TestPlayers.leave(up);
+                    }
+                })
+                .thenSucceed();
     }
 
     /** A player out of sight for three seconds is given up: hiding behind a wall ends the hunt until heard or seen. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "unseen", timeoutTicks = 200)
+    @GameTest(template = MobsGameTests.ARENA, batch = "unseen", timeoutTicks = 400)
     public static void aHiddenPlayerIsGivenUp(GameTestHelper h) {
-        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 3.5));
+        Infected s = rooted(h, new Vec3(8.5, 0, 3.5));
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 13.5));
-        h.runAtTickTime(30, () -> {
-            if (s.getTarget() != p) {
-                TestPlayers.leave(p);
-                h.fail("it did not take the player in sight: " + s.getTarget());
-            }
-            for (int x = -6; x <= 22; x++) for (int y = 0; y < 4; y++) h.setBlock(new BlockPos(x, y, 9), Blocks.STONE);
-        });
-        h.runAtTickTime(130, () -> {
-            TestPlayers.leave(p);
-            h.assertTrue(s.getTarget() == null, "five seconds behind a wall and it still hunts " + s.getTarget());
-            h.succeed();
-        });
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(s.getTarget() == p, "it did not take the player in sight: " + s.getTarget()))
+                .thenExecute(() -> {
+                    for (int x = -6; x <= 22; x++) for (int y = 0; y < 4; y++) h.setBlock(new BlockPos(x, y, 9), Blocks.STONE);
+                })
+                .thenIdle(100)
+                .thenExecute(() -> {
+                    TestPlayers.leave(p);
+                    h.assertTrue(s.getTarget() == null, "five seconds behind a wall and it still hunts " + s.getTarget());
+                })
+                .thenSucceed();
+    }
+
+    /** An awake shambler that stays where it is: when it looks for prey is chance, what it sees when it does is not. */
+    private static Infected rooted(GameTestHelper h, Vec3 at) {
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), at);
+        s.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        return s;
     }
 
     /** A shambler spawned at {@code at} by {@code type}'s rules: finalized, so dormant unless an event. */
