@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * The safehouses that are on ({@link SafehouseQuery}; decided item 51), as the ark uses them: warehouses open in them,
- * and pods land at those under the ark. Without apoc-facility there are none.
+ * and the ferry flies to those under the ark. Without apoc-facility there are none.
  */
 public final class Safehouses {
     /** What the GameTests ask instead (there is no apoc-facility there); null for the real one. */
@@ -32,7 +32,7 @@ public final class Safehouses {
         return testQuery != null ? testQuery : SafehouseQuery.get();
     }
 
-    /** The safehouses a pod can land at, by their generators: those in the landing area, the nearest the anchor first. */
+    /** The safehouses the ferry flies to, by their generators: those in the landing area, the nearest the anchor first. */
     public static List<BlockPos> underTheArk(MinecraftServer server) {
         Optional<LandingArea> area = LandingArea.current(server);
         ServerLevel surface = server.getLevel(ArkConfig.ship().surface());

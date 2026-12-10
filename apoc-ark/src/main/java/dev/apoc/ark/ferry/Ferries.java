@@ -9,7 +9,6 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -24,9 +23,10 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The ark's ferry (#222; decided item 53): it fetches people from the pads of camps and safehouses. The calling and the
- * extracting are apoc-raid's; the ferry only does as {@link PickupEvent} tells. It comes down when it is called, stands
- * on the pad in time, and leaves when the pickup does; called off, it turns round.
+ * The ark's ferry (#222; decided item 53): it fetches people from the pads of camps and safehouses, and brings them
+ * there from its berth ({@link FerryBerth}). The calling and the extracting are apoc-raid's; the ferry only does as
+ * {@link PickupEvent} tells. It comes down when it is called, stands on the pad in time, and leaves when the pickup
+ * does; called off, it turns round.
  *
  * <p>What is on its way lives in memory, as the pickups do: a restart forgets it. The entity ({@link Ferry}) is there
  * only while the pad's chunk is: it goes with the chunk, and comes back with it if it is still due there.
@@ -66,33 +66,45 @@ public final class Ferries {
     }
 
     /** The ferry visiting the pad over the block at {@code beacon}: the newest, if one is still flying off. */
-    public static Optional<FerryFlight> visiting(ServerLevel level, BlockPos beacon) {
-        GlobalPos at = GlobalPos.of(level.dimension(), beacon);
-        return VISITS.reversed().stream().filter(v -> v.beacon.equals(at)).findFirst().map(v -> v.flight);
+    public static Optional<FerryFlight> visiting(GlobalPos beacon) {
+        return VISITS.reversed().stream().filter(v -> v.beacon.equals(beacon)).findFirst().map(v -> v.flight);
+    }
+
+    /** A ferry visits the pad over the block at {@code beacon}, coming down facing {@code facing} (a yaw). */
+    static void visit(GlobalPos beacon, float facing, FerryFlight flight) {
+        VISITS.add(new Visit(beacon, facing, flight));
+    }
+
+    /** Takes away any ferry there at once. */
+    static void dismiss(GlobalPos beacon) {
+        VISITS.removeIf(visit -> {
+            if (!visit.beacon.equals(beacon)) return false;
+            if (visit.ferry != null) visit.ferry.discard();
+            return true;
+        });
     }
 
     @SubscribeEvent
     static void onCalled(PickupEvent.Called event) {
         long now = event.level().getGameTime();
         // It comes the way its caller faces, so its ramp comes down before them.
-        VISITS.add(new Visit(key(event.level(), event.pad()), Direction.fromYRot(event.by().getYRot()).toYRot(),
-                FerryFlight.coming(now, now + event.arrivesIn())));
+        visit(key(event.level(), event.pad()), event.by().getDirection().toYRot(), FerryFlight.coming(now, now + event.arrivesIn()));
     }
 
     @SubscribeEvent
     static void onDeparted(PickupEvent.Departed event) {
-        leave(event, false);
+        leave(key(event.level(), event.pad()), event.level().getGameTime(), false);
     }
 
     @SubscribeEvent
     static void onCancelled(PickupEvent.Cancelled event) {
-        leave(event, true);
+        leave(key(event.level(), event.pad()), event.level().getGameTime(), true);
     }
 
-    private static void leave(PickupEvent event, boolean turns) {
-        GlobalPos at = key(event.level(), event.pad());
+    /** The ferry there, if it has not been told to yet, leaves {@code now}; or turns back, if it is on its way. */
+    static void leave(GlobalPos beacon, long now, boolean turns) {
         for (Visit visit : VISITS) {
-            if (visit.beacon.equals(at) && visit.flight.leaves() == FerryFlight.STAYS) visit.fly(visit.flight.leaving(event.level().getGameTime(), turns));
+            if (visit.beacon.equals(beacon) && visit.flight.leaves() == FerryFlight.STAYS) visit.fly(visit.flight.leaving(now, turns));
         }
     }
 

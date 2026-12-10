@@ -61,7 +61,7 @@ class FerryFlightTest {
 
     @Test
     void oneThatWasThereAllAlongStands() {
-        FerryFlight there = FerryFlight.coming(0, 0);
+        FerryFlight there = FerryFlight.coming(5000, 5000);
         FerryFlight.Pose pose = there.at(5000);
         assertEquals(0, pose.up(), 1e-6);
         assertEquals(0, pose.on(), 1e-6);

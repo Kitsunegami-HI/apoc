@@ -322,7 +322,7 @@ public final class StandardPodTests {
     }
 
     /** The pod screen's answer counts only from a player standing at a landing pod. */
-    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
     public static void podChoiceNeedsThePodAtHand(GameTestHelper h) {
         ArkState state = ArkState.get(h.getLevel().getServer());
         BlockPos bay = state.spot(ArkPoint.POD_BAY).orElseThrow().pos();
@@ -335,21 +335,29 @@ public final class StandardPodTests {
             }
         }
         h.assertTrue(pod != null, "no landing pod in the pod bay");
-        PodPayloads.PodChoice choice = new PodPayloads.PodChoice(pod, PodLaunches.CAMP, BlockPos.ZERO);
+        BlockPos pick = new BlockPos(440, 0, 60);
+        CompletableFuture<SurveyReport> surveyed = prepare(h, pick);
+        PodPayloads.PodChoice choice = new PodPayloads.PodChoice(pod, PodLaunches.STANDARD, pick);
 
         ServerPlayer far = h.makeMockServerPlayerInLevel();
         ArkTravel.bringAboard(far, state.spot(ArkPoint.ARRIVALS).orElseThrow(), ApocArk.id("gametest"));
         h.assertFalse(PodScreens.choose(far, choice), "a choice from across the ark launched a pod");
         h.assertFalse(PodLaunches.launching(far), "a refused choice is on its way");
-        h.assertFalse(PodScreens.choose(far, new PodPayloads.PodChoice(far.blockPosition().below(), PodLaunches.CAMP, BlockPos.ZERO)),
+        h.assertFalse(PodScreens.choose(far, new PodPayloads.PodChoice(far.blockPosition().below(), PodLaunches.STANDARD, pick)),
                 "a choice naming a block that is no pod launched one");
 
         ServerPlayer near = atThePodBay(h);
-        h.assertTrue(PodScreens.choose(near, choice), "a choice at the pod did not launch it");
-        h.assertTrue(PodLaunches.launching(near), "the chosen pod is not on its way");
-        // Call it off: this test is about the choice, not the landing.
-        BlockPos home = h.absolutePos(new BlockPos(3, 1, 3));
-        near.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, Set.of(), 0, 0);
-        h.succeedWhen(() -> h.assertFalse(PodLaunches.launching(near), "the launch went on after the player left"));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(surveyed.isDone(), "the ground has not been surveyed"))
+                .thenExecute(() -> {
+                    h.assertFalse(PodScreens.choose(near, new PodPayloads.PodChoice(choice.pod(), PodLaunches.CAMP, BlockPos.ZERO)), "a pod launched for the camp: the ferry goes there");
+                    h.assertTrue(PodScreens.choose(near, choice), "a choice at the pod did not launch it");
+                    h.assertTrue(PodLaunches.launching(near), "the chosen pod is not on its way");
+                    // Call it off: this test is about the choice, not the landing.
+                    BlockPos home = h.absolutePos(new BlockPos(3, 1, 3));
+                    near.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, Set.of(), 0, 0);
+                })
+                .thenWaitUntil(() -> h.assertFalse(PodLaunches.launching(near), "the launch went on after the player left"))
+                .thenSucceed();
     }
 }

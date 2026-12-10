@@ -25,8 +25,8 @@ public final class PodPayloads {
      * @param pod        the pod block used, sent back with the choice
      * @param area       the landing area: the map is centred on its anchor
      * @param surveying  how far the area's preparation has got, 0–99, or -1 once it is ready ({@link LandingPregen})
-     * @param standard   whether the standard pod can launch (the pod bay works); the others always can
-     * @param safehouses the safehouses it can land at, by their generators
+     * @param standard   whether the standard pod can launch (the pod bay works)
+     * @param safehouses the safehouses under the ark, by their generators, to mark on the map
      */
     public record OpenPodScreen(BlockPos pod, LandingArea area, int surveying, boolean standard, List<BlockPos> safehouses) implements CustomPacketPayload {
         public static final Type<OpenPodScreen> TYPE = new Type<>(ApocArk.id("pod_screen"));
@@ -45,9 +45,8 @@ public final class PodPayloads {
     }
 
     /**
-     * The player's choice on the pod screen: the kind of pod ({@link PodLaunches#CAMP}, {@link PodLaunches#STANDARD} or
-     * {@link PodLaunches#SAFEHOUSE}) and where to: the point picked on the map (its y does not count), or the safehouse's
-     * generator.
+     * The player's choice on the pod screen: the kind of pod (for now only {@link PodLaunches#STANDARD}) and where to: the
+     * point picked on the map (its y does not count).
      */
     public record PodChoice(BlockPos pod, ResourceLocation kind, BlockPos target) implements CustomPacketPayload {
         public static final Type<PodChoice> TYPE = new Type<>(ApocArk.id("pod_choice"));

@@ -10,6 +10,8 @@ public enum ArkPoint {
     ARRIVALS("arrivals"),
     /** Where the landing pods are. */
     POD_BAY("pod_bay"),
+    /** The middle of the ferry's berth, 7 by 7; the ferry stands there facing the way the marker does. */
+    BERTH("berth"),
     /** Where casualties are brought; its beds are the only ones that set a respawn point. */
     INFIRMARY("infirmary"),
     /** Where the infected are brought. */

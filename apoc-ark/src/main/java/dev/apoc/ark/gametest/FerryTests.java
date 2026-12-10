@@ -9,6 +9,7 @@ import dev.apoc.lib.service.PickupQuery;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -85,7 +86,7 @@ public final class FerryTests {
                 })
                 .thenExecuteAfter(2, () -> {
                     h.assertTrue(ferries(h).size() == 2, "ferries at the pad: " + ferries(h).size());
-                    FerryFlight next = Ferries.visiting(h.getLevel(), pad(h).beacon()).orElseThrow();
+                    FerryFlight next = Ferries.visiting(GlobalPos.of(h.getLevel().dimension(), pad(h).beacon())).orElseThrow();
                     h.assertTrue(next.leaves() == FerryFlight.STAYS, "the one called second is called off too");
                     NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(h.getLevel(), pad(h)));
                 })

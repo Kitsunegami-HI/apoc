@@ -25,13 +25,15 @@ public final class ArkBlocks {
     public static final DeferredBlock<Block> LANDING_POD_BASE = BLOCKS.registerSimpleBlock("landing_pod_base",
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 6f).sound(SoundType.METAL));
     /**
-     * The warehouse cabinet and the delivery machine. Fixtures of the hull, camps and safehouses: in survival nobody
-     * breaks one or takes one along.
+     * The warehouse cabinet, the delivery machine and the ferry desk. Fixtures of the hull, camps and safehouses: in
+     * survival nobody breaks one or takes one along.
      */
     public static final DeferredBlock<FacingBlock.WarehouseCabinet> WAREHOUSE_CABINET = BLOCKS.register("warehouse_cabinet",
             () -> new FacingBlock.WarehouseCabinet(fixture()));
     public static final DeferredBlock<FacingBlock.DeliveryMachine> DELIVERY_MACHINE = BLOCKS.register("delivery_machine",
             () -> new FacingBlock.DeliveryMachine(fixture()));
+    public static final DeferredBlock<FacingBlock.FerryDesk> FERRY_DESK = BLOCKS.register("ferry_desk",
+            () -> new FacingBlock.FerryDesk(fixture()));
 
     private ArkBlocks() {}
 

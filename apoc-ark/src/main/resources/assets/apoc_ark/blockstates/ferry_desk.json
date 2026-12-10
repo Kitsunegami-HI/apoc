@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_ark:block/ferry_desk"
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/ferry_desk",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/ferry_desk",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/ferry_desk",
+      "y": 270
+    }
+  }
+}

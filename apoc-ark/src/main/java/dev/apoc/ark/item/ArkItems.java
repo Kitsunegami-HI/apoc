@@ -24,6 +24,7 @@ public final class ArkItems {
     public static final DeferredItem<BlockItem> LANDING_POD_BASE = ITEMS.registerSimpleBlockItem(ArkBlocks.LANDING_POD_BASE);
     public static final DeferredItem<BlockItem> WAREHOUSE_CABINET = ITEMS.registerSimpleBlockItem(ArkBlocks.WAREHOUSE_CABINET);
     public static final DeferredItem<BlockItem> DELIVERY_MACHINE = ITEMS.registerSimpleBlockItem(ArkBlocks.DELIVERY_MACHINE);
+    public static final DeferredItem<BlockItem> FERRY_DESK = ITEMS.registerSimpleBlockItem(ArkBlocks.FERRY_DESK);
     /** Used up by a landing pod launched for a point of the player's choosing ({@code PodLaunches}). */
     public static final DeferredItem<Item> DROP_POD = ITEMS.registerSimpleItem("drop_pod");
 
@@ -43,6 +44,7 @@ public final class ArkItems {
             event.accept(LANDING_POD_BASE);
             event.accept(WAREHOUSE_CABINET);
             event.accept(DELIVERY_MACHINE);
+            event.accept(FERRY_DESK);
         }
     }
 }
