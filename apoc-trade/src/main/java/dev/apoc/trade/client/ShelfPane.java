@@ -2,12 +2,15 @@ package dev.apoc.trade.client;
 
 import dev.apoc.trade.shelf.ShelfView;
 import dev.apoc.ui.client.Rect;
+import dev.apoc.ui.client.TextBlock;
 import dev.apoc.ui.client.UiDraw;
+import dev.apoc.ui.client.UiIcon;
 import dev.apoc.ui.client.UiSkin;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
+import net.minecraft.network.chat.Component;
 
 /**
  * What one tab of a {@link ShelfScreen} shows, below the tabs. It is laid out anew each time it comes up or the window
@@ -53,6 +56,15 @@ abstract class ShelfPane {
             drawTrust(g, trustBox, mx, my);
         });
         return new Halves(listInner.withoutBottom(trustBox.height()), detailBox.inset(skin.padding() / 2 + 2));
+    }
+
+    /** A part of a price, {@code n} times, and what the player has of it. */
+    protected static TextBlock.Line costLine(ShelfView.CostLine c, long n) {
+        boolean other = c.kind() == ShelfView.CostKind.OTHER;
+        Component have = Component.translatable("apoc_trade.shelf.have", other ? Component.translatable(c.payable() ? "apoc_trade.shelf.can_pay" : "apoc_trade.shelf.cannot_pay")
+                : Component.literal(String.valueOf(c.have())));
+        boolean enough = other ? c.payable() : c.have() >= c.amount() * n;
+        return TextBlock.Line.of(UiIcon.item(c.icon()), Component.empty().append(c.text()).append(" ").append(have), enough ? UiSkin.PRICE : UiSkin.PRICE_SHORT);
     }
 
     protected void drawTrust(GuiGraphics g, Rect box, int mouseX, int mouseY) {

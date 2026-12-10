@@ -1,0 +1,4 @@
+{
+  "items": "apoc_trade:blueprint_fragment",
+  "reward": {"type": "apoc_trade:unlock", "unlock": "apoc_trade:chainmail", "pieces": 1}
+}

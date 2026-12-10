@@ -10,11 +10,12 @@ import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.commission.Commissions;
 import dev.apoc.trade.merchant.Merchant;
-import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
+import dev.apoc.trade.research.Unlocks;
 import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.shelf.ShelfMenu;
+import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.ui.client.ItemGrid;
 import dev.apoc.ui.client.NumberInput;
@@ -41,6 +42,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
@@ -170,6 +172,29 @@ public final class TradeScenes {
                         buy(s);
                     });
                 }, s -> new double[] {0, 0}),
+                new Scene("merchant_research", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> {
+                    money(p, 900);
+                    Unlocks.take(p, ApocTrade.id("bottled_experience"));
+                    Unlocks.setNotes(p, 3);
+                    p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI, 12));
+                }, s -> clickTab(s, 2), s -> new double[] {0, 0}),
+                new Scene("merchant_researching", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> {
+                    money(p, 900);
+                    Unlocks.take(p, ApocTrade.id("bottled_experience"));
+                    Unlocks.setNotes(p, 3);
+                    p.getInventory().add(new ItemStack(Items.LAPIS_LAZULI, 16));
+                    Unlocks.research(p, ApocTrade.id("mages"), ApocTrade.id("bottled_experience"));
+                }, s -> clickTab(s, 2), s -> new double[] {0, 0}),
+                new Scene("merchant_research_locked", TradePoints.Kind.SHELF, ApocTrade.id("military"), p -> {
+                    money(p, 900);
+                    Unlocks.take(p, ApocTrade.id("chainmail"));
+                    Unlocks.setNotes(p, 5);
+                    p.getInventory().add(new ItemStack(Items.CHAIN, 8));
+                }, s -> clickTab(s, 3), s -> new double[] {0, 0}),
+                new Scene("locked_recipe", TradePoints.Kind.SHELF, MARKET, p -> {
+                    Unlocks.take(p, ApocTrade.id("chainmail"));
+                    Unlocks.givePieces(p, ApocTrade.id("chainmail"), 1);
+                }, s -> {}, s -> new double[] {0, 0}),
                 new Scene("merchant_buyback", TradePoints.Kind.SHELF, ApocTrade.id("smith"), p -> {
                     money(p, 900);
                     p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 40));
@@ -335,6 +360,8 @@ public final class TradeScenes {
                         } catch (RuntimeException e) {
                             LOG.warn("apoc-trade scene {}: the script failed", shot.scene().name(), e);
                         }
+                    } else if (mc.screen instanceof CraftingScreen screen) {
+                        cursor(mc, new double[] {screen.getGuiLeft() + 132, screen.getGuiTop() + 43});
                     } else {
                         LOG.warn("apoc-trade scene {}: no trade screen open ({})", shot.scene().name(), mc.screen);
                     }
@@ -411,6 +438,12 @@ public final class TradeScenes {
                     level.addFreshEntity(merchant);
                     if (!scene.name().equals("merchants") && scene.id().getPath().equals(id)) player.interactOn(merchant, InteractionHand.MAIN_HAND);
                 }
+                return;
+            }
+            if (scene.name().equals("locked_recipe")) {
+                level.setBlockAndUpdate(BLOCK, Blocks.CRAFTING_TABLE.defaultBlockState());
+                player.openMenu(Blocks.CRAFTING_TABLE.defaultBlockState().getMenuProvider(level, BLOCK));
+                for (int slot : new int[] {1, 2, 3, 4, 6}) player.containerMenu.getSlot(slot).set(new ItemStack(Items.CHAIN));
                 return;
             }
             if (scene.kind() == TradePoints.Kind.RECYCLER) RecyclerMenu.open(player, at, point);
