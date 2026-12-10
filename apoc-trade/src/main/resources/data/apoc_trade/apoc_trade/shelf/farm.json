@@ -1,0 +1,30 @@
+{
+  "title": {"translate": "apoc_trade.merchant.farm.shelf"},
+  "offers": [
+    {
+      "id": "bread",
+      "price": [{"type": "apoc:money", "amount": 20}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:bread", "count": 3}}
+    },
+    {
+      "id": "beef",
+      "price": [{"type": "apoc:money", "amount": 35}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:cooked_beef", "count": 3}}
+    },
+    {
+      "id": "stew",
+      "price": [{"type": "apoc:money", "amount": 18}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:mushroom_stew"}}
+    },
+    {
+      "id": "pie",
+      "price": [{"type": "apoc:money", "amount": 25}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:pumpkin_pie", "count": 2}}
+    },
+    {
+      "id": "carrots",
+      "price": [{"type": "apoc:money", "amount": 12}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:carrot", "count": 4}}
+    }
+  ]
+}

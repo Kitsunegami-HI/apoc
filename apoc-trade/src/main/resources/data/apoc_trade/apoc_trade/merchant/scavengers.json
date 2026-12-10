@@ -1,0 +1,12 @@
+{
+  "name": {"translate": "apoc_trade.merchant.scavengers.name"},
+  "skin": "minecraft:textures/entity/player/wide/efe.png",
+  "shelf": "apoc_trade:scavengers",
+  "faction": "apoc_trade:scavengers",
+  "greetings": [
+    {"translate": "apoc_trade.merchant.scavengers.greeting.1"},
+    {"translate": "apoc_trade.merchant.scavengers.greeting.2"},
+    {"translate": "apoc_trade.merchant.scavengers.greeting.3"},
+    {"translate": "apoc_trade.merchant.scavengers.greeting.4"}
+  ]
+}

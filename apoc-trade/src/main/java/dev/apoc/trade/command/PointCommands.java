@@ -62,7 +62,7 @@ final class PointCommands {
                         .executes(c -> list(c.getSource())));
     }
 
-    private static SuggestionProvider<CommandSourceStack> suggest(CodecJsonLoader<?> loader) {
+    static SuggestionProvider<CommandSourceStack> suggest(CodecJsonLoader<?> loader) {
         return (c, builder) -> SharedSuggestionProvider.suggestResource(loader.entries().keySet(), builder);
     }
 
@@ -99,7 +99,7 @@ final class PointCommands {
         return all.size();
     }
 
-    private static String describe(GlobalPos at) {
+    static String describe(GlobalPos at) {
         BlockPos p = at.pos();
         return at.dimension().location() + " " + p.getX() + " " + p.getY() + " " + p.getZ();
     }

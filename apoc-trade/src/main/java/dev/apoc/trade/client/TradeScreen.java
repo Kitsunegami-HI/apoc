@@ -16,6 +16,7 @@ import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 
@@ -101,7 +102,7 @@ abstract class TradeScreen<M extends PointMenu<V>, V> extends UiMenuScreen<M> {
         noticeAt = Util.getMillis();
     }
 
-    /** Draws the last outcome in {@code box} while it is fresh. */
+    /** Draws the last outcome at the bottom of {@code box}, as wide as it and as many lines as it takes, while it is fresh. */
     protected void drawNotice(GuiGraphics g, Rect box) {
         if (notice == null) return;
         long age = Util.getMillis() - noticeAt;
@@ -109,16 +110,16 @@ abstract class TradeScreen<M extends PointMenu<V>, V> extends UiMenuScreen<M> {
         int colour = UiSkin.get().colour(noticeOk ? UiSkin.POSITIVE : UiSkin.NEGATIVE);
         int alpha = age < NOTICE_MS - 600 ? 255 : (int) (255 * (NOTICE_MS - age) / 600);
         if (alpha < 8) return;
-        boolean cut = UiDraw.textIn(g, notice, box, colour & 0x00FFFFFF | alpha << 24, UiDraw.Align.CENTRE);
-        if (cut && box.contains(lastMouseX, lastMouseY)) ui.tooltip(notice);
+        List<FormattedCharSequence> lines = UiDraw.wrap(notice, box.width());
+        int y = box.bottom() - lines.size() * UiDraw.font().lineHeight;
+        for (FormattedCharSequence line : lines) {
+            UiDraw.text(g, line, box.centreX() - UiDraw.font().width(line) / 2, y, colour & 0x00FFFFFF | alpha << 24);
+            y += UiDraw.font().lineHeight;
+        }
     }
-
-    private int lastMouseX, lastMouseY;
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        lastMouseX = mouseX;
-        lastMouseY = mouseY;
         checkView();
         super.render(g, mouseX, mouseY, partialTick);
     }

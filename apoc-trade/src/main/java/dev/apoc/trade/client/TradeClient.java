@@ -1,6 +1,7 @@
 package dev.apoc.trade.client;
 
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.point.TradeMenus;
@@ -10,6 +11,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 /** The trade screens on the client: which screen opens for which menu, and what the server sends them. */
@@ -21,6 +23,11 @@ public final class TradeClient {
     static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(TradeMenus.SHELF.get(), ShelfScreen::new);
         event.register(TradeMenus.RECYCLER.get(), RecyclerScreen::new);
+    }
+
+    @SubscribeEvent
+    static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Merchant.TYPE.get(), MerchantRenderer::new);
     }
 
     /** A new view for the menu that is open, if it is that menu. */

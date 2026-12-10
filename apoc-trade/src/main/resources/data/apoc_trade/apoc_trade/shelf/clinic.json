@@ -1,0 +1,28 @@
+{
+  "title": {"translate": "apoc_trade.merchant.clinic.shelf"},
+  "offers": [
+    {
+      "id": "healing",
+      "price": [{"type": "apoc:money", "amount": 60}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:healing"}}}},
+      "limit": 4
+    },
+    {
+      "id": "regeneration",
+      "price": [{"type": "apoc:money", "amount": 90}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}},
+      "limit": 2
+    },
+    {
+      "id": "milk",
+      "price": [{"type": "apoc:money", "amount": 20}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:milk_bucket"}}
+    },
+    {
+      "id": "golden_apple",
+      "price": [{"type": "apoc:money", "amount": 120}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:golden_apple"}},
+      "limit": 2
+    }
+  ]
+}

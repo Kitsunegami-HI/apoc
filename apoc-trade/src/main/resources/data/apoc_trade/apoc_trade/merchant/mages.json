@@ -1,0 +1,12 @@
+{
+  "name": {"translate": "apoc_trade.merchant.mages.name"},
+  "skin": "minecraft:textures/entity/player/wide/noor.png",
+  "shelf": "apoc_trade:mages",
+  "faction": "apoc_trade:mages",
+  "greetings": [
+    {"translate": "apoc_trade.merchant.mages.greeting.1"},
+    {"translate": "apoc_trade.merchant.mages.greeting.2"},
+    {"translate": "apoc_trade.merchant.mages.greeting.3"},
+    {"translate": "apoc_trade.merchant.mages.greeting.4"}
+  ]
+}
