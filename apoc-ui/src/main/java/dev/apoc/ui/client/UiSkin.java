@@ -24,11 +24,11 @@ import org.slf4j.Logger;
  *
  * <p>A mod may keep colours and sizes of its own in a skin, so packs restyle them too: it reads them with a default,
  * as in {@code skin.colour("apoc_medical.wound_severe", 0xFFC04040)} (section {@code apoc_medical}, key
- * {@code wound_severe}), and names them in its own README. Likewise sprites of its own: {@code new UiSprite("body")}
- * draws {@code skin/<skin>/body} of the skin in effect.
+ * {@code wound_severe}), and names them in its own README. Likewise sprites of its own: {@code skin.sprite("body")} is
+ * {@code skin/<skin>/body} in the atlas, or the default skin's.
  */
 public final class UiSkin {
-    // Colours the library uses (all in the shipped ui_style.json): text, lines, fills.
+    // Colours the library uses (all in the shipped copper.json): text, lines, fills.
     public static final String TITLE = "text.title";
     public static final String BODY = "text.body";
     public static final String MUTED = "text.muted";
@@ -47,6 +47,8 @@ public final class UiSkin {
     public static final String TAB_TEXT = "text.tab";
     public static final String TAB_TEXT_SELECTED = "text.tab_selected";
     public static final String TOOLTIP_TITLE = "text.tooltip_title";
+    /** A tooltip's other lines; a skin that gives {@link #BODY} but not this uses its body colour. */
+    public static final String TOOLTIP = "text.tooltip";
     public static final String DIVIDER = "lines.divider";
     /** The line through something that cannot be had (a sold-out offer's name). */
     public static final String STRIKE = "lines.strike";
@@ -98,7 +100,8 @@ public final class UiSkin {
     private final UiSkin below;
     /** Every skin sprite the packs have. */
     private final Set<ResourceLocation> sprites;
-    private final Map<String, ResourceLocation> resolved = new ConcurrentHashMap<>();
+    private final Map<String, ResourceLocation> byName = new ConcurrentHashMap<>();
+    private final Map<ResourceLocation, ResourceLocation> byKey = new ConcurrentHashMap<>();
 
     private UiSkin(ResourceLocation id, SkinSpec spec, @Nullable UiSkin below, Set<ResourceLocation> sprites) {
         this.id = id;
@@ -176,14 +179,20 @@ public final class UiSkin {
      */
     public static void load(Map<ResourceLocation, SkinSpec> specs, Set<ResourceLocation> sprites) {
         Set<ResourceLocation> have = Set.copyOf(sprites);
-        UiSkin base = new UiSkin(Skins.DEFAULT, specs.getOrDefault(Skins.DEFAULT, SkinSpec.EMPTY).over(SkinSpec.STANDARD), null, have);
+        UiSkin base = new UiSkin(Skins.DEFAULT, specs.getOrDefault(Skins.DEFAULT, SkinSpec.EMPTY).filled().over(SkinSpec.STANDARD), null, have);
         Map<ResourceLocation, UiSkin> loaded = new LinkedHashMap<>();
         loaded.put(Skins.DEFAULT, base);
         specs.forEach((id, spec) -> {
-            if (!id.equals(Skins.DEFAULT)) loaded.put(id, new UiSkin(id, spec.over(base.spec), base, have));
+            if (!id.equals(Skins.DEFAULT)) loaded.put(id, new UiSkin(id, spec.filled().over(base.spec), base, have));
         });
         skins = Collections.unmodifiableMap(loaded);
         reported.clear();
+    }
+
+    /** @deprecated {@link #load} the skins; this keeps only the default one. */
+    @Deprecated
+    public static void set(SkinSpec spec) {
+        load(Map.of(Skins.DEFAULT, spec), Set.of());
     }
 
     /** The skin's id. */
@@ -196,11 +205,19 @@ public final class UiSkin {
      * (and if neither has it, its own, which draws as the missing texture).
      */
     public ResourceLocation sprite(String name) {
-        return resolved.computeIfAbsent(name, n -> {
+        return byName.computeIfAbsent(name, n -> {
             ResourceLocation own = Skins.sprite(id, n);
             if (below == null || sprites.contains(own)) return own;
             ResourceLocation fallback = below.sprite(n);
             return sprites.contains(fallback) ? fallback : own;
+        });
+    }
+
+    /** What to draw for {@code sprite}: for one of {@link UiSprites}, this skin's; any other id is itself. */
+    public ResourceLocation sprite(ResourceLocation sprite) {
+        return byKey.computeIfAbsent(sprite, s -> {
+            String name = UiSprites.name(s);
+            return name != null ? sprite(name) : s;
         });
     }
 

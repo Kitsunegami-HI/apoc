@@ -301,6 +301,13 @@ public final class ShelfTests {
             ShelfTrade.Result r = ShelfTrade.buy(player, RATIONS, rations(), SECRET);
             h.assertTrue(r.outcome() == ShelfTrade.Outcome.HIDDEN, "the hidden offer should not sell: " + r);
             h.assertTrue(player.getInventory().countItem(Items.DIAMOND) == 0, "the hidden diamond was given");
+
+            // Asking for two says no more about it, even of one sold one at a time.
+            Shelf shelf = new Shelf(Optional.empty(), 60, List.of(new Shelf.Offer(Optional.of("function"), Optional.empty(), List.of(),
+                    new Rewards.RunFunction(ApocTrade.id("gametest/nothing")), Optional.empty(), rations().offers().get(SECRET).condition())));
+            h.assertTrue(shelf.offers().get(0).oneAtATime(), "a function goes one at a time");
+            r = ShelfTrade.buy(player, ApocTrade.id("gametest/hidden"), shelf, 0, 2);
+            h.assertTrue(r.outcome() == ShelfTrade.Outcome.HIDDEN, "two of a hidden offer should be hidden too: " + r);
         } finally {
             TestPlayers.leave(player);
         }

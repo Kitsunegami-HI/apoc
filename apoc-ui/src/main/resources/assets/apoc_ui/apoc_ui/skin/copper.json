@@ -18,7 +18,8 @@
     "button_disabled": "#77726A",
     "tab": "#A39C8E",
     "tab_selected": "#F0C890",
-    "tooltip_title": "#F0C890"
+    "tooltip_title": "#F0C890",
+    "tooltip": "#E6E0D2"
   },
   "lines": {
     "divider": "#3A3C42",

@@ -23,16 +23,7 @@ public final class UiDraw {
         return Minecraft.getInstance().font;
     }
 
-    /** {@code sprite} of the skin in effect, over {@code r}. */
-    public static void sprite(GuiGraphics g, UiSprite sprite, Rect r) {
-        sprite(g, sprite.id(), r);
-    }
-
-    public static void sprite(GuiGraphics g, UiSprite sprite, int x, int y, int width, int height) {
-        sprite(g, sprite.id(), x, y, width, height);
-    }
-
-    /** The atlas sprite {@code sprite} as it is (not the skin's). */
+    /** A sprite of the GUI atlas; one of {@link UiSprites} is the skin in effect's. */
     public static void sprite(GuiGraphics g, ResourceLocation sprite, Rect r) {
         sprite(g, sprite, r.x(), r.y(), r.width(), r.height());
     }
@@ -40,20 +31,16 @@ public final class UiDraw {
     public static void sprite(GuiGraphics g, ResourceLocation sprite, int x, int y, int width, int height) {
         if (width <= 0 || height <= 0) return;
         RenderSystem.enableBlend();
-        g.blitSprite(sprite, x, y, width, height);
+        g.blitSprite(UiSkin.get().sprite(sprite), x, y, width, height);
         RenderSystem.disableBlend();
     }
 
     /** A sprite multiplied by {@code argb}: draw such sprites light (white or grey) so any colour works. */
-    public static void tinted(GuiGraphics g, UiSprite sprite, Rect r, int argb) {
-        tinted(g, sprite.id(), r, argb);
-    }
-
     public static void tinted(GuiGraphics g, ResourceLocation sprite, Rect r, int argb) {
         if (r.isEmpty()) return;
         g.setColor((argb >> 16 & 0xFF) / 255f, (argb >> 8 & 0xFF) / 255f, (argb & 0xFF) / 255f, (argb >>> 24) / 255f);
         RenderSystem.enableBlend();
-        g.blitSprite(sprite, r.x(), r.y(), r.width(), r.height());
+        g.blitSprite(UiSkin.get().sprite(sprite), r.x(), r.y(), r.width(), r.height());
         RenderSystem.disableBlend();
         g.setColor(1, 1, 1, 1);
     }

@@ -58,6 +58,7 @@ public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<Stri
             "text.tab", 0xFFA39C8E,
             "text.tab_selected", 0xFFF0C890,
             "text.tooltip_title", 0xFFF0C890,
+            "text.tooltip", 0xFFE6E0D2,
             "lines.divider", 0xFF3A3C42,
             "lines.strike", 0xFFE06050,
             "lines.focus", 0xFFD98A4E,
@@ -102,6 +103,15 @@ public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<Stri
         Map<String, Integer> m = new LinkedHashMap<>(below.metrics);
         m.putAll(metrics);
         return new SkinSpec(name.isPresent() ? name : below.name, shadow.isPresent() ? shadow : below.shadow, c, m);
+    }
+
+    /** This skin with {@code text.tooltip}, where it gives {@code text.body} without it, set to that. */
+    public SkinSpec filled() {
+        Integer body = colours.get("text.body");
+        if (body == null || colours.containsKey("text.tooltip")) return this;
+        Map<String, Integer> c = new LinkedHashMap<>(colours);
+        c.put("text.tooltip", body);
+        return new SkinSpec(name, shadow, c, metrics);
     }
 
     /** What of the library's own ({@code shadow}, and each standard colour and size) this skin does not give. */

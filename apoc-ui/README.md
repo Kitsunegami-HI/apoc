@@ -105,7 +105,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
   ```
 - ID 为空或没有哪个资源包有这套皮肤时用 copper，日志里每个 ID 只报一次（重载资源后会重新报）。
 - 组件读当前生效的皮肤 `UiSkin.get()`：代码里设的（`UiSkin.use`），否则当前 apoc-ui 屏幕的，否则 copper。提示框用请求它的那个组件的皮肤画。
-- mod 自己的精灵图也可以跟着皮肤换：`new UiSprite("body")` 画当前皮肤的 `skin/<路径>/body`，没有就取 copper 的。
+- `UiSprites` 里的 ID 是键，不是图集里的位置：用 `UiDraw` 画，它会换成当前皮肤的那张（`UiSkin.sprite`）。mod 自己的精灵图也可以跟着皮肤换：`UiSkin.get().sprite("body")` 是当前皮肤的 `skin/<路径>/body`，没有就取 copper 的。
 
 ### 样式 json
 
@@ -132,7 +132,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 | 键 | 用处 |
 | --- | --- |
 | `text.title` | 标题、详情里的名字、数字输入的光标 |
-| `text.body` | 正文、列表行、数字输入里的数字、提示框的正文 |
+| `text.body` | 正文、列表行、数字输入里的数字 |
 | `text.muted` | 次要文字、置灰的行、空列表的提示 |
 | `text.header` | 列表表头、详情里的小标题 |
 | `text.positive`、`text.negative` | 涨、跌；接受、拒绝的原因 |
@@ -142,6 +142,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 | `text.button`、`text.button_hover`、`text.button_disabled` | 按钮文字的三态 |
 | `text.tab`、`text.tab_selected` | 页签文字 |
 | `text.tooltip_title` | 提示框（多行时）的第一行 |
+| `text.tooltip` | 提示框的其他行；一套皮肤写了 `text.body` 没写它时，用自己的 `text.body` |
 | `lines.divider` | 表头下的分隔线 |
 | `lines.strike` | 删除线（拿不到的东西的名字） |
 | `lines.focus` | 有焦点的输入框、被描边的物品格 |

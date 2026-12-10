@@ -1,5 +1,7 @@
 package dev.apoc.ui.client.gametest;
 
+import dev.apoc.ui.ApocUi;
+import dev.apoc.ui.Skins;
 import dev.apoc.ui.client.CountingLabel;
 import dev.apoc.ui.client.DropCheck;
 import dev.apoc.ui.client.DropTarget;
@@ -27,6 +29,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -34,11 +37,15 @@ import net.minecraft.world.item.Items;
  * Development only (not in the jar): every widget on two made-up screens, to look at in both languages and at every
  * GUI scale ({@link UiScenes}). {@link Mode#SHOP} is a shop (tabs, a list with dimmed rows, details, a quantity, a buy
  * button, a balance that counts); {@link Mode#DRAG} drags items from an inventory onto body parts and into a bin (drop
- * targets that accept and refuse), with progress bars and the other button states. The data is made up; the strings
+ * targets that accept and refuse), with progress bars and the other button states; {@link Mode#SKINS} is two panels with
+ * the same widgets, the second in a skin of its own. The data is made up; the strings
  * are here rather than in the language files, which ship.
  */
 public final class UiGallery extends UiScreen {
-    public enum Mode { SHOP, DRAG }
+    public enum Mode { SHOP, DRAG, SKINS }
+
+    /** A development-only skin ({@code apoc_ui/skin/gametest/loud.json}): other colours and sizes, copper's sprites. */
+    static final ResourceLocation LOUD = ApocUi.id("gametest/loud");
 
     /** A made-up offer. */
     record Offer(ItemStack stack, long price, int left, @Nullable String reason, int category) {}
@@ -122,6 +129,7 @@ public final class UiGallery extends UiScreen {
     // Widgets of the current layout.
     private CountingLabel balanceLabel;
     private ScrollList<Offer> list;
+    private ScrollList<Offer> plainList;
     private TextBlock details;
     private NumberInput amount;
     private UiButton buy;
@@ -132,7 +140,7 @@ public final class UiGallery extends UiScreen {
     private TextBlock events;
 
     public UiGallery(Mode mode) {
-        super(Component.literal(t(mode == Mode.SHOP ? "shop" : "drag")));
+        super(Component.literal(t(mode == Mode.DRAG ? "drag" : "shop")));
         this.mode = mode;
     }
 
@@ -172,6 +180,10 @@ public final class UiGallery extends UiScreen {
 
     @Override
     protected void init() {
+        if (mode == Mode.SKINS) {
+            initSkins();
+            return;
+        }
         UiSkin skin = UiSkin.get();
         int w = Math.min(width - 16, mode == Mode.SHOP ? 400 : 360);
         int h = Math.min(height - 16, mode == Mode.SHOP ? 280 : 260);
@@ -179,6 +191,36 @@ public final class UiGallery extends UiScreen {
         addRenderableWidget(UiButton.close(panel, this::onClose));
         if (mode == Mode.SHOP) initShop(panel, skin);
         else initDrag(panel, skin);
+    }
+
+    private void initSkins() {
+        Rect all = Rect.centred(width, height, Math.min(width - 16, 400), Math.min(height - 16, 200));
+        Panel plain = addPanel(new Panel(all.left(all.width() / 2 - 2), Component.literal(Skins.DEFAULT.toString())));
+        fillSkinPanel(plain);
+        plainList = list;
+        Panel loud = addPanel(new Panel(all.right(all.width() / 2 - 2), Component.literal(LOUD.toString())).skin(LOUD));
+        try (UiSkin.Scope in = building(loud)) {
+            fillSkinPanel(loud);
+        }
+    }
+
+    private void fillSkinPanel(Panel panel) {
+        UiSkin skin = UiSkin.get();
+        addRenderableWidget(UiButton.close(panel, this::onClose));
+        Rect body = panel.content();
+        addRenderableWidget(new TabBar(body.top(skin.metric(UiSkin.TAB_HEIGHT)))).tabs(List.of(c("tab0"), c("tab1"), c("tab2")));
+        Rect foot = body.bottom(skin.buttonHeight());
+        addRenderableWidget(new NumberInput(foot.left(60), 1, 64, 3));
+        addRenderableWidget(new UiButton(foot.withoutLeft(64), c("buy"), b -> {}));
+        Rect grid = body.withoutBottom(skin.buttonHeight() + skin.gap()).bottom(skin.slotSize());
+        addRenderableWidget(new ItemGrid(grid.x(), grid.y(), 6, 1, inventory::get));
+        Rect rest = body.withoutTop(skin.metric(UiSkin.TAB_HEIGHT)).withoutBottom(skin.buttonHeight() + skin.slotSize() + 2 * skin.gap());
+        list = addRenderableWidget(new ScrollList<Offer>(rest)).columns(List.of(
+                ScrollList.Column.icon(o -> UiIcon.item(o.stack())),
+                ScrollList.Column.text(c("item"), 1, o -> o.stack().getHoverName()),
+                ScrollList.Column.fixed(c("price"), 36, UiDraw.Align.RIGHT, o -> Component.literal(String.valueOf(o.price())))))
+                .header(true).rows(OFFERS).select(OFFERS.get(0))
+                .tooltip(o -> List.of(o.stack().getHoverName(), c("n_left", o.left())));
     }
 
     private void initShop(Panel panel, UiSkin skin) {
@@ -370,6 +412,12 @@ public final class UiGallery extends UiScreen {
     }
 
     // --- the harness's handles
+
+    /** The first panel's list in SKINS mode ({@link #list} is the second's). */
+    @Nullable
+    ScrollList<Offer> plainList() {
+        return plainList;
+    }
 
     /** The shop's list (null in DRAG mode). */
     @Nullable

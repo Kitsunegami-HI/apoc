@@ -37,6 +37,9 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocUi.MODID, value = Dist.CLIENT)
 public final class UiClient {
     private static final Logger LOG = LogUtils.getLogger();
+    /** @deprecated each skin has a file: {@link Skins#styleFile}; this is the default skin's. */
+    @Deprecated
+    public static final ResourceLocation SKIN_FILE = Skins.styleFile(Skins.DEFAULT);
 
     static {
         UiSkin.screenSkin(() -> {

@@ -198,7 +198,7 @@ public final class UiLayer {
     /**
      * Shows {@code lines} as this frame's tooltip, over everything (the last call in a frame wins). Lines without a
      * colour of their own take the skin's: the first {@code text.tooltip_title} if there are several, the rest
-     * {@code text.body}.
+     * {@code text.tooltip}.
      */
     public void tooltip(List<Component> lines) {
         if (lines.isEmpty()) return;
@@ -207,7 +207,7 @@ public final class UiLayer {
         for (int i = 0; i < lines.size(); i++) {
             Component line = lines.get(i);
             if (line.getStyle().getColor() == null) {
-                line = line.copy().withColor(skin.colour(i == 0 && lines.size() > 1 ? UiSkin.TOOLTIP_TITLE : UiSkin.BODY));
+                line = line.copy().withColor(skin.colour(i == 0 && lines.size() > 1 ? UiSkin.TOOLTIP_TITLE : UiSkin.TOOLTIP));
             }
             styled.add(line);
         }

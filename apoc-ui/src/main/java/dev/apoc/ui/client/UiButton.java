@@ -9,6 +9,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import org.lwjgl.glfw.GLFW;
 
 /**
@@ -93,7 +94,7 @@ public class UiButton extends AbstractButton {
             if (isHovered()) showTooltip(List.of(getMessage()));
             return;
         }
-        UiSprite sprite = !active ? UiSprites.BUTTON_DISABLED
+        ResourceLocation sprite = !active ? UiSprites.BUTTON_DISABLED
                 : pressed ? UiSprites.BUTTON_PRESSED : lit ? UiSprites.BUTTON_HOVER : UiSprites.BUTTON;
         UiDraw.sprite(g, sprite, r);
         int colour = skin.colour(!active ? UiSkin.BUTTON_TEXT_DISABLED : lit ? UiSkin.BUTTON_TEXT_HOVER : UiSkin.BUTTON_TEXT);

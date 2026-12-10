@@ -39,11 +39,11 @@ class SkinAssetsTest {
     @Test
     void everyShippedSkinHasEverySpriteOrNoneAndEachStretchesAsItSays() throws IOException {
         for (ResourceLocation skin : Skins.BUILT_IN) {
-            List<UiSprite> own = UiSprites.ALL.stream().filter(s -> Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, s.name()))))).toList();
+            List<ResourceLocation> own = UiSprites.ALL.stream().filter(s -> Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, UiSprites.name(s)))))).toList();
             if (skin.equals(Skins.DEFAULT)) assertEquals(UiSprites.ALL, own, "the default skin has every sprite");
             else assertTrue(own.isEmpty() || own.equals(UiSprites.ALL), skin + " has every sprite or none, not only " + own);
-            for (UiSprite sprite : own) {
-                ResourceLocation id = Skins.sprite(skin, sprite.name());
+            for (ResourceLocation sprite : own) {
+                ResourceLocation id = Skins.sprite(skin, UiSprites.name(sprite));
                 Path png = file(Skins.spriteFile(id));
                 BufferedImage image = ImageIO.read(png.toFile());
                 Path meta = png.resolveSibling(png.getFileName() + ".mcmeta");
@@ -66,7 +66,7 @@ class SkinAssetsTest {
             assertTrue(Files.isRegularFile(style), "no style for " + skin);
             SkinSpec.Parsed parsed = SkinSpec.parse(JsonParser.parseString(Files.readString(style)));
             assertEquals(List.of(), parsed.problems(), skin.toString());
-            boolean ownSprites = Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, UiSprites.PANEL.name()))));
+            boolean ownSprites = Files.isRegularFile(file(Skins.spriteFile(Skins.sprite(skin, UiSprites.name(UiSprites.PANEL)))));
             if (skin.equals(Skins.DEFAULT) || ownSprites) assertEquals(List.of(), parsed.spec().leftOut(), skin + " lists every colour and size");
         }
     }

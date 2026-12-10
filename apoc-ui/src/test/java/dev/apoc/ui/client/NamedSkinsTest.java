@@ -83,13 +83,27 @@ class NamedSkinsTest {
     }
 
     @Test
+    void aSkinWithoutATooltipColourUsesItsBodyColour() {
+        assertEquals(0xFF333333, UiSkin.of(Skins.LEDGER).colour(UiSkin.TOOLTIP), "ledger gives its body colour only");
+        assertEquals(0xFF111111, UiSkin.byDefault().colour(UiSkin.TOOLTIP), "so does copper here");
+        assertEquals(0xFF111111, UiSkin.of(Skins.ARCANE).colour(UiSkin.TOOLTIP), "arcane gives neither: the default skin's");
+        SkinSpec inkTooltip = new SkinSpec(Optional.empty(), Optional.empty(), Map.of(UiSkin.BODY, 0xFF333333, UiSkin.TOOLTIP, 0xFFEEEEEE), Map.of());
+        UiSkin.load(Map.of(Skins.LEDGER, inkTooltip), Set.of());
+        assertEquals(0xFFEEEEEE, UiSkin.of(Skins.LEDGER).colour(UiSkin.TOOLTIP), "its own, light on a dark tooltip");
+        assertEquals(0xFF333333, UiSkin.of(Skins.LEDGER).colour(UiSkin.BODY));
+    }
+
+    @Test
     void aSkinWithoutASpriteDrawsTheDefaultsAndTheDefaultWithoutOneDrawsMissing() {
         UiSkin ledger = UiSkin.of(Skins.LEDGER);
         assertEquals(Skins.sprite(Skins.LEDGER, "panel"), ledger.sprite("panel"));
         assertEquals(Skins.sprite(Skins.COPPER, "button"), ledger.sprite("button"));
         assertEquals(Skins.sprite(Skins.LEDGER, "tooltip"), ledger.sprite("tooltip"), "neither has it: its own, the missing texture");
         assertEquals(Skins.sprite(Skins.COPPER, "panel"), UiSkin.byDefault().sprite("panel"));
-        assertEquals(Skins.sprite(Skins.COPPER, "panel"), UiSkin.of(Skins.ARCANE).sprite(UiSprites.PANEL.name()));
+        assertEquals(Skins.sprite(Skins.COPPER, "panel"), UiSkin.of(Skins.ARCANE).sprite(UiSprites.PANEL));
+        assertEquals(Skins.sprite(Skins.LEDGER, "panel"), ledger.sprite(UiSprites.PANEL), "a library sprite is the skin's");
+        ResourceLocation other = ResourceLocation.withDefaultNamespace("hud/hotbar");
+        assertEquals(other, ledger.sprite(other), "any other sprite is itself");
     }
 
     @Test
@@ -97,7 +111,7 @@ class NamedSkinsTest {
         assertSame(UiSkin.byDefault(), UiSkin.get(), "no screen in a unit test: the default");
         try (UiSkin.Scope a = UiSkin.use(UiSkin.of(Skins.LEDGER))) {
             assertEquals(Skins.LEDGER, UiSkin.get().id());
-            assertEquals(Skins.sprite(Skins.LEDGER, "panel"), UiSprites.PANEL.id());
+            assertEquals(Skins.sprite(Skins.LEDGER, "panel"), UiSkin.get().sprite(UiSprites.PANEL));
             try (UiSkin.Scope b = UiSkin.use(UiSkin.of(Skins.ARCANE))) {
                 assertEquals(Skins.ARCANE, UiSkin.get().id());
             }

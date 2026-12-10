@@ -84,6 +84,12 @@ public final class UiScenes {
                 Rect r = g.partRect("chest");
                 return new double[] {r.right() + 40, r.bottom() + 6};
             }, g -> {}),
+            new Scene("skins", UiGallery.Mode.SKINS, g -> {}, g -> secondRow(g.plainList(), UiSkin.byDefault()), g -> {}),
+            // The click and the hover land in the second panel's own row height.
+            new Scene("skins_loud", UiGallery.Mode.SKINS, g -> {
+                double[] at = secondRow(g.list(), UiSkin.of(UiGallery.LOUD));
+                g.mouseClicked(at[0], at[1], 0);
+            }, g -> secondRow(g.list(), UiSkin.of(UiGallery.LOUD)), g -> {}),
             new Scene("item_tooltip", UiGallery.Mode.DRAG, g -> {}, g -> centre(g.inventoryGrid().cellRect(9)), g -> {}));
 
     static {
@@ -112,6 +118,10 @@ public final class UiScenes {
         ScrollList<?> list = g.list();
         UiSkin skin = UiSkin.get();
         return new double[] {list.getX() + list.getWidth() / 3.0, list.getY() + skin.metric(UiSkin.HEADER_HEIGHT) + skin.rowHeight() * (row + 0.5)};
+    }
+
+    private static double[] secondRow(ScrollList<?> list, UiSkin skin) {
+        return new double[] {list.getX() + list.getWidth() / 3.0, list.getY() + skin.metric(UiSkin.HEADER_HEIGHT) + skin.rowHeight() * 1.9};
     }
 
     private static void selectRow(UiGallery g, int row) {
