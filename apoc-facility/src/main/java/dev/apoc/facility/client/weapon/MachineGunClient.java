@@ -105,6 +105,7 @@ public final class MachineGunClient {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null || mc.player == null) return;
+        Vec3 muzzle = shot.muzzle(), end = shot.end(), on = end.subtract(muzzle).normalize();
         if (level.getEntity(shot.seat()) instanceof GunSeat seat) {
             if (level.getBlockEntity(seat.gun()) instanceof MachineGunBlockEntity gun) gun.kick();
             // Entity.turn takes the mouse's units, 0.15 degrees.
@@ -112,8 +113,8 @@ public final class MachineGunClient {
                 double kick = FacilityConfig.machineGunRecoil() / 0.15;
                 mc.player.turn(kick * (level.random.nextDouble() - 0.5), -kick);
             }
+            if (seat.getFirstPassenger() != null) muzzle = muzzle.add(MachineGunRenderer.lowered(seat, seat.getFirstPassenger(), 1));
         }
-        Vec3 muzzle = shot.muzzle(), end = shot.end(), on = end.subtract(muzzle).normalize();
         mc.particleEngine.add(new Tracer(level, muzzle, end, flash));
         level.addParticle(FixedWeapons.MUZZLE_FLASH.get(), true, muzzle.x + on.x * 0.15, muzzle.y + on.y * 0.15, muzzle.z + on.z * 0.15, 0, 0, 0);
         // Now and then: more would hide what is shot at.
