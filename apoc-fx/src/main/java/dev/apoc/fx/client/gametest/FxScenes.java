@@ -147,6 +147,9 @@ public final class FxScenes {
         SCENES.add(new Scene("atmosphere_blend", AtmosphereScenes::blend, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
         SCENES.add(new Scene("atmosphere_cold", AtmosphereScenes::cold, AtmosphereScenes.WAIT, AtmosphereScenes::tick));
         SCENES.add(new Scene("atmosphere_rain", AtmosphereScenes::rain, AtmosphereScenes.WAIT, AtmosphereScenes::rainTick));
+        // The storm moving as raid moves it: its eye and wind changed every 15 ticks; pictures along the way, and how far
+        // the picture's inputs moved from one frame to the next (logged).
+        SCENES.add(new Scene("atmosphere_moving", AtmosphereScenes::movingStart, AtmosphereScenes.MOVING_END + 2, AtmosphereScenes::movingTick));
         SCENES.add(new Scene("atmosphere_timed", AtmosphereScenes::timedStart, AtmosphereScenes.TIMED_END + 4, AtmosphereScenes::timedTick));
         // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
         SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
@@ -269,6 +272,7 @@ public final class FxScenes {
         if ("dissolve_mobs_timed".equals(SCENES.get(index).name())) MobScenes.frame(sceneTicks);
         if ("dissolve_blocks_timed".equals(SCENES.get(index).name())) BlockScenes.manyFrame(sceneTicks);
         if ("atmosphere_timed".equals(SCENES.get(index).name())) AtmosphereScenes.timedFrame(sceneTicks);
+        if ("atmosphere_moving".equals(SCENES.get(index).name())) AtmosphereScenes.movingFrame(sceneTicks);
         boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
         if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;

@@ -49,5 +49,6 @@
   "apoc_ark.command.landing.phase.off": "generation is off; only ground that exists is ready",
   "apoc_ark.command.landing.phase.resurveying": "surveying the new ground",
   "apoc_ark.command.landing.phase.ready": "ready",
+  "apoc_ark.command.landing.past_border": "%s chunks wholly past the world border are left out",
   "apoc_ark.command.landing.prepare": "Preparing the landing area round %s %s again"
 }

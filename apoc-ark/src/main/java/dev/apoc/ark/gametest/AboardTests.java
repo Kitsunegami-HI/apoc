@@ -55,6 +55,9 @@ public final class AboardTests {
         ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.OVERWORLD));
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         if (!ArkHull.place(server)) throw new IllegalStateException("could not place the hull in the stand-in ark");
+        // By day a bed only sets the respawn point. By night (which a slow run lasts into: the day starts with the server)
+        // a player using it falls asleep, and it is taken for the next test.
+        level.setDayTime(6000);
     }
 
     @AfterBatch(batch = OVERWORLD_ARK)
