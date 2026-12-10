@@ -37,8 +37,8 @@ final class FarSilhouettes {
     private ByteBufferBuilder scratch;
     int lastQuads;
 
-    /** Draws the silhouettes the client has into the bound framebuffer; those not arrived yet are skipped. */
-    void draw(List<FarTerrain.SilhouetteView> views, Vec3 camera, Matrix4f modelView, Matrix4f projection, ShaderInstance shader) {
+    /** Draws the silhouettes the client has into the bound framebuffer; those not arrived yet are skipped. False if none. */
+    boolean draw(List<FarTerrain.SilhouetteView> views, Vec3 camera, Matrix4f modelView, Matrix4f projection, ShaderInstance shader) {
         boolean applied = false;
         int quads = 0;
         for (FarTerrain.SilhouetteView v : views) {
@@ -73,6 +73,7 @@ final class FarSilhouettes {
                 it.remove();
             }
         }
+        return quads > 0;
     }
 
     private void upload(Entry e, Silhouette s) {

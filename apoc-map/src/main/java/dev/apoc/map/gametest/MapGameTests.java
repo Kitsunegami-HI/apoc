@@ -3,10 +3,13 @@ package dev.apoc.map.gametest;
 import dev.apoc.map.ApocMap;
 import dev.apoc.map.MapConfig;
 import dev.apoc.map.ShardPos;
+import dev.apoc.map.Silhouette;
+import dev.apoc.map.Silhouettes;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainSample;
 import dev.apoc.map.TerrainSummary;
 import dev.apoc.map.TerrainTile;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -18,6 +21,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
@@ -25,6 +29,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.fml.ModList;
@@ -231,6 +236,105 @@ public final class MapGameTests {
                 level.getChunkSource().save(true);
             }
             assertSample(h, TerrainSummary.sampleAt(level, gold.getX(), gold.getZ()), gold.getY() + 6, MapColor.EMERALD, 0, "platform raised and saved");
+        });
+    }
+
+    /** A silhouette's column: lowest and highest block, and the map colour of the lowest. */
+    private static void assertColumn(GameTestHelper h, Silhouette s, BlockPos at, int low, int high, MapColor colour, String what) {
+        int cx = (at.getX() - s.minX()) / Silhouette.CELL, cz = (at.getZ() - s.minZ()) / Silhouette.CELL;
+        h.assertTrue(!s.empty(cx, cz), what + ": the column is empty");
+        h.assertTrue(s.bottom(cx, cz) == low && s.top(cx, cz) == high && s.colour(cx, cz) == colour.id,
+                what + ": expected " + low + " to " + high + ", colour " + colour.id + "; got " + s.bottom(cx, cz) + " to " + s.top(cx, cz) + ", colour " + s.colour(cx, cz));
+    }
+
+    /** An id of this test run's own: the development test world, and the silhouettes stored in it, outlive a run. */
+    private static ResourceLocation silhouetteId(GameTestHelper h, String name) {
+        BlockPos o = h.absolutePos(BlockPos.ZERO);
+        return ApocMap.id("gametest/" + name + "_" + o.getX() + "_" + o.getZ());
+    }
+
+    private static Silhouette joined(GameTestHelper h, CompletableFuture<Silhouette> sampling, String what) {
+        h.assertTrue(sampling.isDone(), what + " has not finished");
+        return sampling.join();
+    }
+
+    /**
+     * A hull sampled as a silhouette: from a gap above the ground, with its lowest and highest blocks and the colour of
+     * its underside. Sampled again unchanged it keeps its version; changed, it gets a new one, and both the server's
+     * answer and the file have it.
+     */
+    @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
+    public static void samplesSilhouettes(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ResourceLocation id = silhouetteId(h, "hull");
+        BlockPos hull = h.absolutePos(new BlockPos(4, 3, 4));
+        // A 6 × 4 deck of gold, emerald on top of its west end: the gold is what the ground sees.
+        for (int dz = 0; dz < 4; dz++) {
+            for (int dx = 0; dx < 6; dx++) level.setBlock(hull.offset(dx, 0, dz), Blocks.GOLD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            for (int dx = 0; dx < 2; dx++) level.setBlock(hull.offset(dx, 2, dz), Blocks.EMERALD_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        // The box ends above the ground, and is wider than the hull.
+        BoundingBox box = BoundingBox.fromCorners(hull.offset(-2, -1, -2), hull.offset(9, 4, 9));
+        CompletableFuture<Silhouette> first = Silhouettes.sample(level, box, id);
+        CompletableFuture<?>[] later = new CompletableFuture<?>[2];
+        succeedWhen(h, () -> {
+            Silhouette s = joined(h, first, "the first sampling");
+            h.assertTrue(s.filled() == 3 * 2, "expected 6 columns, got " + s.filled());
+            assertColumn(h, s, hull, hull.getY(), hull.getY() + 2, MapColor.GOLD, "the tower's column");
+            assertColumn(h, s, hull.offset(4, 0, 2), hull.getY(), hull.getY(), MapColor.GOLD, "the deck's column");
+            h.assertTrue(s.empty(0, 0), "a column beside the hull is not empty");
+            if (later[0] == null) later[0] = Silhouettes.sample(level, box, id);
+            @SuppressWarnings("unchecked") Silhouette same = joined(h, (CompletableFuture<Silhouette>) later[0], "the second sampling");
+            h.assertTrue(same.version() == s.version(), "unchanged, but version " + s.version() + " became " + same.version());
+            if (later[1] == null) {
+                level.setBlock(hull.offset(4, 3, 2), Blocks.DIAMOND_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                later[1] = Silhouettes.sample(level, box, id);
+            }
+            @SuppressWarnings("unchecked") Silhouette changed = joined(h, (CompletableFuture<Silhouette>) later[1], "the third sampling");
+            h.assertTrue(changed.version() == s.version() + 1, "changed, but version " + s.version() + " became " + changed.version());
+            assertColumn(h, changed, hull.offset(4, 0, 2), hull.getY(), hull.getY() + 3, MapColor.GOLD, "the raised column");
+            h.assertTrue(Silhouettes.get(level.getServer(), id).filter(k -> k.version() == changed.version()).isPresent(), "the server does not know the new one");
+            Path file = level.getServer().getWorldPath(LevelResource.ROOT).resolve("data/apoc_map/silhouettes/" + id.getNamespace() + "/" + id.getPath() + ".sil");
+            try {
+                h.assertTrue(Silhouette.decode(Files.readAllBytes(file)).sameShape(changed), "the file does not hold the new one");
+            } catch (IOException e) {
+                h.fail("the silhouette's file: " + e);
+            }
+        });
+    }
+
+    /** A silhouette of chunks on disk reads them there without loading them; where nothing was generated, it is empty and generates nothing. */
+    @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
+    public static void silhouettesNeverLoadChunks(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos gold = buildCells(h);
+        LevelChunk source = level.getChunkAt(gold);
+        // Clear of the chunks the other tests put on disk.
+        int shift = 2 * FAR + 100 * (h.absolutePos(BlockPos.ZERO).getX() & 0xFF);
+        ChunkPos copy = new ChunkPos(source.getPos().x + shift, source.getPos().z + shift);
+        h.assertTrue(level.getChunkSource().getChunkNow(copy.x, copy.z) == null, "the copy's place is loaded");
+        CompoundTag tag = ChunkSerializer.write(level, source);
+        tag.putInt("xPos", copy.x);
+        tag.putInt("zPos", copy.z);
+        level.getChunkSource().chunkMap.write(copy, tag);
+        level.getChunkSource().chunkMap.flushWorker();
+        BlockPos there = gold.offset(shift * 16, 0, shift * 16);
+        CompletableFuture<Silhouette> saved = Silhouettes.sample(level, BoundingBox.fromCorners(there, there.offset(1, 5, 1)), silhouetteId(h, "saved"));
+
+        Path regions = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
+        int away = 3 * FAR + 100 * (h.absolutePos(BlockPos.ZERO).getX() & 0xFF);
+        while (Files.exists(regions.resolve("r." + (-away >> 5) + "." + (-away >> 5) + ".mca"))) away += 64;
+        ChunkPos never = new ChunkPos(-away, -away);
+        Path region = regions.resolve("r." + (never.x >> 5) + "." + (never.z >> 5) + ".mca");
+        BlockPos corner = never.getWorldPosition().atY(gold.getY());
+        CompletableFuture<Silhouette> nothing = Silhouettes.sample(level, BoundingBox.fromCorners(corner, corner.offset(15, 20, 15)), silhouetteId(h, "nothing"));
+        succeedWhen(h, () -> {
+            Silhouette s = joined(h, saved, "sampling the saved chunk");
+            assertColumn(h, s, there, gold.getY(), gold.getY() + 2, MapColor.GOLD, "the platform read from disk");
+            h.assertTrue(level.getChunkSource().getChunkNow(copy.x, copy.z) == null, "sampling loaded the saved chunk");
+            h.assertTrue(joined(h, nothing, "sampling nothing").filled() == 0, "something was found where nothing was generated");
+            h.assertTrue(level.getChunkSource().getChunkNow(never.x, never.z) == null, "sampling generated a chunk");
+            h.assertFalse(Files.exists(region), "a region file was made");
         });
     }
 }

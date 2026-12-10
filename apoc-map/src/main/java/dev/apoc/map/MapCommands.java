@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
@@ -26,6 +27,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 @EventBusSubscriber(modid = ApocMap.MODID)
 final class MapCommands {
+    private static final DynamicCommandExceptionType BAD_SILHOUETTE = new DynamicCommandExceptionType(
+            id -> Component.translatable("commands.apoc_map.silhouette.bad_id", id));
     private static final Dynamic2CommandExceptionType TOO_LARGE_SILHOUETTE = new Dynamic2CommandExceptionType(
             (asked, most) -> Component.translatable("commands.apoc_map.silhouette.too_large", asked, most));
     private static final Dynamic2CommandExceptionType TOO_LARGE = new Dynamic2CommandExceptionType(
@@ -63,8 +66,11 @@ final class MapCommands {
         int longest = Math.max(box.getXSpan(), Math.max(box.getYSpan(), box.getZSpan()));
         if (longest > Silhouette.MAX_SIDE) throw TOO_LARGE_SILHOUETTE.create(longest, Silhouette.MAX_SIDE);
         CommandSourceStack source = c.getSource();
-        Silhouettes.sample(level, box, id).thenAccept(s -> source.sendSuccess(() -> Component.translatable("commands.apoc_map.silhouette.done",
-                id.toString(), s.filled(), s.cellsX() * s.cellsZ(), s.version()), true));
+        if (!Silhouettes.fileable(id)) throw BAD_SILHOUETTE.create(id.toString());
+        Silhouettes.sample(level, box, id).whenCompleteAsync((s, e) -> {
+            if (e != null) source.sendFailure(Component.translatable("commands.apoc_map.silhouette.failed", id.toString(), e.getMessage()));
+            else source.sendSuccess(() -> Component.translatable("commands.apoc_map.silhouette.done", id.toString(), s.filled(), s.cellsX() * s.cellsZ(), s.version()), true);
+        }, level.getServer());
         return 1;
     }
 

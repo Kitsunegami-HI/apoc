@@ -314,8 +314,10 @@ public final class FarTerrain {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (view != null) far = fit(far, main.width, main.height);
         if (!SILHOUETTES.isEmpty()) {
-            silhouettes = fit(silhouettes, silhouetteSize(main.width), silhouetteSize(main.height));
-            silhouettes.setFilterMode(GL11.GL_LINEAR);
+            int w = silhouetteSize(main.width), h = silhouetteSize(main.height);
+            boolean made = silhouettes == null || silhouettes.width != w || silhouettes.height != h;
+            silhouettes = fit(silhouettes, w, h);
+            if (made) silhouettes.setFilterMode(GL11.GL_LINEAR);
         }
         main.bindWrite(true);
     }
@@ -428,9 +430,12 @@ public final class FarTerrain {
         }
         if (!SILHOUETTES_HERE.isEmpty()) {
             begin(silhouettes);
-            SILHOUETTE_MESHES.draw(SILHOUETTES_HERE, camera, MODEL_VIEW, FAR_PROJECTION, terrain);
-            // Haze from the camera on: a silhouette is always far off.
-            composite(main, silhouettes, SILHOUETTE_BLUR, 0, silhouetteRadius, useWorld, dh);
+            // Nothing to lay over until the client has been sent it. Haze from the camera on: it is always far off.
+            if (SILHOUETTE_MESHES.draw(SILHOUETTES_HERE, camera, MODEL_VIEW, FAR_PROJECTION, terrain)) {
+                composite(main, silhouettes, SILHOUETTE_BLUR, 0, silhouetteRadius, useWorld, dh);
+            } else {
+                main.bindWrite(true);
+            }
         }
 
         // As the world expects it.

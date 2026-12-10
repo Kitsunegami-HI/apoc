@@ -51,8 +51,8 @@ public final class Silhouettes {
         t.setDaemon(true);
         return t;
     });
-    /** Per id: the silhouette, or empty once looked for and not found. */
-    private static final Map<ResourceLocation, Optional<Silhouette>> KNOWN = new ConcurrentHashMap<>();
+    /** The silhouettes read or sampled so far. Ids nothing is stored under are not kept: clients choose what they ask for. */
+    private static final Map<ResourceLocation, Silhouette> KNOWN = new ConcurrentHashMap<>();
     /** Requests per player in the current second, to keep a misbehaving client from making the server encode forever. */
     private static final Map<UUID, long[]> ASKED = new HashMap<>();
     private static final int MAX_ASKS_PER_SECOND = 8;
@@ -61,14 +61,19 @@ public final class Silhouettes {
 
     /**
      * Samples a box of a level as the silhouette {@code id}, replacing what was stored under it. The future completes on
-     * the main thread with what is stored afterwards: the same object, version and all, when nothing changed.
+     * the main thread with what is stored afterwards: the same object, version and all, when nothing changed. Chunks
+     * that were never generated count as empty; if one that exists cannot be read, the future fails and what was stored
+     * stays, rather than a hull with a hole in it. Loaded chunks are read at once, on the calling (main) thread: make
+     * the box fit the structure.
      *
-     * @throws IllegalArgumentException if the box is wider, deeper or taller than {@link Silhouette#MAX_SIDE}
+     * @throws IllegalArgumentException if the box is wider, deeper or taller than {@link Silhouette#MAX_SIDE}, or the id
+     *                                  does not make a file name
      */
     public static CompletableFuture<Silhouette> sample(ServerLevel level, BoundingBox box, ResourceLocation id) {
         if (box.getXSpan() > Silhouette.MAX_SIDE || box.getZSpan() > Silhouette.MAX_SIDE || box.getYSpan() > Silhouette.MAX_SIDE) {
             throw new IllegalArgumentException("a silhouette box is at most " + Silhouette.MAX_SIDE + " blocks each way: " + box);
         }
+        if (!fileable(id)) throw new IllegalArgumentException("not a silhouette id: " + id);
         Silhouette.Builder builder = new Silhouette.Builder(box);
         MinecraftServer server = level.getServer();
         Path regions = DimensionType.getStorageFolder(level.dimension(), server.getWorldPath(LevelResource.ROOT)).resolve("region");
@@ -84,6 +89,9 @@ public final class Silhouettes {
                     reads.add(level.getChunkSource().chunkMap.read(new ChunkPos(x, z)).thenAcceptAsync(tag -> tag.ifPresent(t -> {
                         SavedChunk.Read read = SavedChunk.read(t, x, z, minY, height);
                         if (read.chunk() != null) scan(read.chunk(), builder);
+                        else if (read.refusal() != SavedChunk.Refusal.NOT_FULL) {
+                            throw new IllegalStateException("chunk " + x + "," + z + " could not be read: " + read.refusal());
+                        }
                     }), DECODER));
                 }
             }
@@ -94,7 +102,18 @@ public final class Silhouettes {
 
     /** What is stored under {@code id}, if anything. */
     public static Optional<Silhouette> get(MinecraftServer server, ResourceLocation id) {
-        return KNOWN.computeIfAbsent(id, i -> load(file(server, i)));
+        Silhouette known = KNOWN.get(id);
+        if (known != null) return Optional.of(known);
+        if (!fileable(id)) return Optional.empty();
+        Optional<Silhouette> loaded = load(file(server, id));
+        loaded.ifPresent(s -> KNOWN.put(id, s));
+        return loaded;
+    }
+
+    /** Whether an id names a file inside the silhouettes' folder: ids may hold dots, and clients send them. */
+    static boolean fileable(ResourceLocation id) {
+        return !id.getNamespace().startsWith(".") && !id.getPath().startsWith("/") && !id.getPath().endsWith("/")
+                && java.util.Arrays.stream(id.getPath().split("/")).noneMatch(part -> part.isEmpty() || part.startsWith("."));
     }
 
     /** Every block column of a chunk inside the box: its lowest and highest block with a map colour. */
@@ -152,7 +171,7 @@ public final class Silhouettes {
         } catch (IOException e) {
             LOG.warn("apoc-map: silhouette {} could not be saved to {}", id, file, e);
         }
-        KNOWN.put(id, Optional.of(s));
+        KNOWN.put(id, s);
         return s;
     }
 
