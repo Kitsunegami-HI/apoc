@@ -11,17 +11,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.chunk.LevelChunk;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -113,26 +110,6 @@ public final class LandingAreaTests {
         h.succeed();
     }
 
-    /**
-     * A chunk the area's edge cuts through: sites found in it are inside the area, whatever order its columns are
-     * tried in. The flat test world has somewhere to stand on every column, so without the area some would be outside.
-     */
-    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
-    public static void sitesAreFoundOnlyInsideTheArea(GameTestHelper h) {
-        ServerLevel surface = h.getLevel().getServer().getLevel(Level.OVERWORLD);
-        // x 4980 to 5020: chunk 311 (x 4976 to 4991) is cut by the west edge; z 680 to 720 holds chunk 43 whole.
-        LandingArea area = new LandingArea(Level.OVERWORLD, 5000, 700, 20);
-        LevelChunk chunk = surface.getChunk(311, 43);
-        List<BlockPos> outside = new ArrayList<>(), unbounded = new ArrayList<>();
-        for (int seed = 0; seed < 32; seed++) {
-            LandingSites.find(chunk, RandomSource.create(seed), area::contains).filter(p -> !area.contains(p)).ifPresent(outside::add);
-            LandingSites.find(chunk, RandomSource.create(seed)).filter(p -> !area.contains(p)).ifPresent(unbounded::add);
-        }
-        h.assertTrue(outside.isEmpty(), "sites outside the landing area: " + outside);
-        h.assertFalse(unbounded.isEmpty(), "no site would have been outside the area anyway: the test shows nothing");
-        h.succeed();
-    }
-
     /** An anchor too near the edge of the world for its landing area is moved in, so all of the area is in the world. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void theLandingAreaStaysInsideTheWorld(GameTestHelper h) {
@@ -146,7 +123,8 @@ public final class LandingAreaTests {
 
     /**
      * Where the world border cuts the landing area, sites are found only inside the border. The border here is one of
-     * the test's own, ending half way through a chunk the area holds whole; with the area alone, some would be past it.
+     * the test's own, ending half way through a chunk the area holds whole; with the area alone, a point picked past it
+     * would be a site.
      */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void sitesAreFoundOnlyInsideTheWorldBorder(GameTestHelper h) {
@@ -156,15 +134,12 @@ public final class LandingAreaTests {
         // x 3984 to 4984 (that column outside): through the middle of chunk 311 (x 4976 to 4991).
         border.setCenter(4484, 700);
         border.setSize(1000);
-        LevelChunk chunk = surface.getChunk(311, 43);
-        Predicate<BlockPos> landable = PodLaunches.landable(area, border);
-        List<BlockPos> outside = new ArrayList<>(), unbounded = new ArrayList<>();
-        for (int seed = 0; seed < 32; seed++) {
-            LandingSites.find(chunk, RandomSource.create(seed), landable).filter(p -> !border.isWithinBounds(p)).ifPresent(outside::add);
-            LandingSites.find(chunk, RandomSource.create(seed), area::contains).filter(p -> !border.isWithinBounds(p)).ifPresent(unbounded::add);
-        }
-        h.assertTrue(outside.isEmpty(), "sites past the world border: " + outside);
-        h.assertFalse(unbounded.isEmpty(), "no site would have been past the border anyway: the test shows nothing");
+        surface.getChunk(311, 43);
+        BlockPos pick = new BlockPos(4986, 0, 696);
+        Optional<BlockPos> alone = LandingSites.nearest(surface, pick, 4, area::contains);
+        Optional<BlockPos> bordered = LandingSites.nearest(surface, pick, 4, PodLaunches.landable(area, border));
+        h.assertTrue(alone.isPresent() && !border.isWithinBounds(alone.get()), "no site would be past the border anyway: the test shows nothing");
+        h.assertTrue(bordered.isPresent() && border.isWithinBounds(bordered.get()), "the site is past the world border: " + bordered);
         h.assertFalse(within(area, border), "the landing area is taken as inside a border that cuts it");
         h.succeed();
     }

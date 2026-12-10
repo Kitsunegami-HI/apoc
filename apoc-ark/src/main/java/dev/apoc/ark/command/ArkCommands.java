@@ -44,8 +44,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
  *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
- *   <li>{@code pod emergency [players]}: launches their emergency pods, as using a pod does; they must be aboard.</li>
- *   <li>{@code pod standard <x> <z> [players]}: launches their standard pods for that point, as the pod screen does.</li>
+ *   <li>{@code pod camp [players]}: sends them down to the camp, as the pod screen does; they must be aboard.</li>
+ *   <li>{@code pod standard <x> <z> [players]}: launches their standard pods for that point, as the pod screen does (it
+ *   uses up a drop pod).</li>
  *   <li>{@code landing}: where the landing area is and how far its preparation (generating and surveying it) has
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
@@ -84,7 +85,7 @@ public final class ArkCommands {
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> enter(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
                 .then(Commands.literal("pod")
-                        .then(Commands.literal("emergency")
+                        .then(Commands.literal("camp")
                                 .executes(c -> launch(c.getSource(), List.of(c.getSource().getPlayerOrException())))
                                 .then(Commands.argument("targets", EntityArgument.players())
                                         .executes(c -> launch(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
@@ -151,7 +152,7 @@ public final class ArkCommands {
     private static int launch(CommandSourceStack source, Collection<ServerPlayer> targets) {
         int launched = 0;
         for (ServerPlayer player : targets) {
-            if (PodLaunches.launch(player, PodLaunches.EMERGENCY)) launched++;
+            if (PodLaunches.launchToCamp(player)) launched++;
         }
         int count = launched;
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.pod.launched", count), true);

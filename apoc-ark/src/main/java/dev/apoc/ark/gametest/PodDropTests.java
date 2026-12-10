@@ -2,7 +2,6 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.ark.ship.ArkHull;
@@ -14,7 +13,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.AfterBatch;
@@ -29,14 +27,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * A pod between finding its site and dropping, and a pod that finds none. The first two run in batch
- * {@value ArkDimensionTests#SHIP} (the nether is the ark, the flat overworld the surface). Batch {@value #NOWHERE} makes
+ * A pod refused between finding its site and dropping, in batch {@value ArkDimensionTests#SHIP} (the nether is the ark,
+ * the flat overworld the surface), and one that finds no site. Batch {@value #NOWHERE} makes
  * the nether both the ark and the surface, anchored far from the hull: every nether column tops out at the bedrock
  * roof, where nobody is set down, so no site exists.
  */
@@ -82,38 +79,12 @@ public final class PodDropTests {
         return ticketLevel <= ChunkLevel.byStatus(FullChunkStatus.FULL);
     }
 
-    /**
-     * Water runs onto the site while the pod seals: the site's chunk stayed loaded, the drop checks the site again, finds
-     * it spoilt, and the pod lands somewhere else.
-     */
-    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = 600)
-    public static void spoiltSiteIsLookedForAgain(GameTestHelper h) {
-        ServerPlayer player = atThePodBay(h);
-        ServerLevel surface = h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
-        h.assertTrue(PodLaunches.launch(player, PodLaunches.EMERGENCY), "the emergency pod did not launch");
-        AtomicReference<BlockPos> flooded = new AtomicReference<>();
-        h.succeedWhen(() -> {
-            if (flooded.get() == null) {
-                BlockPos site = PodLaunches.site(player).orElse(null);
-                h.assertTrue(site != null, "no site yet");
-                h.assertTrue(PodLaunches.ticketChunks(player).contains(new ChunkPos(site)), "the launch let the site's chunk go before the drop");
-                surface.setBlock(site, Blocks.WATER.defaultBlockState(), 3);
-                flooded.set(site);
-            }
-            h.assertTrue(player.level() == surface, "the pod has not landed");
-            BlockPos at = player.blockPosition();
-            h.assertFalse(at.equals(flooded.get()), "the pod landed in the water that spoilt its site");
-            h.assertTrue(LandingSites.standable(surface, at.below()), "the pod landed somewhere one cannot stand, at " + at);
-            surface.setBlock(flooded.get(), Blocks.AIR.defaultBlockState(), 3);
-        });
-    }
-
     /** The player is refused between sealing and the drop (downed, say): the launch is called off at the drop. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = 600)
     public static void refusedAtTheDropCallsTheLaunchOff(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
         ServerLevel ark = (ServerLevel) player.level();
-        h.assertTrue(PodLaunches.launch(player, PodLaunches.EMERGENCY), "the emergency pod did not launch");
+        h.assertTrue(PodLaunches.launchToCamp(player), "the pod did not launch");
         Consumer<PlayerActionEvent> veto = e -> {
             if (e.player() == player && e.action().equals(PodLaunches.LAUNCH_ACTION)) e.deny(Component.literal("downed"));
         };
@@ -129,15 +100,15 @@ public final class PodDropTests {
     }
 
     /**
-     * No site anywhere: the launch is called off (on the last batch of chunks, or on the time limit: the GameTest server
-     * runs ticks unthrottled, so the limit often comes first), the player stays aboard and the chunks are let go.
+     * No site at the camp: the launch is called off (once its chunks have loaded, or on the time limit: the GameTest server
+     * runs ticks unthrottled, so the limit may come first), the player stays aboard and the chunks are let go.
      */
     @GameTest(template = ROOM, batch = NOWHERE, timeoutTicks = 900)
     public static void noSiteKeepsThePlayerAboard(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
         BlockPos bay = player.blockPosition();
         ServerLevel nether = (ServerLevel) player.level();
-        h.assertTrue(PodLaunches.launch(player, PodLaunches.EMERGENCY), "the emergency pod did not launch");
+        h.assertTrue(PodLaunches.launchToCamp(player), "the pod did not launch");
         Set<ChunkPos> tried = new HashSet<>();
         h.succeedWhen(() -> {
             tried.addAll(PodLaunches.ticketChunks(player));
@@ -153,7 +124,7 @@ public final class PodDropTests {
     public static void callingOffMidSearchLetsTheChunksGo(GameTestHelper h) {
         ServerPlayer player = atThePodBay(h);
         ServerLevel nether = (ServerLevel) player.level();
-        h.assertTrue(PodLaunches.launch(player, PodLaunches.EMERGENCY), "the emergency pod did not launch");
+        h.assertTrue(PodLaunches.launchToCamp(player), "the pod did not launch");
         Set<ChunkPos> held = new HashSet<>();
         AtomicBoolean left = new AtomicBoolean();
         h.succeedWhen(() -> {

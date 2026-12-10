@@ -3,6 +3,7 @@ package dev.apoc.ark.gametest;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.landing.PodPayloads;
@@ -29,9 +30,11 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -55,8 +58,10 @@ public final class StandardPodTests {
         return h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
     }
 
-    private static ServerPlayer atThePodBay(GameTestHelper h) {
+    /** A player in the pod bay with two drop pods. */
+    static ServerPlayer atThePodBay(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
+        player.getInventory().add(new ItemStack(ArkItems.DROP_POD.get(), 2));
         ArkState.Spot bay = ArkState.get(h.getLevel().getServer()).spot(ArkPoint.POD_BAY).orElseThrow(() -> new IllegalStateException("no pod bay"));
         if (!ArkTravel.bringAboard(player, bay, ApocArk.id("gametest"))) throw new IllegalStateException("could not bring the player aboard");
         return player;
@@ -87,8 +92,11 @@ public final class StandardPodTests {
         return new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1, z);
     }
 
+    /** A picked point one can stand on is landed on, not the dip dug near it, and one of the two drop pods is used up. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
     public static void standardPodLandsNearThePick(GameTestHelper h) {
+        AtomicReference<BlockPos> dug = new AtomicReference<>();
+        AtomicReference<BlockState> ground = new AtomicReference<>();
         ServerPlayer player = atThePodBay(h);
         BlockPos pick = new BlockPos(200, 0, 200);
         CompletableFuture<SurveyReport> surveyed = prepare(h, pick);
@@ -101,19 +109,92 @@ public final class StandardPodTests {
         h.succeedWhen(() -> {
             if (!launched.get()) {
                 h.assertTrue(surveyed.isDone(), "the ground is still being surveyed");
+                surface(h).getChunk(pick.offset(4, 0, 0));
+                dug.set(top(surface(h), pick.getX() + 4, pick.getZ()));
+                ground.set(surface(h).getBlockState(dug.get()));
+                surface(h).setBlock(dug.get(), Blocks.AIR.defaultBlockState(), 3);
                 h.assertTrue(PodLaunches.launchStandard(player, pick.getX(), pick.getZ()), "the standard pod did not launch");
                 launched.set(true);
             }
             h.assertTrue(landed.get() != null, "the pod has not landed");
+            surface(h).setBlock(dug.get(), ground.get(), 3);
             NeoForge.EVENT_BUS.unregister(listener);
             ServerLevel surface = surface(h);
             BlockPos at = player.blockPosition();
             h.assertTrue(player.level() == surface, "the player is not on the surface");
             int dx = at.getX() - pick.getX(), dz = at.getZ() - pick.getZ();
-            h.assertTrue(dx * dx + dz * dz <= PodLaunches.NEAR * PodLaunches.NEAR, "the pod landed " + at + ", far from the pick " + pick);
+            h.assertTrue(dx == 0 && dz == 0, "the pod landed at " + at + ", not on the pick " + pick);
             h.assertTrue(LandingSites.standable(surface, at.below()), "the pod landed somewhere one cannot stand, at " + at);
             h.assertTrue(landed.get().pod().equals(PodLaunches.STANDARD) && landed.get().landing().equals(at),
                     "the landing event does not say where and how the player landed");
+            h.assertTrue(PodLaunches.dropPods(player) == 1, "of two drop pods, " + PodLaunches.dropPods(player) + " are left after one launch");
+        });
+    }
+
+    /**
+     * The site is spoilt while the pod seals: its chunk stayed loaded, the drop checks the site again, and the pod lands
+     * somewhere else. Magma rather than water, which would run all round.
+     */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
+    public static void spoiltSiteIsLookedForAgain(GameTestHelper h) {
+        ServerPlayer player = atThePodBay(h);
+        ServerLevel surface = surface(h);
+        BlockPos pick = new BlockPos(100, 0, 100);
+        CompletableFuture<SurveyReport> surveyed = prepare(h, pick);
+        AtomicBoolean launched = new AtomicBoolean();
+        AtomicReference<BlockPos> spoilt = new AtomicReference<>();
+        AtomicReference<BlockState> ground = new AtomicReference<>();
+        h.succeedWhen(() -> {
+            if (!launched.get()) {
+                h.assertTrue(surveyed.isDone(), "the ground is still being surveyed");
+                h.assertTrue(PodLaunches.launchStandard(player, pick.getX(), pick.getZ()), "the standard pod did not launch");
+                launched.set(true);
+            }
+            if (spoilt.get() == null) {
+                BlockPos site = PodLaunches.site(player).orElse(null);
+                h.assertTrue(site != null, "no site yet");
+                h.assertTrue(PodLaunches.ticketChunks(player).contains(new ChunkPos(site)), "the launch let the site's chunk go before the drop");
+                ground.set(surface.getBlockState(site.below()));
+                surface.setBlock(site.below(), Blocks.MAGMA_BLOCK.defaultBlockState(), 3);
+                spoilt.set(site);
+            }
+            h.assertTrue(player.level() == surface, "the pod has not landed");
+            BlockPos at = player.blockPosition();
+            h.assertFalse(at.equals(spoilt.get()), "the pod landed on the magma that spoilt its site");
+            h.assertTrue(LandingSites.standable(surface, at.below()), "the pod landed somewhere one cannot stand, at " + at);
+            surface.setBlock(spoilt.get().below(), ground.get(), 3);
+        });
+    }
+
+    @GameTest(template = ROOM)
+    public static void dropPodsCanBeCrafted(GameTestHelper h) {
+        h.assertTrue(h.getLevel().getRecipeManager().byKey(ApocArk.id("drop_pod"))
+                .map(r -> r.value().getResultItem(h.getLevel().registryAccess()).is(ArkItems.DROP_POD.get())).orElse(false), "there is no recipe for a drop pod");
+        h.succeed();
+    }
+
+    /** With no drop pod there is no picking a site, only the camp; with one thrown away as the pod seals, no drop. */
+    @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = TIMEOUT)
+    public static void standardPodNeedsADropPod(GameTestHelper h) {
+        BlockPos pick = new BlockPos(100, 0, 300);
+        CompletableFuture<SurveyReport> surveyed = prepare(h, pick);
+        ServerPlayer without = atThePodBay(h), careless = atThePodBay(h);
+        BlockPos bay = careless.blockPosition();
+        without.getInventory().clearContent();
+        AtomicBoolean launched = new AtomicBoolean();
+        h.succeedWhen(() -> {
+            if (!launched.get()) {
+                h.assertTrue(surveyed.isDone(), "the ground is still being surveyed");
+                h.assertFalse(PodLaunches.launchStandard(without, pick.getX(), pick.getZ()), "a standard pod launched without a drop pod");
+                h.assertFalse(PodLaunches.launching(without), "a refused launch is on its way");
+                h.assertTrue(PodLaunches.launchToCamp(without), "without a drop pod, the pod for the camp did not launch");
+                h.assertTrue(PodLaunches.launchStandard(careless, pick.getX(), pick.getZ()), "the standard pod did not launch");
+                careless.getInventory().clearContent();
+                launched.set(true);
+            }
+            h.assertFalse(PodLaunches.launching(careless) || PodLaunches.launching(without), "the launches are still under way");
+            h.assertTrue(careless.blockPosition().equals(bay), "a player who threw their drop pods away was dropped anyway");
+            h.assertTrue(without.level() == surface(h), "the player without a drop pod did not get to the camp");
         });
     }
 
@@ -183,6 +264,7 @@ public final class StandardPodTests {
             }
             h.assertFalse(PodLaunches.launching(player), "the launch is still under way");
             h.assertTrue(player.blockPosition().equals(bay), "the player left the pod bay with nowhere to stand");
+            h.assertTrue(PodLaunches.dropPods(player) == 2, "a launch called off used up a drop pod");
         });
     }
 
@@ -226,13 +308,13 @@ public final class StandardPodTests {
             }
         }
         h.assertTrue(pod != null, "no landing pod in the pod bay");
-        PodPayloads.PodChoice choice = new PodPayloads.PodChoice(pod, PodLaunches.EMERGENCY, 0, 0);
+        PodPayloads.PodChoice choice = new PodPayloads.PodChoice(pod, PodLaunches.CAMP, 0, 0);
 
         ServerPlayer far = h.makeMockServerPlayerInLevel();
         ArkTravel.bringAboard(far, state.spot(ArkPoint.ARRIVALS).orElseThrow(), ApocArk.id("gametest"));
         h.assertFalse(PodScreens.choose(far, choice), "a choice from across the ark launched a pod");
         h.assertFalse(PodLaunches.launching(far), "a refused choice is on its way");
-        h.assertFalse(PodScreens.choose(far, new PodPayloads.PodChoice(far.blockPosition().below(), PodLaunches.EMERGENCY, 0, 0)),
+        h.assertFalse(PodScreens.choose(far, new PodPayloads.PodChoice(far.blockPosition().below(), PodLaunches.CAMP, 0, 0)),
                 "a choice naming a block that is no pod launched one");
 
         ServerPlayer near = atThePodBay(h);

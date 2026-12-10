@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "IGI",
+    "IWI",
+    "ICI"
+  ],
+  "key": {
+    "I": { "item": "minecraft:iron_ingot" },
+    "G": { "item": "minecraft:glass" },
+    "W": { "tag": "minecraft:wool" },
+    "C": { "item": "minecraft:copper_ingot" }
+  },
+  "result": { "id": "apoc_ark:drop_pod", "count": 1 }
+}

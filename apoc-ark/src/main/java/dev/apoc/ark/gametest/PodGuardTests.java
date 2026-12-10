@@ -6,9 +6,6 @@ import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.landing.PodPayloads;
 import dev.apoc.ark.landing.PodScreens;
-import dev.apoc.ark.ship.ArkPoint;
-import dev.apoc.ark.ship.ArkState;
-import dev.apoc.ark.ship.ArkTravel;
 import dev.apoc.map.ShardPos;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainAccessEvent;
@@ -47,20 +44,13 @@ public final class PodGuardTests {
 
     private PodGuardTests() {}
 
-    private static ServerPlayer atThePodBay(GameTestHelper h) {
-        ServerPlayer player = h.makeMockServerPlayerInLevel();
-        ArkState.Spot bay = ArkState.get(h.getLevel().getServer()).spot(ArkPoint.POD_BAY).orElseThrow(() -> new IllegalStateException("no pod bay"));
-        if (!ArkTravel.bringAboard(player, bay, ApocArk.id("gametest"))) throw new IllegalStateException("could not bring the player aboard");
-        return player;
-    }
-
     /**
      * A choice naming a far-off block, from a player on the surface or aboard: refused before any block is read, so the
      * chunk there is not loaded (a modified client could otherwise make the server generate chunk after chunk).
      */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void podChoiceNeverLoadsAChunk(GameTestHelper h) {
-        PodPayloads.PodChoice far = new PodPayloads.PodChoice(NOWHERE, PodLaunches.EMERGENCY, 0, 0);
+        PodPayloads.PodChoice far = new PodPayloads.PodChoice(NOWHERE, PodLaunches.CAMP, 0, 0);
         int cx = NOWHERE.getX() >> 4, cz = NOWHERE.getZ() >> 4;
         ServerPlayer onTheSurface = h.makeMockServerPlayerInLevel();
         ServerLevel surface = (ServerLevel) onTheSurface.level();
@@ -68,7 +58,7 @@ public final class PodGuardTests {
         h.assertFalse(PodScreens.choose(onTheSurface, far), "a choice from the surface launched a pod");
         h.assertFalse(surface.hasChunk(cx, cz), "a choice from the surface loaded the chunk it named");
 
-        ServerPlayer aboard = atThePodBay(h);
+        ServerPlayer aboard = StandardPodTests.atThePodBay(h);
         ServerLevel ark = (ServerLevel) aboard.level();
         h.assertFalse(PodScreens.choose(aboard, far), "a choice naming a far block launched a pod");
         h.assertFalse(ark.hasChunk(cx, cz), "a choice from aboard loaded the far chunk it named");
@@ -83,7 +73,7 @@ public final class PodGuardTests {
         ServerPlayer onTheSurface = h.makeMockServerPlayerInLevel();
         h.assertTrue(NeoForge.EVENT_BUS.post(new TerrainAccessEvent(onTheSurface, Level.OVERWORLD, shard, 0)).isCanceled(),
                 "a player on the surface may download the map");
-        ServerPlayer aboard = atThePodBay(h);
+        ServerPlayer aboard = StandardPodTests.atThePodBay(h);
         h.assertFalse(NeoForge.EVENT_BUS.post(new TerrainAccessEvent(aboard, Level.OVERWORLD, shard, 0)).isCanceled(),
                 "a player aboard may not download the map");
         h.succeed();
@@ -97,7 +87,7 @@ public final class PodGuardTests {
      */
     @GameTest(template = ROOM, batch = StandardPodTests.UNSURVEYED, timeoutTicks = 600)
     public static void standardPodLandsOnlyOnSurveyedGround(GameTestHelper h) {
-        ServerPlayer player = atThePodBay(h);
+        ServerPlayer player = StandardPodTests.atThePodBay(h);
         BlockPos bay = player.blockPosition();
         // Well away from the anchor, whose chunk standardPodNeedsSurveyedGround wants untouched.
         BlockPos pick = StandardPodTests.farAnchor.offset(-152, 0, -152);

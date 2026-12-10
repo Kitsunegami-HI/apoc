@@ -24,7 +24,7 @@ public final class PodPayloads {
      * @param pod        the pod block used, sent back with the choice
      * @param area       the landing area: the map is centred on its anchor
      * @param surveying  how far the area's preparation has got, 0–99, or -1 once it is ready ({@link LandingPregen})
-     * @param standard   whether the standard pod can launch (the pod bay works); the emergency pod always can
+     * @param standard   whether the standard pod can launch (the pod bay works); the drop to the camp always can
      */
     public record OpenPodScreen(BlockPos pod, LandingArea area, int surveying, boolean standard) implements CustomPacketPayload {
         public static final Type<OpenPodScreen> TYPE = new Type<>(ApocArk.id("pod_screen"));
@@ -42,7 +42,7 @@ public final class PodPayloads {
     }
 
     /**
-     * The player's choice on the pod screen: {@code pod} kind ({@link PodLaunches#EMERGENCY} or
+     * The player's choice on the pod screen: {@code pod} kind ({@link PodLaunches#CAMP} or
      * {@link PodLaunches#STANDARD}) and, for the standard pod, the point picked on the map.
      */
     public record PodChoice(BlockPos pod, ResourceLocation kind, int x, int z) implements CustomPacketPayload {
@@ -63,8 +63,9 @@ public final class PodPayloads {
     /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        // 2: the screen carries the landing area round the anchor instead of a region (#130).
-        PayloadRegistrar r = event.registrar("2");
+        // 2: the screen carries the landing area round the anchor instead of a region (#130). 3: the camp instead of the
+        // emergency pod (#183).
+        PayloadRegistrar r = event.registrar("3");
         r.playToClient(OpenPodScreen.TYPE, OpenPodScreen.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.PodScreen.open(p)));
         r.playToServer(PodChoice.TYPE, PodChoice.STREAM_CODEC,

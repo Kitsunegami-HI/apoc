@@ -3,7 +3,6 @@ package dev.apoc.ark.gametest;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingArea;
-import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
@@ -24,6 +23,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -48,26 +50,36 @@ public final class PodTests {
         return player;
     }
 
+    /**
+     * The drop to the camp, with empty pockets: it is free. It lands on the lowest ground by the anchor, where
+     * apoc-raid's camp settles: a dip dug near it.
+     */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP, timeoutTicks = LANDING_TIMEOUT)
-    public static void emergencyPodLandsInTheLandingArea(GameTestHelper h) {
+    public static void aFreePodLandsInTheCamp(GameTestHelper h) {
         ServerPlayer player = aboard(h, ArkPoint.POD_BAY);
+        h.assertTrue(player.getInventory().isEmpty(), "the test player carries something");
+        ServerLevel surface = h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
+        LandingArea area = LandingArea.current(h.getLevel().getServer()).orElseThrow();
+        int x = area.centerX() + 5, z = area.centerZ() - 6;
+        BlockPos dip = new BlockPos(x, surface.getChunk(x >> 4, z >> 4).getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x & 15, z & 15), z);
+        BlockState ground = surface.getBlockState(dip);
+        surface.setBlock(dip, Blocks.AIR.defaultBlockState(), 3);
         AtomicReference<LandingEvent> landed = new AtomicReference<>();
         Consumer<LandingEvent> listener = e -> {
             if (e.player() == player) landed.set(e);
         };
         NeoForge.EVENT_BUS.addListener(listener);
-        h.assertTrue(PodLaunches.launch(player, PodLaunches.EMERGENCY), "the emergency pod did not launch");
-        h.assertFalse(PodLaunches.launch(player, PodLaunches.EMERGENCY), "a second pod launched while the first was on its way");
+        h.assertTrue(PodLaunches.launchToCamp(player), "the pod for the camp did not launch");
+        h.assertFalse(PodLaunches.launchToCamp(player), "a second pod launched while the first was on its way");
         long launched = h.getTick();
         h.succeedWhen(() -> {
             h.assertTrue(landed.get() != null, "the pod has not landed");
             NeoForge.EVENT_BUS.unregister(listener);
-            ServerLevel surface = h.getLevel().getServer().getLevel(ArkConfig.ship().surface());
+            surface.setBlock(dip, ground, 3);
             h.assertTrue(player.level() == surface, "the player is not on the surface");
-            BlockPos at = player.blockPosition();
-            h.assertTrue(LandingArea.current(h.getLevel().getServer()).orElseThrow().contains(at), "the pod landed outside the landing area, at " + at);
-            h.assertTrue(LandingSites.standable(surface, at.below()), "the pod landed somewhere one cannot stand, at " + at);
-            h.assertTrue(landed.get().landing().equals(at) && landed.get().pod().equals(PodLaunches.EMERGENCY),
+            BlockPos at = landed.get().landing();
+            h.assertTrue(at.equals(dip), "the pod landed at " + at + ", not in the dip " + dip + " by the anchor " + area.centerX() + " " + area.centerZ());
+            h.assertTrue(player.blockPosition().equals(at) && landed.get().pod().equals(PodLaunches.CAMP),
                     "the landing event does not say where and how the player landed");
             h.assertFalse(PodLaunches.launching(player), "the launch outlived the landing");
             h.assertTrue(h.getTick() - launched >= 40, "the pod dropped before the sealing shot had run");
@@ -77,7 +89,7 @@ public final class PodTests {
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void podLaunchesOnlyFromAboard(GameTestHelper h) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
-        h.assertFalse(PodLaunches.launch(player, PodLaunches.EMERGENCY), "a pod launched from the surface");
+        h.assertFalse(PodLaunches.launchToCamp(player), "a pod launched from the surface");
         h.assertFalse(PodLaunches.launching(player), "a refused launch is on its way");
         h.succeed();
     }
@@ -91,7 +103,7 @@ public final class PodTests {
         };
         NeoForge.EVENT_BUS.addListener(veto);
         try {
-            h.assertFalse(PodLaunches.launch(player, PodLaunches.EMERGENCY), "a refused launch went ahead");
+            h.assertFalse(PodLaunches.launchToCamp(player), "a refused launch went ahead");
             h.assertFalse(PodLaunches.launching(player), "a refused launch is on its way");
         } finally {
             NeoForge.EVENT_BUS.unregister(veto);
@@ -103,7 +115,7 @@ public final class PodTests {
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void podLaunchCalledOffWhenThePlayerLeaves(GameTestHelper h) {
         ServerPlayer player = aboard(h, ArkPoint.POD_BAY);
-        h.assertTrue(PodLaunches.launch(player, PodLaunches.EMERGENCY), "the emergency pod did not launch");
+        h.assertTrue(PodLaunches.launchToCamp(player), "the pod did not launch");
         BlockPos home = h.absolutePos(new BlockPos(3, 1, 3));
         player.teleportTo(h.getLevel(), home.getX() + 0.5, home.getY(), home.getZ() + 0.5, java.util.Set.of(), 0, 0);
         h.succeedWhen(() -> {
