@@ -159,5 +159,11 @@
   "apoc_facility.advancement.safehouse": "The Lights Are On",
   "apoc_facility.advancement.safehouse.description": "Start a safehouse's generator",
   "apoc_facility.advancement.repair": "One More Night",
-  "apoc_facility.advancement.repair.description": "Repair a safehouse's broken generator"
+  "apoc_facility.advancement.repair.description": "Repair a safehouse's broken generator",
+  "apoc_facility.machine_gun.ammo": "%s rounds",
+  "death.attack.apoc_facility.machine_gun": "%1$s was cut down by %2$s with a heavy machine gun",
+  "death.attack.apoc_facility.machine_gun.item": "%1$s was cut down by %2$s with a heavy machine gun",
+  "entity.apoc_facility.gun_seat": "Heavy Machine Gun",
+  "subtitles.apoc_facility.machine_gun.fire": "Heavy machine gun fires",
+  "subtitles.apoc_facility.machine_gun.empty": "Heavy machine gun clicks"
 }

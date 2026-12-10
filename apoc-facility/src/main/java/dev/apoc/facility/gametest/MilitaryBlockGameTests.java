@@ -241,7 +241,7 @@ public final class MilitaryBlockGameTests {
         for (Block weapon : weapons) {
             BlockState def = weapon.defaultBlockState();
             h.assertTrue(def.getProperties().size() == 2, weapon + " must only declare facing and broken properties");
-            h.assertFalse(def.hasBlockEntity(), weapon + " must have no BlockEntity");
+            h.assertTrue(def.hasBlockEntity() == (weapon == MilitaryBlocks.HEAVY_MACHINE_GUN.get()), weapon + ": only the machine gun fires, with a BlockEntity");
             h.assertTrue(Block.getDrops(def, level, abs, null, player, pickaxe).isEmpty(),
                     weapon + " must have noLootTable()");
             h.assertFalse(def.isValidSpawn(level, abs, EntityType.ZOMBIE),

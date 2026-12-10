@@ -3,6 +3,7 @@ package dev.apoc.facility;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.site.SiteKeys;
+import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.worldgen.FacilityProcessors;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.SunkPoolElement;
@@ -28,6 +29,7 @@ public final class ApocFacility {
         FacilityItems.register(modBus);
         FacilityBlocks.register(modBus);
         MilitaryBlocks.register(modBus);
+        FixedWeapons.register(modBus);
         FacilityCreativeTabs.register(modBus);
         FacilityProcessors.register(modBus);
         LevelGroundStructure.register(modBus);

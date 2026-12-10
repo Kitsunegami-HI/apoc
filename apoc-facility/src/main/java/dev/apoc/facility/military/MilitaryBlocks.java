@@ -1,6 +1,7 @@
 package dev.apoc.facility.military;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.weapon.HeavyMachineGunBlock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
@@ -246,8 +247,7 @@ public final class MilitaryBlocks {
 
     // --- 5a. Fixed weapons & searchlight (4 IDs; multipart mount/head split) ---------------------------------------
     public static final DeferredBlock<FixedWeaponBlock> HEAVY_MACHINE_GUN = reg("heavy_machine_gun",
-            () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.HEAVY_MG,
-                    prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+            () -> new HeavyMachineGunBlock(prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<FixedWeaponBlock> MORTAR = reg("mortar",
             () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.MORTAR,
                     prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
