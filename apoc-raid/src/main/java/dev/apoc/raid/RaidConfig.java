@@ -505,7 +505,8 @@ public final class RaidConfig {
     static {
         BUILDER.comment("The extraction layer: a sortie starts as a player enters a risk zone (or lands in one), intel picked up during it",
                 "carries its id and becomes permanent unlocks only when the player extracts; dying, or leaving the zone any other way,",
-                "ends the sortie without. Off by default (vanilla_plus); loot containers and corpses work either way.").push("sortie");
+                "ends the sortie without. Where the zone is a distance from spawn, walking out over its edge is extracting too.",
+                "Off by default (vanilla_plus); loot containers and corpses work either way.").push("sortie");
     }
 
     /** Public for the GameTests, which switch the layer on for their batch. */

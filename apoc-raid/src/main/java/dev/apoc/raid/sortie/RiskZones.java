@@ -20,10 +20,16 @@ public final class RiskZones {
     }
 
     public static boolean contains(ResourceLocation dimension, BlockPos pos, BlockPos spawn, List<ResourceLocation> dimensions, double minDistance) {
-        if (!dimensions.contains(dimension)) return false;
-        if (minDistance <= 0) return true;
-        double dx = pos.getX() - spawn.getX();
-        double dz = pos.getZ() - spawn.getZ();
-        return dx * dx + dz * dz >= minDistance * minDistance;
+        return dimensions.contains(dimension) && (minDistance <= 0 || distance(pos, spawn) >= minDistance);
+    }
+
+    /** Whether {@code pos}, not in a risk zone, is at most {@code reach} blocks from the edge of one. */
+    public static boolean justOutside(ServerLevel level, BlockPos pos, double reach) {
+        return RaidConfig.sortieEnabled() && RaidConfig.riskDimensions().contains(level.dimension().location())
+                && distance(pos, level.getSharedSpawnPos()) >= RaidConfig.riskMinDistance() - reach;
+    }
+
+    private static double distance(BlockPos pos, BlockPos spawn) {
+        return Math.hypot(pos.getX() - spawn.getX(), pos.getZ() - spawn.getZ());
     }
 }

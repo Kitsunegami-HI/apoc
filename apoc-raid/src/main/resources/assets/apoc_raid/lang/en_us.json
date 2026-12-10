@@ -90,6 +90,7 @@
   "item.apoc_raid.extraction_key": "Extraction Key",
   "apoc_raid.extraction.apoc_raid.fixed_point": "Fixed extraction point",
   "apoc_raid.extraction.apoc_raid.signal": "Signal extraction",
+  "apoc_raid.extraction.apoc_raid.on_foot": "Walked out",
   "apoc_raid.extraction.apoc_raid.pickup": "Pickup",
   "apoc_raid.extraction.pickup.called": "Pickup called: here in %s s",
   "apoc_raid.extraction.pickup.leaving": "Leaving in %s s",
