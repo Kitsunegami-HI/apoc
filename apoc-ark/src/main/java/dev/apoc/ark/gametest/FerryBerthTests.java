@@ -317,7 +317,7 @@ public final class FerryBerthTests {
                     }
                     h.assertTrue(aboard >= 4 && aboard < players.size(), "aboard: " + aboard + " of " + players.size());
                     FerryFlight there = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow();
-                    h.assertTrue(there.at(surface.getGameTime()).doors() == 1, "no ferry stands on the pad, its doors open");
+                    h.assertTrue(there.stands(surface.getGameTime()) && there.at(surface.getGameTime()).doors() == 0, "no ferry stands on the pad, its doors shut");
                 })
                 // None of them has moved, yet they see it, and it counts from then.
                 .thenWaitUntil(() -> {
@@ -330,13 +330,15 @@ public final class FerryBerthTests {
                 // Not before they all have seen themselves arrive; and then not at once.
                 .thenExecute(() -> players.stream().skip(1).forEach(Ferries::arrived))
                 .thenExecuteAfter(10, () -> {
-                    h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().leaves() == FerryFlight.STAYS, "it leaves though someone has yet to arrive");
+                    FerryFlight there = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow();
+                    h.assertTrue(there.leaves() == FerryFlight.STAYS && there.at(surface.getGameTime()).doors() == 0, "it opens, or leaves, though someone has yet to arrive");
                     Ferries.arrived(players.getFirst());
                 })
                 .thenExecuteAfter(2, () -> {
                     long leaves = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().leaves() - surface.getGameTime();
                     h.assertTrue(leaves > 100 && leaves < 130, "all arrived, it leaves in " + leaves);
                 })
+                .thenExecuteAfter(40, () -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().at(surface.getGameTime()).doors() == 1, "all arrived, it does not open"))
                 .thenExecuteAfter(10, () -> {
                     for (ServerPlayer p : players) {
                         double y = p.getY();
