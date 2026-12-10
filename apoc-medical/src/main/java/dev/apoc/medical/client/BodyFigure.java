@@ -29,8 +29,10 @@ import net.minecraft.world.entity.player.PlayerModelPart;
 public final class BodyFigure extends AbstractWidget {
     /** The figure's size, in pixels of the skin. */
     static final int WIDTH = 16, HEIGHT = 32;
-    /** How strongly a part's colour covers the skin; a mark's size, and how far apart they are. */
-    private static final int COVER = 0x80000000, MARK = 7, MARK_STEP = 8;
+    /** What pales the skin first, how strongly a hurt or whole part's colour then covers it, and the line around a part. */
+    private static final int WASH = 0x70FFFFFF, HURT = 0xA0000000, WHOLE = 0x70000000, EDGE = 0xA022303C;
+    /** A mark's size, and how far apart they are. */
+    private static final int MARK = 7, MARK_STEP = 8;
 
     private final int scale;
     private final AbstractClientPlayer player;
@@ -82,14 +84,18 @@ public final class BodyFigure extends AbstractWidget {
         for (Part p : Part.ALL) {
             Rect r = rectOf(p);
             if (body != null) {
-                int colour = HudMath.partColor(body.parts().get(p.ordinal()), p == Part.CHEST && body.down().lethal(),
+                BodyState.PartState part = body.parts().get(p.ordinal());
+                int colour = HudMath.partColor(part, p == Part.CHEST && body.down().lethal(),
                         MedicalClientConfig.bodyHudColorBlind());
-                UiDraw.fill(g, r, colour & 0xFFFFFF | COVER);
+                UiDraw.fill(g, r, WASH);
+                UiDraw.fill(g, r, colour & 0xFFFFFF | (part.hp() < part.max() ? HURT : WHOLE));
             }
-            UiDraw.outline(g, r, 0x80000000);
+            UiDraw.outline(g, r, EDGE);
         }
         if (body != null) for (Part p : Part.ALL) marks(g, rectOf(p), p, body.parts().get(p.ordinal()));
-        UiDraw.outline(g, rectOf(picked.get()), UiSkin.get().colour(UiSkin.FOCUS));
+        // A white line inside the red one: the part may be red itself.
+        UiDraw.outline(g, rectOf(picked.get()), 0xFFFFFFFF);
+        UiDraw.outline(g, rectOf(picked.get()).grow(1), UiSkin.get().colour(UiSkin.FOCUS));
         Part hovered = isHovered() ? partAt(mouseX, mouseY) : null;
         if (hovered != null) {
             UiDraw.outline(g, rectOf(hovered), 0xFFFFFFFF);

@@ -97,12 +97,13 @@ public final class BodyHud {
 
     /**
      * The figure on its panel, scaled by the client config, with a mark per kind of wound on each part; beside it the
-     * wound list and the rest in the game's font; under it the lethal wound's clock.
+     * wound list and the rest in the game's font; under it the lethal wound's clock. Not under the medical screen, which
+     * says it all.
      */
     private static void body(GuiGraphics g, DeltaTracker delta) {
         BodyState state = ClientBody.get();
         Minecraft mc = Minecraft.getInstance();
-        if (state == null || hidden() || mc.getDebugOverlay().showDebugScreen()) return;
+        if (state == null || hidden() || mc.getDebugOverlay().showDebugScreen() || mc.screen instanceof MedicalScreen) return;
         GuiSpriteManager sprites = mc.getGuiSprites();
         HudLayout layout = HudLayout.current();
         SpriteContents figure = sprites.getSprite(HudSprites.OUTLINE).contents();
