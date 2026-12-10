@@ -60,6 +60,22 @@ public final class InjuryGameTests {
         h.succeed();
     }
 
+    /** An infected's claw makes a part bleed ten points more often than its bite (#126). */
+    @GameTest(template = EMPTY)
+    public static void clawsBleedMoreThanBites(GameTestHelper h) {
+        for (float damage : new float[] {1, 2.5f, 3, 4.5f}) {
+            float bite = lightBleedChance("apoc:bite", damage), claw = lightBleedChance("apoc_mobs:claw", damage);
+            h.assertTrue(Math.abs(claw - bite - 0.1f) < 1e-5f, "for " + damage + " damage a claw bleeds " + claw + ", a bite " + bite);
+        }
+        h.succeed();
+    }
+
+    /** The chance the light bleed's data gives {@code cause} (a damage type or tag) that deals {@code damage}. */
+    private static float lightBleedChance(String cause, float damage) {
+        return Injuries.get(Injuries.LIGHT_BLEED).causes().stream().filter(c -> c.damage().id().equals(ResourceLocation.parse(cause)))
+                .findFirst().orElseThrow().chance(damage);
+    }
+
     /** A fall breaks the legs it lands on (10 on each leg: the fracture's chance is certain). */
     @GameTest(template = EMPTY)
     public static void fallsBreakLegs(GameTestHelper h) {
