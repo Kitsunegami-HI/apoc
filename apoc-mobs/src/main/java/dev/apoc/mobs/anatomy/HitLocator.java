@@ -27,6 +27,8 @@ public final class HitLocator {
      * line meets it first; from behind or the side it would have to pass through the head.
      */
     static final double CORE_DEPTH = 0.1;
+    /** Arrows and bullets: the damage types placed by the line of flight of what dealt them. Guns' are none of vanilla's projectiles. */
+    public static final TagKey<DamageType> STRUCK = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("hits_where_struck"));
     /** Plain melee: the damage types placed by the attacker's line of sight. */
     public static final TagKey<DamageType> MELEE = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("melee"));
     /** Above this share of the box's height is the head: the trunk, unless it is the core. */
@@ -44,7 +46,7 @@ public final class HitLocator {
         // Blasts have no line to follow, even when a fireball or a firework is what went off.
         if (source.is(DamageTypeTags.IS_EXPLOSION)) return new Hit(source, Hit.Where.UNAIMED, null, category);
         Entity direct = source.getDirectEntity();
-        if (direct != null && source.is(DamageTypeTags.IS_PROJECTILE)) {
+        if (direct != null && source.is(STRUCK)) {
             // The step it took this tick, from a little behind to well past where it struck. A dispenser's arrow has no
             // owner (it is its own cause); it is placed all the same.
             Vec3 at = direct.position();
@@ -79,7 +81,7 @@ public final class HitLocator {
             return new Hit(source, Hit.Where.CORE, null, category);
         }
         if (anatomy.limbs().isEmpty() || lying(target)) return new Hit(source, Hit.Where.TRUNK, null, category);
-        Vec3 point = box.inflate(PROJECTILE_MARGIN).clip(from, to).orElse(null);
+        Vec3 point = box.clip(from, to).or(() -> box.inflate(PROJECTILE_MARGIN).clip(from, to)).orElse(null);
         if (point == null) {
             if (!nearestIfMissed) return new Hit(source, Hit.Where.TRUNK, null, category);
             point = closest(box, from, to);
@@ -151,9 +153,11 @@ public final class HitLocator {
         return right.scale(v.x).add(up.scale(v.y)).add(forward.scale(v.z));
     }
 
-    /** The point of {@code box} nearest the middle of the line: for a line that just misses it (latency, sweeps). */
+    /** The point of {@code box} nearest where the line passes its middle: for a line that just misses it (latency, sweeps). */
     static Vec3 closest(AABB box, Vec3 from, Vec3 to) {
-        Vec3 mid = from.add(to).scale(0.5);
-        return new Vec3(Mth.clamp(mid.x, box.minX, box.maxX), Mth.clamp(mid.y, box.minY, box.maxY), Mth.clamp(mid.z, box.minZ, box.maxZ));
+        Vec3 way = to.subtract(from);
+        double along = way.lengthSqr() > 0 ? Mth.clamp(box.getCenter().subtract(from).dot(way) / way.lengthSqr(), 0, 1) : 0;
+        Vec3 by = from.add(way.scale(along));
+        return new Vec3(Mth.clamp(by.x, box.minX, box.maxX), Mth.clamp(by.y, box.minY, box.maxY), Mth.clamp(by.z, box.minZ, box.maxZ));
     }
 }

@@ -32,6 +32,13 @@ public final class AnatomyState {
     private boolean shattered;
     /** Between the incoming-damage event and the damage event of one hit: where it landed. Not saved. */
     @Nullable Hit pending;
+    /** The arrow or bullet that hit it last, and where; null once something else has. Not saved. */
+    @Nullable Round last;
+    /** Whether the core has rung for the last hit. Not saved. */
+    boolean rang;
+
+    /** An arrow or a bullet, by its entity's id: where it landed, and at what game time. */
+    record Round(int id, long at, Hit.Where where, @Nullable Limb limb) {}
 
     /** The core's health now. */
     public float core(Anatomy anatomy) {
