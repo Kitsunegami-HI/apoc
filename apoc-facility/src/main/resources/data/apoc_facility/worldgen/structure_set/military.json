@@ -39,6 +39,22 @@
     {
       "structure": "apoc_facility:strongpoint_desert",
       "weight": 4
+    },
+    {
+      "structure": "apoc_facility:military_base",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:military_base_desert",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:bunker",
+      "weight": 6
+    },
+    {
+      "structure": "apoc_facility:bunker_desert",
+      "weight": 6
     }
   ],
   "placement": {

@@ -5,6 +5,7 @@ import dev.apoc.facility.safehouse.Safehouses;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.worldgen.FacilityProcessors;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
+import dev.apoc.facility.worldgen.SunkPoolElement;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.SafehouseQuery;
 import net.minecraft.resources.ResourceLocation;
@@ -30,6 +31,7 @@ public final class ApocFacility {
         FacilityCreativeTabs.register(modBus);
         FacilityProcessors.register(modBus);
         LevelGroundStructure.register(modBus);
+        SunkPoolElement.register(modBus);
         SiteKeys.register(modBus);
     }
 
