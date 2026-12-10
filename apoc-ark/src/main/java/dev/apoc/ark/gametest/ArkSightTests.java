@@ -91,7 +91,7 @@ public final class ArkSightTests {
         ArkPlace place = ArkPlace.current(server).orElseThrow();
         try {
             ArkConfig.overrideShip(new ArkConfig.Ship(ship.dimension(), ship.surface(), ship.anchor(), ship.landingRadius(), ship.hullTemplate(),
-                    ship.hullCenter().offset(100, 10, 100), ship.hoverHeight()));
+                    ship.hullCenter().offset(100, 10, 100), ship.hoverHeight(), ship.campTemplate()));
             h.assertTrue(ArkHull.box(server).equals(Optional.of(box)), "the hull moved with the config: " + ArkHull.box(server));
             h.assertTrue(ArkPlace.current(server).equals(Optional.of(place)), "the ark is seen elsewhere: " + ArkPlace.current(server));
         } finally {

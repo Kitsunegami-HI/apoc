@@ -161,6 +161,12 @@ public final class LandingPregen {
         return ArkState.get(server).landingAreaReady(area.key());
     }
 
+    /** Whether {@code area}'s preparation is over: it is ready, or with generation off, surveyed as far as it exists. */
+    public static boolean done(MinecraftServer server, LandingArea area) {
+        Job j = job;
+        return ready(server, area) || j != null && j.area.equals(area) && j.phase == Phase.READY;
+    }
+
     /**
      * Prepares the current landing area again from the start, whether or not it was ready: for an admin who turned
      * generation on, or deleted ground. False without a landing area (no ark, or no surface).

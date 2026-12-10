@@ -1,0 +1,190 @@
+package dev.apoc.ark.camp;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.logging.LogUtils;
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.landing.LandingPregen;
+import dev.apoc.ark.ship.ArkState;
+import dev.apoc.map.TerrainSummary;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ColumnPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * The camp on the ground under the ark (decided item 49): a pad for the ferry, a few merchants and a delivery machine.
+ * One is put at the ark's anchor the first time the ark stops there, once the ground round it has been surveyed
+ * ({@link LandingPregen}), or on {@code /apoc_ark camp place}. It is a structure template ({@code [ark] campTemplate})
+ * centred on the anchor, its bottom layer the floor, on ground levelled for it ({@link CampGround}). Nothing protects it.
+ *
+ * <p>What belongs to other mods is named by data markers in it (structure blocks in data mode), and is put in only if
+ * the mod is there:
+ * <ul>
+ *   <li>{@code apoc_ark:block <block> <other>}: that block; without its mod, the other.</li>
+ *   <li>{@code apoc_ark:entity <type> <facing> <nbt>}: that entity, facing that way; without its mod, nothing.</li>
+ * </ul>
+ */
+@EventBusSubscriber(modid = ApocArk.MODID)
+public final class Camps {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final TicketType<ChunkPos> TICKET = TicketType.create("apoc_ark_camp", Comparator.comparingLong(ChunkPos::toLong));
+
+    /** A camp on its way, round {@code middle} (its y does not count): the ground there is being loaded ({@code chunks}). */
+    private record Coming(ServerLevel level, ResourceLocation template, BlockPos middle, List<ChunkPos> chunks) {
+        boolean loaded() {
+            return chunks.stream().allMatch(c -> level.getChunkSource().getChunkNow(c.x, c.z) != null && level.areEntitiesLoaded(c.toLong()));
+        }
+
+        void letGo() {
+            chunks.forEach(c -> level.getChunkSource().removeRegionTicket(TICKET, c, 0, c));
+        }
+    }
+
+    private static final List<Coming> COMING = new ArrayList<>();
+
+    private Camps() {}
+
+    @SubscribeEvent
+    static void onTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        LandingArea area = ArkConfig.ship().campTemplate().isEmpty() ? null : LandingArea.current(server).orElse(null);
+        if (area != null && !ArkState.get(server).hasCamp(key(area)) && LandingPregen.done(server, area)) place(server);
+        for (Coming camp : List.copyOf(COMING)) {
+            if (!camp.loaded()) continue;
+            COMING.remove(camp);
+            build(camp);
+            camp.letGo();
+        }
+    }
+
+    /** A chunk still being generated as the server closes may keep it from ever closing ({@link LandingPregen#finishAsked}). */
+    @SubscribeEvent
+    static void onStopping(ServerStoppingEvent event) {
+        for (Coming camp : COMING) {
+            camp.chunks().forEach(c -> camp.level().getChunk(c.x, c.z));
+            camp.letGo();
+        }
+        COMING.clear();
+    }
+
+    /** How the world's ark data notes the camp at {@code area}'s anchor. */
+    private static String key(LandingArea area) {
+        return area.surface().location() + " " + area.centerX() + " " + area.centerZ();
+    }
+
+    /** Puts a camp under the ark, over whatever is there: round that column, which is empty if it cannot. */
+    public static Optional<ColumnPos> place(MinecraftServer server) {
+        LandingArea area = LandingArea.current(server).orElse(null);
+        ResourceLocation template = ArkConfig.ship().campTemplate().orElse(null);
+        if (area == null || template == null) return Optional.empty();
+        // Noted whether or not it can be: the log says why not, and it is not tried again every tick.
+        ArkState.get(server).noteCamp(key(area));
+        return place(server.getLevel(area.surface()), template, area.centerX(), area.centerZ())
+                ? Optional.of(new ColumnPos(area.centerX(), area.centerZ())) : Optional.empty();
+    }
+
+    /** Puts the camp {@code template} round {@code x, z}, over whatever is there, once the ground there has loaded. False without such a template. */
+    public static boolean place(ServerLevel level, ResourceLocation template, int x, int z) {
+        Optional<StructureTemplate> camp = level.getStructureManager().get(template);
+        if (camp.isEmpty()) {
+            LOG.error("No camp template {}", template);
+            return false;
+        }
+        Vec3i size = camp.get().getSize();
+        int wide = size.getX() / 2 + 1 + CampGround.SLOPE, deep = size.getZ() / 2 + 1 + CampGround.SLOPE;
+        BlockPos middle = new BlockPos(x, 0, z);
+        List<ChunkPos> chunks = ChunkPos.rangeClosed(new ChunkPos(middle.offset(-wide, 0, -deep)), new ChunkPos(middle.offset(wide, 0, deep))).toList();
+        chunks.forEach(c -> level.getChunkSource().addRegionTicket(TICKET, c, 0, c));
+        COMING.add(new Coming(level, template, middle, chunks));
+        return true;
+    }
+
+    /** For the GameTests: whether a camp is on its way to {@code x, z}. */
+    public static boolean coming(int x, int z) {
+        return COMING.stream().anyMatch(c -> c.middle().getX() == x && c.middle().getZ() == z);
+    }
+
+    private static void build(Coming coming) {
+        ServerLevel level = coming.level();
+        StructureTemplate camp = level.getStructureManager().getOrCreate(coming.template());
+        Vec3i size = camp.getSize();
+        int west = coming.middle().getX() - size.getX() / 2, north = coming.middle().getZ() - size.getZ() / 2;
+        BlockPos corner = new BlockPos(west, CampGround.level(level, west, north, size.getX(), size.getZ()), north);
+        StructurePlaceSettings settings = new StructurePlaceSettings();
+        List<StructureTemplate.StructureBlockInfo> markers = camp.filterBlocks(corner, settings, Blocks.STRUCTURE_BLOCK);
+        camp.placeInWorld(level, corner, corner, settings, level.getRandom(), Block.UPDATE_CLIENTS);
+        AABB box = AABB.of(camp.getBoundingBox(settings, corner)).inflate(1);
+        for (StructureTemplate.StructureBlockInfo marker : markers) {
+            String metadata = marker.nbt() == null ? "" : marker.nbt().getString("metadata");
+            try {
+                mark(level, marker.pos(), metadata, box);
+            } catch (CommandSyntaxException | RuntimeException e) {
+                level.setBlock(marker.pos(), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                LOG.warn("Camp template {} has a bad marker, \"{}\"", coming.template(), metadata, e);
+            }
+        }
+        // apoc-map's map of it would show the ground as it was.
+        TerrainSummary.survey(level, coming.chunks().getFirst(), coming.chunks().getLast());
+        LOG.info("Placed the camp {} in {} at {}", coming.template(), level.dimension().location(), coming.middle().atY(corner.getY()));
+    }
+
+    /** Puts in what the marker at {@code pos} names. */
+    private static void mark(ServerLevel level, BlockPos pos, String metadata, AABB camp) throws CommandSyntaxException {
+        String[] words = metadata.trim().split("\\s+", 4);
+        switch (words[0]) {
+            case "apoc_ark:block" -> {
+                Block block = BuiltInRegistries.BLOCK.getOptional(ResourceLocation.parse(words[1]))
+                        .orElseGet(() -> BuiltInRegistries.BLOCK.get(ResourceLocation.parse(words[2])));
+                level.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+            case "apoc_ark:entity" -> {
+                level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                CompoundTag nbt = TagParser.parseTag(words[3]);
+                nbt.putString("id", words[1]);
+                EntityType<?> type = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(words[1])).orElse(null);
+                float yaw = Direction.byName(words[2]).toYRot();
+                if (type != null) stand(level, pos, type, nbt, yaw, camp);
+            }
+            default -> throw new IllegalArgumentException("no such marker");
+        }
+    }
+
+    /** Stands an entity at {@code pos}: the one there, if the camp has been here before, goes. */
+    private static void stand(ServerLevel level, BlockPos pos, EntityType<?> type, CompoundTag nbt, float yaw, AABB camp) {
+        level.getEntities(type, camp, old -> old.blockPosition().getX() == pos.getX() && old.blockPosition().getZ() == pos.getZ()).forEach(Entity::discard);
+        @Nullable Entity entity = EntityType.loadEntityRecursive(nbt, level, e -> {
+            e.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, yaw, 0);
+            e.setYHeadRot(yaw);
+            e.setYBodyRot(yaw);
+            return e;
+        });
+        if (entity != null) level.addFreshEntity(entity);
+    }
+}
