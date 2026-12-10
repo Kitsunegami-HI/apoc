@@ -28,6 +28,9 @@ import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -50,7 +53,8 @@ import org.slf4j.Logger;
  * field of view, but planes from {@link #NEAR} to well past the view's radius), so vanilla's fog and far plane do not
  * apply and nothing needs scaling. Then it is composited onto the picture, over what is already there, only where it drew
  * and nothing nearer did. Its colour moves towards the pixel underneath (the sky or fog vanilla or a pack drew) with
- * distance, and it is see-through at the edge of what was surveyed.
+ * distance, and it is see-through at the edge of what was surveyed. It fades with the sky: fog that closes in on the sky
+ * closes in on it, and while blindness or darkness hides the sky it is not drawn.
  *
  * <p>When it is composited:
  * <ul>
@@ -73,10 +77,10 @@ public final class FarTerrain {
     /** Shows timing in the log (and GPU timer queries) only in the development scenes. */
     private static final boolean MEASURE = System.getProperty("apoc.map.scenes") != null;
 
-    /** Where tiles come from: by default the client's cache ({@link FarView#of}). */
     /**
-     * Where tiles come from. {@link FarTerrain#show} keeps the baked meshes while the source stays {@code equals} to the
-     * one shown before, so a source that stands for the same tiles should compare equal ({@link Summary} does).
+     * Where tiles come from: by default the client's cache ({@link FarView#of}). {@link FarTerrain#show} keeps the baked
+     * meshes while the source stays {@code equals} to the one shown before, so a source that stands for the same tiles
+     * should compare equal ({@link Summary} does).
      */
     @FunctionalInterface
     public interface TileSource {
@@ -110,23 +114,6 @@ public final class FarTerrain {
         public static FarView of(ResourceKey<Level> summary, ResourceKey<Level> shownIn, int minX, int minZ, int maxX, int maxZ, Vec3 offset) {
             return new FarView(new Summary(summary), shownIn, minX, minZ, maxX, maxZ, offset, DEFAULT_RADIUS);
         }
-
-        /**
-         * The same view placed elsewhere (the ark moving over the ground): the meshes are kept, they are in the summary's
-         * own coordinates and only the matrix moves.
-         */
-        public FarView offset(Vec3 offset) {
-            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, radius);
-        }
-
-        /** The same view over another area of the summary, placed by the same offset. */
-        public FarView area(int minX, int minZ, int maxX, int maxZ) {
-            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, radius);
-        }
-
-        public FarView radius(double radius) {
-            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, radius);
-        }
     }
 
     /**
@@ -142,11 +129,6 @@ public final class FarTerrain {
 
         public static SilhouetteView of(ResourceLocation id, ResourceKey<Level> shownIn, Vec3 origin) {
             return new SilhouetteView(id, shownIn, origin, DEFAULT_RADIUS);
-        }
-
-        /** The same silhouette placed elsewhere (the ark moving): its mesh is kept, only the matrix moves. */
-        public SilhouetteView origin(Vec3 origin) {
-            return new SilhouetteView(id, shownIn, origin, radius);
         }
     }
 
@@ -190,6 +172,8 @@ public final class FarTerrain {
             INVERSE = new Matrix4f(), DH_PROJECTION = new Matrix4f();
     private static Vec3 camera = Vec3.ZERO;
     private static final float[] SKY_TINT = {1, 1, 1};
+    /** How much of the sky this frame's fog leaves, 0-1 ({@link #throughFog}). */
+    private static float visibility = 1;
     private static float partialTick;
     private static final GpuTimer GPU = new GpuTimer();
     // The last frame, for measuring.
@@ -229,8 +213,8 @@ public final class FarTerrain {
 
     /**
      * Frees what is no longer needed, on the render thread (checked again there, in case something was shown in between):
-     * everything once nothing is shown, the silhouettes' target once no silhouette is. Made again, to fit the screen,
-     * when next shown.
+     * the terrain's meshes and target once no terrain is shown, the silhouettes' once no silhouette is. Made again, to fit
+     * the screen, when next shown.
      */
     private static void releaseIfIdle() {
         RenderSystem.recordRenderCall(() -> {
@@ -241,13 +225,14 @@ public final class FarTerrain {
                     silhouettes = null;
                 }
             }
-            if (anythingShown()) return;
-            MESHES.clear();
-            if (far != null) {
-                far.destroyBuffers();
-                far = null;
+            if (view == null) {
+                MESHES.clear();
+                if (far != null) {
+                    far.destroyBuffers();
+                    far = null;
+                }
             }
-            WORLD_DEPTH.close();
+            if (!anythingShown()) WORLD_DEPTH.close();
         });
     }
 
@@ -341,7 +326,11 @@ public final class FarTerrain {
     static void afterSky(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || !shownIn(mc.level.dimension())) return;
+        // The stage comes whether or not vanilla drew a sky. Where an effect hides it, it hides what is in it too.
+        if (mc.level == null || !shownIn(mc.level.dimension()) || effectHidesSky(event.getCamera().getEntity())) return;
+        // Right after the sky the fog is the sky's: it ends at the render distance, or nearer (in water or lava, a boss's
+        // fog, a surge's).
+        visibility = throughFog(RenderSystem.getShaderFogEnd(), mc.gameRenderer.getRenderDistance());
         PROJECTION.set(event.getProjectionMatrix());
         MODEL_VIEW.set(event.getModelViewMatrix());
         camera = event.getCamera().getPosition();
@@ -358,6 +347,16 @@ public final class FarTerrain {
         } else {
             drawAndComposite(Timing.EARLY, false, false);
         }
+    }
+
+    /** As vanilla's sky decides it ({@code LevelRenderer#doesMobEffectBlockSky}). */
+    private static boolean effectHidesSky(Entity eyes) {
+        return eyes instanceof LivingEntity e && (e.hasEffect(MobEffects.BLINDNESS) || e.hasEffect(MobEffects.DARKNESS));
+    }
+
+    /** How much of the far view shows through a sky fog that ends at {@code fogEnd}: all of it at the render distance. */
+    static float throughFog(float fogEnd, float renderDistance) {
+        return Mth.clamp(fogEnd / renderDistance, 0, 1);
     }
 
     /** Distant Horizons has drawn this frame and copied its terrain into the picture (called from its event). */
@@ -439,7 +438,7 @@ public final class FarTerrain {
             begin(far);
             terrain.safeGetUniform("Haze").set(0f, 0f, 0f, 0f);
             MESHES.draw(v, camera, MODEL_VIEW, FAR_PROJECTION, terrain, frame);
-            composite(main, far, 0, 1, v.radius() * 0.2, v.radius(), useWorld, dh);
+            composite(main, far, 0, visibility, v.radius() * 0.2, v.radius(), useWorld, dh);
         }
         if (!SILHOUETTES_HERE.isEmpty()) {
             begin(silhouettes);
@@ -447,7 +446,7 @@ public final class FarTerrain {
             terrain.safeGetUniform("Haze").set((float) sky.x, (float) sky.y, (float) sky.z, byPack ? 0 : SILHOUETTE_HAZE);
             // Nothing to lay over until the client has been sent it. Haze from the camera on: it is always far off.
             if (SILHOUETTE_MESHES.draw(SILHOUETTES_HERE, camera, MODEL_VIEW, FAR_PROJECTION, terrain)) {
-                composite(main, silhouettes, SILHOUETTE_BLUR, byPack ? 1 - SILHOUETTE_HAZE : 1, 0, silhouetteRadius, useWorld, dh);
+                composite(main, silhouettes, SILHOUETTE_BLUR, byPack ? visibility * (1 - SILHOUETTE_HAZE) : visibility, 0, silhouetteRadius, useWorld, dh);
             } else {
                 main.bindWrite(true);
             }

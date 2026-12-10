@@ -22,8 +22,8 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * The ark as placed: which hull template, in which dimension, and where its points and infirmary are. Kept with the
- * world ({@code data/apoc_ark_ship.dat} beside the overworld) and written only by apoc-ark, when it places the hull.
+ * The ark as placed: which hull template, in which dimension and where, and where its points and infirmary are.
+ * Kept with the world ({@code data/apoc_ark_ship.dat} beside the overworld) and written only by apoc-ark, when it places the hull.
  */
 public final class ArkState extends SavedData {
     private static final String NAME = "apoc_ark_ship";
@@ -34,6 +34,7 @@ public final class ArkState extends SavedData {
 
     private @Nullable ResourceLocation hull;
     private @Nullable ResourceKey<Level> dimension;
+    private @Nullable BoundingBox box;
     private final Map<ArkPoint, Spot> points = new EnumMap<>(ArkPoint.class);
     private @Nullable BoundingBox infirmary;
     /**
@@ -59,6 +60,17 @@ public final class ArkState extends SavedData {
     /** The dimension the hull was placed in. */
     public Optional<ResourceKey<Level>> dimension() {
         return Optional.ofNullable(dimension);
+    }
+
+    /** The box the hull filled when it was placed; empty in a world from before it was noted, until {@link #noteBox}. */
+    public Optional<BoundingBox> box() {
+        return Optional.ofNullable(box);
+    }
+
+    /** Notes the box of a hull placed before boxes were. */
+    void noteBox(BoundingBox hullBox) {
+        box = hullBox;
+        setDirty();
     }
 
     public Optional<Spot> spot(ArkPoint point) {
@@ -89,9 +101,10 @@ public final class ArkState extends SavedData {
     }
 
     /** Records a freshly placed hull, forgetting the last one's points. */
-    void placed(ResourceLocation template, ResourceKey<Level> where, Map<ArkPoint, Spot> spots, @Nullable BoundingBox infirmaryBox) {
+    void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, @Nullable BoundingBox infirmaryBox) {
         hull = template;
         dimension = where;
+        box = hullBox;
         points.clear();
         points.putAll(spots);
         infirmary = infirmaryBox;
@@ -113,11 +126,17 @@ public final class ArkState extends SavedData {
         ListTag ready = new ListTag();
         readyLandingAreas.forEach(a -> ready.add(StringTag.valueOf(a)));
         tag.put("ready_landing_areas", ready);
-        if (infirmary != null) {
-            tag.putIntArray("infirmary", new int[] {infirmary.minX(), infirmary.minY(), infirmary.minZ(),
-                    infirmary.maxX(), infirmary.maxY(), infirmary.maxZ()});
-        }
+        if (box != null) tag.putIntArray("box", ints(box));
+        if (infirmary != null) tag.putIntArray("infirmary", ints(infirmary));
         return tag;
+    }
+
+    private static int[] ints(BoundingBox b) {
+        return new int[] {b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()};
+    }
+
+    private static @Nullable BoundingBox box(int[] ints) {
+        return ints.length == 6 ? new BoundingBox(ints[0], ints[1], ints[2], ints[3], ints[4], ints[5]) : null;
     }
 
     public static ArkState load(CompoundTag tag, HolderLookup.Provider registries) {
@@ -136,8 +155,8 @@ public final class ArkState extends SavedData {
         // Worlds from before #130 noted surveyed regions ("surveyed_regions"); the landing area replaced them, so they are dropped.
         ListTag ready = tag.getList("ready_landing_areas", Tag.TAG_STRING);
         for (int i = 0; i < ready.size(); i++) state.readyLandingAreas.add(ready.getString(i));
-        int[] box = tag.getIntArray("infirmary");
-        if (box.length == 6) state.infirmary = new BoundingBox(box[0], box[1], box[2], box[3], box[4], box[5]);
+        state.box = box(tag.getIntArray("box"));
+        state.infirmary = box(tag.getIntArray("infirmary"));
         return state;
     }
 }

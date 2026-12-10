@@ -9,7 +9,6 @@ import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainSample;
 import dev.apoc.map.TerrainSummary;
 import dev.apoc.map.TerrainTile;
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Optional;
@@ -247,12 +246,6 @@ public final class MapGameTests {
                 what + ": expected " + low + " to " + high + ", colour " + colour.id + "; got " + s.bottom(cx, cz) + " to " + s.top(cx, cz) + ", colour " + s.colour(cx, cz));
     }
 
-    /** An id of this test run's own: the development test world, and the silhouettes stored in it, outlive a run. */
-    private static ResourceLocation silhouetteId(GameTestHelper h, String name) {
-        BlockPos o = h.absolutePos(BlockPos.ZERO);
-        return ApocMap.id("gametest/" + name + "_" + o.getX() + "_" + o.getZ());
-    }
-
     private static Silhouette joined(GameTestHelper h, CompletableFuture<Silhouette> sampling, String what) {
         h.assertTrue(sampling.isDone(), what + " has not finished");
         return sampling.join();
@@ -260,13 +253,12 @@ public final class MapGameTests {
 
     /**
      * A hull sampled as a silhouette: from a gap above the ground, with its lowest and highest blocks and the colour of
-     * its underside. Sampled again unchanged it keeps its version; changed, it gets a new one, and both the server's
-     * answer and the file have it.
+     * its underside. Sampled again unchanged it keeps its version; changed, it gets a new one, which the server then has.
      */
     @GameTest(template = FIELD, timeoutTicks = WAIT_TICKS)
     public static void samplesSilhouettes(GameTestHelper h) {
         ServerLevel level = h.getLevel();
-        ResourceLocation id = silhouetteId(h, "hull");
+        ResourceLocation id = ApocMap.id("gametest/hull");
         BlockPos hull = h.absolutePos(new BlockPos(4, 3, 4));
         // A 6 × 4 deck of gold, emerald on top of its west end: the gold is what the ground sees.
         for (int dz = 0; dz < 4; dz++) {
@@ -293,13 +285,7 @@ public final class MapGameTests {
             @SuppressWarnings("unchecked") Silhouette changed = joined(h, (CompletableFuture<Silhouette>) later[1], "the third sampling");
             h.assertTrue(changed.version() == s.version() + 1, "changed, but version " + s.version() + " became " + changed.version());
             assertColumn(h, changed, hull.offset(4, 0, 2), hull.getY(), hull.getY() + 3, MapColor.GOLD, "the raised column");
-            h.assertTrue(Silhouettes.get(level.getServer(), id).filter(k -> k.version() == changed.version()).isPresent(), "the server does not know the new one");
-            Path file = level.getServer().getWorldPath(LevelResource.ROOT).resolve("data/apoc_map/silhouettes/" + id.getNamespace() + "/" + id.getPath() + ".sil");
-            try {
-                h.assertTrue(Silhouette.decode(Files.readAllBytes(file)).sameShape(changed), "the file does not hold the new one");
-            } catch (IOException e) {
-                h.fail("the silhouette's file: " + e);
-            }
+            h.assertTrue(Silhouettes.get(id).filter(k -> k.version() == changed.version()).isPresent(), "the server does not know the new one");
         });
     }
 
@@ -319,7 +305,7 @@ public final class MapGameTests {
         level.getChunkSource().chunkMap.write(copy, tag);
         level.getChunkSource().chunkMap.flushWorker();
         BlockPos there = gold.offset(shift * 16, 0, shift * 16);
-        CompletableFuture<Silhouette> saved = Silhouettes.sample(level, BoundingBox.fromCorners(there, there.offset(1, 5, 1)), silhouetteId(h, "saved"));
+        CompletableFuture<Silhouette> saved = Silhouettes.sample(level, BoundingBox.fromCorners(there, there.offset(1, 5, 1)), ApocMap.id("gametest/saved"));
 
         Path regions = DimensionType.getStorageFolder(level.dimension(), level.getServer().getWorldPath(LevelResource.ROOT)).resolve("region");
         int away = 3 * FAR + 100 * (h.absolutePos(BlockPos.ZERO).getX() & 0xFF);
@@ -327,7 +313,7 @@ public final class MapGameTests {
         ChunkPos never = new ChunkPos(-away, -away);
         Path region = regions.resolve("r." + (never.x >> 5) + "." + (never.z >> 5) + ".mca");
         BlockPos corner = never.getWorldPosition().atY(gold.getY());
-        CompletableFuture<Silhouette> nothing = Silhouettes.sample(level, BoundingBox.fromCorners(corner, corner.offset(15, 20, 15)), silhouetteId(h, "nothing"));
+        CompletableFuture<Silhouette> nothing = Silhouettes.sample(level, BoundingBox.fromCorners(corner, corner.offset(15, 20, 15)), ApocMap.id("gametest/nothing"));
         succeedWhen(h, () -> {
             Silhouette s = joined(h, saved, "sampling the saved chunk");
             assertColumn(h, s, there, gold.getY(), gold.getY() + 2, MapColor.GOLD, "the platform read from disk");

@@ -211,6 +211,7 @@ final class FarMeshes {
         entries.forEach(this::free);
         entries.clear();
         bytes = 0;
+        lastShards = lastQuads = 0;
         if (scratch != null) {
             scratch.close();
             scratch = null;

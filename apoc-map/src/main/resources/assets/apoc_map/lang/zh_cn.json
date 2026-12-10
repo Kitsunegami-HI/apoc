@@ -5,9 +5,5 @@
   "apoc_map.map.unsurveyed": "未测绘",
   "commands.apoc_map.survey.started": "正在测绘 %s 个区块（%s）…",
   "commands.apoc_map.survey.done": "测绘完成：%s 个区块已测绘（%s 个已加载，%s 个读自存档），%s 个没生成过，%s 个未生成完或读不出；用时 %s 毫秒；%s 个分片，%s KB",
-  "commands.apoc_map.survey.too_large": "这是 %s 个区块，一次最多 %s 个",
-  "commands.apoc_map.silhouette.done": "剪影 %s 已采样：%s / %s 列有方块；版本 %s",
-  "commands.apoc_map.silhouette.bad_id": "%s 不能用作剪影的名字",
-  "commands.apoc_map.silhouette.failed": "剪影 %s 采样失败：%s",
-  "commands.apoc_map.silhouette.too_large": "这个范围有 %s 格宽，最多 %s 格"
+  "commands.apoc_map.survey.too_large": "这是 %s 个区块，一次最多 %s 个"
 }

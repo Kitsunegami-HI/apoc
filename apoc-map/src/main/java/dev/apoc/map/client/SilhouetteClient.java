@@ -30,7 +30,7 @@ public final class SilhouetteClient {
         @Nullable
         Silhouette silhouette;
         long askedAt;
-        boolean waiting, none;
+        boolean waiting;
     }
 
     private static final Map<ResourceLocation, Entry> ENTRIES = new HashMap<>();
@@ -50,16 +50,9 @@ public final class SilhouetteClient {
         return e.silhouette;
     }
 
-    /** Whether the server said it has nothing under this id (last time it was asked). */
-    public static boolean none(ResourceLocation id) {
-        Entry e = ENTRIES.get(id);
-        return e != null && e.none;
-    }
-
     public static void receive(MapPayloads.SilhouetteReply reply) {
         Entry e = ENTRIES.computeIfAbsent(reply.id(), i -> new Entry());
         e.waiting = false;
-        e.none = reply.reply() == MapPayloads.Reply.EMPTY;
         switch (reply.reply()) {
             case DATA -> {
                 try {

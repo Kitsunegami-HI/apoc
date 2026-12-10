@@ -199,10 +199,11 @@ public final class SightScenes {
         Minecraft mc = Minecraft.getInstance();
         Sight sight = SIGHTS.get(index);
         boolean silhouette = FarTerrain.shownSilhouettes().stream().anyMatch(s -> s.id().equals(ArkHull.SILHOUETTE));
+        // On the ground, the meshes of the ground seen from the ark are freed.
         boolean right = sight.aboard() ? FarTerrain.shown() != null && FarTerrain.lastQuads() > 0 && !silhouette
-                : FarTerrain.shown() == null && silhouette && FarTerrain.lastSilhouetteQuads() > 0;
-        LOG.info("apoc-ark sight {}: {}; the ground {} ({} quads), silhouettes {} ({} quads), {} us a frame", sight.name(), right ? "seen" : "MISSING",
-                FarTerrain.shown(), FarTerrain.lastQuads(), FarTerrain.shownSilhouettes(), FarTerrain.lastSilhouetteQuads(), FarTerrain.lastMicros());
+                : FarTerrain.shown() == null && FarTerrain.meshBytes() == 0 && silhouette && FarTerrain.lastSilhouetteQuads() > 0;
+        LOG.info("apoc-ark sight {}: {}; the ground {} ({} quads, {} KB), silhouettes {} ({} quads), {} us a frame", sight.name(), right ? "seen" : "MISSING",
+                FarTerrain.shown(), FarTerrain.lastQuads(), FarTerrain.meshBytes() / 1024, FarTerrain.shownSilhouettes(), FarTerrain.lastSilhouetteQuads(), FarTerrain.lastMicros());
         String name = "apoc-ark-sight_" + sight.name() + ".png";
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> LOG.info("apoc-ark sight {}: {}", name, message.getString()));
         begun = false;

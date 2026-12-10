@@ -90,7 +90,7 @@ public final class ArkConfig {
             .comment("Server: how high over the surface the ark is seen, as a y there: the hull's bottom hangs at this height over the",
                     "anchor. Only for looks (the silhouette in the sky from the ground, the ground far below from aboard): the ark",
                     "is a dimension of its own. The default is above the build height, so nobody can climb up into it.")
-            .defineInRange("hoverHeight", 400, 64, 2000);
+            .defineInRange("hoverHeight", 400, 64, 1000);
 
     static {
         BUILDER.pop();

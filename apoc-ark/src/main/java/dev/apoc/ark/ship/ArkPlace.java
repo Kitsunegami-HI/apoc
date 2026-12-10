@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  *
  * @param dimension the ark's dimension
  * @param surface   the dimension it flies over
- * @param hull      the hull's bottom middle, aboard ({@code [ark] hullCenter})
+ * @param hull      the hull's bottom middle, aboard ({@code [ark] hullCenter} when it was placed)
  * @param over      where that is over the surface: the landing area's anchor, {@code [ark] hoverHeight} up
  * @param corner    the hull's north-west bottom corner, aboard: where its silhouette starts
  */
@@ -35,9 +35,10 @@ public record ArkPlace(ResourceKey<Level> dimension, ResourceKey<Level> surface,
     /** Where the ark is now; empty with no hull placed, or nothing under it. */
     public static Optional<ArkPlace> current(MinecraftServer server) {
         ArkConfig.Ship ship = ArkConfig.ship();
-        if (!ArkState.get(server).placedIn(ship.dimension()) || ship.dimension().equals(ship.surface())) return Optional.empty();
+        if (ship.dimension().equals(ship.surface())) return Optional.empty();
         return LandingArea.current(server).flatMap(area -> ArkHull.box(server).map(box -> new ArkPlace(ship.dimension(), ship.surface(),
-                ship.hullCenter(), new BlockPos(area.centerX(), ship.hoverHeight(), area.centerZ()),
+                new BlockPos(box.minX() + box.getXSpan() / 2, box.minY(), box.minZ() + box.getZSpan() / 2),
+                new BlockPos(area.centerX(), ship.hoverHeight(), area.centerZ()),
                 new BlockPos(box.minX(), box.minY(), box.minZ()))));
     }
 

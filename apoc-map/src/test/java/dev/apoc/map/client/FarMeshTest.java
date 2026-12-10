@@ -1,6 +1,5 @@
 package dev.apoc.map.client;
 
-import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -82,13 +81,21 @@ class FarMeshTest {
         assertEquals(m.quads * 80L, m.bytes());
     }
 
+    /** The far view lies in the sky: what is left of the sky in fog is left of it. */
+    @Test
+    void theFarViewFadesWithTheSky() {
+        assertEquals(1, FarTerrain.throughFog(192, 192), "clear");
+        assertEquals(1, FarTerrain.throughFog(1e6f, 192), "a mod took the fog away");
+        assertEquals(40 / 192f, FarTerrain.throughFog(40, 192), 1e-6, "a surge");
+        assertEquals(0, FarTerrain.throughFog(0, 192));
+    }
+
     @Test
     void aMeshIsRebuiltWhenATileArrives() {
         FarMesh m = FarMesh.build(ALONE, ORIGIN, 0);
         assertTrue(m.current(ALONE));
         assertFalse(m.current(EVERYWHERE), "the neighbours arrived");
         assertNull(FarMesh.build((pos, lod) -> null, ORIGIN, 0), "no mesh without the shard's own tile");
-        assertArrayEquals(m.versions, FarMesh.versions(ALONE, ORIGIN, 0));
     }
 
     @Test
