@@ -11,6 +11,7 @@ import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import dev.apoc.fx.client.FxClock;
+import dev.apoc.fx.client.Malaise;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import java.io.IOException;
@@ -117,6 +118,11 @@ public final class FxScenes {
         SCENES.add(new Scene("blur", () -> hold(10, () -> FxClient.blur(ScreenBlur.of(0.6f, 4, 100, 4)))));
         SCENES.add(new Scene("focus_near", () -> hold(10, () -> FxClient.focus(ScreenFocus.on(CameraPoint.world(NEAR), 1.5f, 1, 4, 100, 4)))));
         SCENES.add(new Scene("focus_far", () -> hold(10, () -> FxClient.focus(ScreenFocus.on(CameraPoint.world(FAR), 3, 1, 4, 100, 4)))));
+        SCENES.add(new Scene("malaise_vertigo", () -> hold(50, () -> Malaise.jump(new Malaise(1, 1, 0, 0, 0)))));
+        SCENES.add(new Scene("malaise_fever", () -> hold(12, () -> Malaise.jump(new Malaise(0, 0, 1, 0, 0)))));
+        SCENES.add(new Scene("malaise_lights", () -> hold(3, () -> Malaise.jump(new Malaise(0, 0, 0, 1, 0)))));
+        SCENES.add(new Scene("malaise_lights_later", () -> hold(13, () -> Malaise.jump(new Malaise(0, 0, 0, 1, 0)))));
+        SCENES.add(new Scene("malaise_gray", () -> hold(10, () -> Malaise.jump(new Malaise(0, 0, 0, 0, 1)))));
         SCENES.add(new Scene("shot_cinema", () -> hold(30, () -> FxClient.play(CameraShot.of(
                 CameraPoint.world(new Vec3(-6, -55, 6)), CameraPoint.world(MIDDLE)).timing(20, 200, 20).letterbox().cinema()))));
         SCENES.add(new Scene("cover_half", () -> hold(10, () -> FxClient.cover(ScreenCover.white(20, 10, 20)))));

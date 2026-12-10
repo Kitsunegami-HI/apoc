@@ -8,9 +8,11 @@ import net.minecraft.util.StringRepresentable;
  * complaint may be any of several. Each comes mild (1) or bad (2). What they do is in {@link Suffering}.
  */
 public enum Symptom implements StringRepresentable {
+    /** The edge of sight reddish and throbbing. */
     FEVER("fever"),
     /** Slow; bad, weak in everything and unable to sprint. */
     WEAKNESS("weakness"),
+    /** The view swaying; bad, tilting and seen double. */
     DIZZINESS("dizziness"),
     /** Food gives half; bad, vomiting now and then. */
     NAUSEA("nausea"),
@@ -22,7 +24,11 @@ public enum Symptom implements StringRepresentable {
     FAINTNESS("faintness"),
     /** The heart falters now and then. */
     PALPITATIONS("palpitations"),
-    GRAY_SKIN("gray_skin");
+    GRAY_SKIN("gray_skin"),
+    /** Specks and streaks of light that are not there: radiation. */
+    LIGHTS("lights"),
+    /** Everything in black and white: the infection's last. */
+    COLORLESS("colorless");
 
     public static final int MILD = 1, BAD = 2;
     public static final Codec<Symptom> CODEC = StringRepresentable.fromEnum(Symptom::values);
