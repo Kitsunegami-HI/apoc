@@ -560,7 +560,7 @@ public final class RaidConfig {
                 "a flare fired under open sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed",
                 "near it. Either way the squadmates in the circle, or near the flare, go along, downed or not. Pickup: at the camp under",
                 "the ark, and in safehouses (apoc-facility's), someone on a sortie uses the pickup beacon, and everyone on a sortie who is",
-                "on the pad round it as the pickup leaves goes along.").push("extraction");
+                "in the craft that comes (apoc-ark's; with none, on the pad round the beacon) as the pickup leaves goes along.").push("extraction");
     }
 
     static final ModConfigSpec.IntValue POINTS_PER_REGION = BUILDER
@@ -588,9 +588,9 @@ public final class RaidConfig {
             .comment("Seconds from calling a pickup to its coming down on the pad...")
             .defineInRange("callSeconds", 15, 0, 1200);
 
-    static final ModConfigSpec.IntValue BOARD_SECONDS = BUILDER
-            .comment("...and seconds it waits there before it leaves with whoever is on the pad.")
-            .defineInRange("boardSeconds", 10, 1, 600);
+    static final ModConfigSpec.IntValue STAY_SECONDS = BUILDER
+            .comment("...and seconds it stays there before it leaves, whether or not anyone is aboard.")
+            .defineInRange("staySeconds", 15, 1, 600);
 
     static final ModConfigSpec.DoubleValue CALL_LOUDNESS = BUILDER
             .comment("How loud calling a pickup is (a noise event, in blocks).")
@@ -765,8 +765,8 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? CALL_SECONDS.getAsInt() : CALL_SECONDS.getDefault();
     }
 
-    public static int boardSeconds() {
-        return SPEC.isLoaded() ? BOARD_SECONDS.getAsInt() : BOARD_SECONDS.getDefault();
+    public static int staySeconds() {
+        return SPEC.isLoaded() ? STAY_SECONDS.getAsInt() : STAY_SECONDS.getDefault();
     }
 
     public static double callLoudness() {

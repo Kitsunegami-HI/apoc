@@ -6,11 +6,13 @@ import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryFlight;
 import dev.apoc.ark.ferry.FerryHull;
 import dev.apoc.lib.event.PickupEvent;
+import dev.apoc.lib.service.PickupCraft;
 import dev.apoc.lib.service.PickupQuery;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -21,6 +23,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -85,6 +88,36 @@ public final class FerryTests {
                 .thenExecuteAfter(FerryFlight.SHUTTING + FerryFlight.CLIMBING / 2, () -> h.assertTrue(pose(h).up() > 5 && pose(h).turned() == 0, "it does not fly on: " + pose(h)))
                 .thenExecuteAfter(FerryFlight.CLIMBING / 2 + 2, () -> h.assertTrue(ferries(h).isEmpty(), "it is still there"))
                 .thenSucceed();
+    }
+
+    /** Aboard is who is in its cabin while it stands: not under it, on its ramp, on its steps, on its roof or beside it. */
+    @GameTest(template = ROOM, timeoutTicks = 400)
+    public static void whoIsInItsCabinIsAboard(GameTestHelper h) {
+        ServerPlayer player = TestPlayers.join(h.getLevel(), p -> {});
+        h.startSequence()
+                .thenExecute(() -> call(h))
+                .thenExecuteAfter(ARRIVES_IN / 2, () -> h.assertFalse(aboard(h, player, 0, 1, 0), "someone is aboard before it is down"))
+                .thenExecuteAfter(ARRIVES_IN / 2 + 2, () -> {
+                    h.assertTrue(aboard(h, player, 0, 1, 0) && aboard(h, player, 1, 1, -1.5) && aboard(h, player, -1, 1.5, -0.5), "someone in the cabin is not aboard");
+                    h.assertTrue(aboard(h, player, 0, 1, 2.8), "someone by the pilots is not aboard");
+                    h.assertFalse(aboard(h, player, 0, 0, 0), "someone under it is aboard");
+                    h.assertFalse(aboard(h, player, 0, 0.75, -2.2), "someone on its ramp is aboard");
+                    h.assertFalse(aboard(h, player, 1.75, 0.5, 1.3), "someone on its step is aboard");
+                    h.assertFalse(aboard(h, player, 0, 3.4, 0), "someone on its roof is aboard");
+                    h.assertFalse(aboard(h, player, 3, 1, 0), "someone beside it is aboard");
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Departed(h.getLevel(), pad(h), List.of()));
+                })
+                .thenExecuteAfter(FerryFlight.SHUTTING + 2, () -> h.assertFalse(aboard(h, player, 0, 1, 0), "someone is aboard once it is off"))
+                .thenSucceed();
+    }
+
+    /** Whether {@code player} is aboard the ferry there, put so far from the middle of the pad: to its left, up, towards its nose. */
+    private static boolean aboard(GameTestHelper h, ServerPlayer player, double left, double up, double ahead) {
+        Direction facing = ferry(h).getDirection();
+        Vec3 at = Vec3.atBottomCenterOf(pad(h).beacon().above()).add(Vec3.atLowerCornerOf(facing.getCounterClockWise().getNormal()).scale(left))
+                .add(0, up, 0).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(ahead));
+        player.moveTo(at.x, at.y, at.z);
+        return PickupCraft.get().aboard(pad(h), player);
     }
 
     /** Called off on its way, it turns round and is gone; called again meanwhile, the next comes all the same, and is called off in its turn. */

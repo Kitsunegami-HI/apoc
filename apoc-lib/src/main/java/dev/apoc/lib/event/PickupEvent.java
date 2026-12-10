@@ -37,7 +37,7 @@ public abstract class PickupEvent extends Event {
 
         /**
          * @param arrivesIn ticks from now until it is down on the pad
-         * @param leavesIn  ticks from now until it leaves with those on the pad
+         * @param leavesIn  ticks from now until it leaves with those aboard
          */
         public Called(ServerLevel level, PickupQuery.Pad pad, ServerPlayer by, int arrivesIn, int leavesIn) {
             super(level, pad);
