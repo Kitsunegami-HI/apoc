@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.radiation.Radiation;
 import dev.apoc.medical.net.TreatPackets;
 import java.util.HashMap;
 import java.util.List;
@@ -115,6 +116,7 @@ public final class Treatments {
         if (Drugs.chooseOn(Reconciler.settle(patient), id, drug, part) instanceof Drugs.Nothing nothing) {
             return refuse(user, nothing.reason());
         }
+        if (Radiation.needsBed(patient, drug)) return refuse(user, Component.translatable("apoc_medical.drug.needs_bed"));
         begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user))));
         return null;
     }

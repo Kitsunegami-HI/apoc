@@ -6,6 +6,7 @@ import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.infection.Infection;
+import dev.apoc.medical.radiation.Radiation;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +31,7 @@ public final class Illnesses {
     /** The stage of those that do not run by their own clock; 0 for none. */
     private static final Map<ResourceLocation, ToIntFunction<Body>> DRIVEN = Map.of(
             INFECTION, Infection::stageOf,
+            Radiation.RADIATION, Radiation::stage,
             OVERDOSE, body -> body.drugLoad() > 0 ? Overdose.stage(body.drugLoad()) : 0);
 
     private static volatile Map<ResourceLocation, Illness> byId = Map.of();

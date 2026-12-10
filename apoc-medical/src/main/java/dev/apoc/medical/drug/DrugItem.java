@@ -2,6 +2,7 @@ package dev.apoc.medical.drug;
 
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.radiation.Radiation;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -40,6 +41,10 @@ public class DrugItem extends Item {
             if (drug == null) return InteractionResultHolder.pass(stack);
             if (Drugs.choose(Bodies.of(server), id, drug) instanceof Drugs.Nothing nothing) {
                 server.displayClientMessage(nothing.reason(), true);
+                return InteractionResultHolder.fail(stack);
+            }
+            if (Radiation.needsBed(server, drug)) {
+                server.displayClientMessage(Component.translatable("apoc_medical.drug.needs_bed"), true);
                 return InteractionResultHolder.fail(stack);
             }
         }

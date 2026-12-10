@@ -23,6 +23,24 @@
       "limit": 4
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "iodine_tablets",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:iodine_tablets"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "radiation_medicine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:radiation_medicine"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "iv_bag",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:iv_bag"}},
+      "limit": 2
+    },
+    {
       "id": "regeneration",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}},
       "limit": 2,

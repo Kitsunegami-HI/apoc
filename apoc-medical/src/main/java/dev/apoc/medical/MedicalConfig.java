@@ -252,6 +252,20 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Radiation: a dose that only adds up, and what it comes to.").push("radiation");
+    }
+
+    public static final Setting<Double> DOSE_SICK = number("doseSick", 150.0, 100.0, 100.0, 0.0, 1000000.0,
+            "Dose from which the player is sick of it: nauseous, weak.");
+    public static final Setting<Double> DOSE_BAD = number("doseBad", 450.0, 300.0, 300.0, 0.0, 1000000.0,
+            "Dose from which they are dizzy too, and see lights that are not there.");
+    public static final Setting<Double> DOSE_SEVERE = number("doseSevere", 675.0, 450.0, 450.0, 0.0, 1000000.0,
+            "Dose from which the skin burns, bleeds open by themselves and there is less health to have.");
+    public static final Setting<Double> DOSE_LETHAL = number("doseLethal", 900.0, 600.0, 600.0, 0.0, 1000000.0,
+            "Dose that kills.");
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("What being ill feels like, whichever illness it is.").push("symptoms");
     }
 
@@ -260,6 +274,8 @@ public final class MedicalConfig {
     public static final Setting<Double> BAD_WEAKNESS = number("badWeakness", 0.2, 0.3, 0.4, 0.0, 1.0,
             "Walking speed, attack damage and speed, and mining speed lost while badly weak, as a share; no sprinting either.",
             "A first guess.");
+    public static final Setting<Double> FRAILTY = number("frailty", 0.2, 0.3, 0.3, 0.0, 0.95,
+            "Max health lost while the body gives out, as a share. A first guess.");
     public static final ModConfigSpec.DoubleValue COUGH_LOUDNESS = BUILDER
             .comment("How loud a cough is, as a noise of so many blocks; a bad one twice that.")
             .defineInRange("coughLoudness", 8.0, 0.0, 256.0);

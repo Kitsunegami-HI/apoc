@@ -1,12 +1,14 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.radiation.HazmatItem;
 import dev.apoc.medical.scan.ScannerItem;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.SoundType;
@@ -44,6 +46,11 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> COLD_MEDICINE = drug("cold_medicine", 16);
     public static final DeferredItem<DrugItem> STOMACH_MEDICINE = drug("stomach_medicine", 16);
 
+    /** Against radiation: before, and after; the last of them on a surgery bed. */
+    public static final DeferredItem<DrugItem> IODINE = drug("iodine_tablets", 16);
+    public static final DeferredItem<DrugItem> RADIATION_MEDICINE = drug("radiation_medicine", 8);
+    public static final DeferredItem<DrugItem> IV_BAG = drug("iv_bag", 4);
+
     /** Against the infection (#187), each by its drug data's effect. They pass for used whether there was one or not. */
     public static final DeferredItem<DrugItem> DISINFECTANT = drug("disinfectant", 16);
     public static final DeferredItem<DrugItem> ANTIBIOTICS = drug("antibiotics", 16);
@@ -52,7 +59,12 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> WARDING_CHARM = drug("warding_charm", 1);
 
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
-            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT, COLD_MEDICINE, STOMACH_MEDICINE, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
+            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT, COLD_MEDICINE, STOMACH_MEDICINE, IODINE,
+            RADIATION_MEDICINE, IV_BAG, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
+
+    /** The hazmat suit, head to foot. */
+    public static final List<DeferredItem<HazmatItem>> HAZMAT = List.of(hazmat(ArmorItem.Type.HELMET), hazmat(ArmorItem.Type.CHESTPLATE),
+            hazmat(ArmorItem.Type.LEGGINGS), hazmat(ArmorItem.Type.BOOTS));
 
     public static final DeferredItem<ScannerItem> HEALTH_SCANNER = ITEMS.registerItem("health_scanner", ScannerItem::new, new Item.Properties().stacksTo(1));
 
@@ -74,7 +86,12 @@ public final class MedicalItems {
         return ITEMS.registerItem(name, DrugItem::new, new Item.Properties().stacksTo(stack));
     }
 
+    private static DeferredItem<HazmatItem> hazmat(ArmorItem.Type type) {
+        return ITEMS.registerItem("hazmat_" + type.getName(), properties -> new HazmatItem(type, properties));
+    }
+
     public static void register(IEventBus modBus) {
+        HazmatItem.register(modBus);
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
@@ -84,6 +101,7 @@ public final class MedicalItems {
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) ALL.forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(HEALTH_SCANNER);
+        if (event.getTabKey() == CreativeModeTabs.COMBAT) HAZMAT.forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(SURGERY_BED_ITEM);
     }
 }
