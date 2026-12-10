@@ -74,7 +74,8 @@ public final class SearchScreen extends SlotScreen<SearchMenu> {
             if (revealedAt[slot.getContainerSlot()] == 0 || age > BEAM_MILLIS) continue;
             int alpha = Math.round(0xC0 * (1 - age / (float) BEAM_MILLIS));
             int rgb = Quality.of(slot.getItem()).color();
-            g.fillGradient(slot.x + 3, slot.y - 14, slot.x + 13, slot.y + 16, rgb, alpha << 24 | rgb);
+            // Not up over the title bar.
+            g.fillGradient(slot.x + 3, Math.max(-4, slot.y - 14), slot.x + 13, slot.y + 16, rgb, alpha << 24 | rgb);
         }
         super.renderLabels(g, mouseX, mouseY);
     }

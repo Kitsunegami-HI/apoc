@@ -30,6 +30,7 @@ import net.minecraft.world.level.Level;
  * Minecraft allows (320 × 240 GUI pixels).
  */
 public class SummaryScreen extends UiScreen {
+    /** Items to a row, where a skin's slots are not too big for it. */
     private static final int COLUMNS = 14;
     /** Space around the panel at least. */
     private static final int MARGIN = 4;
@@ -41,6 +42,7 @@ public class SummaryScreen extends UiScreen {
     private final List<Integer> scrolledTo = new ArrayList<>();
     private final List<ItemScroller> lists = new ArrayList<>();
     private final Panel panel;
+    private int columns;
 
     /** What is laid out top to bottom: the box of how it went, lines of text, a gap, or a list of items. */
     private sealed interface Block permits Box, Lines, Gap, Items {
@@ -65,14 +67,14 @@ public class SummaryScreen extends UiScreen {
 
     private record Gap(int height) implements Block {}
 
-    private static final class Items implements Block {
+    private final class Items implements Block {
         final Listing listing;
         final int need;
         int rows;
 
         Items(Listing listing) {
             this.listing = listing;
-            need = ItemScroller.rows(listing.stacks().size(), COLUMNS);
+            need = ItemScroller.rows(listing.stacks().size(), columns);
             rows = Math.min(need, 1);
         }
 
@@ -121,8 +123,10 @@ public class SummaryScreen extends UiScreen {
         Rect any = new Rect(0, 0, 1000, 1000);
         Rect inside = panel.bounds(any).content();
         int above = inside.y(), below = any.bottom() - inside.bottom(), beside = any.width() - inside.width();
-        int wide = ItemScroller.width(COLUMNS, 0, 1);
         int slot = UiSkin.get().slotSize();
+        columns = COLUMNS;
+        while (ItemScroller.width(columns, 0, 1) + beside > width - 2 * MARGIN) columns--;
+        int wide = ItemScroller.width(columns, 0, 1);
         int button = UiSkin.get().buttonHeight();
         List<Block> blocks = blocks(wide);
 
@@ -136,7 +140,9 @@ public class SummaryScreen extends UiScreen {
             if (most == null) break;
             most.rows++;
         }
-        int high = Math.min(height - 2 * MARGIN, above + heightOf(blocks) + UiSkin.get().gap() + button + below);
+        // With more to say than there is room for, the button goes: the panel's own still closes it.
+        boolean done = heightOf(blocks) <= room;
+        int high = above + heightOf(blocks) + (done ? UiSkin.get().gap() + button : 0) + below;
         panel.bounds(Rect.centred(width, height, wide + beside, high));
         addPanel(panel.title(title.copy().withColor(UiSkin.get().colour(outcomeColour()) & 0xFFFFFF)));
         addRenderableWidget(UiButton.close(panel, this::onClose));
@@ -151,15 +157,16 @@ public class SummaryScreen extends UiScreen {
                 case Lines lines -> addDrawn((g, mouseX, mouseY, partialTick) -> draw(g, lines, at));
                 case Gap gap -> {}
                 case Items items -> {
-                    ItemScroller list = addRenderableWidget(new ItemScroller(at.x(), at.y(), COLUMNS, items.rows, items.listing.stacks()));
+                    ItemScroller list = addRenderableWidget(new ItemScroller(at.x(), at.y(), columns, items.rows, items.listing.stacks()));
                     int index = lists.size();
                     if (index < scrolledTo.size()) list.scrollToRow(scrolledTo.get(index));
                     lists.add(list);
                 }
             }
         }
-        Rect done = content.bottom(button).centred(100, button);
-        addRenderableWidget(new UiButton(done.x(), done.y(), done.width(), done.height(), Component.translatable("gui.done"), b -> onClose()));
+        if (!done) return;
+        Rect at = content.bottom(button).centred(100, button);
+        addRenderableWidget(new UiButton(at.x(), at.y(), at.width(), at.height(), Component.translatable("gui.done"), b -> onClose()));
     }
 
     private static int heightOf(List<Block> blocks) {
