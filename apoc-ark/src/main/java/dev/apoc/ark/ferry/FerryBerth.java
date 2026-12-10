@@ -48,7 +48,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * refused stays.
  *
  * <p>They are set down on the pad there ({@link PickupQuery}), a block each, aboard a ferry that stands there for a moment
- * before it flies off, or beside it once that is full. With no pad it is where a pod would come down: at the camp, or by the safehouse's generator. The ferry at
+ * before it flies off, or beside it once that is full. One that has come there for a pickup does for both. With no pad it is where a pod would come down: at the camp, or by the safehouse's generator. The ferry at
  * the berth flies off meanwhile, and comes back; nobody leaves while it is away.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -92,7 +92,7 @@ public final class FerryBerth {
         final List<UUID> aboard = new ArrayList<>();
         final List<BlockPos> places = new ArrayList<>();
         @Nullable BlockPos pad;
-        /** The way the ferry on the pad faces. */
+        /** The way the ferry on the pad over {@link #pad} faces; no pad if none is to come there, or one has already. */
         Direction facing = Direction.NORTH;
         long downAt = -1;
 
@@ -296,12 +296,14 @@ public final class FerryBerth {
     private static List<BlockPos> places(ServerLevel surface, LandingArea area, Trip trip, int count) {
         List<BlockPos> free = new ArrayList<>();
         pad(surface, trip).filter(p -> surface.hasChunksAt(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius()))).ifPresent(p -> {
+            Optional<Direction> there = Ferries.holding(GlobalPos.of(surface.dimension(), p.beacon()));
+            there.ifPresent(facing -> trip.facing = facing);
             FerryHull.seats(p.beacon(), trip.facing).stream()
                     .filter(seat -> surface.noBlockCollision(null, EntityType.PLAYER.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(seat)))).forEach(free::add);
             BlockPos.betweenClosedStream(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius())).map(BlockPos::immutable)
                     .filter(floor -> FerryHull.beside(floor, p.beacon(), trip.facing) && LandingSites.firm(surface, floor)).sorted(Comparator.comparingDouble(floor -> floor.distSqr(p.beacon())))
                     .map(BlockPos::above).forEach(free::add);
-            if (!free.isEmpty()) trip.pad = p.beacon();
+            if (!free.isEmpty() && there.isEmpty()) trip.pad = p.beacon();
         });
         if (free.isEmpty()) {
             Predicate<BlockPos> landable = PodLaunches.landable(area, surface.getWorldBorder());

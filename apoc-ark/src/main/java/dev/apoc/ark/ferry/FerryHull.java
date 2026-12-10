@@ -5,6 +5,7 @@ import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -79,21 +80,26 @@ public final class FerryHull extends Entity {
         setInvulnerable(true);
     }
 
-    /** Puts {@code ferry}'s pieces round it. */
-    static void build(Ferry ferry) {
+    /**
+     * Sees that {@code ferry} has its pieces round it, {@code hull}: each is put where it belongs if it is missing (it
+     * goes with the chunk it is in, which may not be the ferry's) and that place is loaded.
+     */
+    static void keep(Ferry ferry, FerryHull[] hull) {
         for (int i = 0; i < COUNT; i++) {
-            FerryHull hull = new FerryHull(Ferries.HULL.get(), ferry.level());
-            hull.entityData.set(FERRY, ferry.getId());
-            hull.entityData.set(PIECE, i);
+            if (hull[i] != null && !hull[i].isRemoved()) continue;
             Vec3 at = PIECES.get(i).on(ferry.position(), ferry.getDirection()).getBottomCenter();
-            hull.moveTo(at.x, at.y, at.z, ferry.getYRot(), 0);
-            ferry.level().addFreshEntity(hull);
+            if (!ferry.level().isLoaded(BlockPos.containing(at))) continue;
+            FerryHull piece = hull[i] = new FerryHull(Ferries.HULL.get(), ferry.level());
+            piece.entityData.set(FERRY, ferry.getId());
+            piece.entityData.set(PIECE, i);
+            piece.moveTo(at.x, at.y, at.z, ferry.getYRot(), 0);
+            ferry.level().addFreshEntity(piece);
         }
     }
 
-    /** The room {@code ferry}'s floor takes up, down to the pad. */
-    static AABB floor(Ferry ferry) {
-        return PIECES.stream().limit(FLOORS).map(p -> p.on(ferry.position(), ferry.getDirection())).reduce(AABB::minmax).orElseThrow();
+    /** The room the pieces of {@code ferry}'s floor take up, down to the pad. */
+    static List<AABB> floors(Ferry ferry) {
+        return PIECES.stream().limit(FLOORS).map(p -> p.on(ferry.position(), ferry.getDirection())).toList();
     }
 
     /** Where people stand inside a ferry facing {@code facing} on the pad over {@code beacon}, the middle first. */
@@ -120,6 +126,13 @@ public final class FerryHull extends Entity {
     public void onSyncedDataUpdated(EntityDataAccessor<?> data) {
         super.onSyncedDataUpdated(data);
         if (data.equals(PIECE)) setBoundingBox(makeBoundingBox());
+    }
+
+    @Override
+    public void recreateFromPacket(ClientboundAddEntityPacket packet) {
+        super.recreateFromPacket(packet);
+        // That puts it in its place before it turns it round.
+        setBoundingBox(makeBoundingBox());
     }
 
     @Override

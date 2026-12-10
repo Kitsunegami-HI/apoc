@@ -9,6 +9,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
@@ -80,6 +81,11 @@ public final class Ferries {
         VISITS.add(visit);
     }
 
+    /** The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its way. */
+    static Optional<Direction> holding(GlobalPos beacon) {
+        return VISITS.stream().filter(v -> v.beacon.equals(beacon) && v.flight.leaves() == FerryFlight.STAYS).findFirst().map(v -> Direction.fromYRot(v.facing));
+    }
+
     /** Takes away any ferry there at once. */
     static void dismiss(GlobalPos beacon) {
         VISITS.removeIf(visit -> {
@@ -139,7 +145,7 @@ public final class Ferries {
         ferry.moveTo(at.x, at.y, at.z, visit.facing, 0);
         ferry.fly(visit.flight);
         if (!level.addFreshEntity(ferry)) return null;
-        FerryHull.build(ferry);
+        ferry.keepHull();
         return ferry;
     }
 
