@@ -1,0 +1,10 @@
+{
+  "values": [
+    "apoc_facility:storeroom_key",
+    "apoc_facility:armory_key",
+    "apoc_facility:military_green_keycard",
+    "apoc_facility:base_blue_keycard",
+    "apoc_facility:bunker_red_keycard",
+    "apoc_facility:containment_purple_keycard"
+  ]
+}

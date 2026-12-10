@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:first_aid_kit"
+  ],
+  "type": "apoc_raid:medical_cabinet"
+}

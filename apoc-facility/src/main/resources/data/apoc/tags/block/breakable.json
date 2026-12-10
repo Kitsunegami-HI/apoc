@@ -13,6 +13,10 @@
     "apoc_facility:corrugated_sheet",
     "apoc_facility:camouflage_net",
     "apoc_facility:military_tent_roof",
-    "apoc_facility:military_tent_wall"
+    "apoc_facility:military_tent_wall",
+    "apoc_facility:floodlight",
+    "apoc_facility:industrial_lamp",
+    "apoc_facility:emergency_beacon",
+    "apoc_facility:exit_sign"
   ]
 }

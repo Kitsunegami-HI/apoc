@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    "apoc_facility:tall_locker_bottom",
+    "apoc_facility:steel_footlocker"
+  ],
+  "type": "apoc_raid:locker"
+}

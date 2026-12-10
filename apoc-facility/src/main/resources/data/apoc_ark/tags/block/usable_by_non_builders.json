@@ -1,0 +1,13 @@
+{
+  "values": [
+    "apoc_facility:armory_grate_door",
+    "apoc_facility:vault_steel_door",
+    "apoc_facility:blast_airlock_door",
+    "apoc_facility:security_shutter_top",
+    "apoc_facility:security_shutter",
+    "apoc_facility:keycard_reader",
+    "apoc_facility:emergency_exit_button",
+    "apoc_facility:barrier_gate",
+    "apoc_facility:military_tent_wall"
+  ]
+}
