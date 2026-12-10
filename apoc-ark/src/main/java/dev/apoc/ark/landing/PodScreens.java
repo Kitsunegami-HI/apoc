@@ -19,9 +19,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The server side of the pod screen. Using a landing pod opens it ({@link #open}): the map of the surface round the
- * ark's anchor (apoc-map) with the landing area outlined, a free drop to the camp or a safehouse, and a standard pod to
- * the point picked on the map, for one drop pod. The choice comes back as a packet ({@link #choose}), and goes ahead only for a player standing at a landing
- * pod aboard; the launch itself checks the rest ({@link PodLaunches}).
+ * ark's anchor (apoc-map) with the landing area outlined, and a standard pod to the point picked on it, for one drop
+ * pod. The choice comes back as a packet ({@link #choose}), and goes ahead only for a player standing at a landing pod
+ * aboard; the launch itself checks the rest ({@link PodLaunches}).
  *
  * <p>The map is for the ark: only players in an ark dimension may download the terrain summary
  * ({@link TerrainAccessEvent}); players on the surface, on a sortie among them, get nothing (raid may sell maps later).
@@ -30,8 +30,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class PodScreens {
-    /** How close to a pod the player must stand for their choice to count: about a block's reach. */
-    static final double REACH = 6;
+    /** How close to a pod, or a ferry desk, the player must stand for their choice to count: about a block's reach. */
+    public static final double REACH = 6;
 
     private PodScreens() {}
 
@@ -70,9 +70,7 @@ public final class PodScreens {
             player.displayClientMessage(Component.translatable("apoc_ark.pod.too_far"), true);
             return false;
         }
-        if (choice.kind().equals(PodLaunches.CAMP)) return PodLaunches.launchToCamp(player);
         if (choice.kind().equals(PodLaunches.STANDARD)) return PodLaunches.launchStandard(player, choice.target().getX(), choice.target().getZ());
-        if (choice.kind().equals(PodLaunches.SAFEHOUSE)) return PodLaunches.launchToSafehouse(player, choice.target());
         return false;
     }
 

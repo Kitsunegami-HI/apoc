@@ -1,6 +1,7 @@
 package dev.apoc.ark.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.apoc.ark.ferry.FerryDesks;
 import dev.apoc.ark.warehouse.DeliveryMenu;
 import dev.apoc.ark.warehouse.Warehouse;
 import net.minecraft.core.BlockPos;
@@ -81,6 +82,25 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
         protected void open(ServerPlayer player, BlockPos pos) {
             player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new DeliveryMenu(id, inventory, ContainerLevelAccess.create(p.level(), pos)),
                     Component.translatable("block.apoc_ark.delivery_machine")));
+        }
+    }
+
+    /** Where the ferry at the berth is sent to the camp or a safehouse ({@link FerryDesks}). */
+    public static final class FerryDesk extends FacingBlock {
+        public static final MapCodec<FerryDesk> CODEC = simpleCodec(FerryDesk::new);
+
+        public FerryDesk(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<FerryDesk> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void open(ServerPlayer player, BlockPos pos) {
+            FerryDesks.open(player, pos);
         }
     }
 }

@@ -17,8 +17,8 @@ import java.util.zip.GZIPOutputStream;
  * A round deck {@value #R} blocks in radius: the free-build zone in the middle (grass, radius {@value #FREE}, the
  * default {@code freeBuildZones} entry), a stone-brick ring marking its edge, the hull around it, and a glass rim. Four
  * rooms stand on the hull, doors towards the middle: the arrivals hall (south, with a warehouse cabinet), the pod bay
- * (north), the infirmary (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each on a pod base. Data
- * markers (structure blocks in data mode) name the points the mod reads when it places the template; they are removed
+ * (north), the infirmary (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each
+ * on a pod base. East of the pod bay is the ferry's berth, with its desk. Data markers (structure blocks in data mode) name the points the mod reads when it places the template; they are removed
  * then. The template is 1.21.1 data (DataVersion 3955).
  */
 public final class PlaceholderHull {
@@ -80,6 +80,13 @@ public final class PlaceholderHull {
         }
         // The warehouse cabinet against the arrivals hall's south wall.
         set(C, 1, C + 33, state("apoc_ark:warehouse_cabinet", "facing", "north"));
+        // The ferry's berth, 7 by 7, its edge marked: the ferry faces out, so its ramp comes down towards the middle.
+        int bx = C + 14, bz = C - 28;
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) set(bx + dx, 0, bz + dz, state(Math.abs(dx) == 3 || Math.abs(dz) == 3 ? "yellow_concrete" : "gray_concrete"));
+        }
+        marker(bx, 1, bz, "apoc_ark:berth north");
+        set(bx - 4, 1, bz + 4, state("apoc_ark:ferry_desk", "facing", "south"));
         // Two beds against the infirmary's east wall, heads to the east.
         bed(C + 33, C - 2);
         bed(C + 33, C + 2);

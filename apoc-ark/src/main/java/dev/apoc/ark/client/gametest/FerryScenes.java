@@ -16,6 +16,7 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -64,7 +65,7 @@ public final class FerryScenes {
             new Moment(100, null, FAR, new Vec3(0, 30, 0), FerryScenes::call),
             new Moment(120, null, FAR, new Vec3(0, 15, 0), p -> NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(p.serverLevel(), pad()))),
             new Moment(35, "turning", FAR, new Vec3(0, 18, 0), null),
-            new Moment(FerryFlight.CLIMBING, "gone", FAR, new Vec3(0, 18, 0), p -> LOG.info("ferry still due: {}", Ferries.visiting(p.serverLevel(), beacon))));
+            new Moment(FerryFlight.CLIMBING, "gone", FAR, new Vec3(0, 18, 0), p -> LOG.info("ferry still due: {}", Ferries.visiting(GlobalPos.of(p.serverLevel().dimension(), beacon)))));
 
     private enum Stage { TITLE, LOADING, WARMING, MOMENTS, DONE }
 

@@ -83,7 +83,7 @@ public record FerryFlight(long setOut, long down, long leaves, boolean turns) {
         float doors = 0, thrust = 1;
         if (standing) {
             up += sink(time);
-            float open = (float) smooth((time - down - SETTLING) / OPENING);
+            float open = setOut == down ? 1 : (float) smooth((time - down - SETTLING) / OPENING);
             float idle = setOut == down ? 1 : (float) smooth((time - down) / OPENING);
             float leaving = leaves == STAYS ? 0 : (float) smooth((time - leaves) / SHUTTING);
             doors = Math.min(open, 1 - leaving);
