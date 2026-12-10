@@ -1,0 +1,36 @@
+package dev.apoc.ark.client.ferry;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ferry.Ferries;
+import dev.apoc.ark.ferry.Ferry;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvents;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+
+/** The ferry on the client: its model and renderer, and the sounds it makes while it is there (vanilla's, for now). */
+@EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
+public final class FerryClient {
+    private FerryClient() {}
+
+    @SubscribeEvent
+    static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(FerryRenderer.LAYER, FerryModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Ferries.FERRY.get(), FerryRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void join(EntityJoinLevelEvent event) {
+        if (!event.getLevel().isClientSide() || !(event.getEntity() instanceof Ferry ferry)) return;
+        var sounds = Minecraft.getInstance().getSoundManager();
+        sounds.queueTickingSound(new FerrySound(ferry, SoundEvents.MINECART_RIDING, 0.3f, 2.5f));
+        sounds.queueTickingSound(new FerrySound(ferry, SoundEvents.BEACON_AMBIENT, 1, 4));
+    }
+}
