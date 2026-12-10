@@ -1,6 +1,6 @@
 {
   "name": {"translate": "apoc_trade.merchant.farm.name"},
-  "skin": "minecraft:textures/entity/player/wide/sunny.png",
+  "skin": "apoc_trade:textures/entity/merchant/farm.png",
   "shelf": "apoc_trade:farm",
   "faction": "apoc_trade:farm",
   "greetings": [
