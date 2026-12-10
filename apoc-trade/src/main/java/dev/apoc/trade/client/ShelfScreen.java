@@ -17,8 +17,8 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * A shelf's screen, or a merchant's: the offers, all and by category ({@link OfferPane}), and a merchant's
- * {@linkplain CommissionPane commissions} and {@linkplain BuybackPane what it buys}, each in a tab. The balance counts
- * at the top.
+ * {@linkplain CommissionPane commissions}, {@linkplain ResearchPane research} and {@linkplain BuybackPane what it buys},
+ * each in a tab. The balance counts at the top.
  */
 public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
     /** @param category of the offers, for {@link #offers}; null for all */
@@ -26,6 +26,7 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
 
     private final OfferPane offers = new OfferPane(this);
     private final CommissionPane commissions = new CommissionPane(this);
+    private final ResearchPane research = new ResearchPane(this);
     private final BuybackPane buyback = new BuybackPane(this);
     private ShelfPane pane = offers;
     /** What the current layout shows. */
@@ -66,6 +67,7 @@ public final class ShelfScreen extends TradeScreen<ShelfMenu, ShelfView> {
         out.add(new Tab(Component.translatable("apoc_trade.shelf.all"), offers, null));
         view.offers().stream().flatMap(o -> o.category().stream()).distinct().forEach(c -> out.add(new Tab(categoryName(c), offers, c)));
         if (view.trust().isPresent()) out.add(new Tab(Component.translatable("apoc_trade.commission.tab"), commissions, null));
+        if (!view.research().isEmpty()) out.add(new Tab(Component.translatable("apoc_trade.research.tab"), research, null));
         if (view.buyback().isPresent()) out.add(new Tab(Component.translatable("apoc_trade.buyback.tab"), buyback, null));
         return out;
     }
