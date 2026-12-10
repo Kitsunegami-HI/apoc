@@ -14,6 +14,7 @@ import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
+import dev.apoc.fx.client.beam.LightBeams;
 import dev.apoc.fx.client.dissolve.DissolveOverlay;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import javax.annotation.Nullable;
@@ -35,7 +36,8 @@ import org.lwjgl.opengl.GL30;
  * take the same path. First the glow and sparks of things dissolving ({@link DissolveOverlay}) are added to the picture,
  * as if the world had drawn them; then the passes, in order, each working on what the one before left:
  * <ol>
- *     <li>the atmosphere ({@link AtmosphereRenderer}): haze and flashes, particles, its grade and lens surface;</li>
+ *     <li>the atmosphere ({@link AtmosphereRenderer}): haze and flashes, particles, its grade and lens surface; and
+ *     beams of light ({@link LightBeams}), after the particles and before the grade;</li>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
  *     <li>the film grade of a camera shot ({@link CameraShot#cinema()}).</li>
@@ -51,10 +53,11 @@ public final class FxPasses {
     /** A blur of strength 1 reaches this share of the screen height. */
     static final float MAX_BLUR = 0.02f;
 
-    /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere. */
+    /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere and the beams. */
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
-    private static boolean wantDepth, depthValid, dissolving, atmosphere, atmosphereDepth;
+    /** {@code airDepth}: the atmosphere or the beams need the two copies of the depth. */
+    private static boolean wantDepth, depthValid, dissolving, atmosphere, beams, airDepth;
 
     private FxPasses() {}
 
@@ -64,8 +67,9 @@ public final class FxPasses {
         depthValid = false;
         dissolving = Dissolves.active();
         atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
-        atmosphereDepth = atmosphere && AtmosphereRenderer.needsDepth();
-        wantDepth = ScreenState.focus() != null || dissolving || atmosphereDepth;
+        beams = LightBeams.frame();
+        airDepth = beams || atmosphere && AtmosphereRenderer.needsDepth();
+        wantDepth = ScreenState.focus() != null || dissolving || airDepth;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (anyActive()) {
@@ -76,12 +80,12 @@ public final class FxPasses {
             halfB.setFilterMode(GL11.GL_LINEAR);
         }
         if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
-        if (atmosphereDepth) near = fit(near, main.width, main.height, true, main.isStencilEnabled());
+        if (airDepth) near = fit(near, main.width, main.height, true, main.isStencilEnabled());
         main.bindWrite(true);
     }
 
     private static boolean anyActive() {
-        return atmosphere || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return atmosphere || beams || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -107,7 +111,7 @@ public final class FxPasses {
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
-        if (ScreenState.focus() == null && !Dissolves.overlayNeeded() && !atmosphereDepth) return;
+        if (ScreenState.focus() == null && !Dissolves.overlayNeeded() && !airDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (depth.width != main.width || depth.height != main.height) return;
         int read = GlStateManager._getInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -134,14 +138,16 @@ public final class FxPasses {
             return;
         }
 
-        if (atmosphere) {
+        if (atmosphere || beams) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
-            boolean nearValid = atmosphereDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
+            boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
                 near.copyDepthFrom(main);
                 main.bindWrite(true);
             }
-            AtmosphereRenderer.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
+            if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
+            if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
+            if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);
         }
 
         Timed<ScreenFocus> focus = ScreenState.focus();

@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "state=on": {
+      "model": "apoc_facility:block/mast_head_on"
+    },
+    "state=off": {
+      "model": "apoc_facility:block/mast_head_off"
+    },
+    "state=broken": {
+      "model": "apoc_facility:block/mast_head_broken"
+    }
+  }
+}

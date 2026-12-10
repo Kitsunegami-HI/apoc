@@ -2,10 +2,12 @@ package dev.apoc.raid.client.gametest;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.corpse.CorpseEntity;
 import dev.apoc.raid.corpse.CorpsePose;
 import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.corpse.MobCorpse;
 import dev.apoc.raid.region.Regions;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,12 +22,15 @@ import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.StairBlock;
@@ -80,6 +85,21 @@ public final class CorpseScenes {
             CompoundTag tag = corpse.saveWithoutId(new CompoundTag());
             tag.putUUID("owner", owner);
             tag.putLong("died_at", Regions.now(level.getServer()));
+            corpse.load(tag);
+            level.addFreshEntity(corpse);
+        }
+
+        /** A monster's. */
+        void mob(String kind, CorpsePose pose, double dx, double dy, double dz, float yaw) {
+            MobCorpse corpse = new MobCorpse(Corpses.MOB.get(), level);
+            UUID id = UUID.randomUUID();
+            while (MobCorpse.wanted(id).getFirst() != pose) id = UUID.randomUUID();
+            corpse.setUUID(id);
+            corpse.moveTo(x + dx, GROUND + dy, dz, yaw, 0);
+            CompoundTag tag = corpse.saveWithoutId(new CompoundTag());
+            tag.putString("mob", BuiltInRegistries.ENTITY_TYPE.containsKey(ResourceLocation.parse(kind)) ? kind : "minecraft:husk");
+            tag.putLong("died_at", Regions.now(level.getServer()));
+            tag.putLong("epoch", RegionQuery.get().at(level, corpse.blockPosition()).epoch());
             corpse.load(tag);
             level.addFreshEntity(corpse);
         }
@@ -172,6 +192,25 @@ public final class CorpseScenes {
             s.fell(CorpsePose.SITTING, 1.2, 0, -1.4, 0);
             s.stands(-1.8, 0, -1.8, 0);
         }));
+        // Monsters': apoc-mobs' elites if it is there (-PfxSeed, its jar in mods/), else vanilla's nearest thing to one.
+        scene("mobs", new Vec3(0.3, 2.6, 3.0), new Vec3(0, 0.3, -0.2), s -> {
+            s.mob("apoc_mobs:shambler_elite", CorpsePose.BACK, -1.4, 0, 0, 70);
+            s.mob("apoc_mobs:runner_elite", CorpsePose.FRONT, 1.2, 0, 0.2, 110);
+            s.stands(0, 0, -1.6, 0);
+        });
+        scene("mob-close", new Vec3(0.9, 1.5, 1.5), new Vec3(0, 0.1, 0), s -> s.mob("apoc_mobs:shambler_elite", CorpsePose.BACK, 0, 0, 0, 60));
+        scene("mob-killed", new Vec3(1.2, 1.9, 2.3), new Vec3(0, 0.3, 0), s -> {
+            Entity elite = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse("apoc_mobs:shambler_elite")).orElse(EntityType.STRAY).create(s.level());
+            elite.moveTo(s.x(), GROUND, 0, 30, 0);
+            s.level().addFreshEntity(elite);
+            elite.kill();
+        });
+        scene("mob-hole", new Vec3(0.5, 2.6, 3.4), new Vec3(0.5, 0.6, 0.5), s -> {
+            s.fill(-1, 0, -1, 1, 1, 1, STONE);
+            s.fill(0, 0, 0, 0, 1, 0, AIR);
+            s.fill(0, 0, 1, 0, 1, 1, AIR);
+            s.mob("apoc_mobs:shambler_elite", CorpsePose.BACK, 0.5, 0, 0.5, 0);
+        });
         // Aimed at the toes of one that lies askew, which lie past the corpse's own box: it opens.
         scene(OPENED, new Vec3(-1.5, 1.62, 1.3), new Vec3(-0.6, 0.15, 0.6), s -> {
             SummaryScenes.player(s.level().getServer()).setGameMode(GameType.CREATIVE);

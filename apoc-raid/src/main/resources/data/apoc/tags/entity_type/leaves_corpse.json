@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "#apoc:elite", "required": false},
+    {"id": "#apoc:boss", "required": false}
+  ]
+}

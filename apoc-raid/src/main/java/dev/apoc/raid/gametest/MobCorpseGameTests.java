@@ -1,0 +1,149 @@
+package dev.apoc.raid.gametest;
+
+import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.corpse.Corpses;
+import dev.apoc.raid.corpse.MobCorpse;
+import dev.apoc.raid.region.Regions;
+import dev.apoc.raid.search.SearchMenu;
+import dev.apoc.raid.search.SearchState;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** What elites and bosses leave (decided item 58): here the stray, which the GameTests count among the elites. */
+@GameTestHolder(ApocRaid.MODID)
+@PrefixGameTestTemplate(false)
+public final class MobCorpseGameTests {
+    private static final String EMPTY = "gametest/empty", BATCH = "apoc_raid_mob_corpse";
+
+    private MobCorpseGameTests() {}
+
+    /** Kills one of a {@code kind}, which also drops a diamond another mod put among its drops, and returns the corpses it left. */
+    private static List<MobCorpse> die(GameTestHelper h, EntityType<? extends Mob> kind) {
+        for (BlockPos p : BlockPos.betweenClosed(0, 0, 0, 2, 0, 2)) h.setBlock(p, Blocks.STONE);
+        Mob mob = h.spawnWithNoFreeWill(kind, 1, 1, 1);
+        CorpseTestHooks.addDiamond = true;
+        try {
+            mob.kill();
+        } finally {
+            CorpseTestHooks.addDiamond = false;
+        }
+        return h.getLevel().getEntitiesOfClass(MobCorpse.class, new AABB(h.absolutePos(BlockPos.ZERO)).inflate(3));
+    }
+
+    private static MobCorpse eliteCorpse(GameTestHelper h) {
+        List<MobCorpse> corpses = die(h, EntityType.STRAY);
+        h.assertTrue(corpses.size() == 1, "an elite left " + corpses.size() + " corpses");
+        return corpses.getFirst();
+    }
+
+    /** The slot it holds a diamond in, or -1. */
+    private static int diamond(MobCorpse corpse) {
+        SearchState search = corpse.search();
+        for (int i = 0; i < search.size(); i++) if (search.item(i).is(Items.DIAMOND)) return i;
+        return -1;
+    }
+
+    /**
+     * An elite leaves a corpse with all it dropped in it, another mod's things too. It is there to open once the elite is
+     * done dying, and whoever opens it searches it. Any other monster drops things as ever.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void anEliteLeavesACorpse(GameTestHelper h) {
+        h.assertTrue(die(h, EntityType.ZOMBIE).isEmpty(), "a zombie left a corpse");
+        h.assertItemEntityCountIs(Items.DIAMOND, new BlockPos(1, 1, 1), 3, 1);
+        h.killAllEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class);
+
+        MobCorpse corpse = eliteCorpse(h);
+        h.assertTrue(corpse.mob().filter(EntityType.STRAY::equals).isPresent(), "it is the corpse of " + corpse.mob());
+        int slot = diamond(corpse);
+        h.assertTrue(slot >= 0, "the diamond is not in it");
+        h.assertItemEntityNotPresent(Items.DIAMOND);
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        corpse.interact(player, InteractionHand.MAIN_HAND);
+        h.assertTrue(!corpse.isPickable() && player.containerMenu == player.inventoryMenu, "it opens while the elite is still falling");
+        h.runAfterDelay(MobCorpse.DYING_TICKS + 5, () -> {
+            try {
+                h.assertTrue(corpse.isPickable(), "it cannot be aimed at once the elite is gone");
+                corpse.interact(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(player.containerMenu instanceof SearchMenu menu && menu.target() == corpse, "it does not open");
+                h.assertFalse(corpse.search().visibleTo(slot, player), "what it holds is seen without searching");
+            } finally {
+                RaidTestPlayers.leave(player);
+            }
+            h.succeed();
+        });
+    }
+
+    /** It is gone once it is emptied, and not before. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void goneOnceEmptied(GameTestHelper h) {
+        MobCorpse corpse = eliteCorpse(h);
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 2.5);
+        try {
+            corpse.closedBy(player);
+            h.assertFalse(corpse.isRemoved(), "closed with things in it, it is gone");
+            corpse.search().clear();
+            corpse.closedBy(player);
+            h.assertTrue(corpse.isRemoved(), "emptied, it is still there");
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** It is gone after mobLifetimeMinutes, with what is in it, and is there until then. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 120)
+    public static void goneAfterItsTime(GameTestHelper h) {
+        MobCorpse corpse = eliteCorpse(h);
+        corpse.backdate((RaidConfig.mobCorpseLifetimeMinutes() * 60L - 10) * 20);
+        h.runAfterDelay(45, () -> {
+            h.assertFalse(corpse.isRemoved(), "it is gone before its time");
+            corpse.backdate(10 * 20);
+            h.runAfterDelay(25, () -> {
+                h.assertTrue(corpse.isRemoved(), "it outlived its time");
+                h.assertItemEntityNotPresent(Items.DIAMOND);
+                h.succeed();
+            });
+        });
+    }
+
+    /** The end of a surge clears it away. A batch of its own: surges end everywhere. */
+    @GameTest(template = EMPTY, batch = "apoc_raid_mob_corpse_surge", timeoutTicks = 120)
+    public static void goneWhenASurgeEnds(GameTestHelper h) {
+        MobCorpse corpse = eliteCorpse(h);
+        h.runAfterDelay(45, () -> {
+            h.assertFalse(corpse.isRemoved(), "it is gone with no surge");
+            Regions.endSurge(h.getLevel().getServer());
+            h.runAfterDelay(25, () -> {
+                h.assertTrue(corpse.isRemoved(), "it outlived the surge");
+                h.succeed();
+            });
+        });
+    }
+
+    /** Saved and read again, it is what it was. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void survivesASave(GameTestHelper h) {
+        MobCorpse corpse = eliteCorpse(h);
+        CompoundTag saved = corpse.saveWithoutId(new CompoundTag());
+        MobCorpse copy = new MobCorpse(Corpses.MOB.get(), h.getLevel());
+        copy.load(saved);
+        h.assertTrue(copy.saveWithoutId(new CompoundTag()).equals(saved), "read and saved again it is " + copy.saveWithoutId(new CompoundTag()) + ", not " + saved);
+        h.assertTrue(copy.mob().equals(corpse.mob()) && ItemStack.matches(copy.search().item(diamond(corpse)), new ItemStack(Items.DIAMOND)), "it is not what it was");
+        h.succeed();
+    }
+}

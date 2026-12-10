@@ -6,6 +6,7 @@ import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.SandbagBlock;
 import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.GunSeat;
+import dev.apoc.facility.weapon.MachineGun;
 import dev.apoc.facility.weapon.MachineGunBlockEntity;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
@@ -296,12 +297,15 @@ public final class MachineGunGameTests {
     @GameTest(template = RANGE, batch = "gun-barrel")
     public static void whatItsBarrelIsInStopsIt(GameTestHelper h) {
         place(h, false);
-        h.setBlock(GUN.north(), Blocks.STONE);
-        IronGolem golem = h.spawn(EntityType.IRON_GOLEM, new Vec3(24.5, 1.5, 34.5));
+        // Up just far enough for the muzzle to clear the block before it.
+        double pivot = MachineGun.PIVOT.y, top = Math.floor(pivot) + 1, rise = Math.tan(Math.asin((top - pivot + 0.02) / MachineGun.BARREL));
+        h.setBlock(GUN.north().above((int) top - 1), Blocks.STONE);
+        double at = pivot + rise * 5.3;
+        IronGolem golem = h.spawn(EntityType.IRON_GOLEM, new Vec3(24.5, at - 1.3, 34.5));
         golem.setNoAi(true);
         golem.setNoGravity(true);
         ServerPlayer gunner = gunner(h, golem, 5);
-        aim(gunner, h.absoluteVec(new Vec3(24.5, 2.8, 35.2)));
+        aim(gunner, h.absoluteVec(new Vec3(24.5, at, 35.2)));
         seat(gunner).pull(gunner, true);
         h.runAfterDelay(4, () -> {
             try {

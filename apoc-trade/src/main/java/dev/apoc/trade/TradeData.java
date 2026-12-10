@@ -8,6 +8,7 @@ import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.research.Unlock;
 import dev.apoc.trade.shelf.Shelf;
 import dev.apoc.trade.trust.Faction;
+import dev.apoc.trade.value.ValueTable;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
@@ -30,5 +31,6 @@ public final class TradeData {
         event.addListener(BuybackList.LOADER);
         event.addListener(Unlock.LOADER);
         event.addListener(Bounty.LOADER);
+        event.addListener(ValueTable.LOADER);
     }
 }

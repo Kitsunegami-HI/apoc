@@ -3,7 +3,6 @@ package dev.apoc.medical.damage;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalTags;
 import dev.apoc.medical.Subsystem;
-import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import java.util.Collections;
 import java.util.Map;
@@ -55,7 +54,7 @@ public final class Hits {
         DamageSource source = event.getSource();
         if (source.is(MedicalTags.PASSTHROUGH)) return;
         DamageContainer container = event.getContainer();
-        float[] shares = HitLocation.of(player, source).clone();
+        float[] shares = Gunfire.where(player, source).clone();
         HITS.put(container, new Hit(shares, 1));
         if (source.is(DamageTypeTags.BYPASSES_ARMOR)) return;
         event.addReductionModifier(DamageContainer.Reduction.ARMOR, (c, vanilla) -> {
@@ -69,6 +68,6 @@ public final class Hits {
     /** Where the hit lands: as decided when it came in, after armour; worked out now if it never came in that way. */
     public static Hit of(ServerPlayer player, DamageContainer container) {
         Hit hit = HITS.remove(container);
-        return hit != null ? hit : new Hit(HitLocation.of(player, container.getSource()), 1);
+        return hit != null ? hit : new Hit(Gunfire.where(player, container.getSource()), 1);
     }
 }

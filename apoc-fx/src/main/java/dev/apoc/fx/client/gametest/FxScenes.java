@@ -151,6 +151,12 @@ public final class FxScenes {
         // the picture's inputs moved from one frame to the next (logged).
         SCENES.add(new Scene("atmosphere_moving", AtmosphereScenes::movingStart, AtmosphereScenes.MOVING_END + 2, AtmosphereScenes::movingTick));
         SCENES.add(new Scene("atmosphere_timed", AtmosphereScenes::timedStart, AtmosphereScenes.TIMED_END + 4, AtmosphereScenes::timedTick));
+        // Beams of light in the air: at night, by day, in an ash storm, from inside; then the frame times with eight.
+        SCENES.add(new Scene("beam_night", BeamScenes::night, BeamScenes.WAIT));
+        SCENES.add(new Scene("beam_day", BeamScenes::day, BeamScenes.WAIT));
+        SCENES.add(new Scene("beam_storm", BeamScenes::storm, BeamScenes.WAIT, AtmosphereScenes::tick));
+        SCENES.add(new Scene("beam_inside", BeamScenes::inside, BeamScenes.WAIT));
+        SCENES.add(new Scene("beam_timed", BeamScenes::timedStart, BeamScenes.TIMED_END + 4, BeamScenes::timedTick));
         // A long blur, then the player dies and comes back at once: the blur must not follow them into the next life.
         SCENES.add(new Scene("blur_after_death", RespawnScene::start, RespawnScene.WAIT, RespawnScene::tick));
         // A white cover over a move to the Nether (#55): it leaves the player in the Nether.
@@ -273,6 +279,7 @@ public final class FxScenes {
         if ("dissolve_blocks_timed".equals(SCENES.get(index).name())) BlockScenes.manyFrame(sceneTicks);
         if ("atmosphere_timed".equals(SCENES.get(index).name())) AtmosphereScenes.timedFrame(sceneTicks);
         if ("atmosphere_moving".equals(SCENES.get(index).name())) AtmosphereScenes.movingFrame(sceneTicks);
+        if ("beam_timed".equals(SCENES.get(index).name())) BeamScenes.timedFrame(sceneTicks);
         boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
         if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;
@@ -296,6 +303,7 @@ public final class FxScenes {
         FxClient.reset();
         FxClient.clearDissolves();
         AtmosphereClient.reset();
+        BeamScenes.clear();
         FxClock.hold(null);
         frames = 0;
         sceneTicks = 0;

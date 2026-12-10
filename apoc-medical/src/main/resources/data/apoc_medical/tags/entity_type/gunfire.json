@@ -1,0 +1,19 @@
+{
+  "values": [
+    {"id": "tacz:bullet", "required": false},
+    {"id": "superbwarfare:projectile", "required": false},
+    {"id": "superbwarfare:gun_grenade", "required": false},
+    {"id": "superbwarfare:rpg_rocket_standard", "required": false},
+    {"id": "superbwarfare:rpg_rocket_tbg", "required": false},
+    {"id": "superbwarfare:taser_bullet", "required": false},
+    {"id": "superbwarfare:grapeshot", "required": false},
+    {"id": "superbwarfare:small_rocket", "required": false},
+    {"id": "superbwarfare:medium_rocket", "required": false},
+    {"id": "superbwarfare:small_cannon_shell", "required": false},
+    {"id": "superbwarfare:javelin_missile", "required": false},
+    {"id": "superbwarfare:igla_9k38_missile", "required": false},
+    {"id": "superbwarfare:prismatic_bolt", "required": false},
+    {"id": "superbwarfare:super_star_projectile", "required": false},
+    {"id": "#apoc_medical:gametest/gunfire", "required": false}
+  ]
+}

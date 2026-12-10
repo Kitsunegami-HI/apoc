@@ -7,6 +7,7 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.DirectorSettings;
 import dev.apoc.raid.director.NoiseHeat;
+import dev.apoc.raid.noise.Gunshots;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.noise.NoiseSources;
 import dev.apoc.raid.noise.PlayerSide;
@@ -66,6 +67,36 @@ public final class NoiseGameTests {
             leave(h, player);
             leave(h, walker);
         });
+    }
+
+    /**
+     * Gunshots, as the gun mods' compat passes them on: each shooter heard once a second, a silenced shot less far, and a
+     * loud one right after it at once; a monster's is not heard. (The mods' own shots: {@link GunModTests}.)
+     */
+    @GameTest(template = EMPTY)
+    public static void gunshotsAreHeardOnceASecond(GameTestHelper h) {
+        ServerPlayer player = playerAt(h, new Vec3(1.5, 1, 1.5));
+        ServerPlayer other = playerAt(h, new Vec3(0.5, 1, 0.5));
+        Zombie zombie = h.spawn(EntityType.ZOMBIE, new BlockPos(2, 1, 2));
+        float loud = (float) RaidConfig.noise().gunshot();
+        float silenced = (float) RaidConfig.noise().silencedGunshot();
+        try {
+            for (int t = 0; t < 20; t++) Gunshots.shot(player, true, 1000 + t);
+            h.assertTrue(GunModTests.heard(player).equals(List.of(silenced)), "a second of silenced fire was heard as " + GunModTests.heard(player));
+            for (int t = 5; t < 25; t++) Gunshots.shot(player, t % 2 == 0, 1000 + t);
+            h.assertTrue(GunModTests.heard(player).equals(List.of(silenced, loud)), "the silencer off, it was heard as " + GunModTests.heard(player));
+            Gunshots.shot(player, true, 1025);
+            h.assertTrue(GunModTests.heard(player).equals(List.of(silenced, loud, silenced)), "a second on, it was heard as " + GunModTests.heard(player));
+            Gunshots.shot(other, false, 1025);
+            h.assertTrue(GunModTests.heard(other).equals(List.of(loud)), "another shooter was heard as " + GunModTests.heard(other));
+            Gunshots.shot(zombie, false, 1025);
+            h.assertTrue(GunModTests.heard(zombie).isEmpty(), "a monster's gun was heard");
+        } finally {
+            leave(h, player);
+            leave(h, other);
+            zombie.discard();
+        }
+        h.succeed();
     }
 
     /** A block a player breaks is heard at the block, as loud as blockBreak; a break another mod refuses is not. */
