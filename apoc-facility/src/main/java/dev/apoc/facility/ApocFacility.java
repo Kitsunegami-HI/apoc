@@ -9,6 +9,7 @@ import dev.apoc.facility.worldgen.FacilityProcessors;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.SunkPoolElement;
 import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
@@ -27,6 +28,7 @@ public final class ApocFacility {
     public ApocFacility(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, FacilityConfig.SPEC);
         ApocServices.provide(SafehouseQuery.KEY, Safehouses.QUERY, MODID);
+        ApocServices.provide(LockQuery.KEY, SiteKeys::categoriesRound, MODID);
         FacilityItems.register(modBus);
         FacilityBlocks.register(modBus);
         MilitaryBlocks.register(modBus);

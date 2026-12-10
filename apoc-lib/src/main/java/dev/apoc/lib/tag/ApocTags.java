@@ -22,6 +22,8 @@ public final class ApocTags {
         public static final TagKey<EntityType<?>> ELITE = tag("elite");
         /** Bosses: one per region at most; arena and season-end only. */
         public static final TagKey<EntityType<?>> BOSS = tag("boss");
+        /** Those that leave a corpse to search, rather than drop what they have. Lib 1.10.0. */
+        public static final TagKey<EntityType<?>> LEAVES_CORPSE = tag("leaves_corpse");
         /** Companions: on the player's side, downed rather than killed. */
         public static final TagKey<EntityType<?>> COMPANION = tag("companion");
         /** What a downed player may still interact with (apoc-medical's whitelist). */
