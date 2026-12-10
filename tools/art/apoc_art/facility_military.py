@@ -1568,7 +1568,8 @@ def export(root: Path) -> list[Path]:
     bevel(stainless, P.IRON, 0, 0, 15, 15, 5, 2)
     write_tex('block/military_stainless', stainless)
 
-    def write_weapon_multipart(name: str, base_part: str, head_part: str, base_els, head_els, brk_els, tex_map):
+    def write_weapon_multipart(name: str, base_part: str, head_part: str, base_els, head_els, brk_els, tex_map, turns=False):
+        # turns: the block entity draws the whole head, which it turns; the block state leaves it out
         write_json(f'models/block/{name}_{base_part}.json', block_model(tex_map, base_els))
         write_json(f'models/block/{name}_{head_part}.json', block_model(tex_map, head_els))
         write_json(f'models/block/{name}_{head_part}_broken.json', block_model(tex_map, brk_els))
@@ -1582,6 +1583,8 @@ def export(root: Path) -> list[Path]:
                 base_apply['y'] = yrot
             mp.append({'when': {'facing': f}, 'apply': base_apply})
             for brk, sfx in (('false', ''), ('true', '_broken')):
+                if turns and brk == 'false':
+                    continue
                 h_apply = {'model': f'{BLK}{name}_{head_part}{sfx}'}
                 if yrot:
                     h_apply['y'] = yrot
@@ -1618,7 +1621,7 @@ def export(root: Path) -> list[Path]:
         box_el((4, 0.2, 4), (7, 3, 7), 'o', 'o', 'o', 'o'),
     ]
     write_weapon_multipart('heavy_machine_gun', 'mount', 'gun', hmg_mount, hmg_gun, hmg_brk,
-                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'r': f'{BLK}hmg_receiver'})
+                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate', 'r': f'{BLK}hmg_receiver'}, turns=True)
 
     # 5a.2 mortar (heavy baseplate + slanted mortar tube & bipod)
     mortar_base = [

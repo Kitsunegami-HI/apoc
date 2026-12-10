@@ -21,7 +21,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * Emplacement shell for heavy weapons ({@code heavy_machine_gun}, {@code mortar}, {@code auto_turret}). Exposes only
  * {@code facing} and {@code broken} with split multipart mount/barrel models so firing behavior can be wired later on
- * the same block ID without breaking placed structures.
+ * the same block ID without breaking placed structures. The machine gun fires:
+ * {@link dev.apoc.facility.weapon.HeavyMachineGunBlock}.
  */
 public class FixedWeaponBlock extends Block {
     public static final MapCodec<FixedWeaponBlock> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
