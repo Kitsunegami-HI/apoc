@@ -1,0 +1,13 @@
+{
+  "values": {
+    "minecraft:barrier": 2,
+    "minecraft:carrot_on_a_stick": 50,
+    "#minecraft:gametest_no_such_tag": 9,
+    "no_such_mod:thing": 9,
+    "#minecraft:banners": 7,
+    "minecraft:black_banner": 8
+  },
+  "special": [
+    {"item": {"items": "minecraft:barrier", "predicates": {"minecraft:custom_data": {"GunId": "gametest:rifle"}}}, "value": 300}
+  ]
+}
