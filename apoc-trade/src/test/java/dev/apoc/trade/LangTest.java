@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
-/** Both language files have the same keys, and every key the code names (outside the dev-only scenes) is in them. */
+/** Both language files have the same keys, and every key the code (outside the dev-only scenes) or the data names is in them. */
 class LangTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources", "src/main/resources"));
 
@@ -27,6 +27,12 @@ class LangTest {
         Path sources = RESOURCES.getParent().resolve("java");
         try (Stream<Path> files = Files.walk(sources)) {
             for (Path f : files.filter(p -> p.toString().endsWith(".java") && !p.toString().contains("gametest")).toList()) {
+                Matcher m = key.matcher(Files.readString(f));
+                while (m.find()) used.add(m.group(1));
+            }
+        }
+        try (Stream<Path> files = Files.walk(RESOURCES.resolve("data/apoc_trade/apoc_trade"))) {
+            for (Path f : files.filter(p -> p.toString().endsWith(".json")).toList()) {
                 Matcher m = key.matcher(Files.readString(f));
                 while (m.find()) used.add(m.group(1));
             }

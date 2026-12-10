@@ -4,6 +4,7 @@ import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.net.TradePayloads;
 import io.netty.buffer.Unpooled;
 import java.util.Arrays;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -22,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.payload.AdvancedOpenScreenPayload;
 
 /**
- * A trade point's menu: open while the player stays by the point, carrying a view of what the point offers ({@code V},
+ * A trade point's or merchant's menu: open while the player stays by it, carrying a view of what the point offers ({@code V},
  * worked out on the server) to the client's screen, which draws it with apoc-ui. The player's 36 inventory slots are
  * the menu's slots 0–35 (the same numbers as in {@code Inventory}), so the server keeps the client's copy of the
  * inventory up to date while the menu is open; nothing can be clicked or moved through the menu. The player acts through
@@ -39,10 +40,8 @@ public abstract class PointMenu<V> extends AbstractContainerMenu {
     /** The player using it; null on the client. */
     @Nullable
     protected final ServerPlayer viewer;
-    @Nullable
-    protected final GlobalPos at;
-    @Nullable
-    protected final TradePoints.Point point;
+    /** Whether {@link #viewer} may go on using it. */
+    private final Predicate<ServerPlayer> valid;
     private final StreamCodec<RegistryFriendlyByteBuf, V> codec;
     private V view;
     private byte[] sent = new byte[0];
@@ -53,13 +52,12 @@ public abstract class PointMenu<V> extends AbstractContainerMenu {
     /** Client: the server's clock ({@code TradeClock.millis()}) less this one, when the last view came. */
     private long clockOffset;
 
-    /** On the server; the first view is worked out by {@link #firstView()} when the menu opens. */
-    protected PointMenu(MenuType<?> type, int containerId, ServerPlayer viewer, GlobalPos at, TradePoints.Point point,
+    /** On the server, while {@code valid}; the first view is worked out when the menu opens. */
+    protected PointMenu(MenuType<?> type, int containerId, ServerPlayer viewer, Predicate<ServerPlayer> valid,
                         StreamCodec<RegistryFriendlyByteBuf, V> codec) {
         super(type, containerId);
         this.viewer = viewer;
-        this.at = at;
-        this.point = point;
+        this.valid = valid;
         this.codec = codec;
         addInventory(viewer.getInventory());
     }
@@ -69,8 +67,7 @@ public abstract class PointMenu<V> extends AbstractContainerMenu {
                         long serverTime) {
         super(type, containerId);
         this.viewer = null;
-        this.at = null;
-        this.point = null;
+        this.valid = p -> true;
         this.codec = codec;
         this.view = view;
         this.clockOffset = serverTime - System.currentTimeMillis();
@@ -200,13 +197,16 @@ public abstract class PointMenu<V> extends AbstractContainerMenu {
         return false;
     }
 
-    /** Open while the player stays within 8 blocks of the point and the point still opens this. */
+    /** While the player stays within 8 blocks of {@code at} and the block there still opens {@code point}. */
+    protected static Predicate<ServerPlayer> near(GlobalPos at, TradePoints.Point point) {
+        return player -> player.level().dimension().equals(at.dimension())
+                && player.distanceToSqr(Vec3.atCenterOf(at.pos())) <= 64
+                && TradePoints.get(player.server).at(at).filter(point::equals).isPresent();
+    }
+
     @Override
     public boolean stillValid(Player player) {
-        if (viewer == null || at == null || point == null) return true;
-        if (!player.level().dimension().equals(at.dimension())) return false;
-        if (player.distanceToSqr(Vec3.atCenterOf(at.pos())) > 64) return false;
-        return TradePoints.get(viewer.server).at(at).filter(point::equals).isPresent();
+        return viewer == null || valid.test(viewer);
     }
 
     public StreamCodec<RegistryFriendlyByteBuf, V> codec() {

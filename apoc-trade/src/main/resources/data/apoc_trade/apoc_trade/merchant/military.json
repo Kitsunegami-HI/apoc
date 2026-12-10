@@ -1,0 +1,12 @@
+{
+  "name": {"translate": "apoc_trade.merchant.military.name"},
+  "skin": "minecraft:textures/entity/player/wide/zuri.png",
+  "shelf": "apoc_trade:military",
+  "faction": "apoc_trade:military",
+  "greetings": [
+    {"translate": "apoc_trade.merchant.military.greeting.1"},
+    {"translate": "apoc_trade.merchant.military.greeting.2"},
+    {"translate": "apoc_trade.merchant.military.greeting.3"},
+    {"translate": "apoc_trade.merchant.military.greeting.4"}
+  ]
+}

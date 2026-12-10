@@ -8,6 +8,7 @@ import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
+import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.shelf.Shelf;
@@ -49,6 +50,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -140,7 +142,10 @@ public final class TradeScenes {
                     drag(s, 13);
                 }, s -> centre(widget(s, ScrollList.class, 0))),
                 new Scene("recycler_tooltip", TradePoints.Kind.RECYCLER, SCRAP, TradeScenes::scrap, s -> pick(s, 9),
-                        s -> centre(grid(s).cellRect(1))));
+                        s -> centre(grid(s).cellRect(1))),
+                // The merchants themselves (no screen), and what using one opens.
+                new Scene("merchants", TradePoints.Kind.SHELF, ApocTrade.id("farm"), p -> {}, s -> {}, s -> new double[] {0, 0}),
+                new Scene("merchant", TradePoints.Kind.SHELF, ApocTrade.id("mages"), p -> money(p, 120), s -> {}, s -> new double[] {0, 0}));
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
                 for (Scene scene : scenes) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
@@ -346,8 +351,23 @@ public final class TradeScenes {
             GlobalPos at = GlobalPos.of(level.dimension(), BLOCK);
             TradePoints.Point point = new TradePoints.Point(scene.kind(), scene.id());
             TradePoints.get(server).set(at, point);
-            player.teleportTo(level, BLOCK.getX() + 0.5, BLOCK.getY(), BLOCK.getZ() - 1.5, 0, 30);
+            player.teleportTo(level, BLOCK.getX() + 0.5, BLOCK.getY(), BLOCK.getZ() - 1.5, 0, scene.name().startsWith("merchant") ? 10 : 30);
             scene.fill().accept(player);
+            level.getEntities(Merchant.TYPE.get(), m -> true).forEach(Merchant::discard);
+            if (scene.name().startsWith("merchant")) {
+                level.setBlockAndUpdate(BLOCK, Blocks.AIR.defaultBlockState());
+                int x = -2;
+                for (String id : new String[] {"military", "mages", "clinic", "scavengers", "farm"}) {
+                    Merchant merchant = new Merchant(Merchant.TYPE.get(), level);
+                    merchant.setMerchant(ApocTrade.id(id));
+                    merchant.moveTo(BLOCK.getX() + 0.5 + x++, BLOCK.getY(), BLOCK.getZ() + 1.5, 180, 0);
+                    merchant.setYHeadRot(180);
+                    merchant.setYBodyRot(180);
+                    level.addFreshEntity(merchant);
+                    if (scene.name().equals("merchant") && scene.id().getPath().equals(id)) player.interactOn(merchant, InteractionHand.MAIN_HAND);
+                }
+                return;
+            }
             if (scene.kind() == TradePoints.Kind.RECYCLER) RecyclerMenu.open(player, at, point);
             else ShelfMenu.open(player, at, point);
         });

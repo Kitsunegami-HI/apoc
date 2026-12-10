@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   Works for players who are offline (through their mailbox) and wherever the player stands. Taking out more than a
  *   player has takes nothing from them.</li>
  *   <li>{@code recycler ...}, {@code shelf ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
+ *   <li>{@code merchant ...}: merchants, see {@link MerchantCommands}.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocTrade.MODID)
@@ -60,6 +61,7 @@ public final class TradeCommands {
         root.then(PointCommands.recycler());
         root.then(PointCommands.shelf());
         root.then(PointCommands.points());
+        root.then(MerchantCommands.merchant());
         dispatcher.register(root);
     }
 

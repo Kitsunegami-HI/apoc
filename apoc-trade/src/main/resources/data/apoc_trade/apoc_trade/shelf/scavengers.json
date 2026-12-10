@@ -1,0 +1,26 @@
+{
+  "title": {"translate": "apoc_trade.merchant.scavengers.shelf"},
+  "offers": [
+    {
+      "id": "map",
+      "price": [{"type": "apoc:money", "amount": 15}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:map"}}
+    },
+    {
+      "id": "compass",
+      "price": [{"type": "apoc:money", "amount": 40}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:compass"}}
+    },
+    {
+      "id": "spyglass",
+      "price": [{"type": "apoc:money", "amount": 90}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:spyglass"}}
+    },
+    {
+      "id": "recovery_compass",
+      "price": [{"type": "apoc:money", "amount": 300}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:recovery_compass"}},
+      "limit": 1
+    }
+  ]
+}

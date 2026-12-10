@@ -1,0 +1,28 @@
+{
+  "title": {"translate": "apoc_trade.merchant.mages.shelf"},
+  "style": "apoc_ui:arcane",
+  "offers": [
+    {
+      "id": "lapis",
+      "price": [{"type": "apoc:money", "amount": 30}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:lapis_lazuli", "count": 8}}
+    },
+    {
+      "id": "glowstone",
+      "price": [{"type": "apoc:money", "amount": 20}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:glowstone_dust", "count": 8}}
+    },
+    {
+      "id": "pearl",
+      "price": [{"type": "apoc:money", "amount": 60}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:ender_pearl"}},
+      "limit": 4
+    },
+    {
+      "id": "experience",
+      "price": [{"type": "apoc:money", "amount": 50}],
+      "reward": {"type": "apoc:item", "item": {"id": "minecraft:experience_bottle", "count": 4}},
+      "limit": 4
+    }
+  ]
+}
