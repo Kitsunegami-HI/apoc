@@ -124,7 +124,12 @@ public final class ScreenGameTests {
         goes(h, state, MedicalItems.FIELD_KIT, Part.HEAD, "apoc_medical.drug.part_full");
         goes(h, state, MedicalItems.FIELD_KIT, Part.LEFT_LEG, "apoc_medical.drug.part_disabled");
         goes(h, state, MedicalItems.PAINKILLER, Part.HEAD, null);
-        goes(h, state, MedicalItems.SURGERY_KIT, Part.CHEST, "apoc_medical.drug.no_lethal_wound");
+        goes(h, state, MedicalItems.SURGERY_KIT, Part.RIGHT_ARM, null);
+        goes(h, state, MedicalItems.SURGERY_KIT, Part.CHEST, "apoc_medical.drug.nothing_here");
+        body.setLethal(true);
+        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, null);
+        body.setStabilized(true);
+        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, "apoc_medical.drug.nothing_here");
         leave(player);
         h.succeed();
     }

@@ -6,6 +6,7 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.DrugSync;
+import dev.apoc.medical.drug.Surgery;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.BodyWatch;
@@ -33,6 +34,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -45,7 +47,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The medical screen (#135): the player's own body or that of another near, part by part, with the wounds one can see; a
  * drug dragged from the inventory onto a part is used there. It asks the server and shows what the server says
- * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use.
+ * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use. Opened at a surgery bed it operates on the picked part
+ * as well ({@link Surgery}).
  *
  * <p>Laid out as a record card (#133): above, the figure, the picked part and all seven parts; below, the inventory and
  * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
@@ -67,27 +70,39 @@ public final class MedicalScreen extends UiScreen {
     private static final int CHART_PAD = 7;
     /** The picked part's name and health, its condition, and its bar. */
     private static final int HEAD = 18, CONDITION = 11, HEALTH = 5;
+    /** The button for surgery. */
+    private static final int BUTTON = 16;
     /** The monitor under the whole body's lines. */
     private static final int MONITOR = 21;
 
     private final LocalPlayer player;
     private final AbstractClientPlayer patient;
     private final @Nullable Scan scan;
+    private final @Nullable BlockPos bed;
     private Part picked = Part.CHEST;
     private @Nullable Component notice;
     private long noticed;
     private BodyFigure figure;
     private TextBlock details, whole;
+    private @Nullable UiButton operate;
     /** The columns above (the figure's chart, the picked part, all seven) and below (the inventory, the whole body); the strip between. */
     private Rect chart, part, list, pack, rest, strip;
 
-    /** @param scan what a health scanner found, to show while it is open; null without one */
-    MedicalScreen(LocalPlayer player, AbstractClientPlayer patient, @Nullable Scan scan) {
-        super(patient == player ? Component.translatable("apoc_medical.screen.title")
+    /**
+     * @param scan what a health scanner found, to show while it is open; null without one
+     * @param bed  the surgery bed it was opened at, for surgery; null elsewhere
+     */
+    MedicalScreen(LocalPlayer player, AbstractClientPlayer patient, @Nullable Scan scan, @Nullable BlockPos bed) {
+        super(bed != null ? Component.translatable("block.apoc_medical.surgery_bed") : patient == player ? Component.translatable("apoc_medical.screen.title")
                 : Component.translatable("apoc_medical.screen.title.other", patient.getDisplayName()));
         this.player = player;
         this.patient = patient;
         this.scan = scan;
+        this.bed = bed;
+        if (bed != null) for (Part p : Part.ALL) if (operable(p)) {
+            picked = p;
+            break;
+        }
         if (patient != player) PacketDistributor.sendToServer(new BodyWatch.Look(patient.getId()));
     }
 
@@ -132,7 +147,13 @@ public final class MedicalScreen extends UiScreen {
         for (Part p : Part.ALL) {
             addDropTarget(DropTarget.region(() -> figure.rectOf(p), drag -> check(drag.stack(), p), (drag, r) -> use(drag.slot(), p)));
         }
-        details = addRenderableWidget(new TextBlock(part.withoutTop(HEADING + HEAD + CONDITION + HEALTH + 2 * gap)));
+        Rect below = part.withoutTop(HEADING + HEAD + CONDITION + HEALTH + 2 * gap);
+        if (bed != null) {
+            operate = addRenderableWidget(new UiButton(below.bottom(BUTTON), Component.translatable("apoc_medical.screen.operate"),
+                    b -> PacketDistributor.sendToServer(new TreatPackets.Operate(bed, picked.id()))));
+            below = below.withoutBottom(BUTTON + gap);
+        }
+        details = addRenderableWidget(new TextBlock(below));
         addRenderableWidget(new PartList(list.withoutTop(HEADING), this::state, () -> picked, p -> picked = p));
         addRenderableWidget(ItemGrid.playerInventory(pack.x(), pack.y(), player.getInventory())
                 .draggable(!Downed.is(player))
@@ -166,6 +187,12 @@ public final class MedicalScreen extends UiScreen {
         PacketDistributor.sendToServer(new TreatPackets.UseOnPart(patient.getId(), slot, part.id()));
     }
 
+    /** Whether the bed could do anything for {@code part}. */
+    private boolean operable(Part part) {
+        BodyState body = state();
+        return body != null && Surgery.needed(part, body.parts().get(part.ordinal()), body.down().lethal());
+    }
+
     /** What the server puts in the action bar, which the screen covers: why it refused a drug. */
     @SubscribeEvent
     static void told(ClientChatReceivedEvent.System event) {
@@ -180,6 +207,7 @@ public final class MedicalScreen extends UiScreen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         BodyState body = state();
+        if (operate != null) operate.enabledUnless(operable(picked) ? null : Component.translatable("apoc_medical.surgery.nothing_here"));
         details.lines(body == null ? List.of() : details(body));
         List<TextBlock.Line> lines = new ArrayList<>();
         if (scan != null) lines.addAll(found(scan));
@@ -408,6 +436,7 @@ public final class MedicalScreen extends UiScreen {
     public void tick() {
         if (patient != player && (patient.isRemoved() || !patient.isAlive()
                 || player.distanceTo(patient) > MedicalConfig.value(MedicalConfig.TREAT_RANGE))) onClose();
+        if (bed != null && !Surgery.atBed(player, bed)) onClose();
     }
 
     @Override
@@ -422,7 +451,8 @@ public final class MedicalScreen extends UiScreen {
     public void removed() {
         // Leaving the world shuts it too, with nobody left to tell.
         if (Minecraft.getInstance().getConnection() == null) return;
-        if (ClientTreatment.use(player.getId()) != null) PacketDistributor.sendToServer(new TreatPackets.Cancel());
+        // Whether a use shows yet or not: it may have been asked for and not heard of.
+        PacketDistributor.sendToServer(new TreatPackets.Cancel());
         if (patient != player) PacketDistributor.sendToServer(new BodyWatch.Look(BodyWatch.NOBODY));
     }
 }

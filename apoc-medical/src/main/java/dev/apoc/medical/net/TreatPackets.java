@@ -4,6 +4,7 @@ import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.client.ClientTreatment;
 import dev.apoc.medical.drug.Treatments;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * The packets of using a drug from the medical screen (#135; {@link Treatments}). From the client: use a slot's drug on
- * a part of someone ({@link UseOnPart}), stop it ({@link Cancel}). To the client, for the screen: a use began or ended
+ * a part of someone ({@link UseOnPart}), operate at a bed ({@link Operate}), stop it ({@link Cancel}). To the client, for the screen: a use began or ended
  * ({@link Under}). Parts go by id, items by registry; a part the server does not know is refused.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
@@ -35,6 +36,20 @@ public final class TreatPackets {
 
         @Override
         public Type<UseOnPart> type() {
+            return TYPE;
+        }
+    }
+
+    /** Operate on one's own {@code part} at the surgery bed at {@code bed}. */
+    public record Operate(BlockPos bed, String part) implements CustomPacketPayload {
+        public static final Type<Operate> TYPE = new Type<>(ApocMedical.id("operate"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Operate> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Operate::bed,
+                ByteBufCodecs.STRING_UTF8, Operate::part,
+                Operate::new);
+
+        @Override
+        public Type<Operate> type() {
             return TYPE;
         }
     }
@@ -76,6 +91,9 @@ public final class TreatPackets {
         event.registrar(ApocMedical.MODID).versioned("1")
                 .playToServer(UseOnPart.TYPE, UseOnPart.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user) Treatments.request(user, p.patient(), p.slot(), Part.byId(p.part()));
+                })
+                .playToServer(Operate.TYPE, Operate.STREAM_CODEC, (p, context) -> {
+                    if (context.player() instanceof ServerPlayer user) Treatments.operate(user, p.bed(), Part.byId(p.part()));
                 })
                 .playToServer(Cancel.TYPE, Cancel.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user) Treatments.cancel(user);

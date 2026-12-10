@@ -44,11 +44,13 @@ import org.slf4j.Logger;
  *                      splinted fracture), otherwise taken off. On a part drug, a part with one of them is chosen first
  * @param seeks         more wounds that make a part the one to use it on, without treating them (a tourniquet seeks heavy
  *                      bleeding, which it only holds back)
+ * @param cures         wounds it takes off the part for good, all of them at once, treated already or not (a surgery kit and
+ *                      fractures)
  * @param classes       drug classes (analgesic, sedative, stimulant, anticoagulant, arcane), for interactions (M2)
  * @param load          drug load added by each use
  */
 public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Target target, Animation animation, List<Part> parts,
-        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<String> classes, float load, Curve curve,
+        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> cures, List<String> classes, float load, Curve curve,
         List<Effect> effects, List<Effect> sideEffects) {
     private static final Codec<List<Part>> PARTS = Codec.STRING.comapFlatMap(id -> {
         Part p = Part.byId(id);
@@ -65,6 +67,7 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
             PARTS.optionalFieldOf("parts", List.of()).forGetter(Drug::parts),
             ResourceLocation.CODEC.listOf().optionalFieldOf("treats", List.of()).forGetter(Drug::treats),
             ResourceLocation.CODEC.listOf().optionalFieldOf("seeks", List.of()).forGetter(Drug::seeks),
+            ResourceLocation.CODEC.listOf().optionalFieldOf("cures", List.of()).forGetter(Drug::cures),
             Codec.STRING.listOf().optionalFieldOf("classes", List.of()).forGetter(Drug::classes),
             Codec.floatRange(0, 1000).optionalFieldOf("load", 0f).forGetter(Drug::load),
             Curve.CODEC.optionalFieldOf("curve", Curve.INSTANT).forGetter(Drug::curve),
@@ -246,7 +249,7 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         /** Drowsiness: the edge of sight darkens, {@code level} strong (drawn by the client). */
         public static final ResourceLocation DROWSY = ApocMedical.id("drowsy");
 
-        /** Stops the lethal wound draining once at full strength (a surgery kit); a drug with it is only for a lethal wound. */
+        /** Stops the lethal wound draining once at full strength (a surgery kit); of a part drug, on the chest. */
         public static final ResourceLocation STABILIZE = ApocMedical.id("stabilize");
 
         /** Once at full strength, ends an infection still in its window (a disinfectant, an antibiotic). */
