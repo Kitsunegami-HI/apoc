@@ -70,7 +70,7 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 | ID | 风格 | 用在 |
 | --- | --- | --- |
 | `apoc_ui:copper` | A 方舟铜铆 | 默认：没指定皮肤的界面都用它 |
-| `apoc_ui:ledger` | B 配给票据 | 医疗的伤情详细界面（#135） |
+| `apoc_ui:ledger` | B 病历卡（白底红字） | 医疗的伤情详细界面（#135） |
 | `apoc_ui:arcane` | C 魔导终端 | 魔法侧商人的货架（货架 JSON 写 `"style": "apoc_ui:arcane"`） |
 
 三套都由 `tools/art/apoc_art/ui.py` 画，在仓库根目录用 `uv run --project tools/art apoc-art export ui` 导出；要改就改那里，不要直接改导出的文件。

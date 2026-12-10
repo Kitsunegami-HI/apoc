@@ -46,12 +46,27 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * drug dragged from the inventory onto a part is used there. It asks the server and shows what the server says
  * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use.
  *
+ * <p>Laid out as a record card (#133): above, the figure, the picked part and all seven parts; below, the inventory and
+ * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
+ *
  * <p>An overdose, an infection and the like show as symptoms only, never by name or number (design doc, medical).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalScreen extends UiScreen {
     /** How long the server's refusal stays on show, in milliseconds. */
     private static final long NOTICE = 3000;
+    /** The window's size, where there is room for it. */
+    private static final int WIDTH = 380, HEIGHT = 272;
+    /** A section's heading and the line under it; what is between two columns, with a line down its middle. */
+    private static final int HEADING = 11, BETWEEN = 13;
+    /** The strip over the inventory, the bar at its bottom, and what is under it. */
+    private static final int STRIP = 15, BAR = 5, UNDER_STRIP = 2;
+    /** Either side of the figure on its chart. */
+    private static final int CHART_PAD = 7;
+    /** The picked part's name and health, its condition, and its bar. */
+    private static final int HEAD = 18, CONDITION = 11, HEALTH = 5;
+    /** The monitor under the whole body's lines. */
+    private static final int MONITOR = 21;
 
     private final LocalPlayer player;
     private final AbstractClientPlayer patient;
@@ -60,7 +75,8 @@ public final class MedicalScreen extends UiScreen {
     private long noticed;
     private BodyFigure figure;
     private TextBlock details, whole;
-    private Rect head, health, bar;
+    /** The columns above (the figure's chart, the picked part, all seven) and below (the inventory, the whole body); the strip between. */
+    private Rect chart, part, list, pack, rest, strip;
 
     MedicalScreen(LocalPlayer player, AbstractClientPlayer patient) {
         super(patient == player ? Component.translatable("apoc_medical.screen.title")
@@ -82,28 +98,47 @@ public final class MedicalScreen extends UiScreen {
     @Override
     protected void init() {
         int gap = UiSkin.get().gap();
-        Panel panel = addPanel(new Panel(Rect.centred(width, height, Math.min(width - 16, 340), Math.min(height - 8, 264)), title));
+        Component record = record();
+        Panel panel = addPanel(new Panel(Rect.centred(width, height, Math.min(width - 8, WIDTH), Math.min(height - 2, HEIGHT)), title)
+                .titleReserve(UiDraw.font().width(record) + 2 * gap));
         addRenderableWidget(UiButton.close(panel, this::onClose));
+        Rect close = panel.closeRect();
+        Rect number = panel.titleBarRect().withoutRight(panel.titleBarRect().right() - close.x() + gap);
+
         Rect body = panel.content();
         Rect lower = body.bottom(ItemGrid.inventoryHeight());
-        bar = body.withoutBottom(lower.height() + gap).bottom(11);
-        Rect upper = body.withoutBottom(lower.height() + bar.height() + 2 * gap);
+        strip = body.withoutBottom(lower.height() + UNDER_STRIP).bottom(STRIP);
+        Rect upper = body.withoutBottom(lower.height() + UNDER_STRIP + STRIP + gap);
+        int scale = Math.max(1, (upper.height() - HEADING) / BodyFigure.HEIGHT);
+        chart = upper.left(BodyFigure.WIDTH * scale + 2 * CHART_PAD);
+        Rect beside = upper.withoutLeft(chart.width() + BETWEEN);
+        list = beside.right(PartList.width((beside.width() - BETWEEN) * 45 / 100));
+        part = beside.withoutRight(list.width() + BETWEEN);
+        pack = lower.left(ItemGrid.width(9));
+        rest = lower.withoutLeft(pack.width() + BETWEEN);
 
-        int scale = Math.max(1, upper.height() / BodyFigure.HEIGHT);
-        figure = addRenderableWidget(new BodyFigure(upper.x(), upper.y(), scale, patient, this::state, () -> picked, p -> picked = p));
+        addDrawn((g, x, y, t) -> {
+            UiDraw.textIn(g, record, number, UiSkin.get().colour(UiSkin.MUTED), UiDraw.Align.RIGHT);
+            card(g, scale);
+        });
+        Rect sheet = chart.withoutTop(HEADING);
+        Rect at = sheet.centred(BodyFigure.WIDTH * scale, BodyFigure.HEIGHT * scale);
+        figure = addRenderableWidget(new BodyFigure(at.x(), at.y(), scale, patient, this::state, () -> picked, p -> picked = p));
         for (Part p : Part.ALL) {
             addDropTarget(DropTarget.region(() -> figure.rectOf(p), drag -> check(drag.stack(), p), (drag, r) -> use(drag.slot(), p)));
         }
-
-        Rect right = upper.withoutLeft(figure.getWidth() + 2 * gap);
-        head = right.top(10);
-        health = right.withoutTop(12).top(UiSkin.get().metric(UiSkin.PROGRESS_HEIGHT));
-        details = addRenderableWidget(new TextBlock(right.withoutTop(12 + health.height() + gap)));
-        ItemGrid inventory = addRenderableWidget(ItemGrid.playerInventory(lower.x(), lower.y(), player.getInventory())
+        details = addRenderableWidget(new TextBlock(part.withoutTop(HEADING + HEAD + CONDITION + HEALTH + 2 * gap)));
+        addRenderableWidget(new PartList(list.withoutTop(HEADING), this::state, () -> picked, p -> picked = p));
+        addRenderableWidget(ItemGrid.playerInventory(pack.x(), pack.y(), player.getInventory())
                 .draggable(!Downed.is(player))
                 .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null));
-        whole = addRenderableWidget(new TextBlock(lower.withoutLeft(inventory.getWidth() + 2 * gap)));
+        whole = addRenderableWidget(new TextBlock(rest.withoutTop(HEADING).withoutBottom(MONITOR + gap)));
         addDrawn((g, x, y, t) -> draw(g));
+    }
+
+    /** The number on the card: the patient's, and always the same. */
+    private Component record() {
+        return Component.translatable("apoc_medical.screen.record", String.format("%04d", Math.floorMod(patient.getUUID().hashCode(), 10000)));
     }
 
     // --- using drugs
@@ -145,40 +180,135 @@ public final class MedicalScreen extends UiScreen {
         super.render(g, mouseX, mouseY, partialTick);
     }
 
-    /** The picked part's name, state and health; and, between the figure and the inventory, what is under way. */
+    /** The card under the widgets: headings, lines, the figure's chart and the monitor. */
+    private void card(GuiGraphics g, int scale) {
+        int line = UiSkin.get().colour(UiSkin.DIVIDER);
+        heading(g, "part", new Rect(chart.x(), chart.y(), part.right() - chart.x(), HEADING), true);
+        heading(g, "parts", list.top(HEADING), true);
+        heading(g, "pack", strip.top(HEADING), false);
+        heading(g, "body", rest.top(HEADING), true);
+        for (Rect r : new Rect[] {list, rest}) UiDraw.fill(g, new Rect(r.x() - BETWEEN / 2 - 1, r.y(), 1, r.height()), line);
+
+        Rect sheet = chart.withoutTop(HEADING);
+        // Squares a quarter of the head's size, about the figure's middle, so its parts sit on the lines.
+        Rect at = sheet.centred(BodyFigure.WIDTH * scale, BodyFigure.HEIGHT * scale);
+        squares(g, sheet, at.centreX(), at.y(), 4 * scale);
+        UiDraw.outline(g, sheet, line);
+
+        BodyState body = state();
+        Rect monitor = rest.bottom(MONITOR);
+        squares(g, monitor, monitor.x(), monitor.centreY(), 5);
+        UiDraw.outline(g, monitor, line);
+        trace(g, monitor.inset(1), body != null && (body.down().downed() || body.down().lethal()));
+    }
+
+    /** A section's name after a red mark, with a line from it to the right edge if {@code lined}. */
+    private static void heading(GuiGraphics g, String key, Rect r, boolean lined) {
+        UiSkin skin = UiSkin.get();
+        Component name = Component.translatable("apoc_medical.screen.section." + key);
+        UiDraw.fill(g, new Rect(r.x(), r.y(), 2, 7), skin.colour(UiSkin.FOCUS));
+        UiDraw.textIn(g, name, r.inset(5, 0, 0, 0).top(8), skin.colour(UiSkin.HEADER));
+        int end = 5 + UiDraw.font().width(name) + 4;
+        if (lined) UiDraw.fill(g, r.withoutLeft(end).withoutTop(3).top(1), skin.colour(UiSkin.DIVIDER));
+    }
+
+    /** Squared paper: faint lines every {@code step} pixels through x,y. */
+    private static void squares(GuiGraphics g, Rect r, int x, int y, int step) {
+        UiDraw.fill(g, r, 0xFFFFFFFF);
+        int line = UiSkin.get().colour(UiSkin.DIVIDER) & 0xFFFFFF | 0x60000000;
+        for (int i = r.x() + Math.floorMod(x - r.x(), step); i < r.right(); i += step) UiDraw.fill(g, new Rect(i, r.y(), 1, r.height()), line);
+        for (int i = r.y() + Math.floorMod(y - r.y(), step); i < r.bottom(); i += step) UiDraw.fill(g, new Rect(r.x(), i, r.width(), 1), line);
+    }
+
+    /** A heartbeat, a pixel a step: how far over the line, 1 at its peak. The line is flat till the next. */
+    private static final float[] BEAT = {0.1f, 0.2f, 0.2f, 0.1f, 0, 0, -0.15f, 0.4f, 1, 0.1f, -0.6f, -0.2f, 0, 0, 0, 0.1f, 0.2f, 0.3f, 0.3f, 0.2f, 0.1f};
+
+    /**
+     * A heart monitor's trace, drawn left to right over and over and fading behind: a picture, no more of a reading than
+     * the beat quickening while down or dying. Its slow sweep keeps to the photosensitivity rules (design doc: apoc-fx).
+     */
+    private static void trace(GuiGraphics g, Rect r, boolean quick) {
+        int colour = UiSkin.get().colour(UiSkin.FOCUS) & 0xFFFFFF, beat = quick ? 28 : 48, ahead = 10;
+        int head = (int) (Util.getMillis() * 40 / 1000 % Math.max(1, r.width()));
+        for (int x = 0; x < r.width(); x++) {
+            int age = Math.floorMod(head - x, r.width());
+            if (age > r.width() - ahead) continue;
+            int from = over(r, x - 1, beat), to = over(r, x, beat);
+            int alpha = 255 - 190 * age / r.width();
+            g.fill(r.x() + x, r.centreY() - Math.max(from, to), r.x() + x + 1, r.centreY() - Math.min(from, to) + 1, alpha << 24 | colour);
+        }
+    }
+
+    /** How many pixels over the middle the trace is at {@code x}. */
+    private static int over(Rect r, int x, int beat) {
+        int at = Math.floorMod(x, beat);
+        return at < BEAT.length ? Math.round(BEAT[at] * (r.height() / 2 - 1)) : 0;
+    }
+
+    /** The picked part's name, health and condition; and, over the inventory, what is under way. */
     private void draw(GuiGraphics g) {
         UiSkin skin = UiSkin.get();
         BodyState body = state();
         if (body != null) {
-            BodyState.PartState part = body.parts().get(picked.ordinal());
+            BodyState.PartState state = body.parts().get(picked.ordinal());
             boolean lethal = picked == Part.CHEST && body.down().lethal();
-            Component hp = Component.translatable("apoc_medical.screen.hp", number(part.hp()), number(part.max()));
-            Component name = Component.translatable("apoc_medical.screen.part", BodyFigure.name(picked), condition(part, lethal));
-            UiDraw.textIn(g, name, head.withoutRight(UiDraw.font().width(hp) + 4), skin.colour(UiSkin.TITLE));
-            UiDraw.textIn(g, hp, head, skin.colour(UiSkin.BODY), UiDraw.Align.RIGHT);
-            UiDraw.sprite(g, UiSprites.PROGRESS_TRACK, health);
-            UiDraw.fill(g, share(health.inset(1), part.hp() / Math.max(part.max(), 1e-3f)),
-                    HudMath.partColor(part, lethal, MedicalClientConfig.bodyHudColorBlind()));
+            Rect in = part.withoutTop(HEADING);
+            Component hp = Component.literal(number(state.hp())), of = Component.translatable("apoc_medical.screen.hp", number(state.max()));
+            int baseline = in.y() + HEAD - 4, right = in.right() - UiDraw.font().width(of);
+            UiDraw.text(g, of.getVisualOrderText(), right, baseline - 7, skin.colour(UiSkin.MUTED));
+            right -= 4 + UiDraw.font().width(hp) * 2;
+            big(g, hp, right, baseline, 2, skin.colour(UiSkin.TITLE));
+            Component name = BodyFigure.name(picked);
+            double times = UiDraw.font().width(name) * texel(1.5) <= right - in.x() - 4 ? 1.5 : 1;
+            big(g, name, in.x(), baseline, times, skin.colour(UiSkin.TITLE));
+
+            in = in.withoutTop(HEAD);
+            chip(g, in.x(), in.y(), condition(state, lethal), HudMath.partColor(state, lethal, MedicalClientConfig.bodyHudColorBlind()));
+            PartList.health(g, in.withoutTop(CONDITION + UiSkin.get().gap()).top(HEALTH), state, lethal);
         }
+
         ClientTreatment.Use use = ClientTreatment.use(player.getId());
+        Rect bar = strip.bottom(BAR);
+        Rect said = strip.withoutBottom(BAR + 1).withoutLeft(5 + UiDraw.font().width(Component.translatable("apoc_medical.screen.section.pack")) + BETWEEN);
         if (use != null) {
             UiDraw.sprite(g, UiSprites.PROGRESS_TRACK, bar);
-            Rect done = share(bar, use.progress(0));
+            Rect done = bar.left(Math.round(bar.width() * Math.max(0, use.progress(0))));
             // Too short a fill would squeeze its nine-slice ends together.
             if (done.width() >= 4) UiDraw.sprite(g, UiSprites.PROGRESS_FILL, done);
             Component what = Component.translatable("apoc_medical.screen.using", use.under().item().getDescription(),
                     Component.translatable("apoc_medical.part." + use.under().part()));
-            UiDraw.textIn(g, what, bar, skin.colour(UiSkin.BODY), UiDraw.Align.CENTRE);
-        } else if (notice != null && Util.getMillis() - noticed < NOTICE) {
-            UiDraw.textIn(g, notice, bar, skin.colour(UiSkin.NEGATIVE));
+            UiDraw.textIn(g, what, said, skin.colour(UiSkin.BODY), UiDraw.Align.RIGHT);
+            return;
+        }
+        UiDraw.fill(g, bar.withoutTop(2).top(1), skin.colour(UiSkin.DIVIDER));
+        if (notice != null && Util.getMillis() - noticed < NOTICE) {
+            UiDraw.textIn(g, notice, said, skin.colour(UiSkin.NEGATIVE), UiDraw.Align.RIGHT);
         } else if (!Downed.is(player)) {
-            UiDraw.textIn(g, Component.translatable("apoc_medical.screen.hint"), bar, skin.colour(UiSkin.MUTED));
+            UiDraw.textIn(g, Component.translatable("apoc_medical.screen.hint"), said, skin.colour(UiSkin.MUTED), UiDraw.Align.RIGHT);
         }
     }
 
-    /** The left {@code share} (0–1) of a bar. */
-    private static Rect share(Rect bar, float share) {
-        return bar.left(Math.round(bar.width() * Math.max(0, Math.min(1, share))));
+    /** {@code times} as drawn: a whole number of screen pixels to a pixel of the font, so it stays sharp. */
+    private static float texel(double times) {
+        return HudMath.texelScale(Minecraft.getInstance().getWindow().getGuiScale(), times);
+    }
+
+    /** Text {@code times} its size, standing on {@code baseline}. */
+    private static void big(GuiGraphics g, Component text, int x, int baseline, double times, int argb) {
+        float scale = texel(times);
+        g.pose().pushPose();
+        g.pose().translate(x, baseline - Math.round(7 * scale), 0);
+        g.pose().scale(scale, scale, 1);
+        UiDraw.text(g, text.getVisualOrderText(), 0, 0, argb);
+        g.pose().popPose();
+    }
+
+    /** A label on a patch of {@code colour}, in white or black, whichever reads better. */
+    private static void chip(GuiGraphics g, int x, int y, Component text, int colour) {
+        Rect r = new Rect(x, y, UiDraw.font().width(text) + 6, CONDITION);
+        UiDraw.fill(g, r, colour);
+        int light = (colour >> 16 & 0xFF) * 299 + (colour >> 8 & 0xFF) * 587 + (colour & 0xFF) * 114;
+        UiDraw.textIn(g, text, r.inset(3, 0), light > 140_000 ? 0xFF101820 : 0xFFFFFFFF);
     }
 
     /** A health figure to a tenth, without a needless ".0". */
@@ -203,6 +333,7 @@ public final class MedicalScreen extends UiScreen {
         }
         if (lines.isEmpty()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.screen.no_wounds"), UiSkin.MUTED));
         if (picked.limb() && part.disabled()) {
+            lines.add(TextBlock.Line.gap());
             boolean leg = picked == Part.LEFT_LEG || picked == Part.RIGHT_LEG;
             lines.add(TextBlock.Line.of(Component.translatable(leg ? "apoc_medical.screen.limp" : "apoc_medical.screen.tremor"), UiSkin.NEGATIVE));
             boolean loose = part.wounds().stream().anyMatch(w -> w.injury().equals(Injuries.FRACTURE) && !w.treated());

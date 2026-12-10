@@ -2,6 +2,7 @@ package dev.apoc.medical.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.MedicalClientConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -44,8 +45,9 @@ import org.slf4j.Logger;
 /**
  * Development only (not in the jar): photographs the medical screen (#135) with {@code ./gradlew :apoc-medical:runClient
  * -PmedicalScenes=screen}, in Chinese, in a superflat world: the inventory with its button; the screen opened by it, on
- * the picked chest and on a disabled leg, with the server refusing something; a bandage dragged over a part it does not go on and one it does; it being
- * used; someone else's wounds, by the key with them in the crosshairs; one's own while downed; and the smallest windows.
+ * the picked chest and on a disabled leg, then in the colour-blind colours, with the server refusing something; a bandage
+ * dragged over a part it does not go on and one it does; it being used; someone else's wounds, by the key with them in
+ * the crosshairs; the smallest windows, in English too; and one's own while downed.
  * Driven as a player would (key, mouse), against the single player server. Pictures go to
  * {@code run/screenshots/apoc-medical-screen-<shot>.png}; then the client quits.
  */
@@ -71,10 +73,7 @@ public final class ScreenScenes {
                 }
                 return mc.screen instanceof TitleScreen && mc.getOverlay() == null;
             }, null),
-            new Step(mc -> {
-                mc.getLanguageManager().setSelected("zh_cn");
-                mc.reloadResourcePacks();
-            }, mc -> mc.getOverlay() == null, null),
+            new Step(mc -> language(mc, "zh_cn"), mc -> mc.getOverlay() == null, null),
             new Step(HudScenes::createWorld, mc -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, null),
             new Step(mc -> {
                 mc.getTutorial().setStep(TutorialSteps.NONE);
@@ -88,6 +87,8 @@ public final class ScreenScenes {
                 mc.screen.mouseClicked(button.getX() + 5, button.getY() + 5, 0);
             }, mc -> mc.screen instanceof MedicalScreen, "own"),
             new Step(mc -> click(mc, figure(mc).rectOf(Part.LEFT_LEG)), mc -> true, "leg"),
+            new Step(mc -> MedicalClientConfig.BODY_HUD_COLOR_BLIND.set(true), mc -> true, "color-blind"),
+            new Step(mc -> MedicalClientConfig.BODY_HUD_COLOR_BLIND.set(false), mc -> true, null),
             new Step(mc -> onServer(mc, p -> p.displayClientMessage(Component.translatable("apoc_medical.drug.already_on"), true)), mc -> true, "refused"),
             new Step(mc -> drag(mc, Part.HEAD), mc -> true, "drag-denied"),
             new Step(mc -> drag(mc, Part.ABDOMEN), mc -> true, "drag-ok"),
@@ -103,6 +104,12 @@ public final class ScreenScenes {
             }, mc -> mc.screen == null, null),
             new Step(mc -> KeyMapping.click(MedicalKeys.OPEN.getKey()), mc -> mc.screen instanceof MedicalScreen, "other-small"),
             new Step(mc -> window(mc, 640, 480, 2), mc -> true, "other-smallest"),
+            new Step(mc -> language(mc, "en_us"), mc -> mc.getOverlay() == null, null),
+            new Step(mc -> {
+                mc.resizeDisplay();
+                click(mc, figure(mc).rectOf(Part.RIGHT_ARM));
+            }, mc -> true, "other-smallest-en"),
+            new Step(mc -> language(mc, "zh_cn"), mc -> mc.getOverlay() == null, null),
             new Step(mc -> {
                 mc.screen.onClose();
                 window(mc, 1600, 900, 3);
@@ -199,6 +206,11 @@ public final class ScreenScenes {
     }
 
     // --- at the client
+
+    private static void language(Minecraft mc, String language) {
+        mc.getLanguageManager().setSelected(language);
+        mc.reloadResourcePacks();
+    }
 
     private static void window(Minecraft mc, int width, int height, int gui) {
         mc.getWindow().setWindowed(width, height);
