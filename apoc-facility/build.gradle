@@ -5,3 +5,14 @@ plugins {
 
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PfacilityScenes=<name>: captures day, night, and interior showcase screenshots of facility structure templates.
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('facilityScenes')) {
+                systemProperty 'apoc.facility.scenes', project.property('facilityScenes').toString()
+            }
+        }
+    }
+}
