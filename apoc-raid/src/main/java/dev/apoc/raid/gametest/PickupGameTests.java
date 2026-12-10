@@ -197,23 +197,22 @@ public final class PickupGameTests {
     }
 
     /**
-     * A craft that takes its time to be off takes those who are still in it by then, and at once whom it cannot have in it
-     * as it flies. Its beacon gone meanwhile does not call it off, and it is not called again before.
+     * A craft that takes its time to be off takes those who are still in it by then. Its beacon gone meanwhile does not
+     * call it off, and it is not called again before.
      */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void theCraftTakesItsTime(GameTestHelper h) {
         ServerLevel level = h.getLevel();
         BlockPos at = h.absolutePos(BEACON);
         put(h, false);
-        ServerPlayer stays = at(h, 1, 1, 0), steps = at(h, 1, 1, 1), downed = at(h, 0, 1, 0);
-        Set<ServerPlayer> aboard = new HashSet<>(Set.of(stays, steps, downed));
+        ServerPlayer stays = at(h, 1, 1, 0), steps = at(h, 1, 1, 1);
+        Set<ServerPlayer> aboard = new HashSet<>(Set.of(stays, steps));
         List<Integer> left = new ArrayList<>();
         Consumer<PickupEvent.Leaving> craft = e -> {
             if (!e.pad().beacon().equals(at)) return;
             left.add(e.aboard().size());
             e.take(60);
             e.take(20);
-            aboard.remove(downed);
         };
         NeoForge.EVENT_BUS.addListener(PickupEvent.Leaving.class, craft);
         try (Heard heard = new Heard(h)) {
@@ -221,8 +220,7 @@ public final class PickupGameTests {
             long now = level.getGameTime(), leaves = now + (RaidConfig.callSeconds() + RaidConfig.staySeconds()) * 20L;
             Pickups.call(stays, at, now);
             Pickups.tick(level, at, leaves);
-            h.assertTrue(left.equals(List.of(3)), "as it left, it was told " + left);
-            h.assertTrue(out(downed), "one it cannot fly with stayed behind");
+            h.assertTrue(left.equals(List.of(2)), "as it left, it was told " + left);
             h.setBlock(BEACON, Blocks.AIR);
             aboard.remove(steps);
             Pickups.call(stays, at, leaves + 30);
@@ -230,12 +228,12 @@ public final class PickupGameTests {
             h.assertTrue(!out(stays) && Pickups.called(level, at) && heard.all.size() == 1, "it was off early: " + heard.all);
             Pickups.tick(level, at, leaves + 60);
             h.assertTrue(left.size() == 1 && heard.all.size() == 2 && heard.all.getLast().equals("departed"), "in all, it was told " + heard.all);
-            h.assertTrue(out(stays) && heard.taken.equals(Set.of(stays, downed)), "it took " + heard.taken);
+            h.assertTrue(out(stays) && heard.taken.equals(Set.of(stays)), "it took " + heard.taken);
             h.assertFalse(out(steps) || Pickups.called(level, at), "it took one who had got out, or is still there");
         } finally {
             NeoForge.EVENT_BUS.unregister(craft);
             Pickups.setTestCraft(null);
-            cleanUp(h, stays, steps, downed);
+            cleanUp(h, stays, steps);
         }
         h.succeed();
     }

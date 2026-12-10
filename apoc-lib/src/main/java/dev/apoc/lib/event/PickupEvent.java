@@ -62,8 +62,7 @@ public abstract class PickupEvent extends Event {
     /**
      * It leaves, with those aboard; nothing calls it off any more. A craft that takes its time to be off says how long
      * ({@link #take}): {@link Departed} follows that much later, at once by default, and those still aboard by then
-     * ({@link dev.apoc.lib.service.PickupCraft}) are extracted. Whom it does not have aboard any more right after this
-     * (the downed, who cannot sit) are extracted at once.
+     * ({@link dev.apoc.lib.service.PickupCraft}) are the ones extracted.
      */
     public static class Leaving extends PickupEvent {
         private final List<ServerPlayer> aboard;

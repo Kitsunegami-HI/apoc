@@ -9,10 +9,10 @@ import dev.apoc.ark.ferry.FerrySeat;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.service.PickupCraft;
 import dev.apoc.lib.service.PickupQuery;
+import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -28,7 +28,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -116,30 +115,24 @@ public final class FerryTests {
     }
 
     /**
-     * Leaving from a pickup, it flies off with those aboard: they sit, nothing hurts them, and whoever leaves their seat, or
-     * cannot sit, is aboard no more. With nobody aboard it is off as it always was.
+     * Leaving from a pickup, it flies off with those aboard: they sit, nothing hurts them, and whoever leaves their seat is
+     * aboard no more. With nobody aboard it is off as it always was.
      */
     @GameTest(template = ROOM, timeoutTicks = 400)
     public static void fliesOffWithThoseAboard(GameTestHelper h) {
-        ServerPlayer stays = TestPlayers.join(h.getLevel(), p -> {}), steps = TestPlayers.join(h.getLevel(), p -> {}), downed = TestPlayers.join(h.getLevel(), p -> {});
-        // As apoc-medical does.
-        Consumer<EntityMountEvent> noSitting = e -> {
-            if (e.getEntityMounting() == downed) e.setCanceled(true);
-        };
+        ServerPlayer stays = TestPlayers.join(h.getLevel(), p -> {}), steps = TestPlayers.join(h.getLevel(), p -> {});
         DamageSource bite = h.getLevel().damageSources().generic();
         h.startSequence()
                 .thenExecute(() -> call(h))
                 .thenExecuteAfter(ARRIVES_IN + 2, () -> {
                     PickupEvent.Leaving empty = NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(h.getLevel(), pad(h), List.of()));
                     h.assertTrue(empty.takes() == 0 && ferry(h).flight().leaves() == FerryFlight.STAYS, "empty, it takes its time");
-                    h.assertTrue(aboard(h, stays, 0, 1, 0) && aboard(h, steps, 0, 1, 1) && aboard(h, downed, 0, 1, -1), "they are not aboard");
+                    h.assertTrue(aboard(h, stays, 0, 1, 0) && aboard(h, steps, 0, 1, 1), "they are not aboard");
                     h.assertFalse(stays.isInvulnerableTo(bite), "nothing hurts someone who stands in it");
-                    NeoForge.EVENT_BUS.addListener(noSitting);
-                    PickupEvent.Leaving leaving = NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(h.getLevel(), pad(h), List.of(stays, steps, downed)));
-                    NeoForge.EVENT_BUS.unregister(noSitting);
-                    h.assertFalse(PickupCraft.get().aboard(pad(h), downed), "one who cannot sit is aboard");
+                    PickupEvent.Leaving leaving = NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(h.getLevel(), pad(h), List.of(stays, steps)));
                     h.assertTrue(leaving.takes() > FerryFlight.SHUTTING && leaving.takes() < FerryFlight.SHUTTING + FerryFlight.CLIMBING, "it is off after " + leaving.takes());
                     h.assertTrue(stays.getVehicle() instanceof FerrySeat && steps.getVehicle() instanceof FerrySeat, "they do not sit");
+                    h.assertTrue(stays.getVehicle().getType().is(ApocTags.Entities.CARRIES_DOWNED), "the downed could not");
                     h.assertTrue(stays.isInvulnerableTo(bite) && !stays.isInvulnerableTo(h.getLevel().damageSources().genericKill()), "something hurts someone it flies off, or nothing can");
                     steps.stopRiding();
                     h.assertTrue(PickupCraft.get().aboard(pad(h), stays) && !PickupCraft.get().aboard(pad(h), steps), "not just the one in their seat is aboard");

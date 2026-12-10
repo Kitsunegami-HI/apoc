@@ -26,6 +26,8 @@ public final class ApocTags {
         public static final TagKey<EntityType<?>> COMPANION = tag("companion");
         /** What a downed player may still interact with (apoc-medical's whitelist). */
         public static final TagKey<EntityType<?>> INTERACTABLE_WHILE_DOWNED = tag("interactable_while_downed");
+        /** What a downed player may ride (nothing else): seats they are put in, which take them where others go. Lib 1.8.0. */
+        public static final TagKey<EntityType<?>> CARRIES_DOWNED = tag("carries_downed");
 
         private Entities() {}
 

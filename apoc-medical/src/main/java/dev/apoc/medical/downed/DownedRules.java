@@ -35,7 +35,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
  *   <li>Attacking (melee), hitting or breaking a block, placing a block, swapping hands: never.</li>
  *   <li>Containers: shut as they open (and when the player goes down).</li>
  *   <li>Mounts: got off when going down, and no mounting while down (a mount the rider steers, such as a dragon or a
- *       broom, would carry them about).</li>
+ *       broom, would carry them about); but for those in {@code #apoc:carries_downed}, on which they do not crawl.</li>
  *   <li>Dropping items: allowed.</li>
  *   <li>A mod's own action ({@link PlayerActionEvent}): only ids in the {@link DownedActions} data.</li>
  * </ul>
@@ -139,7 +139,7 @@ public final class DownedRules {
     /**
      * After the player's tick, on both sides: the crawl forced again (another mod's own crawl, such as TaCZ's, lets go of
      * a forced crawling pose when it stops), no sprinting (a fallback: the crawl already keeps one from starting), and,
-     * for the downed, off any mount (one the rider steers would carry them about).
+     * for the downed, off any mount that does not carry the downed (one the rider steers would carry them about).
      */
     @SubscribeEvent
     static void afterTick(PlayerTickEvent.Post event) {
@@ -150,10 +150,11 @@ public final class DownedRules {
         if (player.isPassenger() && Downed.is(player)) player.stopRiding();
     }
 
-    /** No mounting while downed, on either side. Getting off is always allowed. */
+    /** No mounting while downed, on either side, but what carries the downed. Getting off is always allowed. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void mount(EntityMountEvent event) {
-        if (event.isMounting() && event.getEntityMounting() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+        if (event.isMounting() && event.getEntityMounting() instanceof Player player && Downed.is(player)
+                && !event.getEntityBeingMounted().getType().is(ApocTags.Entities.CARRIES_DOWNED)) event.setCanceled(true);
     }
 
     /** A final death lets go of the crawl before vanilla lays the player down to die. */

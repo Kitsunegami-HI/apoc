@@ -57,9 +57,9 @@ public final class Pickups {
 
     /**
      * A pickup called, in game time: down on the pad at {@code arrivesAt}; leaving at {@code leavesAt}; and off with those
-     * aboard at {@code departsAt}, {@link #UNKNOWN} until it leaves; {@code taken} are gone already.
+     * aboard at {@code departsAt}, {@link #UNKNOWN} until it leaves.
      */
-    private record Call(long arrivesAt, long leavesAt, long departsAt, List<ServerPlayer> taken) {
+    private record Call(long arrivesAt, long leavesAt, long departsAt) {
         static final long UNKNOWN = Long.MAX_VALUE;
 
         boolean leaving() {
@@ -132,7 +132,7 @@ public final class Pickups {
         }
         int arrivesIn = RaidConfig.callSeconds() * 20;
         int leavesIn = arrivesIn + RaidConfig.staySeconds() * 20;
-        CALLS.put(key, new Call(now + arrivesIn, now + leavesIn, Call.UNKNOWN, List.of()));
+        CALLS.put(key, new Call(now + arrivesIn, now + leavesIn, Call.UNKNOWN));
         tell(player, "called", RaidConfig.callSeconds());
         play(level, beacon, SoundEvents.BEACON_POWER_SELECT);
         NoiseEvent.post(level, Vec3.atCenterOf(beacon), (float) RaidConfig.callLoudness(), PICKUP, player);
@@ -173,17 +173,13 @@ public final class Pickups {
         if (now >= call.leavesAt() && !call.leaving()) {
             play(level, beacon, SoundEvents.BEACON_DEACTIVATE);
             int takes = NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(level, pad, aboard)).takes();
-            List<ServerPlayer> left = takes == 0 || craft == null ? List.of() : aboard.stream().filter(p -> !craft.aboard(pad, p)).toList();
-            for (ServerPlayer p : left) Sorties.extract(p, PICKUP);
-            call = new Call(call.arrivesAt(), call.leavesAt(), now + takes, left);
+            call = new Call(call.arrivesAt(), call.leavesAt(), now + takes);
             CALLS.put(key, call);
         }
         if (now >= call.departsAt()) {
             CALLS.remove(key);
             for (ServerPlayer p : aboard) Sorties.extract(p, PICKUP);
-            List<ServerPlayer> taken = new ArrayList<>(call.taken());
-            taken.addAll(aboard);
-            NeoForge.EVENT_BUS.post(new PickupEvent.Departed(level, pad, taken));
+            NeoForge.EVENT_BUS.post(new PickupEvent.Departed(level, pad, aboard));
             return;
         }
         if (call.leaving()) return;

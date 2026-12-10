@@ -1,6 +1,7 @@
 package dev.apoc.medical.downed;
 
 import dev.apoc.lib.event.DownedEvent;
+import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
@@ -76,7 +77,7 @@ public final class Downed {
         Bodies.sync(player);
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
-        if (player.isPassenger()) player.stopRiding();
+        if (player.isPassenger() && !carried(player)) player.stopRiding();
         NeoForge.EVENT_BUS.post(new DownedEvent.Down(player, cause));
     }
 
@@ -106,13 +107,18 @@ public final class Downed {
         return body != null && body.downed();
     }
 
+    /** Whether the player rides something that carries the downed ({@code #apoc:carries_downed}). Either side. */
+    public static boolean carried(Player player) {
+        return player.getVehicle() != null && player.getVehicle().getType().is(ApocTags.Entities.CARRIES_DOWNED);
+    }
+
     /**
-     * Whether the player crawls: downed, or unable to stand on two disabled legs (#112) while not riding anything (a
-     * mount or a seat carries them as it is). Either side; dead or alive.
+     * Whether the player crawls: downed, unless something carries them so ({@link #carried}), or unable to stand on two
+     * disabled legs (#112) while not riding anything (a mount or a seat carries them as it is). Either side; dead or alive.
      */
     public static boolean crawls(Player player) {
         Body body = Bodies.peek(player);
-        return body != null && (body.downed() || body.cannotStand() && !player.isPassenger());
+        return body != null && (body.downed() ? !carried(player) : body.cannotStand() && !player.isPassenger());
     }
 
     /**
