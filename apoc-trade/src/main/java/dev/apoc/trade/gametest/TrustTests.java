@@ -46,7 +46,7 @@ public final class TrustTests {
     private static final Reward BREAD = new Rewards.Give(new ItemStack(Items.BREAD));
 
     private static ShelfMenu open(ServerPlayer player, Optional<ResourceLocation> faction) {
-        ShelfMenu.open(player, SHELF, faction, p -> true);
+        ShelfMenu.open(player, SHELF, faction, Optional.empty(), p -> true);
         return (ShelfMenu) player.containerMenu;
     }
 

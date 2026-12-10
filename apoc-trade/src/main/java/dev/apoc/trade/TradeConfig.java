@@ -45,13 +45,29 @@ public final class TradeConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("buyback");
+    }
+
+    private static final ModConfigSpec.DoubleValue RECOVER_HOURS = BUILDER
+            .comment("Server: the real hours a group of things merchants buy takes from full to empty, its prices rising again.")
+            .defineInRange("recoverHours", 24.0, 0.1, 10_000.0);
+    private static final ModConfigSpec.DoubleValue LOWEST_PRICE = BUILDER
+            .comment("Server: the share of its price a thing still fetches just before its group is full.")
+            .defineInRange("lowestPrice", 0.4, 0.0, 1.0);
+    private static final ModConfigSpec.IntValue URGENT = BUILDER
+            .comment("Server: how many things merchants want urgently each day, and at how many times the price.")
+            .defineInRange("urgent", 3, 0, 1000);
+    private static final ModConfigSpec.DoubleValue URGENT_PRICE = BUILDER.defineInRange("urgentPrice", 1.5, 1.0, 100.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
-    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap) {
-        public static final Rules DEFAULT = new Rules(Set.of(), 500L);
+    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market) {
+        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5));
 
         /** Whether a player standing in {@code dimension} can spend from their account. */
         public boolean accountUsableIn(ResourceKey<Level> dimension) {
@@ -59,13 +75,20 @@ public final class TradeConfig {
         }
 
         public Rules withAccountDimensions(Set<ResourceKey<Level>> dimensions) {
-            return new Rules(Set.copyOf(dimensions), recyclerDailyCap);
+            return new Rules(Set.copyOf(dimensions), recyclerDailyCap, market);
         }
 
         public Rules withRecyclerDailyCap(long cap) {
-            return new Rules(accountDimensions, cap);
+            return new Rules(accountDimensions, cap, market);
+        }
+
+        public Rules withMarket(MarketRules market) {
+            return new Rules(accountDimensions, recyclerDailyCap, market);
         }
     }
+
+    /** How what merchants buy is priced: see the config's {@code [buyback]}. */
+    public record MarketRules(double recoverHours, double lowest, int urgent, double urgentPrice) {}
 
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
@@ -101,7 +124,8 @@ public final class TradeConfig {
         Set<ResourceKey<Level>> dimensions = ACCOUNT_DIMENSIONS.get().stream()
                 .map(id -> ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(id)))
                 .collect(Collectors.toUnmodifiableSet());
-        loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong());
+        loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong(),
+                new MarketRules(RECOVER_HOURS.get(), LOWEST_PRICE.get(), URGENT.get(), URGENT_PRICE.get()));
     }
 
     private static boolean isDimensionId(Object o) {

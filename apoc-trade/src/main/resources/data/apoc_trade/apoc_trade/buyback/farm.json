@@ -1,0 +1,38 @@
+{
+  "groups": {
+    "crops": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:wheat"}, "price": 0.4},
+        {"ingredient": {"item": "minecraft:carrot"}, "price": 0.4},
+        {"ingredient": {"item": "minecraft:potato"}, "price": 0.4},
+        {"ingredient": {"item": "minecraft:beetroot"}, "price": 0.4},
+        {"ingredient": {"item": "minecraft:sugar_cane"}, "price": 0.3},
+        {"ingredient": {"item": "minecraft:pumpkin"}, "price": 1.5},
+        {"ingredient": {"item": "minecraft:melon"}, "price": 2},
+        {"ingredient": {"item": "minecraft:egg"}, "price": 0.3}
+      ]
+    },
+    "meat": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:beef"}, "price": 1.5},
+        {"ingredient": {"item": "minecraft:porkchop"}, "price": 1.5},
+        {"ingredient": {"item": "minecraft:chicken"}, "price": 1},
+        {"ingredient": {"item": "minecraft:mutton"}, "price": 1},
+        {"ingredient": {"item": "minecraft:cod"}, "price": 1},
+        {"ingredient": {"item": "minecraft:salmon"}, "price": 1}
+      ]
+    },
+    "dishes": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:bread"}, "price": 1.25},
+        {"ingredient": {"item": "minecraft:baked_potato"}, "price": 0.6},
+        {"ingredient": {"item": "minecraft:cooked_beef"}, "price": 2},
+        {"ingredient": {"item": "minecraft:pumpkin_pie"}, "price": 2.5},
+        {"ingredient": {"item": "minecraft:cake"}, "price": 6}
+      ]
+    }
+  }
+}

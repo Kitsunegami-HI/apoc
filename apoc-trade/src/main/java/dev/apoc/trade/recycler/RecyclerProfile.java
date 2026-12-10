@@ -5,6 +5,7 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.buyback.BuybackList;
 import java.util.List;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceLocation;
@@ -29,7 +30,7 @@ import net.minecraft.world.item.crafting.Ingredient;
  * The first entry of {@code prices} whose ingredient matches gives the price; {@code default_price} covers the rest.
  * Both are optional and default to 0, and a price of 0 means the recycler does not take the item. A damaged item is worth
  * its price times the share of durability left, rounded down. Items that hold other items (a filled shulker box or
- * bundle) are never taken, so nothing inside is lost by accident.
+ * bundle) are never taken, so nothing inside is lost by accident; nor is what a merchant buys ({@link BuybackList}).
  */
 public record RecyclerProfile(long defaultPrice, List<Price> prices) {
     private static final Codec<Long> PRICE = Codec.LONG.validate(v -> v >= 0 ? DataResult.success(v)
@@ -64,7 +65,9 @@ public record RecyclerProfile(long defaultPrice, List<Price> prices) {
         /** It has no scrap value here. */
         NOT_TAKEN,
         /** It is too worn to be worth anything. */
-        WORN_OUT
+        WORN_OUT,
+        /** Some merchant buys it ({@link BuybackList}). */
+        LISTED
     }
 
     /** What one of {@code stack}'s items fetches here, and if nothing, why. */
@@ -77,6 +80,7 @@ public record RecyclerProfile(long defaultPrice, List<Price> prices) {
     public Appraisal appraise(ItemStack stack) {
         if (stack.isEmpty()) return new Appraisal(0, Refusal.EMPTY);
         if (holdsItems(stack)) return new Appraisal(0, Refusal.HOLDS_ITEMS);
+        if (BuybackList.lists(stack)) return new Appraisal(0, Refusal.LISTED);
         long full = listPrice(stack);
         if (full <= 0) return new Appraisal(0, Refusal.NOT_TAKEN);
         long unit = unitPrice(stack);
@@ -92,7 +96,7 @@ public record RecyclerProfile(long defaultPrice, List<Price> prices) {
 
     /** What one of {@code stack}'s items fetches here; 0 if the recycler does not take it. */
     public long unitPrice(ItemStack stack) {
-        if (stack.isEmpty() || holdsItems(stack)) return 0;
+        if (stack.isEmpty() || holdsItems(stack) || BuybackList.lists(stack)) return 0;
         long price = defaultPrice;
         for (Price p : prices) {
             if (p.ingredient().test(stack)) {
@@ -114,7 +118,8 @@ public record RecyclerProfile(long defaultPrice, List<Price> prices) {
         return price;
     }
 
-    private static boolean holdsItems(ItemStack stack) {
+    /** Whether it has other items in it (a filled shulker box or bundle). */
+    public static boolean holdsItems(ItemStack stack) {
         ItemContainerContents container = stack.get(DataComponents.CONTAINER);
         if (container != null && container.nonEmptyStream().findAny().isPresent()) return true;
         BundleContents bundle = stack.get(DataComponents.BUNDLE_CONTENTS);

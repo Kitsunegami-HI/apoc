@@ -87,46 +87,6 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_sword"}},
       "category": "weapons",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:farm", "level": 3}
-    },
-    {
-      "id": "buy_logs",
-      "icon": {"id": "minecraft:oak_log", "count": 16},
-      "price": [{"type": "apoc:items", "ingredient": {"tag": "minecraft:logs"}, "count": 16}],
-      "reward": {"type": "apoc_trade:money", "amount": 20},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_iron_ingot",
-      "icon": {"id": "minecraft:iron_ingot", "count": 8},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:iron_ingot"}, "count": 8}],
-      "reward": {"type": "apoc_trade:money", "amount": 32},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_copper_ingot",
-      "icon": {"id": "minecraft:copper_ingot", "count": 16},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:copper_ingot"}, "count": 16}],
-      "reward": {"type": "apoc_trade:money", "amount": 20},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_leather",
-      "icon": {"id": "minecraft:leather", "count": 8},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:leather"}, "count": 8}],
-      "reward": {"type": "apoc_trade:money", "amount": 24},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_wool",
-      "icon": {"id": "minecraft:white_wool", "count": 16},
-      "price": [{"type": "apoc:items", "ingredient": {"tag": "minecraft:wool"}, "count": 16}],
-      "reward": {"type": "apoc_trade:money", "amount": 20},
-      "limit": 4,
-      "category": "buyback"
     }
   ]
 }

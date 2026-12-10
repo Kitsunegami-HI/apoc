@@ -1,0 +1,265 @@
+package dev.apoc.trade.client;
+
+import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.shelf.ShelfTrade;
+import dev.apoc.trade.shelf.ShelfView;
+import dev.apoc.trade.wallet.Mailbox;
+import dev.apoc.ui.client.NumberInput;
+import dev.apoc.ui.client.Rect;
+import dev.apoc.ui.client.ScrollList;
+import dev.apoc.ui.client.TextBlock;
+import dev.apoc.ui.client.UiButton;
+import dev.apoc.ui.client.UiDraw;
+import dev.apoc.ui.client.UiIcon;
+import dev.apoc.ui.client.UiSkin;
+import dev.apoc.ui.client.UiSprites;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * The offers of a shelf, all or a category's: the list (icon, name, price, what is left this restock; greyed with the
+ * reason when they cannot be had), the selected offer's details (what it gives, what it costs and what the player has of
+ * that, the restock), a quantity and the buy button.
+ */
+final class OfferPane extends ShelfPane {
+    /** The category shown; null for all. */
+    @Nullable
+    String category;
+    @Nullable
+    private String selectedKey;
+    private long quantity = 1;
+
+    private ScrollList<ShelfView.OfferView> list;
+    private TextBlock details;
+    private NumberInput amount;
+    private UiButton buy;
+    private Rect detailHead = new Rect(0, 0, 0, 0);
+
+    OfferPane(ShelfScreen screen) {
+        super(screen);
+    }
+
+    @Override
+    void layout(Rect rest) {
+        UiSkin skin = UiSkin.get();
+        Halves halves = halves(rest);
+        Rect inner = halves.details();
+        detailHead = inner.top(26);
+        int footerHeight = skin.buttonHeight() * 2 + skin.gap();
+        Rect footer = inner.bottom(footerHeight);
+        Rect noticeBox = inner.withoutBottom(footerHeight + skin.gap()).bottom(10);
+        screen.draw((g, mx, my, pt) -> {
+            drawHead(g, mx, my);
+            screen.drawNotice(g, noticeBox);
+        });
+        list = add(new ScrollList<ShelfView.OfferView>(halves.list()))
+                .columns(List.of(
+                        ScrollList.Column.icon(o -> UiIcon.item(o.icon())),
+                        ScrollList.Column.custom(Component.translatable("apoc_trade.shelf.column.item"), 0, 1, new ScrollList.Cell<>() {
+                            @Override
+                            public boolean render(GuiGraphics g, ShelfView.OfferView o, Rect cell, ScrollList.RowState state) {
+                                Rect text = cell.inset(2, 0);
+                                boolean cut = UiDraw.textIn(g, o.name(), text, state.textColour());
+                                if (o.status() == ShelfView.Status.SOLD_OUT) {
+                                    int w = Math.min(text.width(), UiDraw.font().width(o.name()));
+                                    g.fill(text.x() - 1, text.centreY(), text.x() + w + 1, text.centreY() + 1, UiSkin.get().colour(UiSkin.STRIKE));
+                                }
+                                return cut;
+                            }
+
+                            @Override
+                            public Component text(ShelfView.OfferView o) {
+                                return o.name();
+                            }
+                        }),
+                        ScrollList.Column.custom(Component.translatable("apoc_trade.shelf.column.price"), 44, 0,
+                                new TextCell(OfferPane::priceText, OfferPane::priceColour)),
+                        ScrollList.Column.custom(Component.translatable("apoc_trade.shelf.column.left"), 32, 0,
+                                new TextCell(OfferPane::leftText, OfferPane::leftColour))))
+                .dimmed(ShelfView.OfferView::dimmed)
+                .tooltip(this::rowTooltip)
+                .emptyText(Component.translatable(view().missing() ? "apoc_trade.shelf.missing_short" : "apoc_trade.shelf.empty"))
+                .onSelect(o -> {
+                    selectedKey = o.key();
+                    quantity = 1;
+                    amount.value(1);
+                    updateDetails(view());
+                })
+                .onActivate(o -> { if (o.maxCount() > 0) buy(); });
+
+        details = add(new TextBlock(inner.withoutTop(detailHead.height() + skin.gap()).withoutBottom(footerHeight + skin.gap() + 12)));
+        amount = add(new NumberInput(footer.top(skin.buttonHeight()), 1, ShelfTrade.MAX_COUNT, quantity)).onChange(v -> {
+            quantity = v;
+            updateDetails(view());
+        });
+        buy = add(new UiButton(footer.bottom(skin.buttonHeight()), Component.translatable("apoc_trade.shelf.buy"), b -> buy()));
+    }
+
+    @Override
+    void update(ShelfView view) {
+        refreshRows(view);
+        updateDetails(view);
+    }
+
+    private void refreshRows(ShelfView view) {
+        List<ShelfView.OfferView> rows = new ArrayList<>();
+        for (ShelfView.OfferView o : view.offers()) if (category == null || o.category().filter(category::equals).isPresent()) rows.add(o);
+        list.rows(rows);
+        ShelfView.OfferView chosen = find(rows, selectedKey);
+        if (chosen == null && !rows.isEmpty()) chosen = rows.get(0);
+        selectedKey = chosen == null ? null : chosen.key();
+        list.select(chosen);
+    }
+
+    @Nullable
+    private static ShelfView.OfferView find(List<ShelfView.OfferView> rows, @Nullable String key) {
+        if (key == null) return null;
+        for (ShelfView.OfferView o : rows) if (o.key().equals(key)) return o;
+        return null;
+    }
+
+    @Nullable
+    private ShelfView.OfferView selected() {
+        return list.selected();
+    }
+
+    private void updateDetails(ShelfView view) {
+        ShelfView.OfferView o = selected();
+        List<TextBlock.Line> lines = new ArrayList<>();
+        if (o == null) {
+            details.lines(lines);
+            amount.range(1, 1);
+            amount.active = false;
+            buy.disable(Component.translatable(view.missing() ? "apoc_trade.shelf.missing_short" : "apoc_trade.shelf.empty"));
+            return;
+        }
+        int max = Math.max(1, o.maxCount());
+        amount.range(1, max);
+        amount.active = o.maxCount() > 1;
+        amount.limitReason(Component.translatable("apoc_trade.shelf.max", o.maxCount()));
+        long n = quantity;
+        o.reason().ifPresent(r -> lines.add(TextBlock.Line.of(r, o.status() == ShelfView.Status.SHORT ? UiSkin.PRICE_SHORT : UiSkin.NEGATIVE)));
+        if (o.limit() >= 0) lines.add(TextBlock.Line.of(restockLine(), UiSkin.MUTED));
+        if (!lines.isEmpty()) lines.add(TextBlock.Line.gap());
+        lines.add(TextBlock.Line.of(Component.translatable(n > 1 ? "apoc_trade.shelf.you_get_each" : "apoc_trade.shelf.you_get"), UiSkin.HEADER));
+        for (ShelfView.RewardLine r : o.rewards()) lines.add(TextBlock.Line.of(UiIcon.item(r.icon()), r.text()));
+        lines.add(TextBlock.Line.gap());
+        if (o.costs().isEmpty()) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.shelf.free"), UiSkin.POSITIVE));
+        } else {
+            lines.add(TextBlock.Line.of(Component.translatable(n > 1 ? "apoc_trade.shelf.costs_each" : "apoc_trade.shelf.costs"), UiSkin.HEADER));
+            for (ShelfView.CostLine c : o.costs()) {
+                Component have = Component.translatable("apoc_trade.shelf.have", c.kind() == ShelfView.CostKind.OTHER ? Component.translatable(c.payable() ? "apoc_trade.shelf.can_pay" : "apoc_trade.shelf.cannot_pay")
+                        : Component.literal(String.valueOf(c.have())));
+                boolean enough = c.kind() == ShelfView.CostKind.OTHER ? c.payable() : c.have() >= c.amount() * n;
+                lines.add(TextBlock.Line.of(UiIcon.item(c.icon()), Component.empty().append(c.text()).append(" ").append(have),
+                        enough ? UiSkin.PRICE : UiSkin.PRICE_SHORT));
+            }
+            if (n > 1 && o.moneyPrice() > 0) {
+                lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.shelf.total", Mailbox.money(o.moneyPrice() * n)), UiSkin.PRICE));
+            }
+        }
+        details.lines(lines);
+        buy.setMessage(n > 1 ? Component.translatable("apoc_trade.shelf.buy_n", n) : Component.translatable("apoc_trade.shelf.buy"));
+        buy.enabledUnless(o.maxCount() == 0 ? o.reason().orElse(Component.translatable("apoc_trade.shelf.outcome.cant_afford")) : null);
+    }
+
+    private void buy() {
+        ShelfView.OfferView o = selected();
+        if (o == null || o.maxCount() == 0) return;
+        int count = (int) Math.min(quantity, o.maxCount());
+        PacketDistributor.sendToServer(new TradePayloads.Buy(screen.getMenu().containerId, view().generation(), o.key(), count));
+    }
+
+    /** The selected offer's big slot, name, and what is left of it until the restock. */
+    private void drawHead(GuiGraphics g, int mouseX, int mouseY) {
+        ShelfView.OfferView o = selected();
+        if (o == null) return;
+        UiSkin skin = UiSkin.get();
+        Rect slot = detailHead.left(26);
+        UiDraw.sprite(g, UiSprites.SLOT_LARGE, slot);
+        g.renderItem(o.icon(), slot.x() + 5, slot.y() + 5);
+        g.renderItemDecorations(UiDraw.font(), o.icon(), slot.x() + 5, slot.y() + 5);
+        if (slot.contains(mouseX, mouseY)) screen.ui().itemTooltip(o.icon(), List.of());
+        Rect text = detailHead.withoutLeft(26 + skin.gap());
+        boolean cut = UiDraw.textIn(g, o.name(), text.top(13), skin.colour(UiSkin.TITLE));
+        if (cut && text.top(13).contains(mouseX, mouseY)) screen.ui().tooltip(o.name());
+        Component line = limitLine(o);
+        boolean lineCut = UiDraw.textIn(g, line, text.withoutTop(13), skin.colour(o.left() == 0 ? UiSkin.LIMIT_OUT : o.left() < 0 ? UiSkin.MUTED : UiSkin.LIMIT));
+        if (lineCut && text.withoutTop(13).contains(mouseX, mouseY)) screen.ui().tooltip(line);
+    }
+
+    /** "2 of 4 left", or "No limit". */
+    private static Component limitLine(ShelfView.OfferView o) {
+        if (o.limit() < 0) return Component.translatable("apoc_trade.shelf.no_limit");
+        return Component.translatable("apoc_trade.shelf.limit", o.left(), o.limit());
+    }
+
+    private Component restockLine() {
+        return Component.translatable("apoc_trade.shelf.restock_in", TradeScreen.duration(view().restockAt() - screen.getMenu().serverNow()));
+    }
+
+    private int ticks;
+
+    @Override
+    void tick() {
+        // The countdown in the details.
+        if (++ticks % 20 == 0) updateDetails(view());
+    }
+
+    private List<Component> rowTooltip(ShelfView.OfferView o) {
+        List<Component> lines = new ArrayList<>();
+        UiSkin skin = UiSkin.get();
+        Component left = o.left() < 0 ? Component.translatable("apoc_trade.shelf.no_limit")
+                : o.left() == 0 ? Component.translatable("apoc_trade.shelf.sold_out_short")
+                : Component.translatable("apoc_trade.shelf.limit", o.left(), o.limit());
+        lines.add(left.copy().withColor(skin.tooltipColour(o.left() == 0 ? UiSkin.LIMIT_OUT : o.left() < 0 ? UiSkin.MUTED : UiSkin.LIMIT)));
+        o.reason().ifPresent(r -> lines.add(r.copy().withColor(skin.tooltipColour(o.status() == ShelfView.Status.SHORT ? UiSkin.PRICE_SHORT : UiSkin.NEGATIVE))));
+        if (o.status() == ShelfView.Status.SOLD_OUT) {
+            lines.add(Component.translatable("apoc_trade.shelf.restock_in", TradeScreen.duration(view().restockAt() - screen.getMenu().serverNow()))
+                    .withColor(skin.tooltipColour(UiSkin.MUTED)));
+        }
+        return lines;
+    }
+
+    static Component priceText(ShelfView.OfferView o) {
+        if (o.moneyPrice() > 0) return Component.literal(String.valueOf(o.moneyPrice()));
+        if (o.costs().isEmpty()) return Component.translatable("apoc_trade.shelf.free");
+        return o.costs().get(0).text();
+    }
+
+    private static int priceColour(ShelfView.OfferView o) {
+        UiSkin skin = UiSkin.get();
+        if (o.dimmed()) return skin.colour(UiSkin.MUTED);
+        if (o.costs().isEmpty()) return skin.colour(UiSkin.POSITIVE);
+        return skin.colour(o.status() == ShelfView.Status.SHORT ? UiSkin.PRICE_SHORT : UiSkin.PRICE);
+    }
+
+    /** What is left this restock, short: a number, "-" for no limit. The row's tooltip says it in words. */
+    static Component leftText(ShelfView.OfferView o) {
+        return Component.literal(o.left() < 0 ? "-" : String.valueOf(o.left()));
+    }
+
+    /** A right-aligned text cell in a colour of its own; cut text shows whole on hover. */
+    private record TextCell(java.util.function.Function<ShelfView.OfferView, Component> text,
+                            java.util.function.ToIntFunction<ShelfView.OfferView> colour) implements ScrollList.Cell<ShelfView.OfferView> {
+        @Override
+        public boolean render(GuiGraphics g, ShelfView.OfferView o, Rect cell, ScrollList.RowState state) {
+            return UiDraw.textIn(g, text.apply(o), cell.inset(2, 0), colour.applyAsInt(o), UiDraw.Align.RIGHT);
+        }
+
+        @Override
+        public Component text(ShelfView.OfferView o) {
+            return text.apply(o);
+        }
+    }
+
+    private static int leftColour(ShelfView.OfferView o) {
+        UiSkin skin = UiSkin.get();
+        return skin.colour(o.left() < 0 ? UiSkin.MUTED : o.left() == 0 ? UiSkin.LIMIT_OUT : UiSkin.LIMIT);
+    }
+}

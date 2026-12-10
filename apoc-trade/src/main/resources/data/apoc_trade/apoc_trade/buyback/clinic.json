@@ -1,0 +1,14 @@
+{
+  "groups": {
+    "medicine": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:honey_bottle"}, "price": 4},
+        {"ingredient": {"item": "minecraft:glistering_melon_slice"}, "price": 5},
+        {"ingredient": {"item": "minecraft:golden_carrot"}, "price": 5},
+        {"ingredient": {"item": "minecraft:rabbit_foot"}, "price": 10},
+        {"ingredient": {"item": "minecraft:nether_wart"}, "price": 1}
+      ]
+    }
+  }
+}

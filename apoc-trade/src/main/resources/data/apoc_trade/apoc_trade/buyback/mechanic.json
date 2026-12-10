@@ -1,0 +1,26 @@
+{
+  "groups": {
+    "electronics": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:redstone"}, "price": 1.5},
+        {"ingredient": {"item": "minecraft:repeater"}, "price": 3},
+        {"ingredient": {"item": "minecraft:comparator"}, "price": 5},
+        {"ingredient": {"item": "minecraft:quartz"}, "price": 3},
+        {"ingredient": {"item": "minecraft:observer"}, "price": 5},
+        {"ingredient": {"item": "minecraft:daylight_detector"}, "price": 4}
+      ]
+    },
+    "machines": {
+      "full": 300,
+      "items": [
+        {"ingredient": {"item": "minecraft:piston"}, "price": 3},
+        {"ingredient": {"item": "minecraft:sticky_piston"}, "price": 4},
+        {"ingredient": {"item": "minecraft:hopper"}, "price": 12},
+        {"ingredient": {"item": "minecraft:dispenser"}, "price": 4},
+        {"ingredient": {"item": "minecraft:minecart"}, "price": 10},
+        {"ingredient": {"item": "minecraft:rail"}, "price": 0.5}
+      ]
+    }
+  }
+}

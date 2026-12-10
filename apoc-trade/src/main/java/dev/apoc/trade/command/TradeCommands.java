@@ -5,10 +5,12 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.LongArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.buyback.Arbitrage;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeWallet;
 import java.util.Collection;
+import java.util.List;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.GameProfileArgument;
@@ -28,6 +30,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   player has takes nothing from them.</li>
  *   <li>{@code recycler ...}, {@code shelf ...}, {@code points ...}: trade points, see {@link PointCommands}.</li>
  *   <li>{@code merchant ...}: merchants, see {@link MerchantCommands}.</li>
+ *   <li>{@code market check}: looks for things that sell for more than they cost, see {@link Arbitrage}.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocTrade.MODID)
@@ -62,7 +65,15 @@ public final class TradeCommands {
         root.then(PointCommands.shelf());
         root.then(PointCommands.points());
         root.then(MerchantCommands.merchant());
+        root.then(Commands.literal("market").then(Commands.literal("check").executes(c -> check(c.getSource()))));
         dispatcher.register(root);
+    }
+
+    private static int check(CommandSourceStack source) {
+        List<String> loops = Arbitrage.find(source.getServer(), id -> true);
+        for (String loop : loops) source.sendSuccess(() -> Component.literal(loop), false);
+        source.sendSuccess(() -> Component.translatable("apoc_trade.command.market.checked", loops.size()), false);
+        return loops.size();
     }
 
     private static int get(CommandSourceStack source, Collection<GameProfile> players) {

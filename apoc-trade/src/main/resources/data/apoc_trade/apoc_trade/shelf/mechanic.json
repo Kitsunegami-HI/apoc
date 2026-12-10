@@ -72,38 +72,6 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_pickaxe"}},
       "category": "tools",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
-    },
-    {
-      "id": "buy_redstone",
-      "icon": {"id": "minecraft:redstone", "count": 16},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:redstone"}, "count": 16}],
-      "reward": {"type": "apoc_trade:money", "amount": 24},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_repeater",
-      "icon": {"id": "minecraft:repeater", "count": 4},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:repeater"}, "count": 4}],
-      "reward": {"type": "apoc_trade:money", "amount": 12},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_comparator",
-      "icon": {"id": "minecraft:comparator", "count": 2},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:comparator"}, "count": 2}],
-      "reward": {"type": "apoc_trade:money", "amount": 10},
-      "limit": 4,
-      "category": "buyback"
-    },
-    {
-      "id": "buy_piston",
-      "icon": {"id": "minecraft:piston", "count": 4},
-      "price": [{"type": "apoc:items", "ingredient": {"item": "minecraft:piston"}, "count": 4}],
-      "reward": {"type": "apoc_trade:money", "amount": 12},
-      "limit": 4,
-      "category": "buyback"
     }
   ]
 }

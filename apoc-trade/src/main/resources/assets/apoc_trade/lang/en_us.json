@@ -249,5 +249,20 @@
   "apoc_trade.commission.ready": "Commission ready to hand in: %s",
   "apoc_trade.trust.promotion": "%1$s: trust %2$s · promotion waiting",
   "apoc_trade.reason.apoc_trade.commission": "Commission",
-  "tag.entity_type.apoc_trade.the_dead": "the dead"
+  "tag.entity_type.apoc_trade.the_dead": "the dead",
+  "apoc_trade.buyback.tab": "Buying",
+  "apoc_trade.buyback.column.item": "Buys",
+  "apoc_trade.buyback.column.price": "Price",
+  "apoc_trade.buyback.full": "Full",
+  "apoc_trade.buyback.urgent": "Wanted",
+  "apoc_trade.buyback.not_bought": "Not bought here",
+  "apoc_trade.buyback.price_each": "%s each",
+  "apoc_trade.buyback.sell": "Sell",
+  "apoc_trade.buyback.sell_for": "Sell %s for %s",
+  "apoc_trade.buyback.pick": "Click what to sell",
+  "apoc_trade.buyback.nothing": "Full, or not worth a coin",
+  "apoc_trade.recycler.refusal.listed": "A merchant buys this",
+  "apoc_trade.command.market.checked": "%s loops found",
+  "apoc_trade.reason.apoc_trade.sell": "Sold to a merchant",
+  "apoc_trade.buyback.and_others": "%s and the like"
 }
