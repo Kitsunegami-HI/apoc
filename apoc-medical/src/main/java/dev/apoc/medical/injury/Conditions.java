@@ -8,6 +8,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.drug.Drugs;
+import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.net.BodySync;
@@ -41,7 +42,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *       it on to the trunk; an emptied chest downs; an emptied head kills, by {@link #BLEEDING}). Not while downed: then
  *       the downed clock is the bleeding.</li>
  *   <li><b>Natural recovery</b> (replacing vanilla's for players): on vanilla's clock and food cost, while fed. Lightly
- *       hurt parts fill up; heavily hurt ones recover at {@code heavyRegenRate} and only to half; disabled ones not.</li>
+ *       hurt parts fill up; heavily hurt ones recover at {@code heavyRegenRate} and only to half; disabled ones not. Faster
+ *       on a surgery bed.</li>
  *   <li><b>Breath</b>: with the chest heavily hurt, sprinting too long leaves the player out of breath for a while.</li>
  *   <li><b>Debuffs</b>: hurt arms slow attacks, hurt legs slow walking; disabled ones also tremble and limp
  *       ({@link Limbs}). Both legs disabled or being out of breath stops sprinting (the client is told, and holds the
@@ -123,6 +125,8 @@ public final class Conditions {
         body = Reconciler.settle(player);
         // Vanilla heals exhaustion / 6 health; a point of health is the body's total over max health in part points.
         float points = exhaustion / 6 * body.totalMax() / body.maxHealth();
+        // What a bed does for treatment comes with the medical skills.
+        if (Lying.is(player)) points *= (float) (double) MedicalConfig.value(MedicalConfig.BED_REGEN);
         float gained = body.regen(points, MedicalConfig.heavyRegenRate());
         if (gained <= 0) return;
         Bodies.apply(player, body);
