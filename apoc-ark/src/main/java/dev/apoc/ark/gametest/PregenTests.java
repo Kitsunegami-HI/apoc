@@ -33,7 +33,7 @@ import org.slf4j.Logger;
 
 /**
  * Pre-generating the landing area (#130). One landing area is prepared at a time, so each test has a batch of its own
- * ({@value #PREGEN}, {@value #BUSY}, {@value #TURNED_OFF}, {@value #BORDER}). Each stands the nether in for the ark (no
+ * ({@value #PREGEN}, {@value #BUSY}, {@value #TURNED_OFF}, {@value #BORDER}, {@value #CLOSING}). Each stands the nether in for the ark (no
  * hull needed) and anchors it over ground millions of blocks out, chosen afresh each run (the GameTest server keeps its
  * world from run to run), so none of the area exists. The flat test world generates fast; the log line
  * {@code GameTest: pre-generated ...} gives the time, for comparing budgets.
@@ -50,7 +50,7 @@ public final class PregenTests {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String ROOM = "gametest/room";
     static final String PREGEN = "apoc_ark.pregen", BUSY = "apoc_ark.pregen_busy", TURNED_OFF = "apoc_ark.pregen_turned_off",
-            BORDER = "apoc_ark.pregen_border";
+            BORDER = "apoc_ark.pregen_border", CLOSING = "apoc_ark.pregen_closing";
     /** A landing area of 7 by 7 chunks or so. */
     private static final int RADIUS = 48;
     private static final ArkConfig.Pregen BUDGET = new ArkConfig.Pregen(8, 0);
@@ -90,6 +90,16 @@ public final class PregenTests {
     @BeforeBatch(batch = BORDER)
     public static void beforeBorder(ServerLevel level) {
         ArkConfig.overridePregen(new ArkConfig.Pregen(1, 0));
+    }
+
+    @BeforeBatch(batch = CLOSING)
+    public static void beforeClosing(ServerLevel level) {
+        ArkConfig.overridePregen(BUDGET);
+    }
+
+    @AfterBatch(batch = CLOSING)
+    public static void afterClosing(ServerLevel level) {
+        afterPregen(level);
     }
 
     /** Puts the End's world border, which the test moved, back where the overworld's is. */
@@ -323,6 +333,25 @@ public final class PregenTests {
                     h.assertTrue(generatedPast.isEmpty(), "chunks past the world border were generated: " + generatedPast);
                     h.assertFalse(LandingPregen.ready(server, area), "an area with chunks left out past the border is noted as ready");
                     assertNothingHeld(h, surface, area);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Closing the server part-way waits for the chunks asked for, so that none is half generated: vanilla can hang on
+     * one (worlds closed during pre-generation did).
+     */
+    @GameTest(template = ROOM, batch = CLOSING, timeoutTicks = TIMEOUT)
+    public static void chunksAskedForAreFinishedBeforeClosing(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        LandingArea area = overFreshGround(h, Level.OVERWORLD, RADIUS);
+        ServerLevel surface = server.getLevel(area.surface());
+        h.startSequence()
+                .thenWaitUntil(eachTick(() -> h.assertTrue(!LandingPregen.ticketChunks().isEmpty(), "no chunks asked for yet")))
+                .thenExecute(() -> {
+                    LandingPregen.finishAsked(server);
+                    List<ChunkPos> half = LandingPregen.ticketChunks().stream().filter(c -> surface.getChunkSource().getChunkNow(c.x, c.z) == null).toList();
+                    h.assertTrue(half.isEmpty(), "chunks still not generated: " + half);
                 })
                 .thenSucceed();
     }

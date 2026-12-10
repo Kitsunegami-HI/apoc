@@ -202,8 +202,21 @@ public final class LandingPregen {
 
     @SubscribeEvent
     static void onStopping(ServerStoppingEvent event) {
+        finishAsked(event.getServer());
         stop(event.getServer());
         seen = null;
+    }
+
+    /**
+     * Waits for the chunks asked for to be generated. A server closing with any half generated may never finish, its
+     * worlds unsaved: vanilla goes round and round unloading a chunk that is still being generated
+     * ({@code ChunkMap.scheduleUnload}), and the generating waits for the thread going round.
+     */
+    public static void finishAsked(MinecraftServer server) {
+        Job j = job;
+        ServerLevel surface = j == null ? null : server.getLevel(j.area.surface());
+        if (surface == null) return;
+        for (ChunkPos pos : j.waiting) surface.getChunk(pos.x, pos.z);
     }
 
     /** Drops the job, letting go of every chunk it holds. */
