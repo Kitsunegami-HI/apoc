@@ -20,6 +20,7 @@ import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Injury;
 import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.radiation.Radiation;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -216,7 +217,7 @@ public final class Drugs {
     }
 
     private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
-        if (!(choice instanceof On on)) return Result.NOTHING;
+        if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (on.takeOff()) {
             body.drugs().removeIf(d -> d.same(id, on.part()));
             giveBack(user, drug);
@@ -277,6 +278,8 @@ public final class Drugs {
                 if (drug.has(Drug.EffectTypes.CLEAN_INFECTION)) Infection.clean(body);
                 if (drug.has(Drug.EffectTypes.SUPPRESS_INFECTION)) Infection.suppress(body);
                 if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
+                float purged = drug.level(Drug.EffectTypes.PURGE_RADIATION) + drug.level(Drug.EffectTypes.DRIP);
+                if (purged > 0) Radiation.purge(body, purged);
                 drug.illnesses().forEach((illness, stage) -> Illnesses.cure(body, illness, stage));
                 if (infected && !body.infected() && !body.carrier()) Milestones.grant(player, Firsts.CURE);
             }

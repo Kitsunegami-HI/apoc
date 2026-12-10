@@ -471,6 +471,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
         doses.merge(dose, amount, Float::sum);
     }
 
+    /** Sets a dose; nothing of it left at 0 or below. */
+    public void setDose(ResourceLocation dose, float amount) {
+        if (amount > 0) doses.put(dose, amount);
+        else doses.remove(dose);
+    }
+
     /** Drugs taken and still working; the drug code changes this list directly. */
     public List<Dose> drugs() {
         return drugs;

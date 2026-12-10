@@ -4,6 +4,7 @@
     "apoc_medical:bleeding",
     "apoc_medical:strain",
     "apoc_medical:overdose",
+    "apoc_medical:radiation",
     "apoc_medical:infection",
     "apoc_medical:illness"
   ]

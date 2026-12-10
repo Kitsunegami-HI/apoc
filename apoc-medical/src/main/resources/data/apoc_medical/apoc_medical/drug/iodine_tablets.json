@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:iodine_tablets",
+  "tier": "mild",
+  "use_ticks": 40,
+  "target": "self",
+  "animation": "pill",
+  "load": 5,
+  "curve": {"delay": 0, "rise": 0, "hold": 6000, "fade": 0},
+  "effects": [{"type": "apoc_medical:block_radiation", "level": 0.5}]
+}

@@ -28,7 +28,13 @@ public enum Symptom implements StringRepresentable {
     /** Specks and streaks of light that are not there: radiation. */
     LIGHTS("lights"),
     /** Everything in black and white: the infection's last. */
-    COLORLESS("colorless");
+    COLORLESS("colorless"),
+    /** Pain. With the two below, what gives radiation away in the end. */
+    BURNING_SKIN("burning_skin"),
+    /** Bleeds open by themselves, now and then. */
+    BLEEDING("bleeding"),
+    /** Less health to have. */
+    FRAILTY("frailty");
 
     public static final int MILD = 1, BAD = 2;
     public static final Codec<Symptom> CODEC = StringRepresentable.fromEnum(Symptom::values);

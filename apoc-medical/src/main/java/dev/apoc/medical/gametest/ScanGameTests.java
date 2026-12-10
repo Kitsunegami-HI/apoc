@@ -35,26 +35,26 @@ public final class ScanGameTests {
     public static void whatAScanFinds(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
-        finds(h, body, new Scan(7, 0, 0, Scan.NOT_INFECTED, 0, false, List.of()), "nothing");
+        finds(h, body, new Scan(7, 0, 0, Scan.NOT_INFECTED, 0, false, 0, List.of()), "nothing");
         h.assertTrue(Scan.of(7, body).clear(), "a sound body was not clear");
         body.setDrugLoad(15.4f);
-        finds(h, body, new Scan(7, 15, 0, Scan.NOT_INFECTED, 0, false, List.of()), "some drug load");
+        finds(h, body, new Scan(7, 15, 0, Scan.NOT_INFECTED, 0, false, 0, List.of()), "some drug load");
         body.setDrugLoad(75);
-        finds(h, body, new Scan(7, 75, 2, Scan.NOT_INFECTED, 0, false, List.of()), "an overdose");
+        finds(h, body, new Scan(7, 75, 2, Scan.NOT_INFECTED, 0, false, 0, List.of()), "an overdose");
         body.setDrugLoad(0);
         body.setCarrier(true);
-        finds(h, body, new Scan(7, 0, 0, Scan.NOT_INFECTED, 0, true, List.of()), "a carrier");
+        finds(h, body, new Scan(7, 0, 0, Scan.NOT_INFECTED, 0, true, 0, List.of()), "a carrier");
         h.assertFalse(Scan.of(7, body).clear(), "a carrier was clear");
         body.setCarrier(false);
         // Five minutes to the first stage, eight more to the end.
         body.setInfection(0);
-        finds(h, body, new Scan(7, 0, 0, 0, 300, false, List.of()), "infected just now");
+        finds(h, body, new Scan(7, 0, 0, 0, 300, false, 0, List.of()), "infected just now");
         body.setInfection(Infection.onset() - 1);
-        finds(h, body, new Scan(7, 0, 0, 0, 1, false, List.of()), "about to break out");
+        finds(h, body, new Scan(7, 0, 0, 0, 1, false, 0, List.of()), "about to break out");
         body.setInfection(Infection.onset());
-        finds(h, body, new Scan(7, 0, 0, 1, 480, false, List.of()), "in the first stage");
+        finds(h, body, new Scan(7, 0, 0, 1, 480, false, 0, List.of()), "in the first stage");
         body.setInfection(Infection.end() - 30);
-        finds(h, body, new Scan(7, 0, 0, 5, 2, false, List.of()), "nearly dead of it");
+        finds(h, body, new Scan(7, 0, 0, 5, 2, false, 0, List.of()), "nearly dead of it");
         leave(player);
         h.succeed();
     }

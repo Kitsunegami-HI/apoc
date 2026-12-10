@@ -5,6 +5,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.client.MedicalKeys;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.infection.Infection;
+import dev.apoc.medical.radiation.Radiation;
 import java.util.List;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -25,10 +26,12 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * @param stage    the infection's: 1–4, 0 for none yet, -1 for not infected
  * @param seconds  to the first stage, or from then on to death; 0 when not infected
  * @param carrier  carries the infection
+ * @param dose     of radiation, to a whole number
  * @param others   the other illnesses, whether they show yet or not
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
-public record Scan(int patient, int load, int overdose, int stage, int seconds, boolean carrier, List<ResourceLocation> others) implements CustomPacketPayload {
+public record Scan(int patient, int load, int overdose, int stage, int seconds, boolean carrier, int dose,
+        List<ResourceLocation> others) implements CustomPacketPayload {
     public static final Type<Scan> TYPE = new Type<>(ApocMedical.id("scan"));
     /** {@link #stage} for not infected. */
     public static final int NOT_INFECTED = -1;
@@ -37,11 +40,12 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
 
     private Scan(RegistryFriendlyByteBuf buf) {
         this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
-                buf.readList(FriendlyByteBuf::readResourceLocation));
+                buf.readVarInt(), buf.readList(FriendlyByteBuf::readResourceLocation));
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeVarInt(patient).writeVarInt(load).writeVarInt(overdose).writeVarInt(stage).writeVarInt(seconds).writeBoolean(carrier);
+        buf.writeVarInt(dose);
         buf.writeCollection(others, FriendlyByteBuf::writeResourceLocation);
     }
 
@@ -50,12 +54,12 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
         int stage = body.infected() ? Infection.stageOf(body) : NOT_INFECTED;
         int ticks = !body.infected() ? 0 : (stage == 0 ? Infection.onset() : Infection.end(body)) - body.infection();
         return new Scan(patient, Math.round(body.drugLoad()), Overdose.stage(body.drugLoad()), stage, (ticks + 19) / 20, body.carrier(),
-                List.copyOf(body.illnesses().keySet()));
+                Math.round(Radiation.dose(body)), List.copyOf(body.illnesses().keySet()));
     }
 
     /** Whether it found nothing at all. */
     public boolean clear() {
-        return load == 0 && stage == NOT_INFECTED && !carrier && others.isEmpty();
+        return load == 0 && stage == NOT_INFECTED && !carrier && dose == 0 && others.isEmpty();
     }
 
     @Override
@@ -66,6 +70,6 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
     /** On its own channel version; the older packets are in {@code net.BodySync}. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("2").playToClient(TYPE, STREAM_CODEC, (scan, context) -> MedicalKeys.scanned(scan));
+        event.registrar(ApocMedical.MODID).versioned("3").playToClient(TYPE, STREAM_CODEC, (scan, context) -> MedicalKeys.scanned(scan));
     }
 }
