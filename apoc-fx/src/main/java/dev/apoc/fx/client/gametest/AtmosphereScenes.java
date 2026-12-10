@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.Atmosphere;
 import dev.apoc.fx.AtmosphereOptions;
+import dev.apoc.fx.atmosphere.AtmosphereMix;
 import dev.apoc.fx.client.FxClient;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
@@ -11,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -48,6 +50,16 @@ final class AtmosphereScenes {
     private static int savedWidth, savedHeight;
     private static boolean vsync;
     private static int frameCap;
+
+    /**
+     * The moving storm: at full from the start, then from {@link #MOVE_FROM} its eye and wind change every
+     * {@link #MOVE_EVERY} ticks ({@link #MOVE_CALLS} times), each change over {@link #MOVE_TICKS}, as raid does as a
+     * storm crosses the map. Pictures at {@link #MOVING_SHOTS} and at the end.
+     */
+    static final int MOVE_FROM = 40, MOVE_EVERY = 15, MOVE_CALLS = 12, MOVE_TICKS = 20, MOVING_END = MOVE_FROM + MOVE_EVERY * MOVE_CALLS + 20;
+    private static final int[] MOVING_SHOTS = {MOVE_FROM + 45, MOVE_FROM + 90, MOVE_FROM + 135};
+    private static int particlesMin, particlesMax, movingFrames;
+    private static float windStep, pullStep, densityStep, lastWindX, lastWindZ, lastPullX, lastPullZ, lastDensity;
 
     private AtmosphereScenes() {}
 
@@ -141,6 +153,65 @@ final class AtmosphereScenes {
 
     static void tick(int t) {
         if (t == SETTLE_AT) AtmosphereClient.settle();
+    }
+
+    /** Where the moving storm's eye is and which way its wind blows after {@code call} changes. */
+    private static AtmosphereOptions moved(int call) {
+        // The eye, 400 blocks off, sweeps from the left of the view (south-east) to its right; the wind turns with it.
+        double bearing = Math.toRadians(60 - call * 8);
+        return AtmosphereOptions.NONE.withHazeToward(400 * Math.sin(bearing), 400 * Math.cos(bearing)).withWindDirection(250 + call * 6);
+    }
+
+    static void movingStart() {
+        day(6000);
+        particlesMin = Integer.MAX_VALUE;
+        particlesMax = movingFrames = 0;
+        windStep = pullStep = densityStep = 0;
+        lastDensity = Float.NaN;
+        onServer(p -> {
+            home(p, FxScenes.EYE_BLOCK);
+            Atmosphere.set(p, STORM, ASH, 1, RAMP, 0, moved(0));
+        });
+    }
+
+    static void movingTick(int t) {
+        tick(t);
+        if (t >= MOVE_FROM && (t - MOVE_FROM) % MOVE_EVERY == 0 && (t - MOVE_FROM) / MOVE_EVERY < MOVE_CALLS) {
+            int call = (t - MOVE_FROM) / MOVE_EVERY + 1;
+            onServer(p -> Atmosphere.strength(p, STORM, 1, MOVE_TICKS, moved(call)));
+        }
+        for (int i = 0; i < MOVING_SHOTS.length; i++) {
+            if (t != MOVING_SHOTS[i]) continue;
+            String name = "apoc-fx-atmosphere_moving_" + (i + 1) + ".png";
+            Minecraft mc = Minecraft.getInstance();
+            Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-fx scene atmosphere_moving: {}", m.getString()));
+        }
+        if (t == MOVING_END) {
+            LOG.info("apoc-fx atmosphere moving: {} frames while the storm moved; particles a frame {}-{}; the most any one frame changed: wind {} blocks a"
+                            + " second, the directional haze's pull {}, the haze's density {}", movingFrames, particlesMin, particlesMax,
+                    String.format("%.3f", windStep), String.format("%.4f", pullStep), String.format("%.5f", densityStep));
+        }
+    }
+
+    /** Each frame while the storm moves: how many particles, and how far the mix moved since the frame before. */
+    static void movingFrame(int t) {
+        if (t < MOVE_FROM || t >= MOVING_END) return;
+        AtmosphereMix.Mixed m = AtmosphereClient.mixed();
+        int particles = AtmosphereRenderer.particlesLastFrame();
+        float pullX = m.directional * m.bearingX, pullZ = m.directional * m.bearingZ;
+        if (!Float.isNaN(lastDensity)) {
+            movingFrames++;
+            particlesMin = Math.min(particlesMin, particles);
+            particlesMax = Math.max(particlesMax, particles);
+            windStep = Math.max(windStep, (float) Math.hypot(m.windX - lastWindX, m.windZ - lastWindZ));
+            pullStep = Math.max(pullStep, (float) Math.hypot(pullX - lastPullX, pullZ - lastPullZ));
+            densityStep = Math.max(densityStep, Math.abs(m.density - lastDensity));
+        }
+        lastWindX = m.windX;
+        lastWindZ = m.windZ;
+        lastPullX = pullX;
+        lastPullZ = pullZ;
+        lastDensity = m.density;
     }
 
     static void rainTick(int t) {
