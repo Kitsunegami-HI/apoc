@@ -8,8 +8,8 @@ package dev.apoc.ui.client;
 public interface UiHost {
     UiLayer ui();
 
-    /** The skin the screen draws in, while no part of it sets another ({@link UiSkin#use}); by default the default. */
+    /** The skin the screen draws in; override to draw in another than the default, {@code UiSkin.of(Skins.LEDGER)} say. */
     default UiSkin skin() {
-        return UiSkin.byDefault();
+        return UiSkin.of(null);
     }
 }

@@ -8,9 +8,9 @@
 
 | 类 | 用途 |
 | --- | --- |
-| `UiScreen` | 用组件搭的屏幕：皮肤的背景遮罩、最后画的提示框、组件之间的拖放；Esc 和物品栏键关闭；不暂停游戏。在 `init()` 里按 `width`、`height` 布局，窗口或界面尺寸变了会重新 `init()`，状态放字段里。`skin(id)` 选皮肤（见下文“皮肤”） |
+| `UiScreen` | 用组件搭的屏幕：皮肤的背景遮罩、最后画的提示框、组件之间的拖放；Esc 和物品栏键关闭；不暂停游戏。在 `init()` 里按 `width`、`height` 布局，窗口或界面尺寸变了会重新 `init()`，状态放字段里 |
 | `UiMenuScreen<M>` | 服务端菜单打开的屏幕（`RegisterMenuScreensEvent` 注册）。关屏幕即关菜单，服务端关菜单屏幕也关。不画菜单的格子；要显示玩家背包的菜单仍应加上背包格，服务端才会在菜单打开期间同步背包 |
-| `UiHost`、`UiLayer` | 不能继承 `UiScreen` 的屏幕实现 `UiHost`，把鼠标和按键事件先交给 `UiLayer`，最后调用 `UiLayer.render`；要用别的皮肤就实现 `UiHost.skin()` |
+| `UiHost`、`UiLayer` | 不能继承 `UiScreen` 的屏幕实现 `UiHost`，把鼠标和按键事件先交给 `UiLayer`，最后调用 `UiLayer.render` |
 
 ```java
 public class ShopScreen extends UiMenuScreen<ShopMenu> {
@@ -31,7 +31,7 @@ public class ShopScreen extends UiMenuScreen<ShopMenu> {
 
 | 类 | 做什么 |
 | --- | --- |
-| `Panel` | 九宫格面板、标题栏（标题过长时截断，悬停显示全文），给出 `content()`、`titleBarRect()`、`closeRect()` 用来布局；`titleReserve` 给标题栏右端留位置（余额等）；`skin(id)` 让这一块用别的皮肤 |
+| `Panel` | 九宫格面板、标题栏（标题过长时截断，悬停显示全文），给出 `content()`、`titleBarRect()`、`closeRect()` 用来布局；`titleReserve` 给标题栏右端留位置（余额等） |
 | `UiButton` | 按钮：文字和/或图标，常态、悬停、按下、禁用四态；`disable(原因)` 置灰并在悬停时写明原因；`UiButton.close(panel, …)` 是标题栏的关闭按钮 |
 | `TabBar` | 页签：每个按名字宽；放不下时宽的先缩、名字截断（悬停显示全文），最窄 28；再放不下就整行滚动（滚轮或两端箭头），选中的页签保持可见；有焦点时左右键切换 |
 | `ScrollList<T>` | 可滚动的多列列表：列可以是图标、按权重分宽的文字、定宽文字或自定义；可选表头；行交替底色；行可以置灰（仍可选中，好让详情写明原因）；单击或上下键选中，双击或回车执行；滚轮和滚动条；格子文字被截断时悬停显示全文 |
@@ -40,7 +40,7 @@ public class ShopScreen extends UiMenuScreen<ShopMenu> {
 | `NumberInput` | 整数输入 `[-] 12 [+]`：打字、按钮、滚轮、方向键（Shift、PageUp/PageDown 一次 10，Home/End 到两端）；值总在范围内；`limitReason` 写明为什么最多只能这么多 |
 | `CountingLabel` | 数字变化时滚动过去（涨时正色、跌时负色），变化量（+120、-40）在旁边上飘淡出；余额、库存用 |
 | `TextBlock` | 详情用的多行文字：普通行自动换行，带图标的行截断（悬停全文），放不下时滚轮滚动 |
-| `Rect`、`UiDraw`、`UiIcon` | 布局矩形（切边、内缩、居中）、按当前皮肤画图和文字（截断加 "..."）、16 × 16 图标（物品或精灵图） |
+| `Rect`、`UiDraw`、`UiIcon` | 布局矩形（切边、内缩、居中）、按皮肤画图和文字（截断加 "..."）、16 × 16 图标（物品或精灵图） |
 
 ## 拖放
 
@@ -87,25 +87,21 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 
 比如 ledger：`assets/apoc_ui/apoc_ui/skin/ledger.json`，`assets/apoc_ui/textures/gui/sprites/skin/ledger/panel.png` 等 27 张。
 
-- 有样式 json 的皮肤才算存在（json 可以只写 `name`）。
-- 一套皮肤没写的颜色、尺寸和缺的精灵图都取默认皮肤 copper 的；copper 没写的颜色和尺寸取库里的默认值（和占位皮肤一样），缺的精灵图画成原版的“缺材质”。
-- 随库的皮肤要么 27 张精灵图都有，要么一张都没有（全用 copper 的）；有自己的精灵图的，样式 json 要写全库用到的键。测试会核对。
+- 有样式 json 的皮肤才算存在（json 可以只写 `name`）。没写的颜色、尺寸和缺的精灵图都用默认皮肤 copper 的。
+- 随库的皮肤要么 27 张精灵图都有，要么一张都没有；有自己的精灵图的，样式 json 要写全库用到的键。测试会核对。
 
 ### 选皮肤
 
-- 整个屏幕：`UiScreen.skin(id)`，在构造函数里调用（之后再改，下一帧前重新布局）。没调用就是 copper。
-- 一块面板：`Panel.skin(id)`。面板自己和在 `building(panel)` 里建、加进屏幕的组件、绘制物和放置目标都用这套皮肤画、量尺寸、接输入；外面的仍用屏幕的皮肤。
+每个屏幕一套。覆盖 `skin()` 选，不覆盖就是 copper：
 
-  ```java
-  Panel chart = addPanel(new Panel(right, title).skin(Skins.LEDGER));
-  try (UiSkin.Scope in = building(chart)) {
-      addRenderableWidget(UiButton.close(chart, this::onClose));
-      list = addRenderableWidget(new ScrollList<>(chart.content()));
-  }
-  ```
-- ID 为空或没有哪个资源包有这套皮肤时用 copper，日志里每个 ID 只报一次（重载资源后会重新报）。
-- 组件读当前生效的皮肤 `UiSkin.get()`：代码里设的（`UiSkin.use`），否则当前 apoc-ui 屏幕的，否则 copper。提示框用请求它的那个组件的皮肤画。
-- `UiSprites` 里的 ID 是键，不是图集里的位置：用 `UiDraw` 画，它会换成当前皮肤的那张（`UiSkin.sprite`）。mod 自己的精灵图也可以跟着皮肤换：`UiSkin.get().sprite("body")` 是当前皮肤的 `skin/<路径>/body`，没有就取 copper 的。
+```java
+@Override
+public UiSkin skin() {
+    return UiSkin.of(Skins.LEDGER);
+}
+```
+
+没有哪个资源包有这个 ID 时用 copper，日志里报一次。组件画的是 `UiSkin.get()`：当前打开的 apoc-ui 屏幕的皮肤，没有就是 copper。
 
 ### 样式 json
 
@@ -126,7 +122,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 - 其余每一项是一个分区（json 对象）。分区里的字符串是颜色（`#RRGGBB` 不透明，或 `#AARRGGBB`），数字是尺寸（0 到 10000 的整数）。代码里按 `分区.键` 读，如 `text.body`。
 - 每个资源包里同一套皮肤的这个文件都算数，从包列表底部往上逐个覆盖，所以资源包可以只写要改的键；每套皮肤各自叠加。
 - 不认识的分区和键会保留：mod 可以把自己的颜色和尺寸放进皮肤（如 `apoc_medical.wound_severe`），用 `UiSkin.get().colour(键, 默认值)` 读，在自己的 README 里写明。
-- `tooltip` 分区可选：提示框里的文字颜色，键名和 `text` 一样（`tooltip.price` 对应 `text.price`）。面板和提示框一深一浅的皮肤才要写；没写的就用同一套皮肤的 `text.<键>`。代码里给提示框的某一行指定皮肤颜色时用 `UiSkin.tooltipColour(UiSkin.PRICE)`，不要用 `colour`；mod 自己的颜色同样可以写成 `tooltip` 分区里的 `<分区>.<键>`。
+- `tooltip` 分区可选：提示框里的文字颜色，键名和 `text` 一样（`tooltip.price` 对应 `text.price`）。面板和提示框一深一浅的皮肤才要写；没有就用 `text.<键>`。代码里给提示框的某一行指定皮肤颜色时用 `UiSkin.tooltipColour(UiSkin.PRICE)`，不要用 `colour`。
 - 写错的项跳过并在日志里报出来，其余照常读。
 
 库用到的键（随库的 `copper.json` 全部写了，测试会核对）：
@@ -187,6 +183,6 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 
 ## 核对和测试
 
-- `./gradlew :apoc-ui:test`：皮肤格式（读取、跳过坏项、逐层覆盖、默认皮肤的 json 完整）、命名皮肤（文件位置、未知 ID 回退 copper 且只报一次、没写的取 copper、缺的精灵图取 copper、提示框的颜色、作用域、面板里建的组件用面板的皮肤画和接输入）、随库的每套皮肤精灵图全有或全无且 mcmeta 原版能读、宽高和图一致、两种语言的键齐全，以及滚动、数字输入、过渡、页签宽度、矩形和拖放规则的逻辑。
+- `./gradlew :apoc-ui:test`：皮肤格式（读取、跳过坏项、逐层覆盖、默认皮肤的 json 完整）、命名皮肤（文件位置、未知 ID 回退 copper 且只报一次、没写的和缺的精灵图取 copper、提示框的颜色）、随库的每套皮肤精灵图全有或全无且 mcmeta 原版能读、宽高和图一致、两种语言的键齐全，以及滚动、数字输入、过渡、页签宽度、矩形和拖放规则的逻辑。
 - `./gradlew :apoc-ui:runGameTestServer`：库在专用服务器上能单独加载（不碰客户端类），jar 里三套皮肤的样式都在、读得干净，copper 的写全。
 - `./gradlew :apoc-ui:runClient -PuiScenes`：在标题画面打开组件样板（一个商店、一个拖放测试，数据是编的，不进 jar），按英文和中文、854 × 480、960 × 720、1280 × 720、1920 × 1080 四种窗口、窗口允许的每个界面尺寸（1–4）各拍一张，再拍几张特定状态（禁用按钮的原因、接受的放置、拿起的物品、拖进回收栏、物品提示框），存到 `apoc-ui/run/screenshots/apoc-ui-<场景>-<语言>-<宽>x<高>-s<尺寸>.png` 后退出。和画面环境无关（纯 2D，不受光影影响）。

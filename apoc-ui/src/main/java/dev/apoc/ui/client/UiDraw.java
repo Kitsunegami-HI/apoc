@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Drawing helpers in the style of the skin in effect ({@link UiSkin#get}): sprites (stretched as their mcmeta says), tinted sprites, text that never runs
+ * Drawing helpers in the style of the skin in use: sprites (stretched as their mcmeta says), tinted sprites, text that never runs
  * past its box (cut with "..." when too long, so the caller can show the whole of it on hover), outlines and fills.
  */
 public final class UiDraw {
@@ -23,7 +23,7 @@ public final class UiDraw {
         return Minecraft.getInstance().font;
     }
 
-    /** A sprite of the GUI atlas; one of {@link UiSprites} is the skin in effect's. */
+    /** A sprite of the GUI atlas; one of {@link UiSprites} is the skin's own. */
     public static void sprite(GuiGraphics g, ResourceLocation sprite, Rect r) {
         sprite(g, sprite, r.x(), r.y(), r.width(), r.height());
     }

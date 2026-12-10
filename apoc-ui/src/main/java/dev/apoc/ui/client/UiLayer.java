@@ -10,12 +10,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
 /**
  * What a screen of apoc-ui widgets shares above them: drag and drop between widgets, and tooltips drawn last (over
- * everything) in the skin's colours (the skin in effect where the tooltip was asked for). {@link UiScreen} owns one and passes it its mouse and key events first; a screen
+ * everything) in the skin's colours. {@link UiScreen} owns one and passes it its mouse and key events first; a screen
  * that cannot extend it implements {@link UiHost} and does the same.
  *
  * <p>A drag starts when a source ({@link ItemGrid}) is pressed and the mouse moves a few pixels, and ends where the
@@ -27,8 +26,6 @@ public final class UiLayer {
     static final double DRAG_SLOP = 3;
 
     private final List<DropTarget> targets = new ArrayList<>();
-    /** The skin each target was added in, if not the screen's. */
-    private final Map<DropTarget, ResourceLocation> targetSkins = new IdentityHashMap<>();
     @Nullable
     private UiDrag pressed;
     @Nullable
@@ -43,8 +40,6 @@ public final class UiLayer {
     @Nullable
     private List<Component> tooltip;
     private ItemStack tooltipStack = ItemStack.EMPTY;
-    /** The skin in effect where the tooltip was asked for: it is drawn in it. */
-    private UiSkin tooltipSkin = UiSkin.byDefault();
 
     /** The layer of the screen showing now, if it is an apoc-ui screen. */
     @Nullable
@@ -56,24 +51,16 @@ public final class UiLayer {
     // --- drop targets
 
     public <T extends DropTarget> T addTarget(T target) {
-        return addTarget(target, null);
-    }
-
-    /** A target that marks itself in skin {@code skin} (null: the screen's). */
-    public <T extends DropTarget> T addTarget(T target, @Nullable ResourceLocation skin) {
         targets.add(target);
-        if (skin != null) targetSkins.put(target, skin);
         return target;
     }
 
     public void removeTarget(DropTarget target) {
         targets.remove(target);
-        targetSkins.remove(target);
     }
 
     public void clearTargets() {
         targets.clear();
-        targetSkins.clear();
     }
 
     public List<DropTarget> targets() {
@@ -198,8 +185,7 @@ public final class UiLayer {
     /**
      * Shows {@code lines} as this frame's tooltip, over everything (the last call in a frame wins). Lines without a
      * colour of their own take the skin's: the first {@code text.tooltip_title} if there are several, the rest
-     * {@code text.body}, as the skin has them in tooltips. For a line in another of the skin's colours use
-     * {@link UiSkin#tooltipColour}.
+     * {@code text.body}. For a line in another of the skin's colours use {@link UiSkin#tooltipColour}.
      */
     public void tooltip(List<Component> lines) {
         if (lines.isEmpty()) return;
@@ -214,7 +200,6 @@ public final class UiLayer {
         }
         tooltip = styled;
         tooltipStack = ItemStack.EMPTY;
-        tooltipSkin = skin;
     }
 
     public void tooltip(Component line) {
@@ -231,7 +216,6 @@ public final class UiLayer {
         lines.addAll(extra);
         tooltip = lines;
         tooltipStack = stack;
-        tooltipSkin = UiSkin.get();
     }
 
     // --- drawing, after the widgets
@@ -243,10 +227,7 @@ public final class UiLayer {
             DropTarget over = targetAt(mouseX, mouseY);
             for (DropTarget t : targets) {
                 DropCheck c = check(t);
-                if (c.ignored()) continue;
-                try (UiSkin.Scope in = UiSkin.use(skinOf(t))) {
-                    t.renderDropState(g, c, t == over);
-                }
+                if (!c.ignored()) t.renderDropState(g, c, t == over);
             }
             g.pose().pushPose();
             g.pose().translate(0, 0, 232);
@@ -257,26 +238,16 @@ public final class UiLayer {
             tooltip = null;
             tooltipStack = ItemStack.EMPTY;
             if (over != null && check(over).denied()) {
-                tooltipSkin = skinOf(over);
-                tooltip = List.of(check(over).reason().copy().withColor(tooltipSkin.tooltipColour(UiSkin.NEGATIVE)));
+                tooltip = List.of(check(over).reason().copy().withColor(UiSkin.get().tooltipColour(UiSkin.NEGATIVE)));
             } else if (over == null && carried) {
-                tooltipSkin = UiSkin.get();
-                tooltip = List.of(Component.translatable("apoc_ui.drag.carrying").withColor(tooltipSkin.tooltipColour(UiSkin.MUTED)));
+                tooltip = List.of(Component.translatable("apoc_ui.drag.carrying").withColor(UiSkin.get().tooltipColour(UiSkin.MUTED)));
             }
         }
         if (tooltip != null) {
-            try (UiSkin.Scope in = UiSkin.use(tooltipSkin)) {
-                if (tooltipStack.isEmpty()) g.renderComponentTooltip(UiDraw.font(), tooltip, mouseX, mouseY);
-                else g.renderTooltip(UiDraw.font(), tooltip, tooltipStack.getTooltipImage(), tooltipStack, mouseX, mouseY);
-            }
+            if (tooltipStack.isEmpty()) g.renderComponentTooltip(UiDraw.font(), tooltip, mouseX, mouseY);
+            else g.renderTooltip(UiDraw.font(), tooltip, tooltipStack.getTooltipImage(), tooltipStack, mouseX, mouseY);
         }
         tooltip = null;
         tooltipStack = ItemStack.EMPTY;
-    }
-
-    /** The skin {@code target} marks itself in. */
-    private UiSkin skinOf(DropTarget target) {
-        ResourceLocation id = targetSkins.get(target);
-        return id != null ? UiSkin.of(id) : UiSkin.get();
     }
 }

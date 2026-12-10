@@ -34,8 +34,8 @@ import java.util.Optional;
  * changes. Unknown sections and keys are kept, so a mod can keep colours and sizes of its own in the skin (read with a
  * default of its own). A bad entry is skipped and reported; the rest still loads.
  *
- * <p>{@code tooltip} is optional: the colours of {@code text} as they look in a tooltip, under the same names, for a skin
- * whose tooltips are dark and panels light (or the other way round). One it leaves out is its {@code text} colour.
+ * <p>{@code tooltip} is optional: the {@code text} colours as they are in tooltips, under the same names, for a skin whose
+ * tooltips are dark and panels light. Where there is none, the {@code text} colour is used.
  *
  * <p>Common code (no client classes), so a server-side test can check the files the library ships.
  */
@@ -106,30 +106,6 @@ public record SkinSpec(Optional<String> name, Optional<Boolean> shadow, Map<Stri
         Map<String, Integer> m = new LinkedHashMap<>(below.metrics);
         m.putAll(metrics);
         return new SkinSpec(name.isPresent() ? name : below.name, shadow.isPresent() ? shadow : below.shadow, c, m);
-    }
-
-    /** The section of text colours, and the optional one of the same colours in tooltips. */
-    public static final String TEXT = "text.", TOOLTIP = "tooltip.";
-
-    /**
-     * This skin with a {@code tooltip} colour for each {@code text} colour it gives, so laid over another skin its text
-     * colours are not hidden in tooltips by the other's {@code tooltip} ones.
-     */
-    public SkinSpec withTooltips() {
-        Map<String, Integer> c = new LinkedHashMap<>(colours);
-        colours.forEach((key, colour) -> {
-            if (key.startsWith(TEXT)) c.putIfAbsent(TOOLTIP + key.substring(TEXT.length()), colour);
-        });
-        return new SkinSpec(name, shadow, c, metrics);
-    }
-
-    /** What of the library's own ({@code shadow}, and each standard colour and size) this skin does not give. */
-    public List<String> leftOut() {
-        List<String> out = new ArrayList<>();
-        if (shadow.isEmpty()) out.add("shadow");
-        for (String key : STANDARD_COLOURS.keySet()) if (!colours.containsKey(key)) out.add(key);
-        for (String key : STANDARD_METRICS.keySet()) if (!metrics.containsKey(key)) out.add(key);
-        return out;
     }
 
     /** A skin read from json, and what was wrong with it (entries skipped). */
