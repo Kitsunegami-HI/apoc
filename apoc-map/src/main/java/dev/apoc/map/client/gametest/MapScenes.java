@@ -24,6 +24,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Difficulty;
@@ -50,7 +51,8 @@ import org.slf4j.Logger;
  * -PmapScenes}): it creates a normal world from a fixed seed, generates the 32 × 32 chunks of the shard around spawn
  * (as pre-generation would), lets them unload, surveys them and logs how long that took and how big the result is
  * ("apoc-map bench"), then opens a screen with the map and takes each picture
- * ({@code screenshots/apoc-map-<scene>.png} in the run directory). Then it leaves for a second, empty world (the void
+ * ({@code screenshots/apoc-map-<scene>.png} in the run directory). Next, from the ground of that world, the silhouette of
+ * a hull built out of sight: behind a ridge, high up, overhead. Then it leaves for a second, empty world (the void
  * preset: sky all round, as around the ark) and photographs the far view ({@code FarTerrain}) there from a few eyes,
  * as from an ark's deck: the surveyed shard laid out 5 × 5 times about {@link #FAR_DROP} blocks below, with real blocks
  * in the scene to see what covers what. It logs how each picture was composited, how many shards and quads were drawn
@@ -70,12 +72,19 @@ public final class MapScenes {
     /** Server time per tick spent generating the shard. */
     private static final long GENERATE_NANOS = 40_000_000L;
 
-    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, LEAVING, VOID_TITLE, VOID_LOADING, VOID_WARMING, FAR, DONE }
+    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, HULL, LEAVING, VOID_TITLE, VOID_LOADING, WARMING, FAR, DONE }
 
     private record Scene(String name, Consumer<TerrainMapWidget> setUp) {}
 
-    /** A picture of the far view from the void world: where the eye is, which way it looks, and the time of day. */
-    private record FarScene(String name, Vec3 eye, float yaw, float pitch, long dayTime) {}
+    /**
+     * A picture of the far view: where the eye is, which way it looks, the time of day, and in the ground pictures where
+     * the silhouette's corner goes.
+     */
+    private record FarScene(String name, Vec3 eye, float yaw, float pitch, long dayTime, @Nullable Vec3 silhouette) {
+        FarScene(String name, Vec3 eye, float yaw, float pitch, long dayTime) {
+            this(name, eye, yaw, pitch, dayTime, null);
+        }
+    }
 
     /** Render distance for every picture, in chunks: vanilla's terrain fog ends at 192 blocks. */
     private static final int RENDER_DISTANCE = 12;
@@ -114,9 +123,18 @@ public final class MapScenes {
             new FarScene("far_dusk", EYE, 180, 20, 12600));
     /** The shard's tiles by level of detail, kept from the first world for the far pictures in the second. */
     private static final java.util.Map<Integer, TerrainTile> captured = new java.util.concurrent.ConcurrentHashMap<>();
-    private static int farIndex = -1;
+    /** The far pictures being taken: first from the ground, then in the void world. */
+    private static List<FarScene> pictures = List.of();
+    private static int farIndex = -1, taken;
     private static long cpuSum, gpuSum;
-    private static int gpuFrames;
+    private static int cpuFrames, gpuFrames;
+
+    // A stand-in for the ark's hull, seen from the ground. Built above the nether's roof, so the overworld's pictures
+    // hold its silhouette and no real block of it (nor Distant Horizons' level of detail of one).
+    private static final ResourceLocation HULL_ID = ApocMap.id("scenes/hull");
+    private static final BlockPos HULL = new BlockPos(0, 160, 0);
+    private static final int HULL_LENGTH = 160, HULL_WIDTH = 56, HULL_HEIGHT = 60;
+    private static volatile boolean hullSampled;
 
     private static volatile Stage stage = Stage.TITLE;
     private static int ticks, frames, index = -1;
@@ -162,6 +180,8 @@ public final class MapScenes {
                     mc.setScreen(new TitleScreen());
                 } else if (mc.screen instanceof TitleScreen) {
                     mc.options.renderDistance().set(RENDER_DISTANCE);
+                    // Distant Horizons turns vanilla's clouds off and the game saves that: on again for a run without it.
+                    mc.options.cloudStatus().set(net.minecraft.client.CloudStatus.FANCY);
                     // The window may not have focus while the scenes run; a paused game would stop generating.
                     mc.options.pauseOnLostFocus = false;
                     createWorld(mc);
@@ -219,7 +239,7 @@ public final class MapScenes {
             case FAR -> {
                 ticks++;
                 keepFlying(mc);
-                FarScene scene = FAR_SCENES.get(farIndex);
+                FarScene scene = pictures.get(farIndex);
                 // A teleport sent while the client is still settling into the world can be lost: send it again.
                 if (ticks % 40 == 0 && !atEye(mc, scene)) {
                     LOG.info("apoc-map scene {}: not at the eye yet (at {}, pitch {}, flying {}, alive {}); sending again", scene.name(),
@@ -227,6 +247,9 @@ public final class MapScenes {
                             mc.player != null && mc.player.getAbilities().flying, mc.player != null && mc.player.isAlive());
                     sendToEye(mc, scene);
                 }
+            }
+            case HULL -> {
+                if (hullSampled) startPictures(groundScenes());
             }
             case LEAVING -> {
                 // As the pause menu's "Save and Quit to Title" does.
@@ -244,8 +267,6 @@ public final class MapScenes {
             case VOID_LOADING -> {
                 if (mc.player != null && mc.level != null && mc.getSingleplayerServer() != null) {
                     MinecraftServer server = mc.getSingleplayerServer();
-                    stage = Stage.VOID_WARMING;
-                    ticks = 0;
                     server.execute(() -> {
                         ServerLevel level = server.overworld();
                         level.setDayTime(6000);
@@ -264,10 +285,10 @@ public final class MapScenes {
                             Level.OVERWORLD, shard.minBlockX() - r, shard.minBlockZ() - r, shard.minBlockX() + ShardPos.SIZE_BLOCKS + r - 1,
                             shard.minBlockZ() + ShardPos.SIZE_BLOCKS + r - 1, new Vec3(-shard.minBlockX() - 256, -FAR_DROP, -shard.minBlockZ() - 256),
                             dev.apoc.map.client.FarTerrain.FarView.DEFAULT_RADIUS));
-                    nextFar();
+                    startPictures(FAR_SCENES);
                 }
             }
-            case VOID_WARMING -> {
+            case WARMING -> {
                 keepFlying(mc);
                 if (++ticks >= (net.neoforged.fml.ModList.get().isLoaded("distanthorizons") ? FAR_WARM_UP_DH : FAR_WARM_UP)) {
                     stage = Stage.FAR;
@@ -279,21 +300,37 @@ public final class MapScenes {
         }
     }
 
+    private static void startPictures(List<FarScene> list) {
+        pictures = list;
+        farIndex = -1;
+        stage = Stage.WARMING;
+        nextFar();
+    }
+
     /** Moves the player (flying) to the next far scene's eye and sets the mesh up for it; quits after the last. */
     private static void nextFar() {
         Minecraft mc = Minecraft.getInstance();
         frames = 0;
         ticks = 0;
         farIndex++;
-        if (farIndex >= FAR_SCENES.size()) {
+        if (farIndex >= pictures.size()) {
+            if (pictures != FAR_SCENES) {
+                // On to the view from the ark, in a world of its own with nothing below.
+                dev.apoc.map.client.FarTerrain.hideSilhouette(HULL_ID);
+                stage = Stage.LEAVING;
+                return;
+            }
             stage = Stage.DONE;
-            LOG.info("apoc-map scenes done: {} pictures in {}", SCENES.size() + FAR_SCENES.size(), mc.gameDirectory.toPath().resolve("screenshots"));
+            LOG.info("apoc-map scenes done: {} pictures in {}", taken, mc.gameDirectory.toPath().resolve("screenshots"));
             mc.stop();
             return;
         }
-        FarScene scene = FAR_SCENES.get(farIndex);
+        FarScene scene = pictures.get(farIndex);
         LOG.info("apoc-map scene {}", scene.name());
-        cpuSum = gpuSum = gpuFrames = 0;
+        cpuSum = gpuSum = cpuFrames = gpuFrames = 0;
+        if (scene.silhouette() != null && System.getProperty("apoc.map.scenes.noFar") == null) {
+            dev.apoc.map.client.FarTerrain.showSilhouette(dev.apoc.map.client.FarTerrain.SilhouetteView.of(HULL_ID, Level.OVERWORLD, scene.silhouette()));
+        }
         sendToEye(mc, scene);
     }
 
@@ -311,10 +348,102 @@ public final class MapScenes {
         });
     }
 
-    /** Whether the client's player has reached the far scene's eye, and hovers there. */
+    /** Whether the client's player has reached the far scene's eye and hovers there, at the scene's time of day. */
     private static boolean atEye(Minecraft mc, FarScene scene) {
         return mc.player != null && mc.player.isAlive() && mc.player.getAbilities().flying
-                && mc.player.position().distanceTo(scene.eye()) < 0.5 && Math.abs(mc.player.getXRot() - scene.pitch()) < 0.5f;
+                && mc.player.position().distanceTo(scene.eye()) < 0.5 && Math.abs(mc.player.getXRot() - scene.pitch()) < 0.5f
+                // The time of day reaches the client up to a second later.
+                && mc.level != null && mc.level.getDayTime() == scene.dayTime();
+    }
+
+    /** The hull: a keel curving up to both ends and to the sides, a deck, and a bridge towards the stern (west). */
+    private static void buildHull(ServerLevel level) {
+        var keel = net.minecraft.world.level.block.Blocks.DEEPSLATE_BRICKS.defaultBlockState();
+        var deck = net.minecraft.world.level.block.Blocks.SPRUCE_PLANKS.defaultBlockState();
+        var bridge = net.minecraft.world.level.block.Blocks.WHITE_CONCRETE.defaultBlockState();
+        for (int x = 0; x < HULL_LENGTH; x++) {
+            double u = (x + 0.5) / HULL_LENGTH * 2 - 1, half = HULL_WIDTH / 2.0 * Math.sqrt(1 - u * u);
+            for (int z = 0; z < HULL_WIDTH; z++) {
+                double across = z + 0.5 - HULL_WIDTH / 2.0;
+                if (Math.abs(across) > half) continue;
+                double v = across / half;
+                hullBlock(level, x, (int) (20 * (0.5 * u * u + 0.5 * v * v)), z, keel);
+                hullBlock(level, x, 22, z, deck);
+                if (u > -0.7 && u < -0.2 && Math.abs(across) < 10) hullBlock(level, x, 44, z, bridge);
+                if (u > -0.5 && u < -0.4 && Math.abs(across) < 4) hullBlock(level, x, HULL_HEIGHT - 1, z, bridge);
+            }
+        }
+    }
+
+    private static void hullBlock(ServerLevel level, int x, int y, int z, net.minecraft.world.level.block.state.BlockState state) {
+        level.setBlock(HULL.offset(x, y, z), state, net.minecraft.world.level.block.Block.UPDATE_CLIENTS | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+    }
+
+    /** A place to look at the hull from: feet, a direction (unit, level), and how steeply the ridge in that direction rises. */
+    private record Lookout(Vec3 feet, double dx, double dz, double elevation, double distance) {
+        FarScene scene(String name, double pitch, long dayTime, double away, double up) {
+            Vec3 c = feet.add(dx * away, 1.62 + up, dz * away);
+            return new FarScene(name, feet, (float) Math.toDegrees(Math.atan2(-dx, dz)), (float) pitch, dayTime,
+                    c.subtract(HULL_LENGTH / 2.0, HULL_HEIGHT / 2.0, HULL_WIDTH / 2.0));
+        }
+    }
+
+    /**
+     * Where in the surveyed shard a ridge {@code from} to {@code to} blocks off rises highest above everything nearer (but
+     * no more than 25 degrees: a ridge, not a cliff in front), looking roughly north or south (the hull lies east to west,
+     * so broadside on). With {@code open}, the opposite: where nothing up to {@code to} blocks off rises at all.
+     */
+    private static Lookout lookout(double from, double to, boolean open) {
+        TerrainTile t = captured.get(0);
+        int step = TerrainTile.step(0);
+        Lookout best = null;
+        double bestRise = Double.NEGATIVE_INFINITY;
+        for (int sz = 2; sz < t.side() - 2; sz += 4) {
+            for (int sx = 2; sx < t.side() - 2; sx += 4) {
+                if (!t.known(sx, sz)) continue;
+                Vec3 feet = new Vec3(shard.minBlockX() + sx * step + 2.5, t.height(sx, sz) + 2, shard.minBlockZ() + sz * step + 2.5);
+                for (int k = -4; k <= 4; k++) {
+                    for (int sign = -1; sign <= 1; sign += 2) {
+                        double a = Math.toRadians(k * 10), dx = Math.sin(a), dz = sign * Math.cos(a), near = 0, ridge = Double.NEGATIVE_INFINITY, at = 0;
+                        for (double d = 6; d <= to; d += step) {
+                            int x = (int) Math.floor((feet.x + dx * d - shard.minBlockX()) / step), z = (int) Math.floor((feet.z + dz * d - shard.minBlockZ()) / step);
+                            if (x < 0 || z < 0 || x >= t.side() || z >= t.side() || !t.known(x, z)) break;
+                            double e = Math.atan2(t.height(x, z) - feet.y - 1.62, d);
+                            if (d < from) near = Math.max(near, e);
+                            else if (e > ridge) {
+                                ridge = e;
+                                at = d;
+                            }
+                        }
+                        double rise = open ? -Math.max(near, ridge) : ridge - near;
+                        if (rise > bestRise && (open ? at > to / 2 : ridge < Math.toRadians(25))) {
+                            bestRise = rise;
+                            best = new Lookout(feet, dx, dz, ridge, at);
+                        }
+                    }
+                }
+            }
+        }
+        LOG.info("apoc-map scenes: a ridge {} blocks off, {} degrees up and {} above what is nearer, seen from {}", (int) best.distance,
+                (int) Math.toDegrees(best.elevation), (int) Math.toDegrees(bestRise), best.feet);
+        return best;
+    }
+
+    /** The hull's silhouette from the ground, in the surveyed world. */
+    private static List<FarScene> groundScenes() {
+        // A ridge vanilla draws, and one beyond the render distance, which only Distant Horizons draws.
+        Lookout near = lookout(50, 150, false), far = lookout(220, 480, false), open = lookout(20, 250, true);
+        double nearPitch = -Math.toDegrees(near.elevation), farPitch = -Math.toDegrees(far.elevation);
+        return List.of(
+                // The hull's middle level with the ridge: its lower half behind it.
+                near.scene("sil_ridge", nearPitch, 6000, 420, 420 * Math.tan(near.elevation)),
+                // The same with the far ridge: whole where nothing draws that ridge, half hidden where Distant Horizons does.
+                far.scene("sil_ridge_far", farPitch, 6000, 540, 540 * Math.tan(far.elevation)),
+                // As it would hang over a region, above the clouds: at noon and at sunset.
+                open.scene("sil_high", -25, 6000, 500, 240),
+                open.scene("sil_dusk", -25, 12600, 500, 240),
+                // Nearly overhead: its underside.
+                open.scene("sil_over", -70, 6000, 80, 280));
     }
 
     /** Fills a box of {@code state}: x and z {@code rx}, {@code rz} each way of {@code base}, {@code height} blocks up. */
@@ -384,20 +513,26 @@ public final class MapScenes {
         Minecraft mc = Minecraft.getInstance();
         String name = "apoc-map-" + SCENES.get(index).name() + ".png";
         if (ticks >= TILE_TIMEOUT) LOG.warn("apoc-map scene {}: not every tile arrived", name);
+        taken++;
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
         next();
     }
 
     private static void farFrame() {
         Minecraft mc = Minecraft.getInstance();
-        FarScene scene = FAR_SCENES.get(farIndex);
+        FarScene scene = pictures.get(farIndex);
         if (!atEye(mc, scene)) {
             if (ticks >= TILE_TIMEOUT) throw new IllegalStateException("apoc-map scene " + scene.name() + ": the player never reached the eye");
             return;
         }
-        if (++frames < FAR_SETTLE_FRAMES) return;
-        if (frames > FAR_SETTLE_FRAMES - FAR_MEASURE_FRAMES) {
+        if (scene.silhouette() != null && dev.apoc.map.client.SilhouetteClient.get(HULL_ID) == null) {
+            if (ticks >= TILE_TIMEOUT) throw new IllegalStateException("apoc-map scene " + scene.name() + ": the silhouette never arrived");
+            return;
+        }
+        if (++frames <= FAR_SETTLE_FRAMES) return;
+        if (frames <= FAR_SETTLE_FRAMES + FAR_MEASURE_FRAMES) {
             cpuSum += dev.apoc.map.client.FarTerrain.lastMicros();
+            cpuFrames++;
             long gpu = dev.apoc.map.client.FarTerrain.lastGpuMicros();
             if (gpu >= 0) {
                 gpuSum += gpu;
@@ -406,10 +541,11 @@ public final class MapScenes {
         }
         if (frames < FAR_SETTLE_FRAMES + FAR_MEASURE_FRAMES) return;
         String name = "apoc-map-" + scene.name() + ".png";
-        LOG.info("apoc-map scene {}: composited {}; {} shards, {} quads, {} KB of meshes; per frame {} us render thread, {} us GPU (mean of {} frames); "
+        taken++;
+        LOG.info("apoc-map scene {}: composited {}; {} shards, {} quads, {} KB of meshes, {} silhouette quads; per frame {} us render thread, {} us GPU (mean of {} frames); "
                         + "render distance {}; GPU {}", name, dev.apoc.map.client.FarTerrain.lastTiming(), dev.apoc.map.client.FarTerrain.lastShards(),
-                dev.apoc.map.client.FarTerrain.lastQuads(), dev.apoc.map.client.FarTerrain.meshBytes() / 1024, cpuSum / FAR_MEASURE_FRAMES,
-                gpuFrames == 0 ? -1 : gpuSum / gpuFrames, FAR_MEASURE_FRAMES, mc.options.getEffectiveRenderDistance(),
+                dev.apoc.map.client.FarTerrain.lastQuads(), dev.apoc.map.client.FarTerrain.meshBytes() / 1024, dev.apoc.map.client.FarTerrain.lastSilhouetteQuads(), cpuSum / cpuFrames,
+                gpuFrames == 0 ? -1 : gpuSum / gpuFrames, cpuFrames, mc.options.getEffectiveRenderDistance(),
                 com.mojang.blaze3d.platform.GlUtil.getRenderer());
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
         nextFar();
@@ -420,9 +556,22 @@ public final class MapScenes {
         ticks = 0;
         index++;
         if (index >= SCENES.size()) {
-            // On to the far mesh, in a world of its own with nothing below.
+            // On to the ark's silhouette, seen from the ground of this world.
             mc().setScreen(null);
-            stage = Stage.LEAVING;
+            stage = Stage.HULL;
+            MinecraftServer server = mc().getSingleplayerServer();
+            server.execute(() -> {
+                ServerLevel nether = server.getLevel(Level.NETHER);
+                buildHull(nether);
+                long start = System.nanoTime();
+                var box = net.minecraft.world.level.levelgen.structure.BoundingBox.fromCorners(HULL, HULL.offset(HULL_LENGTH - 1, HULL_HEIGHT - 1, HULL_WIDTH - 1));
+                dev.apoc.map.Silhouettes.sample(nether, box, HULL_ID).whenComplete((sil, e) -> {
+                    if (e != null) throw new IllegalStateException("the hull's silhouette", e);
+                    LOG.info("apoc-map bench: silhouette of a {} x {} x {} hull: {} of {} columns, {} bytes, sampled in {} ms", HULL_LENGTH, HULL_HEIGHT, HULL_WIDTH,
+                            sil.filled(), sil.cellsX() * sil.cellsZ(), sil.encode().length, (System.nanoTime() - start) / 1_000_000);
+                    hullSampled = true;
+                });
+            });
             return;
         }
         LOG.info("apoc-map scene {}", SCENES.get(index).name());

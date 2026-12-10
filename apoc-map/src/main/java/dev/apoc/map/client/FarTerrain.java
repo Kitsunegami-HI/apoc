@@ -162,10 +162,19 @@ public final class FarTerrain {
     private static final Map<ResourceLocation, SilhouetteView> SILHOUETTES = new LinkedHashMap<>();
     private static final FarSilhouettes SILHOUETTE_MESHES = new FarSilhouettes();
     private static final List<SilhouetteView> SILHOUETTES_HERE = new ArrayList<>();
-    /** Silhouettes are drawn at this fraction of the screen's size and blurred when composited: a haze, not a model. */
-    static final int SILHOUETTE_DOWNSCALE = 4;
+    /**
+     * Silhouettes are drawn about this many pixels high whatever the screen's size, and blurred when composited: a haze,
+     * not a model, and the same haze on every screen.
+     */
+    static final int SILHOUETTE_HEIGHT = 270;
     /** The blur, in texels of the silhouettes' target. */
-    static final float SILHOUETTE_BLUR = 1.0f;
+    static final float SILHOUETTE_BLUR = 2f;
+    /**
+     * How much of the air lies over a silhouette. Without a shader pack it is vanilla's sky colour, laid over it: what is
+     * behind (the sun) stays hidden. A pack's sky is another colour, which only the picture knows: there the silhouette
+     * lets that much of the picture through instead.
+     */
+    static final float SILHOUETTE_HAZE = 0.5f;
     private static final Logger LOG = LogUtils.getLogger();
     @Nullable
     private static TextureTarget far, silhouettes;
@@ -314,7 +323,7 @@ public final class FarTerrain {
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
         if (view != null) far = fit(far, main.width, main.height);
         if (!SILHOUETTES.isEmpty()) {
-            int w = silhouetteSize(main.width), h = silhouetteSize(main.height);
+            int scale = silhouetteScale(main), w = Math.max(1, main.width / scale), h = Math.max(1, main.height / scale);
             boolean made = silhouettes == null || silhouettes.width != w || silhouettes.height != h;
             silhouettes = fit(silhouettes, w, h);
             if (made) silhouettes.setFilterMode(GL11.GL_LINEAR);
@@ -322,8 +331,9 @@ public final class FarTerrain {
         main.bindWrite(true);
     }
 
-    private static int silhouetteSize(int screen) {
-        return Math.max(1, screen / SILHOUETTE_DOWNSCALE);
+    /** Screen pixels per pixel of the silhouettes' target. */
+    static int silhouetteScale(RenderTarget main) {
+        return Math.max(1, Math.round(main.height / (float) SILHOUETTE_HEIGHT));
     }
 
     /** Right after the sky: note the frame's camera, then composite now, later in DH's event, or after the pack. */
@@ -391,9 +401,11 @@ public final class FarTerrain {
         FarView v = view;
         if (v != null && (!v.shownIn().equals(level.dimension()) || far == null || far.width != main.width || far.height != main.height)) v = null;
         SILHOUETTES_HERE.clear();
-        if (silhouettes != null && silhouettes.width == silhouetteSize(main.width) && silhouettes.height == silhouetteSize(main.height)) {
+        int scale = silhouetteScale(main);
+        if (silhouettes != null && silhouettes.width == Math.max(1, main.width / scale) && silhouettes.height == Math.max(1, main.height / scale)) {
             for (SilhouetteView sv : SILHOUETTES.values()) if (sv.shownIn().equals(level.dimension())) SILHOUETTES_HERE.add(sv);
         }
+        if (SILHOUETTES_HERE.isEmpty()) SILHOUETTE_MESHES.lastQuads = 0;
         if (v == null && SILHOUETTES_HERE.isEmpty()) return;
         long start = System.nanoTime();
         if (MEASURE) GPU.begin();
@@ -425,14 +437,17 @@ public final class FarTerrain {
 
         if (v != null) {
             begin(far);
+            terrain.safeGetUniform("Haze").set(0f, 0f, 0f, 0f);
             MESHES.draw(v, camera, MODEL_VIEW, FAR_PROJECTION, terrain, frame);
-            composite(main, far, 0, v.radius() * 0.2, v.radius(), useWorld, dh);
+            composite(main, far, 0, 1, v.radius() * 0.2, v.radius(), useWorld, dh);
         }
         if (!SILHOUETTES_HERE.isEmpty()) {
             begin(silhouettes);
+            Vec3 sky = level.getSkyColor(camera, partialTick);
+            terrain.safeGetUniform("Haze").set((float) sky.x, (float) sky.y, (float) sky.z, byPack ? 0 : SILHOUETTE_HAZE);
             // Nothing to lay over until the client has been sent it. Haze from the camera on: it is always far off.
             if (SILHOUETTE_MESHES.draw(SILHOUETTES_HERE, camera, MODEL_VIEW, FAR_PROJECTION, terrain)) {
-                composite(main, silhouettes, SILHOUETTE_BLUR, 0, silhouetteRadius, useWorld, dh);
+                composite(main, silhouettes, SILHOUETTE_BLUR, byPack ? 1 - SILHOUETTE_HAZE : 1, 0, silhouetteRadius, useWorld, dh);
             } else {
                 main.bindWrite(true);
             }
@@ -471,9 +486,10 @@ public final class FarTerrain {
      * draws into it, DH leaves it bound after its copy, and after the level it holds the final image). No reading back of
      * GL state: on a threaded driver that waits for the GPU.
      *
-     * @param blur texels of {@code source} to blur over (0: none)
+     * @param blur    texels of {@code source} to blur over (0: none)
+     * @param opacity how much of it shows over the picture, at most
      */
-    private static void composite(RenderTarget main, TextureTarget source, float blur, double fogStart, double fogEnd, boolean useWorld, DhState dh) {
+    private static void composite(RenderTarget main, TextureTarget source, float blur, float opacity, double fogStart, double fogEnd, boolean useWorld, DhState dh) {
         main.bindWrite(true);
         ShaderInstance sh = FarSetup.composite;
         boolean useDh = dh.depth() != 0;
@@ -482,6 +498,7 @@ public final class FarTerrain {
         sh.safeGetUniform("FogStart").set((float) fogStart);
         sh.safeGetUniform("FogEnd").set((float) fogEnd);
         sh.safeGetUniform("Blur").set(blur);
+        sh.safeGetUniform("Opacity").set(opacity);
         sh.safeGetUniform("SourceTexel").set(1f / source.width, 1f / source.height);
         sh.safeGetUniform("UseWorld").set(useWorld ? 1 : 0);
         sh.safeGetUniform("UseDh").set(useDh ? 1 : 0);
