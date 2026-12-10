@@ -2,6 +2,7 @@ package dev.apoc.medical.illness;
 
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.infection.Infection;
@@ -50,6 +51,16 @@ public final class Illnesses {
     /** The illnesses that can be caught: those that run by their own clock. */
     public static List<ResourceLocation> catchable() {
         return byId.keySet().stream().filter(id -> !DRIVEN.containsKey(id)).sorted().toList();
+    }
+
+    /** Catches {@code id}, from its beginning; nothing for someone who has it. */
+    public static void infect(Body body, ResourceLocation id) {
+        if (Subsystem.ILLNESS.on() && byId.containsKey(id) && !body.illnesses().containsKey(id)) body.setIllness(id, 0);
+    }
+
+    /** Cures {@code id}, if it is no further than {@code stage}; at any stage if that is 0. */
+    public static void cure(Body body, ResourceLocation id, int stage) {
+        if (stage == 0 || stage(body, id) <= stage) body.setIllness(id, -1);
     }
 
     /** The stage {@code id} is in, from 1; 0 for not having it. */

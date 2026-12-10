@@ -8,6 +8,7 @@ import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Part;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -46,11 +47,13 @@ import org.slf4j.Logger;
  *                      bleeding, which it only holds back)
  * @param cures         wounds it takes off the part for good, all of them at once, treated already or not (a surgery kit and
  *                      fractures)
+ * @param illnesses     illnesses it cures once it reaches full strength, each with the last stage it still does so; 0
+ *                      for any
  * @param classes       drug classes (analgesic, sedative, stimulant, anticoagulant, arcane), for interactions (M2)
  * @param load          drug load added by each use
  */
 public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Target target, Animation animation, List<Part> parts,
-        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> cures, List<String> classes, float load, Curve curve,
+        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> cures, Map<ResourceLocation, Integer> illnesses, List<String> classes, float load, Curve curve,
         List<Effect> effects, List<Effect> sideEffects) {
     private static final Codec<List<Part>> PARTS = Codec.STRING.comapFlatMap(id -> {
         Part p = Part.byId(id);
@@ -68,6 +71,7 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
             ResourceLocation.CODEC.listOf().optionalFieldOf("treats", List.of()).forGetter(Drug::treats),
             ResourceLocation.CODEC.listOf().optionalFieldOf("seeks", List.of()).forGetter(Drug::seeks),
             ResourceLocation.CODEC.listOf().optionalFieldOf("cures", List.of()).forGetter(Drug::cures),
+            Codec.unboundedMap(ResourceLocation.CODEC, ExtraCodecs.NON_NEGATIVE_INT).optionalFieldOf("illnesses", Map.of()).forGetter(Drug::illnesses),
             Codec.STRING.listOf().optionalFieldOf("classes", List.of()).forGetter(Drug::classes),
             Codec.floatRange(0, 1000).optionalFieldOf("load", 0f).forGetter(Drug::load),
             Curve.CODEC.optionalFieldOf("curve", Curve.INSTANT).forGetter(Drug::curve),

@@ -1,4 +1,15 @@
 {
+  "cough": {
+    "subtitle": "subtitles.apoc_medical.cough",
+    "sounds": [
+      {
+        "name": "minecraft:entity.panda.sneeze",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 0.8
+      }
+    ]
+  },
   "drug.wrap": {
     "subtitle": "subtitles.apoc_medical.drug.wrap",
     "sounds": [
