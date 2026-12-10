@@ -220,11 +220,11 @@ public final class SortieGameTests {
     @GameTest(template = EMPTY, batch = BATCH)
     public static void walkingOutExtracts(GameTestHelper h) {
         ServerPlayer walker = RaidTestPlayers.at(h, 1.5, 1, 1.5), teleporter = RaidTestPlayers.at(h, 1.5, 1, 1.5);
-        BlockPos spawn = h.getLevel().getSharedSpawnPos(), at = walker.blockPosition();
-        double distance = Math.hypot(at.getX() - spawn.getX(), at.getZ() - spawn.getZ());
+        Vec3 start = walker.position(), home = Vec3.atBottomCenterOf(h.getLevel().getSharedSpawnPos()).subtract(start).multiply(1, 0, 1);
+        Vec3 towardsHome = home.normalize();
         SortieTestHooks.record();
         try {
-            RaidConfig.RISK_MIN_DISTANCE.set(distance - 5);
+            RaidConfig.RISK_MIN_DISTANCE.set(home.length() - 5);
             for (ServerPlayer player : List.of(walker, teleporter)) {
                 Sorties.check(player);
                 h.assertTrue(Sorties.current(player).active(), "no sortie past the edge");
@@ -232,14 +232,13 @@ public final class SortieGameTests {
                 Intel.stampWith(player.server, stamped, Sorties.current(player).id());
                 player.getInventory().setItem(0, stamped);
             }
-            // The edge passes them by, as they would pass it.
-            Vec3 stood = walker.position();
-            RaidConfig.RISK_MIN_DISTANCE.set(distance + 5);
+            Vec3 out = start.add(towardsHome.scale(15));
+            walker.moveTo(out);
             Sorties.check(walker);
             h.assertFalse(Sorties.current(walker).active(), "the sortie still runs past the edge");
             h.assertTrue(walker.getInventory().getItem(0).isEmpty(), "walking out did not settle the intel: " + walker.getInventory().getItem(0));
-            h.assertTrue(walker.position().equals(stood), "walking out took the player to " + walker.position());
-            RaidConfig.RISK_MIN_DISTANCE.set(distance + 500);
+            h.assertTrue(walker.position().equals(out), "walking out took the player to " + walker.position());
+            teleporter.moveTo(start.add(towardsHome.scale(500)));
             Sorties.check(teleporter);
             h.assertFalse(Sorties.current(teleporter).active(), "the sortie still runs far out of the zone");
             List<SortieEvent> all = SortieTestHooks.stop();

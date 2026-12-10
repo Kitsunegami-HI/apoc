@@ -115,12 +115,17 @@ public final class Sorties {
 
     /** Starts or ends {@code player}'s sortie by where they are. */
     public static void check(ServerPlayer player) {
+        check(player, true);
+    }
+
+    /** @param onFoot whether they may have walked there: not from another dimension, or just logged in */
+    private static void check(ServerPlayer player, boolean onFoot) {
         if (player.isSpectator() || !player.isAlive()) return;
         boolean inRisk = RiskZones.contains(player.serverLevel(), player.blockPosition());
         boolean running = current(player).active();
         if (inRisk && !running && startsOnEntering()) start(player, player.blockPosition());
         else if (!inRisk && running) {
-            if (RiskZones.justOutside(player.serverLevel(), player.blockPosition(), BLOCKS_PER_TICK * RaidConfig.checkIntervalTicks())) {
+            if (onFoot && RiskZones.justOutside(player.serverLevel(), player.blockPosition(), BLOCKS_PER_TICK * RaidConfig.checkIntervalTicks())) {
                 extract(player, ON_FOOT, false);
             } else {
                 abandon(player);
@@ -157,8 +162,9 @@ public final class Sorties {
     private static Optional<SortieSummary> extract(ServerPlayer player, ResourceLocation method, boolean home) {
         Sortie sortie = current(player);
         if (!sortie.active()) return Optional.empty();
-        SortieSummary summary = Settlement.settle(player, sortie, method);
+        // Ended first: a reward may send the player anywhere, and where they come out must not end it again.
         end(player, sortie, SortieLedger.Ending.EXTRACTED);
+        SortieSummary summary = Settlement.settle(player, sortie, method);
         PlayerDifficulty.extracted(player);
         NeoForge.EVENT_BUS.post(new SortieEvent.Extract(player, sortie.id(), method));
         if (home) sendHome(player);
@@ -234,7 +240,7 @@ public final class Sorties {
 
     @SubscribeEvent
     static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) check(player);
+        if (event.getEntity() instanceof ServerPlayer player) check(player, false);
     }
 
     /** Back from the dead: the summary of the sortie they died on, if any; then a new sortie if they are in the risk zone. */
@@ -242,7 +248,7 @@ public final class Sorties {
     static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         if (!event.isEndConquered()) Debriefs.sendWaiting(player);
-        check(player);
+        check(player, false);
     }
 
     /** Logged in: a death's summary their client has not shown yet goes again, if they are alive. */
@@ -250,7 +256,7 @@ public final class Sorties {
     static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         Debriefs.sendWaiting(player);
-        check(player);
+        check(player, false);
     }
 
     /** Final death ends the dead player's sortie; a kill counts towards the killer's. */
