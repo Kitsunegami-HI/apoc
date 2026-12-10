@@ -13,22 +13,44 @@ import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.Treatments;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.net.TreatPackets;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelParticlesPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
 /**
  * Using a drug from an inventory slot on a chosen part, on oneself or someone near (#135, {@link Treatments}): the
- * checks and their reasons, someone who is up agreeing first, the use running on the server's clock, what stops it, and
- * the drug going on and the item being spent only at the end. Requests are made as the packet handler makes them.
+ * checks and their reasons, someone who is up agreeing first (to that drug and no other), the use running on the
+ * server's clock, what stops it, what the patient is told, and the drug going on and the item being spent only at the end. Requests are made as the packet handler makes them.
  */
 @GameTestHolder(ApocMedical.MODID)
 @PrefixGameTestTemplate(false)
@@ -120,8 +142,9 @@ public final class TreatGameTests {
     }
 
     /**
-     * Someone who is up is asked first: nothing starts until they agree; once they have, the same medic starts again
-     * without asking. Saying no starts nothing.
+     * Someone who is up is asked first: nothing starts until they agree; once they have, the same medic goes on with that
+     * drug without asking, but not with another. While a request is open, asking again sends them nothing. Saying no
+     * starts nothing, and the one who asked cannot ask again at once.
      */
     @GameTest(template = EMPTY)
     public static void upAsksFirst(GameTestHelper h) {
@@ -131,23 +154,166 @@ public final class TreatGameTests {
         other.moveTo(h.absoluteVec(new Vec3(0.5, 1, 2.5)));
         Bodies.of(patient).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
         medic.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get(), 2));
+        medic.getInventory().setItem(1, new ItemStack(MedicalItems.HERBAL_DRESSING.get(), 2));
         other.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get(), 2));
-        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.ASKED, "apoc_medical.treat.asking", "asking");
+        listen(patient);
+        for (int i = 0; i < 3; i++) {
+            expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.ASKED, "apoc_medical.treat.asking", "asking");
+        }
+        List<TreatPackets.Asked> asked = sent(patient, TreatPackets.Asked.class);
+        h.assertTrue(asked.size() == 1 && asked.getFirst().user() == medic.getId() && asked.getFirst().item() == MedicalItems.BANDAGE.get(),
+                "asked three times over, the patient should see one request, for the bandage; saw " + asked);
         h.assertFalse(Treatments.underWay(medic), "the use started before they agreed");
         Treatments.answer(patient, medic.getId(), true);
         h.assertTrue(Treatments.underWay(medic), "agreeing did not start the use");
         Treatments.cancel(medic);
-        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "again, having agreed");
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "the bandage again, having agreed");
         Treatments.cancel(medic);
+        expect(h, Treatments.request(medic, patient.getId(), 1, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "another drug, having agreed to the bandage");
         expect(h, Treatments.request(other, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "someone else asking");
         Treatments.answer(patient, other.getId(), false);
         h.assertFalse(Treatments.underWay(other), "saying no started the use");
         Treatments.answer(patient, other.getId(), true);
         h.assertFalse(Treatments.underWay(other), "an answer to a request already answered started the use");
+        expect(h, Treatments.request(other, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.REFUSED, "apoc_medical.treat.wait", "asking again after a no");
         leave(medic);
         leave(patient);
         leave(other);
         h.succeed();
+    }
+
+    /**
+     * Agreeing is to the drug one was shown: swapped for another in its slot meanwhile, it is refused, and the yes is
+     * worth nothing for either drug.
+     */
+    @GameTest(template = EMPTY)
+    public static void agreesToWhatWasShown(GameTestHelper h) {
+        ServerPlayer medic = survivor(h);
+        ServerPlayer patient = near(h);
+        Bodies.of(patient).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "asking with a bandage");
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.PAINKILLER.get()));
+        Treatments.answer(patient, medic.getId(), true);
+        h.assertFalse(Treatments.underWay(medic), "the patient agreed to a bandage and is given a painkiller");
+        expect(h, Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.ASKED, null, "the painkiller, never agreed to");
+        Treatments.answer(patient, medic.getId(), false);
+        medic.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        Treatments.Outcome again = Treatments.request(medic, patient.getId(), 0, Part.LEFT_ARM);
+        h.assertTrue(again.kind() != Treatments.Kind.STARTED, "a yes to a drug that was swapped out let it through later");
+        leave(medic);
+        leave(patient);
+        h.succeed();
+    }
+
+    /** The dead and spectators treat nobody, and do not get as far as asking. */
+    @GameTest(template = EMPTY)
+    public static void deadAndSpectatorsDoNot(GameTestHelper h) {
+        ServerPlayer ghost = survivor(h), dead = survivor(h);
+        ServerPlayer patient = near(h);
+        Bodies.of(patient).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        ghost.setGameMode(GameType.SPECTATOR);
+        dead.kill();
+        for (ServerPlayer p : List.of(ghost, dead)) p.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        h.assertFalse(dead.isAlive(), "the test's dead player is alive");
+        expect(h, Treatments.request(ghost, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.REFUSED, "apoc_medical.treat.refused", "a spectator");
+        expect(h, Treatments.request(dead, patient.getId(), 0, Part.LEFT_ARM), Treatments.Kind.REFUSED, "apoc_medical.treat.refused", "a dead player");
+        leave(ghost);
+        leave(dead);
+        leave(patient);
+        h.succeed();
+    }
+
+    /**
+     * Doing anything else stops a use, whether or not it comes to anything: striking, hitting and using a block, using
+     * an item in the air and on an entity, and (the next tick) sprinting.
+     */
+    @GameTest(template = EMPTY)
+    public static void actingStops(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        ServerPlayer other = near(h);
+        Bodies.of(player).addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        player.getInventory().setItem(5, new ItemStack(MedicalItems.BANDAGE.get()));
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+        BlockPos floor = h.absolutePos(new BlockPos(1, 0, 1));
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(floor), Direction.UP, floor, false);
+        ItemStack stick = player.getMainHandItem();
+        Map<String, Runnable> acts = new LinkedHashMap<>();
+        acts.put("striking", () -> player.attack(other));
+        acts.put("hitting a block", () -> player.gameMode.handleBlockBreakAction(floor, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK,
+                Direction.UP, h.getLevel().getMaxBuildHeight(), 0));
+        acts.put("using a block", () -> player.gameMode.useItemOn(player, h.getLevel(), stick, InteractionHand.MAIN_HAND, hit));
+        acts.put("using an item", () -> player.gameMode.useItem(player, h.getLevel(), stick, InteractionHand.MAIN_HAND));
+        acts.put("using an entity", () -> player.interactOn(other, InteractionHand.MAIN_HAND));
+        acts.forEach((what, act) -> {
+            expect(h, Treatments.request(player, player.getId(), 5, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "before " + what);
+            act.run();
+            h.assertFalse(Treatments.underWay(player), what + " did not stop the use");
+        });
+        expect(h, Treatments.request(player, player.getId(), 5, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "before sprinting");
+        player.setSprinting(true);
+        h.runAtTickTime(3, () -> {
+            h.assertFalse(Treatments.underWay(player), "sprinting did not stop the use");
+            leave(player);
+            leave(other);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Two treating the same downed player: the patient is told of each by who it is, so one ending is not taken for the
+     * other; one who leaves the server is told of as ended too.
+     */
+    @GameTest(template = EMPTY)
+    public static void patientIsToldOfEach(GameTestHelper h) {
+        ServerPlayer one = survivor(h), two = survivor(h);
+        ServerPlayer downed = near(h);
+        Bodies.of(downed).addWound(Part.LEFT_LEG, Injuries.LIGHT_BLEED, 1);
+        Downed.enter(downed, Bodies.of(downed), downed.damageSources().generic());
+        for (ServerPlayer p : List.of(one, two)) p.getInventory().setItem(0, new ItemStack(MedicalItems.BANDAGE.get()));
+        listen(downed);
+        Treatments.request(one, downed.getId(), 0, Part.LEFT_LEG);
+        Treatments.request(two, downed.getId(), 0, Part.LEFT_LEG);
+        expectTold(h, downed, List.of(one.getId(), two.getId()), BANDAGE, "both starting");
+        Treatments.cancel(one);
+        expectTold(h, downed, List.of(one.getId()), 0, "the first stopping");
+        leave(two);
+        expectTold(h, downed, List.of(two.getId()), 0, "the second leaving the server");
+        leave(one);
+        leave(downed);
+        h.succeed();
+    }
+
+    /** The last use of a field kit, not in hand: it goes, with the sound and the crumbs of a thing worn out. */
+    @GameTest(template = EMPTY, timeoutTicks = 120)
+    public static void kitBreaks(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.set(Part.LEFT_ARM, body.max(Part.LEFT_ARM) / 2);
+        ItemStack kit = new ItemStack(MedicalItems.FIELD_KIT.get());
+        kit.setDamageValue(kit.getMaxDamage() - 1);
+        player.getInventory().setItem(12, kit);
+        List<SoundEvent> heard = new ArrayList<>();
+        Consumer<PlayLevelSoundEvent.AtPosition> listener = e -> {
+            if (e.getLevel() == h.getLevel() && e.getSound() != null && e.getPosition().distanceToSqr(player.position()) < 1) heard.add(e.getSound().value());
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayLevelSoundEvent.AtPosition.class, listener);
+        expect(h, Treatments.request(player, player.getId(), 12, Part.LEFT_ARM), Treatments.Kind.STARTED, null, "a field kit on the hurt arm");
+        ((EmbeddedChannel) player.connection.getConnection().channel()).releaseOutbound();
+        h.runAtTickTime(Drugs.get(ApocMedical.id("field_kit")).useTicks() + 3, () -> {
+            NeoForge.EVENT_BUS.unregister(listener);
+            h.assertTrue(player.getInventory().getItem(12).isEmpty(), "the kit's last use did not use it up");
+            h.assertTrue(heard.contains(SoundEvents.ITEM_BREAK), "the kit broke without a sound: " + heard);
+            boolean crumbs = false;
+            EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
+            for (Object m; (m = channel.readOutbound()) != null; ) {
+                crumbs |= m instanceof ClientboundLevelParticlesPacket p && p.getParticle() instanceof ItemParticleOption o
+                        && o.getItem().is(MedicalItems.FIELD_KIT.get());
+            }
+            h.assertTrue(crumbs, "the kit broke without its crumbs");
+            leave(player);
+            h.succeed();
+        });
     }
 
     /**
@@ -210,6 +376,29 @@ public final class TreatGameTests {
         ServerPlayer p = survivor(h);
         p.moveTo(h.absoluteVec(new Vec3(2.5, 1, 2.5)));
         return p;
+    }
+
+    /** From here on the test player's connection takes the packets to the client, as a real one would, for {@link #sent}. */
+    private static void listen(ServerPlayer player) {
+        ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection())
+                .addAll(List.of(TreatPackets.Asked.TYPE.id(), TreatPackets.Under.TYPE.id()));
+        sent(player, TreatPackets.Asked.class);
+    }
+
+    /** The packets of a kind sent to {@code player} since the last call; those of other kinds are lost. */
+    private static <T> List<T> sent(ServerPlayer player, Class<T> kind) {
+        EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
+        List<T> out = new ArrayList<>();
+        for (Object m; (m = channel.readOutbound()) != null; ) {
+            if (m instanceof ClientboundCustomPayloadPacket packet && kind.isInstance(packet.payload())) out.add(kind.cast(packet.payload()));
+        }
+        return out;
+    }
+
+    private static void expectTold(GameTestHelper h, ServerPlayer patient, List<Integer> users, int length, String what) {
+        List<TreatPackets.Under> told = sent(patient, TreatPackets.Under.class);
+        h.assertTrue(told.stream().map(TreatPackets.Under::user).toList().equals(users) && told.stream().allMatch(u -> u.length() == length),
+                what + ": the patient should be told " + length + " ticks by " + users + ", was told " + told);
     }
 
     private static void expect(GameTestHelper h, Treatments.Outcome outcome, Treatments.Kind kind, @Nullable String key, String what) {

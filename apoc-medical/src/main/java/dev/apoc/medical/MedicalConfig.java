@@ -156,8 +156,11 @@ public final class MedicalConfig {
             .comment("How long a player who is up has to agree to being treated by someone else, in seconds.")
             .defineInRange("treatRequestSeconds", 20, 1, 600);
     public static final ModConfigSpec.IntValue TREAT_CONSENT_SECONDS = BUILDER
-            .comment("Once they agree, how long the same person may go on treating them without asking again, in seconds.")
+            .comment("Once they agree, how long the same person may go on using that drug on them without asking again, in seconds.")
             .defineInRange("treatConsentSeconds", 60, 0, 3600);
+    public static final ModConfigSpec.IntValue TREAT_COOLDOWN_SECONDS = BUILDER
+            .comment("After they say no, or do not answer, how long the same person cannot ask them again, in seconds.")
+            .defineInRange("treatCooldownSeconds", 10, 0, 600);
 
     static {
         BUILDER.pop();

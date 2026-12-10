@@ -87,6 +87,8 @@
   "apoc_medical.treat.not_squad": "Only squad mates",
   "apoc_medical.treat.asking": "Waiting for %s to agree",
   "apoc_medical.treat.declined": "%s said no",
+  "apoc_medical.treat.changed": "The drug you asked about is not there any more",
+  "apoc_medical.treat.wait": "%s cannot be asked again yet",
   "apoc_medical.treat.no_answer": "%s did not answer",
   "apoc_medical.surgery_bed.nothing": "No lethal wound to operate on",
   "apoc_medical.surgery_bed.done": "The lethal wound is closed",

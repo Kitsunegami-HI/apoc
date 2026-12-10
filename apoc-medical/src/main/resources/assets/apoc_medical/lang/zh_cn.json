@@ -87,6 +87,8 @@
   "apoc_medical.treat.not_squad": "只能给队友用",
   "apoc_medical.treat.asking": "等 %s 同意",
   "apoc_medical.treat.declined": "%s 拒绝了",
+  "apoc_medical.treat.changed": "刚才问的药不在那一格了",
+  "apoc_medical.treat.wait": "过一会儿才能再问 %s",
   "apoc_medical.treat.no_answer": "%s 没有回应",
   "apoc_medical.surgery_bed.nothing": "没有需要手术的致命伤",
   "apoc_medical.surgery_bed.done": "致命伤已解除",
