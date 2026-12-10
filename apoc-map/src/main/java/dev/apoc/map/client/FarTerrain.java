@@ -3,11 +3,13 @@ package dev.apoc.map.client;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.logging.LogUtils;
 import dev.apoc.map.ApocMap;
 import dev.apoc.map.ShardPos;
 import dev.apoc.map.TerrainTile;
@@ -19,13 +21,12 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.resources.ResourceLocation;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import com.mojang.blaze3d.shaders.Uniform;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -39,12 +40,11 @@ import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
-import com.mojang.logging.LogUtils;
 import org.slf4j.Logger;
 
 /**
- * Draws part of a terrain summary far away, at its true size and place: the terrain below the ark (M3a), and later what
- * else is seen from afar. Design: the "M3a far view" section of the design doc.
+ * Draws what is seen from afar, at its true size and place: part of a terrain summary (the terrain below the ark) and
+ * silhouettes (the ark seen from the ground). Design: the "M3a far view" section of the design doc.
  *
  * <p>It is drawn the way Distant Horizons draws: into a framebuffer of its own, with a projection of its own (the world's
  * field of view, but planes from {@link #NEAR} to well past the view's radius), so vanilla's fog and far plane do not
