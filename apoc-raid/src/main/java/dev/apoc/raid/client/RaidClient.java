@@ -31,6 +31,7 @@ public final class RaidClient {
     @SubscribeEvent
     static void registerRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Corpses.TYPE.get(), CorpseRenderer::new);
+        event.registerEntityRenderer(Corpses.MOB.get(), MobCorpseRenderer::new);
         event.registerBlockEntityRenderer(SpawnMarkers.ENTITY.get(), context -> new SpawnMarkerRenderer());
     }
 

@@ -636,7 +636,8 @@ public final class RaidConfig {
     static {
         BUILDER.comment("Corpses: a player's final death leaves one holding everything they carried, slot by slot. At first only they and",
                 "their squad may open it; then anyone. The owner and their squad see its contents at once, anyone else searches them.",
-                "The owner, sneaking, puts it all back on. With keepInventory on there are none.").push("corpse");
+                "The owner, sneaking, puts it all back on. With keepInventory on there are none. Elites and bosses (#apoc:leaves_corpse)",
+                "leave one with all they dropped in it, for anyone to search.").push("corpse");
     }
 
     static final ModConfigSpec.BooleanValue CORPSES_ENABLED = BUILDER
@@ -650,6 +651,10 @@ public final class RaidConfig {
     static final ModConfigSpec.IntValue CORPSE_LIFETIME_MINUTES = BUILDER
             .comment("Active minutes after which a corpse is gone, with whatever is left on it.")
             .defineInRange("lifetimeMinutes", 120, 1, 100_000);
+
+    static final ModConfigSpec.IntValue MOB_CORPSE_LIFETIME_MINUTES = BUILDER
+            .comment("The same for a monster's corpse; the end of a surge clears those away too.")
+            .defineInRange("mobLifetimeMinutes", 10, 1, 100_000);
 
     static {
         BUILDER.pop();
@@ -793,6 +798,10 @@ public final class RaidConfig {
 
     public static int corpsePrivateMinutes() {
         return SPEC.isLoaded() ? CORPSE_PRIVATE_MINUTES.getAsInt() : CORPSE_PRIVATE_MINUTES.getDefault();
+    }
+
+    public static int mobCorpseLifetimeMinutes() {
+        return SPEC.isLoaded() ? MOB_CORPSE_LIFETIME_MINUTES.getAsInt() : MOB_CORPSE_LIFETIME_MINUTES.getDefault();
     }
 
     public static int corpseLifetimeMinutes() {
