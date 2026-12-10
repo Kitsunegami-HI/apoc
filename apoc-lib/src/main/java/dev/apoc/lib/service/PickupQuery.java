@@ -7,8 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 
 /**
  * The landing pads players can call a pickup to: each round a beacon block, which someone on a sortie uses to call.
- * Provided by apoc-raid, which extracts whoever stands on the pad as the pickup leaves; without it there are none. Lib
- * 1.5.0.
+ * Provided by apoc-raid, which extracts whoever is in the craft on the pad ({@link PickupCraft}) as the pickup leaves,
+ * or with no craft whoever stands on the pad; without it there are none. Lib 1.5.0.
  *
  * <p>apoc-ark lands people by them, and flies its craft down to them and off again as
  * {@link dev.apoc.lib.event.PickupEvent} tells. Asked on the server thread; a pad counts whether or not its chunk is

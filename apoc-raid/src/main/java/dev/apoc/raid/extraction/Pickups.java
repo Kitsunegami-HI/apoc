@@ -3,13 +3,17 @@ package dev.apoc.raid.extraction;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.PickupCraft;
 import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.sortie.Sorties;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -31,9 +35,10 @@ import org.joml.Vector3f;
 
 /**
  * Pickups, the way out of a camp or a safehouse (and wherever else a beacon stands): someone on a sortie uses the
- * beacon ({@link PickupBeaconBlock}), {@code callSeconds} later the pickup is down on the pad it is the middle of, it waits there
- * for {@code boardSeconds}, and as it leaves everyone on a sortie who stands on the pad is extracted, strangers and the
- * downed too. The caller may go where they like meanwhile. The pad's edge is lit from the call on.
+ * beacon ({@link PickupBeaconBlock}), {@code callSeconds} later the pickup is down on the pad it is the middle of, it stays there
+ * for {@code staySeconds}, and as it leaves everyone on a sortie who is in the craft ({@link PickupCraft}) is extracted,
+ * strangers and the downed too; with no craft (no apoc-ark), everyone who stands on the pad. The caller may go where they
+ * like meanwhile. The pad's edge is lit from the call on.
  *
  * <p>Calling posts the lib's {@link PlayerActionEvent} ({@link Extractions#START_EXTRACTION}); the pickup itself is
  * told of by {@link PickupEvent}. Calls live in memory: a restart drops them.
@@ -54,8 +59,20 @@ public final class Pickups {
     private record Call(long arrivesAt, long leavesAt) {}
 
     private static final Map<GlobalPos, Call> CALLS = new HashMap<>();
+    /** What the GameTests ask instead (there is no apoc-ark there); null for the real one. */
+    private static @Nullable PickupCraft testCraft;
 
     private Pickups() {}
+
+    /** For the GameTests: {@code craft} in place of apoc-ark's; null to take it away. */
+    public static void setTestCraft(@Nullable PickupCraft craft) {
+        testCraft = craft;
+    }
+
+    /** What comes for people; null if nothing does. */
+    private static @Nullable PickupCraft craft() {
+        return testCraft != null ? testCraft : ApocServices.present(PickupCraft.KEY) ? PickupCraft.get() : null;
+    }
 
     /** The pad whose floor the beacon at {@code beacon} is in the middle of. */
     public static PickupQuery.Pad pad(BlockPos beacon) {
@@ -105,7 +122,7 @@ public final class Pickups {
             return;
         }
         int arrivesIn = RaidConfig.callSeconds() * 20;
-        int leavesIn = arrivesIn + RaidConfig.boardSeconds() * 20;
+        int leavesIn = arrivesIn + RaidConfig.staySeconds() * 20;
         CALLS.put(key, new Call(now + arrivesIn, now + leavesIn));
         tell(player, "called", RaidConfig.callSeconds());
         play(level, beacon, SoundEvents.BEACON_POWER_SELECT);
@@ -136,18 +153,26 @@ public final class Pickups {
             NeoForge.EVENT_BUS.post(new PickupEvent.Cancelled(level, pad));
             return;
         }
-        List<ServerPlayer> boarding = level.players().stream()
-                .filter(p -> p.isAlive() && !p.isSpectator() && Sorties.current(p).active() && onPad(pad, p.position())).toList();
+        PickupCraft craft = craft();
+        List<ServerPlayer> waiting = new ArrayList<>(), aboard = new ArrayList<>();
+        for (ServerPlayer p : level.players()) {
+            if (!p.isAlive() || p.isSpectator() || !Sorties.current(p).active()) continue;
+            boolean there = onPad(pad, p.position());
+            if (craft == null ? there : craft.aboard(pad, p)) aboard.add(p);
+            else if (there) waiting.add(p);
+        }
         if (now >= call.leavesAt()) {
             CALLS.remove(key);
             play(level, beacon, SoundEvents.BEACON_DEACTIVATE);
-            for (ServerPlayer p : boarding) Sorties.extract(p, PICKUP);
-            NeoForge.EVENT_BUS.post(new PickupEvent.Departed(level, pad, boarding));
+            for (ServerPlayer p : aboard) Sorties.extract(p, PICKUP);
+            NeoForge.EVENT_BUS.post(new PickupEvent.Departed(level, pad, aboard));
             return;
         }
         boolean down = now >= call.arrivesAt();
         if (down && now - call.arrivesAt() < TICK_EVERY) play(level, beacon, SoundEvents.BEACON_ACTIVATE);
-        if (down) for (ServerPlayer p : boarding) tell(p, "leaving", (call.leavesAt() - now + 19) / 20);
+        long seconds = (call.leavesAt() - now + 19) / 20;
+        if (down) aboard.forEach(p -> tell(p, "leaving", seconds));
+        if (down) waiting.forEach(p -> tell(p, "get_in", seconds));
         if (now % LIGHT_EVERY < TICK_EVERY) light(level, pad, down ? BOARDING : ON_ITS_WAY);
     }
 

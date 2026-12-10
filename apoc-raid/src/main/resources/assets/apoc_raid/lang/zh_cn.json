@@ -93,6 +93,7 @@
   "apoc_raid.extraction.apoc_raid.on_foot": "走出风险区",
   "apoc_raid.extraction.apoc_raid.pickup": "呼叫接应",
   "apoc_raid.extraction.pickup.called": "已呼叫接应，%s 秒后到",
+  "apoc_raid.extraction.pickup.get_in": "%s 秒后起飞，进舱才走",
   "apoc_raid.extraction.pickup.leaving": "%s 秒后起飞",
   "apoc_raid.extraction.pickup.no_sortie": "出击中才能呼叫接应",
   "apoc_raid.extraction.pickup.off": "安全屋没有通电",

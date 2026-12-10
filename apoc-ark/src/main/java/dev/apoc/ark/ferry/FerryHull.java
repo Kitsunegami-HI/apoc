@@ -74,6 +74,8 @@ public final class FerryHull extends Entity {
 
     /** Where people stand inside, in blocks from the middle of the pad: to the left, and to the stern. */
     private static final int[][] SEATS = {{0, 0}, {0, 1}, {0, -1}, {1, -1}, {-1, -1}, {0, -2}};
+    /** The cabin, the pilots' part too: where one's feet are in it, standing on its floor or thereabouts. Its steps are not. */
+    private static final Piece CABIN = new Piece(-23, 23, FLOOR - 8, 52, -50, 31);
     /** How many blocks to the side of the pad's middle the ferry's hull, legs and steps are past. */
     private static final int BESIDE = 3;
 
@@ -110,6 +112,11 @@ public final class FerryHull extends Entity {
     /** Where people stand inside a ferry facing {@code facing} on the pad over {@code beacon}, the middle first. */
     static List<BlockPos> seats(BlockPos beacon, Direction facing) {
         return Arrays.stream(SEATS).map(s -> beacon.above(1 + FLOOR / 16).relative(facing.getCounterClockWise(), s[0]).relative(facing.getOpposite(), s[1])).toList();
+    }
+
+    /** Whether {@code at}, where someone's feet are, is in the cabin of a ferry facing {@code facing} on the pad over {@code beacon}. */
+    static boolean inside(Vec3 at, BlockPos beacon, Direction facing) {
+        return CABIN.on(Vec3.atBottomCenterOf(beacon.above()), facing).contains(at);
     }
 
     /** Whether the column of {@code pos} is beside a ferry facing {@code facing} on the pad over {@code beacon}, clear of it. */

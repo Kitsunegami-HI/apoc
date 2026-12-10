@@ -9,6 +9,7 @@ import dev.apoc.ark.warehouse.StorageMenu;
 import dev.apoc.ark.warehouse.Warehouse;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ArkQuery;
+import dev.apoc.lib.service.PickupCraft;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -32,6 +33,7 @@ public final class ApocArk {
         Warehouse.register(modBus);
         StorageMenu.register(modBus);
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
+        ApocServices.provide(PickupCraft.KEY, Ferries::aboard, MODID);
     }
 
     public static ResourceLocation id(String path) {

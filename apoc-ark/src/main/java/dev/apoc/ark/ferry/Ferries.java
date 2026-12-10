@@ -2,6 +2,7 @@ package dev.apoc.ark.ferry;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.lib.event.PickupEvent;
+import dev.apoc.lib.service.PickupCraft;
 import dev.apoc.lib.service.PickupQuery;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -33,7 +34,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * The ark's ferry (#222; decided item 53): it fetches people from the pads of camps and safehouses, and brings them
  * there from its berth ({@link FerryBerth}). The calling and the extracting are apoc-raid's; the ferry only does as
- * {@link PickupEvent} tells. It comes down when it is called, stands on the pad in time, and leaves when the pickup
+ * {@link PickupEvent} tells, and says who is in it ({@link PickupCraft}). It comes down when it is called, stands on the pad in time, and leaves when the pickup
  * does; called off, it turns round.
  *
  * <p>What is on its way lives in memory, as the pickups do: a restart forgets it. The entity ({@link Ferry}) is there
@@ -126,6 +127,13 @@ public final class Ferries {
     /** The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its way. */
     static Optional<Direction> holding(GlobalPos beacon) {
         return VISITS.stream().filter(v -> v.beacon.equals(beacon) && v.flight.leaves() == FerryFlight.STAYS).findFirst().map(v -> Direction.fromYRot(v.facing));
+    }
+
+    /** Whether {@code player} is in the cabin of a ferry that stands on {@code pad}. */
+    public static boolean aboard(PickupQuery.Pad pad, ServerPlayer player) {
+        long now = player.level().getGameTime();
+        GlobalPos beacon = key(player.serverLevel(), pad);
+        return VISITS.stream().anyMatch(v -> v.beacon.equals(beacon) && v.flight.stands(now) && FerryHull.inside(player.position(), pad.beacon(), Direction.fromYRot(v.facing)));
     }
 
     /** Takes away any ferry there at once. */

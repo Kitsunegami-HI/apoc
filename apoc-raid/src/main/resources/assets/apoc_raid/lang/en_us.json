@@ -93,6 +93,7 @@
   "apoc_raid.extraction.apoc_raid.on_foot": "Walked out",
   "apoc_raid.extraction.apoc_raid.pickup": "Pickup",
   "apoc_raid.extraction.pickup.called": "Pickup called: here in %s s",
+  "apoc_raid.extraction.pickup.get_in": "Leaving in %s s: get in to go along",
   "apoc_raid.extraction.pickup.leaving": "Leaving in %s s",
   "apoc_raid.extraction.pickup.no_sortie": "A pickup only comes during a sortie",
   "apoc_raid.extraction.pickup.off": "The safehouse has no power",

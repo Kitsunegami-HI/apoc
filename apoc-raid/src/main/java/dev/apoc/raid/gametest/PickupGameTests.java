@@ -17,6 +17,7 @@ import dev.apoc.raid.extraction.Pickups;
 import dev.apoc.raid.extraction.Safehouses;
 import dev.apoc.raid.sortie.Sorties;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -113,7 +114,7 @@ public final class PickupGameTests {
     }
 
     /**
-     * Called, the pickup takes everyone on a sortie who stands on the pad as it leaves, not before: the stranger in its
+     * Called, with no craft to come, the pickup takes everyone on a sortie who stands on the pad as it leaves, not before: the stranger in its
      * corner and the downed, but nobody a step off it, a floor up or a floor down, not the caller who walked off, and nobody
      * who is on no sortie. Using the beacon again meanwhile starts nothing over.
      */
@@ -137,7 +138,7 @@ public final class PickupGameTests {
             use(h, caller);
             List<NoiseEvent> noises = SortieTestHooks.stopNoise();
             int arrives = RaidConfig.callSeconds() * 20;
-            int leaves = arrives + RaidConfig.boardSeconds() * 20;
+            int leaves = arrives + RaidConfig.staySeconds() * 20;
             h.assertTrue(heard.all.equals(List.of("called by " + caller.getScoreboardName() + ", " + arrives + ", " + leaves)), "called, it was told " + heard.all);
             h.assertTrue(noises.stream().anyMatch(n -> n.kind().equals(Pickups.PICKUP) && n.loudness() == (float) RaidConfig.callLoudness()),
                     "no noise of the call: " + noises);
@@ -161,6 +162,36 @@ public final class PickupGameTests {
             SortieTestHooks.refuse = null;
             SortieTestHooks.stopNoise();
             cleanUp(h, caller, stranger, downed, beside, upstairs, downstairs, visitor);
+        }
+        h.succeed();
+    }
+
+    /** With a craft to come for them, it takes those in it, and nobody else on the pad; empty, it leaves all the same. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void whoIsInTheCraftLeaves(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BEACON);
+        put(h, false);
+        ServerPlayer inside = at(h, 1, 1, 0), outside = at(h, 0, 0, 0), visitor = at(h, 1, 1, 1);
+        Sorties.abandon(visitor);
+        Set<ServerPlayer> aboard = new HashSet<>(Set.of(inside, visitor));
+        try (Heard heard = new Heard(h)) {
+            Pickups.setTestCraft((pad, player) -> pad.equals(Pickups.pad(at)) && aboard.contains(player));
+            int leaves = (RaidConfig.callSeconds() + RaidConfig.staySeconds()) * 20;
+            long now = level.getGameTime();
+            Pickups.call(outside, at, now);
+            Pickups.tick(level, at, now + leaves);
+            h.assertTrue(out(inside), "one in the craft stayed behind");
+            h.assertFalse(out(outside), "one on the pad, but not in the craft, was taken");
+            h.assertTrue(heard.taken.equals(Set.of(inside)), "it took " + heard.taken);
+            aboard.clear();
+            Pickups.call(outside, at, now);
+            Pickups.tick(level, at, now + leaves);
+            h.assertTrue(heard.all.size() == 4 && heard.all.getLast().equals("departed") && heard.taken.isEmpty(), "empty, it was told " + heard.all);
+            h.assertFalse(Pickups.called(level, at) || out(outside), "empty, it stays, or takes someone");
+        } finally {
+            Pickups.setTestCraft(null);
+            cleanUp(h, inside, outside, visitor);
         }
         h.succeed();
     }
@@ -239,7 +270,7 @@ public final class PickupGameTests {
             use(h, player);
             h.assertTrue(Pickups.called(level, at), "with its safehouse on, the beacon called nothing");
             on.removeLast();
-            long late = level.getGameTime() + (RaidConfig.callSeconds() + RaidConfig.boardSeconds()) * 20L;
+            long late = level.getGameTime() + (RaidConfig.callSeconds() + RaidConfig.staySeconds()) * 20L;
             Pickups.tick(level, at, late);
             h.assertFalse(Pickups.called(level, at), "its safehouse fallen, the pickup still comes");
             h.assertFalse(out(player), "its safehouse fallen, the pickup took the player");
