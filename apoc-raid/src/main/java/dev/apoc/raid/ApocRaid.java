@@ -2,9 +2,11 @@ package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.DifficultyQuery;
+import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
+import dev.apoc.raid.extraction.Pickups;
 import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.difficulty.PlayerDifficulty;
 import dev.apoc.raid.difficulty.RaidDifficultyQuery;
@@ -64,6 +66,8 @@ public final class ApocRaid {
         ApocServices.provide(RegionQuery.KEY, RaidRegionQuery.INSTANCE, MODID);
         // ...and players' own difficulty (#87, lib 1.2.0).
         ApocServices.provide(DifficultyQuery.KEY, RaidDifficultyQuery.INSTANCE, MODID);
+        // ...and the pads pickups come to (lib 1.5.0).
+        ApocServices.provide(PickupQuery.KEY, Pickups::pads, MODID);
         PlacedBlocks.register(modBus);
     }
 

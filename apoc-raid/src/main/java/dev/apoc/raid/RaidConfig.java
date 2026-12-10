@@ -548,11 +548,13 @@ public final class RaidConfig {
 
     static {
         BUILDER.comment("The ways out of a sortie. Fixed points: scattered over each region of a risk dimension (how many by region type:",
-                "apoc_raid/extraction_density data, else pointsPerRegion), marker blocks the pack or an admin placed, the camp under the",
-                "ark, and the safehouses (apoc-facility's). By default all are open; a pack can make some want a key (#apoc_raid:extraction_keys, one used up) or intel",
+                "apoc_raid/extraction_density data, else pointsPerRegion), and marker blocks the pack or an admin placed.",
+                "By default all are open; a pack can make some want a key (#apoc_raid:extraction_keys, one used up) or intel",
                 "from the sortie (carried, kept). Stand in the circle to extract; any point can be used any time, never used up. Signal:",
                 "a flare fired under open sky makes a great noise, calls a wave, and extracts the firer after a while if they stayed",
-                "near it. Either way the squadmates in the circle, or near the flare, go along, downed or not.").push("extraction");
+                "near it. Either way the squadmates in the circle, or near the flare, go along, downed or not. Pickup: at the camp under",
+                "the ark, and in safehouses (apoc-facility's), someone on a sortie uses the pickup beacon, and everyone on a sortie who is",
+                "on the pad round it as the pickup leaves goes along.").push("extraction");
     }
 
     static final ModConfigSpec.IntValue POINTS_PER_REGION = BUILDER
@@ -572,10 +574,21 @@ public final class RaidConfig {
             .comment("The circle's radius at a scattered point.")
             .defineInRange("scatterRadius", 4, 1, 16);
 
-    static final ModConfigSpec.IntValue CAMP_RADIUS = BUILDER
-            .comment("The circle's radius at the camp under the ark (apoc-ark's anchorage), and round a safehouse's generator: always open,",
-                    "wants nothing.")
-            .defineInRange("campRadius", 8, 1, 64);
+    static final ModConfigSpec.IntValue PAD_RADIUS = BUILDER
+            .comment("How far the landing pad reaches to each side of its pickup beacon, in blocks: 3 is 7 by 7.")
+            .defineInRange("padRadius", 3, 1, 16);
+
+    static final ModConfigSpec.IntValue CALL_SECONDS = BUILDER
+            .comment("Seconds from calling a pickup to its coming down on the pad...")
+            .defineInRange("callSeconds", 15, 0, 1200);
+
+    static final ModConfigSpec.IntValue BOARD_SECONDS = BUILDER
+            .comment("...and seconds it waits there before it leaves with whoever is on the pad.")
+            .defineInRange("boardSeconds", 10, 1, 600);
+
+    static final ModConfigSpec.DoubleValue CALL_LOUDNESS = BUILDER
+            .comment("How loud calling a pickup is (a noise event, in blocks).")
+            .defineInRange("callLoudness", 48.0, 0.0, 512.0);
 
     /** Public for the GameTests. */
     public static final ModConfigSpec.BooleanValue CAMP_NO_SPAWN = BUILDER
@@ -733,8 +746,20 @@ public final class RaidConfig {
         return SPEC.isLoaded() ? SCATTER_RADIUS.getAsInt() : SCATTER_RADIUS.getDefault();
     }
 
-    public static int campRadius() {
-        return SPEC.isLoaded() ? CAMP_RADIUS.getAsInt() : CAMP_RADIUS.getDefault();
+    public static int padRadius() {
+        return SPEC.isLoaded() ? PAD_RADIUS.getAsInt() : PAD_RADIUS.getDefault();
+    }
+
+    public static int callSeconds() {
+        return SPEC.isLoaded() ? CALL_SECONDS.getAsInt() : CALL_SECONDS.getDefault();
+    }
+
+    public static int boardSeconds() {
+        return SPEC.isLoaded() ? BOARD_SECONDS.getAsInt() : BOARD_SECONDS.getDefault();
+    }
+
+    public static double callLoudness() {
+        return SPEC.isLoaded() ? CALL_LOUDNESS.getAsDouble() : CALL_LOUDNESS.getDefault();
     }
 
     public static boolean campNoSpawn() {
