@@ -17,9 +17,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * The packets of using a drug from the medical screen (#135; {@link Treatments}). From the client: use a slot's drug on
- * a part of someone ({@link UseOnPart}), stop it ({@link Cancel}), answer someone's request ({@link Answer}). To the
- * client, for the screen: someone asks to treat you ({@link Asked}), a use began or ended ({@link Under}). Parts go by
- * id, items by registry; a part the server does not know is refused.
+ * a part of someone ({@link UseOnPart}), stop it ({@link Cancel}). To the client, for the screen: a use began or ended
+ * ({@link Under}). Parts go by id, items by registry; a part the server does not know is refused.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class TreatPackets {
@@ -47,43 +46,6 @@ public final class TreatPackets {
 
         @Override
         public Type<Cancel> type() {
-            return TYPE;
-        }
-    }
-
-    /** The answer to the request of the player with entity id {@code user}. */
-    public record Answer(int user, boolean yes) implements CustomPacketPayload {
-        public static final Type<Answer> TYPE = new Type<>(ApocMedical.id("answer_treatment"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Answer> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Answer::user,
-                ByteBufCodecs.BOOL, Answer::yes,
-                Answer::new);
-
-        @Override
-        public Type<Answer> type() {
-            return TYPE;
-        }
-    }
-
-    /**
-     * The player with entity id {@code user} asks to use {@code item} on your {@code part}; the request lasts
-     * {@code seconds}, 0 when they have taken it back.
-     *
-     * @param stage the overdose stage it would bring you to ({@code Overdose}: 3 the heart faltering, 4 lethal); from 3 on
-     *              you are asked every time
-     */
-    public record Asked(int user, Item item, String part, int stage, int seconds) implements CustomPacketPayload {
-        public static final Type<Asked> TYPE = new Type<>(ApocMedical.id("treatment_request"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Asked> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Asked::user,
-                ByteBufCodecs.registry(Registries.ITEM), Asked::item,
-                ByteBufCodecs.STRING_UTF8, Asked::part,
-                ByteBufCodecs.VAR_INT, Asked::stage,
-                ByteBufCodecs.VAR_INT, Asked::seconds,
-                Asked::new);
-
-        @Override
-        public Type<Asked> type() {
             return TYPE;
         }
     }
@@ -118,10 +80,6 @@ public final class TreatPackets {
                 .playToServer(Cancel.TYPE, Cancel.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user) Treatments.cancel(user);
                 })
-                .playToServer(Answer.TYPE, Answer.STREAM_CODEC, (p, context) -> {
-                    if (context.player() instanceof ServerPlayer patient) Treatments.answer(patient, p.user(), p.yes());
-                })
-                .playToClient(Asked.TYPE, Asked.STREAM_CODEC, (p, context) -> ClientTreatment.asked(p))
                 .playToClient(Under.TYPE, Under.STREAM_CODEC, (p, context) -> ClientTreatment.under(p));
     }
 }
