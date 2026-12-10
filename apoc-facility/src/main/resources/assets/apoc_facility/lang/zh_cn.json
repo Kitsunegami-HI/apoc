@@ -1,5 +1,8 @@
 {
-  "itemGroup.apoc_facility.facility": "设施与野战工事",
+  "itemGroup.apoc_facility.security": "设施：门禁与钥匙",
+  "itemGroup.apoc_facility.defences": "军事：工事与武器",
+  "itemGroup.apoc_facility.building": "军事：建材、供电与废墟",
+  "itemGroup.apoc_facility.furnishing": "军事：箱柜与室内",
   "block.apoc_facility.reinforced_bunker_concrete": "加固防爆混凝土",
   "block.apoc_facility.reinforced_armor_lining": "加固装甲衬墙",
   "block.apoc_facility.reinforced_floor_plate": "加固装甲地板",

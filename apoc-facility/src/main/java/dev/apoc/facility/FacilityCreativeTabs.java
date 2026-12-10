@@ -1,49 +1,74 @@
 package dev.apoc.facility;
 
 import dev.apoc.facility.military.MilitaryBlocks;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ItemLike;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-/** Creative mode tab grouping restricted-zone blocks, keys/keycards, and field fortifications. */
+/**
+ * The creative mode tabs: everything the mod has is in one of them. A military block goes in by the section of
+ * {@link MilitaryBlocks} it is registered in.
+ */
 public final class FacilityCreativeTabs {
     private static final DeferredRegister<CreativeModeTab> TABS =
             DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ApocFacility.MODID);
 
-    public static final Supplier<CreativeModeTab> FACILITY_TAB = TABS.register("facility", () -> CreativeModeTab.builder()
-            .title(Component.translatable("itemGroup.apoc_facility.facility"))
-            .icon(() -> new ItemStack(FacilityItems.BUNKER_RED_KEYCARD.get()))
-            .displayItems((params, output) -> {
-                // Restricted-zone indestructible walls & doors
-                output.accept(FacilityBlocks.REINFORCED_BUNKER_CONCRETE.get());
-                output.accept(FacilityBlocks.REINFORCED_ARMOR_LINING.get());
-                output.accept(FacilityBlocks.REINFORCED_FLOOR_PLATE.get());
-                output.accept(FacilityBlocks.REINFORCED_CEILING_BEAM.get());
-                output.accept(FacilityBlocks.REINFORCED_DOOR_FRAME.get());
-                output.accept(FacilityBlocks.REINFORCED_VIEWPORT.get());
-                output.accept(FacilityBlocks.REINFORCED_VENT_SEAL.get());
-                output.accept(FacilityBlocks.ARMORY_GRATE_DOOR.get());
-                output.accept(FacilityBlocks.VAULT_STEEL_DOOR.get());
-                output.accept(FacilityBlocks.BLAST_AIRLOCK_DOOR.get());
-                output.accept(FacilityBlocks.SECURITY_SHUTTER_TOP.get());
-                output.accept(FacilityBlocks.SECURITY_SHUTTER.get());
-                output.accept(FacilityBlocks.KEYCARD_READER.get());
-                output.accept(FacilityBlocks.EMERGENCY_EXIT_BUTTON.get());
+    /** Locked rooms: their walls and doors, the keys and the keycards. */
+    public static final Supplier<CreativeModeTab> SECURITY = tab("security", () -> FacilityItems.BUNKER_RED_KEYCARD.get(), output -> {
+        // Restricted-zone indestructible walls & doors
+        output.accept(FacilityBlocks.REINFORCED_BUNKER_CONCRETE.get());
+        output.accept(FacilityBlocks.REINFORCED_ARMOR_LINING.get());
+        output.accept(FacilityBlocks.REINFORCED_FLOOR_PLATE.get());
+        output.accept(FacilityBlocks.REINFORCED_CEILING_BEAM.get());
+        output.accept(FacilityBlocks.REINFORCED_DOOR_FRAME.get());
+        output.accept(FacilityBlocks.REINFORCED_VIEWPORT.get());
+        output.accept(FacilityBlocks.REINFORCED_VENT_SEAL.get());
+        output.accept(FacilityBlocks.ARMORY_GRATE_DOOR.get());
+        output.accept(FacilityBlocks.VAULT_STEEL_DOOR.get());
+        output.accept(FacilityBlocks.BLAST_AIRLOCK_DOOR.get());
+        output.accept(FacilityBlocks.SECURITY_SHUTTER_TOP.get());
+        output.accept(FacilityBlocks.SECURITY_SHUTTER.get());
+        output.accept(FacilityBlocks.KEYCARD_READER.get());
+        output.accept(FacilityBlocks.EMERGENCY_EXIT_BUTTON.get());
 
-                // Keys & keycards
-                output.accept(FacilityItems.STOREROOM_KEY.get());
-                output.accept(FacilityItems.ARMORY_KEY.get());
-                output.accept(FacilityItems.MILITARY_GREEN_KEYCARD.get());
-                output.accept(FacilityItems.BASE_BLUE_KEYCARD.get());
-                output.accept(FacilityItems.BUNKER_RED_KEYCARD.get());
-                output.accept(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get());
-                MilitaryBlocks.appendCreativeTab(output);
-            })
-            .build());
+        // Keys & keycards
+        output.accept(FacilityItems.STOREROOM_KEY.get());
+        output.accept(FacilityItems.ARMORY_KEY.get());
+        output.accept(FacilityItems.MILITARY_GREEN_KEYCARD.get());
+        output.accept(FacilityItems.BASE_BLUE_KEYCARD.get());
+        output.accept(FacilityItems.BUNKER_RED_KEYCARD.get());
+        output.accept(FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get());
+    });
+    /** Fortifications and fixed weapons. */
+    public static final Supplier<CreativeModeTab> DEFENCES = tab("defences", () -> MilitaryBlocks.SANDBAG.get(), output -> {
+        MilitaryBlocks.accept(output, MilitaryBlocks.SANDBAG, MilitaryBlocks.EQUIPMENT_CRATE);
+        MilitaryBlocks.accept(output, MilitaryBlocks.HEAVY_MACHINE_GUN, MilitaryBlocks.AMMO_SHELF);
+    });
+    /** What buildings and camps are made of, power and lights, and the marks of ruin. */
+    public static final Supplier<CreativeModeTab> BUILDING = tab("building", () -> MilitaryBlocks.WEATHERED_CONCRETE.get(), output -> {
+        MilitaryBlocks.accept(output, MilitaryBlocks.CAMOUFLAGE_NET, MilitaryBlocks.TACTICAL_MAP_TABLE);
+        MilitaryBlocks.accept(output, MilitaryBlocks.FALLEN_DOOR, null);
+    });
+    /** Crates and cabinets, and what is in the rooms. */
+    public static final Supplier<CreativeModeTab> FURNISHING = tab("furnishing", () -> MilitaryBlocks.EQUIPMENT_CRATE.get(), output -> {
+        MilitaryBlocks.accept(output, MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.CAMOUFLAGE_NET);
+        MilitaryBlocks.accept(output, MilitaryBlocks.TACTICAL_MAP_TABLE, MilitaryBlocks.HEAVY_MACHINE_GUN);
+        MilitaryBlocks.accept(output, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.FALLEN_DOOR);
+    });
+
+    private static Supplier<CreativeModeTab> tab(String name, Supplier<ItemLike> icon, Consumer<CreativeModeTab.Output> items) {
+        return TABS.register(name, () -> CreativeModeTab.builder()
+                .title(Component.translatable("itemGroup.apoc_facility." + name))
+                .icon(() -> new ItemStack(icon.get()))
+                .displayItems((params, output) -> items.accept(output))
+                .build());
+    }
 
     private FacilityCreativeTabs() {}
 

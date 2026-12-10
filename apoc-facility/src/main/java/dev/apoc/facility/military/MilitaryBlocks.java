@@ -4,6 +4,7 @@ import dev.apoc.facility.ApocFacility;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
@@ -337,10 +338,10 @@ public final class MilitaryBlocks {
         ITEMS.register(modBus);
     }
 
-    public static void appendCreativeTab(CreativeModeTab.Output output) {
-        for (DeferredBlock<? extends Block> block : TAB_ORDER) {
-            output.accept(block.get());
-        }
+    /** Those registered from {@code first} up to {@code end} (null: all the rest), for a creative mode tab. */
+    public static void accept(CreativeModeTab.Output output, DeferredBlock<?> first, @Nullable DeferredBlock<?> end) {
+        int to = end == null ? TAB_ORDER.size() : TAB_ORDER.indexOf(end);
+        for (DeferredBlock<?> block : TAB_ORDER.subList(TAB_ORDER.indexOf(first), to)) output.accept(block.get());
     }
 
     /** What buildings are made of. */
