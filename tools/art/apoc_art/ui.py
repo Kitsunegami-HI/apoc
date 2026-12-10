@@ -3,8 +3,8 @@ a style json with the text colours and sizes the widgets lay out with. The forma
 
 - ``copper``, 方舟铜铆, the default: the ark's plating. Dark iron plates, a riveted copper frame, copper buttons; the
   body HUD's panel is the same family (dark glass, iron line, copper brackets).
-- ``ledger``, 配给票据, for the medical screen: the ration office's paper. Calcite paper, ink rules, folder tabs, a red
-  stamp for what you act on; the same paper and stamp as the scrip (decision 34, C 票据).
+- ``ledger``, 病历卡, for the medical screen: a clinic's record card. A cold white sheet, hairlines, slate type and one
+  medical red. (It was the ration office's paper, 配给票据, until the owner asked for white and red; the id stayed.)
 - ``arcane``, 魔导终端, for the shelves of the arcane traders: a mana terminal. Smoked glass, thin blue-violet light
   lines, cut corners, segmented gauges; the mana colours of the spell cores and cracks.
 """
@@ -14,7 +14,7 @@ import json
 from pathlib import Path
 
 from . import palette as P
-from .px import Canvas, Colour, h01, mix
+from .px import Canvas, Colour, mix
 
 # Every sprite: its size and nine-slice border (None: drawn at its own size). The same set and sizes for every skin,
 # so the layout code does not care which one it draws.
@@ -241,47 +241,37 @@ COPPER = {
 }
 
 
-# --- ledger 配给票据 ----------------------------------------------------------------------------------------------------
+# --- ledger 病历卡 ------------------------------------------------------------------------------------------------------
 
-PAPER = hexc('#E2D9C3')
-PAPER_LIGHT = hexc('#ECE5D2')
-PAPER_DARK = hexc('#CFC4AA')
-MANILA = hexc('#D2BE92')
-INK = hexc('#2B2622')
-INK_FADED = hexc('#A69B88')
-STAMP = hexc('#A3322A')
-RULE = hexc('#BDB198')
-POCKET = hexc('#9A8C74')
-
-
-def paper(c: Canvas, x0, y0, x1, y1, base: Colour, key: str, amount: float = 5) -> None:
-    """Paper with a faint fibre: a repeatable noise on top of the base colour."""
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            n = (h01(key, x, y) - 0.5) * amount + (h01(key, 'row', y) - 0.5) * amount * 0.6
-            c.put(x, y, tuple(max(0, min(255, round(base[i] + n))) for i in range(3)) + (base[3],))
+SHEET = hexc('#FBFCFD')
+WHITE = hexc('#FFFFFF')
+FROST = hexc('#F1F5F8')
+HAIR = hexc('#D3DCE3')
+STEEL = hexc('#A7B4C0')
+SLATE = hexc('#22303C')
+RED = hexc('#C8242F')
+RED_DARK = hexc('#9C1822')
+RED_LIGHT = hexc('#E4525B')
+BLUSH = hexc('#FCECED')
 
 
 def ledger() -> dict[str, Canvas]:
     s = {}
 
-    c = Canvas(32, 32)
-    paper(c, 0, 0, 31, 31, PAPER, 'panel')
-    frame(c, 0, 0, 31, 31, INK)
-    frame(c, 3, 3, 28, 28, mix(PAPER, INK, 0.8))
-    for x, y in ((3, 3), (28, 3), (3, 28), (28, 28)):
-        c.put(x, y, (0, 0, 0, 0))
-        c.put(x, y, PAPER)
-    for cx, cy in ((5, 5), (26, 5), (5, 26), (26, 26)):
-        c.put(cx, cy, STAMP)
+    # A white sheet with a red strip along its top; its right and bottom edges a shade darker, as a card's are.
+    c = Canvas(32, 32, SHEET)
+    frame(c, 0, 0, 31, 31, STEEL)
+    c.hline(1, 30, 30, HAIR)
+    c.vline(30, 3, 30, FROST)
+    c.hline(0, 31, 0, RED_DARK)
+    c.hline(0, 31, 1, RED)
+    c.hline(0, 31, 2, RED_LIGHT)
+    cut_corners(c)
     s['panel'] = c
 
-    # A form's header: manila with an ink double rule under it (the title and anything beside it are ink, as on paper).
-    c = Canvas(32, 16)
-    paper(c, 0, 0, 31, 15, MANILA, 'title', 3)
-    c.hline(0, 31, 13, INK)
-    c.hline(0, 31, 15, INK)
-    c.hline(0, 31, 14, mix(MANILA, INK, 0.25))
+    c = Canvas(32, 16, SHEET)
+    c.hline(0, 31, 15, HAIR)
+    c.rect(1, 4, 2, 11, RED)
     s['title'] = c
 
     def close(fill, x_col, edge):
@@ -290,138 +280,129 @@ def ledger() -> dict[str, Canvas]:
         for i in range(5):
             c.put(3 + i, 3 + i, x_col)
             c.put(7 - i, 3 + i, x_col)
+        cut_corners(c)
         return c
-    s['close'] = close(PAPER_LIGHT, STAMP, STAMP)
-    s['close_hover'] = close(STAMP, PAPER_LIGHT, STAMP)
-    s['close_pressed'] = close(hexc('#7E241E'), PAPER_LIGHT, hexc('#7E241E'))
+    s['close'] = close(WHITE, hexc('#6B7A87'), STEEL)
+    s['close_hover'] = close(RED, WHITE, RED_DARK)
+    s['close_pressed'] = close(RED_DARK, WHITE, RED_DARK)
 
-    def button(fill, edge, shadow=True, dashed=False, key='b'):
-        c = Canvas(32, 16)
-        dx = 0 if shadow else 1
-        if shadow:
-            c.rect(1, 1, 31, 15, a(INK, 110))
-        paper(c, dx, dx, 30 + dx, 14 + dx, fill, key, 3)
-        if dashed:
-            for x in range(dx, 31 + dx):
-                if x % 2 == 0:
-                    c.put(x, dx, edge)
-                    c.put(x, 14 + dx, edge)
-            for y in range(dx, 15 + dx):
-                if y % 2 == 0:
-                    c.put(dx, y, edge)
-                    c.put(30 + dx, y, edge)
+    def button(fill, edge, low, top=WHITE):
+        """``low``: the line along the bottom that gives it a thickness."""
+        c = Canvas(32, 16, fill)
+        frame(c, 0, 0, 31, 15, edge)
+        c.hline(1, 30, 1, top)
+        c.hline(1, 30, 14, low)
+        cut_corners(c)
+        return c
+    s['button'] = button(FROST, STEEL, HAIR)
+    s['button_hover'] = button(BLUSH, RED, hexc('#F3C9CC'))
+    s['button_pressed'] = button(hexc('#F6D3D6'), RED_DARK, hexc('#F6D3D6'), top=hexc('#E9B7BB'))
+    s['button_disabled'] = button(hexc('#E9EDF1'), HAIR, hexc('#E9EDF1'), top=hexc('#E9EDF1'))
+
+    def tab(fill, edge, mark=None):
+        c = Canvas(32, 15, fill)
+        frame(c, 0, 0, 31, 14, edge, bottom=False)
+        if mark:
+            c.hline(1, 30, 1, mark)
+            c.hline(0, 31, 0, mark)
         else:
-            frame(c, dx, dx, 30 + dx, 14 + dx, edge)
+            c.hline(0, 31, 14, STEEL)
+        cut_corners(c)
         return c
-    s['button'] = button(PAPER_LIGHT, INK)
-    s['button_hover'] = button(hexc('#F3E1D6'), STAMP)
-    s['button_pressed'] = button(hexc('#E0CDBA'), STAMP, shadow=False)
-    s['button_disabled'] = button(hexc('#D8CFBA'), INK_FADED, shadow=False, dashed=True)
+    s['tab'] = tab(hexc('#E6ECF1'), HAIR)
+    s['tab_hover'] = tab(FROST, STEEL)
+    s['tab_selected'] = tab(WHITE, STEEL, mark=RED)
 
-    def tab(fill, open_bottom=False):
-        c = Canvas(32, 15)
-        paper(c, 0, 0, 31, 14, fill, 'tab', 3)
-        frame(c, 0, 0, 31, 14, INK, bottom=not open_bottom)
-        for x, y in ((0, 0), (31, 0)):
-            c.put(x, y, (0, 0, 0, 0))
-            c.img.putpixel((x, y), (0, 0, 0, 0))
-        c.put(1, 1, INK)
-        c.put(30, 1, INK)
-        return c
-    s['tab'] = tab(MANILA)
-    s['tab_hover'] = tab(hexc('#DDCBA2'))
-    s['tab_selected'] = tab(PAPER_LIGHT, open_bottom=True)
-
-    c = Canvas(16, 16)
-    paper(c, 0, 0, 15, 15, PAPER_LIGHT, 'inset', 3)
-    frame(c, 0, 0, 15, 15, INK)
+    c = Canvas(16, 16, WHITE)
+    frame(c, 0, 0, 15, 15, HAIR)
+    c.hline(0, 15, 0, STEEL)
     s['inset'] = c
 
-    def row(fill, edge=None, rule=RULE):
+    def row(fill, bar=None):
         c = Canvas(32, 20, fill)
-        c.hline(0, 31, 19, rule)
-        if edge:
-            frame(c, 0, 0, 31, 19, edge)
+        c.hline(0, 31, 19, hexc('#E4EAEF'))
+        if bar:
+            c.rect(0, 0, 1, 18, bar)
         return c
     s['row'] = row((0, 0, 0, 0))
-    s['row_alt'] = row((120, 100, 60, 12))
-    s['row_hover'] = row(hexc('#F0DC7A', 150))
-    s['row_selected'] = row(a(STAMP, 34), edge=STAMP)
-    s['row_disabled'] = row((90, 80, 70, 40))
+    s['row_alt'] = row(hexc('#8AA0B4', 18))
+    s['row_hover'] = row(hexc('#8AA0B4', 52))
+    s['row_selected'] = row(a(RED, 28), bar=RED)
+    s['row_disabled'] = row(hexc('#8AA0B4', 60))
 
     c = Canvas(6, 16)
-    c.rect(2, 0, 3, 15, RULE)
+    c.rect(2, 0, 3, 15, HAIR)
     s['scroll_track'] = c
-    c = Canvas(6, 16, INK)
-    c.vline(1, 1, 14, (70, 63, 57, 255))
+    c = Canvas(6, 16, hexc('#9AA8B5'))
+    c.vline(1, 1, 14, hexc('#B9C4CE'))
+    cut_corners(c)
     s['scroller'] = c
 
-    # A pocket cut in the card, darker than the paper as vanilla's slots are, so white stack counts still read.
-    def slot(size, edge, marks=False):
+    # Cold grey, darker downward: white stack counts sit at the bottom and need something to stand against.
+    def slot(size, top, low, edge=None, marks=False):
         c = Canvas(size, size)
-        paper(c, 0, 0, size - 1, size - 1, POCKET, 'slot', 3)
-        tint(c, 1, 1, size - 2, 1, a(INK, 60))
-        tint(c, 1, 2, 1, size - 2, a(INK, 60))
-        # Cut in: ink above and left, a lit paper lip below and right, so neighbouring slots share one ink line.
+        for y in range(size):
+            c.hline(0, size - 1, y, mix(top, low, y / (size - 1)))
         if edge:
             frame(c, 0, 0, size - 1, size - 1, edge)
         else:
-            bevel(c, 0, 0, size - 1, size - 1, INK, PAPER_LIGHT)
+            bevel(c, 0, 0, size - 1, size - 1, hexc('#8593A0'), WHITE)
         if marks:
-            for x, y in ((3, 3), (size - 4, 3), (3, size - 4), (size - 4, size - 4)):
-                c.put(x, y, STAMP)
+            for x, y, dx, dy in ((1, 1, 1, 1), (size - 2, 1, -1, 1), (1, size - 2, 1, -1), (size - 2, size - 2, -1, -1)):
+                for k in range(3):
+                    c.put(x + dx * k, y, RED)
+                    c.put(x, y + dy * k, RED)
         return c
-    s['slot'] = slot(18, None)
-    s['slot_hover'] = slot(18, STAMP)
-    s['slot_large'] = slot(26, INK, marks=True)
+    s['slot'] = slot(18, hexc('#C4CED7'), hexc('#95A1AD'))
+    s['slot_hover'] = slot(18, hexc('#D5DEE5'), hexc('#A9B5C0'), edge=RED)
+    s['slot_large'] = slot(26, hexc('#C4CED7'), hexc('#95A1AD'), marks=True)
 
-    c = Canvas(16, 7)
-    paper(c, 0, 0, 15, 6, PAPER_LIGHT, 'track', 3)
-    frame(c, 0, 0, 15, 6, INK)
+    c = Canvas(16, 7, hexc('#E3E9EE'))
+    frame(c, 0, 0, 15, 6, hexc('#BCC7D1'))
+    c.hline(1, 14, 1, hexc('#D5DDE4'))
     s['progress_track'] = c
-    # Ink, not the stamp: a red bar would read as danger on the medical screen.
     c = Canvas(16, 7)
-    c.rect(1, 1, 14, 5, INK)
-    c.hline(1, 14, 1, hexc('#4A423A'))
+    c.rect(1, 1, 14, 5, hexc('#D42F3A'))
+    c.hline(1, 14, 1, hexc('#F08A90'))
+    c.hline(1, 14, 2, RED_LIGHT)
+    c.hline(1, 14, 5, RED_DARK)
     s['progress_fill'] = c
 
-    c = Canvas(16, 14)
-    paper(c, 0, 0, 15, 13, PAPER_LIGHT, 'field', 3)
-    c.hline(0, 15, 13, INK)
-    c.hline(0, 15, 12, mix(PAPER_LIGHT, INK, 0.24))
+    c = Canvas(16, 14, WHITE)
+    frame(c, 0, 0, 15, 13, STEEL)
+    c.hline(1, 14, 1, FROST)
     s['field'] = c
 
-    # An ink slip, not paper: item tooltips keep vanilla's white and grey text, which paper would swallow.
-    c = Canvas(16, 16)
-    paper(c, 0, 0, 15, 15, INK, 'tip', 4)
-    frame(c, 0, 0, 15, 15, hexc('#15120F'))
-    frame(c, 1, 1, 14, 14, mix(INK, PAPER, 0.22))
-    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
-        c.put(x, y, STAMP)
+    # Dark: item tooltips keep vanilla's white and grey text, which a white sheet would swallow.
+    c = Canvas(16, 16, hexc('#1D2832'))
+    frame(c, 0, 0, 15, 15, hexc('#111920'))
+    frame(c, 1, 1, 14, 14, hexc('#3F4E5B'))
+    c.hline(1, 14, 1, RED)
+    cut_corners(c)
     s['tooltip'] = c
     return s
 
 
 LEDGER = {
-    'name': '配给票据',
+    'name': '病历卡',
     'shadow': False,
     'text': {
-        'title': '#2B2622', 'body': '#2B2622', 'muted': '#7B7062', 'header': '#6B6054',
-        'price': '#2B2622', 'price_short': '#A3322A', 'limit': '#4E5F3A', 'limit_out': '#A3322A',
-        'positive': '#3E6A34', 'negative': '#A3322A',
-        'button': '#2B2622', 'button_hover': '#A3322A', 'button_disabled': '#8C8170',
-        'tab': '#5A5046', 'tab_selected': '#2B2622', 'tooltip_title': '#F2A08E',
-        'warning': '#94600E',
+        'title': '#22303C', 'body': '#22303C', 'muted': '#6E7C89', 'header': '#566572',
+        'price': '#22303C', 'price_short': '#C8242F', 'limit': '#3B6E86', 'limit_out': '#C8242F',
+        'positive': '#1F7A58', 'negative': '#C8242F',
+        'button': '#22303C', 'button_hover': '#9C1822', 'button_disabled': '#97A4AF',
+        'tab': '#566572', 'tab_selected': '#22303C', 'tooltip_title': '#FF9BA0',
+        'warning': '#A05A00',
     },
-    # Its tooltip is a dark slip, where the paper's inks would vanish: the same text colours, lit.
+    # Its tooltip is dark where the sheet is white: the same text colours, lit.
     'tooltip': {
-        'title': '#ECE5D2', 'body': '#ECE5D2', 'muted': '#B3A893', 'header': '#B3A893',
-        'price': '#E8D6A0', 'price_short': '#F08A78', 'limit': '#B4CC94', 'limit_out': '#F08A78',
-        'positive': '#B4CC94', 'negative': '#F08A78', 'tooltip_title': '#F2A08E', 'warning': '#E8B860',
+        'title': '#F4F7FA', 'body': '#E6ECF1', 'muted': '#9FB0BE', 'header': '#9FB0BE',
+        'price': '#F4F7FA', 'price_short': '#FF8A90', 'limit': '#9CCBE0', 'limit_out': '#FF8A90',
+        'positive': '#86D6B2', 'negative': '#FF8A90', 'tooltip_title': '#FF9BA0', 'warning': '#F2C46D',
     },
-    'lines': {'divider': '#2B2622', 'strike': '#A3322A', 'focus': '#2F4C8A'},
-    'fills': {'backdrop': '#9C14110E', 'slot_dim': '#B4E2D9C3', 'drop_hint': '#303E6A34', 'drop_ok': '#5C3E6A34',
-              'drop_denied': '#5CA3322A'},
+    'lines': {'divider': '#D3DCE3', 'strike': '#C8242F', 'focus': '#C8242F'},
+    'fills': {'backdrop': '#A8121A21', 'slot_dim': '#C0EEF2F5', 'drop_hint': '#7022B07A', 'drop_ok': '#B022B07A',
+              'drop_denied': '#A0C8242F'},
     'spacing': SPACING | {'pressed_dy': 1},
     'timing': {'transition_ms': 450, 'delta_ms': 1400},
 }

@@ -50,7 +50,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91） | `trade.py` |
-| apoc-ui | 三套皮肤 `copper`（A 方舟铜铆，默认）、`ledger`（B 配给票据）、`arcane`（C 魔导终端）：`textures/gui/sprites/skin/<皮肤>/` 各 27 张精灵图和 mcmeta，样式 json `apoc_ui/skin/<皮肤>.json`（#133） | `ui.py` |
+| apoc-ui | 三套皮肤 `copper`（A 方舟铜铆，默认）、`ledger`（B 病历卡）、`arcane`（C 魔导终端）：`textures/gui/sprites/skin/<皮肤>/` 各 27 张精灵图和 mcmeta，样式 json `apoc_ui/skin/<皮肤>.json`（#133） | `ui.py` |
 
 要 mod 先改代码的（新方块、模型部件、精灵、图标物品），等那边的代码合进 main 再接（见 #83 的排期）。按模块分 PR，分支 `art/<模块>-<内容>`。
 
