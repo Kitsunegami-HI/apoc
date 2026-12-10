@@ -25,7 +25,7 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * The noises raid hears for itself and posts as lib {@link NoiseEvent}s (design doc: noise and looting), so the
  * director's noise heat has sources with no other mod installed: sprinting (8 blocks), a block broken (12), an
  * explosion or a flare (96). A wind charge's burst is not an explosion here. Only the players' side makes noise ({@link PlayerSide}); a creeper going off is not heard.
- * Gunshots are posted by the gun mod's compat, one source by one mod only.
+ * Gunshots are {@link Gunshots}.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class NoiseSources {

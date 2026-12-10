@@ -4,6 +4,7 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.lib.service.SquadView;
+import dev.apoc.raid.compat.GunMods;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.extraction.Pickups;
@@ -46,6 +47,7 @@ public final class ApocRaid {
 
     public ApocRaid(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, RaidConfig.SPEC);
+        GunMods.init();
         SpawnGate.register(modBus);
         SearchMenu.register(modBus);
         Loot.register(modBus);

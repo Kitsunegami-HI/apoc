@@ -22,6 +22,8 @@
     "apoc_facility:emergency_beacon",
     "apoc_facility:exit_sign",
     "apoc_facility:searchlight",
+    "apoc_facility:mast_pole",
+    "apoc_facility:mast_head",
     "apoc_facility:surgical_lamp"
   ]
 }

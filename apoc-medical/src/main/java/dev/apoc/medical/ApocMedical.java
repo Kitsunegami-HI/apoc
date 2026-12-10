@@ -5,6 +5,7 @@ import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.client.BodyHud;
 import dev.apoc.medical.client.DrugHands;
+import dev.apoc.medical.compat.tacz.TaczCompat;
 import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.UseClock;
@@ -13,6 +14,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.loading.FMLEnvironment;
@@ -38,6 +40,7 @@ public final class ApocMedical {
             modBus.addListener(BodyHud::registerReload);
             modBus.addListener(DrugHands::registerExtensions);
         }
+        if (ModList.get().isLoaded("tacz")) TaczCompat.register();
         ApocServices.provide(MedicalApi.KEY, new MedicalService(), MODID);
     }
 

@@ -39,3 +39,26 @@ if (project.hasProperty('fxSeed')) {
     }
     tasks.named('runClient') { dependsOn seedRun }
 }
+
+// Optional interop, compile time only: nothing of these is bundled, and the classes that use them (dev.apoc.raid.compat.*)
+// load only when ModList says the mod is there. Both are GPL-3.0-only, from Modrinth's maven, by version id:
+// - Timeless and Classics Zero 1.2.0-hotfix2: when a gun is fired, and whether it is silenced.
+// - Superb Warfare 0.8.9.2-hotfix: the same.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+// -PcompatTests: runGameTestServer runs the GameTests with those mods, and only those (namespace apoc_raid_compat), in
+// run/compat. Put the mods' jars, with what they need, in run/compat/mods first.
+if (project.hasProperty('compatTests')) {
+    neoForge.runs.named('gameTestServer') {
+        gameDirectory = file('run/compat')
+        systemProperty 'neoforge.enabledGameTestNamespaces', 'apoc_raid_compat'
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+    compileOnly 'maven.modrinth:superb-warfare:izD7dnxq'
+}

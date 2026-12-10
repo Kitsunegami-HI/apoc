@@ -2,6 +2,7 @@ package dev.apoc.raid.corpse;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.ApocLib;
 import dev.apoc.lib.event.CorpseEvent;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -20,7 +21,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -53,6 +56,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * {@code keepInventory} on nothing drops, so there is no corpse; with nothing to hold there is none either. The player
  * keeps a note of the corpse and what it held ({@link #LEFT}) for the summary of a sortie that ended in death (#129),
  * which looks for the corpse as it is by then ({@link #look}).
+ *
+ * <p>Some monsters leave one too ({@link #LEAVES_CORPSE}, {@link MobCorpse}), with what they dropped in it.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Corpses {
@@ -61,6 +66,12 @@ public final class Corpses {
     public static final Supplier<EntityType<CorpseEntity>> TYPE = ENTITIES.register("corpse",
             () -> EntityType.Builder.<CorpseEntity>of(CorpseEntity::new, MobCategory.MISC)
                     .sized(0.5f, 0.4f).clientTrackingRange(8).fireImmune().build("corpse"));
+    public static final Supplier<EntityType<MobCorpse>> MOB = ENTITIES.register("mob_corpse",
+            () -> EntityType.Builder.<MobCorpse>of(MobCorpse::new, MobCategory.MISC)
+                    .sized(0.5f, 0.4f).clientTrackingRange(8).fireImmune().build("mob_corpse"));
+
+    /** {@code #apoc:leaves_corpse}: the monsters that leave a corpse ({@link MobCorpse}); elites and bosses, unless told otherwise. */
+    public static final TagKey<EntityType<?>> LEAVES_CORPSE = TagKey.create(Registries.ENTITY_TYPE, ApocLib.id("leaves_corpse"));
 
     /**
      * The corpse a player left in their last death, as it was when the death was over.
@@ -127,7 +138,12 @@ public final class Corpses {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onDrops(LivingDropsEvent event) {
-        if (event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.isCanceled()) return;
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            LivingEntity dead = event.getEntity();
+            if (dead.level() instanceof ServerLevel level && dead.getType().is(LEAVES_CORPSE) && RaidConfig.corpsesEnabled()) MobCorpse.leave(level, dead, event.getDrops());
+            return;
+        }
         CorpseEntity corpse = PENDING.get(player.getUUID());
         if (corpse == null) return;
         for (Iterator<ItemEntity> it = event.getDrops().iterator(); it.hasNext(); ) {

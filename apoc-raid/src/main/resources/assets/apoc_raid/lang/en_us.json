@@ -115,6 +115,7 @@
   "apoc_raid.extraction.signal.far": "Pickup in %s s: get back to the signal",
   "apoc_raid.extraction.signal.lost": "The pickup left without you",
   "entity.apoc_raid.corpse": "Corpse",
+  "entity.apoc_raid.mob_corpse": "Corpse",
   "apoc_raid.corpse.title": "%s's corpse",
   "apoc_raid.corpse.private": "Only %s and their squad may search this for %s more minutes",
   "commands.apoc_raid.region.info": "Region %s, %s (profile %s): miasma %s, depletion %s, tier %s, type %s, surge %s, epoch %s, safe zone %s",
