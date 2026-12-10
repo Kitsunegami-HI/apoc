@@ -58,8 +58,11 @@ public enum LampKind implements StringRepresentable {
 
     /** Lights a round of ground below it. */
     MAST {
-        /** Where on each axis its points are, from the middle: seven apart or so, and none under itself. */
-        private static final int[] GRID = {-18, -11, -4, 4, 11, 18};
+        /**
+         * Its points are on every other crossing of a grid this wide, so seven apart, and none under itself. Light
+         * falls off along the axes, in diamonds: like this, no ground between them is darker than it need be.
+         */
+        private static final int GRID = 5;
         private static final int RADIUS = 24, DEPTH = 48, OVER_GROUND = 3;
 
         @Override
@@ -67,9 +70,10 @@ public enum LampKind implements StringRepresentable {
             LongSet points = new LongLinkedOpenHashSet();
             boolean known = true;
             Vec3 from = Vec3.atCenterOf(lamp);
-            for (int dx : GRID) {
-                for (int dz : GRID) {
-                    if (dx * dx + dz * dz > RADIUS * RADIUS) continue;
+            for (int i = -RADIUS / GRID; i <= RADIUS / GRID; i++) {
+                for (int j = -RADIUS / GRID; j <= RADIUS / GRID; j++) {
+                    int dx = i * GRID, dz = j * GRID;
+                    if ((i + j & 1) == 0 || dx * dx + dz * dz > RADIUS * RADIUS) continue;
                     int x = lamp.getX() + dx, z = lamp.getZ() + dz;
                     LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
                     if (chunk == null) {
@@ -134,7 +138,7 @@ public enum LampKind implements StringRepresentable {
      * or as much more, or less, as it takes to fall on something far off: on a tower it lights the ground some way out,
      * and on the ground what is in front of it, not its own feet.
      */
-    record Beam(Vec3 way, @Nullable BlockHitResult hit, boolean known) {
+    public record Beam(Vec3 way, @Nullable BlockHitResult hit, boolean known) {
         /** What is nearer than this it lights anyway. */
         static final double LEAST = 4;
         /** How far down it may point, the likeliest first, which is also how it points with nothing in range. */
@@ -143,11 +147,11 @@ public enum LampKind implements StringRepresentable {
         private static final double FURTHER = 1;
 
         /** The middle of the lamp, as high as its lens. */
-        static Vec3 lens(BlockPos lamp) {
+        public static Vec3 lens(BlockPos lamp) {
             return new Vec3(lamp.getX() + 0.5, lamp.getY() + 0.74, lamp.getZ() + 0.5);
         }
 
-        static Beam of(Level level, BlockPos lamp, Direction facing) {
+        public static Beam of(Level level, BlockPos lamp, Direction facing) {
             Vec3 from = lens(lamp), best = null;
             BlockHitResult at = null;
             double furthest = LEAST - FURTHER;

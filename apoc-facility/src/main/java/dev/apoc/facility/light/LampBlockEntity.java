@@ -4,6 +4,8 @@ import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -23,6 +25,9 @@ public class LampBlockEntity extends BlockEntity {
     private static final int AFTER_LOADING = 5;
     /** How a point comes and goes: the players see it, and no neighbour need hear of it. */
     private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
+
+    /** On the client: the lamps there are, for those that are seen to shine. */
+    public static final Set<LampBlockEntity> SEEN = new ReferenceOpenHashSet<>();
 
     private final LongOpenHashSet points = new LongOpenHashSet();
 
@@ -111,6 +116,13 @@ public class LampBlockEntity extends BlockEntity {
     public void onLoad() {
         super.onLoad();
         if (level instanceof ServerLevel server) server.scheduleTick(worldPosition, getBlockState().getBlock(), AFTER_LOADING);
+        else SEEN.add(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        super.setRemoved();
+        if (level != null && level.isClientSide) SEEN.remove(this);
     }
 
     @Override
