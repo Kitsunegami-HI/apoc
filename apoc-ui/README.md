@@ -73,7 +73,7 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 | `apoc_ui:ledger` | B 配给票据 | 医疗的伤情详细界面（#135） |
 | `apoc_ui:arcane` | C 魔导终端 | 魔法侧商人的货架（货架 JSON 写 `"style": "apoc_ui:arcane"`） |
 
-现在 copper 是占位皮肤（铁灰加铜边）；ledger 和 arcane 只有一份写了名字的样式 json，其余全部沿用 copper，所以现在就能引用这两个 ID，art 的正式皮肤到了直接放进去。
+三套都由美术工具画：`tools/art/apoc_art/ui.py`，改了以后在仓库根目录重新导出（`uv run --project tools/art apoc-art export ui`）。不要直接改导出的文件。
 
 ### 文件位置
 
@@ -88,7 +88,7 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 比如 ledger：`assets/apoc_ui/apoc_ui/skin/ledger.json`，`assets/apoc_ui/textures/gui/sprites/skin/ledger/panel.png` 等 27 张。
 
 - 有样式 json 的皮肤才算存在（json 可以只写 `name`）。
-- 一套皮肤没写的颜色、尺寸和缺的精灵图都取默认皮肤 copper 的；copper 没写的颜色和尺寸取库里的默认值（和占位皮肤一样），缺的精灵图画成原版的“缺材质”。
+- 一套皮肤没写的颜色、尺寸和缺的精灵图都取默认皮肤 copper 的；copper 没写的颜色和尺寸取库里的默认值，缺的精灵图画成原版的“缺材质”。
 - 随库的皮肤要么 27 张精灵图都有，要么一张都没有（全用 copper 的）；有自己的精灵图的，样式 json 要写全库用到的键。测试会核对。
 
 ### 选皮肤
@@ -182,8 +182,6 @@ assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要
 | `progress_track`、`progress_fill` | 16 × 7 | 3、2 | 进度条的槽和填充（填充画在同一矩形上，按进度截短；着色时乘上颜色） |
 | `field` | 16 × 14 | 3 | 输入框 |
 | `tooltip` | 16 × 16 | 4 | apoc-ui 屏幕上的提示框背景（原版仍负责摆位置和画字，自己的背景变透明） |
-
-占位皮肤是铁灰加铜边（取自调色板），由 `tools/PlaceholderSkin.java` 生成（在仓库根目录 `java apoc-ui/tools/PlaceholderSkin.java apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/skin/copper`）。art 的正式皮肤到了连同这个工具一起换掉。
 
 ## 核对和测试
 
