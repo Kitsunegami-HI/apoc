@@ -19,8 +19,8 @@ import net.neoforged.neoforge.items.IItemHandlerModifiable;
  */
 public final class Settlement {
     /**
-     * At most this many stacks go in a summary's list (six rows of nine: a whole inventory with its armour and off hand
-     * fits); what is past them is counted ({@link SortieSummary.Listing#unlisted}).
+     * At most this many stacks go in a summary's list (a whole inventory with its armour and off hand fits); what is past
+     * them is counted ({@link SortieSummary.Listing#unlisted}).
      */
     public static final int MAX_LISTED = 54;
 

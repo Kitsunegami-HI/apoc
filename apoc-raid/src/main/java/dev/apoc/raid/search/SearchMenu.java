@@ -23,11 +23,11 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * The screen of a {@link Searchable}: its slots above, the player's inventory below, laid out as a chest of one to six
- * rows. Things only come out: nothing can be put into its slots, by hand, shift-click, drag or swap. A slot the player
- * cannot see into yet (see {@link SearchState}) reaches the client as hidden, with nothing in it, and cannot be taken;
- * the client learns which slots are hidden, which one is being searched and how far, through data slots. The search
- * moves as the server sends the menu's changes, once each tick while it is open.
+ * The screen of a {@link Searchable}: its slots above, in one to six rows, the player's inventory below. Things only come
+ * out: nothing can be put into its slots, by hand, shift-click, drag or swap. A slot the player cannot see into yet (see
+ * {@link SearchState}) reaches the client as hidden, with nothing in it, and cannot be taken; the client learns which
+ * slots are hidden, which one is being searched and how far, through data slots. The search moves as the server sends
+ * the menu's changes, once each tick while it is open.
  */
 public final class SearchMenu extends AbstractContainerMenu {
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ApocRaid.MODID);
@@ -40,6 +40,10 @@ public final class SearchMenu extends AbstractContainerMenu {
 
     /** Hidden slots as bits, 16 to a data slot (the protocol sends data slots as shorts). */
     private static final int MASK_WORDS = (SearchState.MAX_SLOTS + 15) / 16;
+
+    /** Where the slots are, 18 pixels each: the container's rows, the line over the inventory, the inventory, the hotbar. */
+    private static final int SLOT = 18, LABEL = 11, GAP = 4;
+    public static final int WIDTH = 9 * SLOT;
 
     private final int rows;
     private final @Nullable Searchable target;
@@ -67,14 +71,10 @@ public final class SearchMenu extends AbstractContainerMenu {
         this.player = player;
         this.view = target == null || player == null ? null : new View(target, player);
         Container container = view == null ? new SimpleContainer(this.rows * 9) : view;
-        for (int r = 0; r < this.rows; r++) {
-            for (int c = 0; c < 9; c++) addSlot(new SearchSlot(container, c + r * 9, 8 + c * 18, 18 + r * 18));
-        }
-        int offset = (this.rows - 4) * 18;
-        for (int r = 0; r < 3; r++) {
-            for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c + r * 9 + 9, 8 + c * 18, 103 + r * 18 + offset));
-        }
-        for (int c = 0; c < 9; c++) addSlot(new Slot(inventory, c, 8 + c * 18, 161 + offset));
+        for (int i = 0; i < rows * 9; i++) addSlot(new SearchSlot(container, i, i % 9 * SLOT + 1, i / 9 * SLOT + 1));
+        int inventoryY = labelY(rows) + LABEL, hotbarY = height(rows) - SLOT;
+        for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, i % 9 * SLOT + 1, inventoryY + i / 9 * SLOT + 1));
+        for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, i * SLOT + 1, hotbarY + 1));
         for (int i = 0; i < MASK_WORDS; i++) hidden[i] = addDataSlot(DataSlot.standalone());
         addDataSlot(cursor);
         addDataSlot(progress);
@@ -88,6 +88,16 @@ public final class SearchMenu extends AbstractContainerMenu {
     public static void open(ServerPlayer player, Searchable target, Component title) {
         int rows = Math.clamp((target.search().size() + 8) / 9, 1, SearchState.MAX_SLOTS / 9);
         player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new SearchMenu(id, inventory, rows, target, player), title));
+    }
+
+    /** Where the line over the inventory is, under {@code rows} rows. */
+    public static int labelY(int rows) {
+        return rows * SLOT + GAP;
+    }
+
+    /** How high all the slots are, with {@code rows} rows. */
+    public static int height(int rows) {
+        return labelY(rows) + LABEL + 3 * SLOT + GAP + SLOT;
     }
 
     /** What is open; null on the client. */
