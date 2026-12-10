@@ -1,0 +1,22 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_facility:strongpoint",
+      "weight": 1
+    },
+    {
+      "structure": "apoc_facility:strongpoint_desert",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 32,
+    "separation": 12,
+    "salt": 41928371,
+    "exclusion_zone": {
+      "other_set": "apoc_facility:military",
+      "chunk_count": 5
+    }
+  }
+}
