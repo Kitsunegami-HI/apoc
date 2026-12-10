@@ -245,6 +245,31 @@ public final class ThreatGameTests {
         h.succeedWhen(() -> h.assertBlockNotPresent(Blocks.OAK_DOOR, door));
     }
 
+    /**
+     * Breaking a block does not crash the server on the next tick. Every other tick vanilla ticks a mob's goals without
+     * asking whether they go on; for a mob with an even id, one of those comes straight after the block breaks.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "door-after", timeoutTicks = 500)
+    public static void itOutlivesTheDoorItBreaks(GameTestHelper h) {
+        Breaking.resetBudget();
+        BlockPos door = wall(h, Blocks.STONE.defaultBlockState(), true);
+        Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 6.5));
+        if (s.getId() % 2 != 0) {
+            s.discard();
+            s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 6.5));
+        }
+        Infected even = s;
+        h.assertTrue(even.getId() % 2 == 0, "its id is " + even.getId());
+        Villager prey = h.spawn(EntityType.VILLAGER, new Vec3(8.5, 0, 9.4));
+        prey.setNoAi(true);
+        h.runAfterDelay(2, () -> even.setTarget(prey));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertBlockNotPresent(Blocks.OAK_DOOR, door))
+                .thenIdle(5)
+                .thenExecute(() -> h.assertTrue(even.isAlive(), "it did not outlive the door"))
+                .thenSucceed();
+    }
+
     /** Only the players' side is heard: a monster's noise and a noise with no one behind it are not; a player's is. */
     @GameTest(template = MobsGameTests.ARENA, batch = "hearing-side")
     public static void onlyThePlayersSideIsHeard(GameTestHelper h) {

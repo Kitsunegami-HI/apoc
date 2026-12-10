@@ -75,6 +75,8 @@ public class BreachGoal extends Goal {
 
     @Override
     public void tick() {
+        // Broken: vanilla ticks a goal once more before it asks whether it goes on.
+        if (block == null) return;
         mob.getLookControl().setLookAt(block.getX() + 0.5, block.getY() + 0.5, block.getZ() + 0.5);
         if (hits < needed) hits++;
         if (hits % 20 == 1) {
