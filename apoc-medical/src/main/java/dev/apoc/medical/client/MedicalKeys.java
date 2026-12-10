@@ -15,6 +15,7 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -24,7 +25,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-/** Opening the medical screen (#135): a key, on the player looked at or oneself; a button in the inventory; a scan. */
+/** Opening the medical screen (#135): a key, on the player looked at or oneself; a button in the inventory; a scan; a surgery bed. */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalKeys {
     public static final KeyMapping OPEN = new KeyMapping("key.apoc_medical.wounds", InputConstants.KEY_H, "key.categories.apoc_medical");
@@ -49,14 +50,20 @@ public final class MedicalKeys {
     }
 
     private static void open(Minecraft mc, AbstractClientPlayer patient) {
-        if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient, null));
+        if (mc.getConnection() != null && mc.getConnection().hasChannel(TreatPackets.UseOnPart.TYPE)) mc.setScreen(new MedicalScreen(mc.player, patient, null, null));
+    }
+
+    /** The surgery bed at {@code bed} was used: the screen opens on oneself, with surgery. */
+    public static void atBed(BlockPos bed) {
+        Minecraft mc = Minecraft.getInstance();
+        mc.setScreen(new MedicalScreen(mc.player, mc.player, null, bed));
     }
 
     /** A scan is done (#158): the screen opens on the player scanned, with what was found, unless something else is open. */
     public static void scanned(Scan scan) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.screen == null && mc.level != null && mc.level.getEntity(scan.patient()) instanceof AbstractClientPlayer patient) {
-            mc.setScreen(new MedicalScreen(mc.player, patient, scan));
+            mc.setScreen(new MedicalScreen(mc.player, patient, scan, null));
         }
     }
 

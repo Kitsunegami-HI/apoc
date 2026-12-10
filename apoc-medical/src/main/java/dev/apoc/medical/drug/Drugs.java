@@ -110,23 +110,24 @@ public final class Drugs {
     public record Nothing(Component reason) implements Choice {}
 
     /**
-     * Where a use goes. A body or self drug goes on the person. A part drug goes on the part that needs it most: one with
-     * a wound it treats or seeks (in the order the data lists them, then the worse wound, then the emptier part), and not
+     * Where a use goes. A body or self drug goes on the person. A part drug goes on the part that needs it most: the chest
+     * for a lethal wound it stops; one with a wound it treats, seeks or cures (in the order the data lists them, then the worse wound, then the emptier part), and not
      * already under the same drug; without wounds to look for (a field kit), the emptiest part it can fill. A drug that
      * stays on until taken off (a tourniquet) comes off a part it is on when there is no other part for it, and goes back
      * to the player; it also comes off by itself, and goes back, once the wound it is there for is treated.
      */
     public static Choice choose(Body body, ResourceLocation id, Drug drug) {
-        if (drug.has(Drug.EffectTypes.STABILIZE) && (!body.lethal() || body.stabilized())) {
-            return new Nothing(Component.translatable("apoc_medical.drug.no_lethal_wound"));
+        if (drug.target() != Drug.Target.PART) {
+            Component why = whyNot(body, drug, Part.CHEST);
+            return why == null ? new On(null, false) : new Nothing(why);
         }
-        if (drug.target() != Drug.Target.PART) return new On(null, false);
-        boolean looks = !drug.treats().isEmpty() || !drug.seeks().isEmpty();
+        boolean looks = !drug.treats().isEmpty() || !drug.seeks().isEmpty() || !drug.cures().isEmpty();
         Part best = null;
         float bestScore = Float.NEGATIVE_INFINITY;
         for (Part part : Part.ALL) {
             if (on(body, id, part) || whyNot(body, drug, part) != null) continue;
-            float score = looks ? woundScore(body, drug, part) : -body.fraction(part);
+            float score = PartRule.of(drug).stops(part, body.lethal(), body.stabilized()) ? Float.POSITIVE_INFINITY
+                    : looks ? woundScore(body, drug, part) : -body.fraction(part);
             if (score > bestScore) {
                 bestScore = score;
                 best = part;
@@ -161,7 +162,7 @@ public final class Drugs {
     private static float woundScore(Body body, Drug drug, Part part) {
         float score = Float.NEGATIVE_INFINITY;
         int i = 0;
-        for (Iterable<ResourceLocation> list : java.util.List.of(drug.treats(), drug.seeks())) {
+        for (Iterable<ResourceLocation> list : java.util.List.of(drug.treats(), drug.seeks(), drug.cures())) {
             for (ResourceLocation injury : list) {
                 Wound wound = body.wound(part, injury);
                 if (wound != null && !(wound.treated() && list == drug.treats())) {
@@ -264,7 +265,8 @@ public final class Drugs {
             if (!dose.treated() && dose.age() >= drug.curve().full()) {
                 dose.setTreated(true);
                 changed |= treat(body, drug, dose.part());
-                if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal()) body.setStabilized(true);
+                boolean chest = dose.part() == null || dose.part() == Part.CHEST;
+                if (drug.has(Drug.EffectTypes.STABILIZE) && body.lethal() && chest) body.setStabilized(true);
                 if (drug.has(Drug.EffectTypes.CLEAN_INFECTION)) Infection.clean(body);
                 if (drug.has(Drug.EffectTypes.SUPPRESS_INFECTION)) Infection.suppress(body);
                 if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
@@ -317,11 +319,12 @@ public final class Drugs {
         if (!player.getInventory().add(back)) player.drop(back, false);
     }
 
-    /** Treats the drug's wounds on the part (or everywhere, for a body drug); whether any changed. */
+    /** Takes off the wounds the drug cures and treats those it treats, on the part (or everywhere, for a body drug); whether any changed. */
     private static boolean treat(Body body, Drug drug, @Nullable Part part) {
         boolean changed = false;
         for (Part p : Part.ALL) {
             if (part != null && p != part) continue;
+            for (ResourceLocation injury : drug.cures()) changed |= body.removeWound(p, injury);
             for (ResourceLocation injury : drug.treats()) {
                 Wound wound = body.wound(p, injury);
                 if (wound == null || wound.treated()) continue;

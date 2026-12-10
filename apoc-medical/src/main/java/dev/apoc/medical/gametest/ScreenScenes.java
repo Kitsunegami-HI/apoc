@@ -16,6 +16,7 @@ import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.ui.client.ItemGrid;
 import dev.apoc.ui.client.Rect;
+import dev.apoc.ui.client.UiButton;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -30,11 +31,16 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -48,8 +54,8 @@ import org.slf4j.Logger;
  * -PmedicalScenes=screen}, in Chinese, in a superflat world: the inventory with its button; the screen opened by it, on
  * the picked chest and on a disabled leg, then in the colour-blind colours, with the server refusing something; a bandage
  * dragged over a part it does not go on and one it does; it being used; someone else's wounds, by the key with them in
- * the crosshairs; the smallest windows, in English too; a health scanner being used on them and what it found; and one's
- * own while downed.
+ * the crosshairs; the smallest windows, in English too; a health scanner being used on them and what it found; a surgery
+ * bed, and operating at it; and one's own while downed.
  * Driven as a player would (key, mouse), against the single player server. Pictures go to
  * {@code run/screenshots/apoc-medical-screen-<shot>.png}; then the client quits.
  */
@@ -62,6 +68,8 @@ public final class ScreenScenes {
     private static final int GROUND = -60;
     /** The bandages' place in the inventory, as a cell of the screen's grid (the hotbar's first). */
     private static final int BANDAGES = 27;
+    /** Where the surgery bed goes, beside the player. */
+    private static final BlockPos BED = new BlockPos(1, GROUND, 0);
 
     /** What to do, what to wait for then, and the picture to take once it has settled (null for none). */
     private record Step(Consumer<Minecraft> act, Predicate<Minecraft> ready, @Nullable String shot) {}
@@ -124,6 +132,15 @@ public final class ScreenScenes {
             new Step(mc -> language(mc, "en_us"), mc -> mc.getOverlay() == null, null),
             new Step(Minecraft::resizeDisplay, mc -> true, "scan-smallest-en"),
             new Step(mc -> language(mc, "zh_cn"), mc -> mc.getOverlay() == null, null),
+            new Step(mc -> {
+                mc.screen.onClose();
+                window(mc, 1600, 900, 3);
+                onServer(mc, p -> p.serverLevel().setBlockAndUpdate(BED, MedicalItems.SURGERY_BED.get().defaultBlockState()));
+            }, mc -> mc.screen == null && mc.level.getBlockState(BED).is(MedicalItems.SURGERY_BED), null),
+            new Step(mc -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(BED), Direction.WEST, BED, false)),
+                    mc -> mc.screen instanceof MedicalScreen, "bed"),
+            new Step(mc -> button(mc, "apoc_medical.screen.operate").onPress(), mc -> ClientTreatment.use(mc.player.getId()) != null, "operating"),
+            new Step(mc -> window(mc, 640, 480, 2), mc -> true, "bed-smallest"),
             new Step(mc -> {
                 mc.screen.onClose();
                 window(mc, 1600, 900, 3);
@@ -250,6 +267,13 @@ public final class ScreenScenes {
             if (child instanceof AbstractWidget w && w.getClass().getSimpleName().equals(type)) return w;
         }
         throw new IllegalStateException("no " + type + " on " + mc.screen);
+    }
+
+    private static UiButton button(Minecraft mc, String key) {
+        for (GuiEventListener child : mc.screen.children()) {
+            if (child instanceof UiButton b && b.getMessage().equals(Component.translatable(key))) return b;
+        }
+        throw new IllegalStateException("no button " + key + " on " + mc.screen);
     }
 
     private static BodyFigure figure(Minecraft mc) {

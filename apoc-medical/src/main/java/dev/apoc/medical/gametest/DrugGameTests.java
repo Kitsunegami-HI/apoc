@@ -26,8 +26,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -37,8 +35,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
@@ -254,34 +250,6 @@ public final class DrugGameTests {
             h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "the bleed did not stop at full strength");
             leave(player);
         });
-    }
-
-    /**
-     * The placeholder surgery kit (decision 30) stops a lethal wound draining; with no lethal wound it is not used up.
-     * The placeholder surgery bed ends the wound.
-     */
-    @GameTest(template = EMPTY)
-    public static void surgeryKitAndBed(GameTestHelper h) {
-        ServerPlayer player = survivor(h);
-        ItemStack kits = new ItemStack(MedicalItems.SURGERY_KIT.get(), 2);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(kits.getCount() == 2, "a surgery kit with no lethal wound was spent");
-        hurt(player, player.damageSources().magic(), 30);
-        Downed.revive(player, null);
-        Body body = Bodies.of(player);
-        h.assertTrue(body.lethal() && !body.stabilized(), "the player should be lethally wounded: " + body);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(body.stabilized() && kits.getCount() == 1, "the surgery kit did not stop the lethal wound draining: " + body);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(kits.getCount() == 1, "a second surgery kit on a stopped wound was spent");
-        BlockPos bed = new BlockPos(1, 1, 1);
-        h.setBlock(bed, MedicalItems.SURGERY_BED.get());
-        BlockPos at = h.absolutePos(bed);
-        player.gameMode.useItemOn(player, h.getLevel(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
-        h.assertFalse(body.lethal(), "the surgery bed did not end the lethal wound: " + body);
-        leave(player);
-        h.succeed();
     }
 
     /** Drug load halves every half-life. */

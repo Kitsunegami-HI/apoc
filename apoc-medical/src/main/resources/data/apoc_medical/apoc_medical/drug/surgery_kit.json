@@ -2,7 +2,8 @@
   "item": "apoc_medical:surgery_kit",
   "tier": "standard",
   "use_ticks": 200,
-  "target": "self",
+  "target": "part",
   "animation": "kit",
+  "cures": ["apoc_medical:heavy_bleed", "apoc_medical:fracture"],
   "effects": [{"type": "apoc_medical:stabilize"}]
 }

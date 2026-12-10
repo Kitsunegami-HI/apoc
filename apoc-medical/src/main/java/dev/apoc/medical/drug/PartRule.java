@@ -18,29 +18,39 @@ import net.minecraft.resources.ResourceLocation;
  * @param parts      the parts it can go on; empty for all
  * @param treats     the wounds it treats, and
  * @param seeks      those it is there for without treating them: with either, it goes where there is one
- * @param stabilizes it stops a lethal wound's drain, and is for that alone
+ * @param cures      and those it takes off, treated or not
+ * @param stabilizes it stops a lethal wound's drain: the chest is where it goes for that. Without anything else it is there
+ *                   for, it is for that alone
  */
-public record PartRule(boolean anywhere, List<Part> parts, List<ResourceLocation> treats, List<ResourceLocation> seeks, boolean stabilizes) {
+public record PartRule(boolean anywhere, List<Part> parts, List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> cures, boolean stabilizes) {
     static final StreamCodec<RegistryFriendlyByteBuf, PartRule> STREAM_CODEC = StreamCodec.composite(
             ByteBufCodecs.BOOL, PartRule::anywhere,
             ByteBufCodecs.<RegistryFriendlyByteBuf, Part>list().apply(ByteBufCodecs.idMapper(i -> Part.ALL[i], Part::ordinal).cast()), PartRule::parts,
             ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), PartRule::treats,
             ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), PartRule::seeks,
+            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), PartRule::cures,
             ByteBufCodecs.BOOL, PartRule::stabilizes,
             PartRule::new);
 
     static PartRule of(Drug drug) {
-        return new PartRule(drug.target() != Drug.Target.PART, drug.parts(), drug.treats(), drug.seeks(), drug.has(Drug.EffectTypes.STABILIZE));
+        return new PartRule(drug.target() != Drug.Target.PART, drug.parts(), drug.treats(), drug.seeks(), drug.cures(), drug.has(Drug.EffectTypes.STABILIZE));
+    }
+
+    /** Whether it would stop a lethal wound's drain on {@code part}. */
+    boolean stops(Part part, boolean lethal, boolean stabilized) {
+        return stabilizes && lethal && !stabilized && (anywhere || part == Part.CHEST);
     }
 
     /** Why it cannot go on {@code part}, in the state given, of a body with or without a lethal wound; null if it can. */
     public @Nullable Component whyNot(Part part, BodyState.PartState state, boolean lethal, boolean stabilized) {
-        if (stabilizes && (!lethal || stabilized)) return Component.translatable("apoc_medical.drug.no_lethal_wound");
+        if (stops(part, lethal, stabilized)) return null;
+        boolean looks = !treats.isEmpty() || !seeks.isEmpty() || !cures.isEmpty();
+        if (stabilizes && (anywhere || !looks)) return Component.translatable("apoc_medical.drug.no_lethal_wound");
         if (anywhere) return null;
         if (!parts.isEmpty() && !parts.contains(part)) return Component.translatable("apoc_medical.drug.wrong_part");
-        if (!treats.isEmpty() || !seeks.isEmpty()) {
+        if (looks) {
             for (BodyState.WoundState w : state.wounds()) {
-                if (seeks.contains(w.injury()) || treats.contains(w.injury()) && !w.treated()) return null;
+                if (seeks.contains(w.injury()) || cures.contains(w.injury()) || treats.contains(w.injury()) && !w.treated()) return null;
             }
             return Component.translatable("apoc_medical.drug.nothing_here");
         }
