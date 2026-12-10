@@ -14,6 +14,7 @@ import dev.apoc.facility.security.SecurityLockBlockEntity;
 import dev.apoc.facility.site.Site;
 import dev.apoc.facility.site.SiteKeys;
 import dev.apoc.facility.site.Sites;
+import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.SafehouseQuery;
 import java.util.ArrayList;
 import java.util.List;
@@ -256,6 +257,18 @@ public final class SiteGameTests {
     static void hangKeyDoor(ServerLevel level, BlockPos at, ResourceLocation room) {
         level.setBlock(at, FacilityBlocks.ARMORY_GRATE_DOOR.get().defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         ((SecurityLockBlockEntity) level.getBlockEntity(at)).setLock(new AccessLock(Optional.empty(), List.of(room), LockMode.KEY_ONLY, 0));
+    }
+
+    /** The other mods are told what its vault is locked with, whether its door stands open or not, and that nothing else is. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 200)
+    public static void otherModsAreToldOfItsLocks(GameTestHelper h) {
+        Built a = build(h, 6);
+        h.assertTrue(LockQuery.get().locksRound(a.level, a.vault).equals(Set.of(STORAGE)), "its vault is locked with " + LockQuery.get().locksRound(a.level, a.vault));
+        h.assertTrue(LockQuery.get().locksRound(a.level, a.hall).isEmpty(), "its hall is locked with " + LockQuery.get().locksRound(a.level, a.hall));
+        h.assertTrue(LockQuery.get().locksRound(h.getLevel(), h.absolutePos(BlockPos.ZERO)).isEmpty(), "a place in no building is locked");
+        SecurityGate.at(a.level, a.door).open(0, h.makeMockPlayer(GameType.SURVIVAL));
+        h.assertTrue(a.open() && LockQuery.get().locksRound(a.level, a.vault).equals(Set.of(STORAGE)), "with its door open its vault is locked with " + LockQuery.get().locksRound(a.level, a.vault));
+        h.succeed();
     }
 
     /** Hostile mobs near it have them, when a player killed them. */
