@@ -1,0 +1,34 @@
+{
+  "structures": [
+    {
+      "structure": "apoc_facility:safehouse",
+      "weight": 2
+    },
+    {
+      "structure": "apoc_facility:safehouse_desert",
+      "weight": 2
+    },
+    {
+      "structure": "apoc_facility:watch_outpost",
+      "weight": 3
+    },
+    {
+      "structure": "apoc_facility:watch_outpost_desert",
+      "weight": 3
+    },
+    {
+      "structure": "apoc_facility:road_outpost",
+      "weight": 3
+    },
+    {
+      "structure": "apoc_facility:road_outpost_desert",
+      "weight": 3
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 12,
+    "separation": 6,
+    "salt": 28071943
+  }
+}

@@ -43,7 +43,7 @@ public final class SafehouseStructureGameTests {
 
     private static void validateVariant(
             GameTestHelper h, String variant, String structureName, Block groundFill, Block expectedCamo) {
-        StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName), ApocFacility.id("safehouse"));
+        StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName));
         BlockPos origin = new BlockPos(0, 1, 0);
         Vec3i size = StructureTestHelper.placeStructure(h, ApocFacility.id("safehouse/" + variant), origin, groundFill);
 
