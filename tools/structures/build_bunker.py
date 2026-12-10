@@ -548,10 +548,10 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
     b.clear_air(35, -28, 3, 60, -24, 29)
     b.clear_air(45, -28, 29, 47, -25, 30)   # wide warehouse doorway off East N-S spine
     # Soviet high-density logistics shelf rows with clear 2-wide walkable aisles (X=38..39, X=46..47, X=54..55)
-    for sx in (40, 44, 49, 53, 58):
-        for sz in (6, 7, 8, 12, 13, 14, 18, 19, 20, 24, 25):
-            b.set(sx, -28, sz, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked"})
-            b.set(sx, -27, sz, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked"})
+    # Looted: one shelf in ten has anything on it yet, and only those can be searched.
+    shelves = [(sx, sy, sz) for sx in (40, 44, 49, 53, 58) for sz in (6, 7, 8, 12, 13, 14, 18, 19, 20, 24, 25) for sy in (-28, -27)]
+    for i, (sx, sy, sz) in enumerate(shelves):
+        b.set(sx, sy, sz, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked" if i % 10 == 3 else "empty"})
     b.set(36, -28, 10, "apoc_facility:supply_pallet", {"facing": "east"})
     b.set(36, -28, 15, "apoc_facility:transit_case", {"facing": "east"})             # unlocked container #14
     b.set(36, -28, 22, "apoc_facility:equipment_crate", {"facing": "east"})          # unlocked container #15
@@ -748,7 +748,7 @@ def _audit_bunker(b: BunkerWorld) -> None:
         assert name not in ("apoc_facility:heavy_machine_gun", "apoc_facility:mortar"), (
             f"Bunker must not place heavy_machine_gun or mortar at {pos}: {name}"
         )
-        if name in SEARCHABLE_CONTAINERS:
+        if name in SEARCHABLE_CONTAINERS and props.get("condition") in (None, "stocked"):
             containers += 1
         if name == "apoc_facility:keycard_reader":
             readers.append((pos, nbt))
@@ -798,8 +798,8 @@ def _audit_bunker(b: BunkerWorld) -> None:
                 q.append((nx, ny, nz))
         all_vault_cells.update(visited)
 
-    for pos, (name, _props, _nbt) in b.cells.items():
-        if name in SEARCHABLE_CONTAINERS and pos not in all_vault_cells:
+    for pos, (name, props, _nbt) in b.cells.items():
+        if name in SEARCHABLE_CONTAINERS and props.get("condition") in (None, "stocked") and pos not in all_vault_cells:
             unlocked_containers += 1
     assert unlocked_containers >= 6, f"Need >= 6 unlocked exterior containers for key drops, got {unlocked_containers}"
 

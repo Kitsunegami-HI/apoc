@@ -2,6 +2,7 @@ package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.military.IndustrialShelfBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.FacilityKeycardItem;
@@ -86,11 +87,11 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
-    /** In the bunker: the red card to its core, and the purple one in it. Most of its containers are the warehouse's 110 shelves. */
+    /** In the bunker: the red card to its core, and the purple one in it. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theBunkerLeadsFromRedToPurple(GameTestHelper h) {
         check(h, 1, "bunker", "bunker/woodland/start", "bunker_anchor", Map.of(
-                NONE, new Room(124, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
+                NONE, new Room(25, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
                 RED, new Room(4, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
                 PURPLE, room(3), STORAGE, room(11), ARMORY, room(4)));
         h.succeed();
@@ -190,9 +191,10 @@ public final class KeycardGameTests {
 
     /** What raid lets players search. */
     private static boolean isContainer(BlockState state) {
+        if (state.is(MilitaryBlocks.INDUSTRIAL_SHELF.get())) return state.getValue(IndustrialShelfBlock.CONDITION) == IndustrialShelfBlock.Condition.STOCKED;
         return List.<Supplier<? extends Block>>of(MilitaryBlocks.EQUIPMENT_CRATE, MilitaryBlocks.AMMO_CRATE, MilitaryBlocks.WEAPON_CASE_LEFT,
                 MilitaryBlocks.TRANSIT_CASE, MilitaryBlocks.TALL_LOCKER_BOTTOM, MilitaryBlocks.STEEL_FOOTLOCKER, MilitaryBlocks.FIRST_AID_KIT,
-                MilitaryBlocks.INDUSTRIAL_SHELF, MilitaryBlocks.RATION_BOX, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.MEDICINE_CABINET,
+                MilitaryBlocks.RATION_BOX, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.MEDICINE_CABINET,
                 MilitaryBlocks.STEEL_WARDROBE).stream().anyMatch(block -> state.is(block.get()));
     }
 

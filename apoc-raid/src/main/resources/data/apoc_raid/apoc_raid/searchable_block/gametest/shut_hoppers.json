@@ -1,0 +1,1 @@
+{"blocks": ["minecraft:hopper[enabled=false, facing=down]", "minecraft:hopper[no_such=thing]"], "type": "apoc_raid:junk"}

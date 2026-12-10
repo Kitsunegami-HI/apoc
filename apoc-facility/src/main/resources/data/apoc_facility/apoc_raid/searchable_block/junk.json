@@ -1,6 +1,6 @@
 {
   "blocks": [
-    "apoc_facility:industrial_shelf",
+    "apoc_facility:industrial_shelf[condition=stocked]",
     "apoc_facility:ration_box"
   ],
   "type": "apoc_raid:junk"

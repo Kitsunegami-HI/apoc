@@ -116,6 +116,17 @@ public final class SearchableBlockGameTests {
         h.succeed();
     }
 
+    /** A block may be mapped in some of its states only. */
+    @GameTest(template = EMPTY)
+    public static void onlyInTheStatesNamed(GameTestHelper h) {
+        BlockState open = Blocks.HOPPER.defaultBlockState(), shut = open.setValue(BlockStateProperties.ENABLED, false);
+        h.assertTrue(SearchableBlocks.kindAt(h.getLevel(), h.absolutePos(AT), shut).isPresent(), "a shut hopper is not searchable");
+        h.assertTrue(SearchableBlocks.kindAt(h.getLevel(), h.absolutePos(AT), open).isEmpty(), "an open hopper is searchable");
+        h.assertTrue(SearchableBlocks.kindAt(h.getLevel(), h.absolutePos(AT), shut.setValue(BlockStateProperties.FACING_HOPPER, Direction.EAST)).isEmpty(),
+                "a hopper to the east is searchable");
+        h.succeed();
+    }
+
     /** A chest a player placed stays theirs: it opens as a chest. */
     @GameTest(template = EMPTY)
     public static void playersOwnStayTheirs(GameTestHelper h) {
