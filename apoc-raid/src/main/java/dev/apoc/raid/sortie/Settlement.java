@@ -9,12 +9,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 /**
- * Settling a sortie the player extracted from (design doc: core loop). The intel in their inventory stamped with the
- * sortie is settled: each item with a {@link Intel.Definition} is used up and its reward granted once per item (through
- * the lib's {@link Reward}, so apoc-trade's unlocks and money work the same way); intel without one stays, its stamp
- * cleared. What they carry stays with them. The summary lists both, with the kills and the time it took.
+ * Settling a sortie the player extracted from (design doc: core loop). The intel in their inventory and secure box
+ * stamped with the sortie is settled: each item with a {@link Intel.Definition} is used up and its reward granted once
+ * per item (through the lib's {@link Reward}, so apoc-trade's unlocks and money work the same way); intel without one
+ * stays, its stamp cleared. What they carry stays with them. The summary lists both, with the kills and the time it took.
  */
 public final class Settlement {
     /**
@@ -26,11 +27,11 @@ public final class Settlement {
     private Settlement() {}
 
     public static SortieSummary settle(ServerPlayer player, Sortie sortie, ResourceLocation method) {
-        Inventory inventory = player.getInventory();
+        IItemHandlerModifiable slots = Intel.slots(player);
         List<ItemStack> intel = new ArrayList<>();
         List<Reward> rewards = new ArrayList<>();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
+        for (int i = 0; i < slots.getSlots(); i++) {
+            ItemStack stack = slots.getStackInSlot(i);
             if (!Intel.stampedWith(stack, sortie.id())) continue;
             ItemStack settled = stack.copy();
             settled.remove(Intel.STAMP.get());
@@ -40,11 +41,12 @@ public final class Settlement {
                 stack.remove(Intel.STAMP.get());
             } else {
                 for (int n = 0; n < stack.getCount(); n++) rewards.add(definition.reward());
-                inventory.setItem(i, ItemStack.EMPTY);
+                slots.setStackInSlot(i, ItemStack.EMPTY);
             }
         }
-        // Granted after the walk through the inventory, which a reward may add to.
+        // Granted after the walk through the slots, which a reward may add to.
         for (Reward reward : rewards) reward.grant(player);
+        Inventory inventory = player.getInventory();
         List<ItemStack> carried = new ArrayList<>();
         for (int i = 0; i < inventory.getContainerSize(); i++) carried.add(inventory.getItem(i));
         return new SortieSummary(SortieSummary.Outcome.EXTRACTED, sortie.id(), method, duration(player.server, sortie), sortie.kills(),

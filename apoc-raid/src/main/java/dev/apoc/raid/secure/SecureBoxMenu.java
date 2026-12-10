@@ -13,7 +13,6 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -24,7 +23,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * A player's own {@link SecureBox} above their inventory. An ordinary menu over the box itself: nothing is copied into
  * it or put back as it closes. It has a slot for each the box has, on both sides alike; those past {@code secureSlots}
- * (a data slot tells the client) are out of use: not shown, and nothing goes in or out.
+ * are out of use: not shown, and nothing goes in or out.
  */
 public final class SecureBoxMenu extends AbstractContainerMenu {
     /** What other mods may refuse ({@link PlayerActionEvent}): opening the box. */
@@ -44,18 +43,14 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
 
     private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, ApocRaid.MODID);
     public static final Supplier<MenuType<SecureBoxMenu>> TYPE = MENUS.register("secure_box",
-            () -> new MenuType<>((id, inventory) -> new SecureBoxMenu(id, inventory, new SecureBox(), DataSlot.standalone()), FeatureFlags.DEFAULT_FLAGS));
-
-    /** How many of the box's slots are in use. */
-    private final DataSlot inUse;
+            () -> new MenuType<>((id, inventory) -> new SecureBoxMenu(id, inventory, new SecureBox()), FeatureFlags.DEFAULT_FLAGS));
 
     public static void register(IEventBus modBus) {
         MENUS.register(modBus);
     }
 
-    private SecureBoxMenu(int id, Inventory inventory, SecureBox box, DataSlot inUse) {
+    private SecureBoxMenu(int id, Inventory inventory, SecureBox box) {
         super(TYPE.get(), id);
-        this.inUse = addDataSlot(inUse);
         for (int i = 0; i < BOX_END; i++) addSlot(new BoxSlot(box, i, i * SLOT + 1, 1));
         for (int i = 0; i < 27; i++) addSlot(new Slot(inventory, i + 9, i % 9 * SLOT + 1, INVENTORY_Y + i / 9 * SLOT + 1));
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, i * SLOT + 1, HOTBAR_Y + 1));
@@ -71,23 +66,12 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
         }
         // Opened from the inventory screen: what is on the cursor or in its crafting grid goes back first, as when it closes.
         if (player.containerMenu == player.inventoryMenu) player.doCloseContainer();
-        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new SecureBoxMenu(id, inventory, SecureBox.of(p), new ConfiguredSlots()), TITLE));
-    }
-
-    /** On the server: as many as the config says now. */
-    private static final class ConfiguredSlots extends DataSlot {
-        @Override
-        public int get() {
-            return RaidConfig.secureSlots();
-        }
-
-        @Override
-        public void set(int value) {}
+        player.openMenu(new SimpleMenuProvider((id, inventory, p) -> new SecureBoxMenu(id, inventory, SecureBox.of(p)), TITLE));
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive() && inUse.get() > 0;
+        return player.isAlive() && RaidConfig.secureSlots() > 0;
     }
 
     @Override
@@ -96,7 +80,7 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
         if (!slot.hasItem() || !slot.mayPickup(player)) return ItemStack.EMPTY;
         ItemStack stack = slot.getItem();
         ItemStack was = stack.copy();
-        boolean moved = index < BOX_END ? moveItemStackTo(stack, BOX_END, INVENTORY_END, true) : moveItemStackTo(stack, 0, inUse.get(), false);
+        boolean moved = index < BOX_END ? moveItemStackTo(stack, BOX_END, INVENTORY_END, true) : moveItemStackTo(stack, 0, RaidConfig.secureSlots(), false);
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();
@@ -104,14 +88,14 @@ public final class SecureBoxMenu extends AbstractContainerMenu {
     }
 
     /** One of the box's slots. */
-    private final class BoxSlot extends SlotItemHandler {
+    private static final class BoxSlot extends SlotItemHandler {
         BoxSlot(SecureBox box, int index, int x, int y) {
             super(box, index, x, y);
         }
 
         @Override
         public boolean isActive() {
-            return index < inUse.get();
+            return index < RaidConfig.secureSlots();
         }
 
         @Override

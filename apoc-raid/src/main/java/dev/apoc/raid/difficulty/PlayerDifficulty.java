@@ -145,7 +145,8 @@ public final class PlayerDifficulty {
     /**
      * The gear part of everything the player takes out, 0-1, as a sortie sets out: for each armor slot the best piece for
      * it, worn or anywhere in the inventory, and the best weapon anywhere in the inventory or the off hand. Moving gear
-     * off the body or the hotbar before setting out, to put it back on after, changes nothing (#87).
+     * off the body or the hotbar before setting out, to put it back on after, changes nothing (#87). What is in the secure
+     * box does not count.
      */
     public static double loadout(Player player, DifficultyRules rules) {
         List<ItemStack> carried = player.getInventory().items;

@@ -41,12 +41,6 @@ public final class SecureBox extends ItemStackHandler {
         return player.getData(BOX);
     }
 
-    /** A box saved by a version with fewer slots grows to this one's. */
-    @Override
-    public void setSize(int size) {
-        super.setSize(Math.max(size, MAX_SLOTS));
-    }
-
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
         return !holdsThings(stack);

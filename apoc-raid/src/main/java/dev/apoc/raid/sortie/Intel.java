@@ -6,6 +6,7 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.secure.SecureBox;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
@@ -22,7 +23,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
@@ -32,6 +32,9 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -44,8 +47,8 @@ import net.neoforged.neoforge.registries.DeferredRegister;
  * intel is never stamped or settled again. Only intel of a sortie that ended in death takes a new stamp.
  *
  * <p>Stamping happens as intel is picked up from the ground, and whenever the player closes a container (a loot
- * container, a corpse, any other): the intel in their inventory that may take their stamp ({@link #stampWith}) takes it
- * then. Intel from a dead teammate's corpse so becomes the looter's.
+ * container, a corpse, any other): the intel they have ({@link #slots}) that may take their stamp ({@link #stampWith})
+ * takes it then. Intel from a dead teammate's corpse so becomes the looter's.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class Intel {
@@ -122,20 +125,25 @@ public final class Intel {
         return true;
     }
 
-    /** Stamps all the intel in the player's inventory with their sortie, if they are on one. */
+    /** Where the player's intel is stamped, settled and voided: their inventory and their secure box. */
+    static IItemHandlerModifiable slots(ServerPlayer player) {
+        return new CombinedInvWrapper(new InvWrapper(player.getInventory()), SecureBox.of(player));
+    }
+
+    /** Stamps all the intel in the player's inventory and secure box with their sortie, if they are on one. */
     public static void stampInventory(ServerPlayer player) {
         Sortie sortie = Sorties.current(player);
         if (!sortie.active()) return;
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) stampWith(player.server, inventory.getItem(i), sortie.id());
+        IItemHandlerModifiable slots = slots(player);
+        for (int i = 0; i < slots.getSlots(); i++) stampWith(player.server, slots.getStackInSlot(i), sortie.id());
     }
 
-    /** Voids the intel in the player's inventory that was stamped with {@code sortie}; returns copies of what it voided. */
+    /** Voids the player's intel that was stamped with {@code sortie}; returns copies of what it voided. */
     static List<ItemStack> voidAll(ServerPlayer player, UUID sortie) {
-        Inventory inventory = player.getInventory();
+        IItemHandlerModifiable slots = slots(player);
         List<ItemStack> voided = new ArrayList<>();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
+        for (int i = 0; i < slots.getSlots(); i++) {
+            ItemStack stack = slots.getStackInSlot(i);
             if (!stampedWith(stack, sortie)) continue;
             stack.set(STAMP.get(), new Stamp(sortie, true));
             voided.add(stack.copy());
