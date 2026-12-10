@@ -4,9 +4,11 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.ferry.Ferries;
+import dev.apoc.ark.ferry.Ferry;
 import dev.apoc.ark.ferry.FerryBerth;
 import dev.apoc.ark.ferry.FerryDesks;
 import dev.apoc.ark.ferry.FerryFlight;
+import dev.apoc.ark.ferry.FerryHull;
 import dev.apoc.ark.ferry.FerryPayloads;
 import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
@@ -47,6 +49,7 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -272,12 +275,21 @@ public final class FerryBerthTests {
                     }
                     h.assertTrue(aboard >= 4 && aboard < players.size(), "aboard: " + aboard + " of " + players.size());
                     FerryFlight there = Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow();
-                    h.assertTrue(there.at(surface.getGameTime()).doors() == 1 && there.leaves() != FerryFlight.STAYS, "no ferry stands on the pad, its doors open, about to leave");
+                    h.assertTrue(there.at(surface.getGameTime()).doors() == 1, "no ferry stands on the pad, its doors open");
                 })
+                // None of them has moved, yet they see it, and it counts from then.
+                .thenWaitUntil(() -> {
+                    // Their clients say they have got the chunks sent so far, and more come.
+                    players.forEach(p -> p.connection.chunkSender.onChunkBatchReceivedByClient(64));
+                    List<Ferry> ferries = surface.getEntitiesOfClass(Ferry.class, new AABB(beacon).inflate(2));
+                    h.assertTrue(ferries.size() == 1 && surface.getChunkSource().chunkMap.getPlayersWatching(ferries.getFirst()).containsAll(players),
+                            "someone does not see the ferry");
+                })
+                .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(GlobalPos.of(Level.OVERWORLD, beacon)).orElseThrow().leaves() != FerryFlight.STAYS, "it does not leave"))
                 .thenExecuteAfter(10, () -> {
                     for (ServerPlayer p : players) {
                         double y = p.getY();
-                        p.move(MoverType.SELF, new Vec3(0, -0.5, 0));
+                        FerryHull.asOnAClient(() -> p.move(MoverType.SELF, new Vec3(0, -0.5, 0)));
                         h.assertTrue(p.getY() == y, "someone who has landed is not standing on anything: " + p.position());
                     }
                 })

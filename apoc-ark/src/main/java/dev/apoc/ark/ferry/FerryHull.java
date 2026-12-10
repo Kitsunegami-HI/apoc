@@ -24,6 +24,9 @@ import net.minecraft.world.phys.Vec3;
  * ({@code FerryModel}), but for the benches and the door's lintel (too low to walk under), which are not solid. They are
  * neither clicked nor shot.
  *
+ * <p>They are solid only on clients, which move their own players. A server that held players to them would put back
+ * everyone whose client has not got the ferry yet, or not any more. So to it, and to what it moves, there is nothing.
+ *
  * <p>They are entities of their own, not NeoForge's {@code PartEntity}: Lithium, which the pack has on its servers,
  * looks for things to bump into among the entities of the level's sections, and parts are not in them. For the same
  * reason no piece reaches more than two blocks from its middle: sections further off are not looked in.
@@ -74,6 +77,8 @@ public final class FerryHull extends Entity {
     /** How many blocks to the side of the pad's middle the ferry's hull, legs and steps are past. */
     private static final int BESIDE = 3;
 
+    private static boolean solidHere;
+
     public FerryHull(EntityType<? extends FerryHull> type, Level level) {
         super(type, level);
         noPhysics = true;
@@ -112,9 +117,19 @@ public final class FerryHull extends Entity {
         return Math.abs(facing.getAxis() == Direction.Axis.Z ? pos.getX() - beacon.getX() : pos.getZ() - beacon.getZ()) >= BESIDE;
     }
 
-    /** Whether {@code entity} stands on a ferry, or just over one. */
+    /** Whether {@code entity} stands on a ferry, or just over one, as its client has it. */
     public static boolean under(Entity entity) {
-        return !entity.level().getEntities(Ferries.HULL.get(), entity.getBoundingBox().inflate(0.0625).expandTowards(0, -0.55, 0), FerryHull::canBeCollidedWith).isEmpty();
+        return !entity.level().getEntities(Ferries.HULL.get(), entity.getBoundingBox().inflate(0.0625).expandTowards(0, -0.55, 0), FerryHull::stands).isEmpty();
+    }
+
+    /** For the GameTests, which have no client: {@code walk} as a client would have it, the pieces solid. */
+    public static void asOnAClient(Runnable walk) {
+        solidHere = true;
+        try {
+            walk.run();
+        } finally {
+            solidHere = false;
+        }
     }
 
     @Override
@@ -142,9 +157,13 @@ public final class FerryHull extends Entity {
         return AABB.ofSize(position().add(0, size.y / 2, 0), along ? size.x : size.z, size.y, along ? size.z : size.x);
     }
 
+    private boolean stands() {
+        return level().getEntity(entityData.get(FERRY)) instanceof Ferry ferry && ferry.stands();
+    }
+
     @Override
     public boolean canBeCollidedWith() {
-        return level().getEntity(entityData.get(FERRY)) instanceof Ferry ferry && ferry.stands();
+        return (level().isClientSide() || solidHere) && stands();
     }
 
     /** It goes when its ferry goes. */
