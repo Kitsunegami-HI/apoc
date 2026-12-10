@@ -49,7 +49,7 @@ public final class WatchOutpostGameTests {
             Block groundFill,
             Block expectedCamo,
             Block expectedTentRoof) {
-        StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName), ApocFacility.id("watch_outpost"));
+        StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName));
         BlockPos origin = new BlockPos(0, 1, 0);
         Vec3i size = StructureTestHelper.placeStructure(h, ApocFacility.id("watch_outpost/" + variant), origin, groundFill);
 

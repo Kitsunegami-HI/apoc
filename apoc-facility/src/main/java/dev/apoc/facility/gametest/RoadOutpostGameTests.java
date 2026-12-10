@@ -31,7 +31,7 @@ public final class RoadOutpostGameTests {
 
     private static void validateVariant(
             GameTestHelper h, String variant, String structureName, Block groundFill, Block expectedCamo) {
-        StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName), ApocFacility.id("road_outpost"));
+        StructureTestHelper.assertWorldgenRegistered(h, ApocFacility.id(structureName));
         BlockPos origin = new BlockPos(0, 1, 0);
         Vec3i size = StructureTestHelper.placeStructure(h, ApocFacility.id("road_outpost/" + variant), origin, groundFill);
 

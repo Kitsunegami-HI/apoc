@@ -1,5 +1,6 @@
 package dev.apoc.facility.gametest;
 
+import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.military.TentWallBlock;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.EmergencyExitButtonBlock;
@@ -68,20 +69,21 @@ public final class StructureTestHelper {
             }
         }
 
-        boolean placed = tpl.placeInWorld(level, absOrigin, absOrigin, new StructurePlaceSettings(), level.random, Block.UPDATE_CLIENTS);
+        // As the world generation places them: what the template says, no neighbour asked.
+        boolean placed = tpl.placeInWorld(level, absOrigin, absOrigin, new StructurePlaceSettings().setKnownShape(true), level.random, Block.UPDATE_CLIENTS);
         h.assertTrue(placed, "Failed to place template " + templateId);
         return size;
     }
 
-    public static void assertWorldgenRegistered(
-            GameTestHelper h, ResourceLocation structureId, ResourceLocation structureSetId) {
+    /** The structure is there, and in the set the military ones share: one grid, so that no two lie on each other (#182). */
+    public static void assertWorldgenRegistered(GameTestHelper h, ResourceLocation structureId) {
         HolderLookup.Provider registries = h.getLevel().registryAccess();
-        var structures = registries.lookupOrThrow(Registries.STRUCTURE);
-        var sets = registries.lookupOrThrow(Registries.STRUCTURE_SET);
-        h.assertTrue(structures.get(ResourceKey.create(Registries.STRUCTURE, structureId)).isPresent(),
+        var structure = ResourceKey.create(Registries.STRUCTURE, structureId);
+        h.assertTrue(registries.lookupOrThrow(Registries.STRUCTURE).get(structure).isPresent(),
                 "Missing worldgen structure registry entry: " + structureId);
-        h.assertTrue(sets.get(ResourceKey.create(Registries.STRUCTURE_SET, structureSetId)).isPresent(),
-                "Missing worldgen structure_set registry entry: " + structureSetId);
+        var set = registries.lookupOrThrow(Registries.STRUCTURE_SET).get(ResourceKey.create(Registries.STRUCTURE_SET, ApocFacility.id("military")));
+        h.assertTrue(set.isPresent() && set.get().value().structures().stream().anyMatch(e -> e.structure().is(structure)),
+                structureId + " is not in the structure set apoc_facility:military");
     }
 
     /** Flood-fills from {@code localSeed}, stopping ONLY at indestructible blocks, asserting the exterior is never touched. */
