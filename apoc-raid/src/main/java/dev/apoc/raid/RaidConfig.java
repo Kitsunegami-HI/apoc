@@ -9,6 +9,7 @@ import dev.apoc.raid.director.SpawnPool;
 import dev.apoc.raid.noise.NoiseRules;
 import dev.apoc.raid.region.RegionRules;
 import dev.apoc.raid.disaster.DisasterRules;
+import dev.apoc.raid.secure.SecureBox;
 import dev.apoc.raid.surge.SurgeRules;
 import java.util.EnumMap;
 import java.util.List;
@@ -635,6 +636,19 @@ public final class RaidConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("The secure box: slots every player carries whose contents stay with them through death.").push("secureBox");
+    }
+
+    /** Public for the GameTests, which set it for a moment. */
+    public static final ModConfigSpec.IntValue SECURE_SLOTS = BUILDER
+            .comment("How many slots it has; 0 for no secure box. What lies in slots taken away stays there until they are given back.")
+            .defineInRange("secureSlots", 4, 0, SecureBox.MAX_SLOTS);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private RaidConfig() {}
@@ -763,6 +777,10 @@ public final class RaidConfig {
 
     public static int corpseLifetimeMinutes() {
         return SPEC.isLoaded() ? CORPSE_LIFETIME_MINUTES.getAsInt() : CORPSE_LIFETIME_MINUTES.getDefault();
+    }
+
+    public static int secureSlots() {
+        return SPEC.isLoaded() ? SECURE_SLOTS.getAsInt() : SECURE_SLOTS.getDefault();
     }
 
     private static List<? extends String> zonesRead = List.of();
