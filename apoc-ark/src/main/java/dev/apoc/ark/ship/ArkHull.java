@@ -3,11 +3,14 @@ package dev.apoc.ark.ship;
 import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.map.Silhouette;
+import dev.apoc.map.Silhouettes;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -38,13 +41,19 @@ import org.slf4j.Logger;
 public final class ArkHull {
     private static final Logger LOG = LogUtils.getLogger();
     static final ResourceLocation INFIRMARY_BOUNDS = ApocArk.id("infirmary_bounds");
+    /** What apoc-map keeps the hull's silhouette under: the ark as seen from the ground. */
+    public static final ResourceLocation SILHOUETTE = ApocArk.id("hull");
 
     private ArkHull() {}
 
     @SubscribeEvent
     static void onStarted(ServerStartedEvent event) {
         MinecraftServer server = event.getServer();
-        if (!ArkState.get(server).placedIn(ArkDimension.key()) && ArkDimension.level(server) != null) place(server);
+        if (ArkDimension.level(server) != null) {
+            // Placed already: the silhouette again all the same, as what builders did since shows from the ground too.
+            if (!ArkState.get(server).placedIn(ArkDimension.key())) place(server);
+            else sampleSilhouette(server);
+        }
         warnIfNoFreeBuildZone();
     }
 
@@ -83,7 +92,7 @@ public final class ArkHull {
         }
         StructureTemplate template = found.get();
         Vec3i size = template.getSize();
-        BlockPos corner = center.offset(-size.getX() / 2, 0, -size.getZ() / 2);
+        BlockPos corner = corner(size, center);
         StructurePlaceSettings settings = new StructurePlaceSettings();
         List<StructureTemplate.StructureBlockInfo> markers = template.filterBlocks(corner, settings, Blocks.STRUCTURE_BLOCK);
         template.placeInWorld(ark, corner, corner, settings, ark.getRandom(), Block.UPDATE_CLIENTS);
@@ -113,7 +122,45 @@ public final class ArkHull {
         BoundingBox infirmary = bounds.size() >= 2 ? BoundingBox.encapsulatingPositions(bounds).orElse(null) : null;
         ArkState.get(server).placed(templateId, where, spots, infirmary);
         LOG.info("Placed the ark's hull {} in {} at {} with {}", templateId, where.location(), corner, spots.keySet());
+        sampleSilhouette(server);
         return true;
+    }
+
+    private static BlockPos corner(Vec3i size, BlockPos center) {
+        return center.offset(-size.getX() / 2, 0, -size.getZ() / 2);
+    }
+
+    /** The box the placed hull's template fills, aboard; empty with no hull placed or its template gone. */
+    public static Optional<BoundingBox> box(MinecraftServer server) {
+        ArkConfig.Ship ship = ArkConfig.ship();
+        ArkState state = ArkState.get(server);
+        if (!state.placedIn(ship.dimension())) return Optional.empty();
+        return state.hull().flatMap(server.getStructureManager()::get).map(template -> {
+            Vec3i size = template.getSize();
+            BlockPos corner = corner(size, ship.hullCenter());
+            return BoundingBox.fromCorners(corner, corner.offset(Math.max(size.getX(), 1) - 1, Math.max(size.getY(), 1) - 1, Math.max(size.getZ(), 1) - 1));
+        });
+    }
+
+    /**
+     * Has apoc-map take the hull's silhouette as it is now: the blocks inside the template's box (which nobody has to be
+     * near: chunks not loaded are read from disk). Empty with no hull, or one too big for a silhouette; a failure is
+     * logged, and the last silhouette stays.
+     */
+    public static Optional<CompletableFuture<Silhouette>> sampleSilhouette(MinecraftServer server) {
+        ServerLevel ark = ArkDimension.level(server);
+        Optional<BoundingBox> box = ark == null ? Optional.empty() : box(server);
+        if (box.isEmpty()) return Optional.empty();
+        try {
+            CompletableFuture<Silhouette> sampling = Silhouettes.sample(ark, box.get(), SILHOUETTE);
+            sampling.whenComplete((s, e) -> {
+                if (e != null) LOG.warn("The ark's silhouette could not be taken; the one from before stays", e);
+            });
+            return Optional.of(sampling);
+        } catch (IllegalArgumentException e) {
+            LOG.warn("The ark's hull has no silhouette: {}", e.getMessage());
+            return Optional.empty();
+        }
     }
 
     /**

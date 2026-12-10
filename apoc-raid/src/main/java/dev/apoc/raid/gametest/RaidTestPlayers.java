@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.phys.Vec3;
@@ -36,17 +37,31 @@ final class RaidTestPlayers {
 
     /** A player standing at {@code x, y, z} in the test's coordinates. */
     static ServerPlayer at(GameTestHelper h, double x, double y, double z) {
-        MinecraftServer server = h.getLevel().getServer();
         UUID id = UUID.randomUUID();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "rt-" + id.toString().substring(0, 8)), false);
-        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        ServerPlayer player = join(h.getLevel(), new GameProfile(id, "rt-" + id.toString().substring(0, 8)));
+        Vec3 at = h.absoluteVec(new Vec3(x, y, z));
+        player.moveTo(at.x, at.y, at.z, 0, 0);
+        return neutral(player);
+    }
+
+    /** Logs a player in; one who was on the server before comes back as they were saved. */
+    private static ServerPlayer join(ServerLevel level, GameProfile profile) {
+        MinecraftServer server = level.getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer player = new ServerPlayer(server, level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
         server.getPlayerList().placeNewPlayer(connection, player, cookie);
         LIVE.add(player);
-        Vec3 at = h.absoluteVec(new Vec3(x, y, z));
-        player.moveTo(at.x, at.y, at.z, 0, 0);
-        return neutral(player);
+        return player;
+    }
+
+    /** {@code player}'s connection is lost, whatever they have open left as it is, and they log in again. */
+    static ServerPlayer relog(ServerPlayer player) {
+        LIVE.remove(player);
+        player.disconnect();
+        player.server.getPlayerList().remove(player);
+        return join(player.serverLevel(), player.getGameProfile());
     }
 
     /**

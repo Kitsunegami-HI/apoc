@@ -2,13 +2,16 @@ package dev.apoc.ui.client;
 
 import dev.apoc.ui.ApocUi;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.resources.ResourceLocation;
 
 /**
- * The skin's sprites: {@code assets/apoc_ui/textures/gui/sprites/ui/<name>.png} in the GUI atlas, each nine-slice ones
- * with a {@code .png.mcmeta} saying its border (vanilla's {@code gui.scaling}). The names and sizes are those of art's
- * style samples for #133, so a style drops in as it is; a resource pack replaces pictures and mcmeta together. The
- * README lists each sprite's size and border.
+ * The sprites the widgets draw, which every skin has its own of. These ids are keys, not places in the atlas:
+ * {@link UiDraw} draws the one of the skin in effect ({@link UiSkin#sprite(ResourceLocation)}), from
+ * {@code assets/<namespace>/textures/gui/sprites/skin/<skin>/<name>.png} ({@link dev.apoc.ui.Skins}), nine-slice ones with
+ * a {@code .png.mcmeta} saying their border (vanilla's {@code gui.scaling}). The names and sizes are those of art's
+ * style samples for #133, so a style drops in as it is; a resource pack replaces pictures and mcmeta together. A skin
+ * without one of them draws the default skin's. The README lists each sprite's size and border.
  */
 public final class UiSprites {
     /** A screen's window. 32 × 32, border 8. */
@@ -56,7 +59,16 @@ public final class UiSprites {
             BUTTON_PRESSED, BUTTON_DISABLED, TAB, TAB_HOVER, TAB_SELECTED, INSET, ROW, ROW_ALT, ROW_HOVER, ROW_SELECTED, ROW_DISABLED,
             SCROLL_TRACK, SCROLLER, SLOT, SLOT_HOVER, SLOT_LARGE, PROGRESS_TRACK, PROGRESS_FILL, FIELD, TOOLTIP);
 
+    private static final String PREFIX = "ui/";
+
     private UiSprites() {}
+
+    /** The name of a sprite above, such as {@code panel}; null for any other id. */
+    @Nullable
+    public static String name(ResourceLocation sprite) {
+        if (!sprite.getNamespace().equals(ApocUi.MODID) || !sprite.getPath().startsWith(PREFIX)) return null;
+        return sprite.getPath().substring(PREFIX.length());
+    }
 
     private static ResourceLocation sprite(String name) {
         return ApocUi.id("ui/" + name);

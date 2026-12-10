@@ -31,11 +31,12 @@ import net.minecraft.world.item.Items;
  * buy now, and if they cannot, why. The screen only draws it; a purchase names an offer and a count, and the server
  * checks everything again.
  *
+ * @param style      the apoc-ui skin to draw it in (the shelf's {@code style}); empty for the default
  * @param generation which load of the shelf's data this was drawn from: a purchase from an older one is refused
  * @param restockAt  when the shelf restocks, on the server's clock ({@link TradeClock#millis()})
  * @param missing    the trade point names a shelf the data packs do not have
  */
-public record ShelfView(Component title, long balance, boolean accountUsable, long restockAt, int generation, boolean missing,
+public record ShelfView(Component title, Optional<ResourceLocation> style, long balance, boolean accountUsable, long restockAt, int generation, boolean missing,
                         List<OfferView> offers) {
     /** The most offers sent; a shelf with more shows the first ones. */
     public static final int MAX_OFFERS = 512;
@@ -96,7 +97,8 @@ public record ShelfView(Component title, long balance, boolean accountUsable, lo
         long balance = Accounts.get(player.server).total(player.getUUID());
         boolean usable = TradeWallet.canSpendHere(player);
         if (shelf == null) {
-            return new ShelfView(Component.translatable("apoc_trade.shelf.missing", shelfId.toString()), balance, usable, 0, generation, true, List.of());
+            return new ShelfView(Component.translatable("apoc_trade.shelf.missing", shelfId.toString()), Optional.empty(), balance, usable, 0,
+                    generation, true, List.of());
         }
         long restockAt = TradeClock.millis() + TradeClock.untilNextPeriod(shelf.restockMillis());
         List<OfferView> offers = new ArrayList<>();
@@ -105,7 +107,7 @@ public record ShelfView(Component title, long balance, boolean accountUsable, lo
             if (!offer.shownTo(player)) continue;
             offers.add(offer(player, shelfId, shelf, i, usable ? balance : 0));
         }
-        return new ShelfView(shelf.title().orElse(Component.translatable("apoc_trade.shelf.title")), balance, usable, restockAt,
+        return new ShelfView(shelf.title().orElse(Component.translatable("apoc_trade.shelf.title")), shelf.style(), balance, usable, restockAt,
                 generation, false, offers);
     }
 
@@ -290,6 +292,7 @@ public record ShelfView(Component title, long balance, boolean accountUsable, lo
     public static final StreamCodec<RegistryFriendlyByteBuf, ShelfView> STREAM_CODEC = StreamCodec.of(
             (buf, v) -> {
                 TEXT.encode(buf, v.title());
+                buf.writeOptional(v.style(), (b, id) -> b.writeResourceLocation(id));
                 buf.writeVarLong(v.balance());
                 buf.writeBoolean(v.accountUsable());
                 buf.writeLong(v.restockAt());
@@ -300,6 +303,7 @@ public record ShelfView(Component title, long balance, boolean accountUsable, lo
             },
             buf -> {
                 Component title = TEXT.decode(buf);
+                Optional<ResourceLocation> style = buf.readOptional(b -> b.readResourceLocation());
                 long balance = buf.readVarLong();
                 boolean usable = buf.readBoolean();
                 long restockAt = buf.readLong();
@@ -309,6 +313,6 @@ public record ShelfView(Component title, long balance, boolean accountUsable, lo
                 if (n < 0 || n > MAX_OFFERS) throw new IllegalArgumentException("too many offers: " + n);
                 List<OfferView> offers = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) offers.add(readOffer(buf));
-                return new ShelfView(title, balance, usable, restockAt, generation, missing, offers);
+                return new ShelfView(title, style, balance, usable, restockAt, generation, missing, offers);
             });
 }

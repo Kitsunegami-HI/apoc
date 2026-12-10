@@ -11,7 +11,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * Drawing helpers in the skin's style: sprites (stretched as their mcmeta says), tinted sprites, text that never runs
+ * Drawing helpers in the style of the skin in use: sprites (stretched as their mcmeta says), tinted sprites, text that never runs
  * past its box (cut with "..." when too long, so the caller can show the whole of it on hover), outlines and fills.
  */
 public final class UiDraw {
@@ -23,6 +23,7 @@ public final class UiDraw {
         return Minecraft.getInstance().font;
     }
 
+    /** A sprite of the GUI atlas; one of {@link UiSprites} is the skin's own. */
     public static void sprite(GuiGraphics g, ResourceLocation sprite, Rect r) {
         sprite(g, sprite, r.x(), r.y(), r.width(), r.height());
     }
@@ -30,7 +31,7 @@ public final class UiDraw {
     public static void sprite(GuiGraphics g, ResourceLocation sprite, int x, int y, int width, int height) {
         if (width <= 0 || height <= 0) return;
         RenderSystem.enableBlend();
-        g.blitSprite(sprite, x, y, width, height);
+        g.blitSprite(UiSkin.get().sprite(sprite), x, y, width, height);
         RenderSystem.disableBlend();
     }
 
@@ -39,7 +40,7 @@ public final class UiDraw {
         if (r.isEmpty()) return;
         g.setColor((argb >> 16 & 0xFF) / 255f, (argb >> 8 & 0xFF) / 255f, (argb & 0xFF) / 255f, (argb >>> 24) / 255f);
         RenderSystem.enableBlend();
-        g.blitSprite(sprite, r.x(), r.y(), r.width(), r.height());
+        g.blitSprite(UiSkin.get().sprite(sprite), r.x(), r.y(), r.width(), r.height());
         RenderSystem.disableBlend();
         g.setColor(1, 1, 1, 1);
     }

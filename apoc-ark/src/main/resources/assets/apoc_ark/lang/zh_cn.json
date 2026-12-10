@@ -9,6 +9,8 @@
   "apoc_ark.command.enter": "已送 %s 名玩家登舰",
   "apoc_ark.command.hull.placed": "已放置舰体 %s；落点：%s",
   "apoc_ark.command.hull.failed": "舰体没能放置，详见服务端日志",
+  "apoc_ark.command.hull.silhouette": "已重新采样舰体剪影，从地面看约占 %s 平方格",
+  "apoc_ark.command.hull.silhouette_failed": "舰体剪影没能采样，详见服务端日志",
   "apoc_ark.respawn.infirmary_only": "舰上只有医务舱的床能设重生点",
   "apoc_ark.beacon.aboard": "你已经在舰上了",
   "apoc_ark.beacon.no_ark": "没有可以登上的方舟",

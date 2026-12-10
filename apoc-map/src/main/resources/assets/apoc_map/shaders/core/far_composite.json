@@ -7,9 +7,13 @@
     { "name": "InvDhProj", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
     { "name": "FogStart", "type": "float", "count": 1, "values": [512.0] },
     { "name": "FogEnd", "type": "float", "count": 1, "values": [2048.0] },
+    { "name": "Blur", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Opacity", "type": "float", "count": 1, "values": [1.0] },
+    { "name": "SourceTexel", "type": "float", "count": 2, "values": [0.001, 0.001] },
     { "name": "UseWorld", "type": "int", "count": 1, "values": [0] },
     { "name": "UseDh", "type": "int", "count": 1, "values": [0] },
     { "name": "DhReverseZ", "type": "int", "count": 1, "values": [0] },
-    { "name": "DhZeroToOne", "type": "int", "count": 1, "values": [0] }
+    { "name": "DhZeroToOne", "type": "int", "count": 1, "values": [0] },
+    { "name": "DhNearer", "type": "int", "count": 1, "values": [0] }
   ]
 }

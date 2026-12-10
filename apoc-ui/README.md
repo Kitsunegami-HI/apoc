@@ -1,8 +1,8 @@
 # apoc-ui
 
-各模块界面共用的客户端组件和一套皮肤（#133，策划案“自研 Mod 架构”的 apoc-ui 段）。只放界面组件，不放玩法、不放网络包：界面怎么打开（服务端菜单、自己的网络包）、按钮按下后做什么，都由用它的 mod 决定。
+各模块界面共用的客户端组件和几套命名皮肤（#133，策划案“自研 Mod 架构”的 apoc-ui 段）。只放界面组件，不放玩法、不放网络包：界面怎么打开（服务端菜单、自己的网络包）、按钮按下后做什么，都由用它的 mod 决定。
 
-用到的 mod 在自己的 `gradle.properties` 里写 `embeds=apoc-lib,apoc-ui`，构建时用 Jar-in-Jar 打进去。apoc-ui 不依赖 apoc-lib。所有组件在 `dev.apoc.ui.client`，只能在客户端用；`dev.apoc.ui.SkinSpec`（皮肤格式）是公共代码。
+用到的 mod 在自己的 `gradle.properties` 里写 `embeds=apoc-lib,apoc-ui`，构建时用 Jar-in-Jar 打进去。apoc-ui 不依赖 apoc-lib。所有组件在 `dev.apoc.ui.client`，只能在客户端用；`dev.apoc.ui.SkinSpec`（皮肤格式）和 `dev.apoc.ui.Skins`（皮肤 ID 和文件位置）是公共代码，服务端也能用（比如把货架的皮肤 ID 发给客户端）。
 
 ## 屏幕
 
@@ -63,15 +63,54 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 
 ## 皮肤
 
-皮肤是精灵图加一份样式 json，资源包整体或部分替换。格式和精灵图的名字、大小跟 art 为 #133 出的风格样张一致，负责人挑定的风格导出后直接替换占位皮肤。
+皮肤按 ID 区分，每套是一份样式 json 加一组精灵图，都在资源包里，资源包可以整体或部分替换，也可以加新的皮肤。格式和精灵图的名字、大小跟 art 为 #133 出的风格样张一致，风格导出后直接放进对应的位置，不用改代码。
 
-### 样式 json：`assets/apoc_ui/ui_style.json`
+随库发布三套（ID 常量在 `Skins`）：
+
+| ID | 风格 | 用在 |
+| --- | --- | --- |
+| `apoc_ui:copper` | A 方舟铜铆 | 默认：没指定皮肤的界面都用它 |
+| `apoc_ui:ledger` | B 配给票据 | 医疗的伤情详细界面（#135） |
+| `apoc_ui:arcane` | C 魔导终端 | 魔法侧商人的货架（货架 JSON 写 `"style": "apoc_ui:arcane"`） |
+
+现在 copper 是占位皮肤（铁灰加铜边）；ledger 和 arcane 只有一份写了名字的样式 json，其余全部沿用 copper，所以现在就能引用这两个 ID，art 的正式皮肤到了直接放进去。
+
+### 文件位置
+
+皮肤 `<命名空间>:<路径>` 的文件：
+
+```
+assets/<命名空间>/apoc_ui/skin/<路径>.json                         样式 json
+assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png        精灵图（GUI 图集里的 ID 是 <命名空间>:skin/<路径>/<名字>）
+assets/<命名空间>/textures/gui/sprites/skin/<路径>/<名字>.png.mcmeta 要拉伸的精灵图的九宫格
+```
+
+比如 ledger：`assets/apoc_ui/apoc_ui/skin/ledger.json`，`assets/apoc_ui/textures/gui/sprites/skin/ledger/panel.png` 等 27 张。
+
+- 有样式 json 的皮肤才算存在（json 可以只写 `name`）。没写的颜色、尺寸和缺的精灵图都用默认皮肤 copper 的。
+- 随库的皮肤要么 27 张精灵图都有，要么一张都没有；有自己的精灵图的，样式 json 要写全库用到的键。测试会核对。
+
+### 选皮肤
+
+每个屏幕一套。覆盖 `skin()` 选，不覆盖就是 copper：
+
+```java
+@Override
+public UiSkin skin() {
+    return UiSkin.of(Skins.LEDGER);
+}
+```
+
+没有哪个资源包有这个 ID 时用 copper，日志里报一次。组件画的是 `UiSkin.get()`：当前打开的 apoc-ui 屏幕的皮肤，没有就是 copper。
+
+### 样式 json
 
 ```json
 {
-  "name": "placeholder",
+  "name": "copper",
   "shadow": false,
   "text":    { "body": "#E6E0D2", "title": "#F0C890" },
+  "tooltip": { "body": "#E6E0D2" },
   "lines":   { "divider": "#3A3C42" },
   "fills":   { "backdrop": "#A0101114" },
   "spacing": { "padding": 8, "row_height": 20 },
@@ -81,11 +120,12 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 
 - `name`：风格名，只做记录；`shadow`：文字有没有阴影。
 - 其余每一项是一个分区（json 对象）。分区里的字符串是颜色（`#RRGGBB` 不透明，或 `#AARRGGBB`），数字是尺寸（0 到 10000 的整数）。代码里按 `分区.键` 读，如 `text.body`。
-- 每个资源包的这个文件都算数，从包列表底部往上逐个覆盖，所以资源包可以只写要改的键。
+- 每个资源包里同一套皮肤的这个文件都算数，从包列表底部往上逐个覆盖，所以资源包可以只写要改的键；每套皮肤各自叠加。
 - 不认识的分区和键会保留：mod 可以把自己的颜色和尺寸放进皮肤（如 `apoc_medical.wound_severe`），用 `UiSkin.get().colour(键, 默认值)` 读，在自己的 README 里写明。
+- `tooltip` 分区可选：提示框里的文字颜色，键名和 `text` 一样（`tooltip.price` 对应 `text.price`）。面板和提示框一深一浅的皮肤才要写；没有就用 `text.<键>`。代码里给提示框的某一行指定皮肤颜色时用 `UiSkin.tooltipColour(UiSkin.PRICE)`，不要用 `colour`。
 - 写错的项跳过并在日志里报出来，其余照常读。
 
-库用到的键（随库的 `ui_style.json` 全部写了，测试会核对）：
+库用到的键（随库的 `copper.json` 全部写了，测试会核对）：
 
 | 键 | 用处 |
 | --- | --- |
@@ -119,9 +159,9 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 | `timing.transition_ms` | 数字和进度条的过渡时长（毫秒） |
 | `timing.delta_ms` | 变化量上飘淡出的时长（毫秒） |
 
-### 精灵图：`assets/apoc_ui/textures/gui/sprites/ui/<名字>.png`
+### 精灵图
 
-在原版 GUI 图集里，ID 是 `apoc_ui:ui/<名字>`。要拉伸的写 `<名字>.png.mcmeta`（原版的 `gui.scaling`：`nine_slice`，宽高和边框），没有 mcmeta 的按原大小画。1 像素对应 1 个 GUI 像素。
+每套皮肤一个文件夹（见上文“文件位置”），名字如下。要拉伸的写 `<名字>.png.mcmeta`（原版的 `gui.scaling`：`nine_slice`，宽高和边框），没有 mcmeta 的按原大小画。1 像素对应 1 个 GUI 像素。
 
 | 名字 | 大小 | 九宫格边框 | 用处 |
 | --- | --- | --- | --- |
@@ -139,10 +179,10 @@ addRenderableWidget(ItemGrid.playerInventory(x, y, minecraft.player.getInventory
 | `field` | 16 × 14 | 3 | 输入框 |
 | `tooltip` | 16 × 16 | 4 | apoc-ui 屏幕上的提示框背景（原版仍负责摆位置和画字，自己的背景变透明） |
 
-占位皮肤是铁灰加铜边（取自调色板），由 `tools/PlaceholderSkin.java` 生成（在仓库根目录 `java apoc-ui/tools/PlaceholderSkin.java apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/ui`）。挑定风格后连同这个工具一起换掉。
+占位皮肤是铁灰加铜边（取自调色板），由 `tools/PlaceholderSkin.java` 生成（在仓库根目录 `java apoc-ui/tools/PlaceholderSkin.java apoc-ui/src/main/resources/assets/apoc_ui/textures/gui/sprites/skin/copper`）。art 的正式皮肤到了连同这个工具一起换掉。
 
 ## 核对和测试
 
-- `./gradlew :apoc-ui:test`：皮肤格式（读取、跳过坏项、逐层覆盖、随库的 json 完整）、每张精灵图都在且 mcmeta 原版能读、宽高和图一致、两种语言的键齐全，以及滚动、数字输入、过渡、页签宽度、矩形和拖放规则的逻辑。
-- `./gradlew :apoc-ui:runGameTestServer`：库在专用服务器上能单独加载（不碰客户端类），jar 里的皮肤完整。
+- `./gradlew :apoc-ui:test`：皮肤格式（读取、跳过坏项、逐层覆盖、默认皮肤的 json 完整）、命名皮肤（文件位置、未知 ID 回退 copper 且只报一次、没写的和缺的精灵图取 copper、提示框的颜色）、随库的每套皮肤精灵图全有或全无且 mcmeta 原版能读、宽高和图一致、两种语言的键齐全，以及滚动、数字输入、过渡、页签宽度、矩形和拖放规则的逻辑。
+- `./gradlew :apoc-ui:runGameTestServer`：库在专用服务器上能单独加载（不碰客户端类），jar 里三套皮肤的样式都在、读得干净，copper 的写全。
 - `./gradlew :apoc-ui:runClient -PuiScenes`：在标题画面打开组件样板（一个商店、一个拖放测试，数据是编的，不进 jar），按英文和中文、854 × 480、960 × 720、1280 × 720、1920 × 1080 四种窗口、窗口允许的每个界面尺寸（1–4）各拍一张，再拍几张特定状态（禁用按钮的原因、接受的放置、拿起的物品、拖进回收栏、物品提示框），存到 `apoc-ui/run/screenshots/apoc-ui-<场景>-<语言>-<宽>x<高>-s<尺寸>.png` 后退出。和画面环境无关（纯 2D，不受光影影响）。

@@ -1,17 +1,29 @@
 package dev.apoc.ui.client;
 
+import com.mojang.logging.LogUtils;
 import dev.apoc.ui.SkinSpec;
+import dev.apoc.ui.Skins;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
+import org.slf4j.Logger;
 
 /**
- * The skin in use: the colours and sizes from every resource pack's {@code assets/apoc_ui/ui_style.json}, over the
- * library's own values ({@link SkinSpec#STANDARD}). Replaced on each resource reload. The sprites are in
- * {@link UiSprites}.
+ * A skin: colours, sizes and sprites. There are several, by id ({@link Skins}); a screen says which it draws in
+ * ({@link UiHost#skin}), and its widgets use that ({@link #get}). Each is its style json from every resource pack (bottom
+ * of the pack list first) over the default skin, the default over the library's own values ({@link SkinSpec#STANDARD}),
+ * with the default skin's sprite where it has none. All of them are read again on each resource reload.
  *
- * <p>A mod may keep colours and sizes of its own in the skin, so packs restyle them too: it reads them with a default,
- * as in {@code skin.colour("apoc_medical.wound_severe", 0xFFC04040)} (section {@code apoc_medical}, key {@code wound_severe}), and names them in its own README.
+ * <p>A mod may keep colours and sizes of its own in a skin, so packs restyle them too: it reads them with a default,
+ * as in {@code skin.colour("apoc_medical.wound_severe", 0xFFC04040)} (section {@code apoc_medical}, key
+ * {@code wound_severe}), and names them in its own README.
  */
 public final class UiSkin {
-    // Colours the library uses (all in the shipped ui_style.json): text, lines, fills.
+    // Colours the library uses (all in the shipped copper.json): text, lines, fills.
     public static final String TITLE = "text.title";
     public static final String BODY = "text.body";
     public static final String MUTED = "text.muted";
@@ -64,21 +76,62 @@ public final class UiSkin {
     /** What a missing colour looks like, so it is noticed. */
     static final int MISSING_COLOUR = 0xFFFF00FF;
 
-    private static volatile UiSkin current = new UiSkin(SkinSpec.STANDARD);
+    private static final Logger LOG = LogUtils.getLogger();
+    private static Map<ResourceLocation, UiSkin> skins = Map.of(Skins.DEFAULT, new UiSkin(SkinSpec.STANDARD, Map.of()));
+    /** Unknown ids logged since the skins were last loaded. */
+    private static final Set<ResourceLocation> unknown = new HashSet<>();
 
     private final SkinSpec spec;
+    /** What to draw for each of {@link UiSprites}. */
+    private final Map<ResourceLocation, ResourceLocation> sprites;
 
-    private UiSkin(SkinSpec spec) {
+    private UiSkin(SkinSpec spec, Map<ResourceLocation, ResourceLocation> sprites) {
         this.spec = spec;
+        this.sprites = sprites;
     }
 
+    /** The skin of the screen showing, if it is an apoc-ui one; else the default. */
     public static UiSkin get() {
-        return current;
+        Minecraft mc = Minecraft.getInstance();
+        return mc != null && mc.screen instanceof UiHost host ? host.skin() : of(null);
     }
 
-    /** Uses {@code spec} over the library's own values; the reload listener calls this, and tests may. */
-    public static void set(SkinSpec spec) {
-        current = new UiSkin(spec.over(SkinSpec.STANDARD));
+    /** The skin {@code id}; the default one for null, or for an id no resource pack has (logged once per reload). */
+    public static UiSkin of(@Nullable ResourceLocation id) {
+        UiSkin skin = skins.get(id == null ? Skins.DEFAULT : id);
+        if (skin != null) return skin;
+        if (unknown.add(id)) LOG.warn("No apoc-ui skin {} (no resource pack has {}); using {}", id, Skins.styleFile(id), Skins.DEFAULT);
+        return skins.get(Skins.DEFAULT);
+    }
+
+    /** The reload listener's: each skin's style, and every skin sprite the packs have. */
+    static void load(Map<ResourceLocation, SkinSpec> styles, Set<ResourceLocation> pictures) {
+        SkinSpec base = styles.getOrDefault(Skins.DEFAULT, SkinSpec.EMPTY).over(SkinSpec.STANDARD);
+        Map<ResourceLocation, UiSkin> loaded = new HashMap<>();
+        styles.forEach((id, style) -> loaded.put(id, new UiSkin(style.over(base), spritesOf(id, pictures))));
+        loaded.put(Skins.DEFAULT, new UiSkin(base, spritesOf(Skins.DEFAULT, pictures)));
+        skins = loaded;
+        unknown.clear();
+    }
+
+    private static Map<ResourceLocation, ResourceLocation> spritesOf(ResourceLocation skin, Set<ResourceLocation> pictures) {
+        Map<ResourceLocation, ResourceLocation> out = new HashMap<>();
+        for (ResourceLocation sprite : UiSprites.ALL) {
+            String name = UiSprites.name(sprite);
+            ResourceLocation own = Skins.sprite(skin, name);
+            out.put(sprite, pictures.contains(own) ? own : Skins.sprite(Skins.DEFAULT, name));
+        }
+        return out;
+    }
+
+    /** The unknown ids logged since the skins were last loaded, for tests. */
+    static Set<ResourceLocation> unknown() {
+        return Set.copyOf(unknown);
+    }
+
+    /** What to draw for {@code sprite}: this skin's, for one of {@link UiSprites}; any other is itself. */
+    ResourceLocation sprite(ResourceLocation sprite) {
+        return sprites.getOrDefault(sprite, sprite);
     }
 
     public SkinSpec spec() {
@@ -93,6 +146,14 @@ public final class UiSkin {
     public int colour(String key, int fallback) {
         Integer c = spec.colours().get(key);
         return c != null ? c : fallback;
+    }
+
+    /**
+     * A {@code text} colour as it is in tooltips, which may be dark where panels are light: the skin's
+     * {@code tooltip.<name>} for {@code text.<name>}, or that colour itself if it has none.
+     */
+    public int tooltipColour(String key) {
+        return colour(key.replaceFirst("^text\\.", "tooltip."), colour(key));
     }
 
     /** A size by key; 0 if no skin names it. */

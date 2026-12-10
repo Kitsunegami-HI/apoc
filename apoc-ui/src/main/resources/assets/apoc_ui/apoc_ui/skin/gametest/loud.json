@@ -1,0 +1,8 @@
+{
+  "name": "loud (development only: unlike copper in every way a style can be, with copper's sprites)",
+  "shadow": true,
+  "text": {"title": "#00FFFF", "body": "#FFFF00", "header": "#FF80FF", "price": "#80FF80", "button": "#FFFF00", "tab": "#80C0FF", "tab_selected": "#00FFFF", "tooltip_title": "#FF80FF", "muted": "#303030"},
+  "tooltip": {"negative": "#80FF80"},
+  "lines": {"divider": "#FF00FF", "focus": "#00FFFF"},
+  "spacing": {"title_height": 22, "row_height": 26, "tab_height": 20, "button_height": 22, "field_height": 18, "slot": 22}
+}

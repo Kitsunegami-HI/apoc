@@ -4,10 +4,15 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.Dynamic2CommandExceptionType;
+import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
+import net.minecraft.commands.arguments.ResourceLocationArgument;
+import net.minecraft.commands.arguments.coordinates.BlockPosArgument;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,6 +27,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  */
 @EventBusSubscriber(modid = ApocMap.MODID)
 final class MapCommands {
+    private static final DynamicCommandExceptionType BAD_SILHOUETTE = new DynamicCommandExceptionType(
+            id -> Component.translatable("commands.apoc_map.silhouette.bad_id", id));
+    private static final Dynamic2CommandExceptionType TOO_LARGE_SILHOUETTE = new Dynamic2CommandExceptionType(
+            (asked, most) -> Component.translatable("commands.apoc_map.silhouette.too_large", asked, most));
     private static final Dynamic2CommandExceptionType TOO_LARGE = new Dynamic2CommandExceptionType(
             (asked, most) -> Component.translatable("commands.apoc_map.survey.too_large", asked, most));
 
@@ -40,7 +49,29 @@ final class MapCommands {
                                 .then(Commands.argument("to", ColumnPosArgument.columnPos())
                                         .executes(c -> survey(c, c.getSource().getLevel()))
                                         .then(Commands.argument("dimension", DimensionArgument.dimension())
-                                                .executes(c -> survey(c, DimensionArgument.getDimension(c, "dimension"))))))));
+                                                .executes(c -> survey(c, DimensionArgument.getDimension(c, "dimension")))))))
+                .then(Commands.literal("silhouette")
+                        .then(Commands.argument("id", ResourceLocationArgument.id())
+                                .then(Commands.argument("from", BlockPosArgument.blockPos())
+                                        .then(Commands.argument("to", BlockPosArgument.blockPos())
+                                                .executes(c -> silhouette(c, c.getSource().getLevel()))
+                                                .then(Commands.argument("dimension", DimensionArgument.dimension())
+                                                        .executes(c -> silhouette(c, DimensionArgument.getDimension(c, "dimension")))))))));
+    }
+
+    /** Samples a box as a silhouette (what ark does for its hull), for operators and testing. */
+    private static int silhouette(CommandContext<CommandSourceStack> c, ServerLevel level) throws CommandSyntaxException {
+        ResourceLocation id = ResourceLocationArgument.getId(c, "id");
+        BoundingBox box = BoundingBox.fromCorners(BlockPosArgument.getBlockPos(c, "from"), BlockPosArgument.getBlockPos(c, "to"));
+        int longest = Math.max(box.getXSpan(), Math.max(box.getYSpan(), box.getZSpan()));
+        if (longest > Silhouette.MAX_SIDE) throw TOO_LARGE_SILHOUETTE.create(longest, Silhouette.MAX_SIDE);
+        CommandSourceStack source = c.getSource();
+        if (!Silhouettes.fileable(id)) throw BAD_SILHOUETTE.create(id.toString());
+        Silhouettes.sample(level, box, id).whenCompleteAsync((s, e) -> {
+            if (e != null) source.sendFailure(Component.translatable("commands.apoc_map.silhouette.failed", id.toString(), e.getMessage()));
+            else source.sendSuccess(() -> Component.translatable("commands.apoc_map.silhouette.done", id.toString(), s.filled(), s.cellsX() * s.cellsZ(), s.version()), true);
+        }, level.getServer());
+        return 1;
     }
 
     private static int survey(CommandContext<CommandSourceStack> c, ServerLevel level) throws CommandSyntaxException {

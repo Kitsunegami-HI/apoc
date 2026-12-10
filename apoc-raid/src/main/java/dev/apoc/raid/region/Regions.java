@@ -15,6 +15,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -56,8 +57,8 @@ public final class Regions {
 
     private static final Map<ResourceKey<Level>, RegionStore> STORES = new ConcurrentHashMap<>();
     private static volatile @Nullable WorldClock clock;
-    /** Where the ark was anchored at the last look; null before the first. */
-    private static @Nullable Optional<RegionPos> arkWas;
+    /** The regions under the ark at the last look; null before the first. */
+    private static @Nullable Set<RegionPos> arkWas;
 
     private Regions() {}
 
@@ -192,8 +193,9 @@ public final class Regions {
     static void sample(MinecraftServer server) {
         RegionRules rules = RaidConfig.regions();
         long now = now(server);
-        Optional<RegionPos> ark = ArkQuery.get().arkRegion(server);
-        boolean arkMoved = arkWas == null || !arkWas.equals(ark);
+        // All that its landing area reaches into: round the world spawn, where four regions meet, that is four.
+        Set<RegionPos> ark = Set.copyOf(ArkQuery.get().arkRegions(server));
+        boolean arkMoved = !ark.equals(arkWas);
         for (ServerLevel level : server.getAllLevels()) {
             if (!tracks(level, rules)) continue;
             LongSet present = new LongOpenHashSet();
@@ -202,23 +204,9 @@ public final class Regions {
             }
             RegionStore store = store(level);
             store.updateOccupancy(present, now, rules, region -> baseMiasma(level, region));
-            if (arkMoved) {
-                if (arkWas != null) {
-                    arkWas.filter(r -> store.get(r) != null).ifPresent(r -> anchor(level, store, r, false, now, rules));
-                } else {
-                    // First look since the server started: where the ark was is not known (it may have moved just before
-                    // the server stopped, or apoc-ark may be gone), so every other region marked with it lets go.
-                    store.clearArkAnchors(ark.orElse(null), now, rules, region -> baseMiasma(level, region));
-                }
-                ark.ifPresent(r -> anchor(level, store, r, true, now, rules));
-            }
+            if (arkMoved) store.setArkAnchors(ark, now, rules, region -> baseMiasma(level, region));
         }
         arkWas = ark;
-    }
-
-    private static void anchor(ServerLevel level, RegionStore store, RegionPos region, boolean on, long now, RegionRules rules) {
-        float base = baseMiasma(level, region);
-        store.update(region, now, base, s -> s.withArkAnchored(on, now, rules, base));
     }
 
     @SubscribeEvent

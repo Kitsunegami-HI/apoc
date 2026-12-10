@@ -7,6 +7,7 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
@@ -99,6 +100,47 @@ public final class MapPayloads {
         }
     }
 
+    /** The largest silhouette the client accepts. */
+    static final int MAX_SILHOUETTE_BYTES = 1 << 20;
+
+    /** A client asks for a silhouette ({@link Silhouettes}), saying which version it holds (0 if none). */
+    public record RequestSilhouette(ResourceLocation id, long known) implements CustomPacketPayload {
+        public static final Type<RequestSilhouette> TYPE = new Type<>(ApocMap.id("request_silhouette"));
+        public static final StreamCodec<FriendlyByteBuf, RequestSilhouette> STREAM_CODEC = StreamCodec.of(
+                (buf, r) -> {
+                    buf.writeResourceLocation(r.id);
+                    buf.writeLong(r.known);
+                },
+                buf -> new RequestSilhouette(buf.readResourceLocation(), buf.readLong()));
+
+        @Override
+        public Type<RequestSilhouette> type() {
+            return TYPE;
+        }
+    }
+
+    /** The answer: the silhouette ({@link Silhouette#encode}), "unchanged" or "none stored under that id". */
+    public record SilhouetteReply(ResourceLocation id, Reply reply, long version, byte[] data) implements CustomPacketPayload {
+        public static final Type<SilhouetteReply> TYPE = new Type<>(ApocMap.id("silhouette"));
+        public static final StreamCodec<FriendlyByteBuf, SilhouetteReply> STREAM_CODEC = StreamCodec.of(
+                (buf, r) -> {
+                    buf.writeResourceLocation(r.id);
+                    buf.writeEnum(r.reply);
+                    buf.writeLong(r.version);
+                    buf.writeByteArray(r.data);
+                },
+                buf -> new SilhouetteReply(buf.readResourceLocation(), buf.readEnum(Reply.class), buf.readLong(), buf.readByteArray(MAX_SILHOUETTE_BYTES)));
+
+        public static SilhouetteReply without(ResourceLocation id, Reply reply, long version) {
+            return new SilhouetteReply(id, reply, version, new byte[0]);
+        }
+
+        @Override
+        public Type<SilhouetteReply> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Registers the payloads. The client handler reaches the client classes inside a lambda, so a dedicated server
      * never loads them.
@@ -107,5 +149,7 @@ public final class MapPayloads {
         PayloadRegistrar r = event.registrar("1");
         r.playToServer(RequestTiles.TYPE, RequestTiles.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> TerrainServer.request((net.minecraft.server.level.ServerPlayer) ctx.player(), p)));
         r.playToClient(TileReply.TYPE, TileReply.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.map.client.TerrainClient.receive(p)));
+        r.playToServer(RequestSilhouette.TYPE, RequestSilhouette.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> Silhouettes.request((net.minecraft.server.level.ServerPlayer) ctx.player(), p)));
+        r.playToClient(SilhouetteReply.TYPE, SilhouetteReply.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.map.client.SilhouetteClient.receive(p)));
     }
 }

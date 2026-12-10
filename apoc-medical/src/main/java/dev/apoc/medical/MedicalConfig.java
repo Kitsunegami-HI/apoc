@@ -145,6 +145,9 @@ public final class MedicalConfig {
     public static final ModConfigSpec.BooleanValue OVERDOSE_KILLS = BUILDER
             .comment("Whether reaching the lethal load kills. Off: it stays at the severe symptoms (the casual preset).")
             .define("overdoseKills", true);
+    public static final ModConfigSpec.DoubleValue TREAT_RANGE = BUILDER
+            .comment("Using a drug on someone else from the medical screen (#135): how near they must be, in blocks. Further, and it stops.")
+            .defineInRange("treatRange", 3.0, 1.0, 16.0);
 
     static {
         BUILDER.pop();
