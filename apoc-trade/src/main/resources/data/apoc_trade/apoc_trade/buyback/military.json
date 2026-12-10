@@ -3,9 +3,9 @@
     "ordnance": {
       "full": 300,
       "items": [
-        {"ingredient": {"item": "minecraft:gunpowder"}, "price": 3},
-        {"ingredient": {"item": "minecraft:arrow"}, "price": 0.4},
-        {"ingredient": {"item": "minecraft:flint"}, "price": 0.3}
+        {"ingredient": {"item": "minecraft:gunpowder"}},
+        {"ingredient": {"item": "minecraft:arrow"}},
+        {"ingredient": {"item": "minecraft:flint"}}
       ]
     }
   }

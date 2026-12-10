@@ -3,6 +3,7 @@ package dev.apoc.trade.client;
 import dev.apoc.trade.buyback.BuybackView;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.shelf.ShelfView;
+import dev.apoc.trade.value.Values;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.ui.client.ItemGrid;
 import dev.apoc.ui.client.Rect;
@@ -13,7 +14,6 @@ import dev.apoc.ui.client.UiIcon;
 import dev.apoc.ui.client.UiSkin;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
@@ -71,12 +71,7 @@ final class BuybackPane extends ShelfPane {
     }
 
     private Component priceText(BuybackView.Line line) {
-        return Component.literal(decimal(buyback.now(line.price(), line.group())));
-    }
-
-    private static String decimal(double price) {
-        String s = String.format(Locale.ROOT, "%.1f", price);
-        return s.endsWith(".0") ? s.substring(0, s.length() - 2) : s;
+        return Component.literal(Values.text(buyback.now(line.price(), line.group())));
     }
 
     private void toggle(int slot) {
@@ -102,7 +97,7 @@ final class BuybackPane extends ShelfPane {
         UiSkin skin = UiSkin.get();
         if (!q.bought()) return List.of(Component.translatable("apoc_trade.buyback.not_bought").withColor(skin.tooltipColour(UiSkin.MUTED)));
         if (buyback.isFull(q.group())) return List.of(Component.translatable("apoc_trade.buyback.full").withColor(skin.tooltipColour(UiSkin.NEGATIVE)));
-        return List.of(Component.translatable("apoc_trade.buyback.price_each", decimal(buyback.now(q.price(), q.group()))).withColor(skin.tooltipColour(UiSkin.PRICE)));
+        return List.of(Component.translatable("apoc_trade.buyback.price_each", Values.text(buyback.now(q.price(), q.group()))).withColor(skin.tooltipColour(UiSkin.PRICE)));
     }
 
     @Override

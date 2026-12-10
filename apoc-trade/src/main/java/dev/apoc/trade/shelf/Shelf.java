@@ -3,14 +3,19 @@ package dev.apoc.trade.shelf;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.data.Condition;
 import dev.apoc.lib.data.Cost;
+import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
+import dev.apoc.lib.service.ItemValues;
+import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.trust.TrustCondition;
+import dev.apoc.trade.value.Values;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
 import java.util.ArrayList;
@@ -60,7 +65,8 @@ import org.slf4j.Logger;
  * Only {@code offers}, and in each offer {@code reward}, are required. {@code style} is the apoc-ui skin the screen draws
  * the shelf in (such as {@code apoc_ui:arcane} for a magic-side merchant; none: the default skin, and so is an id no
  * resource pack has). {@code price} is a list of the lib's {@link Cost}s,
- * all of them paid (none: free); {@code limit} is how many times one player may buy the offer per restock (none: no
+ * all of them paid ({@code []}: free); without it, the price is what the goods are worth ({@link Values}) and more
+ * (config {@code [value] shelf}), and what nobody knows the worth of cannot be had; {@code limit} is how many times one player may buy the offer per restock (none: no
  * limit); a shelf restocks every {@code restock_minutes} (default a day), counted in the server's time zone. An offer
  * whose {@code condition} fails is shown greyed out with {@code locked_text} (a text component) as the reason, or, with no
  * {@code locked_text}, not shown to that player at all ({@code apoc_trade:trust} conditions have a reason of their own). {@code category} (a word such as {@code food}) puts the offer
@@ -83,7 +89,35 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
         this(title, restockMinutes, offers, Optional.empty());
     }
 
-    public record Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward,
+    /** The price of what has none, which nobody can pay. */
+    private static final Cost NO_PRICE = new Cost() {
+        @Override
+        public MapCodec<? extends Cost> codec() {
+            throw new UnsupportedOperationException("not data");
+        }
+
+        @Override
+        public boolean available() {
+            return false;
+        }
+
+        @Override
+        public boolean canPay(ServerPlayer player) {
+            return false;
+        }
+
+        @Override
+        public boolean pay(ServerPlayer player) {
+            return false;
+        }
+
+        @Override
+        public Component describe() {
+            return Component.literal("?");
+        }
+    };
+
+    public record Offer(Optional<String> id, Optional<ItemStack> icon, Optional<List<Cost>> asked, Reward reward,
                         Optional<Integer> limit, Optional<Condition> condition, Optional<String> category,
                         Optional<Component> lockedText) {
         /** A category is a word: lower-case letters, digits and underscores. */
@@ -93,7 +127,7 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
         public static final Codec<Offer> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.STRING.optionalFieldOf("id").forGetter(Offer::id),
                 ItemStack.CODEC.optionalFieldOf("icon").forGetter(Offer::icon),
-                Cost.CODEC.listOf().optionalFieldOf("price", List.of()).forGetter(Offer::price),
+                Cost.CODEC.listOf().optionalFieldOf("price").forGetter(Offer::asked),
                 Reward.CODEC.fieldOf("reward").forGetter(Offer::reward),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("limit").forGetter(Offer::limit),
                 Condition.CODEC.optionalFieldOf("condition").forGetter(Offer::condition),
@@ -107,8 +141,28 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             this(id, icon, price, reward, limit, condition, Optional.empty(), Optional.empty());
         }
 
-        Offer withId(String id) {
-            return new Offer(Optional.of(id), icon, price, reward, limit, condition, category, lockedText);
+        /** An offer at a price. */
+        public Offer(Optional<String> id, Optional<ItemStack> icon, List<Cost> price, Reward reward, Optional<Integer> limit,
+                     Optional<Condition> condition, Optional<String> category, Optional<Component> lockedText) {
+            this(id, icon, Optional.of(price), reward, limit, condition, category, lockedText);
+        }
+
+        /** What it costs: as the data asks, or by what the goods are worth. */
+        public List<Cost> price() {
+            return asked.orElseGet(() -> {
+                double worth = 0;
+                for (ItemStack stack : goods()) {
+                    double value = ItemValues.of(stack);
+                    if (value <= 0) return List.of(NO_PRICE);
+                    worth += value;
+                }
+                if (worth == 0) return List.of(NO_PRICE);
+                return List.of(new Costs.Money((long) Math.ceil(worth * TradeConfig.rules().values().shelf() - 1e-6)));
+            });
+        }
+
+        public Offer withId(String id) {
+            return new Offer(Optional.of(id), icon, asked, reward, limit, condition, category, lockedText);
         }
 
         /** Whether the reward pays money into the account. */
@@ -126,7 +180,7 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
          * undo ({@code apoc:function}, another mod's type), so several at once could not be put back if one failed.
          */
         public boolean oneAtATime() {
-            return !price.stream().allMatch(Transaction::undoes) || !Transaction.undoes(reward);
+            return !price().stream().allMatch(Transaction::undoes) || !Transaction.undoes(reward);
         }
 
         /** Whether {@code player} meets the offer's condition, so may buy it. */

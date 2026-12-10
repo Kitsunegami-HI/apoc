@@ -105,6 +105,7 @@ public final class Arbitrage {
 
     /** The money {@code cost} asks; the items go to {@code inputs}. */
     private static double price(Cost cost, List<SizedIngredient> inputs) {
+        if (!cost.available()) return Double.POSITIVE_INFINITY;
         if (cost instanceof Costs.Money money) return money.amount();
         if (cost instanceof Costs.Fallback fallback) return price(fallback.chosen(), inputs);
         if (cost instanceof Costs.Items items) inputs.add(new SizedIngredient(items.ingredient(), items.count()));
@@ -127,13 +128,13 @@ public final class Arbitrage {
             for (BuybackList.Group group : list.groups().values()) {
                 for (BuybackList.Entry e : group.items()) {
                     if (!e.ingredient().test(stack)) continue;
-                    double pays = Buyback.mayBeUrgent(e) ? e.price() * TradeConfig.rules().market().urgentPrice() : e.price();
+                    double pays = e.price(stack) * (Buyback.mayBeUrgent(e) ? TradeConfig.rules().market().urgentPrice() : 1);
                     out.merge("list " + id, pays, Math::max);
                 }
             }
         });
         RecyclerProfile.LOADER.entries().forEach((id, profile) -> {
-            if (which.test(id)) out.put("recycler " + id, (double) profile.unitPrice(stack));
+            if (which.test(id)) out.put("recycler " + id, profile.unitPrice(stack));
         });
         return out;
     }

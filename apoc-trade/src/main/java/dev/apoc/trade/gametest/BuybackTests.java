@@ -97,6 +97,20 @@ public final class BuybackTests {
         });
     }
 
+    /** Without a price, half of what it is worth; a group whose conditions are not met is not there. */
+    @GameTest(template = EMPTY)
+    public static void pricesComeFromTheValues(GameTestHelper h) {
+        at(h, 6, player -> {
+            BuybackView view = view(player);
+            h.assertTrue(view.groups().size() == 3, "a group for a mod that is not there: " + view.groups());
+            BuybackView.Line coal = view.lines().stream().filter(l -> l.icon().is(Items.COAL)).findFirst().orElseThrow();
+            h.assertTrue(coal.price() == 0.5, "coal at 1 fetches " + coal.price());
+            player.getInventory().setItem(0, new ItemStack(Items.COAL, 10));
+            Recycling.Result r = sell(player, 0);
+            h.assertTrue(r.paid() == 4 && r.taken() == 10, "ten coal, falling a little, should fetch 4: " + r);
+        });
+    }
+
     /** A worn thing fetches its share; what the screen did not show is not sold; another mod can refuse. */
     @GameTest(template = EMPTY)
     public static void salesAreAsShown(GameTestHelper h) {

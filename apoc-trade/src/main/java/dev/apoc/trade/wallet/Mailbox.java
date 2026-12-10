@@ -1,6 +1,7 @@
 package dev.apoc.trade.wallet;
 
 import dev.apoc.trade.ApocTrade;
+import dev.apoc.trade.value.Values;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -48,6 +49,11 @@ public final class Mailbox {
     /** An amount of money as players read it. */
     public static MutableComponent money(long amount) {
         return Component.translatable("apoc_trade.money", amount);
+    }
+
+    /** An amount of money that may have a fraction: a price for one, say. */
+    public static MutableComponent money(double amount) {
+        return Component.translatable("apoc_trade.money", Values.text(amount));
     }
 
     /** An amount with its sign, green when paid in and red when taken out. */

@@ -3,14 +3,14 @@
     "reagents": {
       "full": 500,
       "items": [
-        {"ingredient": {"item": "minecraft:ender_pearl"}, "price": 8},
-        {"ingredient": {"item": "minecraft:blaze_rod"}, "price": 6},
-        {"ingredient": {"item": "minecraft:ghast_tear"}, "price": 15},
-        {"ingredient": {"item": "minecraft:amethyst_shard"}, "price": 2},
-        {"ingredient": {"item": "minecraft:phantom_membrane"}, "price": 5},
-        {"ingredient": {"item": "minecraft:spider_eye"}, "price": 1},
-        {"ingredient": {"item": "minecraft:glowstone_dust"}, "price": 0.75},
-        {"ingredient": {"item": "minecraft:lapis_lazuli"}, "price": 0.5}
+        {"ingredient": {"item": "minecraft:ender_pearl"}},
+        {"ingredient": {"item": "minecraft:blaze_rod"}},
+        {"ingredient": {"item": "minecraft:ghast_tear"}},
+        {"ingredient": {"item": "minecraft:amethyst_shard"}},
+        {"ingredient": {"item": "minecraft:phantom_membrane"}},
+        {"ingredient": {"item": "minecraft:spider_eye"}},
+        {"ingredient": {"item": "minecraft:glowstone_dust"}},
+        {"ingredient": {"item": "minecraft:lapis_lazuli"}}
       ]
     }
   }

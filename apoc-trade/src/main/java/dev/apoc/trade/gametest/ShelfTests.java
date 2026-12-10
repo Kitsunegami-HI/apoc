@@ -112,6 +112,28 @@ public final class ShelfTests {
         h.succeed();
     }
 
+    /** Without a price, half as much again as the goods are worth. Free is only what says so; what nobody knows the worth of is not to be had. */
+    @GameTest(template = EMPTY)
+    public static void pricesComeFromTheGoods(GameTestHelper h) {
+        h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(18))), "three ingots at 4: " + give(h, "", "minecraft:iron_ingot", 3).price());
+        h.assertTrue(give(h, "", "minecraft:bread", 1).price().equals(List.of(new Costs.Money(2))), "rounded up, bread at 1.26: " + give(h, "", "minecraft:bread", 1).price());
+        h.assertTrue(give(h, "\"price\": [],", "minecraft:iron_ingot", 3).price().isEmpty(), "what is free is not");
+        ServerPlayer player = TestPlayers.join(h);
+        try {
+            Shelf shelf = new Shelf(Optional.empty(), 60, List.of(give(h, "", "minecraft:bedrock", 1).withId("bedrock")));
+            h.assertTrue(ShelfTrade.buy(player, RATIONS, shelf, 0).outcome() == ShelfTrade.Outcome.UNAVAILABLE, "bedrock for nothing");
+            h.assertTrue(ShelfView.build(player, RATIONS, shelf, 1).offers().get(0).status() == ShelfView.Status.UNAVAILABLE, "shown as to be had");
+        } finally {
+            TestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** As data: an offer of {@code count} of {@code item}, and {@code more}. */
+    private static Shelf.Offer give(GameTestHelper h, String more, String item, int count) {
+        return TestPlayers.parse(h, Shelf.Offer.CODEC, "{" + more + "\"reward\": {\"type\": \"apoc:item\", \"item\": {\"id\": \"" + item + "\", \"count\": " + count + "}}}");
+    }
+
     private static Shelf.Offer offer(Optional<String> id, List<Cost> price, Reward reward, Optional<Integer> limit) {
         return new Shelf.Offer(id, Optional.empty(), price, reward, limit, Optional.empty());
     }
