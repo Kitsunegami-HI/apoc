@@ -37,6 +37,10 @@ public final class LandingAreaTests {
 
     private LandingAreaTests() {}
 
+    private static boolean within(LandingArea area, WorldBorder border) {
+        return area.within(border.getCenterX(), border.getCenterZ(), border.getSize());
+    }
+
     /** With no anchor in the config, the landing area is the square of landingRadius round the world spawn. */
     @GameTest(template = ROOM, batch = ArkDimensionTests.SHIP)
     public static void theAnchorIsTheWorldSpawnByDefault(GameTestHelper h) {
@@ -136,7 +140,7 @@ public final class LandingAreaTests {
         LandingArea area = LandingArea.of(server, ArkConfig.Ship.DEFAULT.over(Level.OVERWORLD, 30_000_000, -29_999_900, 256)).orElseThrow();
         int limit = LandingArea.WORLD_EDGE - 256;
         h.assertTrue(area.centerX() == limit && area.centerZ() == -limit, "an anchor at the edge of the world was not moved in: " + area);
-        h.assertTrue(area.within(new WorldBorder()), "the landing area reaches past the widest world border: " + area);
+        h.assertTrue(within(area, new WorldBorder()), "the landing area reaches past the widest world border: " + area);
         h.succeed();
     }
 
@@ -161,7 +165,7 @@ public final class LandingAreaTests {
         }
         h.assertTrue(outside.isEmpty(), "sites past the world border: " + outside);
         h.assertFalse(unbounded.isEmpty(), "no site would have been past the border anyway: the test shows nothing");
-        h.assertFalse(area.within(border), "the landing area is taken as inside a border that cuts it");
+        h.assertFalse(within(area, border), "the landing area is taken as inside a border that cuts it");
         h.succeed();
     }
 }

@@ -107,6 +107,8 @@ public final class LandingPregen {
         boolean paused, generating;
         /** Generation was turned off part-way: this many chunks were left. */
         int leftWhenStopped = -1;
+        /** It ended early because generation was off, from the start or part-way: it starts again once that is on. */
+        boolean cutShort;
         long lastAsked = Long.MIN_VALUE / 2;
         long generationStarted, generationNanos, finished;
 
@@ -127,8 +129,6 @@ public final class LandingPregen {
     private static volatile boolean busyForTests;
     /** The world border over the area last tick, to notice when it moves. */
     private static @Nullable BorderLine borderSeen;
-    /** Whether generation was on last tick, to notice it being turned back on. */
-    private static boolean wasGenerating;
 
     private LandingPregen() {}
 
@@ -189,16 +189,14 @@ public final class LandingPregen {
             }
         }
         if (area != null) checkBorder(server, area);
-        boolean generating = ArkConfig.pregen().chunksPerTick() > 0;
         Job j = job;
-        if (generating && !wasGenerating && area != null && j != null && j.phase == Phase.READY && !ready(server, area)) {
+        if (j != null && j.phase == Phase.READY && j.cutShort && ArkConfig.pregen().chunksPerTick() > 0) {
             // Turned back on (a config reload) with the area left part-done: carry on, from what is there now.
-            LOG.info("Generation is on again: carrying on with the landing area round {} {} on {}", area.centerX(), area.centerZ(),
-                    area.surface().location());
+            LOG.info("Generation is on again: carrying on with the landing area round {} {} on {}", j.area.centerX(), j.area.centerZ(),
+                    j.area.surface().location());
             stop(server);
-            j = job = new Job(area);
+            j = job = new Job(j.area);
         }
-        wasGenerating = generating;
         if (j != null && j.phase != Phase.READY) tick(server, j);
     }
 
@@ -233,6 +231,7 @@ public final class LandingPregen {
                 j.survey = null;
                 queueUnsurveyed(surface, j);
                 if (!j.generating || j.queue.isEmpty()) {
+                    j.cutShort = !j.generating;
                     ready(server, j, j.generating);
                 } else {
                     j.phase = Phase.GENERATING;
@@ -267,8 +266,11 @@ public final class LandingPregen {
                 if (j.waiting.isEmpty() && (j.queue.isEmpty() || !j.generating)) {
                     // All generated, or generation turned off with nothing left waiting: survey what there is now.
                     j.generationNanos = System.nanoTime() - j.generationStarted;
-                    if (!j.queue.isEmpty()) j.leftWhenStopped = j.queue.size();
-                    j.queue.clear();
+                    if (!j.queue.isEmpty()) {
+                        j.leftWhenStopped = j.queue.size();
+                        j.cutShort = true;
+                        j.queue.clear();
+                    }
                     j.phase = Phase.RESURVEYING;
                 }
             }
@@ -302,12 +304,6 @@ public final class LandingPregen {
         static BorderLine of(WorldBorder border) {
             return new BorderLine(border.getCenterX(), border.getCenterZ(), border.getLerpTarget());
         }
-
-        /** Whether every column of {@code area} is inside. */
-        boolean holds(LandingArea area) {
-            double half = size / 2;
-            return area.minX() >= centerX - half && area.maxX() < centerX + half && area.minZ() >= centerZ - half && area.maxZ() < centerZ + half;
-        }
     }
 
     /** Warns once each time the world border moves (or the ark comes to {@code area}) if it cuts the area. */
@@ -317,7 +313,7 @@ public final class LandingPregen {
         BorderLine line = BorderLine.of(surface.getWorldBorder());
         if (line.equals(borderSeen)) return;
         borderSeen = line;
-        if (line.holds(area)) return;
+        if (area.within(line.centerX(), line.centerZ(), line.size())) return;
         LOG.warn("The landing area round {} {} on {} ({} blocks each way) reaches past the world border (centre {} {}, size {}):"
                         + " pods land only inside the border, and pre-generation leaves out the chunks past it. Move [ark] anchor,"
                         + " shrink landingRadius or widen the border.", area.centerX(), area.centerZ(), area.surface().location(), area.radius(),
