@@ -77,13 +77,20 @@ public final class StructureTestHelper {
 
     /** The structure is there, and in the set the military ones share: one grid, so that no two lie on each other (#182). */
     public static void assertWorldgenRegistered(GameTestHelper h, ResourceLocation structureId) {
+        assertWorldgenRegistered(h, structureId, ApocFacility.id("military"));
+    }
+
+    /** Verifies that {@code structureId} is registered and included in {@code structureSetId}. */
+    public static void assertWorldgenRegistered(
+            GameTestHelper h, ResourceLocation structureId, ResourceLocation structureSetId) {
         HolderLookup.Provider registries = h.getLevel().registryAccess();
         var structure = ResourceKey.create(Registries.STRUCTURE, structureId);
         h.assertTrue(registries.lookupOrThrow(Registries.STRUCTURE).get(structure).isPresent(),
                 "Missing worldgen structure registry entry: " + structureId);
-        var set = registries.lookupOrThrow(Registries.STRUCTURE_SET).get(ResourceKey.create(Registries.STRUCTURE_SET, ApocFacility.id("military")));
+        var set = registries.lookupOrThrow(Registries.STRUCTURE_SET)
+                .get(ResourceKey.create(Registries.STRUCTURE_SET, structureSetId));
         h.assertTrue(set.isPresent() && set.get().value().structures().stream().anyMatch(e -> e.structure().is(structure)),
-                structureId + " is not in the structure set apoc_facility:military");
+                structureId + " is not in the structure set " + structureSetId);
     }
 
     /** Flood-fills from {@code localSeed}, stopping ONLY at indestructible blocks, asserting the exterior is never touched. */
