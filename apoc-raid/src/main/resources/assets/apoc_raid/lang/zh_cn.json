@@ -115,6 +115,7 @@
   "apoc_raid.extraction.signal.far": "%s 秒后接应：回到信号附近",
   "apoc_raid.extraction.signal.lost": "接应走了，没等到你",
   "entity.apoc_raid.corpse": "尸体",
+  "entity.apoc_raid.mob_corpse": "尸体",
   "apoc_raid.corpse.title": "%s 的尸体",
   "apoc_raid.corpse.private": "还有 %2$s 分钟只有 %1$s 和队友能搜",
   "commands.apoc_raid.region.info": "区域 %s, %s（档案 %s）：浊气 %s，枯竭 %s，等级 %s，类型 %s，浊潮 %s，纪元 %s，安全区 %s",

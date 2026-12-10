@@ -15,8 +15,8 @@ import net.neoforged.neoforge.entity.PartEntity;
  * A piece of a corpse's body, which players aim at: the corpse's own box is only what it rests on the ground with, as the
  * boxes the game has cannot lie askew. Opening it opens the corpse; nothing else finds it there.
  */
-final class CorpsePart extends PartEntity<CorpseEntity> {
-    CorpsePart(CorpseEntity corpse) {
+final class CorpsePart extends PartEntity<Corpse> {
+    CorpsePart(Corpse corpse) {
         super(corpse);
     }
 
