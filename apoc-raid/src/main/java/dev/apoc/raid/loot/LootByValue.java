@@ -2,14 +2,17 @@ package dev.apoc.raid.loot;
 
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.LockQuery;
+import dev.apoc.lib.service.RadiationQuery;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.search.Quality;
 import java.util.ArrayList;
 import java.util.List;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What a container holds, by what it is worth (decided item 55). It has a budget: a base, so many times as much by the
@@ -34,9 +37,18 @@ public final class LootByValue {
         return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * danger(level, pos) * (1 + PER_TIER * (tier - 1));
     }
 
-    /** How many times as much there is to be had for the danger of the place. Radiation is to have its say here (M2.5); until then nothing has. */
+    /** What the GameTests ask instead (there is no apoc-facility there); null for the real one. */
+    private static @Nullable RadiationQuery testRadiation;
+
+    /** For the GameTests: {@code query} in place of apoc-facility's; null to take it away. */
+    public static void setTestRadiation(@Nullable RadiationQuery query) {
+        testRadiation = query;
+    }
+
+    /** How many times as much there is to be had for the danger of the place: its radiation. */
     private static double danger(ServerLevel level, BlockPos pos) {
-        return 1;
+        RadiationQuery radiation = testRadiation != null ? testRadiation : RadiationQuery.get();
+        return LootValues.radiated(radiation.at(level, Vec3.atCenterOf(pos)));
     }
 
     /** What a container of {@code kind} at {@code pos} holds. */

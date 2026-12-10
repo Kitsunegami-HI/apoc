@@ -5,7 +5,9 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.service.LockQuery;
 import dev.apoc.raid.ApocRaid;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -29,9 +31,10 @@ import net.neoforged.neoforge.event.AddReloadListenerEvent;
  * @param structures by structure, an id or a {@code #tag}
  * @param elsewhere  in any other, and in none
  * @param locks      behind a lock, by its category ({@link LockQuery}); behind several the best of them counts
+ * @param radiation  where there is radiation, by how much ({@link Radiated})
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
-public record LootValues(Map<String, Place> structures, Optional<Place> elsewhere, Map<ResourceLocation, Double> locks) {
+public record LootValues(Map<String, Place> structures, Optional<Place> elsewhere, Map<ResourceLocation, Double> locks, List<Radiated> radiation) {
     /**
      * A sort of place.
      *
@@ -46,14 +49,26 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
         ).apply(i, Place::new)), VALUE, value -> new Place(value, LootPool.MILITARY));
     }
 
+    /**
+     * Somewhere radioactive: in more than no radiation, and {@code dose} a second or more, there is {@code value} times as
+     * much to be had; of several, the one of the highest dose counts.
+     */
+    public record Radiated(double dose, double value) {
+        static final Codec<Radiated> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.doubleRange(0, Double.MAX_VALUE).fieldOf("dose").forGetter(Radiated::dose),
+                Place.VALUE.fieldOf("value").forGetter(Radiated::value)
+        ).apply(i, Radiated::new));
+    }
+
     public static final Codec<LootValues> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.unboundedMap(Codec.STRING, Place.CODEC).optionalFieldOf("structures", Map.of()).forGetter(LootValues::structures),
             Place.CODEC.optionalFieldOf("elsewhere").forGetter(LootValues::elsewhere),
-            Codec.unboundedMap(ResourceLocation.CODEC, Place.VALUE).optionalFieldOf("locks", Map.of()).forGetter(LootValues::locks)
+            Codec.unboundedMap(ResourceLocation.CODEC, Place.VALUE).optionalFieldOf("locks", Map.of()).forGetter(LootValues::locks),
+            Radiated.CODEC.listOf().optionalFieldOf("radiation", List.of()).forGetter(LootValues::radiation)
     ).apply(i, LootValues::new));
 
     /** What all the files say together. */
-    private static volatile LootValues all = new LootValues(Map.of(), Optional.empty(), Map.of());
+    private static volatile LootValues all = new LootValues(Map.of(), Optional.empty(), Map.of(), List.of());
 
     public static final CodecJsonLoader<LootValues> LOADER = new CodecJsonLoader<>("apoc_raid/loot_value", CODEC) {
         @Override
@@ -61,12 +76,14 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
             Map<String, Place> structures = new HashMap<>();
             Place[] elsewhere = {null};
             Map<ResourceLocation, Double> locks = new HashMap<>();
+            Map<Double, Radiated> radiation = new HashMap<>();
             entries.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).forEach(file -> {
                 structures.putAll(file.structures);
                 file.elsewhere.ifPresent(place -> elsewhere[0] = place);
                 locks.putAll(file.locks);
+                file.radiation.forEach(r -> radiation.put(r.dose, r));
             });
-            all = new LootValues(Map.copyOf(structures), Optional.ofNullable(elsewhere[0]), Map.copyOf(locks));
+            all = new LootValues(Map.copyOf(structures), Optional.ofNullable(elsewhere[0]), Map.copyOf(locks), List.copyOf(radiation.values()));
         }
     };
 
@@ -99,6 +116,12 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
             if (tag != null && structure.is(TagKey.create(Registries.STRUCTURE, tag)) && (best == null || e.getValue().value > best.value)) best = e.getValue();
         }
         return best;
+    }
+
+    /** How many times as much there is to be had in radiation of {@code dose} a second: as much, in none. */
+    public static double radiated(double dose) {
+        if (dose <= 0) return 1;
+        return all.radiation.stream().filter(r -> dose >= r.dose).max(Comparator.comparingDouble(Radiated::dose)).map(Radiated::value).orElse(1.0);
     }
 
     /** How many times as much there is to be had behind {@code locks}: as much, behind none or ones nothing is said of. */

@@ -45,6 +45,7 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.StructureStart;
 import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.structures.DesertPyramidPiece;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import org.slf4j.Logger;
@@ -95,6 +96,34 @@ public final class LootValueGameTests {
         });
         h.assertTrue(LootByValue.spend(1, List.of(entry(Items.STONE, 1)), random).isEmpty(), "something for less than it is worth");
         h.assertTrue(LootByValue.spend(100, List.of(), random).isEmpty(), "something out of nothing");
+        h.succeed();
+    }
+
+    /** In radiation there is more to be had, by how much of it there is where the container stands; without any, or anybody to say, as much. */
+    @GameTest(template = EMPTY)
+    public static void radiationMakesItWorthMore(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        ContainerType kind = ContainerTypes.get(ApocRaid.id("safe")).orElseThrow();
+        double plain = LootByValue.budget(level, at, kind, 1);
+        Map<Double, Double> times = new LinkedHashMap<>();
+        times.put(0.0, 1.0);
+        times.put(0.1, 1.3);
+        times.put(3.9, 1.3);
+        times.put(4.0, 1.6);
+        times.put(6.9, 1.6);
+        times.put(7.0, 2.0);
+        times.put(500.0, 2.0);
+        try {
+            times.forEach((dose, value) -> {
+                LootByValue.setTestRadiation((in, pos) -> in == level && pos.equals(Vec3.atCenterOf(at)) ? dose : 0);
+                double budget = LootByValue.budget(level, at, kind, 1);
+                h.assertTrue(Math.abs(budget - plain * value) < 1e-6, "in " + dose + " a second it is worth " + budget / plain + " times as much, not " + value);
+            });
+        } finally {
+            LootByValue.setTestRadiation(null);
+        }
+        h.assertTrue(LootByValue.budget(level, at, kind, 1) == plain, "with nobody to say, there is radiation");
         h.succeed();
     }
 
