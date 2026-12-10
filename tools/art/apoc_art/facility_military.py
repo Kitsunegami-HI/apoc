@@ -447,7 +447,7 @@ def export(root: Path) -> list[Path]:
     wc_tex.hline(0, 15, 4, P.OLIVE[2])
     wc_tex.hline(0, 15, 5, P.OLIVE[4])
     write_tex('block/weapon_case_body', wc_tex)
-    write_json('models/block/weapon_case_left.json', block_model(
+    write_json('models/block/weapon_case_right.json', block_model(
         {'b': f'{BLK}weapon_case_body', 'd': f'{BLK}dark_iron', 'l': f'{BLK}iron_frame'},
         [
             box_el((0, 0, 3), (16, 6, 13), 'b', 'b', 'b', 'b'),
@@ -456,7 +456,7 @@ def export(root: Path) -> list[Path]:
             box_el((4, 4, 2.4), (6, 7, 3.2), 'l', 'l', 'l', 'l'),
             box_el((13.5, 4.5, 1.8), (16, 6.2, 3), 'd', 'd', 'd', 'd'),
         ]))
-    write_json('models/block/weapon_case_right.json', block_model(
+    write_json('models/block/weapon_case_left.json', block_model(
         {'b': f'{BLK}weapon_case_body', 'd': f'{BLK}dark_iron', 'l': f'{BLK}iron_frame'},
         [
             box_el((0, 0, 3), (16, 6, 13), 'b', 'b', 'b', 'b'),
@@ -470,7 +470,7 @@ def export(root: Path) -> list[Path]:
     write_json('models/item/weapon_case_left.json', item_block(f'{BLK}weapon_case_left'))
     write_json('models/item/weapon_case_right.json', item_block(f'{BLK}weapon_case_right'))
 
-    # 2.4 transit_case (rugged Pelican-style sand/olive hard case with corner bumpers)
+    # 2.4 transit_case (rugged sand/olive hard case with corner bumpers)
     tc_tex = Canvas(16, 16)
     soft_burlap(tc_tex, P.LINEN, 0, 0, 15, 15, 'tcase', base=2.4, contrast=0.16)
     for x in (4, 8, 12):

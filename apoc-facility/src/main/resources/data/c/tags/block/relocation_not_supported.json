@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_facility:reinforced_bunker_concrete",
+    "apoc_facility:reinforced_armor_lining",
+    "apoc_facility:reinforced_floor_plate",
+    "apoc_facility:reinforced_ceiling_beam",
+    "apoc_facility:reinforced_door_frame",
+    "apoc_facility:reinforced_viewport",
+    "apoc_facility:reinforced_vent_seal",
+    "apoc_facility:armory_grate_door",
+    "apoc_facility:vault_steel_door",
+    "apoc_facility:blast_airlock_door",
+    "apoc_facility:security_shutter_top",
+    "apoc_facility:security_shutter",
+    "apoc_facility:keycard_reader",
+    "apoc_facility:emergency_exit_button"
+  ]
+}

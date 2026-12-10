@@ -3,29 +3,16 @@ package dev.apoc.facility.security;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import dev.apoc.facility.ApocFacility;
-import dev.apoc.facility.FacilityConfig;
-import dev.apoc.lib.event.PlayerActionEvent;
-import java.util.Optional;
-import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EntityBlock;
@@ -39,8 +26,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Indestructible security door supporting key/keycard access control, double-door pairing, redstone-bypass blocking,
- * auto-close scheduling, and surge-aftermath relocking.
+ * An indestructible door of a locked room: its lock is on the lower half's {@link SecurityLockBlockEntity}, and
+ * {@link SecurityGate} works it. Redstone does not, and it stands whatever becomes of the block under it.
  */
 public class SecurityDoorBlock extends DoorBlock implements EntityBlock {
     public enum Variant implements StringRepresentable {
@@ -52,13 +39,13 @@ public class SecurityDoorBlock extends DoorBlock implements EntityBlock {
         private final String serializedName;
         private final LockMode defaultMode;
         private final boolean requiresDevice;
-        private final boolean heavyNoise;
+        private final boolean heavy;
 
-        Variant(String serializedName, LockMode defaultMode, boolean requiresDevice, boolean heavyNoise) {
+        Variant(String serializedName, LockMode defaultMode, boolean requiresDevice, boolean heavy) {
             this.serializedName = serializedName;
             this.defaultMode = defaultMode;
             this.requiresDevice = requiresDevice;
-            this.heavyNoise = heavyNoise;
+            this.heavy = heavy;
         }
 
         @Override
@@ -77,9 +64,6 @@ public class SecurityDoorBlock extends DoorBlock implements EntityBlock {
     private static final VoxelShape EAST_THICK = Block.box(0, 0, 0, 4, 16, 16);
     private static final VoxelShape WEST_THICK = Block.box(12, 0, 0, 16, 16, 16);
 
-    private static final ResourceLocation ACTION_USE_DOOR = ApocFacility.id("use_security_door");
-    private static final ResourceLocation NOISE_UNLOCK = ApocFacility.id("security_door_open");
-
     private final Variant variant;
 
     public SecurityDoorBlock(Variant variant, Properties properties) {
@@ -96,180 +80,62 @@ public class SecurityDoorBlock extends DoorBlock implements EntityBlock {
         return variant.defaultMode;
     }
 
+    /** Opened only from a reader or an exit button, whatever its lock. */
+    boolean needsDevice() {
+        return variant.requiresDevice;
+    }
+
+    /** Thick, and loud. */
+    boolean isHeavy() {
+        return variant.heavy;
+    }
+
     public static BlockPos lowerPos(BlockPos pos, BlockState state) {
         return state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
     }
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (!variant.heavyNoise) {
+        if (!variant.heavy) {
             return super.getShape(state, level, pos, context);
         }
         Direction facing = state.getValue(FACING);
         boolean closed = !state.getValue(OPEN);
         boolean rightHinge = state.getValue(HINGE) == DoorHingeSide.RIGHT;
         return switch (facing) {
-            case SOUTH -> closed ? SOUTH_THICK : (rightHinge ? WEST_THICK : EAST_THICK);
-            case WEST -> closed ? WEST_THICK : (rightHinge ? NORTH_THICK : SOUTH_THICK);
-            case NORTH -> closed ? NORTH_THICK : (rightHinge ? EAST_THICK : WEST_THICK);
-            case EAST -> closed ? EAST_THICK : (rightHinge ? SOUTH_THICK : NORTH_THICK);
+            case SOUTH -> closed ? SOUTH_THICK : (rightHinge ? EAST_THICK : WEST_THICK);
+            case WEST -> closed ? WEST_THICK : (rightHinge ? SOUTH_THICK : NORTH_THICK);
+            case NORTH -> closed ? NORTH_THICK : (rightHinge ? WEST_THICK : EAST_THICK);
+            case EAST -> closed ? EAST_THICK : (rightHinge ? NORTH_THICK : SOUTH_THICK);
             default -> SOUTH_THICK;
         };
     }
 
     @Override
-    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new SecurityLockBlockEntity(pos, state) : null;
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new SecurityLockBlockEntity(pos, state);
     }
 
-    /** Refuse redstone bypassing of security doors. */
+    /** Redstone does nothing. */
     @Override
-    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
-        // Intentionally ignored so redstone torches, levers, or buttons cannot bypass access locks.
-    }
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {}
 
+    /** It does not go with the block under it. */
     @Override
-    protected ItemInteractionResult useItemOn(
-            ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isSpectator()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        boolean isKey = stack.getItem() instanceof FacilityKeyItem;
-        boolean isKeycard = stack.getItem() instanceof FacilityKeycardItem;
-        if (!isKey && !isKeycard) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-
-        if (!PlayerActionEvent.allowed(player, ACTION_USE_DOOR)) {
-            return ItemInteractionResult.CONSUME;
-        }
-
-        BlockPos lower = lowerPos(pos, state);
-        BlockState lowerState = level.getBlockState(lower);
-        SecurityLockBlockEntity be = level.getBlockEntity(lower) instanceof SecurityLockBlockEntity lockBe ? lockBe : null;
-        AccessLock lock = be != null ? be.lock() : AccessLock.unlocked(variant.defaultMode, FacilityConfig.defaultAutoCloseSeconds());
-
-        if (variant.requiresDevice) {
-            player.displayClientMessage(Component.translatable("apoc_facility.security.use_reader"), true);
-            playDenied(level, lower);
-            return ItemInteractionResult.CONSUME;
-        }
-
-        if (!lock.isLocked() && !AccessTargetHelper.hasNearbyLockedReader(level, lower)) {
-            togglePair((ServerLevel) level, lower, lowerState, player);
-            return ItemInteractionResult.CONSUME;
-        }
-
-        if (isKeycard && lock.mode() == LockMode.KEYCARD_ONLY) {
-            player.displayClientMessage(Component.translatable("apoc_facility.security.use_reader"), true);
-            playDenied(level, lower);
-            return ItemInteractionResult.CONSUME;
-        }
-
-        if (lock.matchesStack(stack)) {
-            if (isKey && !player.getAbilities().instabuild) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            }
-            openFromDevice((ServerLevel) level, lower, lowerState, lock.autoCloseSeconds(), lock.relockOnSurge(), player);
-            player.displayClientMessage(Component.translatable("apoc_facility.security.unlocked"), true);
-        } else {
-            player.displayClientMessage(Component.translatable("apoc_facility.security.denied"), true);
-            playDenied(level, lower);
-        }
-        return ItemInteractionResult.CONSUME;
+    protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        return true;
     }
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.isSpectator()) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
-
-        if (!PlayerActionEvent.allowed(player, ACTION_USE_DOOR)) {
-            return InteractionResult.CONSUME;
-        }
-
-        BlockPos lower = lowerPos(pos, state);
-        BlockState lowerState = level.getBlockState(lower);
-        if (variant.requiresDevice) {
-            player.displayClientMessage(Component.translatable("apoc_facility.security.use_reader"), true);
-            playDenied(level, lower);
-            return InteractionResult.CONSUME;
-        }
-
-        SecurityLockBlockEntity be = level.getBlockEntity(lower) instanceof SecurityLockBlockEntity lockBe ? lockBe : null;
-        if ((be != null && be.lock().isLocked()) || AccessTargetHelper.hasNearbyLockedReader(level, lower)) {
-            player.displayClientMessage(Component.translatable("apoc_facility.security.locked"), true);
-            playDenied(level, lower);
-            return InteractionResult.CONSUME;
-        }
-
-        togglePair((ServerLevel) level, lower, lowerState, player);
-        return InteractionResult.CONSUME;
+        SecurityGate.use(level, pos, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    public void openFromDevice(
-            ServerLevel level, BlockPos lowerPos, BlockState lowerState, int autoCloseSeconds, boolean relockOnSurge, @Nullable Entity actor) {
-        boolean currentlyOpen = isOpen(lowerState);
-        if (!currentlyOpen) {
-            setPairOpen(level, lowerPos, lowerState, true, actor);
-            level.playSound(null, lowerPos, variant.heavyNoise ? SoundEvents.PISTON_EXTEND : SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1.0f, 1.0f);
-            float noise = variant.heavyNoise ? FacilityConfig.blastDoorNoise() : FacilityConfig.keyDoorNoise();
-            AccessTargetHelper.postAccessNoise(level, lowerPos, noise, NOISE_UNLOCK, actor);
-        }
-        if (autoCloseSeconds > 0) {
-            level.scheduleTick(lowerPos, this, autoCloseSeconds * 20);
-        } else if (relockOnSurge) {
-            SurgeRelockTracker.trackOpened(level, lowerPos);
-        }
-    }
-
-    public void closeFromSystem(ServerLevel level, BlockPos lowerPos, BlockState lowerState) {
-        if (isOpen(lowerState)) {
-            setPairOpen(level, lowerPos, lowerState, false, null);
-            level.playSound(null, lowerPos, variant.heavyNoise ? SoundEvents.PISTON_CONTRACT : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 1.0f);
-        }
-        SurgeRelockTracker.untrack(level, lowerPos);
-    }
-
+    /** Its time is up. */
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (state.getValue(HALF) != DoubleBlockHalf.LOWER) return;
-        if (isOpen(state)) {
-            closeFromSystem(level, pos, state);
-        }
-    }
-
-    private void togglePair(ServerLevel level, BlockPos lowerPos, BlockState lowerState, @Nullable Entity actor) {
-        boolean nextOpen = !isOpen(lowerState);
-        setPairOpen(level, lowerPos, lowerState, nextOpen, actor);
-        level.playSound(null, lowerPos, nextOpen ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 1.0f, 1.0f);
-    }
-
-    private void setPairOpen(ServerLevel level, BlockPos lowerPos, BlockState lowerState, boolean open, @Nullable Entity actor) {
-        setOpen(actor, level, lowerState, lowerPos, open);
-        Optional<BlockPos> partner = findDoubleDoorPartner(level, lowerPos, lowerState);
-        if (partner.isPresent()) {
-            BlockPos pPos = partner.get();
-            BlockState pState = level.getBlockState(pPos);
-            setOpen(actor, level, pState, pPos, open);
-        }
-    }
-
-    private Optional<BlockPos> findDoubleDoorPartner(Level level, BlockPos lowerPos, BlockState lowerState) {
-        Direction facing = lowerState.getValue(FACING);
-        DoorHingeSide hinge = lowerState.getValue(HINGE);
-        Direction sideDir = hinge == DoorHingeSide.LEFT ? facing.getClockWise() : facing.getCounterClockWise();
-        BlockPos candidate = lowerPos.relative(sideDir);
-        BlockState candidateState = level.getBlockState(candidate);
-        if (candidateState.is(this)
-                && candidateState.getValue(HALF) == DoubleBlockHalf.LOWER
-                && candidateState.getValue(FACING) == facing
-                && candidateState.getValue(HINGE) != hinge) {
-            return Optional.of(candidate);
-        }
-        return Optional.empty();
-    }
-
-    private static void playDenied(Level level, BlockPos pos) {
-        level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.8f, 1.2f);
+        SecurityGate gate = SecurityGate.at(level, pos);
+        if (gate != null) gate.close();
     }
 }

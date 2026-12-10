@@ -23,7 +23,7 @@ final class AccessLockTest {
 
     @Test
     void keyOnlyRejectsKeycardAndMatchesFacilityOrCategory() {
-        AccessLock lock = new AccessLock(Optional.of(FAC_A), List.of(CAT_MIL), LockMode.KEY_ONLY, 8, true);
+        AccessLock lock = new AccessLock(Optional.of(FAC_A), List.of(CAT_MIL), LockMode.KEY_ONLY, 8);
         assertTrue(lock.isLocked());
         // Correct track + facility match
         assertTrue(lock.matches(true, false, AccessCredential.ofFacility(FAC_A)));
@@ -37,7 +37,7 @@ final class AccessLockTest {
 
     @Test
     void keycardOnlyAcceptsExclusiveOrCategoryAndRejectsKey() {
-        AccessLock exclusive = new AccessLock(Optional.of(FAC_A), List.of(), LockMode.KEYCARD_ONLY, 8, true);
+        AccessLock exclusive = new AccessLock(Optional.of(FAC_A), List.of(), LockMode.KEYCARD_ONLY, 8);
         assertTrue(exclusive.matches(false, true, AccessCredential.ofFacility(FAC_A)));
         assertFalse(exclusive.matches(false, true, AccessCredential.ofFacility(FAC_B)));
         assertFalse(exclusive.matches(false, true, AccessCredential.ofCategories(CAT_MIL)));
@@ -46,7 +46,7 @@ final class AccessLockTest {
 
     @Test
     void eitherModeAcceptsBothTracks() {
-        AccessLock lock = new AccessLock(Optional.empty(), List.of(CAT_MIL), LockMode.EITHER, 5, true);
+        AccessLock lock = new AccessLock(Optional.empty(), List.of(CAT_MIL), LockMode.EITHER, 5);
         assertTrue(lock.matches(true, false, AccessCredential.ofCategories(CAT_MIL)));
         assertTrue(lock.matches(false, true, AccessCredential.ofCategories(CAT_MIL)));
         assertFalse(lock.matches(true, false, AccessCredential.ofCategories(CAT_LAB)));

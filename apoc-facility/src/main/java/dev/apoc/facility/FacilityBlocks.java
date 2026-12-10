@@ -53,7 +53,7 @@ public final class FacilityBlocks {
     public static final DeferredBlock<SecurityDoorBlock> BLAST_AIRLOCK_DOOR = registerSimple("blast_airlock_door",
             () -> new SecurityDoorBlock(SecurityDoorBlock.Variant.BLAST_AIRLOCK, indestructible(MapColor.COLOR_BLUE, SoundType.NETHERITE_BLOCK).noOcclusion()));
     public static final DeferredBlock<SecurityShutterTopBlock> SECURITY_SHUTTER_TOP = registerSimple("security_shutter_top",
-            () -> new SecurityShutterTopBlock(indestructible(MapColor.METAL, SoundType.METAL)));
+            () -> new SecurityShutterTopBlock(indestructible(MapColor.METAL, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<SecurityShutterBlock> SECURITY_SHUTTER = registerSimple("security_shutter",
             () -> new SecurityShutterBlock(indestructible(MapColor.METAL, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<KeycardReaderBlock> KEYCARD_READER = registerSimple("keycard_reader",
@@ -86,6 +86,8 @@ public final class FacilityBlocks {
                 .strength(-1.0f, 3600000.0f)
                 .sound(sound)
                 .pushReaction(PushReaction.BLOCK)
+                // Or the director would put infected into the locked rooms, which are enclosed floors like any other.
+                .isValidSpawn((state, level, pos, type) -> false)
                 .noLootTable();
     }
 

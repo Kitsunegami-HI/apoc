@@ -7,23 +7,20 @@ public final class FacilityConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     static {
-        BUILDER.comment("Access control doors, readers, and surge re-locking.").push("security");
+        BUILDER.comment("Security doors, shutters and keycard readers.").push("security");
     }
 
     public static final ModConfigSpec.IntValue DEFAULT_AUTO_CLOSE_SECONDS = BUILDER
-            .comment("Default seconds before an unlocked security door or shutter automatically closes and re-locks (0 = stay open until surge).")
-            .defineInRange("defaultAutoCloseSeconds", 8, 0, 600);
-
-    public static final ModConfigSpec.BooleanValue RELOCK_ON_SURGE_AFTERMATH = BUILDER
-            .comment("Whether opened security doors automatically close and re-lock when a surge enters AFTERMATH.")
-            .define("relockOnSurgeAftermath", true);
+            .comment("Seconds after which an opened security door or shutter closes by itself, where its lock does not say (0: it stays open until",
+                    "the sortie of whoever opened it ends, by extraction or by death).")
+            .defineInRange("defaultAutoCloseSeconds", 0, 0, 600);
 
     public static final ModConfigSpec.DoubleValue BLAST_DOOR_NOISE = BUILDER
-            .comment("Noise loudness (blocks) posted to apoc-raid when a heavy blast airlock door or shutter opens.")
+            .comment("How far a blast door or a shutter is heard as it is opened, in blocks.")
             .defineInRange("blastDoorNoise", 36.0, 0.0, 128.0);
 
     public static final ModConfigSpec.DoubleValue KEY_DOOR_NOISE = BUILDER
-            .comment("Noise loudness (blocks) posted when unlocking a key door or swiping a keycard reader.")
+            .comment("How far any other locked door is heard as it is opened, in blocks.")
             .defineInRange("keyDoorNoise", 12.0, 0.0, 128.0);
 
     static {
@@ -48,11 +45,7 @@ public final class FacilityConfig {
     private FacilityConfig() {}
 
     public static int defaultAutoCloseSeconds() {
-        return SPEC.isLoaded() ? DEFAULT_AUTO_CLOSE_SECONDS.get() : 8;
-    }
-
-    public static boolean relockOnSurgeAftermath() {
-        return !SPEC.isLoaded() || RELOCK_ON_SURGE_AFTERMATH.get();
+        return SPEC.isLoaded() ? DEFAULT_AUTO_CLOSE_SECONDS.get() : 0;
     }
 
     public static float blastDoorNoise() {

@@ -28,10 +28,10 @@ public final class FacilityItems {
 
     // Physical keys (durable, consumed per unlock)
     public static final DeferredItem<FacilityKeyItem> STOREROOM_KEY = ITEMS.register("storeroom_key",
-            () -> new FacilityKeyItem(new Item.Properties().durability(5),
+            () -> new FacilityKeyItem(new Item.Properties().durability(5).setNoRepair(),
                     AccessCredential.ofCategories(ApocFacility.id("military_storage"))));
     public static final DeferredItem<FacilityKeyItem> ARMORY_KEY = ITEMS.register("armory_key",
-            () -> new FacilityKeyItem(new Item.Properties().durability(3),
+            () -> new FacilityKeyItem(new Item.Properties().durability(3).setNoRepair(),
                     AccessCredential.ofCategories(ApocFacility.id("military_armory"))));
 
     // Electronic keycards (unlimited uses)

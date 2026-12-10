@@ -2,9 +2,7 @@ package dev.apoc.facility.security;
 
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
-import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.VoxelShapes;
-import dev.apoc.lib.event.PlayerActionEvent;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -15,12 +13,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -40,8 +34,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
- * Wall-mounted electronic keycard reader. Swiping a matching keycard (reusable, never consumed) switches the status LED
- * to {@code UNLOCKED}, opens nearby/linked security doors or shutters, and posts {@link PlayerActionEvent} first.
+ * A keycard reader on the wall: a card its lock takes (which is not used up) opens the {@link SecurityGate} nearest to
+ * it. Its light shows green for a moment, or red when the card is refused.
  */
 public class KeycardReaderBlock extends BaseEntityBlock {
     public enum Status implements StringRepresentable {
@@ -67,7 +61,8 @@ public class KeycardReaderBlock extends BaseEntityBlock {
 
     private static final VoxelShape SHAPE_NORTH = Block.box(4.5, 3, 13, 11.5, 13, 16);
     private static final ResourceLocation ACTION_SWIPE = ApocFacility.id("use_keycard_reader");
-    private static final ResourceLocation NOISE_SWIPE = ApocFacility.id("keycard_swipe");
+    /** How long its light shows what came of a swipe. */
+    private static final int SHOW_TICKS = 60, SHOW_DENIED_TICKS = 20;
 
     public KeycardReaderBlock(Properties properties) {
         super(properties);
@@ -117,48 +112,24 @@ public class KeycardReaderBlock extends BaseEntityBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(
-            ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-        if (player.isSpectator()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-        handleSwipe((ServerLevel) level, pos, state, player, hand, stack);
-        return ItemInteractionResult.CONSUME;
-    }
-
-    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.isSpectator()) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
-        handleSwipe((ServerLevel) level, pos, state, player, InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-        return InteractionResult.CONSUME;
+        if (level instanceof ServerLevel server && SecurityGate.allowed(player, ACTION_SWIPE)) swipe(server, pos, state, player);
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    private void handleSwipe(ServerLevel level, BlockPos pos, BlockState state, Player player, InteractionHand hand, ItemStack stack) {
-        PlayerActionEvent action = PlayerActionEvent.check(player, ACTION_SWIPE);
-        if (action.isCanceled()) {
-            if (action.reason() != null) player.displayClientMessage(action.reason(), true);
-            return;
-        }
-        SecurityLockBlockEntity be = level.getBlockEntity(pos) instanceof SecurityLockBlockEntity lockBe ? lockBe : null;
-        AccessLock lock = be != null ? be.lock() : AccessLock.unlocked(LockMode.KEYCARD_ONLY, FacilityConfig.defaultAutoCloseSeconds());
-        BlockPos linked = be != null ? be.linkedDoor() : null;
-
-        if (lock.matchesStack(stack)) {
-            if (stack.getItem() instanceof FacilityKeyItem && !player.getAbilities().instabuild) {
-                stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
-            }
-            int autoClose = lock.autoCloseSeconds();
-            AccessTargetHelper.openTargets(level, pos, linked, autoClose, lock.relockOnSurge(), player);
-            level.setBlock(pos, state.setValue(STATUS, Status.UNLOCKED), Block.UPDATE_ALL);
+    private void swipe(ServerLevel level, BlockPos pos, BlockState state, Player player) {
+        if (!(level.getBlockEntity(pos) instanceof SecurityLockBlockEntity be)) return;
+        AccessLock lock = be.lock();
+        boolean taken = !lock.isLocked() || SecurityGate.present(player, lock);
+        level.setBlock(pos, state.setValue(STATUS, taken ? Status.UNLOCKED : Status.DENIED), Block.UPDATE_ALL);
+        level.scheduleTick(pos, this, taken ? SHOW_TICKS : SHOW_DENIED_TICKS);
+        if (taken) {
+            SecurityGate gate = SecurityGate.nearest(level, pos);
+            if (gate != null) gate.open(lock.autoCloseSeconds(), player);
             level.playSound(null, pos, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.8f, 1.4f);
-            AccessTargetHelper.postAccessNoise(level, pos, FacilityConfig.keyDoorNoise(), NOISE_SWIPE, player);
-            int resetTicks = Math.max(20, (autoClose > 0 ? autoClose : 3) * 20);
-            level.scheduleTick(pos, this, resetTicks);
             player.displayClientMessage(Component.translatable("apoc_facility.security.unlocked"), true);
         } else {
-            level.setBlock(pos, state.setValue(STATUS, Status.DENIED), Block.UPDATE_ALL);
             level.playSound(null, pos, SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.9f, 0.8f);
-            level.scheduleTick(pos, this, 20);
             player.displayClientMessage(Component.translatable(
                     lock.mode() == LockMode.KEYCARD_ONLY ? "apoc_facility.security.keycard_required" : "apoc_facility.security.denied"), true);
         }

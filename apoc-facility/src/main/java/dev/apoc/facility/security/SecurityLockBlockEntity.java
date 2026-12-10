@@ -1,27 +1,21 @@
 package dev.apoc.facility.security;
 
-import com.mojang.serialization.Codec;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityConfig;
-import java.util.Optional;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-/**
- * Holds the {@link AccessLock} (accepted key/keycard track, facility ID, categories, auto-close delay) and optional
- * explicit target door position for a {@link SecurityDoorBlock}, {@link SecurityShutterTopBlock}, or
- * {@link KeycardReaderBlock}.
- */
+/** The {@link AccessLock} of a security door (its lower half), a shutter housing or a keycard reader. */
 public class SecurityLockBlockEntity extends BlockEntity {
     private AccessLock lock;
-    private @Nullable BlockPos linkedDoor;
 
     public SecurityLockBlockEntity(BlockPos pos, BlockState state) {
         super(FacilityBlocks.LOCK_BLOCK_ENTITY.get(), pos, state);
@@ -43,15 +37,6 @@ public class SecurityLockBlockEntity extends BlockEntity {
         sync();
     }
 
-    public @Nullable BlockPos linkedDoor() {
-        return linkedDoor;
-    }
-
-    public void setLinkedDoor(@Nullable BlockPos linkedDoor) {
-        this.linkedDoor = linkedDoor;
-        sync();
-    }
-
     private void sync() {
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -60,12 +45,15 @@ public class SecurityLockBlockEntity extends BlockEntity {
     }
 
     @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level instanceof ServerLevel server) OpenGates.get(server.getServer()).loaded(server, worldPosition);
+    }
+
+    @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         AccessLock.CODEC.encodeStart(NbtOps.INSTANCE, lock).result().ifPresent(nbt -> tag.put("lock", nbt));
-        if (linkedDoor != null) {
-            BlockPos.CODEC.encodeStart(NbtOps.INSTANCE, linkedDoor).result().ifPresent(nbt -> tag.put("linked_door", nbt));
-        }
     }
 
     @Override
@@ -73,12 +61,6 @@ public class SecurityLockBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         if (tag.contains("lock")) {
             AccessLock.CODEC.parse(NbtOps.INSTANCE, tag.get("lock")).result().ifPresent(l -> this.lock = l);
-        }
-        if (tag.contains("linked_door")) {
-            Optional<BlockPos> parsed = BlockPos.CODEC.parse(NbtOps.INSTANCE, tag.get("linked_door")).result();
-            this.linkedDoor = parsed.orElse(null);
-        } else {
-            this.linkedDoor = null;
         }
     }
 

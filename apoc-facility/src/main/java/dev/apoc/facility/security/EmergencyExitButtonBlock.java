@@ -4,7 +4,6 @@ import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.facility.VoxelShapes;
-import dev.apoc.lib.event.PlayerActionEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -29,10 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/**
- * One-way green emergency exit button placed inside a locked room so players cannot trap themselves inside.
- * Unconditionally opens adjacent security doors and shutters without requiring a key or keycard.
- */
+/** A green button inside a locked room: it opens the {@link SecurityGate} nearest to it with no key. */
 public class EmergencyExitButtonBlock extends Block {
     public static final MapCodec<EmergencyExitButtonBlock> CODEC = simpleCodec(EmergencyExitButtonBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -80,21 +76,14 @@ public class EmergencyExitButtonBlock extends Block {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.isSpectator()) return InteractionResult.PASS;
-        if (level.isClientSide) return InteractionResult.SUCCESS;
-
-        PlayerActionEvent action = PlayerActionEvent.check(player, ACTION_EXIT);
-        if (action.isCanceled()) {
-            if (action.reason() != null) player.displayClientMessage(action.reason(), true);
-            return InteractionResult.CONSUME;
+        if (level instanceof ServerLevel server && SecurityGate.allowed(player, ACTION_EXIT)) {
+            SecurityGate gate = SecurityGate.nearest(server, pos);
+            if (gate != null) gate.open(FacilityConfig.defaultAutoCloseSeconds(), player);
+            server.setBlock(pos, state.setValue(POWERED, true), Block.UPDATE_ALL);
+            server.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.8f, 1.1f);
+            server.scheduleTick(pos, this, 20);
         }
-
-        ServerLevel server = (ServerLevel) level;
-        AccessTargetHelper.openTargets(server, pos, null, FacilityConfig.defaultAutoCloseSeconds(), true, player);
-        server.setBlock(pos, state.setValue(POWERED, true), Block.UPDATE_ALL);
-        server.playSound(null, pos, SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.8f, 1.1f);
-        server.scheduleTick(pos, this, 20);
-        return InteractionResult.CONSUME;
+        return InteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

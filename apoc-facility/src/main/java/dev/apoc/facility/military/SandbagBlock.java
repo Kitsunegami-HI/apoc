@@ -28,6 +28,7 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -97,6 +98,7 @@ public class SandbagBlock extends Block implements SimpleWaterloggedBlock {
         FluidState fluid = context.getLevel().getFluidState(context.getClickedPos());
         return defaultBlockState()
                 .setValue(FACING, context.getHorizontalDirection().getOpposite())
+                .setValue(LAYERS, 1)
                 .setValue(WATERLOGGED, fluid.getType() == Fluids.WATER);
     }
 
@@ -122,6 +124,12 @@ public class SandbagBlock extends Block implements SimpleWaterloggedBlock {
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /** Vanilla would have mobs walk into anything that is not a full cube. */
+    @Override
+    protected boolean isPathfindable(BlockState state, PathComputationType type) {
+        return false;
     }
 
     @Override

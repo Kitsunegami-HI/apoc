@@ -1,0 +1,212 @@
+package dev.apoc.facility.security;
+
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.FacilityConfig;
+import dev.apoc.lib.event.NoiseEvent;
+import dev.apoc.lib.event.PlayerActionEvent;
+import java.util.ArrayList;
+import java.util.List;
+import javax.annotation.Nullable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * A security door or rolling shutter as one thing: both leaves of a double door, every shutter in a row. A lock on any
+ * part locks all of it, and all of it opens together. A reader or exit button works the gate nearest to it, so each
+ * goes beside its own.
+ *
+ * <p>An opened gate stays open until the sortie of whoever opened it ends ({@link OpenGates}); with an auto-close time
+ * it closes after that instead. A gate with no lock and no reader is worked by hand.
+ */
+public final class SecurityGate {
+    /** How far from its gate a reader or exit button can be, in blocks along each axis. */
+    private static final int REACH = 3;
+    /** The most panels under a shutter's housing, and housings to each side that open with it. */
+    static final int PANELS = 4, ROW = 8;
+
+    private static final ResourceLocation USE = ApocFacility.id("use_security_door");
+    private static final ResourceLocation NOISE = ApocFacility.id("security_door_open");
+
+    private final ServerLevel level;
+    /** The leaves' lower halves, or the shutters' housings; the first is the one it was reached by. */
+    private final List<BlockPos> parts;
+
+    private SecurityGate(ServerLevel level, List<BlockPos> parts) {
+        this.level = level;
+        this.parts = parts;
+    }
+
+    private static boolean isGate(BlockState state) {
+        Block block = state.getBlock();
+        return block instanceof SecurityDoorBlock || block instanceof SecurityShutterTopBlock || block instanceof SecurityShutterBlock;
+    }
+
+    /** The gate with a block at {@code pos}; null if there is none (or it is a shutter panel with no housing). */
+    public static @Nullable SecurityGate at(ServerLevel level, BlockPos pos) {
+        BlockPos at = pos.immutable();
+        for (int i = 0; i < PANELS && level.getBlockState(at).getBlock() instanceof SecurityShutterBlock; i++) at = at.above();
+        BlockState state = level.getBlockState(at);
+        List<BlockPos> parts = new ArrayList<>();
+        if (state.getBlock() instanceof SecurityDoorBlock) {
+            at = SecurityDoorBlock.lowerPos(at, state);
+            parts.add(at);
+            Direction facing = state.getValue(DoorBlock.FACING);
+            DoorHingeSide hinge = state.getValue(DoorBlock.HINGE);
+            BlockPos beside = at.relative(hinge == DoorHingeSide.LEFT ? facing.getClockWise() : facing.getCounterClockWise());
+            BlockState other = level.getBlockState(beside);
+            if (other.is(state.getBlock()) && other.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER
+                    && other.getValue(DoorBlock.FACING) == facing && other.getValue(DoorBlock.HINGE) != hinge) {
+                parts.add(beside);
+            }
+        } else if (state.getBlock() instanceof SecurityShutterTopBlock) {
+            parts.add(at);
+            Direction facing = state.getValue(SecurityShutterTopBlock.FACING);
+            for (Direction side : List.of(facing.getClockWise(), facing.getCounterClockWise())) {
+                for (int i = 1; i <= ROW; i++) {
+                    BlockState next = level.getBlockState(at.relative(side, i));
+                    if (!next.is(state.getBlock()) || next.getValue(SecurityShutterTopBlock.FACING) != facing) break;
+                    parts.add(at.relative(side, i));
+                }
+            }
+        }
+        return parts.isEmpty() ? null : new SecurityGate(level, parts);
+    }
+
+    /** The gate a reader or exit button at {@code device} works; null if none is near. */
+    public static @Nullable SecurityGate nearest(ServerLevel level, BlockPos device) {
+        return BlockPos.findClosestMatch(device, REACH, REACH, p -> isGate(level.getBlockState(p))).map(p -> at(level, p)).orElse(null);
+    }
+
+    /** A player's use of the gate at {@code pos}, with whatever they hold. */
+    static void use(Level level, BlockPos pos, Player player) {
+        if (!(level instanceof ServerLevel server)) return;
+        SecurityGate gate = at(server, pos);
+        if (gate != null && allowed(player, USE)) gate.use(player);
+    }
+
+    private void use(Player player) {
+        AccessLock lock = lock();
+        boolean device = level.getBlockState(parts.getFirst()).getBlock() instanceof SecurityDoorBlock door && door.needsDevice()
+                || lock.isLocked() && lock.mode() == LockMode.KEYCARD_ONLY;
+        boolean reader = device || hasLockedReader();
+        if (!lock.isLocked() && !reader) {
+            if (isOpen()) close();
+            else setOpen(true);
+            return;
+        }
+        if (isOpen()) return;
+        if (!device && present(player, lock)) {
+            open(lock.autoCloseSeconds(), player);
+            player.displayClientMessage(Component.translatable("apoc_facility.security.unlocked"), true);
+        } else {
+            String why = device || !lock.isLocked() ? "use_reader" : holdsCredential(player) ? "denied" : "locked";
+            player.displayClientMessage(Component.translatable("apoc_facility.security." + why), true);
+            level.playSound(null, parts.getFirst(), SoundEvents.DISPENSER_FAIL, SoundSource.BLOCKS, 0.8f, 1.2f);
+        }
+    }
+
+    /** Whether {@code player} may do {@code action} now, by the other mods' rules; if not, they are told why. */
+    static boolean allowed(Player player, ResourceLocation action) {
+        PlayerActionEvent check = PlayerActionEvent.check(player, action);
+        if (check.isCanceled() && check.reason() != null) player.displayClientMessage(check.reason(), true);
+        return !check.isCanceled();
+    }
+
+    /** Whether a key or keycard in {@code player}'s hands opens {@code lock}; a key wears by one use. */
+    static boolean present(Player player, AccessLock lock) {
+        for (InteractionHand hand : InteractionHand.values()) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!lock.matchesStack(stack)) continue;
+            if (stack.getItem() instanceof FacilityKeyItem) stack.hurtAndBreak(1, player, LivingEntity.getSlotForHand(hand));
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean holdsCredential(Player player) {
+        return player.isHolding(stack -> stack.getItem() instanceof FacilityKeyItem || stack.getItem() instanceof FacilityKeycardItem);
+    }
+
+    /** The lock on it; one that is not locked if no part has any. */
+    private AccessLock lock() {
+        for (BlockPos part : parts) {
+            if (level.getBlockEntity(part) instanceof SecurityLockBlockEntity be && be.lock().isLocked()) return be.lock();
+        }
+        return AccessLock.unlocked(LockMode.EITHER, 0);
+    }
+
+    /** Whether a locked reader works it. */
+    private boolean hasLockedReader() {
+        for (BlockPos part : parts) {
+            for (BlockPos p : BlockPos.betweenClosed(part.offset(-REACH, -PANELS - REACH, -REACH), part.offset(REACH, REACH + 1, REACH))) {
+                if (!(level.getBlockState(p).getBlock() instanceof KeycardReaderBlock)) continue;
+                if (!(level.getBlockEntity(p) instanceof SecurityLockBlockEntity be) || !be.lock().isLocked()) continue;
+                SecurityGate its = nearest(level, p);
+                if (its != null && parts.contains(its.parts.getFirst())) return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isOpen() {
+        return level.getBlockState(parts.getFirst()).getValue(BlockStateProperties.OPEN);
+    }
+
+    /** Opens it, loudly, for {@code by}: for {@code seconds}, or if 0 until the sortie of {@code by} ends. */
+    public void open(int seconds, Player by) {
+        if (isOpen()) return;
+        setOpen(true);
+        BlockPos at = parts.getFirst();
+        float loudness = isHeavy() ? FacilityConfig.blastDoorNoise() : FacilityConfig.keyDoorNoise();
+        if (loudness > 0) NoiseEvent.post(level, Vec3.atCenterOf(at), loudness, NOISE, by);
+        if (seconds > 0) level.scheduleTick(at, level.getBlockState(at).getBlock(), seconds * 20);
+        else OpenGates.get(level.getServer()).opened(level, at, by);
+    }
+
+    public void close() {
+        setOpen(false);
+        for (BlockPos part : parts) OpenGates.get(level.getServer()).closed(level, part);
+    }
+
+    /** A shutter or a blast door, worked by pistons. */
+    private boolean isHeavy() {
+        return !(level.getBlockState(parts.getFirst()).getBlock() instanceof SecurityDoorBlock door) || door.isHeavy();
+    }
+
+    private void setOpen(boolean open) {
+        if (isHeavy() && isOpen() != open) {
+            SoundEvent sound = open ? SoundEvents.PISTON_EXTEND : SoundEvents.PISTON_CONTRACT;
+            level.playSound(null, parts.getFirst(), sound, SoundSource.BLOCKS, 1.0f, 0.9f);
+        }
+        for (BlockPos part : parts) {
+            BlockState state = level.getBlockState(part);
+            if (state.getBlock() instanceof SecurityDoorBlock door) {
+                door.setOpen(null, level, state, part, open);
+            } else {
+                for (int i = 0; i <= PANELS; i++) {
+                    BlockState panel = level.getBlockState(part.below(i));
+                    if (i > 0 && !(panel.getBlock() instanceof SecurityShutterBlock)) break;
+                    level.setBlock(part.below(i), panel.setValue(BlockStateProperties.OPEN, open), Block.UPDATE_ALL);
+                }
+            }
+        }
+    }
+}
