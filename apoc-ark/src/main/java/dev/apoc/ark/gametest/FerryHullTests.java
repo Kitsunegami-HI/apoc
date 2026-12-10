@@ -8,6 +8,7 @@ import dev.apoc.ark.ferry.FerryHull;
 import dev.apoc.lib.event.PickupEvent;
 import dev.apoc.lib.service.PickupQuery;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -89,7 +90,11 @@ public final class FerryHullTests {
 
         /** What the player's client does as the ferry stands there. */
         void lift() {
-            h.getLevel().getEntitiesOfClass(Ferry.class, AABB.ofSize(middle(), 2, 2, 2)).forEach(f -> f.lift(player));
+            ferry().lift(player);
+        }
+
+        Ferry ferry() {
+            return h.getLevel().getEntitiesOfClass(Ferry.class, AABB.ofSize(middle(), 2, 2, 2)).getFirst();
         }
 
         /** Where the player is from the middle of the pad: left, up, stern. */
@@ -158,6 +163,7 @@ public final class FerryHullTests {
     @GameTest(template = ROOM, timeoutTicks = 200)
     public static void solidOnlyWhileItStands(GameTestHelper h) {
         Scene s = Scene.call(h, Direction.NORTH, 20);
+        List<FerryHull> all = new ArrayList<>();
         h.startSequence()
                 .thenExecuteAfter(15, () -> {
                     s.fall(0.2);
@@ -170,6 +176,7 @@ public final class FerryHullTests {
                     s.lift();
                     s.fall(0.2);
                     s.at("on its floor", 1.4, 1, 0.5);
+                    all.addAll(pieces(s));
                     s.leave();
                 })
                 .thenExecuteAfter(FerryFlight.SHUTTING, () -> {
@@ -178,8 +185,7 @@ public final class FerryHullTests {
                     s.walk(3, 0);
                     s.at("through where its wall was", 4.4, 0, 0.5);
                 })
-                .thenExecuteAfter(FerryFlight.CLIMBING + 3, () -> h.assertTrue(h.getLevel().getEntitiesOfClass(FerryHull.class,
-                        s.player.getBoundingBox().inflate(12)).isEmpty(), "pieces of it are left"))
+                .thenExecuteAfter(FerryFlight.CLIMBING + 3, () -> h.assertTrue(all.size() == FerryHull.COUNT && all.stream().allMatch(Entity::isRemoved), "pieces of it are left"))
                 .thenSucceed();
     }
 
@@ -233,7 +239,8 @@ public final class FerryHullTests {
     }
 
     private static List<FerryHull> pieces(Scene s) {
-        return s.h.getLevel().getEntitiesOfClass(FerryHull.class, AABB.ofSize(s.middle(), 12, 12, 12));
+        Ferry ferry = s.ferry();
+        return s.h.getLevel().getEntitiesOfClass(FerryHull.class, AABB.ofSize(s.middle(), 12, 12, 12), piece -> piece.partOf(ferry));
     }
 
     /** The server holds nobody to it: whoever's client has not got it yet walks through, and is not put back. */

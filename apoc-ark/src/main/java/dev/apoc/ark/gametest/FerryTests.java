@@ -60,7 +60,7 @@ public final class FerryTests {
     }
 
     private static List<FerryHull> hull(Ferry ferry) {
-        return ferry.level().getEntitiesOfClass(FerryHull.class, AABB.ofSize(ferry.position(), 12, 12, 12));
+        return ferry.level().getEntitiesOfClass(FerryHull.class, AABB.ofSize(ferry.position(), 12, 12, 12), piece -> piece.partOf(ferry));
     }
 
     private static FerryFlight.Pose pose(GameTestHelper h) {

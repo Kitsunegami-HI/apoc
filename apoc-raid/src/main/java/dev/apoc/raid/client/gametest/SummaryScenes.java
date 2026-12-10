@@ -56,7 +56,7 @@ import org.slf4j.Logger;
  * Development only (not in the jar): photographs the sortie summaries, for the PRs (#129, #139's follow-ups). Runs when
  * the client starts with {@code -Dapoc.raid.scenes=summary} ({@code ./gradlew :apoc-raid:runClient -PraidScenes=summary}).
  * In a superflat world, in Chinese, at GUI scale 3 in a 1440x810 window (480x270 GUI pixels, what a 1920x1080 window
- * has at the automatic scale) and a 1280x720 one (426x240, the shortest Minecraft allows): the player sets out on a
+ * has at the automatic scale) and a 960x720 one (320x240, the smallest Minecraft allows): the player sets out on a
  * sortie with a full inventory and field notes, kills a few zombies, stays out a while (the clock is moved on) and dies
  * twelve blocks up in the air; it shoots the death screen (nothing over it), presses respawn as the button does, and
  * shoots the death summary as the client opens it by itself (the corpse has fallen by then), at both sizes and with its
@@ -76,7 +76,7 @@ public final class SummaryScenes {
     /** Ticks to wait for something before giving up on the run. */
     private static final int PATIENCE = 600;
     static final int[] BIG = {1440, 810};
-    private static final int[] SMALL = {1280, 720};
+    static final int[] SMALL = {960, 720};
 
     private enum Stage {
         TITLE, CHINESE, LOADING, SET_OUT, DIE, DEATH_SCREEN, RESPAWN, DIED, DIED_SMALL, SCROLLED, GONE, MOVED, GIVE_UP, ABANDONED,
@@ -374,7 +374,7 @@ public final class SummaryScenes {
      * (the field notes stamped with it), {@code kills} zombies killed, and the clock moved on {@code seconds}.
      */
     private static void setOut(MinecraftServer server, int kills, int seconds, List<ItemStack> kit) {
-        RaidConfig.SORTIE_ENABLED.set(true);
+        RaidConfig.SORTIE_LAYER.set(RaidConfig.SortieLayer.ON);
         RaidConfig.RISK_DIMENSIONS.set(List.of(Level.OVERWORLD.location().toString()));
         RaidConfig.RISK_MIN_DISTANCE.set(0.0);
         RaidConfig.SORTIE_START.set(RaidConfig.SortieStart.ZONE);

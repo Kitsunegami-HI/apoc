@@ -26,7 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
  * @param blocks     block ids and {@code #tags}
  * @param type       the container kind ({@code apoc_raid/container_type}) they search as
  * @param dimensions the dimensions where (all of each); without it, the sortie's risk zone: the config's
- *                   {@code [sortie] riskDimensions} from {@code riskMinDistance} off the world spawn, whether the
+ *                   {@code [sortie] riskDimensions} from {@code riskDistance} off the world spawn, whether the
  *                   extraction layer is on or not
  */
 public record SearchableBlock(List<String> blocks, ResourceLocation type, Optional<List<ResourceLocation>> dimensions) {
@@ -57,7 +57,7 @@ public record SearchableBlock(List<String> blocks, ResourceLocation type, Option
             return false;
         }
 
-        /** In the dimensions it names, else in the risk zone: the risk dimensions from {@code riskMinDistance} off spawn. */
+        /** In the dimensions it names, else in the risk zone: the risk dimensions from {@code riskDistance} off spawn. */
         boolean appliesAt(ServerLevel level, BlockPos pos) {
             if (entry.dimensions().isPresent()) return entry.dimensions().get().contains(level.dimension().location());
             return RiskZones.contains(level.dimension().location(), pos, level.getSharedSpawnPos(), RaidConfig.riskDimensions(),

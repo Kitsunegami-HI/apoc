@@ -10,19 +10,27 @@ import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Writes apoc-ark's placeholder hull, a structure template, with nothing but the JDK:
+ * Writes apoc-ark's placeholder buildings, structure templates, with nothing but the JDK:
  *
- * <pre>java apoc-ark/tools/PlaceholderHull.java apoc-ark/src/main/resources/data/apoc_ark/structure/ark/placeholder_hull.nbt</pre>
+ * <pre>java apoc-ark/tools/Placeholders.java apoc-ark/src/main/resources/data/apoc_ark/structure</pre>
  *
- * A round deck {@value #R} blocks in radius: the free-build zone in the middle (grass, radius {@value #FREE}, the
+ * <p>The templates are 1.21.1 data (DataVersion 3955). Data markers in them (structure blocks in data mode) name what the
+ * mod puts in when it places one; they are removed then.
+ *
+ * <p>{@code ark/placeholder_hull}, the ark: a round deck {@value #R} blocks in radius: the free-build zone in the middle (grass, radius {@value #FREE}, the
  * default {@code freeBuildZones} entry), a stone-brick ring marking its edge, the hull around it, and a glass rim. Four
  * rooms stand on the hull, doors towards the middle: the arrivals hall (south, with a warehouse cabinet), the pod bay
  * (north), the infirmary (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each
- * on a pod base. East of the pod bay is the ferry's berth, with its desk. Data markers (structure blocks in data mode) name the points the mod reads when it places the template; they are removed
- * then. The template is 1.21.1 data (DataVersion 3955).
+ * on a pod base. East of the pod bay is the ferry's berth, with its desk.
+ *
+ * <p>{@code camp/placeholder_camp}, the camp under the ark: {@value #CAMP} blocks square, its bottom layer the floor. In
+ * the middle is the ferry's pad; the ferry needs five blocks round the pad's middle free. Two merchants keep the counter
+ * under the awning to the north, the delivery machine is under the one to the south-east, a fire burns in the
+ * south-west, and a low fence runs round, open to the west, the south and the east.
  */
-public final class PlaceholderHull {
+public final class Placeholders {
     static final int R = 40, SIZE = 2 * R + 1, HEIGHT = 8, FREE = 20, C = R;
+    static final int CAMP = 21, CAMP_HEIGHT = 6, M = CAMP / 2;
     static final int DATA_VERSION = 3955;
 
     record State(String name, Map<String, String> props) {}
@@ -32,20 +40,32 @@ public final class PlaceholderHull {
     final List<State> palette = new ArrayList<>();
     final Map<Long, Placed> blocks = new LinkedHashMap<>();
 
+    final int width, height;
+
+    Placeholders(int width, int height) {
+        this.width = width;
+        this.height = height;
+    }
+
     public static void main(String[] args) throws IOException {
-        if (args.length != 1) throw new IllegalArgumentException("usage: PlaceholderHull <out.nbt>");
-        PlaceholderHull hull = new PlaceholderHull();
-        hull.build();
-        Path out = Path.of(args[0]);
+        if (args.length != 1) throw new IllegalArgumentException("usage: Placeholders <the structure folder>");
+        Placeholders hull = new Placeholders(SIZE, HEIGHT), camp = new Placeholders(CAMP, CAMP_HEIGHT);
+        hull.hull();
+        hull.write(Path.of(args[0], "ark", "placeholder_hull.nbt"));
+        camp.camp();
+        camp.write(Path.of(args[0], "camp", "placeholder_camp.nbt"));
+    }
+
+    void write(Path out) throws IOException {
         Files.createDirectories(out.toAbsolutePath().getParent());
         try (OutputStream file = Files.newOutputStream(out);
              DataOutputStream nbt = new DataOutputStream(new GZIPOutputStream(file))) {
-            hull.write(nbt);
+            write(nbt);
         }
-        System.out.println("wrote " + hull.blocks.size() + " blocks to " + out);
+        System.out.println("wrote " + blocks.size() + " blocks to " + out);
     }
 
-    void build() {
+    void hull() {
         // The deck, one block thick.
         for (int x = 0; x < SIZE; x++) {
             for (int z = 0; z < SIZE; z++) {
@@ -90,6 +110,90 @@ public final class PlaceholderHull {
         // Two beds against the infirmary's east wall, heads to the east.
         bed(C + 33, C - 2);
         bed(C + 33, C + 2);
+    }
+
+    void camp() {
+        // Trodden ground, and paths from the pad to the ways in.
+        String[] ground = {"coarse_dirt", "gravel", "packed_mud", "coarse_dirt", "cobblestone"};
+        for (int dx = -M; dx <= M; dx++) {
+            for (int dz = -M; dz <= M; dz++) {
+                boolean path = Math.abs(dx) <= 1 && dz > 0 || Math.abs(dz) <= 1;
+                at(dx, 0, dz, state(path ? "dirt_path" : ground[Math.floorMod(scatter(dx, dz), ground.length)]));
+            }
+        }
+        // The pad, its edge marked, lights in the floor off its corners, the pickup beacon in its middle.
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) at(dx, 0, dz, state(Math.max(Math.abs(dx), Math.abs(dz)) == 3 ? "yellow_concrete" : "gray_concrete"));
+        }
+        for (int dx : new int[] {-4, 4}) {
+            for (int dz : new int[] {-4, 4}) at(dx, 0, dz, state("sea_lantern"));
+        }
+        marker(M, 0, M, "apoc_ark:block apoc_raid:pickup_beacon minecraft:light_gray_concrete");
+        // The fence, and a lamp in each corner.
+        for (int along = -M; along <= M; along++) {
+            boolean gap = Math.abs(along) <= 2;
+            at(along, 1, -M, fence());
+            if (gap) continue;
+            at(along, 1, M, fence());
+            at(-M, 1, along, fence());
+            at(M, 1, along, fence());
+        }
+        for (int dx : new int[] {-M, M}) {
+            for (int dz : new int[] {-M, M}) {
+                for (int y = 2; y <= 3; y++) at(dx, y, dz, fence());
+                at(dx, 4, dz, state("lantern", "hanging", "false", "waterlogged", "false"));
+            }
+        }
+        // To the north, the merchants' counter.
+        awning(-6, -9, 6, -6, "green_wool");
+        for (int dx : new int[] {-4, -3, -2, 2, 3, 4}) at(dx, 1, -7, state("barrel", "facing", "up", "open", "false"));
+        marker(M - 3, 1, M - 8, "apoc_ark:entity apoc_trade:merchant south {merchant:\"apoc_trade:scavengers\"}");
+        marker(M + 3, 1, M - 8, "apoc_ark:entity apoc_trade:merchant south {merchant:\"apoc_trade:clinic\"}");
+        at(0, 1, -9, state("crafting_table"));
+        at(-6, 1, -8, state("hay_block", "axis", "x"));
+        at(6, 1, -8, state("hay_block", "axis", "z"));
+        // To the south-east, the delivery machine and crates.
+        awning(6, 6, 9, 9, "white_wool");
+        at(9, 1, 7, state("apoc_ark:delivery_machine", "facing", "west"));
+        at(9, 1, 8, state("barrel", "facing", "up", "open", "false"));
+        at(8, 1, 9, state("barrel", "facing", "north", "open", "false"));
+        at(8, 2, 9, state("barrel", "facing", "up", "open", "false"));
+        // To the south-west, a fire, and logs to sit on.
+        at(-7, 1, 7, state("campfire", "facing", "north", "lit", "true", "signal_fire", "false", "waterlogged", "false"));
+        for (int d = -1; d <= 1; d++) {
+            at(-9, 1, 7 + d, state("spruce_log", "axis", "z"));
+            at(-7 + d, 1, 9, state("spruce_log", "axis", "x"));
+        }
+    }
+
+    /** An awning over a corner of the camp, from {@code x0, z0} to {@code x1, z1}: posts, a roof, a lantern under it. */
+    void awning(int x0, int z0, int x1, int z1, String roof) {
+        for (int dx = x0; dx <= x1; dx++) {
+            for (int dz = z0; dz <= z1; dz++) {
+                at(dx, 4, dz, state(roof));
+                if ((dx == x0 || dx == x1) && (dz == z0 || dz == z1)) {
+                    for (int y = 1; y <= 3; y++) at(dx, y, dz, fence());
+                }
+            }
+        }
+        at((x0 + x1) / 2, 3, (z0 + z1) / 2, state("lantern", "hanging", "true", "waterlogged", "false"));
+    }
+
+    /** Its sides join up as it is placed. */
+    int fence() {
+        return state("spruce_fence", "east", "false", "north", "false", "south", "false", "waterlogged", "false", "west", "false");
+    }
+
+    /** A number that looks picked at random for each place. */
+    static int scatter(int x, int z) {
+        int n = x * 374761393 + z * 668265263;
+        n = (n ^ n >>> 13) * 1274126177;
+        return n ^ n >>> 16;
+    }
+
+    /** A block of the camp, from its middle. */
+    void at(int dx, int y, int dz, int state) {
+        set(M + dx, y, M + dz, state);
     }
 
     /** A 9 by 9 room centred on {@code cx, cz}, walls 4 high, a roof with a light, a door in the {@code doorSide} wall. */
@@ -141,7 +245,7 @@ public final class PlaceholderHull {
     }
 
     void put(int x, int y, int z, int state, Map<String, Object> nbt) {
-        if (x < 0 || y < 0 || z < 0 || x >= SIZE || y >= HEIGHT || z >= SIZE) throw new IllegalArgumentException(x + " " + y + " " + z);
+        if (x < 0 || y < 0 || z < 0 || x >= width || y >= height || z >= width) throw new IllegalArgumentException(x + " " + y + " " + z);
         blocks.put(((long) x << 32) | ((long) y << 16) | z, new Placed(x, y, z, state, nbt));
     }
 
@@ -152,7 +256,7 @@ public final class PlaceholderHull {
     void write(DataOutputStream out) throws IOException {
         out.writeByte(COMPOUND);
         out.writeUTF("");
-        intList(out, "size", SIZE, HEIGHT, SIZE);
+        intList(out, "size", width, height, width);
         listHeader(out, "entities", END, 0);
         listHeader(out, "blocks", COMPOUND, blocks.size());
         for (Placed b : blocks.values()) {

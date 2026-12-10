@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.camp.Camps;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.landing.PodLaunches;
@@ -50,6 +51,7 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   <li>{@code landing}: where the landing area is and how far its preparation (generating and surveying it) has
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
+ *   <li>{@code camp place}: puts a camp under the ark again, over what is there.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code hull silhouette}: takes the hull's silhouette again, after building on it (it is also taken when the hull
  *   is placed and every time the server starts).</li>
@@ -98,6 +100,9 @@ public final class ArkCommands {
                         .executes(c -> landing(c.getSource()))
                         .then(Commands.literal("prepare")
                                 .executes(c -> prepareLanding(c.getSource()))))
+                .then(Commands.literal("camp")
+                        .then(Commands.literal("place")
+                                .executes(c -> placeCamp(c.getSource()))))
                 .then(Commands.literal("hull")
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource())))
@@ -205,6 +210,16 @@ public final class ArkCommands {
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.prepare", area.get().centerX(), area.get().centerZ()), true);
+        return 1;
+    }
+
+    private static int placeCamp(CommandSourceStack source) {
+        Optional<ColumnPos> camp = Camps.place(source.getServer());
+        if (camp.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.camp.failed"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.camp.placed", camp.get().x(), camp.get().z()), true);
         return 1;
     }
 

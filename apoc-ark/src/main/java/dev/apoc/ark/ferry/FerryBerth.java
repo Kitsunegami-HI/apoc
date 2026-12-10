@@ -1,6 +1,7 @@
 package dev.apoc.ark.ferry;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingSites;
 import dev.apoc.ark.landing.PodLaunches;
@@ -10,6 +11,7 @@ import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.ScreenFx;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.service.PickupQuery;
 import java.util.ArrayList;
@@ -251,6 +253,8 @@ public final class FerryBerth {
             BlockPos place = trip.places.get(i);
             if (!PodLaunches.bringDown(player, surface, place)) continue;
             NeoForge.EVENT_BUS.post(new LandingEvent(player, place, trip.to));
+            Milestones.grant(player, ArkMilestones.FERRY);
+            if (trip.safehouse()) Milestones.grant(player, ArkMilestones.SAFEHOUSE);
         }
         end(server);
     }

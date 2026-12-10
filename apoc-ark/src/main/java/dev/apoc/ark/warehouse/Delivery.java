@@ -2,6 +2,8 @@ package dev.apoc.ark.warehouse;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ArkMilestones;
+import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.service.Wallet;
 import java.util.ArrayList;
@@ -73,6 +75,7 @@ public final class Delivery {
         if (price > 0 && !wallet().orElseThrow().withdraw(player.getUUID(), price, ACTION)) return Outcome.CANNOT_PAY;
         warehouse.become(after.get());
         machine.clearContent();
+        Milestones.grant(player, ArkMilestones.DELIVERY);
         return Outcome.SENT;
     }
 }

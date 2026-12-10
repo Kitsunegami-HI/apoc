@@ -2,6 +2,7 @@ package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.landing.LandingSites;
@@ -128,6 +129,7 @@ public final class StandardPodTests {
             h.assertTrue(landed.get().pod().equals(PodLaunches.STANDARD) && landed.get().landing().equals(at),
                     "the landing event does not say where and how the player landed");
             h.assertTrue(PodLaunches.dropPods(player) == 1, "of two drop pods, " + PodLaunches.dropPods(player) + " are left after one launch");
+            h.assertTrue(TestPlayers.has(player, ArkMilestones.DROP_POD), "no milestone for the drop");
         });
     }
 

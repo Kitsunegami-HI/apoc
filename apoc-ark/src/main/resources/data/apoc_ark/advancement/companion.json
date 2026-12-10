@@ -1,0 +1,19 @@
+{
+  "parent": "apoc:root",
+  "display": {
+    "icon": {
+      "id": "minecraft:lead"
+    },
+    "title": {
+      "translate": "apoc_ark.advancement.companion"
+    },
+    "description": {
+      "translate": "apoc_ark.advancement.companion.description"
+    }
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

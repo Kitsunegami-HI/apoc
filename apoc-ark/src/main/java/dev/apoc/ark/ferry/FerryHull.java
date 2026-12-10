@@ -157,6 +157,11 @@ public final class FerryHull extends Entity {
         return AABB.ofSize(position().add(0, size.y / 2, 0), along ? size.x : size.z, size.y, along ? size.z : size.x);
     }
 
+    /** Whether it is a piece of {@code ferry}'s. */
+    public boolean partOf(Ferry ferry) {
+        return entityData.get(FERRY) == ferry.getId();
+    }
+
     private boolean stands() {
         return level().getEntity(entityData.get(FERRY)) instanceof Ferry ferry && ferry.stands();
     }

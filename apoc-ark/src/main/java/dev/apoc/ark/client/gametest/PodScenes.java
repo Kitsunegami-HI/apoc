@@ -13,6 +13,7 @@ import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.map.client.TerrainMapWidget;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -64,14 +65,16 @@ import org.slf4j.Logger;
  *   tries another budget.</li>
  * </ul>
  * {@code sights} is {@link SightScenes}, {@code warehouse} {@link WarehouseScenes}, {@code safehouse}
- * {@link SafehouseScenes}, {@code ferry} {@link FerryScenes}.
+ * {@link SafehouseScenes}, {@code ferry} {@link FerryScenes}, {@code camp}
+ * {@link CampScenes}.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class PodScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final @Nullable String MODE = System.getProperty("apoc.ark.scenes");
     private static final boolean ENABLED = MODE != null && !MODE.equals(SightScenes.MODE) && !MODE.equals(WarehouseScenes.MODE)
-            && !MODE.equals(SafehouseScenes.MODE) && !MODE.equals(FerryScenes.MODE) && !MODE.equals(TripScenes.HOST) && !MODE.equals(TripScenes.GUEST);
+            && !MODE.equals(SafehouseScenes.MODE) && !MODE.equals(FerryScenes.MODE) && !MODE.equals(CampScenes.MODE)
+            && !MODE.equals(TripScenes.HOST) && !MODE.equals(TripScenes.GUEST);
     private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;
@@ -280,7 +283,8 @@ public final class PodScenes {
                     screenTicks = 0;
                     shot = Shot.PICKED;
                     // A point north-east of the anchor, as a player's click picks it.
-                    double x = mc.screen.width / 2.0 + 40, y = 24 + Math.max(64, Math.min(mc.screen.width - 32, mc.screen.height - 80)) / 2.0 - 30;
+                    TerrainMapWidget map = mc.screen.children().stream().filter(TerrainMapWidget.class::isInstance).map(TerrainMapWidget.class::cast).findFirst().orElseThrow();
+                    double x = map.getX() + map.getWidth() * 0.6, y = map.getY() + map.getHeight() * 0.42;
                     mc.screen.mouseClicked(x, y, 0);
                     mc.screen.mouseReleased(x, y, 0);
                 }

@@ -42,6 +42,8 @@ public final class ArkState extends SavedData {
      * each is done once per world.
      */
     private final Set<String> readyLandingAreas = new HashSet<>();
+    /** The anchors a camp has been put at, as {@code <surface> <x> <z>}: each gets one once. */
+    private final Set<String> camps = new HashSet<>();
 
     public static ArkState get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(FACTORY, NAME);
@@ -100,6 +102,16 @@ public final class ArkState extends SavedData {
         if (ready ? readyLandingAreas.add(key) : readyLandingAreas.remove(key)) setDirty();
     }
 
+    /** Whether a camp has been put at the anchor noted as {@code key}. */
+    public boolean hasCamp(String key) {
+        return camps.contains(key);
+    }
+
+    /** Notes that a camp has been put at the anchor {@code key}. */
+    public void noteCamp(String key) {
+        if (camps.add(key)) setDirty();
+    }
+
     /** Records a freshly placed hull, forgetting the last one's points. */
     void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, @Nullable BoundingBox infirmaryBox) {
         hull = template;
@@ -126,6 +138,9 @@ public final class ArkState extends SavedData {
         ListTag ready = new ListTag();
         readyLandingAreas.forEach(a -> ready.add(StringTag.valueOf(a)));
         tag.put("ready_landing_areas", ready);
+        ListTag camped = new ListTag();
+        camps.forEach(c -> camped.add(StringTag.valueOf(c)));
+        tag.put("camps", camped);
         if (box != null) tag.putIntArray("box", ints(box));
         if (infirmary != null) tag.putIntArray("infirmary", ints(infirmary));
         return tag;
@@ -155,6 +170,8 @@ public final class ArkState extends SavedData {
         // Worlds from before #130 noted surveyed regions ("surveyed_regions"); the landing area replaced them, so they are dropped.
         ListTag ready = tag.getList("ready_landing_areas", Tag.TAG_STRING);
         for (int i = 0; i < ready.size(); i++) state.readyLandingAreas.add(ready.getString(i));
+        ListTag camped = tag.getList("camps", Tag.TAG_STRING);
+        for (int i = 0; i < camped.size(); i++) state.camps.add(camped.getString(i));
         state.box = box(tag.getIntArray("box"));
         state.infirmary = box(tag.getIntArray("infirmary"));
         return state;
