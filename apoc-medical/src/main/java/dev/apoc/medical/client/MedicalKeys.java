@@ -31,7 +31,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
  */
 @EventBusSubscriber(modid = ApocMedical.MODID, value = Dist.CLIENT)
 public final class MedicalKeys {
-    public static final KeyMapping OPEN = new KeyMapping("key.apoc_medical.wounds", InputConstants.KEY_H, "key.categories.apoc_medical");
+    public static final KeyMapping OPEN = new KeyMapping("key.apoc_medical.wounds", InputConstants.KEY_J, "key.categories.apoc_medical"); // not H, with which TaCZ has one look a gun over
 
     /** Whether the player lay on a surgery bed the last tick. */
     private static boolean lying;
