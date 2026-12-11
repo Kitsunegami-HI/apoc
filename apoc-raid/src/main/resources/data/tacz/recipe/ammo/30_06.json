@@ -1,9 +1,0 @@
-{
-  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
-  "type": "tacz:gun_smith_table_crafting",
-  "materials": [
-    {"item": {"tag": "apoc_raid:cartridge_brass"}, "count": 20},
-    {"item": {"tag": "apoc_raid:propellant"}, "count": 6}
-  ],
-  "result": {"type": "ammo", "group": "lc_specialized", "id": "tacz:30_06", "count": 32}
-}

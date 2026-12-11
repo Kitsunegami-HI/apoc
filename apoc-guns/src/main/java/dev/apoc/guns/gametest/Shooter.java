@@ -4,7 +4,6 @@ import com.mojang.authlib.GameProfile;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IAmmo;
-import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.entity.EntityKineticBullet;
@@ -12,6 +11,7 @@ import com.tacz.guns.item.ModernKineticGunScriptAPI;
 import com.tacz.guns.resource.modifier.AttachmentPropertyManager;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import java.util.ArrayList;
@@ -59,7 +59,7 @@ final class Shooter {
 
     /** {@code count} of this gun's ammunition: of a special round, or ordinary. */
     ItemStack ammo(ResourceLocation round, int count) {
-        return round == null ? AmmoItemBuilder.create().setId(data.getAmmoId()).setCount(count).build() : Loads.ammunition(data.getAmmoId(), round, count);
+        return Loads.ammunition(data.getAmmoId(), Round.of(round), count);
     }
 
     void carry(ItemStack... stacks) {

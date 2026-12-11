@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " M ",
+    "GBG",
+    " M "
+  ],
+  "key": {
+    "M": {
+      "item": "apoc_raid:mana_crystal"
+    },
+    "G": {
+      "item": "minecraft:gold_ingot"
+    },
+    "B": {
+      "item": "apoc_guns:steel_reloading_bench"
+    }
+  },
+  "result": {
+    "id": "apoc_guns:arcane_reloading_bench",
+    "count": 1
+  }
+}
