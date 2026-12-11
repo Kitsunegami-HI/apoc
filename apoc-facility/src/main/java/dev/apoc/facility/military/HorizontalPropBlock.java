@@ -25,6 +25,7 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
@@ -49,6 +50,8 @@ public class HorizontalPropBlock extends Block implements SimpleWaterloggedBlock
         THIN_WALL("thin_wall", Block.box(0, 0, 6, 16, 16, 10)),
         WALL_PLATE("wall_plate", Block.box(0, 0, 13, 16, 16, 16)),
         ANTENNA("antenna", Block.box(5, 0, 5, 11, 16, 11)),
+        /** The lowest of a light mast's poles: on a footing, a cabinet on its front. */
+        MAST_FOOT("mast_foot", Shapes.or(ANTENNA.byFacing.get(Direction.NORTH), Block.box(1.5, 0, 1.5, 14.5, 4, 14.5), Block.box(4.4, 4, 0.8, 11.6, 12.5, 4))),
         TABLE("table", Block.box(0, 0, 0, 16, 14, 16)),
         WALL_BOARD("wall_board", Block.box(0, 1, 14, 16, 15, 16)),
         LOW_FRAME("low_frame", Block.box(0, 0, 0, 16, 10, 16)),

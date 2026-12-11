@@ -169,23 +169,23 @@ public final class LampGameTests {
         wall(h, 30, Blocks.STONE.defaultBlockState());
         searchlight(h, PowerState.ON);
         // Closer to the wall, on the same line, the two of them end up with at least the middle point the same.
-        BlockPos other = LAMP.east(3);
+        BlockPos other = LAMP.east(2);
         h.setBlock(other.below(), Blocks.STONE);
         h.runAfterDelay(LOOKED, () -> {
             List<BlockPos> first = points(h);
-            h.setBlock(LAMP, Blocks.AIR);
+            h.setBlock(LAMP, lamp(MilitaryBlocks.SEARCHLIGHT.get(), PowerState.OFF));
             h.setBlock(other, lamp(MilitaryBlocks.SEARCHLIGHT.get(), PowerState.ON));
             h.runAfterDelay(LOOKED, () -> {
                 List<BlockPos> second = points(h);
                 h.assertTrue(first.stream().anyMatch(second::contains), "the test wants a point in common: " + first + " and " + second);
                 h.setBlock(LAMP, lamp(MilitaryBlocks.SEARCHLIGHT.get(), PowerState.ON));
-                h.runAfterDelay(LOOKED, () -> {
-                    h.setBlock(LAMP, Blocks.AIR);
-                    h.assertTrue(points(h).containsAll(second), "one lamp took the other's points with it");
-                    h.setBlock(other, Blocks.AIR);
-                    assertDark(h, "both gone");
-                    h.succeed();
-                });
+                LampBlockEntity one = h.getBlockEntity(LAMP), two = h.getBlockEntity(other);
+                h.assertTrue(one.points() + two.points() > points(h).size(), "the test wants a point both have");
+                h.setBlock(LAMP, Blocks.AIR);
+                h.assertTrue(points(h).containsAll(second), "one lamp took the other's points with it");
+                h.setBlock(other, Blocks.AIR);
+                assertDark(h, "both gone");
+                h.succeed();
             });
         });
     }
@@ -235,11 +235,11 @@ public final class LampGameTests {
     @GameTest(template = YARD, batch = "lamps")
     public static void aMastStandsOnAFooting(GameTestHelper h) {
         BlockPos foot = new BlockPos(8, 2, 8);
+        h.setBlock(foot.below(), Blocks.STONE);
         for (int y = 0; y < 3; y++) {
             BlockPos at = foot.above(y), on = h.absolutePos(at.below());
             BlockPlaceContext placing = new BlockPlaceContext(h.makeMockPlayer(GameType.SURVIVAL), InteractionHand.MAIN_HAND, new ItemStack(MilitaryBlocks.MAST_POLE.get()),
                     new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
-            h.setBlock(at.below(), y == 0 ? Blocks.STONE.defaultBlockState() : h.getBlockState(at.below()));
             h.setBlock(at, MilitaryBlocks.MAST_POLE.get().getStateForPlacement(placing));
             h.assertBlockProperty(at, MastPoleBlock.FOOT, y == 0);
         }

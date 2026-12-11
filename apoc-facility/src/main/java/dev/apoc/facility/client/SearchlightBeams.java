@@ -70,7 +70,7 @@ public final class SearchlightBeams {
 
     private static LightBeam of(Level level, LampBlockEntity lamp, Direction facing) {
         LampKind.Beam beam = LampKind.Beam.of(level, lamp.getBlockPos(), facing);
-        Vec3 middle = LampKind.Beam.lens(lamp.getBlockPos()), from = middle.add(beam.way().scale(FRONT));
+        Vec3 from = LampKind.Beam.lens(lamp.getBlockPos()).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(FRONT));
         double length = beam.hit() == null ? LampKind.RANGE : beam.hit().getLocation().distanceTo(from) * BEYOND;
         return new LightBeam(from, from.add(beam.way().scale(length)), LENS, LENS + (float) length * WIDENING, COLOR, STRENGTH);
     }

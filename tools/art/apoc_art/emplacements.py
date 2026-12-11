@@ -288,7 +288,7 @@ def mast_head(st: str) -> Block:
     b.box((5, 13, 5), (11, 14, 11), steel(4), skip=('down',))
     for k in range(8):
         ring = b.part(f'ring{k}', ('y', 45 * k, (8, 8, 8)))
-        b.box((1.9, 10, -7), (14.1, 11.2, -5.8), steel(4), part=ring)                         # the rim
+        b.box((1.9, 10 + k % 2 * 0.06, -7), (14.1, 11.2 - k % 2 * 0.06, -5.8), steel(4), part=ring)   # the rim
         b.box((7.3, 10.2, -5.8), (8.7, 11, 4 if k % 2 == 0 else 2.4), steel(3), part=ring, skip=('north', 'south'))
         if k % 2 == 0:                                                                       # stays, up to the hub
             stay = b.part(f'stay{k}', ('x', -19, (8, 11, -6)), ('y', 45 * k, (8, 8, 8)))

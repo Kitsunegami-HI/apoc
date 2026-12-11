@@ -11,7 +11,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** One length of a light mast's pole; the lowest stands on a footing. */
@@ -19,7 +18,6 @@ public class MastPoleBlock extends HorizontalPropBlock {
     public static final MapCodec<MastPoleBlock> CODEC = simpleCodec(MastPoleBlock::new);
     /** Whether it is the lowest. */
     public static final BooleanProperty FOOT = BooleanProperty.create("foot");
-    private static final VoxelShape FOOTING = Shapes.or(ShapePreset.ANTENNA.shape(Direction.NORTH), Block.box(1.5, 0, 1.5, 14.5, 4, 14.5));
 
     public MastPoleBlock(Properties properties) {
         super(ShapePreset.ANTENNA, properties);
@@ -33,7 +31,7 @@ public class MastPoleBlock extends HorizontalPropBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        return state.getValue(FOOT) ? FOOTING : super.getShape(state, level, pos, context);
+        return state.getValue(FOOT) ? ShapePreset.MAST_FOOT.shape(state.getValue(FACING)) : super.getShape(state, level, pos, context);
     }
 
     @Override
