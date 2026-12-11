@@ -1,0 +1,6 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:view_thermal_soft",
+  "samplers": [{ "name": "DiffuseSampler" }, { "name": "HeatSampler" }],
+  "uniforms": []
+}

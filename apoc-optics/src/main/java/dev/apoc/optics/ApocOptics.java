@@ -10,6 +10,7 @@ import dev.apoc.optics.device.HeadDeviceItem;
 import dev.apoc.optics.device.Kind;
 import dev.apoc.optics.device.Mounted;
 import dev.apoc.optics.device.Switches;
+import dev.apoc.optics.device.WeaponLightItem;
 import java.util.List;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -44,16 +45,19 @@ public final class ApocOptics {
     /** On a device: whether it is on. One without this is off. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> ON = COMPONENTS.registerComponentType("on",
             type -> type.persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL));
-    /** On a helmet: the device mounted on it. */
+    /** On a helmet or a gun: the device mounted on it. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Mounted>> MOUNTED = COMPONENTS.registerComponentType("mounted",
             type -> type.persistent(Mounted.CODEC).networkSynchronized(Mounted.STREAM_CODEC));
 
     /** What charges a device. */
     public static final TagKey<Item> BATTERIES = TagKey.create(Registries.ITEM, id("batteries"));
+    /** The guns a weapon light can be mounted on. */
+    public static final TagKey<Item> TAKES_WEAPON_LIGHT = TagKey.create(Registries.ITEM, id("takes_weapon_light"));
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredItem<DeviceItem> FLASHLIGHT = ITEMS.register("flashlight", () -> new FlashlightItem(20, fx("torch")));
     public static final DeferredItem<DeviceItem> HEADLAMP = head("headlamp", Kind.LAMP, 20);
+    public static final DeferredItem<DeviceItem> WEAPON_LIGHT = ITEMS.register("weapon_light", () -> new WeaponLightItem(20, fx("weapon_light")));
     public static final DeferredItem<DeviceItem> OLD_MONOCULAR = head("old_monocular", Kind.GOGGLES, 10);
     public static final DeferredItem<DeviceItem> OLD_BINOCULAR = head("old_binocular", Kind.GOGGLES, 10);
     public static final DeferredItem<DeviceItem> NEW_BINOCULAR = head("new_binocular", Kind.GOGGLES, 12);
@@ -61,7 +65,7 @@ public final class ApocOptics {
     public static final DeferredItem<DeviceItem> WHITE_PHOSPHOR = head("white_phosphor", Kind.GOGGLES, 15);
     public static final DeferredItem<DeviceItem> THERMAL = head("thermal", Kind.GOGGLES, 6);
     /** Every device, from the cheapest to the best. */
-    public static final List<DeferredItem<DeviceItem>> DEVICES = List.of(FLASHLIGHT, HEADLAMP, OLD_MONOCULAR, OLD_BINOCULAR, NEW_BINOCULAR, QUAD, WHITE_PHOSPHOR, THERMAL);
+    public static final List<DeferredItem<DeviceItem>> DEVICES = List.of(FLASHLIGHT, HEADLAMP, WEAPON_LIGHT, OLD_MONOCULAR, OLD_BINOCULAR, NEW_BINOCULAR, QUAD, WHITE_PHOSPHOR, THERMAL);
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 

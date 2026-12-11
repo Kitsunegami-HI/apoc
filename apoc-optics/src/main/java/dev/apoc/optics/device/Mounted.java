@@ -6,9 +6,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The device mounted on a helmet.
+ * The device mounted on a helmet or a gun.
  *
- * @param device not to be changed, which the helmet would not know of: that goes by {@link Devices#change}
+ * @param device not to be changed, which what it is on would not know of: that goes by {@link Devices#change}
  */
 public record Mounted(ItemStack device) {
     public static final Codec<Mounted> CODEC = ItemStack.SINGLE_ITEM_CODEC.xmap(Mounted::new, Mounted::device);

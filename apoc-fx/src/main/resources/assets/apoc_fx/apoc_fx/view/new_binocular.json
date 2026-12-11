@@ -3,5 +3,5 @@
   "shape": {"circles": 2, "radius": 0.45, "spread": 0.44, "softness": 0.04, "outside": 1.0, "highlights": 0.0, "vignette": 0.25, "bulge": 0.1},
   "picture": {"light": 0.55, "gain": 1.75, "contrast": 1.1, "haze": 0.02, "phosphor": 1.0, "color": "#6BFF78", "blur": 0.0, "lines": 0, "range": 0},
   "grain": {"amount": 0.07, "size": 2.0, "specks": 0.05},
-  "glow": {"amount": 0.6, "threshold": 0.6, "reach": 0.03}
+  "glow": {"amount": 0.6, "threshold": 0.6, "reach": 0.03, "dazzle": 0.7}
 }

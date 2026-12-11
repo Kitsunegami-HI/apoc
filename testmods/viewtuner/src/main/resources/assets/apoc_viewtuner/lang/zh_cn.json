@@ -10,7 +10,10 @@
   "apoc_viewtuner.view.new_binocular": "新式双筒",
   "apoc_viewtuner.view.quad": "四筒",
   "apoc_viewtuner.view.white_phosphor": "白磷四筒",
+  "apoc_viewtuner.view.thermal": "热成像",
   "apoc_viewtuner.view.torch": "手电",
+  "apoc_viewtuner.view.headlamp": "头灯",
+  "apoc_viewtuner.view.weapon_light": "枪灯",
   "apoc_viewtuner.night": "黑夜压暗",
   "apoc_viewtuner.restore": "恢复默认",
   "apoc_viewtuner.restore.tip": "把当前视野的参数改回自带的；视野关闭时，改回黑夜的",
@@ -62,6 +65,7 @@
   "apoc_viewtuner.dial.glow.amount": "亮处发散",
   "apoc_viewtuner.dial.glow.threshold": "多亮才发散",
   "apoc_viewtuner.dial.glow.reach": "发散范围",
+  "apoc_viewtuner.dial.glow.dazzle": "怕亮",
   "apoc_viewtuner.dial.night.strength": "压暗强度",
   "apoc_viewtuner.dial.night.threshold": "比这暗才压",
   "apoc_viewtuner.dial.night.floor": "最黑处保留"

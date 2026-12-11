@@ -26,7 +26,8 @@ public final class Tuning {
     private static final Logger LOG = LogUtils.getLogger();
     public static final String NONE = "", DARKNESS = "darkness";
     /** Which can be put on, worst goggles first. */
-    public static final List<String> VIEWS = List.of(NONE, "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor", "torch");
+    public static final List<String> VIEWS = List.of(NONE, "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor", "thermal", "torch", "headlamp",
+            "weapon_light");
 
     private static final Map<String, Sheet> EDITED = new HashMap<>();
     private static String chosen = NONE;

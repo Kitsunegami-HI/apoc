@@ -4,7 +4,7 @@ import dev.apoc.optics.ApocOptics;
 import java.util.function.Consumer;
 import net.minecraft.world.item.ItemStack;
 
-/** A device, be it a stack of its own or mounted on a helmet. */
+/** A device, be it a stack of its own or mounted on a helmet or a gun. */
 public final class Devices {
     private Devices() {}
 

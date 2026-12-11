@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 /** Each device has a picture, a name and a line in both languages, and a price. */
 class ResourcesTest {
     private static final Path RESOURCES = Path.of(System.getProperty("apoc.resources"));
-    private static final List<String> DEVICES = List.of("flashlight", "headlamp", "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor", "thermal");
+    private static final List<String> DEVICES = List.of("flashlight", "headlamp", "weapon_light", "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor", "thermal");
 
     private static JsonObject read(String file) throws IOException {
         return JsonParser.parseString(Files.readString(RESOURCES.resolve(file))).getAsJsonObject();

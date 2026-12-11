@@ -1,0 +1,11 @@
+{
+  "vertex": "apoc_fx:heat",
+  "fragment": "apoc_fx:heat",
+  "samplers": [{ "name": "SkinSampler" }, { "name": "DepthSampler" }],
+  "uniforms": [
+    { "name": "ViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "OutSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "Reach", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}
