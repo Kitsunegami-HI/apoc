@@ -17,6 +17,7 @@
 | `apoc-trade` | `apoc_trade` | 商人与经济 |
 | `apoc-anomaly` | `apoc_anomaly` | 异象与遗物 |
 | `apoc-facility` | `apoc_facility` | 设施：搭军事基地用的方块，锁着的房间的墙、门、钥匙和磁卡 |
+| `apoc-guns` | `apoc_guns` | 枪：TaCZ 的附属，弹匣、特种弹、复装台、耐久 |
 | `testmods/jijtest` | — | 只做测试：几个 mod 内嵌不同版本的 lib 时，NeoForge 加载哪一份 |
 | `gradle/apoc-mod.gradle` | — | 所有 mod 共用的构建：NeoForge、运行配置、mods.toml、内嵌库、测试 |
 | `docs/design` | — | 策划案和相关规格 |

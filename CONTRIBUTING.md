@@ -41,7 +41,7 @@
 - 自研 mod 的自定义动作（界面按钮、按键、网络包）执行前先发 lib 的 `PlayerActionEvent`，被否决就不执行；发出方不用知道玩家处在什么状态。
 - lib 只放契约，不放物品、方块、实体、玩法数值和状态、逐 tick 逻辑、第三方兼容代码、mixin。同一主版本只能加，不能改。
 - apoc-fx 的规矩（插入点、只读最终画面和自己复制的深度、光敏、着色器命名）见策划案的 apoc-fx 段。
-- 第三方联动写在 `compat/<modid>/`，编译期可选，运行时先检查对方在不在；不 mixin 第三方 mod。
+- 第三方联动写在 `compat/<modid>/`，编译期可选，运行时先检查对方在不在；不 mixin 第三方 mod。例外：只有枪械模块 `apoc-guns` 可以 mixin TaCZ，它强制依赖 TaCZ（锁定一个版本来写；配置 `"required": false`、`require = 0`，挂不上就关掉功能、日志记一行）。
 - Logos 由它的作者维护，本仓库的人和会话不改 Logos 仓库。要请 Logos 补钩子，在本仓库开 issue（标签 `logos`）记下。
 
 ## 契约请求
