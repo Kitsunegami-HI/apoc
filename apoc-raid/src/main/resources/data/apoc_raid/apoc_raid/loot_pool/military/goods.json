@@ -24,6 +24,10 @@
     {"item": "apoc_raid:radar_module", "weight": 4, "worth": 180},
     {"item": "apoc_raid:sealed_dossier", "weight": 4, "worth": 200},
     {"item": "apoc_raid:reactor_core", "weight": 2, "worth": 300},
-    {"item": "apoc_raid:pathogen_sample", "weight": 2, "worth": 350}
+    {"item": "apoc_raid:pathogen_sample", "weight": 2, "worth": 350},
+    {"item": "apoc_raid:military_powder", "max": 3, "weight": 8, "worth": 22},
+    {"item": "apoc_raid:mercury_fulminate", "max": 2, "weight": 6, "worth": 45},
+    {"item": "apoc_raid:white_phosphorus", "max": 2, "weight": 6, "worth": 50},
+    {"item": "apoc_raid:tungsten_core", "max": 2, "weight": 6, "worth": 60}
   ]
 }

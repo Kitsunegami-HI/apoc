@@ -1,0 +1,43 @@
+package dev.apoc.raid.loot;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.raid.ApocRaid;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.AddReloadListenerEvent;
+
+/**
+ * Something that turns up by chance behind certain locks, over and above what a container's budget buys ({@link
+ * LootByValue}), and dear as it may be: from {@code data/<namespace>/apoc_raid/loot_prize/}.
+ *
+ * @param locks  behind a lock of one of these categories
+ * @param sort   in containers of a kind that holds this sort
+ * @param chance in so many of them
+ * @param items  one of these, by their weights
+ */
+@EventBusSubscriber(modid = ApocRaid.MODID)
+public record LootPrize(List<ResourceLocation> locks, String sort, double chance, List<LootPool.Entry> items) {
+    public static final Codec<LootPrize> CODEC = RecordCodecBuilder.create(i -> i.group(
+            ResourceLocation.CODEC.listOf().fieldOf("locks").forGetter(LootPrize::locks),
+            Codec.STRING.fieldOf("sort").forGetter(LootPrize::sort),
+            Codec.doubleRange(0, 1).fieldOf("chance").forGetter(LootPrize::chance),
+            LootPool.Entry.CODEC.listOf().fieldOf("items").forGetter(LootPrize::items)
+    ).apply(i, LootPrize::new));
+
+    public static final CodecJsonLoader<LootPrize> LOADER = new CodecJsonLoader<>("apoc_raid/loot_prize", CODEC) {};
+
+    @SubscribeEvent
+    static void addLoader(AddReloadListenerEvent event) {
+        event.addListener(LOADER);
+    }
+
+    /** Those there may be in a container of these {@code sorts}, behind {@code locked}. */
+    public static List<LootPrize> of(List<String> sorts, Set<ResourceLocation> locked) {
+        return LOADER.entries().values().stream().filter(prize -> sorts.contains(prize.sort) && prize.locks.stream().anyMatch(locked::contains)).toList();
+    }
+}
