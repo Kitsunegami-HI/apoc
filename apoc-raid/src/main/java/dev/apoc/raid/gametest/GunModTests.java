@@ -30,6 +30,7 @@ final class GunModTests {
     @SubscribeEvent
     static void register(RegisterGameTestsEvent event) {
         if (ModList.get().isLoaded("tacz")) event.register(TaczGameTests.class);
+        if (ModList.get().isLoaded("apoc_guns")) event.register(MagazineGameTests.class);
         if (ModList.get().isLoaded("superbwarfare")) event.register(SuperbWarfareGameTests.class);
     }
 

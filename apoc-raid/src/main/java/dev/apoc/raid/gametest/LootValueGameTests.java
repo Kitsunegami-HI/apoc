@@ -5,6 +5,7 @@ import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.loot.ContainerType;
@@ -292,7 +293,7 @@ public final class LootValueGameTests {
                         sum += worth(bought, pool);
                         things += bought.size();
                         for (ItemStack s : bought) counts.merge(called(s), 1, Integer::sum);
-                        for (String any : List.of("gun ", "attachment ")) {
+                        for (String any : List.of("gun ", "attachment ", "magazine ")) {
                             if (bought.stream().anyMatch(s -> called(s).startsWith(any))) counts.merge("ANY " + any, 1, Integer::sum);
                         }
                     }
@@ -324,6 +325,7 @@ public final class LootValueGameTests {
         for (String kind : List.of("GunId", "AmmoId", "AttachmentId")) {
             if (data.contains(kind)) return kind.replace("Id", "").toLowerCase(Locale.ROOT) + " " + data.getString(kind);
         }
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        return path.equals("magazine") ? path + " " + stack.get(BuiltInRegistries.DATA_COMPONENT_TYPE.get(MagazineLoot.MAGAZINE)) : path;
     }
 }

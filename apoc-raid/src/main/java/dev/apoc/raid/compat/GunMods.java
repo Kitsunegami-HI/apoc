@@ -1,6 +1,7 @@
 package dev.apoc.raid.compat;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.compat.superbwarfare.SuperbWarfareCompat;
 import dev.apoc.raid.compat.tacz.TaczCompat;
 import dev.apoc.raid.loot.GunLoot;
@@ -14,9 +15,9 @@ import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
- * The gun mods raid hears ({@code dev.apoc.raid.noise.Gunshots}) and finds guns of ({@link GunLoot}). Each one's classes are touched only if it is installed;
- * if it turns out to be another version than raid was built against, with something missing, raid leaves it alone, with a
- * line in the log.
+ * The gun mods raid hears ({@code dev.apoc.raid.noise.Gunshots}) and finds guns, and magazines, of ({@link GunLoot}). Each
+ * one's classes are touched only if it is installed; if it turns out to be another version than raid was built against,
+ * with something missing, raid leaves it alone, with a line in the log.
  */
 public final class GunMods {
     private static final Logger LOG = LogUtils.getLogger();
@@ -26,6 +27,7 @@ public final class GunMods {
     public static void init() {
         load("tacz", () -> TaczCompat.init());
         load("superbwarfare", () -> SuperbWarfareCompat.init());
+        load("apoc_guns", () -> loot("apoc_guns", new MagazineLoot()));
     }
 
     /** Lambdas, not method references: those would load the class whether or not the mod is there. */
