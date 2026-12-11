@@ -133,17 +133,22 @@ def build_variant(theme_name: str) -> StructureBuilder:
     # Safehouse Generator on 1st floor at (8, 1, 11)
     b.set(8, 1, 11, "apoc_facility:safehouse_generator", {"facing": "west", "state": "off"})
 
-    # Hall props (keeping (7, 1..2, 7..11) and (4..8, 1..2, 10) clear for mob/player routes)
+    # Hall props (keeping (7, 1..2, 7..11), (4..8, 1..2, 10), and south-wall ark slots (7..8, 1..2, 14..15) clear)
     b.set(4, 1, 7, "apoc_facility:field_stove", {"facing": "east", "state": "on"})
     b.set(4, 1, 8, "apoc_facility:water_dispenser_military", {"facing": "east"})
+    b.set(4, 1, 11, "apoc_facility:first_aid_kit", {"facing": "east"})
     b.set(4, 1, 12, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
     b.set(4, 2, 13, "apoc_facility:military_bulletin_board", {"facing": "east"})
     b.set(4, 1, 14, "apoc_facility:ration_box", {"facing": "east"})             # searchable #1
     b.set(4, 1, 15, "apoc_facility:fire_extinguisher", {"facing": "east"})
     b.set(10, 1, 7, "apoc_facility:mess_table", {"facing": "west"})
     b.set(9, 1, 7, "apoc_facility:mess_bench", {"facing": "east"})
+    b.set(10, 1, 8, "apoc_facility:tall_locker_bottom", {"facing": "west"})
+    b.set(10, 2, 8, "apoc_facility:tall_locker_top", {"facing": "west"})
     b.set(10, 1, 9, "apoc_facility:sleeping_bag", {"facing": "west"})
     b.set(10, 2, 10, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
+    b.set(10, 1, 12, "apoc_facility:steel_footlocker", {"facing": "west"})
+    b.set(10, 1, 15, "apoc_facility:transit_case", {"facing": "north"})
     b.set(6, 4, 8, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.set(8, 4, 13, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
@@ -178,8 +183,8 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(14, 3, 12, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
 
     # Inside Locked Vault (X=14..17, Y=2..4, Z=8..14)
-    b.set(17, 2, 8, "apoc_facility:military_hospital_bed_head", {"facing": "west"})
-    b.set(16, 2, 8, "apoc_facility:military_hospital_bed_foot", {"facing": "west"})
+    b.set(17, 2, 8, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
+    b.set(16, 2, 8, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
     b.set(17, 2, 9, "apoc_facility:iv_stand", {"facing": "west"})
     b.set(16, 2, 9, "apoc_facility:vital_monitor", {"facing": "west", "state": "on"})
     b.set(15, 2, 9, "apoc_facility:medical_screen", {"facing": "north"})
@@ -198,13 +203,14 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(16, 4, 13, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
     # --- 5. Unified Rooftop (Y=6, walking Y=7): Drop/Extraction 'H' Helipad + Silent Flag + Tethered Balloon -------
-    # Exterior rear staircase along Z=17 (X=18..13) climbing smoothly up to unified roof at (13, 7, 16)
+    # Exterior rear staircase along Z=17 (X=18..13) climbing smoothly up to top landing (12, 6, 17) -> roof (12, 7, 16)
     stair_props = {"facing": "west", "half": "bottom", "shape": "straight"}
     for idx, sx in enumerate((18, 17, 16, 15, 14, 13)):
         sy = 1 + idx
         if sy > 1:
             b.fill(sx, 1, 17, sx, sy - 1, 17, t["wall_accent"])
         b.set(sx, sy, 17, t["stairs"], stair_props)
+    b.fill(12, 1, 17, 12, 6, 17, t["wall_accent"])
 
     # Rooftop 7x7 'H' Helipad centered at (7, 6, 11) (X=4..10, Z=8..14, purely over Hall roof!)
     for z in range(8, 15):
@@ -222,8 +228,8 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.set(8, 6, z, "minecraft:white_concrete")
     b.set(7, 6, 11, "minecraft:white_concrete")
 
-    # Unified outer-rim perimeter railing at Y=7 (2-wide stair opening at (13..14, 7, 16))
-    b.add_roof_railing(3, 7, 6, 19, 16, t["wall_accent"], skip_cells={(13, 16), (14, 16)})
+    # Unified outer-rim perimeter railing at Y=7 (stair landing opening at (12, 7, 16))
+    b.add_roof_railing(3, 7, 6, 19, 16, t["wall_accent"], skip_cells={(12, 16), (13, 16)})
 
     # Quiet comms antenna at SE roof corner (18, 7, 15)
     b.set(18, 7, 15, "apoc_facility:comms_antenna", {"facing": "north"})

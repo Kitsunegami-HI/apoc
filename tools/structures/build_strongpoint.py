@@ -106,7 +106,8 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(26, 5, 5, "apoc_facility:floodlight", {"facing": "north", "state": "on"})
     b.set(20, 2, 4, "apoc_facility:military_sign", {"facing": "north", "symbol": "shield"})
     b.set(26, 2, 4, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
-    b.set(21, 3, 4, "apoc_facility:security_camera", {"facing": "north", "state": "on"})
+    b.set(21, 4, 4, "apoc_facility:security_camera", {"facing": "north", "state": "on"})
+    b.set(18, 1, 6, "apoc_facility:ammo_crate", {"facing": "south"})
 
     # Barrier gate (X=21, pole X=22..24) + clear 1-wide pedestrian sally port at X=25
     b.set(21, 1, 5, "apoc_facility:barrier_gate", {"facing": "north", "open": "false", "powered": "false"})
@@ -182,10 +183,12 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(7, 1, 14, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
     b.set(10, 1, 14, "apoc_facility:tactical_map_table", {"facing": "north"})
     b.set(11, 2, 13, "apoc_facility:briefing_board", {"facing": "south"})
+    b.set(13, 1, 13, "apoc_facility:transit_case", {"facing": "south"})
     b.set(7, 1, 17, "apoc_facility:field_stove", {"facing": "east", "state": "on"})
-    b.set(7, 1, 18, "apoc_facility:water_dispenser_military", {"facing": "east"})
-    b.set(8, 1, 18, "apoc_facility:canteen_counter", {"facing": "north"})
-    b.set(9, 1, 18, "apoc_facility:ration_box", {"facing": "north"})                 # searchable #2
+    b.set(7, 1, 18, "apoc_facility:canteen_counter", {"facing": "north"})
+    b.set(8, 1, 18, "apoc_facility:water_dispenser_military", {"facing": "north"})
+    b.set(9, 1, 18, "apoc_facility:ration_box", {"facing": "north"})
+    b.set(16, 1, 18, "apoc_facility:industrial_shelf", {"facing": "north", "condition": "stocked"})
     b.set(14, 1, 14, "apoc_facility:mess_table", {"facing": "north"})
     b.set(15, 1, 14, "apoc_facility:mess_table", {"facing": "north"})
     b.set(14, 1, 15, "apoc_facility:mess_bench", {"facing": "north"})
@@ -201,8 +204,10 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(7, 1, 24, "apoc_facility:bunk_bed_frame", {"facing": "east"})
     b.set(7, 1, 25, "apoc_facility:sleeping_bag", {"facing": "east"})
     b.set(9, 1, 20, "apoc_facility:sleeping_bag", {"facing": "east"})
-    b.set(10, 1, 25, "apoc_facility:tall_locker_bottom", {"facing": "north"})       # searchable #4
+    b.set(12, 1, 20, "apoc_facility:steel_footlocker", {"facing": "south"})
+    b.set(10, 1, 25, "apoc_facility:tall_locker_bottom", {"facing": "north"})
     b.set(10, 2, 25, "apoc_facility:tall_locker_top", {"facing": "north"})
+    b.set(12, 1, 25, "apoc_facility:steel_wardrobe", {"facing": "north"})
     b.set(15, 1, 20, "apoc_facility:barracks_washbasin", {"facing": "south"})
     b.set(16, 1, 20, "apoc_facility:barracks_toilet", {"facing": "south"})
     b.set(14, 2, 20, "apoc_facility:military_bulletin_board", {"facing": "south"})
@@ -215,22 +220,24 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(12, 1, 30, "apoc_facility:vital_monitor", {"facing": "west", "state": "on"})
     b.set(10, 1, 30, "apoc_facility:iv_stand", {"facing": "east"})
     b.set(7, 1, 32, "apoc_facility:autoclave_sterilizer", {"facing": "north"})
-    b.set(7, 1, 28, "apoc_facility:medicine_cabinet", {"facing": "east"})          # searchable #5
-    b.set(7, 1, 29, "apoc_facility:first_aid_kit", {"facing": "east"})             # searchable #6
-    b.set(16, 1, 28, "apoc_facility:military_hospital_bed_head", {"facing": "west"})
-    b.set(15, 1, 28, "apoc_facility:military_hospital_bed_foot", {"facing": "west"})
+    b.set(7, 1, 28, "apoc_facility:medicine_cabinet", {"facing": "east"})
+    b.set(7, 1, 29, "apoc_facility:first_aid_kit", {"facing": "east"})
+    b.set(13, 1, 32, "apoc_facility:first_aid_kit", {"facing": "north"})
+    b.set(16, 1, 28, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
+    b.set(15, 1, 28, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
     b.set(14, 1, 29, "apoc_facility:medical_screen", {"facing": "north"})
     b.set(16, 1, 32, "apoc_facility:field_stretcher", {"facing": "west"})
     b.set(8, 4, 29, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.set(15, 4, 30, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # Grounded exterior West Roof staircase along Z=34 (X=18..13 -> step North onto roof (13, 7, 33))
+    # Grounded exterior West Roof staircase along Z=34 (X=18..13 -> solid landing (12, 6, 34) -> roof (12, 7, 33))
     stair_w = {"facing": "west", "half": "bottom", "shape": "straight"}
     for idx, sx in enumerate((18, 17, 16, 15, 14, 13)):
         sy = 1 + idx
         if sy > 1:
             b.fill(sx, 1, 34, sx, sy - 1, 34, t["wall_accent"])
         b.set(sx, sy, 34, t["stairs"], stair_w)
+    b.fill(12, 1, 34, 12, 6, 34, t["wall_accent"])
 
     # West Rooftop Y=7 perimeter railing + Front-West HMG Nest #1
     b.add_roof_railing(
@@ -274,21 +281,23 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(38, 2, 26, "apoc_facility:gun_workbench", {"facing": "west"})
     b.set(38, 2, 28, "apoc_facility:ordnance_rack", {"facing": "west"})
     b.set(38, 2, 30, "apoc_facility:armor_stand_military", {"facing": "west"})
-    b.set(38, 2, 31, "apoc_facility:equipment_crate", {"facing": "west"})          # searchable #7
-    b.set(36, 2, 31, "apoc_facility:ammo_crate", {"facing": "north"})              # searchable #8
+    b.set(38, 2, 31, "apoc_facility:equipment_crate", {"facing": "west"})
+    b.set(36, 2, 31, "apoc_facility:ammo_crate", {"facing": "north"})
     b.set(33, 2, 31, "apoc_facility:weapon_case_right", {"facing": "north"})
-    b.set(34, 2, 31, "apoc_facility:weapon_case_left", {"facing": "north"})        # searchable #9
-    b.set(32, 2, 31, "apoc_facility:transit_case", {"facing": "north"})            # searchable #10
+    b.set(34, 2, 31, "apoc_facility:weapon_case_left", {"facing": "north"})
+    b.set(32, 2, 31, "apoc_facility:transit_case", {"facing": "north"})
+    b.set(32, 2, 26, "apoc_facility:ammo_shelf", {"facing": "east"})
     b.set(34, 4, 28, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
     b.set(37, 4, 28, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # Grounded South Armory Roof staircase along Z=34 (X=30..35 -> step North onto (35, 7, 33))
+    # Grounded South Armory Roof staircase along Z=34 (X=30..35 -> solid landing (36, 6, 34) -> roof (36, 7, 33))
     stair_e = {"facing": "east", "half": "bottom", "shape": "straight"}
     for idx, sx in enumerate((30, 31, 32, 33, 34, 35)):
         sy = 1 + idx
         if sy > 1:
             b.fill(sx, 1, 34, sx, sy - 1, 34, t["wall_accent"])
         b.set(sx, sy, 34, t["stairs"], stair_e)
+    b.fill(36, 1, 34, 36, 6, 34, t["wall_accent"])
 
     b.add_roof_railing(
         30, 7, 23, 40, 33, t["wall_accent"],
@@ -302,8 +311,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(32, 1, 16, "apoc_facility:oil_drum", {"facing": "north"})
     b.set(31, 1, 17, "apoc_facility:fuel_jerrycan", {"facing": "north"})
     b.set(32, 1, 17, "apoc_facility:water_jerrycan", {"facing": "north"})
-    b.set(36, 1, 16, "apoc_facility:supply_pallet", {"facing": "north"})
-    b.set(37, 1, 16, "apoc_facility:supply_pallet", {"facing": "north"})
+    b.set(36, 1, 16, "apoc_facility:supply_pallet", {"facing": "east"})
+    b.set(37, 1, 16, "apoc_facility:supply_pallet", {"facing": "east"})
+    b.set(35, 1, 16, "apoc_facility:equipment_crate", {"facing": "west"})
     b.set(30, 1, 12, "apoc_facility:floodlight", {"facing": "north", "state": "on"})
 
     # 4 corner tower columns + deck floor Y=8
@@ -334,6 +344,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.set(sx, 9, 13, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(37, 9, 14, "apoc_facility:heavy_machine_gun", {"facing": "north", "broken": "false"})
     b.set(39, 9, 14, "apoc_facility:searchlight", {"facing": "north", "state": "on"})
+    b.set(39, 9, 17, "apoc_facility:ammo_shelf", {"facing": "west"})
 
     # Overhead camo canopy Y=12 with continuous iron_bars posts Y=9..12 anchored onto deck Y=8
     b.fill(34, 12, 13, 40, 12, 19, t["camo"], {"facing": "north"})
@@ -365,7 +376,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     )
 
     container_count = sum(1 for (name, _p, _n) in b.cells.values() if name in SEARCHABLE_CONTAINERS)
-    assert container_count == 10, f"Expected 10 searchable containers in strongpoint, found {container_count}"
+    assert container_count == 19, f"Expected 19 searchable containers in strongpoint, found {container_count}"
     hmg_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:heavy_machine_gun")
     assert hmg_count == 2, f"Expected 2 heavy_machine_guns in strongpoint, found {hmg_count}"
     searchlight_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:searchlight")
