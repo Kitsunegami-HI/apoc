@@ -1,0 +1,16 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PfxScenes=<prefix>: as apoc-fx's (its build.gradle), and then the panel (see dev.apoc.viewtuner.gametest.PanelScenes).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('fxScenes')) systemProperty 'apoc.fx.scenes', project.property('fxScenes') ?: 'all'
+        }
+    }
+}
