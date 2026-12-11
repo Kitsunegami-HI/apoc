@@ -237,6 +237,14 @@ public final class TradeScenes {
                 Unlocks.take(p, ApocTrade.id("minigun"));
                 Unlocks.givePieces(p, ApocTrade.id("minigun"), 3);
             }, s -> {}, s -> new double[] {0, 0}));
+            for (int tab = 1; tab <= 3; tab++) {
+                int which = tab;
+                scenes.add(new Scene("merchant_guns_" + tab, TradePoints.Kind.SHELF, ApocTrade.id("military"), p -> money(p, 900), s -> {
+                    clickTab(s, which);
+                    selectRow(s, 1);
+                    buy(s);
+                }, s -> new double[] {0, 0}));
+            }
         }
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {

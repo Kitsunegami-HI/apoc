@@ -110,6 +110,7 @@
   "apoc_trade.category.tools": "Tools",
   "apoc_trade.category.materials": "Materials",
   "apoc_trade.category.weapons": "Weapons",
+  "apoc_trade.category.attachments": "Attachments",
   "apoc_trade.category.ammo": "Ammunition",
   "apoc_trade.category.armor": "Armour",
   "apoc_trade.category.misc": "Other",
