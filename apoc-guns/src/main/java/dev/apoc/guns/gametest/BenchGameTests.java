@@ -101,13 +101,13 @@ public final class BenchGameTests {
     public static void ordinaryOnesArePressed(GameTestHelper h) {
         Bench b = new Bench(h, "Kim", Tier.WOODEN);
         b.choose(null, RIFLE);
-        b.put(Items.COPPER_INGOT, 16, Items.AIR, 0, Items.GUNPOWDER, 3, Items.AIR, 0);
+        b.put(Items.COPPER_INGOT, 16, Items.AIR, 0, Items.GUNPOWDER, 3, Items.IRON_INGOT, 2); // the iron is no use to it, and in nobody's way
         b.press(Lever.GOOD);
         b.press(Lever.LENGTH - 1);
         h.assertTrue(b.menu.stroke() == 2, "the primer went off that is not in it: it is at stroke " + b.menu.stroke());
         b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
         b.tick(Lever.LENGTH * 2);
-        h.assertTrue(b.made().getCount() == 49 && Round.of(b.made()).special().isEmpty() && b.left(0) == 1 && b.left(2) == 0, "it made " + b.made() + ", with left " + b.left(0) + ", " + b.left(2));
+        h.assertTrue(b.made().getCount() == 49 && Round.of(b.made()).special().isEmpty() && b.left(0) == 1 && b.left(2) == 0 && b.left(3) == 2, "it made " + b.made() + ", with left " + b.left(0) + ", " + b.left(2) + ", " + b.left(3));
         h.assertTrue(((IAmmo) b.made().getItem()).getAmmoId(b.made()).equals(RIFLE), "it made " + b.made().getComponents());
         h.succeed();
     }
