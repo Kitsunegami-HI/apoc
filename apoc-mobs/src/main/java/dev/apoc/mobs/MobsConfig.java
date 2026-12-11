@@ -5,7 +5,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-mobs' server config ({@code serverconfig/apoc_mobs-server.toml}): how the threat level is reckoned, what it does
- * to the infected's numbers, how often they bite, how much they may break, and how elites call for help. The defaults are the mod on its own; the pack changes the
+ * to the infected's numbers, how often they bite, how much they may break, how elites call for help, and how far off a lamp is seen. The defaults are the mod on its own; the pack changes the
  * griefing rule (design doc, core guardrails: mobGriefing off, the infected on their own budget).
  */
 public final class MobsConfig {
@@ -134,6 +134,19 @@ public final class MobsConfig {
         BUILDER.pop();
     }
 
+    static {
+        BUILDER.comment("What the infected and bandits see.").push("sight");
+    }
+
+    static final ModConfigSpec.DoubleValue LAMP_RANGE = BUILDER
+            .comment("How many times as far off as others they see a player with one of apoc-optics' lamps on, in the dark.",
+                    "1: no further.")
+            .defineInRange("lampRange", 1.5, 1.0, 8.0);
+
+    static {
+        BUILDER.pop();
+    }
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MobsConfig() {}
@@ -247,6 +260,17 @@ public final class MobsConfig {
 
     public static int callSize() {
         return SPEC.isLoaded() ? CALL_SIZE.getAsInt() : CALL_SIZE.getDefault();
+    }
+
+    public static double lampRange() {
+        return value(LAMP_RANGE);
+    }
+
+    /** For tests: sets how much further off a lamp is seen, returning the old value. Only while the config is loaded. */
+    public static double setLampRangeForTests(double times) {
+        double was = lampRange();
+        LAMP_RANGE.set(times);
+        return was;
     }
 
     private static double value(ModConfigSpec.DoubleValue v) {
