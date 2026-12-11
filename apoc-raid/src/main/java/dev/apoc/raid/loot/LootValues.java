@@ -95,14 +95,20 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
     /** What sort of place {@code pos} is: the structure it is in, the best if several, or elsewhere. */
     public static Place at(ServerLevel level, BlockPos pos) {
         LootValues values = all;
-        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
         Place best = null;
-        for (var start : level.structureManager().startsForStructure(new ChunkPos(pos), structure -> true)) {
-            if (start.getPieces().stream().noneMatch(piece -> piece.getBoundingBox().isInside(pos))) continue;
-            Place place = values.of(structures.wrapAsHolder(start.getStructure()));
+        for (Holder<Structure> structure : structures(level, pos)) {
+            Place place = values.of(structure);
             if (place != null && (best == null || place.value > best.value)) best = place;
         }
         return best != null ? best : values.elsewhere.orElse(new Place(1, LootPool.MILITARY));
+    }
+
+    /** The structures {@code pos} is in. */
+    static List<Holder<Structure>> structures(ServerLevel level, BlockPos pos) {
+        Registry<Structure> structures = level.registryAccess().registryOrThrow(Registries.STRUCTURE);
+        return level.structureManager().startsForStructure(new ChunkPos(pos), structure -> true).stream()
+                .filter(start -> start.getPieces().stream().anyMatch(piece -> piece.getBoundingBox().isInside(pos)))
+                .map(start -> structures.wrapAsHolder(start.getStructure())).toList();
     }
 
     /** What is said of {@code structure}; of itself rather than of a tag it is in, of which the best counts. Null if nothing is. */

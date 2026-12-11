@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
+  "structures": ["#apoc_raid:guns/old"],
+  "sort": "weapon",
+  "items": [
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:springfield1873"}}}, "weight": 14, "worth": 25.73},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:taurus943"}}}, "weight": 14, "worth": 39.72},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:db_short"}}}, "weight": 14, "worth": 41.48},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:db_long"}}}, "weight": 14, "worth": 71.93},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m1911"}}}, "weight": 14, "worth": 73.76},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m1866"}}}, "weight": 14, "worth": 124.43},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m1897"}}}, "weight": 14, "worth": 133.35},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:kar98"}}}, "weight": 14, "worth": 201.6}
+  ]
+}

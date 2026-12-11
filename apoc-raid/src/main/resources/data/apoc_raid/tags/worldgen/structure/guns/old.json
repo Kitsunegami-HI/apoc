@@ -1,0 +1,12 @@
+{
+  "values": [
+    { "id": "apoc_facility:watch_outpost", "required": false },
+    { "id": "apoc_facility:watch_outpost_desert", "required": false },
+    { "id": "apoc_facility:road_outpost", "required": false },
+    { "id": "apoc_facility:road_outpost_desert", "required": false },
+    { "id": "apoc_facility:small_camp", "required": false },
+    { "id": "apoc_facility:small_camp_desert", "required": false },
+    { "id": "apoc_facility:strongpoint", "required": false },
+    { "id": "apoc_facility:strongpoint_desert", "required": false }
+  ]
+}
