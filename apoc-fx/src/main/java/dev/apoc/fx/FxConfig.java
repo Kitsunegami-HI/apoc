@@ -15,13 +15,8 @@ public final class FxConfig {
 
     /** See {@link dev.apoc.fx.client.light.LocalLights}. */
     public static final ModConfigSpec.BooleanValue LOCAL_LIGHTS = BUILDER
-            .comment("Draw screen-space colored and flickering local dynamic lights after the world and any shader pack.")
+            .comment("Lamps of a colour, and lamps that flicker: tint and darken what they light. Off, they are white and steady.")
             .define("localLights", true);
-
-    /** See {@link dev.apoc.fx.client.light.LocalLights}. */
-    public static final ModConfigSpec.BooleanValue LOCAL_LIGHT_SHADOWS = BUILDER
-            .comment("Use the local solid-voxel mask to prevent local dynamic lights from bleeding through walls.")
-            .define("localLightShadows", true);
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
@@ -37,8 +32,4 @@ public final class FxConfig {
         return !SPEC.isLoaded() || LOCAL_LIGHTS.get();
     }
 
-    /** Whether {@link #LOCAL_LIGHT_SHADOWS} is on; on until the file is read. */
-    public static boolean localLightShadows() {
-        return !SPEC.isLoaded() || LOCAL_LIGHT_SHADOWS.get();
-    }
 }

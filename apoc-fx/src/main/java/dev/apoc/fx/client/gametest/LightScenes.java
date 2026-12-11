@@ -1,9 +1,10 @@
 package dev.apoc.fx.client.gametest;
 
+import com.mojang.logging.LogUtils;
+import dev.apoc.fx.client.light.Flicker;
 import dev.apoc.fx.client.light.LocalLight;
 import dev.apoc.fx.client.light.LocalLights;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -17,113 +18,65 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.LightBlock;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.Vec3;
+import org.slf4j.Logger;
 
 /**
- * Development only: dim underground bunker corridor scenes for verifying {@link LocalLights} (red emergency corridor,
- * broken flickering overhead lamp, and zero wall bleed from an adjacent sealed room).
+ * Development only: a corridor underground, lit by lamps of a colour and lamps that flicker ({@link LocalLights}). Blocks
+ * of vanilla's that shine stand in for them: {@link #RED}, {@link #BROKEN} and {@link #WHITE}.
  */
 final class LightScenes {
-    static final int WAIT = 30;
-    private static final Vec3 STAND = new Vec3(40.5, -59.0, 13.5);
-    private static final List<LocalLight> SHOWN = new ArrayList<>();
+    private static final Logger LOG = LogUtils.getLogger();
+    static final int WAIT = 40, TIMED_END = 160;
+    private static final int TIMED_FROM = 50;
+    private static final Block RED = Blocks.CRYING_OBSIDIAN, BROKEN = Blocks.SEA_LANTERN, WHITE = Blocks.GLOWSTONE;
+    /** In the wall of the room beside the corridor, which has no door. */
+    private static final int BESIDE = -1;
     private static boolean registered;
+    private static int savedWidth, savedHeight, frameCap;
+    private static boolean vsync;
 
     private LightScenes() {}
 
     static void clear() {
-        SHOWN.clear();
+        LocalLights.hold(-1);
     }
 
-    /** Builds the enclosed dim bunker corridor and adjacent sealed side room. */
     static void build(ServerLevel level) {
-        // 1. Adjacent sealed side room (x=33..37, y=-60..-56, z=5..14), completely sealed from the corridor at x=38.
-        for (int x = 33; x <= 37; x++) {
-            for (int z = 5; z <= 14; z++) {
-                for (int y = -60; y <= -56; y++) {
-                    boolean shell = x == 33 || z == 5 || z == 14 || y == -60 || y == -56;
-                    level.setBlockAndUpdate(new BlockPos(x, y, z),
-                            shell ? Blocks.DEEPSLATE_BRICKS.defaultBlockState() : Blocks.AIR.defaultBlockState());
-                }
-            }
-        }
-
-        // 2. Main enclosed corridor (x=38..42, y=-60..-56, z=0..21; interior x=39..41, y=-59..-57, z=1..20).
-        for (int x = 38; x <= 42; x++) {
-            for (int z = 0; z <= 21; z++) {
-                boolean rib = z % 4 == 0;
-                for (int y = -60; y <= -56; y++) {
-                    boolean wall = x == 38 || x == 42 || z == 0 || z == 21;
-                    boolean floorOrCeil = y == -60 || y == -56;
-                    BlockState state;
-                    if (wall || floorOrCeil) {
-                        if (x == 38 && z >= 5 && z <= 14) {
-                            state = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
-                        } else if (rib) {
-                            state = Blocks.GRAY_CONCRETE.defaultBlockState();
-                        } else if (y == -60) {
-                            state = Blocks.DEEPSLATE_BRICKS.defaultBlockState();
-                        } else if ((x + y + z) % 5 == 0) {
-                            state = Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
-                        } else {
-                            state = Blocks.STONE_BRICKS.defaultBlockState();
-                        }
-                    } else {
-                        state = Blocks.AIR.defaultBlockState();
-                    }
-                    level.setBlockAndUpdate(new BlockPos(x, y, z), state);
-                }
-            }
-        }
-
-        // Decorative iron-bar vent grates recessed into the concrete ribs on the east wall and ceiling.
-        for (int z : new int[] {6, 14}) {
-            level.setBlockAndUpdate(new BlockPos(42, -57, z), Blocks.IRON_BARS.defaultBlockState());
-            level.setBlockAndUpdate(new BlockPos(43, -57, z), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
-            level.setBlockAndUpdate(new BlockPos(42, -58, z), Blocks.STONE_BRICKS.defaultBlockState());
-        }
-        level.setBlockAndUpdate(new BlockPos(40, -56, 7), Blocks.IRON_BARS.defaultBlockState());
-        level.setBlockAndUpdate(new BlockPos(40, -55, 7), Blocks.DEEPSLATE_BRICKS.defaultBlockState());
-
-        // 3. Subtle dim vanilla light blocks so wall textures remain legible without washing out local lights.
-        placeDimLight(level, 40, -57, 4, 3);
-        placeDimLight(level, 40, -57, 10, 4);
-        placeDimLight(level, 40, -57, 16, 3);
-
-        // 4. Armored stand inside the corridor to verify 3D entity illumination.
+        room(level, 33, 38, 5, 14);
+        room(level, 38, 42, 0, 21);
         ArmorStand stand = EntityType.ARMOR_STAND.create(level);
-        if (stand != null) {
-            stand.moveTo(STAND.x, STAND.y, STAND.z, 180, 0);
-            stand.setShowArms(true);
-            stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
-            stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
-            stand.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.IRON_LEGGINGS));
-            stand.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));
-            stand.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
-            level.addFreshEntity(stand);
+        if (stand == null) return;
+        stand.moveTo(40.5, -59, 13.5, 180, 0);
+        stand.setShowArms(true);
+        stand.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        level.addFreshEntity(stand);
+    }
+
+    private static void room(ServerLevel level, int x0, int x1, int z0, int z1) {
+        for (BlockPos at : BlockPos.betweenClosed(x0, -60, z0, x1, -56, z1)) {
+            int x = at.getX(), y = at.getY(), z = at.getZ();
+            boolean wall = x == x0 || x == x1 || z == z0 || z == z1 || y == -60 || y == -56;
+            Block of = !wall ? Blocks.AIR : z % 4 == 0 ? Blocks.GRAY_CONCRETE : y == -60 ? Blocks.DEEPSLATE_TILES : (x + y + z) % 5 == 0 ? Blocks.CRACKED_STONE_BRICKS : Blocks.STONE_BRICKS;
+            level.setBlockAndUpdate(at, of.defaultBlockState());
         }
     }
 
-    private static void placeDimLight(ServerLevel level, int x, int y, int z, int levelVal) {
-        Block block = Blocks.LIGHT;
-        level.setBlockAndUpdate(new BlockPos(x, y, z), block.defaultBlockState().setValue(LightBlock.LEVEL, levelVal));
-    }
-
-    private static void ensureRegistered() {
+    /** Hangs these lamps in the corridor, at so many blocks along it, and has the player look down it. */
+    private static void lit(Map<Integer, Block> lamps) {
         if (!registered) {
-            LocalLights.register((partialTick, lights) -> SHOWN.forEach(lights));
+            LocalLights.register(RED, state -> new LocalLight(0xFF3020, 0.92f, state.getLightEmission(), Flicker.STEADY, 0.6f));
+            LocalLights.register(BROKEN, state -> new LocalLight(0xFFFFFF, 0, state.getLightEmission(), Flicker.FAULTY, 0.2f));
+            LocalLights.register(WHITE, state -> LocalLight.plain(state.getLightEmission()));
             registered = true;
         }
-    }
-
-    private static void enterBasement() {
         MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
         if (server == null) return;
         server.execute(() -> {
             ServerLevel level = server.overworld();
             level.setDayTime(18000);
+            for (int z = 1; z < 21; z++) level.setBlockAndUpdate(new BlockPos(40, -56, z), lamps.getOrDefault(z, Blocks.STONE_BRICKS).defaultBlockState());
+            level.setBlockAndUpdate(new BlockPos(35, -56, 9), lamps.getOrDefault(BESIDE, Blocks.STONE_BRICKS).defaultBlockState());
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
                 p.teleportTo(level, 40.5, -59.0, 2.5, 0, 4);
@@ -131,38 +84,55 @@ final class LightScenes {
         });
     }
 
-    /** Dim basement baseline with no LocalLights active. */
-    static void baseline() {
-        ensureRegistered();
-        SHOWN.clear();
-        enterBasement();
+    /** As vanilla has it. */
+    static void white() {
+        lit(Map.of(5, WHITE, 16, WHITE));
     }
 
-    /** Single crimson emergency lamp in the corridor + a bright cyan lamp behind the solid wall at x=38. */
-    static void redCorridor() {
-        ensureRegistered();
-        SHOWN.clear();
-        enterBasement();
-        SHOWN.add(LocalLight.point(new Vec3(40.5, -57.2, 11.5), 0xFF1810, 14f, 1.35f, 0.90f, 0.65f));
-        // Sealed behind the 1-block wall at x=38: should produce zero cyan bleed in the main corridor.
-        SHOWN.add(LocalLight.point(new Vec3(35.5, -57.5, 9.5), 0x00FFFF, 12f, 1.50f, 0.90f, 0.50f));
+    static void red() {
+        lit(Map.of(5, RED, 12, RED, 19, RED));
     }
 
-    /** Broken cold-white overhead spotlight caught at its bright peak, plus a faint red lamp down the hall. */
-    static void flickerOn() {
-        ensureRegistered();
-        SHOWN.clear();
-        enterBasement();
-        SHOWN.add(LocalLight.spot(new Vec3(40.5, -57.1, 7.5), new Vec3(0, -1, 0), 32f, 68f, 0xD4EEFF, 10f, 1.25f, 0.50f, 0.35f));
-        SHOWN.add(LocalLight.point(new Vec3(40.5, -57.2, 17.5), 0xFF1A10, 10f, 0.95f, 0.85f, 0.50f));
+    /** A white one nearby, a red one further on. */
+    static void mixed() {
+        lit(Map.of(4, WHITE, 16, RED));
     }
 
-    /** Same setup with the broken overhead spotlight dropped into its dark trough. */
-    static void flickerOff() {
-        ensureRegistered();
-        SHOWN.clear();
-        enterBasement();
-        SHOWN.add(LocalLight.spot(new Vec3(40.5, -57.1, 7.5), new Vec3(0, -1, 0), 32f, 68f, 0xD4EEFF, 10f, 0.05f, 0.50f, 0.35f));
-        SHOWN.add(LocalLight.point(new Vec3(40.5, -57.2, 17.5), 0xFF1A10, 10f, 0.95f, 0.85f, 0.50f));
+    /** White; and red ones on the other side of the wall on the right, of which nothing is to be seen. */
+    static void beside() {
+        lit(Map.of(5, WHITE, 16, WHITE, BESIDE, RED));
+    }
+
+    static void brokenOn() {
+        LocalLights.hold(0.8f);
+        lit(Map.of(6, BROKEN, 19, RED));
+    }
+
+    static void brokenOut() {
+        LocalLights.hold(0.05f);
+        lit(Map.of(6, BROKEN, 19, RED));
+    }
+
+    static void timedStart() {
+        Minecraft mc = Minecraft.getInstance();
+        red();
+        savedWidth = mc.getWindow().getWidth();
+        savedHeight = mc.getWindow().getHeight();
+        mc.getWindow().setWindowed(1920, 1080);
+        vsync = mc.options.enableVsync().get();
+        frameCap = mc.options.framerateLimit().get();
+        mc.options.enableVsync().set(false);
+        mc.options.framerateLimit().set(260);
+    }
+
+    static void timedTick(int t) {
+        Minecraft mc = Minecraft.getInstance();
+        if (t == TIMED_FROM) LocalLights.timer().start();
+        if (t != TIMED_END) return;
+        LOG.info("apoc-fx lamps timed at {}x{}: GPU time of {} lamps {}", mc.getMainRenderTarget().width, mc.getMainRenderTarget().height,
+                LocalLights.shown(), FrameTimer.stats(LocalLights.timer().stop()));
+        mc.options.enableVsync().set(vsync);
+        mc.options.framerateLimit().set(frameCap);
+        mc.getWindow().setWindowed(savedWidth, savedHeight);
     }
 }

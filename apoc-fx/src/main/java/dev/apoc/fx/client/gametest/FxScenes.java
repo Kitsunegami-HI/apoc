@@ -171,11 +171,15 @@ public final class FxScenes {
         // first trip of a session misses the most without it, so "with" goes first and has nothing made easy for it.
         SCENES.add(new Scene("redraw_on", () -> RedrawScene.start(true), RedrawScene.MIN_WAIT, RedrawScene::tick));
         SCENES.add(new Scene("redraw_off", () -> RedrawScene.start(false), RedrawScene.MIN_WAIT, RedrawScene::tick));
-        // Dim underground bunker corridor: baseline, red emergency lamp (with sealed cyan room test), and broken flicker states.
-        SCENES.add(new Scene("light_basement_baseline", LightScenes::baseline, LightScenes.WAIT));
-        SCENES.add(new Scene("light_basement_red", LightScenes::redCorridor, LightScenes.WAIT));
-        SCENES.add(new Scene("light_basement_flicker_on", LightScenes::flickerOn, LightScenes.WAIT));
-        SCENES.add(new Scene("light_basement_flicker_off", LightScenes::flickerOff, LightScenes.WAIT));
+        // A corridor underground, lit white, red, both, white with red on the other side of the wall, and by a broken lamp;
+        // then what it takes of a frame.
+        SCENES.add(new Scene("light_white", LightScenes::white, LightScenes.WAIT));
+        SCENES.add(new Scene("light_red", LightScenes::red, LightScenes.WAIT));
+        SCENES.add(new Scene("light_mixed", LightScenes::mixed, LightScenes.WAIT));
+        SCENES.add(new Scene("light_beside", LightScenes::beside, LightScenes.WAIT));
+        SCENES.add(new Scene("light_broken_on", LightScenes::brokenOn, LightScenes.WAIT));
+        SCENES.add(new Scene("light_broken_out", LightScenes::brokenOut, LightScenes.WAIT));
+        SCENES.add(new Scene("light_timed", LightScenes::timedStart, LightScenes.TIMED_END + 4, LightScenes::timedTick));
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
