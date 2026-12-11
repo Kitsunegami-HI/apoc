@@ -1,5 +1,5 @@
 {
-  "color": "#6FD3FF",
+  "color": "#F0595A",
   "changes": {
     "damage": {"multiply": 1.5},
     "knockback": {"multiply": 2},

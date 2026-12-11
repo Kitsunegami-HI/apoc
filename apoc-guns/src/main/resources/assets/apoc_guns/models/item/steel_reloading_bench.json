@@ -1,0 +1,39 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_guns:block/steel_reloading_bench"
+  },
+  "children": {
+    "bench": {
+      "parent": "apoc_guns:block/steel_reloading_bench"
+    },
+    "lever": {
+      "parent": "apoc_guns:block/steel_reloading_bench_lever",
+      "transform": {
+        "matrix": [
+          [1.0, 0.0, 0.0, 0.0],
+          [0.0, 0.970296, -0.241922, 0.141713],
+          [0.0, 0.241922, 0.970296, -0.216658]
+        ]
+      }
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [-0.11, -2.46, 0],
+      "scale": [0.37, 0.37, 0.37]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 2.01, 0.05],
+      "scale": [0.13, 0.13, 0.13]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, -1.98, 0.1],
+      "scale": [0.25, 0.25, 0.25]
+    }
+  }
+}
