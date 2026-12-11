@@ -147,9 +147,9 @@ public enum LampKind implements StringRepresentable {
         /** One that gets this much further out is better. */
         private static final double FURTHER = 1;
 
-        /** The middle of the lamp, as high as its lens. */
+        /** The middle of the lamp, as high as its lens: the model's. */
         public static Vec3 lens(BlockPos lamp) {
-            return new Vec3(lamp.getX() + 0.5, lamp.getY() + 0.74, lamp.getZ() + 0.5);
+            return new Vec3(lamp.getX() + 0.5, lamp.getY() + 16.6 / 16, lamp.getZ() + 0.5);
         }
 
         public static Beam of(Level level, BlockPos lamp, Direction facing) {

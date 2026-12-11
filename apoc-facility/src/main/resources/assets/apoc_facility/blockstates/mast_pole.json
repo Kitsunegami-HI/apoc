@@ -1,7 +1,34 @@
 {
   "variants": {
-    "": {
+    "facing=north,foot=false": {
       "model": "apoc_facility:block/mast_pole"
+    },
+    "facing=north,foot=true": {
+      "model": "apoc_facility:block/mast_pole_base"
+    },
+    "facing=east,foot=false": {
+      "model": "apoc_facility:block/mast_pole",
+      "y": 90
+    },
+    "facing=east,foot=true": {
+      "model": "apoc_facility:block/mast_pole_base",
+      "y": 90
+    },
+    "facing=south,foot=false": {
+      "model": "apoc_facility:block/mast_pole",
+      "y": 180
+    },
+    "facing=south,foot=true": {
+      "model": "apoc_facility:block/mast_pole_base",
+      "y": 180
+    },
+    "facing=west,foot=false": {
+      "model": "apoc_facility:block/mast_pole",
+      "y": 270
+    },
+    "facing=west,foot=true": {
+      "model": "apoc_facility:block/mast_pole_base",
+      "y": 270
     }
   }
 }

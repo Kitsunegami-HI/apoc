@@ -3,6 +3,7 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.light.LampBlockEntity;
+import dev.apoc.facility.military.MastPoleBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
@@ -101,7 +102,12 @@ public final class LampGameTests {
         searchlight(h, PowerState.ON);
         h.runAfterDelay(LOOKED, () -> {
             h.assertFalse(points(h).isEmpty(), "its own gabions shut the searchlight in");
+            // It looks over a block, as it does over what else it stands behind.
             h.setBlock(new BlockPos(5, 10, 24), Blocks.STONE);
+            toggle(h);
+            toggle(h);
+            h.assertFalse(points(h).isEmpty(), "one block of stone shuts the searchlight in");
+            h.setBlock(new BlockPos(5, 11, 24), Blocks.STONE);
         });
         h.runAfterDelay(LOOKED + 1, () -> {
             toggle(h);
@@ -163,23 +169,23 @@ public final class LampGameTests {
         wall(h, 30, Blocks.STONE.defaultBlockState());
         searchlight(h, PowerState.ON);
         // Closer to the wall, on the same line, the two of them end up with at least the middle point the same.
-        BlockPos other = LAMP.east(6);
+        BlockPos other = LAMP.east(2);
         h.setBlock(other.below(), Blocks.STONE);
         h.runAfterDelay(LOOKED, () -> {
             List<BlockPos> first = points(h);
-            h.setBlock(LAMP, Blocks.AIR);
+            h.setBlock(LAMP, lamp(MilitaryBlocks.SEARCHLIGHT.get(), PowerState.OFF));
             h.setBlock(other, lamp(MilitaryBlocks.SEARCHLIGHT.get(), PowerState.ON));
             h.runAfterDelay(LOOKED, () -> {
                 List<BlockPos> second = points(h);
                 h.assertTrue(first.stream().anyMatch(second::contains), "the test wants a point in common: " + first + " and " + second);
                 h.setBlock(LAMP, lamp(MilitaryBlocks.SEARCHLIGHT.get(), PowerState.ON));
-                h.runAfterDelay(LOOKED, () -> {
-                    h.setBlock(LAMP, Blocks.AIR);
-                    h.assertTrue(points(h).containsAll(second), "one lamp took the other's points with it");
-                    h.setBlock(other, Blocks.AIR);
-                    assertDark(h, "both gone");
-                    h.succeed();
-                });
+                LampBlockEntity one = h.getBlockEntity(LAMP), two = h.getBlockEntity(other);
+                h.assertTrue(one.points() + two.points() > points(h).size(), "the test wants a point both have");
+                h.setBlock(LAMP, Blocks.AIR);
+                h.assertTrue(points(h).containsAll(second), "one lamp took the other's points with it");
+                h.setBlock(other, Blocks.AIR);
+                assertDark(h, "both gone");
+                h.succeed();
             });
         });
     }
@@ -222,6 +228,24 @@ public final class LampGameTests {
         h.assertTrue(state.canBeReplaced(new BlockPlaceContext(h.makeMockPlayer(GameType.SURVIVAL), InteractionHand.MAIN_HAND, new ItemStack(Items.STONE),
                 new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false))), "a block may be placed there");
         h.assertTrue(Block.getDrops(state, h.getLevel(), abs, null).isEmpty(), "and it drops nothing");
+        h.succeed();
+    }
+
+    /** The lowest pole stands on a footing, whatever comes and goes above it. */
+    @GameTest(template = YARD, batch = "lamps")
+    public static void aMastStandsOnAFooting(GameTestHelper h) {
+        BlockPos foot = new BlockPos(8, 2, 8);
+        h.setBlock(foot.below(), Blocks.STONE);
+        for (int y = 0; y < 3; y++) {
+            BlockPos at = foot.above(y), on = h.absolutePos(at.below());
+            BlockPlaceContext placing = new BlockPlaceContext(h.makeMockPlayer(GameType.SURVIVAL), InteractionHand.MAIN_HAND, new ItemStack(MilitaryBlocks.MAST_POLE.get()),
+                    new BlockHitResult(Vec3.atCenterOf(on), Direction.UP, on, false));
+            h.setBlock(at, MilitaryBlocks.MAST_POLE.get().getStateForPlacement(placing));
+            h.assertBlockProperty(at, MastPoleBlock.FOOT, y == 0);
+        }
+        h.setBlock(foot, Blocks.AIR);
+        h.assertBlockProperty(foot.above(), MastPoleBlock.FOOT, true);
+        h.assertBlockProperty(foot.above(2), MastPoleBlock.FOOT, false);
         h.succeed();
     }
 
