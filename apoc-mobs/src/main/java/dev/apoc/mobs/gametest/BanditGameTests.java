@@ -151,6 +151,16 @@ public final class BanditGameTests {
         h.succeedWhen(() -> h.assertTrue(a.getTarget() == other && b.getTarget() == other, "they are after " + a.getTarget() + " and " + b.getTarget()));
     }
 
+    /** Called to someone who is dead by then, it lets them be. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bandit-called", timeoutTicks = 400)
+    public static void theDeadItForgets(GameTestHelper h) {
+        Bandit b = rooted(h, new Vec3(8.5, 0, 8.5));
+        Villager other = h.spawn(EntityType.VILLAGER, new Vec3(8.5, 0, 3.5));
+        b.setTarget(other);
+        other.kill();
+        h.succeedWhen(() -> h.assertTrue(b.getTarget() == null, "it is after the dead"));
+    }
+
     /** It leaves the downed for those who are up. */
     @GameTest(template = MobsGameTests.ARENA, batch = "bandit-downed", timeoutTicks = 400)
     public static void theDownedComeLast(GameTestHelper h) {
@@ -236,6 +246,18 @@ public final class BanditGameTests {
                     bursts.removeLast(); // not over, maybe
                     h.assertTrue(bursts.stream().allMatch(n -> n >= tier.burst().min() && n <= tier.burst().max()), "it fired bursts of " + bursts);
                 })
+                .thenSucceed();
+    }
+
+    /** At someone right in front of it, it fires as well. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bandit-near", timeoutTicks = 400)
+    public static void itFiresPointBlank(GameTestHelper h) {
+        Bandit b = rooted(h, new Vec3(8.5, 0, 8.5));
+        TestGun gun = TestGun.give(b, 1000, 40);
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 7.7));
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(gun.fired.size() >= 4, "it has fired " + gun.fired.size()))
+                .thenExecute(() -> TestPlayers.leave(p))
                 .thenSucceed();
     }
 

@@ -72,8 +72,9 @@ public record BanditTier(float health, float spread, int raise, Range burst, Ran
     public record Outfit(Weight weight, Map<EquipmentSlot, ItemStack> worn) implements WeightedEntry {
         /** An item by its id, or with components. */
         static final Codec<ItemStack> ITEM = Codec.withAlternative(ItemStack.SINGLE_ITEM_CODEC, ItemStack.SIMPLE_ITEM_CODEC);
+        static final Codec<Weight> WEIGHT = Codec.intRange(0, 1_000_000).xmap(Weight::of, Weight::asInt);
         static final Codec<Outfit> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Weight.CODEC.optionalFieldOf("weight", Weight.of(1)).forGetter(Outfit::weight),
+                WEIGHT.optionalFieldOf("weight", Weight.of(1)).forGetter(Outfit::weight),
                 ITEM.optionalFieldOf("head").forGetter(o -> o.in(EquipmentSlot.HEAD)),
                 ITEM.optionalFieldOf("chest").forGetter(o -> o.in(EquipmentSlot.CHEST)),
                 ITEM.optionalFieldOf("legs").forGetter(o -> o.in(EquipmentSlot.LEGS)),

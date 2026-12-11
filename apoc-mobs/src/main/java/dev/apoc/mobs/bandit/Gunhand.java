@@ -99,7 +99,8 @@ public final class Gunhand {
             return;
         }
         unseen = 0;
-        bandit.getLookControl().setLookAt(foe, 30, 30);
+        Vec3 eye = bandit.getEyePosition(), body = foe.getBoundingBox().getCenter();
+        bandit.getLookControl().setLookAt(body.x, body.y, body.z, 30, 30);
         RandomSource random = bandit.getRandom();
         switch (doing) {
             case NOTHING -> turn(Doing.RAISING, tier.raise());
@@ -107,8 +108,7 @@ public final class Gunhand {
                 if (--left <= 0) turn(Doing.FIRING, tier.burst().sample(random));
             }
             case FIRING -> {
-                Vec3 eye = bandit.getEyePosition();
-                if (bandit.getViewVector(1).dot(foe.getBoundingBox().getCenter().subtract(eye).normalize()) < FACING) return;
+                if (bandit.getViewVector(1).dot(body.subtract(eye).normalize()) < FACING) return;
                 if (gun.fire(bandit, aim(eye, foe, tier.spread(), random), bandit.distanceTo(foe)) && --left <= 0) {
                     turn(Doing.WAITING, tier.pause().sample(random));
                 }

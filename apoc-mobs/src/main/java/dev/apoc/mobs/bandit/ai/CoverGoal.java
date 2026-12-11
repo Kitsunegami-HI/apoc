@@ -20,6 +20,8 @@ public class CoverGoal extends Goal {
 
     private final Bandit bandit;
     private @Nullable Path way;
+    /** Whether it has looked for a way out this time. */
+    private boolean looked;
 
     public CoverGoal(Bandit bandit) {
         this.bandit = bandit;
@@ -29,7 +31,9 @@ public class CoverGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = bandit.getTarget();
-        if (target == null || !bandit.hands().reloading() || hidden(bandit.position(), target)) return false;
+        if (!bandit.hands().reloading()) looked = false;
+        if (target == null || !bandit.hands().reloading() || looked || hidden(bandit.position(), target)) return false;
+        looked = true;
         way = wayOut(target);
         return way != null;
     }

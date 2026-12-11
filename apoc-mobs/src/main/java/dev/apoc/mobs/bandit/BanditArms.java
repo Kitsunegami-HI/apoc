@@ -32,7 +32,7 @@ public record BanditArms(ResourceLocation tier, List<Arm> weapons) {
     /** A weapon: an item by its id, or with components. */
     public record Arm(Weight weight, ItemStack item) implements WeightedEntry {
         static final Codec<Arm> CODEC = RecordCodecBuilder.create(i -> i.group(
-                Weight.CODEC.optionalFieldOf("weight", Weight.of(1)).forGetter(Arm::weight),
+                BanditTier.Outfit.WEIGHT.optionalFieldOf("weight", Weight.of(1)).forGetter(Arm::weight),
                 BanditTier.Outfit.ITEM.fieldOf("item").forGetter(Arm::item)
         ).apply(i, Arm::new));
 

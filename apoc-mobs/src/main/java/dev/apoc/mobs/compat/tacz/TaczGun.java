@@ -32,8 +32,9 @@ public final class TaczGun implements Firearm {
         Firearms.register(TaczGun::of);
     }
 
+    /** Those fed straight out of what their bearer carries, a bandit cannot feed. */
     private static @Nullable Firearm of(ItemStack stack) {
-        return data(stack).isPresent() ? GUN : null;
+        return data(stack).isPresent() && !IGun.getIGunOrNull(stack).useInventoryAmmo(stack) ? GUN : null;
     }
 
     /** What its gun pack says of the gun; nothing if it is none, or of a pack that is gone. */
