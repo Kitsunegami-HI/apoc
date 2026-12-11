@@ -6,16 +6,21 @@ import com.tacz.guns.api.client.animation.ObjectAnimationRunner;
 import com.tacz.guns.api.event.common.GunDrawEvent;
 import com.tacz.guns.api.event.common.GunFireEvent;
 import com.tacz.guns.api.event.common.GunFireSelectEvent;
+import com.tacz.guns.api.event.common.GunShootEvent;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.gun.FireMode;
 import com.tacz.guns.client.gameplay.ClientAmmoCount;
 import com.tacz.guns.client.input.InspectKey;
 import com.tacz.guns.client.resource.GunDisplayInstance;
+import com.tacz.guns.client.sound.SoundPlayManager;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.GunsConfig;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
+import dev.apoc.guns.wear.Jams;
+import dev.apoc.guns.wear.Wears;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -33,6 +38,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * What the screen shows of the gun in hand, in place of what TaCZ does: which gun it is, and no more. How it fires, for a
@@ -48,7 +54,7 @@ final class GunHud {
     private static final int WHITE = 0xFFFFFFFF, MUTED = 0xFFB0B0B0, RIGHT = 6, LINE = 11;
 
     private static long lookedUntil, modeUntil;
-    private static boolean held;
+    private static boolean held, clearing;
     private static float was;
 
     private GunHud() {}
@@ -62,6 +68,7 @@ final class GunHud {
         Tacz.listen(EventPriority.NORMAL, GunFireEvent.class, event -> {
             if (event.getLogicalSide().isClient() && event.getShooter() == Minecraft.getInstance().player) lookedUntil = 0;
         });
+        Tacz.listen(EventPriority.LOWEST, true, GunShootEvent.class, GunHud::stuck);
         Tacz.listen(EventPriority.NORMAL, GunDrawEvent.class, event -> {
             if (event.getLogicalSide().isClient() && event.getEntity() == Minecraft.getInstance().player) lookedUntil = modeUntil = 0;
         });
@@ -72,6 +79,16 @@ final class GunHud {
 
     private static ResourceLocation tacz(String path) {
         return ResourceLocation.fromNamespaceAndPath("tacz", path);
+    }
+
+    /** The player pulls the trigger of one that does not fire. */
+    private static void stuck(GunShootEvent event) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        ItemStack gun = event.getGunItemStack();
+        if (!event.getLogicalSide().isClient() || event.getShooter() != player || !Jams.stuck(gun, player)) return;
+        TimelessAPI.getGunDisplay(gun).ifPresent(display -> SoundPlayManager.playDryFireSound(player, display));
+        player.displayClientMessage(Jams.jammed(gun) ? Component.translatable("gui.apoc_guns.jammed", Component.keybind(InspectKey.INSPECT_KEY.getName()))
+                : Component.translatable("gui.apoc_guns.worn_out"), true);
     }
 
     // --- looking it over
@@ -88,9 +105,13 @@ final class GunHud {
         }
         AnimationController animations = TimelessAPI.getGunDisplay(gun).map(GunDisplayInstance::getAnimationStateMachine).map(states -> states.getAnimationController()).orElse(null);
         float now = animations == null ? 0 : looked(animations);
+        if (pressed) {
+            clearing = Jams.jammed(gun); // for that the key is to clear it, and it is not looked over
+            if (clearing) PacketDistributor.sendToServer(new Jams.Payload());
+        }
         // One whose pack has no animation for it is looked over at once.
         boolean none = animations == null || !animations.containPrototype("inspect") && !animations.containPrototype("inspect_empty");
-        if (now >= HALF_WAY && was < HALF_WAY || pressed && none) lookedUntil = Util.getMillis() + LOOKED;
+        if (!clearing && (now >= HALF_WAY && was < HALF_WAY || pressed && none)) lookedUntil = Util.getMillis() + LOOKED;
         was = now;
     }
 
@@ -137,6 +158,11 @@ final class GunHud {
         }
     }
 
+    /** How a gun with {@code left} of itself left does. */
+    private static String condition(double left) {
+        return left <= 0 ? "out" : left < GunsConfig.jamsBelow() ? "bad" : left < GunsConfig.spreadsBelow() ? "worn" : "good";
+    }
+
     /** What there is to see of a gun looked over, and what there is for it. */
     private static List<Component> lines(LocalPlayer player, ItemStack gun, IGun item) {
         List<Component> lines = new ArrayList<>();
@@ -147,6 +173,7 @@ final class GunHud {
             if (rounds + chambered > 0) lines.add(Component.translatable("gui.apoc_guns.looked.next", RoundTypes.name(Loads.nextIn(gun))));
         }
         int spare = Magazines.spare(player.getInventory(), gun);
+        lines.addFirst(Component.translatable("gui.apoc_guns.looked.wear." + condition(Wears.of(gun).left())));
         if (spare >= 0) {
             lines.add(Component.translatable("gui.apoc_guns.looked.magazines", spare));
         } else {

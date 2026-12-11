@@ -16,6 +16,12 @@ import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
+import dev.apoc.guns.wear.Jams;
+import dev.apoc.guns.wear.Repairs;
+import dev.apoc.guns.wear.Wear;
+import dev.apoc.guns.wear.Wears;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.GunWear;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.Map;
@@ -24,7 +30,10 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Unit;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
@@ -33,7 +42,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -71,6 +82,13 @@ public final class ApocGuns {
                             .xmap(size -> size.left(), size -> size.<Either<Magazine.Size, String>>map(Either::left).orElseGet(() -> Either.right("none"))))
                     .networkSynchronized(ByteBufCodecs.optional(Magazine.Size.STREAM_CODEC)));
 
+    /** On a gun: how worn it is. One without this is new. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Wear>> WEAR = COMPONENTS.registerComponentType("wear",
+            type -> type.persistent(Wear.CODEC).networkSynchronized(Wear.STREAM_CODEC));
+    /** On a gun: it has jammed. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Unit>> JAMMED = COMPONENTS.registerComponentType("jammed",
+            type -> type.persistent(Unit.CODEC).networkSynchronized(StreamCodec.unit(Unit.INSTANCE)));
+
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
     public static final Map<Tier, DeferredBlock<ReloadingBenchBlock>> BENCHES = new EnumMap<>(Tier.class);
 
@@ -107,7 +125,9 @@ public final class ApocGuns {
                 .build());
     }
 
-    public ApocGuns(IEventBus modBus) {
+    public ApocGuns(IEventBus modBus, ModContainer container) {
+        container.registerConfig(ModConfig.Type.SERVER, GunsConfig.SPEC);
+        ApocServices.provide(GunWear.KEY, new Wears(), MODID);
         COMPONENTS.register(modBus);
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
@@ -116,7 +136,9 @@ public final class ApocGuns {
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
                 .playToClient(RoundTypes.Payload.TYPE, RoundTypes.Payload.STREAM_CODEC, (payload, context) -> RoundTypes.Payload.received(payload))
-                .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload)));
+                .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload))
+                .playToClient(Repairs.Payload.TYPE, Repairs.Payload.STREAM_CODEC, (payload, context) -> Repairs.Payload.received(payload))
+                .playToServer(Jams.Payload.TYPE, Jams.Payload.STREAM_CODEC, (payload, context) -> Jams.clear((ServerPlayer) context.player())));
         modBus.addListener((FMLCommonSetupEvent event) -> Tacz.start());
     }
 

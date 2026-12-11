@@ -235,6 +235,25 @@ public final class Loads {
         return given + others;
     }
 
+    /** Whether {@code gun} has any rounds in it. One that is fed out of its holder's inventory has none. */
+    public static boolean holdsRounds(ItemStack gun) {
+        GunData data = data(gun);
+        return data != null && data.getReloadData().getType() != FeedType.INVENTORY && count(gun, data) > 0;
+    }
+
+    /** The round that {@code gun} fires next comes out of it, to {@code whose}. */
+    public static void eject(LivingEntity whose, ItemStack gun) {
+        if (!holdsRounds(gun)) return;
+        settle(gun);
+        GunData data = data(gun);
+        IGun item = (IGun) gun.getItem();
+        Round round = gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(1)).runs().getFirst().round();
+        if (chambered(gun, data) > 0) item.setBulletInBarrel(gun, false);
+        else item.setCurrentAmmoCount(gun, item.getCurrentAmmoCount(gun) - 1);
+        settle(gun);
+        if (returnsAmmo(whose, gun, data)) give(whose, ammunition(data.getAmmoId(), round, 1));
+    }
+
     /** Whether rounds taken out of it go back to them, as TaCZ has it. */
     private static boolean returnsAmmo(LivingEntity whose, ItemStack gun, GunData data) {
         return IGunOperator.fromLivingEntity(whose).needCheckAmmo() && !data.getReloadData().isInfinite() && data.getReloadData().getType() != FeedType.FUEL

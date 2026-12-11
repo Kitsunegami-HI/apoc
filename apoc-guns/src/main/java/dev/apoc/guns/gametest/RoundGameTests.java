@@ -403,7 +403,8 @@ public final class RoundGameTests {
         return bullet;
     }
 
-    private static float hurt(GameTestHelper h, EntityKineticBullet bullet) {
+    /** How much {@code bullet} hurts it, in all. */
+    static float hurt(GameTestHelper h, EntityKineticBullet bullet) {
         return (float) hits(h, bullet).stream().mapToDouble(LivingIncomingDamageEvent::getOriginalAmount).sum();
     }
 

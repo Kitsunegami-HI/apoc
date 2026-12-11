@@ -67,5 +67,13 @@
   "gui.apoc_guns.looked.next": "下一发：%s",
   "gui.apoc_guns.looked.magazines": "有弹的弹匣：%s",
   "gui.apoc_guns.looked.ammunition": "备用子弹：%s",
-  "unlock.apoc_guns.arcane_reloading_bench.text": "这种台子怎么造。"
+  "unlock.apoc_guns.arcane_reloading_bench.text": "这种台子怎么造。",
+  "gui.apoc_guns.looked.wear.good": "枪况：良好",
+  "gui.apoc_guns.looked.wear.worn": "枪况：旧了，打得散",
+  "gui.apoc_guns.looked.wear.bad": "枪况：很旧，会卡壳",
+  "gui.apoc_guns.looked.wear.out": "枪况：报废，打不响",
+  "gui.apoc_guns.wear": "枪况：%s",
+  "gui.apoc_guns.wear.most": "枪况：%s，最多修到 %s",
+  "gui.apoc_guns.jammed": "卡壳了，按 %s 排除",
+  "gui.apoc_guns.worn_out": "枪报废了，打不响"
 }

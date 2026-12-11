@@ -13,6 +13,7 @@ import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
+import dev.apoc.guns.wear.Wears;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -29,8 +30,8 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /** A special round from the trigger to the target. */
 public final class GunEvents {
-    /** On a bullet: which special round it is. */
-    private static final String ROUND = ApocGuns.id("round").toString();
+    /** On a bullet: which special round it is; and how much of its damage it does, for the wear of the gun it is out of. */
+    private static final String ROUND = ApocGuns.id("round").toString(), WORN = ApocGuns.id("worn").toString();
     private static final ResourceKey<DamageType> CORE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("core_breaker"));
     private static final ResourceKey<DamageType> CORE_THROUGH_ARMOR = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("core_breaker_ignore_armor"));
 
@@ -53,15 +54,24 @@ public final class GunEvents {
         Tacz.listen(EventPriority.NORMAL, EntityJoinLevelEvent.class, GunEvents::fired);
         Tacz.listen(EventPriority.NORMAL, EntityHurtByGunEvent.Pre.class, GunEvents::hits);
         Tacz.listen(EventPriority.NORMAL, ItemStackedOnOtherEvent.class, GunEvents::stacked);
+        Wears.listen();
     }
 
     /**
-     * What the round being fired makes of one of the gun's values, which TaCZ asks for as it fires it ({@code function} is
+     * What the round being fired, and the gun's wear, make of one of its values, which TaCZ asks for as it fires it ({@code function} is
      * what it would have a gun's script change it with).
      */
     public static <T> T change(T value, ItemStack gun, LivingEntity shooter, String function, String what) {
         // The damage is asked for as a bullet hits, when the gun has long had another round in it.
         if (!function.equals("modify_property") || what.equals("damage")) return value;
+        value = byRound(value, gun, shooter, what);
+        if (!what.equals("inaccuracy") || !(value instanceof Float wide)) return value;
+        @SuppressWarnings("unchecked")
+        T wider = (T) Float.valueOf((float) (wide * Wears.spread(gun, shooter)));
+        return wider;
+    }
+
+    private static <T> T byRound(T value, ItemStack gun, LivingEntity shooter, String what) {
         RoundType round = Loads.next(gun).flatMap(RoundTypes::get).orElse(null);
         GunData data = round == null ? null : Loads.data(gun);
         if (data == null) return value;
@@ -72,10 +82,14 @@ public final class GunEvents {
     private static void fired(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof EntityKineticBullet bullet) || !(bullet.getOwner() instanceof LivingEntity shooter)) return;
         Loads.next(shooter.getMainHandItem()).ifPresent(round -> bullet.getPersistentData().putString(ROUND, round.toString()));
+        double damage = Wears.damage(shooter.getMainHandItem(), shooter);
+        if (damage < 1) bullet.getPersistentData().putDouble(WORN, damage);
     }
 
     private static void hits(EntityHurtByGunEvent.Pre event) {
-        if (event.getLogicalSide().isClient() || !(event.getBullet() instanceof EntityKineticBullet bullet) || !bullet.getPersistentData().contains(ROUND)) return;
+        if (event.getLogicalSide().isClient() || !(event.getBullet() instanceof EntityKineticBullet bullet)) return;
+        if (bullet.getPersistentData().contains(WORN)) event.setBaseAmount((float) (event.getBaseAmount() * bullet.getPersistentData().getDouble(WORN)));
+        if (!bullet.getPersistentData().contains(ROUND)) return;
         Optional<RoundType> type = Optional.ofNullable(ResourceLocation.tryParse(bullet.getPersistentData().getString(ROUND))).flatMap(RoundTypes::get);
         if (type.isEmpty()) return;
         event.setBaseAmount(type.get().change("damage", bullet.getAmmoId(), event.getBaseAmount()));

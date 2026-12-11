@@ -9,16 +9,19 @@ import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Tacz;
+import dev.apoc.guns.wear.Wear;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -39,6 +42,7 @@ public final class GunsClient {
         GunHud.register(modBus);
         BenchRenderer.register(modBus);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
+        modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.MODERN_KINETIC_GUN.get(), GunsClient::bar));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(Calibres.LISTENER));
@@ -46,6 +50,21 @@ public final class GunsClient {
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
         Tacz.listen(EventPriority.LOWEST, true, GunFireEvent.class, Recoil::kicked); // even if it was not fired after all
+    }
+
+    private static String percent(double share) {
+        return Math.round(share * 100) + "%";
+    }
+
+    /** How worn a gun is, as vanilla shows it of tools; and dark, what it cannot have again. */
+    private static boolean bar(GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {
+        Wear wear = stack.get(ApocGuns.WEAR);
+        if (wear == null) return false;
+        int left = (int) Math.round(13 * wear.left()), most = (int) Math.round(13 * wear.most());
+        graphics.fill(RenderType.guiOverlay(), x + 2, y + 13, x + 15, y + 15, 0xFF000000);
+        graphics.fill(RenderType.guiOverlay(), x + 2 + most, y + 13, x + 15, y + 14, 0xFF4A2A2A);
+        graphics.fill(RenderType.guiOverlay(), x + 2, y + 13, x + 2 + left, y + 14, 0xFF000000 | Mth.hsvToRgb((float) wear.left() / 3, 1, 1));
+        return false;
     }
 
     private static MutableComponent run(Rounds.Run run) {
@@ -60,6 +79,11 @@ public final class GunsClient {
         }
         String madeBy = stack.get(ApocGuns.MADE_BY);
         if (madeBy != null) event.getToolTip().add(Component.translatable("gui.apoc_guns.made_by", madeBy).withStyle(ChatFormatting.DARK_GREEN));
+        Wear wear = stack.get(ApocGuns.WEAR);
+        if (wear != null) {
+            event.getToolTip().add((wear.most() < 1 ? Component.translatable("gui.apoc_guns.wear.most", percent(wear.left()), percent(wear.most())) : Component.translatable("gui.apoc_guns.wear", percent(wear.left())))
+                    .withStyle(ChatFormatting.GRAY));
+        }
         Rounds loaded = !stack.has(ApocGuns.LOADED) || !Tacz.known() ? null : stack.getItem() instanceof MagazineItem ? MagazineItem.in(stack) : Loads.in(stack);
         if (stack.getItem() instanceof MagazineItem) {
             event.getToolTip().add(Component.translatable("gui.apoc_guns.holds", MagazineItem.in(stack).size(), MagazineItem.holds(stack)).withStyle(ChatFormatting.GRAY));
