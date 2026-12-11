@@ -171,6 +171,15 @@ public final class FxScenes {
         // first trip of a session misses the most without it, so "with" goes first and has nothing made easy for it.
         SCENES.add(new Scene("redraw_on", () -> RedrawScene.start(true), RedrawScene.MIN_WAIT, RedrawScene::tick));
         SCENES.add(new Scene("redraw_off", () -> RedrawScene.start(false), RedrawScene.MIN_WAIT, RedrawScene::tick));
+        // A corridor underground, lit white, red, both, white with red on the other side of the wall, and by a broken lamp;
+        // then what it takes of a frame.
+        SCENES.add(new Scene("light_white", LightScenes::white, LightScenes.WAIT));
+        SCENES.add(new Scene("light_red", LightScenes::red, LightScenes.WAIT));
+        SCENES.add(new Scene("light_mixed", LightScenes::mixed, LightScenes.WAIT));
+        SCENES.add(new Scene("light_beside", LightScenes::beside, LightScenes.WAIT));
+        SCENES.add(new Scene("light_broken_on", LightScenes::brokenOn, LightScenes.WAIT));
+        SCENES.add(new Scene("light_broken_out", LightScenes::brokenOut, LightScenes.WAIT));
+        SCENES.add(new Scene("light_timed", LightScenes::timedStart, LightScenes.TIMED_END + 4, LightScenes::timedTick));
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
@@ -310,6 +319,7 @@ public final class FxScenes {
         FxClient.clearDissolves();
         AtmosphereClient.reset();
         BeamScenes.clear();
+        LightScenes.clear();
         FxClock.hold(null);
         frames = 0;
         sceneTicks = 0;
@@ -362,6 +372,7 @@ public final class FxScenes {
         addSubjects(level);
         BlockScenes.build(level);
         AtmosphereScenes.build(level);
+        LightScenes.build(level);
     }
 
     /** Things to dissolve, to the left of the pillars: no AI, so they stay put and face the camera. */

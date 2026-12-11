@@ -13,6 +13,11 @@ public final class FxConfig {
                     "for another reason.")
             .define("redrawAfterLevelChange", true);
 
+    /** See {@link dev.apoc.fx.client.light.LocalLights}. */
+    public static final ModConfigSpec.BooleanValue LOCAL_LIGHTS = BUILDER
+            .comment("Lamps of a colour, and lamps that flicker: tint and darken what they light. Off, they are white and steady.")
+            .define("localLights", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FxConfig() {}
@@ -21,4 +26,10 @@ public final class FxConfig {
     public static boolean redrawAfterLevelChange() {
         return !SPEC.isLoaded() || REDRAW_AFTER_LEVEL_CHANGE.get();
     }
+
+    /** Whether {@link #LOCAL_LIGHTS} is on; on until the file is read. */
+    public static boolean localLights() {
+        return !SPEC.isLoaded() || LOCAL_LIGHTS.get();
+    }
+
 }

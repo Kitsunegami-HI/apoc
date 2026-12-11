@@ -153,10 +153,10 @@ public final class MilitaryBlocks {
                     litProp(MapColor.COLOR_YELLOW, 0.5f, 2.0f, SoundType.METAL, 15).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> INDUSTRIAL_LAMP = reg("industrial_lamp",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.CEILING_LAMP, false, true,
-                    litProp(MapColor.METAL, 0.5f, 2.0f, SoundType.METAL, 13).noOcclusion()));
+                    flickeringProp(MapColor.METAL, 0.5f, 2.0f, SoundType.METAL, 13).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> EMERGENCY_BEACON = reg("emergency_beacon",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.BEACON, true, true,
-                    litProp(MapColor.COLOR_RED, 0.5f, 2.0f, SoundType.GLASS, 10).noOcclusion()));
+                    flickeringProp(MapColor.COLOR_RED, 0.5f, 2.0f, SoundType.GLASS, 10).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> EXIT_SIGN = reg("exit_sign",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_SIGN, true, true,
                     litProp(MapColor.COLOR_GREEN, 0.5f, 2.0f, SoundType.METAL, 6).noOcclusion()));
@@ -375,6 +375,13 @@ public final class MilitaryBlocks {
             MapColor color, float hardness, float blast, SoundType sound, int lightLevel) {
         return prop(color, hardness, blast, sound)
                 .lightLevel(s -> s.getValue(PowerState.STATE) == PowerState.ON ? lightLevel : 0);
+    }
+
+    /** A lamp that shines when it is broken too, if none too well: the client has it flicker. */
+    private static BlockBehaviour.Properties flickeringProp(
+            MapColor color, float hardness, float blast, SoundType sound, int lightLevel) {
+        return litProp(color, hardness, blast, sound, lightLevel)
+                .lightLevel(s -> s.getValue(PowerState.STATE) == PowerState.OFF ? 0 : lightLevel);
     }
 
     private static BlockBehaviour.Properties decalProp() {

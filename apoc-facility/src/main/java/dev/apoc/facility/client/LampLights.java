@@ -1,0 +1,36 @@
+package dev.apoc.facility.client;
+
+import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.military.MilitaryBlocks;
+import dev.apoc.facility.military.PowerState;
+import dev.apoc.fx.client.light.Flicker;
+import dev.apoc.fx.client.light.LocalLight;
+import dev.apoc.fx.client.light.LocalLights;
+import net.minecraft.world.level.block.Block;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+
+/** The lamps' light, as apoc-fx draws it: a beacon's is red, a broken lamp's flickers. */
+@EventBusSubscriber(modid = ApocFacility.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
+public final class LampLights {
+    private LampLights() {}
+
+    @SubscribeEvent
+    static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            lamp(MilitaryBlocks.EMERGENCY_BEACON.get(), 0xFF3020, 0.92f, 0.6f);
+            lamp(MilitaryBlocks.INDUSTRIAL_LAMP.get(), 0xFFFFFF, 0, 0);
+            lamp(MilitaryBlocks.FLOODLIGHT.get(), 0xFFFFFF, 0, 0);
+        });
+    }
+
+    private static void lamp(Block block, int color, float tint, float glow) {
+        LocalLights.register(block, state -> {
+            int reach = state.getLightEmission();
+            boolean broken = state.getValue(PowerState.STATE) == PowerState.BROKEN;
+            return reach == 0 ? null : new LocalLight(color, tint, reach, broken ? Flicker.FAULTY : Flicker.STEADY, broken ? Math.max(glow, 0.2f) : glow);
+        });
+    }
+}
