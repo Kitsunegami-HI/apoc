@@ -1,29 +1,51 @@
 package dev.apoc.raid.gametest;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.entity.ShootResult;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.builder.AttachmentItemBuilder;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.api.item.gun.FireMode;
+import com.tacz.guns.crafting.GunSmithTableRecipe;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.compat.tacz.TaczLoot;
 import dev.apoc.raid.loot.LootPool;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.repository.PackRepository;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.validation.DirectoryValidator;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
+import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /** With Timeless and Classics Zero installed ({@link GunModTests}): a real gun fired. */
@@ -93,6 +115,46 @@ public final class TaczGameTests {
         ItemStack none = GunItemBuilder.create().setId(ApocRaid.id("no_such_gun")).forceBuild(h.getLevel().registryAccess());
         h.assertFalse(loot.known(none), "a gun of a pack that is not there may be found");
         h.assertTrue(loot.known(new ItemStack(Items.STICK)), "a stick may not be found");
+        h.succeed();
+    }
+
+    /**
+     * Every attachment, and the guns there are blueprints of, are made of things found, and the other guns as TaCZ has it:
+     * raid's recipes take the place of its. With the packs in the order a new world has them in, which puts TaCZ's own
+     * beneath every mod's; here they are in another.
+     */
+    @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
+    public static void attachmentsAreMadeOfWhatIsFound(GameTestHelper h) {
+        Set<String> blueprints = Set.of("gun/minigun", "gun/hm50b", "gun/rpg7", "gun/deagle_golden");
+        RegistryOps<JsonElement> ops = new ConditionalOps<>(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), ICondition.IContext.EMPTY);
+        PackRepository packs = ServerPacksSource.createPackRepository(h.getLevel().getServer().getWorldPath(LevelResource.DATAPACK_DIR), new DirectoryValidator(path -> true));
+        MinecraftServer.configurePackRepository(packs, WorldDataConfiguration.DEFAULT, false, false);
+        int made = 0;
+        try (MultiPackResourceManager data = new MultiPackResourceManager(PackType.SERVER_DATA, packs.openAllSelected())) {
+            for (Map.Entry<ResourceLocation, Resource> file : data.listResources("recipe", id -> id.getNamespace().equals("tacz")).entrySet()) {
+                String path = file.getKey().getPath().substring("recipe/".length()).replace(".json", "");
+                if (!path.startsWith("attachments/") && !path.startsWith("gun/")) continue;
+                // As they are loaded: one whose conditions do not hold is none.
+                GunSmithTableRecipe recipe;
+                try (Reader json = file.getValue().openAsReader()) {
+                    recipe = (GunSmithTableRecipe) Recipe.CONDITIONAL_CODEC.parse(ops, JsonParser.parseReader(json)).getOrThrow()
+                            .orElseThrow(() -> new AssertionError(path + " is left out by its conditions")).carrier();
+                }
+                boolean found = recipe.getInputs().stream().flatMap(in -> Arrays.stream(in.getIngredient().getItems()))
+                        .anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(ApocRaid.MODID));
+                boolean wanted = path.startsWith("attachments/") || blueprints.contains(path);
+                h.assertTrue(found == wanted, path + (wanted ? " wants nothing that is found" : " is not as TaCZ has it") + ", with the packs " + packs.getSelectedIds());
+                if (!wanted) continue;
+                made++;
+                recipe.init(h.getLevel().registryAccess());
+                ItemStack result = recipe.getOutput();
+                h.assertTrue(!result.isEmpty() && new TaczLoot().known(result) && recipe.getInputs().stream().allMatch(in -> in.getIngredient().getItems().length > 0),
+                        path + " makes " + result + " of " + recipe.getInputs());
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        h.assertTrue(made == 104 + 4, made + " recipes want things that are found");
         h.succeed();
     }
 

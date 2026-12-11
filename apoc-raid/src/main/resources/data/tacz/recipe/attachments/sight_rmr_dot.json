@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "type": "tacz:gun_smith_table_crafting",
+  "materials": [
+    {"item": {"item": "apoc_raid:dry_batteries"}, "count": 2},
+    {"item": {"item": "minecraft:redstone"}, "count": 1},
+    {"item": {"item": "minecraft:glass_pane"}, "count": 1}
+  ],
+  "result": {"type": "attachment", "id": "tacz:sight_rmr_dot"}
+}
