@@ -12,18 +12,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Tells a thermal imager's buffers what is an item and what is the one who holds it. require = 0: without it both are warm. */
+/**
+ * For a thermal imager what someone holds is not drawn: it is not warm, and that it hides its holder the world's depth
+ * tells. Nor is an item of another mod's then asked to draw itself where it does not expect to. require = 0: without
+ * this items are warm.
+ */
 @Mixin(ItemRenderer.class)
 public abstract class ItemRendererMixin {
-    @Inject(method = "render", at = @At("HEAD"), require = 0)
-    private void apoc_fx$itemBegins(ItemStack stack, ItemDisplayContext context, boolean left, PoseStack pose, MultiBufferSource buffers,
-                                    int light, int overlay, BakedModel model, CallbackInfo ci) {
-        if (buffers instanceof HeatBuffers heat) heat.item(true);
-    }
-
-    @Inject(method = "render", at = @At("RETURN"), require = 0)
-    private void apoc_fx$itemEnds(ItemStack stack, ItemDisplayContext context, boolean left, PoseStack pose, MultiBufferSource buffers,
-                                  int light, int overlay, BakedModel model, CallbackInfo ci) {
-        if (buffers instanceof HeatBuffers heat) heat.item(false);
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true, require = 0)
+    private void apoc_fx$noItems(ItemStack stack, ItemDisplayContext context, boolean left, PoseStack pose, MultiBufferSource buffers,
+                                 int light, int overlay, BakedModel model, CallbackInfo ci) {
+        if (buffers instanceof HeatBuffers) ci.cancel();
     }
 }

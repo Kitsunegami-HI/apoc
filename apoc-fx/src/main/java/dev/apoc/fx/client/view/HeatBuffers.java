@@ -33,7 +33,6 @@ public final class HeatBuffers implements MultiBufferSource {
     private final Batch heatproof = new Batch(WHITE, VertexFormat.Mode.QUADS);
     private float warmth;
     private boolean burning;
-    private int items;
 
     HeatBuffers() {}
 
@@ -41,12 +40,6 @@ public final class HeatBuffers implements MultiBufferSource {
     void next(float newWarmth, boolean burns) {
         warmth = newWarmth;
         burning = burns;
-        items = 0;
-    }
-
-    /** An item is being drawn, or is done: what someone holds is not warm. */
-    public void item(boolean begins) {
-        items += begins ? 1 : -1;
     }
 
     @Override
@@ -59,7 +52,7 @@ public final class HeatBuffers implements MultiBufferSource {
             batch = new Batch(shows ? RenderTypeTexture.of(type) : null, type.mode());
             batches.put(type, batch);
         }
-        float share = burning ? 1 : items > 0 ? 0 : batch.armour ? ARMOUR : 1;
+        float share = burning || !batch.armour ? 1 : ARMOUR;
         return batch.begin(Math.round(warmth * share * 255), burning ? 255 : 0);
     }
 
