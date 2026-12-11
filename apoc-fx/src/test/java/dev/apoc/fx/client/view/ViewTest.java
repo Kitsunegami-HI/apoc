@@ -39,7 +39,7 @@ class ViewTest {
         try (var files = Files.list(FILES.resolve("view"))) {
             there = files.map(f -> f.getFileName().toString().replace(".json", "")).collect(Collectors.toSet());
         }
-        assertTrue(there.containsAll(GOGGLES) && there.contains("torch"), there.toString());
+        assertTrue(there.containsAll(GOGGLES) && there.containsAll(List.of("torch", "headlamp", "weapon_light", "thermal")), there.toString());
         for (String name : there) {
             View view = view(name);
             assertEquals(view, read(View.CODEC, View.CODEC.encodeStart(JsonOps.INSTANCE, view).getOrThrow()), name);
@@ -51,7 +51,7 @@ class ViewTest {
     /** Everything a preset says is known, and a number that is none other than the file says. */
     @Test
     void presetsKeepToTheRanges() throws IOException {
-        for (String name : List.of("old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor", "torch")) {
+        for (String name : List.of("old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor", "torch", "headlamp", "weapon_light", "thermal")) {
             for (Map.Entry<String, JsonElement> group : file("view/" + name + ".json").entrySet()) {
                 if (!group.getValue().isJsonObject()) continue;
                 keepsTo(name, View.DIALS.stream().filter(d -> d.group().equals(group.getKey())).toList(), group.getValue().getAsJsonObject());
@@ -79,10 +79,40 @@ class ViewTest {
                 assertTrue(view.grain().amount() < before.grain().amount(), name + " has less grain");
                 assertTrue(view.picture().blur() <= before.picture().blur(), name + " is no less clear");
                 assertTrue(view.shape().circles() >= before.shape().circles(), name + " is no narrower");
+                assertTrue(view.glow().dazzle() < before.glow().dazzle(), name + " is dazzled less");
             }
             before = view;
         }
-        assertEquals(View.Kind.LAMP, view("torch").kind());
+        assertTrue(before.glow().dazzle() > 0, "but all of them are");
+    }
+
+    @Test
+    void theHeadlampIsWiderAndDimmerThanTheTorch() throws IOException {
+        View torch = view("torch"), headlamp = view("headlamp");
+        assertEquals(View.Kind.LAMP, torch.kind());
+        assertEquals(View.Kind.LAMP, headlamp.kind());
+        assertTrue(headlamp.shape().radius() > torch.shape().radius());
+        assertTrue(headlamp.shape().softness() > torch.shape().softness());
+        assertTrue(headlamp.picture().gain() < torch.picture().gain());
+        assertTrue(headlamp.picture().range() < torch.picture().range());
+    }
+
+    @Test
+    void theLightOnAGunIsNarrowerAndReachesFurtherThanTheTorch() throws IOException {
+        View torch = view("torch"), weapon = view("weapon_light");
+        assertEquals(View.Kind.LAMP, weapon.kind());
+        assertTrue(weapon.shape().radius() < torch.shape().radius());
+        assertTrue(weapon.shape().softness() < torch.shape().softness());
+        assertTrue(weapon.picture().range() > torch.picture().range());
+    }
+
+    /** It takes no light to see by. */
+    @Test
+    void theThermalImagerHasTheWorldDrawnAsBrightAsCanBe() throws IOException {
+        View thermal = view("thermal");
+        assertEquals(View.Kind.THERMAL, thermal.kind());
+        assertEquals(1, thermal.picture().light());
+        assertEquals(0, thermal.glow().dazzle());
     }
 
     @Test
@@ -92,6 +122,7 @@ class ViewTest {
         assertEquals(0, view.picture().range());
         assertEquals(View.Shape.STANDARD, view.shape());
         assertEquals(View.GAIN.standard(), view.picture().gain());
+        assertEquals(0, view.glow().dazzle(), "nothing dazzles that does not say so");
         for (Dial d : View.DIALS) assertTrue(d.standard() >= d.min() && d.standard() <= d.max(), d.name());
         assertTrue(View.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"kind\": \"goggles\", \"shape\": {\"circles\": 3}}")).isError());
         assertTrue(View.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"kind\": \"spoon\"}")).isError());
