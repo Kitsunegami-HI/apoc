@@ -1,0 +1,15 @@
+{
+  "kinds": {
+    "pistol": 1500,
+    "smg": 2500,
+    "rifle": 2500,
+    "dmr": 1200,
+    "sniper": 600,
+    "shotgun": 800,
+    "mg": 5000,
+    "rpg": 100
+  },
+  "guns": {
+    "tacz:minigun": 20000
+  }
+}

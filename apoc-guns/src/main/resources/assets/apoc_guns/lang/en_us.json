@@ -67,5 +67,13 @@
   "gui.apoc_guns.looked.next": "Next: %s",
   "gui.apoc_guns.looked.magazines": "Loaded magazines: %s",
   "gui.apoc_guns.looked.ammunition": "Spare rounds: %s",
-  "unlock.apoc_guns.arcane_reloading_bench.text": "How one is built."
+  "unlock.apoc_guns.arcane_reloading_bench.text": "How one is built.",
+  "gui.apoc_guns.looked.wear.good": "Condition: good",
+  "gui.apoc_guns.looked.wear.worn": "Condition: worn, it shoots wide",
+  "gui.apoc_guns.looked.wear.bad": "Condition: bad, it jams",
+  "gui.apoc_guns.looked.wear.out": "Condition: worn out",
+  "gui.apoc_guns.wear": "Condition: %s",
+  "gui.apoc_guns.wear.most": "Condition: %s, can be repaired to %s",
+  "gui.apoc_guns.jammed": "Jammed: %s to clear it",
+  "gui.apoc_guns.worn_out": "Worn out"
 }
