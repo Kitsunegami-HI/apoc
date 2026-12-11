@@ -10,6 +10,7 @@ import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
 import java.util.Optional;
@@ -88,10 +89,10 @@ public final class GunEvents {
         event.setDamageSource(part, new DamageSource(event.getBullet().registryAccess().holderOrThrow(type), was.getDirectEntity(), was.getEntity()));
     }
 
-    /** An ammo box only counts what is in it: special rounds would be ordinary ones once in it, so they do not go in. */
+    /** An ammo box only counts what is in it: those that are anything but ordinary would be ordinary ones once in it, so they do not go in. */
     private static void stacked(ItemStackedOnOtherEvent event) {
         if (event.getClickAction() != ClickAction.SECONDARY) return;
-        if (isBox(event.getCarriedItem()) && event.getStackedOnItem().has(ApocGuns.ROUND) || isBox(event.getStackedOnItem()) && event.getCarriedItem().has(ApocGuns.ROUND)) {
+        if (isBox(event.getCarriedItem()) && !Round.of(event.getStackedOnItem()).equals(Round.ORDINARY) || isBox(event.getStackedOnItem()) && !Round.of(event.getCarriedItem()).equals(Round.ORDINARY)) {
             event.setCanceled(true);
         }
     }

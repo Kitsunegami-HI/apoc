@@ -5,7 +5,9 @@
   },
   "filter": {
     "block": [
-      {"namespace": "tacz", "path": "^(index|recipes?)/attachments/ammo_mod_(fmj|he|hp|i|overpressure_recoil|slug)\\.json$"}
+      {"namespace": "tacz", "path": "^(index|recipes?)/attachments/ammo_mod_(fmj|he|hp|i|overpressure_recoil|slug)\\.json$"},
+      {"namespace": "tacz", "path": "^recipes?/ammo/.*\\.json$"},
+      {"namespace": "tacz", "path": "^recipe/ammo_workbench\\.json$"}
     ]
   }
 }

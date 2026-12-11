@@ -133,29 +133,27 @@ public final class TaczGameTests {
     }
 
     /**
-     * TaCZ's recipes as raid has them. Attachments, and the guns there are blueprints of, are made of things found; rounds of
-     * brass and powder, or wiring and military powder for them; the large calibres, the ammo mods and the magazines not at
-     * all. Its other guns are as TaCZ has them. With the packs in the order a new world has them in, which puts TaCZ's own beneath
+     * TaCZ's recipes as raid has them. Attachments, and the guns there are blueprints of, are made of things found; the ammo
+     * mods and the magazines not at all. Its other guns, and its rounds, are as TaCZ has them. With the packs in the order a new world has them in, which puts TaCZ's own beneath
      * every mod's; here they are in another.
      */
     @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
     public static void recipesWantWhatIsFound(GameTestHelper h) {
         Set<String> blueprints = Set.of("gun/minigun", "gun/hm50b", "gun/rpg7", "gun/deagle_golden");
-        Set<String> calibres = Set.of("ammo/338", "ammo/50bmg", "ammo/40mm", "ammo/rpg_rocket");
         RegistryOps<JsonElement> ops = new ConditionalOps<>(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), ICondition.IContext.EMPTY);
         PackRepository packs = ServerPacksSource.createPackRepository(h.getLevel().getServer().getWorldPath(LevelResource.DATAPACK_DIR), new DirectoryValidator(path -> true));
         MinecraftServer.configurePackRepository(packs, WorldDataConfiguration.DEFAULT, false, false);
-        int ofFound = 0, rounds = 0, gone = 0;
+        int ofFound = 0, gone = 0;
         try (MultiPackResourceManager data = new MultiPackResourceManager(PackType.SERVER_DATA, packs.openAllSelected())) {
             for (Map.Entry<ResourceLocation, Resource> file : data.listResources("recipe", id -> id.getNamespace().equals("tacz")).entrySet()) {
                 String path = file.getKey().getPath().substring("recipe/".length()).replace(".json", "");
-                if (!path.startsWith("attachments/") && !path.startsWith("gun/") && !path.startsWith("ammo/")) continue;
+                if (!path.startsWith("attachments/") && !path.startsWith("gun/")) continue;
                 // As they are loaded: one whose conditions do not hold is none.
                 Optional<WithConditions<Recipe<?>>> loaded;
                 try (Reader json = file.getValue().openAsReader()) {
                     loaded = Recipe.CONDITIONAL_CODEC.parse(ops, JsonParser.parseReader(json)).getOrThrow();
                 }
-                boolean none = calibres.contains(path) || path.startsWith("attachments/ammo_mod_") || path.contains("extended_mag");
+                boolean none = path.startsWith("attachments/ammo_mod_") || path.contains("extended_mag");
                 h.assertTrue(loaded.isEmpty() == none, path + (none ? " can be made" : " cannot be made") + ", with the packs " + packs.getSelectedIds());
                 if (none) {
                     gone++;
@@ -166,12 +164,6 @@ public final class TaczGameTests {
                 h.assertTrue(!recipe.getOutput().isEmpty() && new TaczLoot().known(recipe.getOutput()), path + " makes " + recipe.getOutput());
                 List<Ingredient> wants = recipe.getInputs().stream().map(GunSmithTableIngredient::getIngredient).toList();
                 h.assertTrue(wants.stream().allMatch(in -> in.getItems().length > 0), path + " wants something there is none of");
-                if (path.startsWith("ammo/")) {
-                    h.assertTrue(wants.size() == 2 && wants.stream().anyMatch(in -> in.test(new ItemStack(Items.COPPER_INGOT)) && in.test(goods("scrap_wiring")))
-                            && wants.stream().anyMatch(in -> in.test(new ItemStack(Items.GUNPOWDER)) && in.test(goods("military_powder"))), path + " is not of brass and powder");
-                    rounds++;
-                    continue;
-                }
                 boolean found = wants.stream().flatMap(in -> Arrays.stream(in.getItems())).anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(ApocRaid.MODID));
                 boolean wanted = path.startsWith("attachments/") || blueprints.contains(path);
                 h.assertTrue(found == wanted, path + (wanted ? " wants nothing that is found" : " is not as TaCZ has it"));
@@ -180,12 +172,8 @@ public final class TaczGameTests {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        h.assertTrue(ofFound == 86 + 4 && rounds == 21 && gone == 4 + 6 + 12, ofFound + " are of things found, " + rounds + " are rounds, " + gone + " are gone");
+        h.assertTrue(ofFound == 86 + 4 && gone == 6 + 12, ofFound + " are of things found, " + gone + " are gone");
         h.succeed();
-    }
-
-    private static ItemStack goods(String name) {
-        return new ItemStack(BuiltInRegistries.ITEM.get(ApocRaid.id(name)));
     }
 
     /** {@link LootValueGameTests#measure}, with the guns. */

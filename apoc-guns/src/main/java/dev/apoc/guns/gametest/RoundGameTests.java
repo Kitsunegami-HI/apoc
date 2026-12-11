@@ -1,5 +1,7 @@
 package dev.apoc.guns.gametest;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.tacz.guns.api.GunProperties;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.event.common.GunReloadEvent;
@@ -8,15 +10,18 @@ import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -349,7 +354,28 @@ public final class RoundGameTests {
                 Set<String> there = data.listResources(where, id -> id.getNamespace().equals("tacz")).keySet().stream().map(ResourceLocation::getPath).collect(Collectors.toCollection(TreeSet::new));
                 h.assertTrue(there.size() > 40 && there.stream().noneMatch(path -> path.contains("ammo_mod")), "there are " + there);
             }
+            // Nor is any ammunition made at its tables, nor the one for that; the others are as they were.
+            Set<String> recipes = data.listResources("recipe", id -> id.getNamespace().equals("tacz")).keySet().stream().map(ResourceLocation::getPath).collect(Collectors.toCollection(TreeSet::new));
+            h.assertTrue(recipes.stream().noneMatch(path -> path.startsWith("recipe/ammo/")) && !recipes.contains("recipe/ammo_workbench.json") && recipes.contains("recipe/attachment_workbench.json")
+                    && recipes.contains("recipe/gun/ak47.json"), "there are " + recipes);
         }
+        h.succeed();
+    }
+
+    /** What ammunition is worth has to be said of every calibre: there is no recipe left to tell it by. */
+    @GameTest(template = "gametest/empty")
+    public static void everyCalibreHasAPrice(GameTestHelper h) {
+        Set<String> priced = new TreeSet<>();
+        try (Reader in = h.getLevel().getServer().getResourceManager().openAsReader(ApocGuns.id("apoc_trade/value/ammo.json"))) {
+            for (JsonElement special : JsonParser.parseReader(in).getAsJsonObject().getAsJsonArray("special")) {
+                h.assertTrue(special.getAsJsonObject().get("value").getAsDouble() > 0, "for nothing: " + special);
+                priced.add(special.getAsJsonObject().getAsJsonObject("item").getAsJsonObject("predicates").getAsJsonObject("minecraft:custom_data").get("AmmoId").getAsString());
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Set<String> all = TimelessAPI.getAllCommonAmmoIndex().stream().map(ammo -> ammo.getKey().toString()).filter(id -> id.startsWith("tacz:")).collect(Collectors.toCollection(TreeSet::new));
+        h.assertTrue(priced.equals(all), "priced are " + priced + ", and there are " + all);
         h.succeed();
     }
 
@@ -358,7 +384,7 @@ public final class RoundGameTests {
     /** Round, count, round, count… ; null for ordinary ones. */
     static Rounds rounds(Object... what) {
         Rounds rounds = Rounds.NONE;
-        for (int i = 0; i < what.length; i += 2) rounds = rounds.then(Rounds.of(Optional.ofNullable((ResourceLocation) what[i]), (int) what[i + 1]));
+        for (int i = 0; i < what.length; i += 2) rounds = rounds.then(Rounds.of(Round.of((ResourceLocation) what[i]), (int) what[i + 1]));
         return rounds;
     }
 

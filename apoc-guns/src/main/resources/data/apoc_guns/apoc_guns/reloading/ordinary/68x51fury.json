@@ -1,0 +1,19 @@
+{
+  "bench": "steel",
+  "ammo": [
+    "tacz:68x51fury"
+  ],
+  "box": 40,
+  "casing": {
+    "of": {
+      "tag": "apoc_guns:cartridge_brass"
+    },
+    "count": 15
+  },
+  "powder": {
+    "of": {
+      "tag": "apoc_guns:propellant"
+    },
+    "count": 5
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "bench": "wooden",
+  "ammo": [
+    "tacz:545x39"
+  ],
+  "box": 45,
+  "casing": {
+    "of": {
+      "tag": "apoc_guns:cartridge_brass"
+    },
+    "count": 13
+  },
+  "powder": {
+    "of": {
+      "tag": "apoc_guns:propellant"
+    },
+    "count": 3
+  }
+}
