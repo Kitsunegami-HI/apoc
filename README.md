@@ -19,6 +19,7 @@
 | `apoc-facility` | `apoc_facility` | 设施：搭军事基地用的方块，锁着的房间的墙、门、钥匙和磁卡 |
 | `apoc-guns` | `apoc_guns` | 枪：TaCZ 的附属，弹匣、特种弹、复装台、耐久 |
 | `testmods/jijtest` | — | 只做测试：几个 mod 内嵌不同版本的 lib 时，NeoForge 加载哪一份 |
+| `testmods/viewtuner` | `apoc_viewtuner` | 给负责人调样子用，不进整合包：在游戏里按 F6 拉滑条，调 apoc-fx 的黑夜、手电、夜视仪（策划案 apoc-fx 段“视野”） |
 | `gradle/apoc-mod.gradle` | — | 所有 mod 共用的构建：NeoForge、运行配置、mods.toml、内嵌库、测试 |
 | `docs/design` | — | 策划案和相关规格 |
 

@@ -19,6 +19,9 @@ import dev.apoc.fx.client.beam.LightBeams;
 import dev.apoc.fx.client.dissolve.DissolveOverlay;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import dev.apoc.fx.client.light.LocalLights;
+import dev.apoc.fx.client.view.BrightWorld;
+import dev.apoc.fx.client.view.ViewPass;
+import dev.apoc.fx.client.view.Views;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -40,6 +43,7 @@ import org.lwjgl.opengl.GL30;
  * <ol>
  *     <li>the atmosphere ({@link AtmosphereRenderer}): haze and flashes, particles, its grade and lens surface; and
  *     beams of light ({@link LightBeams}), after the particles and before the grade;</li>
+ *     <li>how the player sees ({@link Views}): in the dark, by a lamp, or through goggles;</li>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
  *     <li>how it looks to a player who is unwell ({@link Malaise});</li>
@@ -59,8 +63,8 @@ public final class FxPasses {
     /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere and the beams. */
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
-    /** {@code airDepth}: local lights, the atmosphere or the beams need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, airDepth, unwell;
+    /** {@code airDepth}: local lights, the atmosphere, the beams or a view need the two copies of the depth. */
+    private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, views, airDepth, unwell;
 
     private FxPasses() {}
 
@@ -72,8 +76,9 @@ public final class FxPasses {
         localLights = FxConfig.localLights() && LocalLights.frame();
         atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
         beams = LightBeams.frame();
+        views = Views.frame();
         unwell = Malaise.drawn();
-        airDepth = localLights || beams || atmosphere && AtmosphereRenderer.needsDepth();
+        airDepth = localLights || beams || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
         wantDepth = ScreenState.focus() != null || dissolving || airDepth;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
@@ -89,8 +94,14 @@ public final class FxPasses {
         main.bindWrite(true);
     }
 
+    /** After the frame; {@link #draw} does not come to it in a frame that shows no world. */
+    @SubscribeEvent
+    static void framePost(RenderFrameEvent.Post event) {
+        BrightWorld.end();
+    }
+
     private static boolean anyActive() {
-        return localLights || atmosphere || beams || unwell || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return localLights || atmosphere || beams || views || unwell || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -131,6 +142,7 @@ public final class FxPasses {
 
     /** Draws the passes over the main target. Called with the main target bound and its viewport set. */
     public static void draw() {
+        BrightWorld.end();
         Minecraft mc = Minecraft.getInstance();
         RenderTarget main = mc.getMainRenderTarget();
         boolean drew = false;
@@ -143,7 +155,7 @@ public final class FxPasses {
             return;
         }
 
-        if (localLights || atmosphere || beams) {
+        if (localLights || atmosphere || beams || views) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
             boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
@@ -154,6 +166,7 @@ public final class FxPasses {
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);
+            if (views) ViewPass.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, INV_VIEW_PROJ);
         }
 
         Timed<ScreenFocus> focus = ScreenState.focus();
@@ -161,7 +174,7 @@ public final class FxPasses {
             float w = focus.weight();
             Vec3 at = focus.effect().focus().resolve(mc.level, mc.getTimer().getGameTimeDeltaPartialTick(false));
             if (w > 0 && at != null) {
-                blurHalf(main, focus.effect().strength() * MAX_BLUR * main.height);
+                blurHalf(main, null, focus.effect().strength() * MAX_BLUR * main.height);
                 blit(main, copy, GL11.GL_NEAREST);
                 ShaderInstance sh = FxShaders.focus;
                 sh.setSampler("DiffuseSampler", copy.getColorTextureId());
@@ -179,7 +192,7 @@ public final class FxPasses {
         if (blur != null && FxShaders.composite != null) {
             float w = blur.weight();
             if (w > 0) {
-                blurHalf(main, blur.effect().strength() * MAX_BLUR * main.height);
+                blurHalf(main, null, blur.effect().strength() * MAX_BLUR * main.height);
                 blit(main, copy, GL11.GL_NEAREST);
                 ShaderInstance sh = FxShaders.composite;
                 sh.setSampler("DiffuseSampler", copy.getColorTextureId());
@@ -225,11 +238,19 @@ public final class FxPasses {
         main.bindWrite(true);
     }
 
-    /** Leaves {@code from} blurred by {@code radius} (in full-size pixels) in {@link #halfA}, worked at half size. */
-    private static void blurHalf(RenderTarget from, float radius) {
+    /**
+     * {@code from} blurred by {@code radius} (in full-size pixels), worked at half size; put through {@code first} before
+     * that, if there is one. For apoc-fx's own passes; good until the next.
+     */
+    public static RenderTarget blurHalf(RenderTarget from, @Nullable ShaderInstance first, float radius) {
         ShaderInstance sh = FxShaders.blur;
-        if (sh == null) return;
         blit(from, halfA, GL11.GL_LINEAR);
+        if (sh == null) return halfA;
+        if (first != null) {
+            first.setSampler("DiffuseSampler", halfA.getColorTextureId());
+            quad(first, halfB);
+            blit(halfB, halfA, GL11.GL_NEAREST);
+        }
         sh.safeGetUniform("Radius").set(radius / 2);
         sh.safeGetUniform("OutSize").set((float) halfA.width, (float) halfA.height);
         sh.safeGetUniform("BlurDir").set(1f, 0f);
@@ -238,6 +259,7 @@ public final class FxPasses {
         sh.safeGetUniform("BlurDir").set(0f, 1f);
         sh.setSampler("DiffuseSampler", halfB.getColorTextureId());
         quad(sh, halfA);
+        return halfA;
     }
 
     /** Copies colour from one target to another. For apoc-fx's own passes. */

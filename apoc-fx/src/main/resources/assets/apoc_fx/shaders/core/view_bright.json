@@ -1,0 +1,6 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:view_bright",
+  "samplers": [{ "name": "DiffuseSampler" }],
+  "uniforms": [{ "name": "Threshold", "type": "float", "count": 1, "values": [0.6] }]
+}

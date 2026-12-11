@@ -19,3 +19,7 @@ include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apo
 // Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
 include 'apoc-jijtest'
 project(':apoc-jijtest').projectDir = file('testmods/jijtest')
+
+// For the owner: a panel to set apoc-fx's views by in the running game. Not part of the pack.
+include 'apoc-viewtuner'
+project(':apoc-viewtuner').projectDir = file('testmods/viewtuner')

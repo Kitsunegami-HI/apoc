@@ -1,0 +1,33 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:view",
+  "samplers": [
+    { "name": "DiffuseSampler" },
+    { "name": "BlurSampler" },
+    { "name": "DepthSampler" },
+    { "name": "NearSampler" },
+    { "name": "LitSampler" }
+  ],
+  "uniforms": [
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] },
+    { "name": "Turn", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Night", "type": "float", "count": 3, "values": [0.0, 0.38, 0.02] },
+    { "name": "Kind", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Gloom", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Circles", "type": "float", "count": 1, "values": [1.0] },
+    { "name": "Shape", "type": "float", "count": 4, "values": [0.45, 0.4, 0.06, 0.3] },
+    { "name": "Outside", "type": "float", "count": 2, "values": [1.0, 0.0] },
+    { "name": "LitOrigin", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "LitSize", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "Bulge", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Reach", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Picture", "type": "float", "count": 4, "values": [1.0, 1.0, 0.0, 0.0] },
+    { "name": "Tint", "type": "float", "count": 3, "values": [1.0, 1.0, 1.0] },
+    { "name": "Soft", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Lines", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "Grain", "type": "float", "count": 3, "values": [0.0, 2.0, 0.0] },
+    { "name": "Glow", "type": "float", "count": 1, "values": [0.0] }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "kind": "goggles",
+  "shape": {"circles": 4, "radius": 0.48, "spread": 0.38, "softness": 0.03, "outside": 1.0, "highlights": 0.0, "vignette": 0.18, "bulge": 0.06},
+  "picture": {"light": 0.6, "gain": 1.75, "contrast": 1.15, "haze": 0.02, "phosphor": 1.0, "color": "#72FF80", "blur": 0.0, "lines": 0, "range": 0},
+  "grain": {"amount": 0.04, "size": 2.0, "specks": 0.0},
+  "glow": {"amount": 0.45, "threshold": 0.65, "reach": 0.025}
+}
