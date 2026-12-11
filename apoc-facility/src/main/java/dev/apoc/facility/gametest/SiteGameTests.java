@@ -124,7 +124,7 @@ public final class SiteGameTests {
             }
         }
         h.assertTrue(door != null, "the safehouse has no locked door");
-        return new Built(level, site, find(h, level, box, MilitaryBlocks.RATION_BOX.get()), find(h, level, box, MilitaryBlocks.STEEL_FOOTLOCKER.get()), door);
+        return new Built(level, site, find(h, level, box, MilitaryBlocks.RATION_BOX.get()), find(h, level, box, MilitaryBlocks.EQUIPMENT_CRATE.get()), door);
     }
 
     private static List<ChunkPos> around(ChunkPos at) {

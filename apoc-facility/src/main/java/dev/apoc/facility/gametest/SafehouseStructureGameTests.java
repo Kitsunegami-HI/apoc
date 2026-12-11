@@ -165,6 +165,13 @@ public final class SafehouseStructureGameTests {
         h.assertBlockPresent(MilitaryBlocks.MESS_TABLE.get(), origin.offset(10, 1, 7));
         h.assertBlockPresent(MilitaryBlocks.RATION_BOX.get(), origin.offset(4, 1, 14));
         h.assertBlockPresent(MilitaryBlocks.MILITARY_HOSPITAL_BED_HEAD.get(), origin.offset(17, 2, 8));
+        var bedHead = h.getBlockState(origin.offset(17, 2, 8));
+        var bedFoot = h.getBlockState(origin.offset(16, 2, 8));
+        h.assertTrue(bedHead.is(MilitaryBlocks.MILITARY_HOSPITAL_BED_HEAD.get())
+                && bedHead.getValue(HorizontalPropBlock.FACING) == Direction.EAST
+                && bedFoot.is(MilitaryBlocks.MILITARY_HOSPITAL_BED_FOOT.get())
+                && bedFoot.getValue(HorizontalPropBlock.FACING) == Direction.EAST,
+                "Hospital bed pair at (16..17,2,8) must both face EAST: head=" + bedHead + " foot=" + bedFoot);
         h.assertBlockPresent(MilitaryBlocks.VITAL_MONITOR.get(), origin.offset(16, 2, 9));
         h.assertBlockPresent(MilitaryBlocks.FIRST_AID_KIT.get(), origin.offset(14, 2, 8));
         h.assertBlockPresent(MilitaryBlocks.STEEL_FOOTLOCKER.get(), origin.offset(16, 2, 12));

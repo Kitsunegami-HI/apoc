@@ -66,10 +66,13 @@ def build_variant(theme_name: str) -> StructureBuilder:
 
     # Building apron & irregular outer clearing (X=6..26, Z=7..17, margins remain structure_void)
     b.fill(7, 0, 7, 24, 0, 16, "apoc_facility:weathered_concrete")
+    b.set(7, 0, 17, t["path_edge"])
+    b.set(6, 0, 16, t["path_edge"])
+    b.set(6, 0, 17, t["path_edge"])
     for z in range(8, 16):
         b.set(6, 0, z, t["path_edge"])
         b.set(25, 0, z, t["gravel"] if z % 2 == 0 else t["path_edge"])
-    for x in range(8, 24):
+    for x in range(8, 26):
         b.set(x, 0, 17, t["path_edge"] if x % 2 == 0 else t["gravel"])
     b.clear_air(6, 1, 7, 26, 12, 17)
 
@@ -85,10 +88,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(11, 1, 6, "apoc_facility:traffic_barrier", {"facing": "north"})
     b.set(18, 1, 2, "apoc_facility:traffic_barrier", {"facing": "south"})
 
-    b.set(8, 1, 6, t["wall_trim"])
-    b.set(8, 2, 6, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
-    b.set(22, 1, 2, t["wall_trim"])
-    b.set(22, 2, 2, "apoc_facility:military_sign", {"facing": "south", "symbol": "hazard"})
+    # Mount warning signs directly on solid 2-tall walls (no floating sign stubs)
+    b.set(9, 3, 7, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
+    b.set(21, 3, 7, "apoc_facility:military_sign", {"facing": "north", "symbol": "hazard"})
 
     # Barrier gate (X=15, Z=6 facing east -> pole across Z=5..2)
     b.set(15, 1, 6, "apoc_facility:barrier_gate", {"facing": "east", "open": "false", "powered": "false"})
@@ -100,13 +102,15 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(15, 1, 7, "apoc_facility:gabion_barrier", {"facing": "north"})
     for sx in (9, 10, 13, 14):
         b.set(sx, 1, 7, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
+    b.set(13, 1, 6, "apoc_facility:ammo_crate", {"facing": "north"})
 
-    # Light perimeter razor/wire screen along side/rear apron only (checkpoint road stays open)
-    for z in range(9, 16):
-        b.set(25, 1, z, "apoc_facility:wire_mesh_fence")
-        b.set(25, 2, z, "apoc_facility:wire_mesh_fence")
-    for x in range(8, 25):
-        b.set(x, 1, 17, "apoc_facility:wire_mesh_fence")
+    # Continuous 2-tall wire-mesh screen with corner piers along side/rear apron (X=25 & Z=17)
+    for px, pz in ((25, 9), (25, 17), (8, 17)):
+        b.fill(px, 1, pz, px, 2, pz, t["wall_accent"])
+    for z in range(10, 17):
+        b.fill(25, 1, z, 25, 2, z, "apoc_facility:wire_mesh_fence")
+    for x in range(9, 25):
+        b.fill(x, 1, 17, x, 2, 17, "apoc_facility:wire_mesh_fence")
     b.set(25, 1, 8, "apoc_facility:razor_wire", {"facing": "north"})
 
     # --- 3. Guard Duty Room (X=8..14, Y=1..5, Z=8..16, interior floor at Y=2) ---------------------------------------
@@ -132,23 +136,24 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(9, 2, 10, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
     b.set(9, 2, 12, "apoc_facility:folding_table", {"facing": "east"})
     b.set(10, 2, 12, "apoc_facility:folding_chair", {"facing": "west"})
-    b.set(9, 2, 14, "apoc_facility:ration_box", {"facing": "east"})             # searchable #1
+    b.set(9, 2, 14, "apoc_facility:ration_box", {"facing": "east"})
     b.set(11, 2, 15, "apoc_facility:bunk_bed_frame", {"facing": "north"})
     b.set(12, 2, 15, "apoc_facility:sleeping_bag", {"facing": "north"})
+    b.set(13, 2, 15, "apoc_facility:steel_footlocker", {"facing": "north"})
+    b.set(13, 2, 11, "apoc_facility:tall_locker_bottom", {"facing": "west"})
+    b.set(13, 3, 11, "apoc_facility:tall_locker_top", {"facing": "west"})
     b.set(9, 3, 15, "apoc_facility:military_bulletin_board", {"facing": "north"})
     b.set(13, 2, 9, "apoc_facility:fire_extinguisher", {"facing": "west"})
     b.set(13, 3, 14, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
     b.set(11, 4, 12, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # Exterior stairs on West side (X=7, Z=15..11) from courtyard ground (feet Y=1 -> stair Y=1 at Z=15..11)
-    # Z=16 landing (feet Y=1), Z=15 stair Y=1 (feet Y=2), Z=14 Y=2 (3), Z=13 Y=3 (4), Z=12 Y=4 (5), Z=11 Y=5 (6)
-    for idx, z_pos in enumerate((15, 14, 13, 12, 11)):
+    # Exterior stairs on West side (X=7, Z=16..12) climbing to solid top landing (7, 5, 11) -> step East onto roof (8, 6, 11)
+    for idx, z_pos in enumerate((16, 15, 14, 13, 12)):
         sy = 1 + idx
         if sy > 1:
             b.fill(7, 1, z_pos, 7, sy - 1, z_pos, t["wall_accent"])
         b.set(7, sy, z_pos, t["stairs"], {"facing": "north", "half": "bottom", "shape": "straight"})
-    # Step up landing at X=7, Z=10? Wait Z=11 stair feet at Y=6 already! Then step right onto roof (8, 6, 11)!
-    #Wait: verify headroom at Z=11: Z=11 stair is at Y=5 (feet Y=6), stepping East into (8, 6, 11) (feet Y=6)!
+    b.fill(7, 1, 11, 7, 5, 11, t["wall_accent"])
 
     # --- 4. Locked Supply Vault (X=15..22, Y=0..6, Z=8..16, 6-sided 2-layer indestructible) --------------------------
     b.build_locked_vault(15, 0, 8, 22, 6, 16)
@@ -208,6 +213,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(24, 1, 10, "apoc_facility:fuel_jerrycan", {"facing": "north"})
     b.set(23, 1, 12, "apoc_facility:supply_pallet", {"facing": "east"})
     b.set(24, 1, 12, "apoc_facility:oil_drum", {"facing": "north"})
+    b.set(23, 1, 13, "apoc_facility:transit_case", {"facing": "west"})
 
     b.audit(
         locked_seeds=[(18, 2, 12)],

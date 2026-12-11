@@ -70,6 +70,350 @@ OPEN_DELTA = {
     "west": (-1, 0, 0),
 }
 
+DIR_VEC = OPEN_DELTA
+OPP = {"north": "south", "south": "north", "east": "west", "west": "east"}
+CW = {"north": "east", "east": "south", "south": "west", "west": "north"}
+CCW = {"north": "west", "west": "south", "south": "east", "east": "north"}
+# Model X=0 direction in world space for horizontal_y rotations (north=0, east=90, south=180, west=270)
+MODEL_X0_DIR = {"north": (-1, 0, 0), "east": (0, 0, -1), "south": (1, 0, 0), "west": (0, 0, 1)}
+
+AIR_LIKE = {"minecraft:air", "minecraft:cave_air", "minecraft:void_air", "minecraft:structure_void"}
+PANE_BLOCKS = {"apoc_facility:wire_mesh_fence", "minecraft:iron_bars"}
+FENCE_BLOCKS = {"minecraft:spruce_fence", "minecraft:birch_fence", "minecraft:oak_fence"}
+WALL_BLOCKS = {"apoc_facility:weathered_concrete_wall", "minecraft:sandstone_wall"}
+
+FULL_CUBE_BLOCKS = {
+    "apoc_facility:weathered_concrete",
+    "apoc_facility:reinforced_bunker_concrete",
+    "apoc_facility:reinforced_armor_lining",
+    "apoc_facility:reinforced_floor_plate",
+    "apoc_facility:reinforced_ceiling_beam",
+    "apoc_facility:reinforced_door_frame",
+    "apoc_facility:reinforced_viewport",
+    "apoc_facility:reinforced_vent_seal",
+    "apoc_facility:gabion_barrier",
+    "apoc_facility:warning_block",
+    "apoc_facility:vent_duct",
+    "apoc_facility:trailer_generator",
+    "apoc_facility:equipment_crate",
+    "apoc_facility:canteen_counter",
+    "apoc_facility:gun_workbench",
+    "apoc_facility:ammo_shelf",
+    "apoc_facility:server_rack",
+    "minecraft:gray_concrete",
+    "minecraft:light_gray_concrete",
+    "minecraft:white_concrete",
+    "minecraft:orange_concrete",
+    "minecraft:smooth_sandstone",
+    "minecraft:sandstone",
+    "minecraft:cut_sandstone",
+    "minecraft:cobblestone",
+    "minecraft:polished_deepslate",
+    "minecraft:deepslate_bricks",
+    "minecraft:spruce_planks",
+    "minecraft:birch_planks",
+    "minecraft:green_terracotta",
+    "minecraft:lime_terracotta",
+    "minecraft:orange_wool",
+    "minecraft:white_wool",
+    "minecraft:lime_wool",
+    "minecraft:green_wool",
+    "minecraft:light_gray_wool",
+    "minecraft:dirt",
+    "minecraft:coarse_dirt",
+    "minecraft:packed_mud",
+    "minecraft:gravel",
+    "minecraft:sand",
+    "minecraft:grass_block",
+}
+
+WALL_MOUNTED_BLOCKS = {
+    "apoc_facility:keycard_reader",
+    "apoc_facility:emergency_exit_button",
+    "apoc_facility:military_sign",
+    "apoc_facility:briefing_board",
+    "apoc_facility:military_bulletin_board",
+    "apoc_facility:exit_sign",
+    "apoc_facility:electric_breaker",
+    "apoc_facility:security_camera",
+    "apoc_facility:infrared_sensor",
+    "apoc_facility:broadcast_speaker",
+    "apoc_facility:vent_grate",
+    "apoc_facility:exhaust_fan",
+    "apoc_facility:emergency_beacon",
+    "apoc_facility:weapon_rack",
+    "apoc_facility:ordnance_rack",
+    "apoc_facility:hazmat_rack",
+}
+
+FRONT_FACING_FURNITURE = {
+    "apoc_facility:tall_locker_bottom",
+    "apoc_facility:tall_locker_top",
+    "apoc_facility:steel_wardrobe",
+    "apoc_facility:medicine_cabinet",
+    "apoc_facility:barracks_toilet",
+    "apoc_facility:barracks_washbasin",
+    "apoc_facility:radio_station",
+    "apoc_facility:rugged_terminal",
+    "apoc_facility:vital_monitor",
+    "apoc_facility:water_dispenser_military",
+    "apoc_facility:field_stove",
+    "apoc_facility:autoclave_sterilizer",
+    "apoc_facility:steel_footlocker",
+    "apoc_facility:server_rack",
+}
+
+TABLE_BLOCKS = {
+    "apoc_facility:folding_table",
+    "apoc_facility:tactical_map_table",
+    "apoc_facility:mess_table",
+    "apoc_facility:radio_station",
+    "apoc_facility:rugged_terminal",
+    "apoc_facility:gun_workbench",
+}
+
+
+def is_sturdy_face(name: str, props: dict[str, str], side_towards_target: str) -> bool:
+    """Whether the face of ``name`` pointing toward ``side_towards_target`` is a full sturdy square."""
+    if name in FULL_CUBE_BLOCKS:
+        return True
+    if name == "apoc_facility:industrial_shelf":
+        return props.get("condition", "stocked") != "collapsed"
+    if name.endswith("_slab"):
+        return props.get("type") == "double"
+    if name.endswith("_stairs"):
+        return props.get("facing") == OPP[side_towards_target]
+    return False
+
+
+def _compute_stair_shape(cells: dict, in_bounds_fn, x: int, y: int, z: int, props: dict[str, str]) -> str:
+    """Compute vanilla StairBlock shape (straight / inner_* / outer_*) from neighboring stairs."""
+    facing = props.get("facing", "north")
+    half = props.get("half", "bottom")
+
+    def get_cell(px: int, py: int, pz: int) -> tuple[str, dict[str, str]]:
+        if not in_bounds_fn(px, py, pz):
+            return ("minecraft:air", {})
+        c = cells.get((px, py, pz))
+        return (c[0], c[1]) if c is not None else ("minecraft:air", {})
+
+    dx, _, dz = DIR_VEC[facing]
+    bn, bp = get_cell(x + dx, y, z + dz)
+    if bn.endswith("_stairs") and bp.get("half", "bottom") == half:
+        bf = bp.get("facing", "north")
+        if bf in (CCW[facing], CW[facing]):
+            odx, _, odz = DIR_VEC[OPP[bf]]
+            cn, cp = get_cell(x + odx, y, z + odz)
+            if not (cn.endswith("_stairs") and cp.get("facing") == facing and cp.get("half", "bottom") == half):
+                return "outer_left" if bf == CCW[facing] else "outer_right"
+
+    fn, fp = get_cell(x - dx, y, z - dz)
+    if fn.endswith("_stairs") and fp.get("half", "bottom") == half:
+        ff = fp.get("facing", "north")
+        if ff in (CCW[facing], CW[facing]):
+            odx, _, odz = DIR_VEC[ff]
+            cn, cp = get_cell(x + odx, y, z + odz)
+            if not (cn.endswith("_stairs") and cp.get("facing") == facing and cp.get("half", "bottom") == half):
+                return "inner_left" if ff == CCW[facing] else "inner_right"
+
+    return "straight"
+
+
+def auto_connect_cells(cells: dict, in_bounds_fn) -> None:
+    """Compute baked connection blockstate properties for panes, fences, masonry walls, and stair corner shapes."""
+    dirs = (("north", 0, -1), ("east", 1, 0), ("south", 0, 1), ("west", -1, 0))
+
+    def nb_cell(px: int, py: int, pz: int) -> tuple[str, dict[str, str]]:
+        if not in_bounds_fn(px, py, pz):
+            return ("minecraft:air", {})
+        c = cells.get((px, py, pz))
+        return (c[0], c[1]) if c is not None else ("minecraft:air", {})
+
+    for (x, y, z), (name, props, nbt) in list(cells.items()):
+        if name in PANE_BLOCKS:
+            new_props = dict(props)
+            new_props["waterlogged"] = new_props.get("waterlogged", "false")
+            for dname, dx, dz in dirs:
+                nb, nbp = nb_cell(x + dx, y, z + dz)
+                connects = nb in PANE_BLOCKS or nb in WALL_BLOCKS or is_sturdy_face(nb, nbp, OPP[dname])
+                new_props[dname] = "true" if connects else "false"
+            cells[(x, y, z)] = (name, new_props, nbt)
+        elif name in FENCE_BLOCKS:
+            new_props = dict(props)
+            new_props["waterlogged"] = new_props.get("waterlogged", "false")
+            for dname, dx, dz in dirs:
+                nb, nbp = nb_cell(x + dx, y, z + dz)
+                connects = nb in FENCE_BLOCKS or is_sturdy_face(nb, nbp, OPP[dname])
+                new_props[dname] = "true" if connects else "false"
+            cells[(x, y, z)] = (name, new_props, nbt)
+        elif name in WALL_BLOCKS:
+            new_props = dict(props)
+            new_props["waterlogged"] = new_props.get("waterlogged", "false")
+            above_n, above_p = nb_cell(x, y + 1, z)
+            above_is_solid = (
+                above_n in WALL_BLOCKS or above_n in PANE_BLOCKS or is_sturdy_face(above_n, above_p, "north")
+            )
+            conn = {}
+            for dname, dx, dz in dirs:
+                nb, nbp = nb_cell(x + dx, y, z + dz)
+                connects = nb in WALL_BLOCKS or nb in PANE_BLOCKS or is_sturdy_face(nb, nbp, OPP[dname])
+                if not connects:
+                    conn[dname] = "none"
+                else:
+                    conn[dname] = "tall" if above_is_solid else "low"
+            straight_ns = conn["north"] != "none" and conn["south"] != "none" and conn["east"] == "none" and conn["west"] == "none"
+            straight_ew = conn["east"] != "none" and conn["west"] != "none" and conn["north"] == "none" and conn["south"] == "none"
+            up_needed = not (above_n in ("minecraft:air", "minecraft:structure_void") and (straight_ns or straight_ew))
+            new_props["up"] = "true" if up_needed else "false"
+            new_props.update(conn)
+            cells[(x, y, z)] = (name, new_props, nbt)
+        elif name.endswith("_stairs"):
+            new_props = dict(props)
+            new_props["half"] = new_props.get("half", "bottom")
+            new_props["shape"] = _compute_stair_shape(cells, in_bounds_fn, x, y, z, new_props)
+            cells[(x, y, z)] = (name, new_props, nbt)
+
+
+def audit_blockstates(cells: dict, in_bounds_fn) -> None:
+    """Assert zero orientation, pairing, wall-mounting, railing, or stair-walkability errors across all cells."""
+    def nb_cell(px: int, py: int, pz: int) -> tuple[str, dict[str, str]]:
+        if not in_bounds_fn(px, py, pz):
+            return ("minecraft:structure_void", {})
+        c = cells.get((px, py, pz))
+        return (c[0], c[1]) if c is not None else ("minecraft:structure_void", {})
+
+    errors: list[str] = []
+
+    for pos, (name, props, _nbt) in sorted(cells.items()):
+        x, y, z = pos
+        f = props.get("facing", "north")
+
+        # 1. Two-part hospital beds
+        if name == "apoc_facility:military_hospital_bed_head":
+            dx, _, dz = DIR_VEC[OPP[f]]
+            fn, fp = nb_cell(x + dx, y, z + dz)
+            if fn != "apoc_facility:military_hospital_bed_foot" or fp.get("facing") != f:
+                errors.append(f"Bed head@{pos} facing={f} missing matching foot at {(x+dx, y, z+dz)} (got {fn} {fp})")
+        elif name == "apoc_facility:military_hospital_bed_foot":
+            dx, _, dz = DIR_VEC[f]
+            hn, hp = nb_cell(x + dx, y, z + dz)
+            if hn != "apoc_facility:military_hospital_bed_head" or hp.get("facing") != f:
+                errors.append(f"Bed foot@{pos} facing={f} missing matching head at {(x+dx, y, z+dz)} (got {hn} {hp})")
+
+        # 2. Two-part weapon cases
+        elif name == "apoc_facility:weapon_case_left":
+            dx, dy, dz = MODEL_X0_DIR[f]
+            rn, rp = nb_cell(x + dx, y + dy, z + dz)
+            if rn != "apoc_facility:weapon_case_right" or rp.get("facing") != f:
+                errors.append(f"Weapon case left@{pos} facing={f} missing right at {(x+dx, y+dy, z+dz)} (got {rn} {rp})")
+        elif name == "apoc_facility:weapon_case_right":
+            dx, dy, dz = MODEL_X0_DIR[OPP[f]]
+            ln, lp = nb_cell(x + dx, y + dy, z + dz)
+            if ln != "apoc_facility:weapon_case_left" or lp.get("facing") != f:
+                errors.append(f"Weapon case right@{pos} facing={f} missing left at {(x+dx, y+dy, z+dz)} (got {ln} {lp})")
+
+        # 3. Two-tall lockers
+        elif name == "apoc_facility:tall_locker_bottom":
+            tn, tp = nb_cell(x, y + 1, z)
+            if tn != "apoc_facility:tall_locker_top" or tp.get("facing") != f:
+                errors.append(f"Tall locker bottom@{pos} facing={f} missing top above (got {tn} {tp})")
+        elif name == "apoc_facility:tall_locker_top":
+            bn, bp = nb_cell(x, y - 1, z)
+            if bn != "apoc_facility:tall_locker_bottom" or bp.get("facing") != f:
+                errors.append(f"Tall locker top@{pos} facing={f} missing bottom below (got {bn} {bp})")
+
+        # 4. Doors & double-door hinge symmetry
+        elif name.endswith("_door") and name != "apoc_facility:fallen_door":
+            if props.get("half") == "lower":
+                un, up = nb_cell(x, y + 1, z)
+                if un != name or up.get("half") != "upper" or up.get("facing") != f or up.get("hinge") != props.get("hinge"):
+                    errors.append(f"Door pair mismatch@{pos}: lower={props}, upper={un} {up}")
+                for sdir in (CCW[f], CW[f]):
+                    sdx, _, sdz = DIR_VEC[sdir]
+                    sn, sp = nb_cell(x + sdx, y, z + sdz)
+                    if sn == name and sp.get("half") == "lower" and sp.get("facing") == f:
+                        if sp.get("hinge") == props.get("hinge"):
+                            errors.append(f"Double door@{pos} and {(x+sdx, y, z+sdz)} share same hinge={props.get('hinge')}")
+
+        # 5. Walkable bottom stairs
+        elif name.endswith("_stairs") and props.get("half", "bottom") == "bottom":
+            dx, _, dz = DIR_VEC[f]
+            if nb_cell(x, y + 1, z)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x, y + 2, z)[0] not in NON_COLLIDING_PASSABLE:
+                errors.append(f"Stair@{pos} f={f} lacks 2-block headroom")
+            en, ep = nb_cell(x - dx, y, z - dz)
+            en_up, _ = nb_cell(x - dx, y + 1, z - dz)
+            en_dn, _ = nb_cell(x - dx, y - 1, z - dz)
+            if props.get("shape", "straight") == "straight":
+                if en not in NON_COLLIDING_PASSABLE or en_up not in NON_COLLIDING_PASSABLE:
+                    errors.append(f"Stair@{pos} f={f} entry blocked by {en}/{en_up} at {(x-dx, y, z-dz)}")
+                if en_dn in AIR_LIKE and not (y == 1 and en_dn == "minecraft:structure_void"):
+                    errors.append(f"Stair@{pos} f={f} entry lacks floor support at {(x-dx, y-1, z-dz)} (got {en_dn})")
+            nxt_up_n, _ = nb_cell(x + dx, y + 1, z + dz)
+            nxt_same_n, _ = nb_cell(x + dx, y, z + dz)
+            if nxt_up_n.endswith("_stairs"):
+                if nb_cell(x, y + 3, z)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 2, z + dz)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 3, z + dz)[0] not in NON_COLLIDING_PASSABLE:
+                    errors.append(f"Stair@{pos} f={f} lacks climbing headroom into {(x+dx, y+1, z+dz)}")
+            elif nxt_same_n not in AIR_LIKE and not nxt_same_n.endswith("_stairs"):
+                if nxt_up_n not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 2, z + dz)[0] not in NON_COLLIDING_PASSABLE:
+                    errors.append(f"Stair@{pos} f={f} top landing blocked at {(x+dx, y+1, z+dz)}..{(x+dx, y+2, z+dz)}")
+            else:
+                errors.append(f"Stair@{pos} f={f} leads into air/void at {(x+dx, y, z+dz)} (fwd y+1={nxt_up_n}, y={nxt_same_n})")
+
+        # 6. Wall-mounted props
+        if name in WALL_MOUNTED_BLOCKS:
+            bdx, _, bdz = DIR_VEC[OPP[f]]
+            fdx, _, fdz = DIR_VEC[f]
+            bn, _ = nb_cell(x + bdx, y, z + bdz)
+            fn, fp = nb_cell(x + fdx, y, z + fdz)
+            if bn in AIR_LIKE:
+                errors.append(f"Wall prop {name}@{pos} f={f} floating: back {(x+bdx, y, z+bdz)} is {bn}")
+            if name == "apoc_facility:hazmat_rack":
+                if nb_cell(x, y + 1, z)[0] not in AIR_LIKE:
+                    errors.append(f"Hazmat rack@{pos} upper half blocked at {(x, y+1, z)}")
+                if nb_cell(x + bdx, y + 1, z + bdz)[0] in AIR_LIKE:
+                    errors.append(f"Hazmat rack@{pos} f={f} upper back floating at {(x+bdx, y+1, z+bdz)}")
+            if is_sturdy_face(fn, fp, OPP[f]) or fn.endswith("_stairs"):
+                errors.append(f"Wall prop {name}@{pos} f={f} front blocked by {fn} at {(x+fdx, y, z+fdz)}")
+
+        # 7. Front-facing furniture / appliances
+        if name in FRONT_FACING_FURNITURE:
+            fdx, _, fdz = DIR_VEC[f]
+            fn, fp = nb_cell(x + fdx, y, z + fdz)
+            if is_sturdy_face(fn, fp, OPP[f]):
+                errors.append(f"Furniture {name}@{pos} f={f} faces directly into solid {fn} at {(x+fdx, y, z+fdz)}")
+
+        # 8. Folding chair facing adjacent table/console
+        if name == "apoc_facility:folding_chair":
+            adj_tables = [d for d, (dx, _, dz) in DIR_VEC.items() if nb_cell(x + dx, y, z + dz)[0] in TABLE_BLOCKS]
+            if adj_tables and f not in adj_tables:
+                errors.append(f"Folding chair@{pos} f={f} not facing adjacent table(s) {adj_tables}")
+
+        # 9. Mess bench parallel to adjacent mess_table
+        if name == "apoc_facility:mess_bench":
+            adj_t = [d for d, (dx, _, dz) in DIR_VEC.items() if nb_cell(x + dx, y, z + dz)[0] == "apoc_facility:mess_table"]
+            if adj_t:
+                along_x = f in ("north", "south")
+                if along_x and not any(d in ("north", "south") for d in adj_t):
+                    errors.append(f"Mess bench@{pos} f={f} perpendicular to mess_table at {adj_t}")
+                if not along_x and not any(d in ("east", "west") for d in adj_t):
+                    errors.append(f"Mess bench@{pos} f={f} perpendicular to mess_table at {adj_t}")
+
+        # 10. Catwalk railing support & rim orientation
+        if name == "apoc_facility:catwalk_railing":
+            if nb_cell(x, y - 1, z)[0] in AIR_LIKE:
+                errors.append(f"Catwalk railing@{pos} floating over air/void")
+            bdx, _, bdz = DIR_VEC[OPP[f]]
+            fdx, _, fdz = DIR_VEC[f]
+            rim_same_n, rim_same_p = nb_cell(x + bdx, y, z + bdz)
+            if is_sturdy_face(rim_same_n, rim_same_p, f):
+                errors.append(f"Catwalk railing@{pos} f={f} pressed against solid wall {rim_same_n} at {(x+bdx, y, z+bdz)}")
+            rim_dn_n, _ = nb_cell(x + bdx, y - 1, z + bdz)
+            in_dn_n, _ = nb_cell(x + fdx, y - 1, z + fdz)
+            if rim_dn_n not in AIR_LIKE and in_dn_n in AIR_LIKE:
+                errors.append(f"Catwalk railing@{pos} f={f} reversed: rim floor={rim_dn_n}, inner floor={in_dn_n}")
+
+    assert not errors, "Blockstate audit failed:\n  " + "\n  ".join(errors)
+
 THEMES: dict[str, dict[str, str]] = {
     "woodland": {
         "camo": "apoc_facility:camouflage_net",
@@ -321,87 +665,8 @@ class StructureBuilder:
                     self.set(x1, y, z, "apoc_facility:catwalk_railing", {"facing": "west"})
 
     def auto_connect_blocks(self) -> None:
-        """Compute baked connection blockstate properties for fences, iron bars, and masonry walls."""
-        pane_blocks = {"apoc_facility:wire_mesh_fence", "minecraft:iron_bars"}
-        fence_blocks = {"minecraft:spruce_fence", "minecraft:birch_fence", "minecraft:oak_fence"}
-        wall_blocks = {"apoc_facility:weathered_concrete_wall", "minecraft:sandstone_wall"}
-        solid_blocks = {
-            "apoc_facility:weathered_concrete",
-            "apoc_facility:reinforced_bunker_concrete",
-            "apoc_facility:reinforced_armor_lining",
-            "apoc_facility:reinforced_floor_plate",
-            "apoc_facility:reinforced_ceiling_beam",
-            "apoc_facility:reinforced_door_frame",
-            "apoc_facility:reinforced_viewport",
-            "apoc_facility:reinforced_vent_seal",
-            "apoc_facility:gabion_barrier",
-            "apoc_facility:warning_block",
-            "apoc_facility:vent_duct",
-            "apoc_facility:trailer_generator",
-            "apoc_facility:safehouse_generator",
-            "apoc_facility:equipment_crate",
-            "apoc_facility:canteen_counter",
-            "apoc_facility:gun_workbench",
-            "apoc_facility:ammo_shelf",
-            "minecraft:gray_concrete",
-            "minecraft:light_gray_concrete",
-            "minecraft:smooth_sandstone",
-            "minecraft:sandstone",
-            "minecraft:cut_sandstone",
-            "minecraft:cobblestone",
-            "minecraft:spruce_planks",
-            "minecraft:birch_planks",
-            "minecraft:orange_concrete",
-            "minecraft:white_concrete",
-            "minecraft:green_terracotta",
-            "minecraft:lime_terracotta",
-            "minecraft:orange_wool",
-            "minecraft:white_wool",
-            "minecraft:lime_wool",
-            "minecraft:green_wool",
-            "minecraft:light_gray_wool",
-        }
-        dirs = (("north", 0, -1), ("east", 1, 0), ("south", 0, 1), ("west", -1, 0))
-
-        def nb_name(px: int, py: int, pz: int) -> str:
-            if not (0 <= px < self.sx and 0 <= py < self.sy and 0 <= pz < self.sz):
-                return "minecraft:air"
-            return self.cells[(px, py, pz)][0]
-
-        for (x, y, z), (name, props, nbt) in list(self.cells.items()):
-            if name in pane_blocks:
-                new_props = dict(props)
-                new_props["waterlogged"] = new_props.get("waterlogged", "false")
-                for dname, dx, dz in dirs:
-                    nb = nb_name(x + dx, y, z + dz)
-                    new_props[dname] = "true" if (nb in pane_blocks or nb in solid_blocks or nb in wall_blocks) else "false"
-                self.cells[(x, y, z)] = (name, new_props, nbt)
-            elif name in fence_blocks:
-                new_props = dict(props)
-                new_props["waterlogged"] = new_props.get("waterlogged", "false")
-                for dname, dx, dz in dirs:
-                    nb = nb_name(x + dx, y, z + dz)
-                    new_props[dname] = "true" if (nb in fence_blocks or nb in solid_blocks or nb in wall_blocks) else "false"
-                self.cells[(x, y, z)] = (name, new_props, nbt)
-            elif name in wall_blocks:
-                new_props = dict(props)
-                new_props["waterlogged"] = new_props.get("waterlogged", "false")
-                above = nb_name(x, y + 1, z)
-                conn = {}
-                for dname, dx, dz in dirs:
-                    nb = nb_name(x + dx, y, z + dz)
-                    connects = nb in wall_blocks or nb in pane_blocks or nb in solid_blocks
-                    if not connects:
-                        conn[dname] = "none"
-                    else:
-                        above_is_solid = above in solid_blocks or above in wall_blocks
-                        conn[dname] = "tall" if above_is_solid else "low"
-                straight_ns = conn["north"] != "none" and conn["south"] != "none" and conn["east"] == "none" and conn["west"] == "none"
-                straight_ew = conn["east"] != "none" and conn["west"] != "none" and conn["north"] == "none" and conn["south"] == "none"
-                up_needed = not (above in ("minecraft:air", "minecraft:structure_void") and (straight_ns or straight_ew))
-                new_props["up"] = "true" if up_needed else "false"
-                new_props.update(conn)
-                self.cells[(x, y, z)] = (name, new_props, nbt)
+        """Compute baked connection blockstate properties for fences, iron bars, masonry walls, and stairs."""
+        auto_connect_cells(self.cells, lambda px, py, pz: 0 <= px < self.sx and 0 <= py < self.sy and 0 <= pz < self.sz)
 
     def _is_walkable_space(self, x: int, y: int, z: int) -> bool:
         if not (0 <= x < self.sx and 0 <= y < self.sy and 0 <= z < self.sz):
@@ -446,6 +711,9 @@ class StructureBuilder:
         unlocked_targets: list[tuple[int, int, int]],
         allow_weapons: bool = True,
     ) -> None:
+        self.auto_connect_blocks()
+        audit_blockstates(self.cells, lambda px, py, pz: 0 <= px < self.sx and 0 <= py < self.sy and 0 <= pz < self.sz)
+
         # 1. Namespace & forbidden blocks check
         for pos, (name, props, _nbt) in self.cells.items():
             ns = name.split(":", 1)[0]

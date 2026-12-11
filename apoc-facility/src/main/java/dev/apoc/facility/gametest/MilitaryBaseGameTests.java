@@ -3,10 +3,12 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.military.HorizontalPropBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.Registries;
@@ -18,6 +20,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.level.levelgen.structure.pieces.StructurePiecesBuilder;
@@ -190,6 +193,20 @@ public final class MilitaryBaseGameTests {
             h.assertBlockPresent(FacilityBlocks.VAULT_STEEL_DOOR.get(), relBase.offset(gp(69, 2, 79)));
             h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(47, -12, 54)));
             h.assertBlockPresent(MilitaryBlocks.MAGITECH_CONDUIT.get(), relBase.offset(gp(55, -12, 44)));
+
+            var f1Stair = level.getBlockState(absBase.offset(gp(40, -3, 61)));
+            h.assertTrue(f1Stair.getValue(StairBlock.FACING) == Direction.NORTH,
+                    "Underground stairwell Flight 1 at (40,-3,61) must face NORTH: " + f1Stair);
+            var f2Stair = level.getBlockState(absBase.offset(gp(47, -11, 58)));
+            h.assertTrue(f2Stair.getValue(StairBlock.FACING) == Direction.SOUTH,
+                    "Underground stairwell Flight 2 at (47,-11,58) must face SOUTH: " + f2Stair);
+            var bedHead = level.getBlockState(absBase.offset(gp(82, 1, 24)));
+            var bedFoot = level.getBlockState(absBase.offset(gp(81, 1, 24)));
+            h.assertTrue(bedHead.is(MilitaryBlocks.MILITARY_HOSPITAL_BED_HEAD.get())
+                    && bedHead.getValue(HorizontalPropBlock.FACING) == Direction.EAST
+                    && bedFoot.is(MilitaryBlocks.MILITARY_HOSPITAL_BED_FOOT.get())
+                    && bedFoot.getValue(HorizontalPropBlock.FACING) == Direction.EAST,
+                    "Infirmary hospital bed pair at (81..82,1,24) must both face EAST: head=" + bedHead + " foot=" + bedFoot);
 
             // Hermetic 2-layer seals: 5 surface vaults + entire underground blast monolith
             for (BlockPos seed : List.of(

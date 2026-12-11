@@ -79,7 +79,7 @@ public final class KeycardGameTests {
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theBaseLeadsFromGreenToRed(GameTestHelper h) {
         check(h, 0, "military_base", "military_base/woodland/start", "base_anchor", Map.of(
-                NONE, new Room(7, Map.of(FacilityItems.MILITARY_GREEN_KEYCARD, 0.06, FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.02)),
+                NONE, new Room(28, Map.of(FacilityItems.MILITARY_GREEN_KEYCARD, 0.06, FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.02)),
                 GREEN, new Room(3, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.3)),
                 YELLOW, new Room(2, Map.of(FacilityItems.BASE_BLUE_KEYCARD, 0.25)),
                 BLUE, new Room(5, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.5)),
@@ -91,7 +91,7 @@ public final class KeycardGameTests {
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theBunkerLeadsFromRedToPurple(GameTestHelper h) {
         check(h, 1, "bunker", "bunker/woodland/start", "bunker_anchor", Map.of(
-                NONE, new Room(25, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
+                NONE, new Room(35, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
                 RED, new Room(4, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
                 PURPLE, room(3), STORAGE, room(11), ARMORY, room(4)));
         h.succeed();
