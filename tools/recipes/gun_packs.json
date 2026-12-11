@@ -1,0 +1,37 @@
+{
+  "packs": {
+    "ww2": {"likely": 1, "attachments": ["cold_war"]},
+    "rainforest": {"likely": 1, "attachments": ["cold_war"]},
+    "eft": {"likely": 1, "attachments": ["modern"]},
+    "lradd": {"likely": 1, "attachments": ["modern"]},
+    "lrl": {"likely": 0.3, "attachments": ["modern"]},
+    "bluearchivejp": {"likely": 0.2, "attachments": ["modern"]},
+    "lycorisjp": {"likely": 0.2, "attachments": ["modern"]}
+  },
+  "tiers": {
+    "old": ["ww2:kar98k", "ww2:mosin*", "ww2:m1", "ww2:m1garand", "ww2:svt40", "ww2:g43", "ww2:g43s", "ww2:c96", "ww2:tt33", "ww2:auto5"],
+    "cold_war": ["ww2:*", "rainforest:*", "eft:akmn", "eft:ak74n", "eft:aks74un", "eft:aks74um", "eft:m9130*", "eft:toz106"],
+    "modern": ["*"]
+  },
+  "feed": {
+    "magazine": [
+      "ww2:m1", "ww2:m2", "ww2:m1928a1", "ww2:m1928a1d", "ww2:m1a1", "ww2:m3a1", "ww2:mp18", "ww2:mp28", "ww2:mp40", "ww2:mp41r", "ww2:pp19_01", "ww2:pps43", "ww2:ppsh41", "ww2:g43s", "ww2:stg44", "ww2:m1918a2",
+      "eft:deagle_l6", "eft:fn57", "eft:mp443", "eft:ucp", "eft:g36c", "eft:g36k", "eft:qbz95", "eft:fn_p90", "eft:ump", "eft:ak50", "eft:vks",
+      "lradd:xm8", "lradd:axmc", "lradd:m200", "lradd:malorian", "lradd:p250", "lradd:p90", "lradd:pp19", "lradd:mg42", "lrl:pp19_shark", "lrl:p90_*", "lycorisjp:chisato45",
+      "bluearchivejp:aru_psg", "bluearchivejp:midori_g3", "bluearchivejp:momoi_g3", "bluearchivejp:922mg5", "bluearchivejp:hinamg", "bluearchivejp:subaru_hk33", "bluearchivejp:serina_85", "bluearchivejp:fuuka_mp7", "bluearchivejp:atsuko_evo3",
+      "bluearchivejp:mikasmg", "bluearchivejp:rb31_miyako", "bluearchivejp:ayane_229", "bluearchivejp:iroha_38", "bluearchivejp:nagisa_ppk", "bluearchivejp:wf465_mod_s"
+    ],
+    "loose": ["rainforest:56", "ww2:c96", "ww2:kar98k", "ww2:mosin*", "ww2:m1garand", "ww2:auto5", "eft:mp133", "eft:mp153", "eft:rsh12", "eft:m9130*", "lrl:db_long_super"],
+    "kind": {"dmr": ["rainforest:frf2", "bluearchivejp:makoto2000"]}
+  },
+  "like": {
+    "lrl:ai_awp*": "tacz:ai_awp", "lrl:m700*": "tacz:m700", "lrl:ak12*": "tacz:ak12", "lrl:ak200*": "tacz:ak12", "lrl:ak47*": "tacz:ak47", "lrl:ash12*": "lradd:ash12", "lrl:aug*": "tacz:aug", "lrl:hk416d*": "tacz:hk416d", "lrl:m16a4*": "tacz:m16a4",
+    "lrl:m4a1*": "tacz:m4a1", "lrl:mdr_223*": "lradd:mdr_223", "lrl:mdr_308*": "lradd:mdr_308", "lrl:ngsw*": "tacz:mcx_spear_lt", "lrl:qbz191*": "tacz:qbz_191", "lrl:qbz95*": "tacz:qbz_95", "lrl:qbz_95*": "tacz:qbz_95", "lrl:rd704*": "tacz:ak47",
+    "lrl:sa58*": "lradd:sa58", "lrl:scar_l*": "tacz:scar_l", "lrl:spr_15*": "tacz:spr15hb", "lrl:db_long*": "tacz:db_long", "lrl:deagle*": "tacz:deagle", "lrl:glock_17*": "tacz:glock_17", "lrl:p320*": "tacz:p320", "lrl:hk_mp5a5*": "tacz:hk_mp5a5",
+    "lrl:mp7*": "tacz:hk_mp7a1", "lrl:p90*": "tacz:p90", "lrl:pp19*": "lradd:pp19", "lrl:ump45*": "tacz:ump45", "lrl:vector45*": "tacz:vector45",
+    "eft:aks74um": "eft:aks74un", "bluearchivejp:eoh_shield": "bluearchivejp:eoh", "bluearchivejp:wf465_mod_s": "bluearchivejp:wf465", "ww2:mosin*": "ww2:mosin38", "ww2:*": "ww2:mp40", "lradd:*": "lradd:mk47", "rainforest:*": "rainforest:vz64"
+  },
+  "sizes": {"eft:545x39_hp rifle": [30, 45, 60], "eft:762x39_hp rifle": [30, 40, 50], "eft:556x45_warmage rifle": [30, 45, 60]},
+  "rounds": {"lradd:arrow": 0.5, "lradd:nail": 0.2},
+  "big_bore": ["eft:127x99_hp", "eft:127x54_sts130pt", "eft:eft_m382", "bluearchivejp:eimi_sr_ammo", "bluearchivejp:hiyori_ammo", "bluearchivejp:ml139"]
+}

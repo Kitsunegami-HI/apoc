@@ -237,13 +237,9 @@ def write(out, id_, text, kind="recipe"):
     file.write_text(text, encoding="utf-8", newline="\n")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("pack", type=Path)
-    parser.add_argument("out", type=Path)
-    args = parser.parse_args()
-    price = prices()
-    recipes, types, bad = read_pack(args.pack)
+def rewrite(pack, out, price):
+    """Returns what was written, each as (how, what it makes, what that cost, costs now, the difference, of what); and what was not."""
+    recipes, types, bad = read_pack(pack)
     rows = []
     for id_, recipe in sorted(recipes.items()):
         result = recipe["result"]
@@ -252,7 +248,7 @@ def main():
         if kind == "ammo" and id_.startswith("tacz:"):
             continue  # apoc-guns takes TaCZ's own away
         if gone(kind, made, types):
-            write(args.out, id_, NONE)
+            write(out, id_, NONE)
             rows.append(("gone", made, 0, 0, 0, []))
             continue
         if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo"):
@@ -280,18 +276,27 @@ def main():
         rows.append((how, made, target * STEP, spent * STEP, off, materials))
         if kind == "ammo":
             (brass, sheets), (powder, charges) = materials
-            write(args.out, id_, NONE)
+            write(out, id_, NONE)
             only = {"neoforge:conditions": recipe["neoforge:conditions"]} if "neoforge:conditions" in recipe else {}
-            write(args.out, id_, json.dumps({**only, "bench": "steel", "ammo": [made], "box": result.get("count", 1),
+            write(out, id_, json.dumps({**only, "bench": "steel", "ammo": [made], "box": result.get("count", 1),
                                              "casing": {"of": {"tag": brass[1:]}, "count": sheets},
                                              "powder": {"of": {"tag": powder[1:]}, "count": charges}}, indent=2) + "\n", "apoc_guns/reloading")
             continue
         conditions = [{"type": "neoforge:mod_loaded", "modid": "tacz"}] + recipe.get("neoforge:conditions", [])
         lines = ",\n".join("    " + json.dumps({"item": {"tag": i[1:]} if i.startswith("#") else {"item": i}, "count": n}) for i, n in materials)
-        write(args.out, id_,
+        write(out, id_,
               f'{{\n  "neoforge:conditions": {json.dumps(conditions)},\n'
               '  "type": "tacz:gun_smith_table_crafting",\n'
               f'  "materials": [\n{lines}\n  ],\n  "result": {json.dumps(result, ensure_ascii=False)}\n}}\n')
+    return rows, bad
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("pack", type=Path)
+    parser.add_argument("out", type=Path)
+    args = parser.parse_args()
+    rows, bad = rewrite(args.pack, args.out, prices())
     for how, made, was, now, off, materials in sorted(rows):
         what = ", ".join(f"{item.split(':', 1)[1]} x{n}" for item, n in materials)
         print(f"{how:12} {made:38} {was:8.2f} -> {now:8.2f} {off:+6.1%}  {what}")

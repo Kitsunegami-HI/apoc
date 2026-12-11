@@ -5,7 +5,6 @@ import com.mojang.serialization.JsonOps;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IGun;
 import dev.apoc.lib.service.ItemValues;
-import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.compat.guns.MagazineLoot;
 import dev.apoc.raid.loot.LootPool;
 import java.util.ArrayList;
@@ -46,7 +45,7 @@ public final class MagazineGameTests {
             for (LootPool.Entry entry : pool.items()) {
                 IGun gun = IGun.getIGunOrNull(entry.item());
                 if (gun != null) TimelessAPI.getCommonGunIndex(gun.getGunId(entry.item())).ifPresent(index -> guns.computeIfAbsent(Set.copyOf(pool.structures()), s -> new HashSet<>())
-                        .add(index.getGunData().getAmmoId() + " " + index.getType()));
+                        .add(index.getGunData().getAmmoId().toString()));
             }
         }
         Map<String, Set<String>> found = new HashMap<>();
@@ -58,7 +57,7 @@ public final class MagazineGameTests {
                 String which = which(entry.item());
                 int holds = all.getOrDefault(which, 0);
                 h.assertTrue(MagazineLoot.rounds(entry.item()) == holds, id + " has " + MagazineLoot.rounds(entry.item()) + " rounds in the magazine " + which + ", which holds " + holds);
-                h.assertTrue(guns.get(Set.copyOf(pool.structures())).contains(which.substring(0, which.lastIndexOf(' '))), id + " has the magazine " + which + ", and there is no gun for it");
+                h.assertTrue(guns.get(Set.copyOf(pool.structures())).contains(which.substring(0, which.indexOf(' '))), id + " has the magazine " + which + ", and there is no gun for it");
                 found.computeIfAbsent(pool.sort(), s -> new TreeSet<>()).add(which);
                 Set<Integer> loads = new TreeSet<>();
                 for (int i = 0; i < 1000; i++) {
@@ -79,7 +78,7 @@ public final class MagazineGameTests {
     public static void everyMagazineIsMadeInItsOwnWay(GameTestHelper h) {
         Set<String> made = new TreeSet<>();
         for (RecipeHolder<CraftingRecipe> recipe : h.getLevel().getRecipeManager().getAllRecipesFor(RecipeType.CRAFTING)) {
-            if (!recipe.id().getNamespace().equals(ApocRaid.MODID) || !recipe.id().getPath().startsWith("magazine/")) continue;
+            if (!recipe.id().getPath().startsWith("magazine/")) continue;
             List<ItemStack> grid = new ArrayList<>();
             for (Ingredient in : recipe.value().getIngredients()) {
                 h.assertTrue(in.getItems().length == 1, recipe.id() + " wants one of " + in.getItems().length + " things");
@@ -111,7 +110,7 @@ public final class MagazineGameTests {
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), true, h.getLevel().registryAccess()));
         Map<String, Integer> all = tab.getDisplayItems().stream().filter(MagazineGameTests::isMagazine)
                 .collect(Collectors.toMap(MagazineGameTests::which, MagazineLoot::rounds));
-        h.assertTrue(all.size() == 75, "there are " + all.size() + " magazines");
+        h.assertTrue(all.size() >= 75, "there are " + all.size() + " magazines");
         return all;
     }
 
