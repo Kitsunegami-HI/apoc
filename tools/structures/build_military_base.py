@@ -40,6 +40,8 @@ POOL_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen
 
 # The lowest layer of the tiles above ground: the foundations' bottom.
 TILE_BOTTOM = -4
+# Those with other mods' blocks in them: each has a processor list of its own name, which says which and where.
+TILES_PROCESSED = {"tile_0_1_1", "tile_1_1_0", "tile_2_1_1"}
 MIN_X, MAX_X = 0, 95
 MIN_Y, MAX_Y = -16, 31
 MIN_Z, MAX_Z = 0, 95
@@ -1069,7 +1071,7 @@ def _write_pool(variant: str, name: str, templates: list[str]) -> None:
                        else {"element_type": "minecraft:single_pool_element"}),
                     "location": f"apoc_facility:military_base/{variant}/{tpl}",
                     "projection": "rigid",
-                    "processors": "minecraft:empty",
+                    "processors": f"apoc_facility:military_base/{tpl}" if tpl in TILES_PROCESSED else "minecraft:empty",
                 },
             }
             for tpl in templates

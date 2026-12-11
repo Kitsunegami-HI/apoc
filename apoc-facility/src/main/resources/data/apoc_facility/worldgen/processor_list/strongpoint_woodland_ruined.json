@@ -1,0 +1,9 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:plain_doors", "chance": 0.35, "door": "minecraft:spruce_door"},
+    {"processor_type": "apoc_facility:ruin", "breaches": 3},
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [23, 4, 22], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/strongpoint", "count": [2, 4], "radius": 8}}
+    ]}
+  ]
+}

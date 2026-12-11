@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:strongpoint/woodland",
         "projection": "rigid",
-        "processors": "apoc_facility:outpost_woodland_ruined"
+        "processors": "apoc_facility:strongpoint_woodland_ruined"
       }
     },
     {
@@ -16,7 +16,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:strongpoint/woodland",
         "projection": "rigid",
-        "processors": "apoc_facility:outpost_woodland"
+        "processors": "apoc_facility:strongpoint_woodland"
       }
     }
   ]

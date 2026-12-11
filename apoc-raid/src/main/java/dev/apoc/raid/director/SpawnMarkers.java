@@ -168,7 +168,7 @@ public final class SpawnMarkers {
             if (spot == null) break; // no room now
             // A jockey comes as several, and only where so many are wanted.
             int room = Math.min(wanted - came.size(), settings.capServer() - DirectorIndex.total());
-            List<Mob> stack = Director.spawn(level, type, spot, random, room, MobSpawnType.NATURAL);
+            List<Mob> stack = Director.spawn(level, type, entry.nbt(), spot, random, room, MobSpawnType.NATURAL);
             for (Mob mob : stack) {
                 DirectorIndex.setRole(mob, mob.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
                 mob.setData(FROM, at);

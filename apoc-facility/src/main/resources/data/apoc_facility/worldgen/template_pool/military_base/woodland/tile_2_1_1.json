@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:military_base/woodland/tile_2_1_1",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "apoc_facility:military_base/tile_2_1_1"
       }
     }
   ]

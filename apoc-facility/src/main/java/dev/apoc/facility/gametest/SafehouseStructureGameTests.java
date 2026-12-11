@@ -1,5 +1,6 @@
 package dev.apoc.facility.gametest;
 
+import com.mojang.serialization.JsonOps;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityItems;
@@ -10,6 +11,8 @@ import dev.apoc.facility.military.PowerStateBlock;
 import dev.apoc.facility.military.WireMeshFenceBlock;
 import dev.apoc.facility.worldgen.OtherModsProcessor;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
@@ -22,6 +25,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -66,6 +71,48 @@ public final class SafehouseStructureGameTests {
         h.assertTrue(furnace.is(Blocks.FURNACE) && furnace.getValue(FurnaceBlock.FACING) == Direction.EAST, "not a furnace turned east: " + furnace);
         var floor = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, pad)));
         h.assertTrue(floor.is(Blocks.WHITE_CONCRETE), "a block of no mod's left " + floor);
+        h.succeed();
+    }
+
+    /** A block of another mod's comes with the data the list says. */
+    @GameTest(template = "gametest/empty_48", batch = "structures")
+    public static void otherModsBlocksHaveTheirData(GameTestHelper h) {
+        StructureTemplate template = h.getLevel().getStructureManager().get(ApocFacility.id("safehouse/woodland")).orElseThrow();
+        BlockPos cell = new BlockPos(7, 1, 15);
+        CompoundTag nbt = new CompoundTag();
+        nbt.putString("Lock", "its own");
+        StructurePlaceSettings settings = new StructurePlaceSettings().setKnownShape(true);
+        settings.addProcessor(new OtherModsProcessor(List.of(new OtherModsProcessor.Swap(cell, swap(cell, "minecraft:barrel", "up").state(), Optional.of(nbt)))));
+        BlockPos origin = h.absolutePos(new BlockPos(0, 1, 0));
+        template.placeInWorld(h.getLevel(), origin, origin, settings, h.getLevel().random, Block.UPDATE_CLIENTS);
+        BlockEntity barrel = h.getLevel().getBlockEntity(origin.offset(cell));
+        h.assertTrue(barrel != null && barrel.saveWithoutMetadata(h.getLevel().registryAccess()).getString("Lock").equals("its own"), "its data is not its own");
+        h.succeed();
+    }
+
+    /** Where bandits come, in the strongpoint and the base: in the open air of the template, saying which and how many; and the building is made with them. */
+    @GameTest(template = "gametest/empty_48", batch = "structures")
+    public static void banditsHaveTheirPlaces(GameTestHelper h) {
+        var lists = h.getLevel().registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
+        for (String theme : List.of("woodland", "desert")) {
+            Map<String, String> places = Map.of("strongpoint_" + theme, "strongpoint/" + theme, "strongpoint_" + theme + "_ruined", "strongpoint/" + theme,
+                    "military_base/tile_1_1_0", "military_base/" + theme + "/tile_1_1_0", "military_base/tile_0_1_1", "military_base/" + theme + "/tile_0_1_1",
+                    "military_base/tile_2_1_1", "military_base/" + theme + "/tile_2_1_1");
+            var pools = h.getLevel().registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
+            places.forEach((list, in) -> {
+                var pool = pools.getOrThrow(ResourceKey.create(Registries.TEMPLATE_POOL, ApocFacility.id(in)));
+                String made = StructureTemplatePool.DIRECT_CODEC.encodeStart(h.getLevel().registryAccess().createSerializationContext(JsonOps.INSTANCE), pool).getOrThrow().toString();
+                h.assertTrue(made.contains("\"" + ApocFacility.id(list) + "\""), in + " is made as " + made);
+                var processors = lists.getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, ApocFacility.id(list))).value().list();
+                List<OtherModsProcessor.Swap> markers = processors.stream().filter(OtherModsProcessor.class::isInstance).flatMap(p -> ((OtherModsProcessor) p).swaps().stream()).toList();
+                h.assertTrue(markers.size() == 1 && markers.getFirst().state().getString("Name").equals("apoc_raid:spawn_marker"), list + " has " + markers);
+                CompoundTag nbt = markers.getFirst().nbt().orElseThrow();
+                h.assertTrue(nbt.getString("pool").startsWith("apoc_mobs:bandits/") && nbt.contains("count") && nbt.contains("radius"), list + " says " + nbt);
+                StructureTemplate template = h.getLevel().getStructureManager().get(ApocFacility.id(in)).orElseThrow();
+                BlockPos at = markers.getFirst().at();
+                h.assertTrue(template.filterBlocks(BlockPos.ZERO, new StructurePlaceSettings(), Blocks.AIR).stream().anyMatch(b -> b.pos().equals(at)), in + " has no air at " + at);
+            });
+        }
         h.succeed();
     }
 

@@ -30,14 +30,20 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
  * }</pre>
  *
  * {@code at} is the place in the template, as the template has it (not turned); the state is turned with the building.
+ * {@code nbt} is the data of the block's entity, if it has one.
  */
 public final class OtherModsProcessor extends StructureProcessor {
     /** @param state as in a template: {@code Name}, and {@code Properties} if any */
-    public record Swap(BlockPos at, CompoundTag state) {
+    public record Swap(BlockPos at, CompoundTag state, Optional<CompoundTag> nbt) {
         static final Codec<Swap> CODEC = RecordCodecBuilder.create(i -> i.group(
                 BlockPos.CODEC.fieldOf("at").forGetter(Swap::at),
-                CompoundTag.CODEC.fieldOf("state").forGetter(Swap::state)
+                CompoundTag.CODEC.fieldOf("state").forGetter(Swap::state),
+                CompoundTag.CODEC.optionalFieldOf("nbt").forGetter(Swap::nbt)
         ).apply(i, Swap::new));
+
+        public Swap(BlockPos at, CompoundTag state) {
+            this(at, state, Optional.empty());
+        }
 
         /** The block's state; empty if its mod is not there. */
         Optional<BlockState> block() {
@@ -64,7 +70,7 @@ public final class OtherModsProcessor extends StructureProcessor {
                                                      StructurePlaceSettings settings) {
         for (Swap swap : swaps) {
             if (!swap.at().equals(inTemplate.pos())) continue;
-            return swap.block().map(state -> new StructureBlockInfo(placed.pos(), state, null)).orElse(placed);
+            return swap.block().map(state -> new StructureBlockInfo(placed.pos(), state, swap.nbt().map(CompoundTag::copy).orElse(null))).orElse(placed);
         }
         return placed;
     }
