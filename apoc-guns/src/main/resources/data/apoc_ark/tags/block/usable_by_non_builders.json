@@ -1,0 +1,11 @@
+{
+  "values": [
+    "apoc_guns:wooden_reloading_bench",
+    "apoc_guns:steel_reloading_bench",
+    "apoc_guns:arcane_reloading_bench",
+    {"id": "tacz:gun_smith_table", "required": false},
+    {"id": "tacz:workbench_a", "required": false},
+    {"id": "tacz:workbench_b", "required": false},
+    {"id": "tacz:workbench_c", "required": false}
+  ]
+}
