@@ -198,6 +198,13 @@ def encode_root_compound(root_dict: dict) -> bytes:
     return bytes(buf)
 
 
+def light_mast(b, x: int, y: int, z: int, poles: int, facing: str) -> None:
+    """A light mast from (x, y, z) up: its poles, the lowest on a footing with its cabinet to ``facing``, and its head."""
+    for k in range(poles):
+        b.set(x, y + k, z, "apoc_facility:mast_pole", {"facing": facing, "foot": "true" if k == 0 else "false"})
+    b.set(x, y + poles, z, "apoc_facility:mast_head", {"facing": facing, "state": "on"})
+
+
 class StructureBuilder:
     """Grid builder for MC 1.21.1 sparse StructureTemplate files with security, walkability, and clearance audits."""
 
