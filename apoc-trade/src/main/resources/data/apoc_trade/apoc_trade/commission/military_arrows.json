@@ -3,7 +3,13 @@
   "title": {"translate": "apoc_trade.commission.military_arrows.title"},
   "text": {"translate": "apoc_trade.commission.military_arrows.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:arrow"}, "count": 32},
-  "reward": {"type": "apoc_trade:money", "amount": 10, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 10, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:chance", "chance": 0.1, "reward": {"type": "apoc_trade:unlock", "pieces": 1}}
+    ]
+  },
   "trust": 20,
   "daily": true
 }

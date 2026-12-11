@@ -3,7 +3,13 @@
   "title": {"translate": "apoc_trade.commission.clinic_honey.title"},
   "text": {"translate": "apoc_trade.commission.clinic_honey.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:honey_bottle"}, "count": 3},
-  "reward": {"type": "apoc_trade:money", "amount": 15, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 15, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:chance", "chance": 0.1, "reward": {"type": "apoc_trade:unlock", "pieces": 1}}
+    ]
+  },
   "trust": 20,
   "daily": true
 }

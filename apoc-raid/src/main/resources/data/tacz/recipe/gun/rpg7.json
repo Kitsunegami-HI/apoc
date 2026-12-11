@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "type": "tacz:gun_smith_table_crafting",
+  "materials": [
+    {"item": {"item": "apoc_raid:guidance_chip"}, "count": 1},
+    {"item": {"item": "apoc_raid:plastic_explosive"}, "count": 1},
+    {"item": {"item": "apoc_raid:circuit_board"}, "count": 1},
+    {"item": {"item": "minecraft:gold_ingot"}, "count": 13},
+    {"item": {"item": "minecraft:iron_ingot"}, "count": 1}
+  ],
+  "result": {"type": "gun", "id": "tacz:rpg7"}
+}

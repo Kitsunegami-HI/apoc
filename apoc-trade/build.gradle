@@ -14,3 +14,16 @@ neoForge {
         }
     }
 }
+
+// Optional interop, compile time only: nothing of it is bundled, and the classes that use it (dev.apoc.trade.compat.*)
+// load only when ModList says the mod is there. TaCZ 1.2.0-hotfix2 (GPL-3.0), from Modrinth's maven by its version's id,
+// for its gun smith tables.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+}

@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "type": "tacz:gun_smith_table_crafting",
+  "materials": [
+    {"item": {"item": "apoc_raid:reactor_core"}, "count": 4},
+    {"item": {"item": "apoc_raid:radar_module"}, "count": 4},
+    {"item": {"item": "apoc_raid:mana_crystal"}, "count": 4},
+    {"item": {"item": "apoc_raid:circuit_board"}, "count": 8},
+    {"item": {"item": "apoc_raid:tool_set"}, "count": 4},
+    {"item": {"item": "minecraft:netherite_ingot"}, "count": 4},
+    {"item": {"item": "minecraft:gold_ingot"}, "count": 64},
+    {"item": {"item": "minecraft:iron_ingot"}, "count": 99}
+  ],
+  "result": {"type": "gun", "id": "tacz:minigun"}
+}

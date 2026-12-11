@@ -172,6 +172,7 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
 
         private static boolean paysMoney(Reward reward) {
             if (reward instanceof TradeRewards.Money) return true;
+            if (reward instanceof TradeRewards.Chance maybe) return paysMoney(maybe.reward());
             return reward instanceof Rewards.All all && all.rewards().stream().anyMatch(Offer::paysMoney);
         }
 

@@ -328,5 +328,8 @@
   "apoc_trade.value.worked": "worked out",
   "apoc_trade.value.none": "none",
   "apoc_trade.command.value.held": "%1$s × %2$s: %3$s (%4$s each, %5$s)",
-  "apoc_trade.command.value.listed": "%s things, written to %s"
+  "apoc_trade.command.value.listed": "%s things, written to %s",
+  "apoc_trade.unlock.no_guns": "Guns cannot be made",
+  "apoc_trade.shelf.gives.some_pieces": "Blueprint fragment × %s",
+  "apoc_trade.shelf.gives.chance": "%1$s%%: %2$s"
 }

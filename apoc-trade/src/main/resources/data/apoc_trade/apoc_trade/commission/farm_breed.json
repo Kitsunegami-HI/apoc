@@ -3,6 +3,12 @@
   "title": {"translate": "apoc_trade.commission.farm_breed.title"},
   "text": {"translate": "apoc_trade.commission.farm_breed.text"},
   "task": {"type": "advancement", "advancement": "minecraft:husbandry/breed_an_animal"},
-  "reward": {"type": "apoc_trade:money", "amount": 20, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 20, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:unlock", "pieces": 1}
+    ]
+  },
   "promotes": 2
 }

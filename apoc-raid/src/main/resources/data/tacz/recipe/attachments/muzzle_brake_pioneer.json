@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "type": "tacz:gun_smith_table_crafting",
+  "materials": [
+    {"item": {"item": "apoc_raid:tool_set"}, "count": 1},
+    {"item": {"item": "apoc_raid:gun_oil"}, "count": 2},
+    {"item": {"item": "apoc_raid:screw_tin"}, "count": 1},
+    {"item": {"item": "minecraft:iron_ingot"}, "count": 2},
+    {"item": {"item": "minecraft:copper_ingot"}, "count": 2}
+  ],
+  "result": {"type": "attachment", "id": "tacz:muzzle_brake_pioneer"}
+}

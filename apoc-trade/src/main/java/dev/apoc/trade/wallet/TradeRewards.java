@@ -26,6 +26,7 @@ public final class TradeRewards {
 
     static {
         REWARDS.register("money", () -> Money.CODEC);
+        REWARDS.register("chance", () -> Chance.CODEC);
     }
 
     private TradeRewards() {}
@@ -56,6 +57,27 @@ public final class TradeRewards {
             if (!TradeWallet.change(player.server, player.getUUID(), amount, reason)) {
                 LOG.warn("Could not pay {} into the account of {}: it would overflow", amount, player.getGameProfile().getName());
             }
+        }
+    }
+
+    /**
+     * {@code apoc_trade:chance}: maybe another reward.
+     * {@code {"type": "apoc_trade:chance", "chance": 0.1, "reward": {"type": "apoc_trade:unlock", "pieces": 1}}}.
+     */
+    public record Chance(double chance, Reward reward) implements Reward {
+        public static final MapCodec<Chance> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.doubleRange(0, 1).fieldOf("chance").forGetter(Chance::chance),
+                Reward.CODEC.fieldOf("reward").forGetter(Chance::reward)
+        ).apply(i, Chance::new));
+
+        @Override
+        public MapCodec<Chance> codec() {
+            return CODEC;
+        }
+
+        @Override
+        public void grant(ServerPlayer player) {
+            if (player.getRandom().nextDouble() < chance) reward.grant(player);
         }
     }
 }
