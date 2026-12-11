@@ -5,7 +5,7 @@
 PACK is a gun pack's zip, or TaCZ's own jar, which is read as data and never unpacked or run. OUT is a folder of data:
 OUT/<namespace>/recipe/<path>.json is written for the ammunition and the attachments in the pack, and for the guns of
 BLUEPRINTS that are in it. Put in the resources of a mod or a data pack above TaCZ's own, they take the place of the
-pack's recipes; those of GONE are only in their way, so that there is none.
+pack's recipes; those for what is in GONE_* are only in their way, so that there is none.
 
 Every gun not in BLUEPRINTS is left as it is: apoc-trade prices guns by those recipes.
 
@@ -73,7 +73,8 @@ BLUEPRINTS = {
 BRASS, POWDER = ("#apoc_raid:cartridge_brass", "minecraft:copper_ingot"), ("#apoc_raid:propellant", "minecraft:gunpowder")
 # Not to be made at the gun smith's table: the large calibres are pressed at apoc-guns' reloading bench, and what
 # apoc-guns' own cartridges and magazines do is not to be had as an attachment.
-GONE = [r"^tacz:ammo/(338|50bmg|40mm|rpg_rocket)$", r"(^|[:/_])ammo_mod_"]
+GONE_AMMO = {"tacz:338", "tacz:50bmg", "tacz:40mm", "tacz:rpg_rocket"}
+GONE_ATTACHMENTS = r":ammo_mod_"
 GONE_TYPES = {"extended_mag"}
 
 # ---- prices ---------------------------------------------------------------------------------------------------------
@@ -210,9 +211,15 @@ def make(target, found, fillers, price, exact=False):
     return out, spent
 
 
+def gone(kind, made, types):
+    if kind == "ammo":
+        return made in GONE_AMMO
+    return kind == "attachment" and (re.search(GONE_ATTACHMENTS, made) or types.get(made) in GONE_TYPES)
+
+
 def cartridge(recipe, target, price):
     """As many charges of powder as the pack wants, and brass for the rest."""
-    powder = sum(m.get("count", 1) for m in recipe["materials"] if "gunpowder" in json.dumps(m["item"]))
+    powder = sum(m.get("count", 1) for m in recipe["materials"] if isinstance(m["item"], dict) and "gunpowder" in json.dumps(m["item"]))
     powder = powder or max(1, round(target / 5 / price[POWDER[1]]))
     brass = max(1, round((target - powder * price[POWDER[1]]) / price[BRASS[1]]))
     return [(BRASS[0], brass), (POWDER[0], powder)], brass * price[BRASS[1]] + powder * price[POWDER[1]]
@@ -239,7 +246,7 @@ def main():
         result = recipe["result"]
         made = full(result.get("id", ""))
         kind = result.get("type")
-        if any(re.search(pattern, id_) for pattern in GONE) or kind == "attachment" and types.get(made) in GONE_TYPES:
+        if gone(kind, made, types):
             write(args.out, id_, '{\n  "neoforge:conditions": [{ "type": "neoforge:false" }]\n}\n')
             rows.append(("gone", made, 0, 0, 0, []))
             continue
