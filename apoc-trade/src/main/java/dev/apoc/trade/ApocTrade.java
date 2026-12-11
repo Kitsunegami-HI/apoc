@@ -3,6 +3,7 @@ package dev.apoc.trade;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.Wallet;
+import dev.apoc.trade.compat.GunMods;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.TradeIcon;
@@ -18,6 +19,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 /**
  * apoc-trade (working name). It needs nothing but NeoForge and the embedded apoc-lib, and reaches the other apoc mods only
@@ -40,6 +43,7 @@ public final class ApocTrade {
         UnlockTypes.register(modBus);
         Service.register(modBus);
         modBus.addListener(TradePayloads::register);
+        modBus.addListener((FMLCommonSetupEvent event) -> GunMods.init(FMLEnvironment.dist.isClient()));
         ApocServices.provide(Wallet.KEY, new TradeWallet(), MODID);
         ApocServices.provide(ItemValues.KEY, new Values(), MODID);
     }

@@ -15,6 +15,7 @@ import dev.apoc.trade.research.Unlocks;
 import dev.apoc.trade.service.Service;
 import dev.apoc.trade.service.ServiceView;
 import dev.apoc.trade.trust.Trust;
+import dev.apoc.trade.value.Values;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
@@ -275,6 +276,12 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
     public static void rewardLines(Reward reward, List<RewardLine> out) {
         if (reward instanceof Rewards.All all) {
             for (Reward r : all.rewards()) rewardLines(r, out);
+        } else if (reward instanceof TradeRewards.Chance maybe) {
+            List<RewardLine> lines = new ArrayList<>();
+            rewardLines(maybe.reward(), lines);
+            for (RewardLine line : lines) {
+                out.add(new RewardLine(line.icon(), Component.translatable("apoc_trade.shelf.gives.chance", Values.text(maybe.chance() * 100), line.text())));
+            }
         } else if (reward instanceof Rewards.Give give) {
             ItemStack stack = give.item();
             out.add(new RewardLine(stack.copy(), Component.translatable("apoc_trade.shelf.gives.item", stack.getCount(), stack.getHoverName())));

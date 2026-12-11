@@ -3,6 +3,12 @@
   "title": {"translate": "apoc_trade.commission.clinic_cure.title"},
   "text": {"translate": "apoc_trade.commission.clinic_cure.text"},
   "task": {"type": "advancement", "advancement": "minecraft:story/cure_zombie_villager"},
-  "reward": {"type": "apoc_trade:money", "amount": 100, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 100, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:unlock", "pieces": 1}
+    ]
+  },
   "promotes": 3
 }

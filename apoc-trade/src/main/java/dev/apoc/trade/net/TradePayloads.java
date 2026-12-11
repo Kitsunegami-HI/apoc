@@ -7,6 +7,7 @@ import dev.apoc.trade.recycler.RecyclerMenu;
 import dev.apoc.trade.service.Service;
 import dev.apoc.trade.shelf.ShelfMenu;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -29,7 +30,8 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
  * The trade screens on the wire. The client says only what the player chose: which offer and how many
  * ({@link Buy}), which inventory slots to recycle ({@link Recycle}), which commission ({@link Commission}), which research ({@link Research}), which service to
  * what ({@link Serve}); the server checks it against the menu that is open and does it atomically. The server sends the menu's view when it changes ({@link View})
- * and how an action went ({@link Notice}), and tells why a recipe is locked ({@link Locked}).
+ * and how an action went ({@link Notice}), and tells why a recipe is locked ({@link Locked},
+ * {@link LockedRecipes}), or that nobody can make it ({@link Hidden}).
  */
 public final class TradePayloads {
     /** The largest view the client accepts. */
@@ -159,6 +161,32 @@ public final class TradePayloads {
         }
     }
 
+    /** Why recipes the bench {@code containerId} shows cannot be made there, of those that cannot. */
+    public record LockedRecipes(int containerId, Map<ResourceLocation, List<Component>> why) implements CustomPacketPayload {
+        public static final Type<LockedRecipes> TYPE = new Type<>(ApocTrade.id("locked_recipes"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LockedRecipes> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, LockedRecipes::containerId,
+                ByteBufCodecs.map(HashMap::new, ResourceLocation.STREAM_CODEC, ComponentSerialization.TRUSTED_STREAM_CODEC.apply(ByteBufCodecs.list())), LockedRecipes::why,
+                LockedRecipes::new);
+
+        @Override
+        public Type<LockedRecipes> type() {
+            return TYPE;
+        }
+    }
+
+    /** The recipes nobody can make, sent before the recipes are. */
+    public record Hidden(List<ResourceLocation> recipes) implements CustomPacketPayload {
+        public static final Type<Hidden> TYPE = new Type<>(ApocTrade.id("hidden"));
+        public static final StreamCodec<FriendlyByteBuf, Hidden> STREAM_CODEC = StreamCodec.composite(
+                ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), Hidden::recipes, Hidden::new);
+
+        @Override
+        public Type<Hidden> type() {
+            return TYPE;
+        }
+    }
+
     /** How the last action at menu {@code containerId} went, to show on its screen. */
     public record Notice(int containerId, boolean success, Component text) implements CustomPacketPayload {
         public static final Type<Notice> TYPE = new Type<>(ApocTrade.id("notice"));
@@ -193,6 +221,16 @@ public final class TradePayloads {
         if (player.connection != null && player.connection.hasChannel(Locked.TYPE)) {
             PacketDistributor.sendToPlayer(player, new Locked(menu.containerId, why));
         }
+    }
+
+    public static void lockedRecipes(ServerPlayer player, AbstractContainerMenu menu, Map<ResourceLocation, List<Component>> why) {
+        if (player.connection != null && player.connection.hasChannel(LockedRecipes.TYPE)) {
+            PacketDistributor.sendToPlayer(player, new LockedRecipes(menu.containerId, why));
+        }
+    }
+
+    public static void hidden(ServerPlayer player, List<ResourceLocation> recipes) {
+        if (player.connection != null && player.connection.hasChannel(Hidden.TYPE)) PacketDistributor.sendToPlayer(player, new Hidden(recipes));
     }
 
     /** The server tick each player last acted at (weak: a player who leaves is forgotten). */
@@ -259,7 +297,7 @@ public final class TradePayloads {
 
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("8");
+        PayloadRegistrar r = event.registrar("9");
         r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Commission.TYPE, Commission.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
@@ -268,5 +306,7 @@ public final class TradePayloads {
         r.playToClient(View.TYPE, View.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
         r.playToClient(Notice.TYPE, Notice.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.TradeClient.receive(p)));
         r.playToClient(Locked.TYPE, Locked.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.LockedRecipe.receive(p)));
+        r.playToClient(LockedRecipes.TYPE, LockedRecipes.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.LockedRecipe.receive(p)));
+        r.playToClient(Hidden.TYPE, Hidden.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.trade.client.HiddenRecipes.receive(p)));
     }
 }

@@ -116,6 +116,7 @@ public final class Arbitrage {
 
     private static double pays(Reward reward) {
         if (reward instanceof TradeRewards.Money money) return money.amount();
+        if (reward instanceof TradeRewards.Chance maybe) return maybe.chance() * pays(maybe.reward());
         return reward instanceof Rewards.All all ? all.rewards().stream().mapToDouble(Arbitrage::pays).sum() : 0;
     }
 

@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "title": {"translate": "tacz.gun.minigun.name", "fallback": "M134 Minigun"},
+  "recipes": ["tacz:gun/minigun"],
+  "pieces": 10
+}

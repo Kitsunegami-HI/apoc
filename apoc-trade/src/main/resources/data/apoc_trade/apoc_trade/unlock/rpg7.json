@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "title": {"translate": "tacz.gun.rpg7.name", "fallback": "RPG-7"},
+  "recipes": ["tacz:gun/rpg7"],
+  "pieces": 4
+}

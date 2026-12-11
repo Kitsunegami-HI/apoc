@@ -328,5 +328,8 @@
   "apoc_trade.value.worked": "算的",
   "apoc_trade.value.none": "没有价",
   "apoc_trade.command.value.held": "%1$s × %2$s：%3$s（每件 %4$s，%5$s）",
-  "apoc_trade.command.value.listed": "%s 样，写到了 %s"
+  "apoc_trade.command.value.listed": "%s 样，写到了 %s",
+  "apoc_trade.unlock.no_guns": "枪造不出来，只能找或买",
+  "apoc_trade.shelf.gives.some_pieces": "蓝图碎片 × %s",
+  "apoc_trade.shelf.gives.chance": "%1$s%%：%2$s"
 }

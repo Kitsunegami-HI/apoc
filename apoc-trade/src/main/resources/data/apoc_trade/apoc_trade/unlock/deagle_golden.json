@@ -1,0 +1,6 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "title": {"translate": "tacz.gun.deagle_golden.name", "fallback": "Golden Desert Eagle"},
+  "recipes": ["tacz:gun/deagle_golden"],
+  "pieces": 4
+}

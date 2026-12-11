@@ -31,7 +31,7 @@
     "apoc_raid:field_notes": 40,
     "apoc_raid:extraction_key": 40,
     "apoc_trade:research_notes": 40,
-    "apoc_trade:blueprint_fragment": 40,
+    "apoc_trade:blueprint_fragment": 120,
     "apoc_facility:storeroom_key": 25,
     "apoc_facility:armory_key": 50,
     "apoc_facility:military_green_keycard": 50,

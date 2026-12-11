@@ -3,6 +3,12 @@
   "title": {"translate": "apoc_trade.commission.mages_blaze.title"},
   "text": {"translate": "apoc_trade.commission.mages_blaze.text"},
   "task": {"type": "advancement", "advancement": "minecraft:nether/obtain_blaze_rod"},
-  "reward": {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 40, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:unlock", "pieces": 1}
+    ]
+  },
   "promotes": 3
 }
