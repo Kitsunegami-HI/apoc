@@ -7,6 +7,8 @@
     { "id": "apoc_facility:small_camp", "required": false },
     { "id": "apoc_facility:small_camp_desert", "required": false },
     { "id": "apoc_facility:strongpoint", "required": false },
-    { "id": "apoc_facility:strongpoint_desert", "required": false }
+    { "id": "apoc_facility:strongpoint_desert", "required": false },
+    { "id": "apoc_facility:military_base", "required": false },
+    { "id": "apoc_facility:military_base_desert", "required": false }
   ]
 }

@@ -30,7 +30,8 @@
         {"ingredient": {"item": "apoc_raid:radio_parts"}},
         {"ingredient": {"item": "apoc_raid:ballistic_fabric"}},
         {"ingredient": {"item": "apoc_raid:surgical_set"}},
-        {"ingredient": {"item": "apoc_raid:field_phone"}}
+        {"ingredient": {"item": "apoc_raid:field_phone"}},
+        {"ingredient": {"item": "apoc_raid:military_powder"}}
       ]
     },
     "secrets": {
@@ -43,6 +44,9 @@
         {"ingredient": {"item": "apoc_raid:plastic_explosive"}},
         {"ingredient": {"item": "apoc_raid:encrypted_drive"}},
         {"ingredient": {"item": "apoc_raid:night_vision_tube"}},
+        {"ingredient": {"item": "apoc_raid:mercury_fulminate"}},
+        {"ingredient": {"item": "apoc_raid:white_phosphorus"}},
+        {"ingredient": {"item": "apoc_raid:tungsten_core"}},
         {"ingredient": {"item": "apoc_raid:guidance_chip"}},
         {"ingredient": {"item": "apoc_raid:mana_crystal"}},
         {"ingredient": {"item": "apoc_raid:radar_module"}},

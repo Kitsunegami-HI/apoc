@@ -6,6 +6,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.JsonOps;
 import dev.apoc.lib.service.ItemValues;
+import dev.apoc.trade.compat.GunMods;
 import dev.apoc.trade.value.ValueTable;
 import dev.apoc.trade.value.Values;
 import java.io.IOException;
@@ -53,7 +54,7 @@ public final class ValueCommands {
     private static int held(CommandSourceStack source) throws CommandSyntaxException {
         ItemStack stack = source.getPlayerOrException().getMainHandItem();
         Values.Price price = Values.price(stack);
-        source.sendSuccess(() -> Component.translatable("apoc_trade.command.value.held", stack.getHoverName(), stack.getCount(),
+        source.sendSuccess(() -> Component.translatable("apoc_trade.command.value.held", GunMods.name(stack), stack.getCount(),
                 Values.text(ItemValues.of(stack)), price == null ? "0" : Values.text(price.value()), source(price)), false);
         return (int) ItemValues.of(stack);
     }
@@ -86,7 +87,7 @@ public final class ValueCommands {
             out.add(row(id, stack.getHoverName(), Values.price(stack)));
             ValueTable.LOADER.entries().values().stream().flatMap(t -> t.special().stream()).filter(s -> s.item().items().orElseThrow().contains(stack.getItemHolder()))
                     .forEach(s -> out.add(row(id + " " + ItemPredicate.CODEC.encodeStart(ops, s.item()).getOrThrow(), stack.getHoverName(), Values.Price.set(s.value()))));
-            for (Values.Variant v : Values.variants().getOrDefault(item, List.of())) out.add(row(id + " " + v.data(), v.example().getHoverName(), v.price()));
+            for (Values.Variant v : Values.variants().getOrDefault(item, List.of())) out.add(row(id + " " + v.data(), GunMods.name(v.example()), v.price()));
             if (item == Items.POTION || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION || item == Items.TIPPED_ARROW) {
                 Values.potions().stream().sorted(Comparator.comparing(Holder::getRegisteredName)).forEach(p -> {
                     ItemStack potion = PotionContents.createItemStack(item, p);

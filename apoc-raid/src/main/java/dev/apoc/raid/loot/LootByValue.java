@@ -7,9 +7,12 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.search.Quality;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
@@ -64,15 +67,33 @@ public final class LootByValue {
     /** What a container of {@code kind} at {@code pos} holds. */
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, RandomSource random) {
         if (kind.value() <= 0 || kind.sorts().isEmpty()) return List.of();
-        return roll(level, pos, budget(level, pos, kind, tier), kind.sorts(), random);
+        List<ItemStack> all = new ArrayList<>(roll(level, pos, budget(level, pos, kind, tier), kind.sorts(), random));
+        all.addAll(prizes(kind.sorts(), LockQuery.get().locksRound(level, pos), random));
+        return all;
+    }
+
+    /** What turns up besides, whatever it is worth, in a container of these {@code sorts} behind {@code locks}. */
+    public static List<ItemStack> prizes(List<String> sorts, Set<ResourceLocation> locks, RandomSource random) {
+        List<ItemStack> prizes = new ArrayList<>();
+        for (LootPrize prize : LootPrize.of(sorts, locks)) {
+            List<LootPool.Entry> items = known(prize.items());
+            if (!items.isEmpty() && random.nextDouble() < prize.chance()) prizes.add(found(pick(items, LootPool.Entry::weight, random).item().copy(), random));
+        }
+        return prizes;
     }
 
     /** What {@code budget} buys of these {@code sorts} at {@code pos}. */
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
-        List<LootPool.Entry> pool = LootPool.at(level, pos, sorts).stream().filter(e -> GUNS.stream().allMatch(guns -> guns.known(e.item()))).toList();
-        List<ItemStack> bought = spend(budget, pool, random);
-        for (ItemStack stack : bought) GUNS.forEach(guns -> guns.found(stack, random));
-        return bought;
+        return spend(budget, known(LootPool.at(level, pos, sorts)), random).stream().map(stack -> found(stack, random)).toList();
+    }
+
+    private static List<LootPool.Entry> known(List<LootPool.Entry> items) {
+        return items.stream().filter(e -> GUNS.stream().allMatch(guns -> guns.known(e.item()))).toList();
+    }
+
+    private static ItemStack found(ItemStack stack, RandomSource random) {
+        GUNS.forEach(guns -> guns.found(stack, random));
+        return stack;
     }
 
     /** What one of it is worth: where nobody knows, what the pool says, or else a guess by its quality. */
@@ -118,7 +139,7 @@ public final class LootByValue {
             if (shelf.isEmpty()) break;
             // What could not make up half a share leaves too much over, if there is anything dearer to be had.
             List<Priced> fair = shelf.stream().filter(p -> p.worth * p.entry.most() >= share / 2).toList();
-            Priced pick = pick(fair.isEmpty() ? shelf : fair, random);
+            Priced pick = pick(fair.isEmpty() ? shelf : fair, p -> p.entry.weight(), random);
             int most = Math.min(pick.entry.most(), (int) (left / pick.worth));
             int count = Math.clamp(Math.round(share * (0.5 + random.nextDouble()) / pick.worth), 1, most);
             bought.add(pick.entry.item().copyWithCount(count));
@@ -128,9 +149,9 @@ public final class LootByValue {
         return bought;
     }
 
-    private static Priced pick(List<Priced> from, RandomSource random) {
-        double at = random.nextDouble() * from.stream().mapToDouble(p -> p.entry.weight()).sum();
-        for (Priced p : from) if ((at -= p.entry.weight()) < 0) return p;
+    private static <T> T pick(List<T> from, ToDoubleFunction<T> weight, RandomSource random) {
+        double at = random.nextDouble() * from.stream().mapToDouble(weight).sum();
+        for (T one : from) if ((at -= weight.applyAsDouble(one)) < 0) return one;
         return from.getLast();
     }
 }

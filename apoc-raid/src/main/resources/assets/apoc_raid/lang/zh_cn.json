@@ -232,5 +232,13 @@
   "item.apoc_raid.reactor_core": "术式炉芯",
   "item.apoc_raid.reactor_core.desc": "不过水壶大，凑近能听见里头符文低嗡。",
   "item.apoc_raid.pathogen_sample": "病原体样本",
-  "item.apoc_raid.pathogen_sample.desc": "厚铅管焊死了两头，标签写着初发期原株。"
+  "item.apoc_raid.pathogen_sample.desc": "厚铅管焊死了两头，标签写着初发期原株。",
+  "item.apoc_raid.military_powder": "军用火药",
+  "item.apoc_raid.military_powder.desc": "铁皮桶装的，粒子均匀，比自己配的猛得多。",
+  "item.apoc_raid.mercury_fulminate": "雷酸汞",
+  "item.apoc_raid.mercury_fulminate.desc": "泡在水里的灰白细晶，晾干了碰都别碰。",
+  "item.apoc_raid.white_phosphorus": "白磷",
+  "item.apoc_raid.white_phosphorus.desc": "封在油罐里的蜡块，见了风就冒烟。",
+  "item.apoc_raid.tungsten_core": "钨芯",
+  "item.apoc_raid.tungsten_core.desc": "穿甲弹里抽出来的灰色细棒，小小一根压手。"
 }

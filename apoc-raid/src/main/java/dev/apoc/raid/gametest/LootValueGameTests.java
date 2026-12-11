@@ -184,6 +184,24 @@ public final class LootValueGameTests {
         h.succeed();
     }
 
+    /** A prize turns up in so many of the containers of its sort behind its lock, and in no others. */
+    @GameTest(template = EMPTY)
+    public static void prizesAreBehindTheirLocks(GameTestHelper h) {
+        RandomSource random = RandomSource.create(1);
+        Set<ResourceLocation> lock = Set.of(ApocRaid.id("gametest/lock"), ApocRaid.id("gametest/another"));
+        int won = 0;
+        for (int i = 0; i < 200; i++) {
+            List<ItemStack> prizes = LootByValue.prizes(List.of("gametest"), lock, random);
+            h.assertTrue(prizes.isEmpty() || prizes.size() == 1 && prizes.getFirst().is(Items.SPONGE), "the prize is " + prizes);
+            won += prizes.size();
+            h.assertTrue(LootByValue.prizes(List.of("weapon"), lock, random).isEmpty(), "a prize in a container of another sort");
+            h.assertTrue(LootByValue.prizes(List.of("gametest"), Set.of(ApocRaid.id("gametest/another")), random).isEmpty(), "a prize behind another lock");
+            h.assertTrue(LootByValue.prizes(List.of("gametest"), Set.of(), random).isEmpty(), "a prize behind no lock");
+        }
+        h.assertTrue(won > 60 && won < 140, won + " prizes in 200 containers, where there is one in two");
+        h.succeed();
+    }
+
     /** Has the chunks remember a structure at {@code at}; returns a place in it. */
     private static BlockPos stands(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<Structure> kind) {
         Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(kind);
@@ -249,13 +267,13 @@ public final class LootValueGameTests {
             places.put("outpost 1 old", 1.0);
             places.put("camp 1.2 old", 1.2);
             places.put("strongpoint 1.5 old cold_war", 1.5);
-            places.put("base 2 cold_war modern", 2.0);
+            places.put("base 2 old cold_war modern", 2.0);
             places.put("bunker 2.5 modern", 2.5);
             places.put("outpost+storage 1.5 old", 1.5);
             places.put("strongpoint+armory 3 old cold_war", 3.0);
-            places.put("base+green/armory 4 cold_war modern", 4.0);
-            places.put("base+yellow 5 cold_war modern", 5.0);
-            places.put("base+blue 6 cold_war modern", 6.0);
+            places.put("base+green/armory 4 old cold_war modern", 4.0);
+            places.put("base+yellow 5 old cold_war modern", 5.0);
+            places.put("base+blue 6 old cold_war modern", 6.0);
             places.put("bunker+armory 5 modern", 5.0);
             places.put("bunker+red 10 modern", 10.0);
             places.put("bunker+purple 12.5 modern", 12.5);

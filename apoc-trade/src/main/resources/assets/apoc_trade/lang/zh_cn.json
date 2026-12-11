@@ -110,6 +110,7 @@
   "apoc_trade.category.tools": "工具",
   "apoc_trade.category.materials": "材料",
   "apoc_trade.category.weapons": "武器",
+  "apoc_trade.category.attachments": "配件",
   "apoc_trade.category.ammo": "弹药",
   "apoc_trade.category.armor": "护甲",
   "apoc_trade.category.misc": "杂项",

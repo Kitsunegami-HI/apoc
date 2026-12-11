@@ -1,0 +1,6 @@
+{
+  "locks": ["apoc_raid:gametest/lock"],
+  "sort": "gametest",
+  "chance": 0.5,
+  "items": [{ "item": "minecraft:sponge" }]
+}
