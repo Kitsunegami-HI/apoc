@@ -1,0 +1,15 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["IWI", "LTB", " S "],
+  "key": {
+    "I": {"item": "minecraft:iron_ingot"},
+    "W": {"item": "apoc_raid:scrap_wiring"},
+    "L": {"item": "apoc_raid:optical_lens"},
+    "T": {"item": "apoc_raid:night_vision_tube"},
+    "B": {"item": "apoc_raid:dry_batteries"},
+    "S": {"item": "apoc_raid:screw_tin"}
+  },
+  "result": {"id": "apoc_optics:old_monocular"}
+}

@@ -43,6 +43,11 @@ public class HuntGoal extends TargetGoal {
     }
 
     @Override
+    protected double getFollowDistance() {
+        return Targets.range(infected, infected.getTarget());
+    }
+
+    @Override
     public boolean canContinueToUse() {
         if (!super.canContinueToUse()) return false;
         if (infected.getTarget() instanceof Player player) {

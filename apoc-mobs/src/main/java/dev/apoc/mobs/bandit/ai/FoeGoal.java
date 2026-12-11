@@ -41,6 +41,11 @@ public class FoeGoal extends TargetGoal {
     }
 
     @Override
+    protected double getFollowDistance() {
+        return Targets.range(bandit, bandit.getTarget());
+    }
+
+    @Override
     public void start() {
         bandit.setTarget(foe);
         super.start();

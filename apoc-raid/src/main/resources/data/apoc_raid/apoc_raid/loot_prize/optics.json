@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "locks": ["apoc_facility:modern_base", "apoc_facility:bunker_core", "apoc_facility:magitech_containment"],
+  "sort": "weapon",
+  "chance": 0.04,
+  "items": [
+    { "item": "apoc_optics:new_binocular", "weight": 4 },
+    { "item": "apoc_optics:quad", "weight": 3 },
+    { "item": "apoc_optics:thermal", "weight": 2 },
+    { "item": "apoc_optics:white_phosphor", "weight": 1 }
+  ]
+}

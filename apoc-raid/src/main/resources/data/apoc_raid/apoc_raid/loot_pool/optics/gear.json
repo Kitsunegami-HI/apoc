@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "sort": "gear",
+  "items": [
+    { "item": "apoc_optics:flashlight", "weight": 10, "worth": 25 },
+    { "item": "apoc_optics:headlamp", "weight": 8, "worth": 60 }
+  ]
+}

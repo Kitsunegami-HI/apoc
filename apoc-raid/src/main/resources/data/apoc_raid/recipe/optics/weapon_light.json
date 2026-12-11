@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["IEI", "SFS", "IEI"],
+  "key": {
+    "I": {"item": "minecraft:iron_ingot"},
+    "E": {"item": "apoc_raid:electronic_parts"},
+    "S": {"item": "apoc_raid:screw_tin"},
+    "F": {"item": "apoc_optics:flashlight"}
+  },
+  "result": {"id": "apoc_optics:weapon_light"}
+}

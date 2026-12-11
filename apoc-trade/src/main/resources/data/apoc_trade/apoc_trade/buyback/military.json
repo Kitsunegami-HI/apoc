@@ -23,6 +23,21 @@
           }
         }
       ]
+    },
+    "optics": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "full": 1000,
+      "items": [
+        {"ingredient": {"item": "apoc_optics:flashlight"}},
+        {"ingredient": {"item": "apoc_optics:headlamp"}},
+        {"ingredient": {"item": "apoc_optics:weapon_light"}},
+        {"ingredient": {"item": "apoc_optics:old_monocular"}},
+        {"ingredient": {"item": "apoc_optics:old_binocular"}},
+        {"ingredient": {"item": "apoc_optics:new_binocular"}},
+        {"ingredient": {"item": "apoc_optics:quad"}},
+        {"ingredient": {"item": "apoc_optics:white_phosphor"}},
+        {"ingredient": {"item": "apoc_optics:thermal"}}
+      ]
     }
   }
 }

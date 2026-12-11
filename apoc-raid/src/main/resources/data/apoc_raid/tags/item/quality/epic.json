@@ -1,0 +1,5 @@
+{
+  "values": [
+    { "id": "apoc_optics:new_binocular", "required": false }
+  ]
+}

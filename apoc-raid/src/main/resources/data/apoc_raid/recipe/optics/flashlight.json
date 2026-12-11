@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["CGC", "IWI", "CBC"],
+  "key": {
+    "C": {"item": "minecraft:copper_ingot"},
+    "G": {"item": "minecraft:glass"},
+    "I": {"item": "minecraft:iron_ingot"},
+    "W": {"item": "apoc_raid:scrap_wiring"},
+    "B": {"item": "apoc_raid:dry_batteries"}
+  },
+  "result": {"id": "apoc_optics:flashlight"}
+}

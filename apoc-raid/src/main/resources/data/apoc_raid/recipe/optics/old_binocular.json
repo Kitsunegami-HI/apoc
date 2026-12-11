@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [" S ", "MTL"],
+  "key": {
+    "S": {"item": "apoc_raid:screw_tin"},
+    "M": {"item": "apoc_optics:old_monocular"},
+    "T": {"item": "apoc_raid:night_vision_tube"},
+    "L": {"item": "apoc_raid:optical_lens"}
+  },
+  "result": {"id": "apoc_optics:old_binocular"}
+}

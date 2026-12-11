@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["LCL", "TNT", "ECE"],
+  "key": {
+    "L": {"item": "apoc_raid:optical_lens"},
+    "C": {"item": "apoc_raid:circuit_board"},
+    "T": {"item": "apoc_raid:night_vision_tube"},
+    "N": {"item": "apoc_optics:new_binocular"},
+    "E": {"item": "apoc_raid:electronic_parts"}
+  },
+  "result": {"id": "apoc_optics:quad"}
+}

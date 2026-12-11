@@ -1,5 +1,8 @@
 {
   "values": [
-    { "id": "#apoc:intel", "required": false }
+    { "id": "#apoc:intel", "required": false },
+    { "id": "apoc_optics:weapon_light", "required": false },
+    { "id": "apoc_optics:old_monocular", "required": false },
+    { "id": "apoc_optics:old_binocular", "required": false }
   ]
 }
