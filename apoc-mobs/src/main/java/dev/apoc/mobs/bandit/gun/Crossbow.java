@@ -1,0 +1,59 @@
+package dev.apoc.mobs.bandit.gun;
+
+import dev.apoc.mobs.bandit.Bandit;
+import javax.annotation.Nullable;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ChargedProjectiles;
+import net.minecraft.world.phys.Vec3;
+
+/** Vanilla's crossbow: what bandits shoot with when there are no gun mods. */
+final class Crossbow implements Firearm {
+    private static final Firearm CROSSBOW = new Crossbow();
+    /** As fast as a player's shoots (vanilla, blocks a tick). */
+    private static final float SPEED = 3.15F;
+    /** How far a bolt at that speed drops, as a share of how far it flies, for each block of that. */
+    private static final double DROP = 0.0025;
+
+    private Crossbow() {}
+
+    static @Nullable Firearm of(ItemStack stack) {
+        return stack.getItem() instanceof CrossbowItem ? CROSSBOW : null;
+    }
+
+    @Override
+    public boolean loaded(Bandit by) {
+        return CrossbowItem.isCharged(by.getMainHandItem());
+    }
+
+    @Override
+    public boolean fire(Bandit by, Vec3 aim, double distance) {
+        ItemStack crossbow = by.getMainHandItem();
+        Arrow bolt = new Arrow(by.level(), by, new ItemStack(Items.ARROW), crossbow);
+        bolt.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        bolt.shoot(aim.x, aim.y + distance * DROP, aim.z, SPEED, 0);
+        by.level().addFreshEntity(bolt);
+        by.level().playSound(null, by.getX(), by.getY(), by.getZ(), SoundEvents.CROSSBOW_SHOOT, SoundSource.HOSTILE, 1, 1);
+        crossbow.set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.EMPTY);
+        return true;
+    }
+
+    @Override
+    public int reload(Bandit by) {
+        by.startUsingItem(InteractionHand.MAIN_HAND);
+        return CrossbowItem.getChargeDuration(by.getMainHandItem(), by) + 10;
+    }
+
+    @Override
+    public void load(Bandit by) {
+        by.stopUsingItem();
+        by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
+    }
+}

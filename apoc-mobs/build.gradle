@@ -31,3 +31,16 @@ if (project.hasProperty('mobsSeed')) {
     }
     tasks.named('runClient') { dependsOn seedRun }
 }
+
+// Optional interop, compile time only: nothing of it is bundled, and the classes that use it (dev.apoc.mobs.compat.*) load
+// only when ModList says the mod is there. GPL-3.0-only, from Modrinth's maven, by version id:
+// - Timeless and Classics Zero 1.2.0-hotfix2: bandits fire its guns.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    compileOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+}

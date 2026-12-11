@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:mod_loaded", "modid": "tacz"}
+  ],
+  "tier": "apoc_mobs:gunman",
+  "weapons": [
+    {"weight": 3, "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:ak47"}}}},
+    {"weight": 2, "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:type_81"}}}},
+    {"weight": 2, "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m16a1"}}}},
+    {"weight": 2, "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:sks_tactical"}}}},
+    {"weight": 2, "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:hk_mp5a5"}}}}
+  ]
+}

@@ -24,5 +24,10 @@
   "subtitles.apoc_mobs.entity.infected_elite.call": "蚀深者咆哮求援",
   "commands.apoc_mobs.threat": "此处威胁等级：%s（%s）；玩家难度封顶 %s，所以感染体按 %s 刷出",
   "commands.apoc_mobs.threat.region": "区域瘴气",
-  "commands.apoc_mobs.threat.local": "世界天数和本区块居住时间"
+  "commands.apoc_mobs.threat.local": "世界天数和本区块居住时间",
+  "entity.apoc_mobs.bandit": "土匪",
+  "item.apoc_mobs.bandit_spawn_egg": "土匪刷怪蛋",
+  "subtitles.apoc_mobs.entity.bandit.hurt": "土匪：受伤",
+  "subtitles.apoc_mobs.entity.bandit.death": "土匪：死亡",
+  "subtitles.apoc_mobs.entity.bandit.reload": "土匪：换弹"
 }

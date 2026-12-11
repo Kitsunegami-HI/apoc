@@ -24,5 +24,10 @@
   "subtitles.apoc_mobs.entity.infected_elite.call": "Corroded one roars for help",
   "commands.apoc_mobs.threat": "Threat level here: %s (%s); capped at %s by the players' difficulty, so the infected spawn at %s",
   "commands.apoc_mobs.threat.region": "the region's miasma",
-  "commands.apoc_mobs.threat.local": "the world's age and time spent in this chunk"
+  "commands.apoc_mobs.threat.local": "the world's age and time spent in this chunk",
+  "entity.apoc_mobs.bandit": "Bandit",
+  "item.apoc_mobs.bandit_spawn_egg": "Bandit Spawn Egg",
+  "subtitles.apoc_mobs.entity.bandit.hurt": "Bandit hurts",
+  "subtitles.apoc_mobs.entity.bandit.death": "Bandit dies",
+  "subtitles.apoc_mobs.entity.bandit.reload": "Bandit reloads"
 }

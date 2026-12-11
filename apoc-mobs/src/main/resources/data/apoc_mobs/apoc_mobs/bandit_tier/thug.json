@@ -1,0 +1,10 @@
+{
+  "spread": 2.4,
+  "burst": [2, 3],
+  "pause": [35, 55],
+  "armor": [
+    {"weight": 4},
+    {"weight": 2, "chest": "minecraft:leather_chestplate"},
+    {"weight": 1, "head": "minecraft:leather_helmet", "chest": "minecraft:leather_chestplate"}
+  ]
+}

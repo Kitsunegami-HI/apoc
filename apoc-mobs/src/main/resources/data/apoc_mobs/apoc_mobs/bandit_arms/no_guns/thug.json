@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:not", "value": {"type": "neoforge:mod_loaded", "modid": "tacz"}}
+  ],
+  "tier": "apoc_mobs:thug",
+  "weapons": [
+    {"weight": 3, "item": "minecraft:crossbow"},
+    {"weight": 2, "item": "minecraft:stone_sword"}
+  ]
+}

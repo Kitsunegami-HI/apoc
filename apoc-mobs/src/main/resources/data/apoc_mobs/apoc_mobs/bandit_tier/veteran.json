@@ -1,0 +1,17 @@
+{
+  "health": 24,
+  "spread": 1.5,
+  "burst": [3, 5],
+  "pause": [25, 40],
+  "range": 32,
+  "armor": [
+    {"weight": 3, "head": "minecraft:iron_helmet", "chest": "minecraft:iron_chestplate"},
+    {
+      "weight": 2,
+      "head": "minecraft:iron_helmet",
+      "chest": "minecraft:iron_chestplate",
+      "legs": "minecraft:iron_leggings",
+      "feet": "minecraft:iron_boots"
+    }
+  ]
+}

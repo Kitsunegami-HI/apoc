@@ -29,6 +29,11 @@ public final class MobsSounds {
     /** An elite calling for help. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ELITE_CALL = sound("entity.infected_elite.call");
 
+    public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_HURT = sound("entity.bandit.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_DEATH = sound("entity.bandit.death");
+    /** A bandit reloading: the time to go for it. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_RELOAD = sound("entity.bandit.reload");
+
     private MobsSounds() {}
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String path) {

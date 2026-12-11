@@ -1,6 +1,8 @@
 package dev.apoc.mobs;
 
 import dev.apoc.mobs.anatomy.Anatomies;
+import dev.apoc.mobs.bandit.Bandits;
+import dev.apoc.mobs.compat.GunMods;
 import dev.apoc.mobs.entity.InfectedTypes;
 import dev.apoc.mobs.threat.AbilityLadder;
 import net.minecraft.resources.ResourceLocation;
@@ -20,9 +22,11 @@ public final class ApocMobs {
     public ApocMobs(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, MobsConfig.SPEC);
         InfectedTypes.register(modBus);
+        Bandits.register(modBus);
         MobsSounds.register(modBus);
         Anatomies.register(modBus);
         AbilityLadder.register();
+        GunMods.init();
     }
 
     public static ResourceLocation id(String path) {
