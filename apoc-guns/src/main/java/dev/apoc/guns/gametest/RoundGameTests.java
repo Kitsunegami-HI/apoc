@@ -1,21 +1,12 @@
 package dev.apoc.guns.gametest;
 
-import com.mojang.authlib.GameProfile;
 import com.tacz.guns.api.GunProperties;
 import com.tacz.guns.api.TimelessAPI;
-import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.GunReloadEvent;
-import com.tacz.guns.api.item.IAmmo;
-import com.tacz.guns.api.item.builder.AmmoItemBuilder;
-import com.tacz.guns.api.item.builder.GunItemBuilder;
-import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
-import com.tacz.guns.item.ModernKineticGunScriptAPI;
-import com.tacz.guns.resource.modifier.AttachmentPropertyManager;
-import com.tacz.guns.resource.pojo.data.gun.GunData;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
@@ -29,7 +20,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
-import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
@@ -44,25 +34,22 @@ import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.validation.DirectoryValidator;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -85,14 +72,14 @@ public final class RoundGameTests {
     /** What is loaded last is fired first, under the one in the chamber; and what is fired is what was loaded. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void whatIsLoadedLastIsFiredFirst(GameTestHelper h) {
-        Shooter s = new Shooter(h, "glock_17", 3, true);
-        s.carry(s.ammo(HP, 2), s.ammo(AP, 3));
-        s.load(5);
-        h.assertTrue(s.loaded().equals(rounds(null, 1, AP, 3, HP, 2, null, 3)), "loaded: " + s.loaded());
+        Shooter s = new Shooter(h, "m1014", 2, true);
+        s.carry(s.ammo(HP, 1), s.ammo(AP, 2));
+        s.load(3);
+        h.assertTrue(s.loaded().equals(rounds(null, 1, AP, 2, HP, 1, null, 2)), "loaded: " + s.loaded());
         h.assertTrue(s.carried().isEmpty(), "it carries yet " + s.carried());
         List<String> fired = new ArrayList<>();
-        for (int i = 0; i < 9; i++) fired.add(s.fire(1).getFirst());
-        h.assertTrue(fired.equals(List.of("", "armor_piercing", "armor_piercing", "armor_piercing", "hollow_point", "hollow_point", "", "", "")), "fired: " + fired);
+        for (int i = 0; i < 6; i++) fired.add(s.fire(1).getFirst());
+        h.assertTrue(fired.equals(List.of("", "armor_piercing", "armor_piercing", "hollow_point", "", "")), "fired: " + fired);
         h.assertTrue(!s.gun.has(ApocGuns.LOADED), "empty, it has yet " + s.gun.get(ApocGuns.LOADED));
         s.leave();
     }
@@ -100,7 +87,7 @@ public final class RoundGameTests {
     /** What goes in one after another in the same tick is told apart all the same. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void loadedOneAfterAnother(GameTestHelper h) {
-        Shooter s = new Shooter(h, "glock_17", 1, true);
+        Shooter s = new Shooter(h, "m1014", 1, true);
         s.carry(s.ammo(AP, 1), s.ammo(HP, 1));
         s.api.putAmmoInMagazine(s.api.consumeAmmoFromPlayer(1));
         s.api.putAmmoInMagazine(s.api.consumeAmmoFromPlayer(1));
@@ -113,16 +100,16 @@ public final class RoundGameTests {
     /** A gun of ordinary rounds is as TaCZ left it; and one with special rounds in it loads ordinary ones on top of them. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void ordinaryRoundsAreNothingNew(GameTestHelper h) {
-        Shooter s = new Shooter(h, "glock_17", 3, true);
+        Shooter s = new Shooter(h, "m1014", 2, true);
         s.carry(s.ammo(null, 5));
         s.load(2);
-        h.assertTrue(!s.gun.has(ApocGuns.LOADED) && s.count() == 5, "ordinary rounds made it " + s.gun.get(ApocGuns.LOADED) + ", of " + s.count());
-        h.assertTrue(s.fire(1).equals(List.of("")), "it fired something else");
+        h.assertTrue(!s.gun.has(ApocGuns.LOADED) && s.count() == 4, "ordinary rounds made it " + s.gun.get(ApocGuns.LOADED) + ", of " + s.count());
+        h.assertTrue(Set.copyOf(s.fire(1)).equals(Set.of("")), "it fired something else");
         s.carry(s.ammo(AP, 2));
         s.load(2);
-        s.carry(s.ammo(null, 4));
-        s.load(4);
-        h.assertTrue(s.loaded().equals(rounds(null, 5, AP, 2, null, 4)), "loaded: " + s.loaded());
+        s.carry(s.ammo(null, 1));
+        s.load(1);
+        h.assertTrue(s.loaded().equals(rounds(null, 2, AP, 2, null, 3)), "loaded: " + s.loaded());
         s.leave();
     }
 
@@ -174,16 +161,16 @@ public final class RoundGameTests {
     /** Unloaded, all come back as they were, the one in the chamber if it is asked for; part of them, those on top. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void unloadedTheyAreWhatTheyWere(GameTestHelper h) {
-        Shooter s = new Shooter(h, "glock_17", 0, false);
-        s.carry(s.ammo(HP, 2), s.ammo(null, 3), s.ammo(AP, 4));
-        s.load(9);
+        Shooter s = new Shooter(h, "m1014", 0, false);
+        s.carry(s.ammo(HP, 1), s.ammo(null, 2), s.ammo(AP, 3));
+        s.load(6);
         s.bolt();
-        h.assertTrue(s.loaded().equals(rounds(AP, 4, null, 3, HP, 2)), "loaded: " + s.loaded());
-        int out = s.item.unloadAmmo(s.gun, s.player, false, 4);
-        h.assertTrue(out == 4 && s.carried().equals(Map.of("armor_piercing", 3, "", 1)), "four came out as " + out + ": " + s.carried());
-        h.assertTrue(s.loaded().equals(rounds(AP, 1, null, 2, HP, 2)) && s.count() == 4, "left: " + s.loaded() + ", and " + s.count() + " in the magazine");
+        h.assertTrue(s.loaded().equals(rounds(AP, 3, null, 2, HP, 1)), "loaded: " + s.loaded());
+        int out = s.item.unloadAmmo(s.gun, s.player, false, 3);
+        h.assertTrue(out == 3 && s.carried().equals(Map.of("armor_piercing", 2, "", 1)), "three came out as " + out + ": " + s.carried());
+        h.assertTrue(s.loaded().equals(rounds(AP, 1, null, 1, HP, 1)) && s.count() == 2, "left: " + s.loaded() + ", and " + s.count() + " in the magazine");
         out = s.item.unloadAmmo(s.gun, s.player, true, -1);
-        h.assertTrue(out == 5 && s.carried().equals(Map.of("armor_piercing", 4, "", 3, "hollow_point", 2)), "the rest came out as " + out + ": " + s.carried());
+        h.assertTrue(out == 3 && s.carried().equals(Map.of("armor_piercing", 3, "", 2, "hollow_point", 1)), "the rest came out as " + out + ": " + s.carried());
         h.assertTrue(!s.gun.has(ApocGuns.LOADED) && s.count() == 0, "there are left " + s.loaded());
         s.leave();
     }
@@ -191,7 +178,7 @@ public final class RoundGameTests {
     /** With another magazine on it the rounds in the old one come back, and the one in the chamber stays. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void anotherMagazineGivesThemBack(GameTestHelper h) {
-        Shooter s = new Shooter(h, "glock_17", 0, false);
+        Shooter s = new Shooter(h, "m1014", 0, false);
         s.carry(s.ammo(null, 2), s.ammo(AP, 4));
         s.load(6);
         s.bolt();
@@ -213,7 +200,7 @@ public final class RoundGameTests {
     /** A reload broken off does not leave its rounds for the next. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aReloadBrokenOffIsForgotten(GameTestHelper h) {
-        Shooter s = new Shooter(h, "glock_17", 2, true);
+        Shooter s = new Shooter(h, "m1014", 2, true);
         s.carry(s.ammo(AP, 2));
         s.api.consumeAmmoFromPlayer(2);
         NeoForge.EVENT_BUS.post(new GunReloadEvent(s.player, s.gun, LogicalSide.SERVER));
@@ -247,9 +234,9 @@ public final class RoundGameTests {
     /** Each does what it says, to the bullet and to what it hits; ordinary ones, what they always did. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void theyDoWhatTheySay(GameTestHelper h) {
-        EntityKineticBullet plain = bullet(h, "hk_g3", null), ap = bullet(h, "hk_g3", "armor_piercing"), hp = bullet(h, "hk_g3", "hollow_point");
-        EntityKineticBullet fire = bullet(h, "hk_g3", "incendiary"), boom = bullet(h, "hk_g3", "explosive"), hot = bullet(h, "hk_g3", "overpressure");
-        h.assertTrue((int) get(plain, "pierce") == 2 && (int) get(ap, "pierce") == 3 && (int) get(hp, "pierce") == 1, "pierce: " + get(plain, "pierce") + ", " + get(ap, "pierce") + ", " + get(hp, "pierce"));
+        EntityKineticBullet plain = bullet(h, "taurus500", null), ap = bullet(h, "taurus500", "armor_piercing"), hp = bullet(h, "taurus500", "hollow_point");
+        EntityKineticBullet fire = bullet(h, "taurus500", "incendiary"), boom = bullet(h, "taurus500", "explosive"), hot = bullet(h, "taurus500", "overpressure");
+        h.assertTrue((int) get(plain, "pierce") == 3 && (int) get(ap, "pierce") == 4 && (int) get(hp, "pierce") == 1, "pierce: " + get(plain, "pierce") + ", " + get(ap, "pierce") + ", " + get(hp, "pierce"));
         near(h, "armour ignored", (float) get(ap, "armorIgnore"), Math.min(1, (float) get(plain, "armorIgnore") * 1.75F));
         near(h, "armour ignored", (float) get(hp, "armorIgnore"), (float) get(plain, "armorIgnore") * 0.5F);
         near(h, "knockback", (float) get(hot, "knockback"), (float) get(plain, "knockback") * 2);
@@ -261,11 +248,11 @@ public final class RoundGameTests {
     /** They hit as hard as they say, each its own: the gun has another in it by the time the first gets there. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void theyHitAsHardAsTheySay(GameTestHelper h) {
-        float plain = hurt(h, bullet(h, "hk_g3", null));
-        near(h, "hollow-point", hurt(h, bullet(h, "hk_g3", "hollow_point")), plain * 1.3F);
-        near(h, "overpressure", hurt(h, bullet(h, "hk_g3", "overpressure")), plain * 1.5F);
+        float plain = hurt(h, bullet(h, "taurus500", null));
+        near(h, "hollow-point", hurt(h, bullet(h, "taurus500", "hollow_point")), plain * 1.3F);
+        near(h, "overpressure", hurt(h, bullet(h, "taurus500", "overpressure")), plain * 1.5F);
 
-        Shooter s = new Shooter(h, "hk_g3", 0, false);
+        Shooter s = new Shooter(h, "taurus500", 0, false);
         s.carry(s.ammo(null, 1), s.ammo(ApocGuns.id("overpressure"), 2));
         s.load(3);
         s.fire(1);
@@ -280,7 +267,7 @@ public final class RoundGameTests {
     /** What the bullet does not tell: how fast it goes, and how straight, aimed or not. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void theyFlyAsTheySay(GameTestHelper h) {
-        Shooter s = new Shooter(h, "hk_g3", 0, false);
+        Shooter s = new Shooter(h, "taurus500", 0, false);
         near(h, "an empty gun's speed", s.value("ammo_speed", 100F), 100);
         s.carry(s.ammo(null, 1), s.ammo(AP, 1));
         s.load(2);
@@ -315,10 +302,10 @@ public final class RoundGameTests {
     public static void aCoreBreakerIsTold(GameTestHelper h) {
         TagKey<DamageType> bullets = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("tacz", "bullets"));
         TagKey<DamageType> core = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "strikes_core"));
-        List<LivingIncomingDamageEvent> hits = hits(h, bullet(h, "hk_g3", "core_breaker"));
+        List<LivingIncomingDamageEvent> hits = hits(h, bullet(h, "taurus500", "core_breaker"));
         h.assertTrue(hits.size() == 2 && hits.stream().allMatch(hit -> hit.getSource().is(bullets) && hit.getSource().is(core)), "it hit as " + hits.stream().map(hit -> hit.getSource().getMsgId()).toList());
         h.assertTrue(!hits.get(0).getSource().is(DamageTypeTags.BYPASSES_ARMOR) && hits.get(1).getSource().is(DamageTypeTags.BYPASSES_ARMOR), "armour is no matter to it");
-        h.assertTrue(hits(h, bullet(h, "hk_g3", "armor_piercing")).stream().noneMatch(hit -> hit.getSource().is(core)), "others strike the core too");
+        h.assertTrue(hits(h, bullet(h, "taurus500", "armor_piercing")).stream().noneMatch(hit -> hit.getSource().is(core)), "others strike the core too");
         h.succeed();
     }
 
@@ -369,7 +356,7 @@ public final class RoundGameTests {
     // --- helpers
 
     /** Round, count, round, count… ; null for ordinary ones. */
-    private static Rounds rounds(Object... what) {
+    static Rounds rounds(Object... what) {
         Rounds rounds = Rounds.NONE;
         for (int i = 0; i < what.length; i += 2) rounds = rounds.then(Rounds.of(Optional.ofNullable((ResourceLocation) what[i]), (int) what[i + 1]));
         return rounds;
@@ -397,6 +384,8 @@ public final class RoundGameTests {
     /** What {@code bullet} does to a husk put in its way. */
     private static List<LivingIncomingDamageEvent> hits(GameTestHelper h, EntityKineticBullet bullet) {
         Husk husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); // each hit comes in two, and neither is to be its last
+        husk.setHealth(1000);
         Vec3 ahead = bullet.position().add(bullet.getDeltaMovement().normalize().scale(1.5));
         husk.moveTo(ahead.x, ahead.y - 1, ahead.z);
         List<LivingIncomingDamageEvent> hits = new ArrayList<>();
@@ -422,100 +411,6 @@ public final class RoundGameTests {
             return f.get(bullet);
         } catch (ReflectiveOperationException e) {
             throw new AssertionError(e);
-        }
-    }
-
-    /** Someone with a gun, and TaCZ's hand on it. */
-    private static final class Shooter {
-        final GameTestHelper h;
-        final FakePlayer player;
-        final ItemStack gun;
-        final AbstractGunItem item;
-        final GunData data;
-        final ModernKineticGunScriptAPI api = new ModernKineticGunScriptAPI();
-        final List<EntityKineticBullet> bullets = new ArrayList<>();
-
-        Shooter(GameTestHelper h, String id, int rounds, boolean chambered) {
-            this.h = h;
-            player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "shooter"));
-            player.setGameMode(GameType.SURVIVAL);
-            Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
-            player.moveTo(at.x, at.y, at.z, 0, 0);
-            gun = GunItemBuilder.create().setId(ResourceLocation.fromNamespaceAndPath("tacz", id)).setAmmoCount(rounds).setAmmoInBarrel(chambered).build(h.getLevel().registryAccess());
-            item = (AbstractGunItem) gun.getItem();
-            data = TimelessAPI.getCommonGunIndex(item.getGunId(gun)).orElseThrow().getGunData();
-            item.setFireMode(gun, data.getFireModeSet().getFirst());
-            player.setItemInHand(InteractionHand.MAIN_HAND, gun);
-            IGunOperator.fromLivingEntity(player).initialData();
-            AttachmentPropertyManager.postChangeEvent(player, gun);
-            api.setItemStack(gun);
-            api.setShooter(player);
-            api.setDataHolder(IGunOperator.fromLivingEntity(player).getDataHolder());
-        }
-
-        /** {@code count} of this gun's ammunition: of a special round, or ordinary. */
-        ItemStack ammo(ResourceLocation round, int count) {
-            return round == null ? AmmoItemBuilder.create().setId(data.getAmmoId()).setCount(count).build() : Loads.ammunition(data.getAmmoId(), round, count);
-        }
-
-        void carry(ItemStack... stacks) {
-            for (int i = 0; i < stacks.length; i++) player.getInventory().setItem(9 + i, stacks[i]);
-        }
-
-        /** The ammunition it carries, by its round. */
-        Map<String, Integer> carried() {
-            Map<String, Integer> carried = new TreeMap<>();
-            for (ItemStack stack : player.getInventory().items) {
-                if (!(stack.getItem() instanceof IAmmo ammo)) continue;
-                h.assertTrue(ammo.isAmmoOfGun(gun, stack), "it carries " + stack);
-                ResourceLocation round = stack.get(ApocGuns.ROUND);
-                carried.merge(round == null ? "" : round.getPath(), stack.getCount(), Integer::sum);
-            }
-            return carried;
-        }
-
-        /** {@code count} rounds into the magazine, as a gun's script does it. */
-        void load(int count) {
-            api.putAmmoInMagazine(api.consumeAmmoFromPlayer(count));
-            Loads.settle(gun);
-        }
-
-        /** The one on top of the magazine into the chamber. */
-        void bolt() {
-            h.assertTrue(api.removeAmmoFromMagazine(1) == 1, "there is nothing to chamber");
-            api.setAmmoInBarrel(true);
-            Loads.settle(gun);
-        }
-
-        /** Fires, and returns which round each of the bullets is. */
-        List<String> fire(int shots) {
-            Set<EntityKineticBullet> before = Set.copyOf(all());
-            for (int i = 0; i < shots; i++) api.shootOnce(true);
-            List<EntityKineticBullet> now = all().stream().filter(b -> !before.contains(b)).toList();
-            bullets.addAll(now);
-            return now.stream().map(b -> b.getPersistentData().getString("apoc_guns:round").replace("apoc_guns:", "")).toList();
-        }
-
-        private List<EntityKineticBullet> all() {
-            return h.getLevel().getEntitiesOfClass(EntityKineticBullet.class, AABB.ofSize(player.position(), 8, 8, 8), b -> b.getOwner() == player);
-        }
-
-        /** What the gun makes of {@code value}, its {@code what}, as it is about to fire. */
-        float value(String what, float value) {
-            return item.modifyProperty(IGunOperator.fromLivingEntity(player).getDataHolder(), gun, player, what, Float.class, value);
-        }
-
-        Rounds loaded() {
-            return gun.getOrDefault(ApocGuns.LOADED, Rounds.NONE);
-        }
-
-        int count() {
-            return item.getCurrentAmmoCount(gun);
-        }
-
-        void leave() {
-            bullets.forEach(b -> b.discard());
-            h.succeed();
         }
     }
 }

@@ -1,12 +1,22 @@
 package dev.apoc.guns;
 
+import com.mojang.datafixers.util.Either;
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.DataResult;
+import dev.apoc.guns.magazine.FeedData;
+import dev.apoc.guns.magazine.Magazine;
+import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
+import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
+import java.util.Comparator;
+import java.util.Optional;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTab;
 import net.neoforged.bus.api.IEventBus;
@@ -14,6 +24,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
@@ -33,20 +44,38 @@ public final class ApocGuns {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Rounds>> LOADED = COMPONENTS.registerComponentType("loaded",
             type -> type.persistent(Rounds.CODEC).networkSynchronized(Rounds.STREAM_CODEC));
 
+    /** On a magazine: which one it is. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Magazine>> WHICH = COMPONENTS.registerComponentType("magazine",
+            type -> type.persistent(Magazine.CODEC).networkSynchronized(Magazine.STREAM_CODEC));
+    /** On a gun: how big a magazine it has in it, or {@code none}. One without this is as TaCZ made it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Optional<Magazine.Size>>> INSERTED = COMPONENTS.registerComponentType("inserted",
+            type -> type.persistent(Codec.either(Magazine.Size.CODEC, Codec.STRING.validate(none -> none.equals("none") ? DataResult.success(none) : DataResult.error(() -> "No such size: " + none)))
+                            .xmap(size -> size.left(), size -> size.<Either<Magazine.Size, String>>map(Either::left).orElseGet(() -> Either.right("none"))))
+                    .networkSynchronized(ByteBufCodecs.optional(Magazine.Size.STREAM_CODEC)));
+
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
+    public static final DeferredItem<MagazineItem> MAGAZINE = ITEMS.register("magazine", MagazineItem::new);
+
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     static {
         TABS.register("rounds", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.rounds"))
                 .icon(() -> Loads.ammunition(ResourceLocation.fromNamespaceAndPath("tacz", "556x45"), id("armor_piercing"), 1))
-                .displayItems((parameters, out) -> RoundTypes.all().keySet().stream().sorted().forEach(round -> out.acceptAll(Loads.allOf(round))))
+                .displayItems((parameters, out) -> {
+                    Magazines.capacities().all().stream().sorted(Comparator.comparing(m -> m.family().ammo() + m.family().kind() + m.size().ordinal()))
+                            .forEach(m -> out.accept(MagazineItem.of(m, Rounds.ordinary(Magazines.capacities().holds(m)))));
+                    RoundTypes.all().keySet().stream().sorted().forEach(round -> out.acceptAll(Loads.allOf(round)));
+                })
                 .build());
     }
 
     public ApocGuns(IEventBus modBus) {
         COMPONENTS.register(modBus);
+        ITEMS.register(modBus);
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
-                .playToClient(RoundTypes.Payload.TYPE, RoundTypes.Payload.STREAM_CODEC, (payload, context) -> RoundTypes.Payload.received(payload)));
+                .playToClient(RoundTypes.Payload.TYPE, RoundTypes.Payload.STREAM_CODEC, (payload, context) -> RoundTypes.Payload.received(payload))
+                .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload)));
         modBus.addListener((FMLCommonSetupEvent event) -> Tacz.start());
     }
 
