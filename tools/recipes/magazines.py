@@ -116,24 +116,26 @@ def main():
     if bad:
         sys.exit("of these magazines there is no telling how they are made, or what a round of theirs is worth: " + ", ".join(bad))
 
-    for folder in ("recipe/magazine", "apoc_raid/loot_pool/magazines"):
-        shutil.rmtree(DATA / folder, ignore_errors=True)
-    values, worth, made = [], {}, {}
+    values, worth, made, recipes = [], {}, {}, {}
     for (ammo, kind), (guns, holds) in everything.items():
         for size in holds:
             which = {"ammo": ammo, "kind": kind, "size": size}
             name = f"{ammo.removeprefix('tacz:').replace(':', '_').replace('/', '_')}_{kind}_{size}"
             parts = wants(kind, size)
             recipe = (ammo, tuple(sorted(parts)))
-            if recipe in made or sum(n for _, n in parts) + 1 > 9:
-                sys.exit(f"{name} cannot be made of {parts}, which is too much for a crafting table, or what {made.get(recipe)} is made of")
+            if recipe in made or name in recipes or sum(n for _, n in parts) + 1 > 9:
+                sys.exit(f"{name} cannot be made of {parts}: that is too much for a crafting table, or {made.get(recipe, name)} is")
             made[recipe] = name
             worth[ammo, kind, size] = round((sum(n * price[item] for item, n in parts) + rounds[ammo]) * STEP, 2)
             values.append({"item": {"items": "apoc_guns:magazine", "components": {"apoc_guns:magazine": which}}, "value": worth[ammo, kind, size]})
             calibre = {"type": "neoforge:components", "items": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": ammo}}}
-            write(f"recipe/magazine/{name}.json", type="minecraft:crafting_shapeless", category="equipment", group="apoc_raid:magazine",
-                  ingredients=[calibre] + [{"item": item} for item, n in parts for _ in range(n)],
-                  result={"id": "apoc_guns:magazine", "count": 1, "components": {"apoc_guns:magazine": which}})
+            recipes[name] = {"type": "minecraft:crafting_shapeless", "category": "equipment", "group": "apoc_raid:magazine",
+                             "ingredients": [calibre] + [{"item": item} for item, n in parts for _ in range(n)],
+                             "result": {"id": "apoc_guns:magazine", "count": 1, "components": {"apoc_guns:magazine": which}}}
+    for folder in ("recipe/magazine", "apoc_raid/loot_pool/magazines"):
+        shutil.rmtree(DATA / folder, ignore_errors=True)
+    for name, recipe in recipes.items():
+        write(f"recipe/magazine/{name}.json", **recipe)
     write("apoc_trade/value/magazines.json", special=values)
 
     for file in sorted((DATA / "apoc_raid" / "loot_pool" / "tacz").glob("*_guns.json")):
