@@ -72,7 +72,7 @@ public final class BenchMenu extends AbstractContainerMenu {
     public static final ResourceLocation ACTION = ApocGuns.id("press");
     public static final int SLOT = 18, WIDTH = 296, HEIGHT = 174, PARTS_X = 197, PARTS_Y = 1, PARTS_STEP = 26, INVENTORY_X = 1, INVENTORY_Y = 98;
     private static final ResourceKey<DamageType> PRIMER = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("primer"));
-    private static final float PRIMER_DAMAGE = 4;
+    private static final float PRIMER_DAMAGE = 6;
 
     private final List<Choice> choices;
     private final ContainerLevelAccess access;

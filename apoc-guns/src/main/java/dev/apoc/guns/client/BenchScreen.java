@@ -26,8 +26,8 @@ import org.lwjgl.glfw.GLFW;
 
 /** The reloading bench: the rounds, their calibres, what they are made of, the round so far, and the lever. */
 public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implements UiHost {
-    private static final Rect ROUNDS = new Rect(0, 0, 92, 92), CALIBRES = new Rect(96, 0, 96, 92);
-    private static final Rect ROUND = new Rect(196, 26, 100, 22), TRACK = new Rect(196, 52, 100, 8), LEVER = new Rect(196, 64, 100, 20);
+    private static final Rect ROUNDS = new Rect(0, 0, 72, 92), CALIBRES = new Rect(75, 0, 118, 92), MAKES = new Rect(196, 26, 100, 60);
+    private static final Rect ROUND = new Rect(172, 98, 124, 36), TRACK = new Rect(172, 138, 124, 9), LEVER = new Rect(172, 151, 124, 22);
     private static final int BRASS = 0xFFC9963C, PRIMER = 0xFFB8BCC4, POWDER = 0xFF4A4A48, LEAD = 0xFFB5613A, GOOD = 0x9060C060, BAD = 0x90D04040;
 
     private final UiLayer ui = new UiLayer();
@@ -60,7 +60,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
         panel.bounds(new Rect(leftPos - content.x(), topPos - content.y(), content.x() + imageWidth + right, content.y() + imageHeight + bottom));
         addRenderableWidget(UiButton.close(panel, this::onClose));
         rounds = addRenderableWidget(new ScrollList<BenchMenu.Choice>(here(ROUNDS)))
-                .columns(List.of(ScrollList.Column.text(Component.empty(), 1, choice -> RoundTypes.name(choice.round()))))
+                .columns(List.of(ScrollList.Column.text(Component.empty(), 1, BenchScreen::name)))
                 .header(false).dimmed(choice -> !choice.open())
                 .tooltip(choice -> choice.open() ? List.of() : List.of(Component.translatable("gui.apoc_guns.bench.locked")))
                 .emptyText(Component.translatable("gui.apoc_guns.bench.nothing"))
@@ -71,6 +71,11 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
                 .header(false)
                 .onSelect(box -> press(BenchMenu.CALIBRE + menu.choice().boxes().indexOf(box)));
         shown = null;
+    }
+
+    private static Component name(BenchMenu.Choice choice) {
+        Component name = RoundTypes.name(choice.round());
+        return choice.open() ? name : Component.literal(name.getString()).withColor(UiSkin.get().colour(UiSkin.MUTED));
     }
 
     private Rect here(Rect rect) {
@@ -180,9 +185,12 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
         UiDraw.sprite(g, !ready ? UiSprites.BUTTON_DISABLED : held ? UiSprites.BUTTON_PRESSED : lever.contains(mouseX, mouseY) ? UiSprites.BUTTON_HOVER : UiSprites.BUTTON, lever);
         Component label = Component.translatable(ready ? "gui.apoc_guns.bench.stroke." + Math.min(menu.stroke(), Lever.STROKES - 1) : "gui.apoc_guns.bench.lever");
         UiDraw.textIn(g, label, lever.inset(4, 0), skin.colour(ready ? UiSkin.BUTTON_TEXT : UiSkin.BUTTON_TEXT_DISABLED), UiDraw.Align.CENTRE);
+        if (menu.choice() == null) return;
+        Rect makes = here(MAKES);
+        UiDraw.textIn(g, name(menu.choice()), makes.top(10), skin.colour(UiSkin.BODY));
         if (menu.box() == null) return;
-        Component makes = Component.translatable("gui.apoc_guns.bench.makes", Lever.made(menu.box().count(), menu.well()));
-        UiDraw.textIn(g, makes, here(new Rect(196, 86, 100, 10)), skin.colour(menu.well() > 0 ? UiSkin.POSITIVE : UiSkin.MUTED), UiDraw.Align.CENTRE);
+        UiDraw.textIn(g, Loads.name(menu.box().ammo()), makes.withoutTop(12).top(10), skin.colour(UiSkin.BODY));
+        UiDraw.textIn(g, Component.translatable("gui.apoc_guns.bench.makes", Lever.made(menu.box().count(), menu.well())), makes.withoutTop(28).top(10), skin.colour(menu.well() > 0 ? UiSkin.POSITIVE : UiSkin.BODY));
     }
 
     private static void zone(GuiGraphics g, Rect track, int from, int to, int colour) {
@@ -192,11 +200,11 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
     /** The round, cut open: what is in it so far, and what is being put in coming up. */
     private void round(GuiGraphics g, Rect in) {
         UiDraw.inset(g, in);
-        int x = in.x() + 8, y = in.y() + 5, h = in.height() - 10;
-        part(g, 0, x, y, 62, h, BRASS);
-        part(g, 2, x + 8, y + 2, 50, h - 4, POWDER);
-        part(g, 1, x, y + h / 2 - 2, 5, 4, PRIMER);
-        part(g, 3, x + 60, y + 1, 24, h - 2, LEAD);
+        int x = in.x() + 12, y = in.y() + 9, h = in.height() - 18;
+        part(g, 0, x, y, 70, h, BRASS);
+        part(g, 2, x + 9, y + 3, 57, h - 6, POWDER);
+        part(g, 1, x, y + h / 2 - 3, 6, 6, PRIMER);
+        part(g, 3, x + 68, y + 2, 32, h - 4, LEAD);
     }
 
     private void part(GuiGraphics g, int stroke, int x, int y, int width, int height, int colour) {
