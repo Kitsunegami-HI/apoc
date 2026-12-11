@@ -292,7 +292,7 @@ public final class LootValueGameTests {
                         sum += worth(bought, pool);
                         things += bought.size();
                         for (ItemStack s : bought) counts.merge(called(s), 1, Integer::sum);
-                        for (String any : List.of("gun ", "attachment ")) {
+                        for (String any : List.of("gun ", "attachment ", "magazine ", "magazine standard ", "magazine extended ", "magazine drum ")) {
                             if (bought.stream().anyMatch(s -> called(s).startsWith(any))) counts.merge("ANY " + any, 1, Integer::sum);
                         }
                     }
@@ -324,6 +324,10 @@ public final class LootValueGameTests {
         for (String kind : List.of("GunId", "AmmoId", "AttachmentId")) {
             if (data.contains(kind)) return kind.replace("Id", "").toLowerCase(Locale.ROOT) + " " + data.getString(kind);
         }
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (!path.equals("magazine")) return path;
+        String which = MagazineGameTests.which(stack);
+        int size = which.lastIndexOf(' ');
+        return path + which.substring(size) + " " + which.substring(0, size);
     }
 }
