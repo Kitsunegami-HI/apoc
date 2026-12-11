@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_guns:block/steel_reloading_bench"
+    },
+    "facing=east": {
+      "model": "apoc_guns:block/steel_reloading_bench",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_guns:block/steel_reloading_bench",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_guns:block/steel_reloading_bench",
+      "y": 270
+    }
+  }
+}
