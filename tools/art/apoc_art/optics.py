@@ -460,7 +460,7 @@ def held_flashlight(b: Block, on: bool) -> None:
     barrel(b, 8, 8, 3, 5, 1.4, 0.9, turned_metal((4, P.IRON, 3), (6, P.IRON, 4)))
     barrel(b, 8, 8, 5, 13.5, 0.9, 0.9, grip)
     barrel(b, 8, 8, 13.5, 16, 1.2, 0.9, turned_metal((14.4, P.IRON, 5), (17, P.IRON, 3)), back=flat(RED[2]))
-    b.box((7.2, 9.7, 5.6), (8.8, 10.4, 8), flat(LAMP[2] if on else RED[2]), skip=('down',), lit=on)
+    b.box((7.2, 9.7, 5.6), (8.8, 10.4, 8), flat(LAMP[2] if on else RED[2]), skip=('down',))
 
 
 MODELS = {'flashlight': held_flashlight, 'headlamp': worn_headlamp, 'old_monocular': worn_old_monocular, 'old_binocular': worn_old_binocular,
@@ -471,7 +471,7 @@ WORN = {'head': {'scale': [HEAD] * 3}}
 HELD = {
     # Level, when the arm hangs as it does with something in the hand (18 degrees forward).
     'thirdperson_righthand': {'rotation': [72, 0, 0], 'translation': [0, 0.5, 2], 'scale': [0.5] * 3},
-    'firstperson_righthand': {'rotation': [4, 8, 0], 'translation': [-0.5, 2.8, -1], 'scale': [0.5] * 3},
+    'firstperson_righthand': {'rotation': [4, 8, 0], 'translation': [-1, 1.4, 0.3], 'scale': [0.42] * 3},
 }
 """How a model is put on a head, and in a hand (the left is the right's mirror image)."""
 
