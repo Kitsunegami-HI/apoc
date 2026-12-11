@@ -2,6 +2,179 @@
   "title": {"translate": "apoc_trade.merchant.military.shelf"},
   "offers": [
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "springfield1873",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:springfield1873", "GunFireMode": "SEMI"}}}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "m1911",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m1911", "GunFireMode": "SEMI"}}}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "db_long",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:db_long", "GunFireMode": "SEMI"}}}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "m1866",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m1866", "GunFireMode": "AUTO"}}}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "kar98",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:kar98", "GunFireMode": "SEMI"}}}},
+      "category": "weapons"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "hk_mp5a5",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:hk_mp5a5", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "type_81",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:type_81", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "m16a1",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m16a1", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "m4a1",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m4a1", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "ak47",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:ak47", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "qbz_191",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:qbz_191", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "hk416d",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:hk416d", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "p90",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:p90", "GunFireMode": "AUTO"}}}},
+      "category": "weapons",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "45_70",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 12, "components": {"minecraft:custom_data": {"AmmoId": "tacz:45_70"}}}},
+      "category": "ammo"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "45acp",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 30, "components": {"minecraft:custom_data": {"AmmoId": "tacz:45acp"}}}},
+      "category": "ammo"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "12g",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 12, "components": {"minecraft:custom_data": {"AmmoId": "tacz:12g"}}}},
+      "category": "ammo"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "792x57",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 20, "components": {"minecraft:custom_data": {"AmmoId": "tacz:792x57"}}}},
+      "category": "ammo"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "9mm",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 60, "components": {"minecraft:custom_data": {"AmmoId": "tacz:9mm"}}}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "762x39",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 60, "components": {"minecraft:custom_data": {"AmmoId": "tacz:762x39"}}}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "556x45",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 60, "components": {"minecraft:custom_data": {"AmmoId": "tacz:556x45"}}}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "58x42",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 60, "components": {"minecraft:custom_data": {"AmmoId": "tacz:58x42"}}}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "57x28",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 50, "components": {"minecraft:custom_data": {"AmmoId": "tacz:57x28"}}}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "sight_t1",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_t1"}}}},
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "grip_rk6",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:grip_rk6"}}}},
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "scope_contender",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_contender"}}}},
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "id": "muzzle_silencer_ursus",
+      "reward": {"type": "apoc:item", "item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:muzzle_silencer_ursus"}}}},
+      "category": "attachments",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
       "id": "helmet",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_helmet"}},
       "category": "armor"

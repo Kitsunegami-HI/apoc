@@ -4,6 +4,7 @@ import dev.apoc.lib.data.Milestones;
 import dev.apoc.trade.TradeMilestones;
 import dev.apoc.trade.buyback.Buyback;
 import dev.apoc.trade.commission.Commissions;
+import dev.apoc.trade.compat.GunMods;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.point.TradeMenus;
@@ -102,7 +103,7 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
         long balance = Accounts.get(viewer.server).total(viewer.getUUID());
         ShelfTrade.Result r = ShelfTrade.buy(viewer, shelf, current, index, count);
         Component text = switch (r.outcome()) {
-            case BOUGHT -> Component.translatable("apoc_trade.shelf.bought", r.count(), current.offers().get(index).iconStack().getHoverName());
+            case BOUGHT -> Component.translatable("apoc_trade.shelf.bought", r.count(), GunMods.name(current.offers().get(index).iconStack()));
             case REFUSED -> r.reason().orElse(Component.translatable("apoc_trade.refused"));
             case LOCKED -> r.reason().orElse(Component.translatable("apoc_trade.shelf.outcome.hidden"));
             case HIDDEN -> Component.translatable("apoc_trade.shelf.outcome.hidden");

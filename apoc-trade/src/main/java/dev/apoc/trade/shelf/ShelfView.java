@@ -8,6 +8,7 @@ import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.buyback.Buyback;
 import dev.apoc.trade.buyback.BuybackView;
 import dev.apoc.trade.commission.CommissionView;
+import dev.apoc.trade.compat.GunMods;
 import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.research.ResearchView;
 import dev.apoc.trade.research.UnlockTypes;
@@ -179,7 +180,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
             reason = Optional.of(Component.translatable("apoc_trade.shelf.sold_out"));
         }
         int max = status != Status.OK ? 0 : offer.oneAtATime() ? Math.min(1, maxCount(costs, left)) : maxCount(costs, left);
-        return new OfferView(shelf.key(index), icon, icon.getHoverName(), offer.category(), cap(rewards), cap(costs), left, limit, max,
+        return new OfferView(shelf.key(index), icon, GunMods.name(icon), offer.category(), cap(rewards), cap(costs), left, limit, max,
                 status, reason);
     }
 
@@ -284,7 +285,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
             }
         } else if (reward instanceof Rewards.Give give) {
             ItemStack stack = give.item();
-            out.add(new RewardLine(stack.copy(), Component.translatable("apoc_trade.shelf.gives.item", stack.getCount(), stack.getHoverName())));
+            out.add(new RewardLine(stack.copy(), Component.translatable("apoc_trade.shelf.gives.item", stack.getCount(), GunMods.name(stack))));
         } else if (reward instanceof TradeRewards.Money money) {
             out.add(new RewardLine(new ItemStack(TradeIcon.BALANCE), Mailbox.money(money.amount())));
         } else if (reward instanceof Rewards.Experience xp) {
