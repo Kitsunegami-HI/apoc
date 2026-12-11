@@ -301,12 +301,12 @@ public final class LootValueGameTests {
         if (System.getProperty("apoc.raid.loot_measure") != null) {
             Map<String, Double> places = new LinkedHashMap<>();
             places.put("wild 0.7", 0.7);
-            places.put("outpost 1 old", 1.0);
-            places.put("camp 1.2 old", 1.2);
+            places.put("outpost 1 old watch_outpost", 1.0);
+            places.put("camp 1.2 old small_camp", 1.2);
             places.put("strongpoint 1.5 old cold_war", 1.5);
             places.put("base 2 old cold_war modern", 2.0);
             places.put("bunker 2.5 modern", 2.5);
-            places.put("outpost+storage 1.5 old", 1.5);
+            places.put("outpost+storage 1.5 old watch_outpost", 1.5);
             places.put("strongpoint+armory 3 old cold_war", 3.0);
             places.put("base+green/armory 4 old cold_war modern", 4.0);
             places.put("base+yellow 5 old cold_war modern", 5.0);
@@ -348,7 +348,7 @@ public final class LootValueGameTests {
         h.succeed();
     }
 
-    /** Everything of the kind's sorts in a place whose name says which guns it has. */
+    /** Everything of the kind's sorts in a place whose name says which guns it has, and which structure it is if that matters. */
     private static List<LootPool.Entry> pool(ContainerType kind, String place) {
         return LootPool.LOADER.entries().values().stream().filter(p -> p.theme().equals(LootPool.MILITARY) && kind.sorts().contains(p.sort()))
                 .filter(p -> p.structures().isEmpty() || p.structures().stream().anyMatch(s -> List.of(place.split(" ")).contains(s.id().getPath().replace("guns/", ""))))

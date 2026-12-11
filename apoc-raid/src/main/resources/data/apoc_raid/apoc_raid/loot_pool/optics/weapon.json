@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "sort": "weapon",
+  "items": [
+    { "item": "apoc_optics:flashlight", "weight": 3, "worth": 25 },
+    { "item": "apoc_optics:weapon_light", "weight": 12, "worth": 90 },
+    { "item": "apoc_optics:old_monocular", "weight": 24, "worth": 150 },
+    { "item": "apoc_optics:old_binocular", "weight": 16, "worth": 260 },
+    { "item": "apoc_optics:new_binocular", "weight": 4, "worth": 450 },
+    { "item": "apoc_optics:quad", "weight": 2, "worth": 800 },
+    { "item": "apoc_optics:thermal", "weight": 2, "worth": 1000 }
+  ]
+}

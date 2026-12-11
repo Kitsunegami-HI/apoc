@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["LGL", "RGR", "CRC"],
+  "key": {
+    "L": {"item": "apoc_raid:optical_lens"},
+    "G": {"item": "apoc_raid:guidance_chip"},
+    "R": {"item": "apoc_raid:radar_module"},
+    "C": {"item": "apoc_raid:circuit_board"}
+  },
+  "result": {"id": "apoc_optics:thermal"}
+}

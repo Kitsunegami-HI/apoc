@@ -4,7 +4,7 @@
     {"item": "apoc_raid:scrap_wiring", "max": 3, "worth": 5},
     {"item": "apoc_raid:screw_tin", "max": 2, "worth": 6},
     {"item": "apoc_raid:ration_can", "max": 2, "worth": 8},
-    {"item": "apoc_raid:dry_batteries", "max": 3, "worth": 8},
+    {"item": "apoc_raid:dry_batteries", "max": 3, "weight": 16, "worth": 8},
     {"item": "apoc_raid:gun_oil", "max": 2, "worth": 10},
     {"item": "apoc_raid:dog_tags", "max": 2, "worth": 12},
     {"item": "apoc_raid:electronic_parts", "max": 3, "weight": 8, "worth": 20},

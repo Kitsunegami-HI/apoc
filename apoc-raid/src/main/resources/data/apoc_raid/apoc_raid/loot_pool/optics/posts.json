@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "structures": [
+    "apoc_facility:watch_outpost", "apoc_facility:watch_outpost_desert",
+    "apoc_facility:road_outpost", "apoc_facility:road_outpost_desert",
+    "apoc_facility:small_camp", "apoc_facility:small_camp_desert",
+    "apoc_facility:safehouse", "apoc_facility:safehouse_desert"
+  ],
+  "sort": "goods",
+  "items": [
+    { "item": "apoc_optics:flashlight", "weight": 40, "worth": 25 }
+  ]
+}

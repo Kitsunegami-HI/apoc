@@ -1,0 +1,14 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["LLL", "SFS", "WEW"],
+  "key": {
+    "L": {"item": "minecraft:leather"},
+    "S": {"item": "minecraft:string"},
+    "F": {"item": "apoc_optics:flashlight"},
+    "W": {"item": "apoc_raid:scrap_wiring"},
+    "E": {"item": "apoc_raid:electronic_parts"}
+  },
+  "result": {"id": "apoc_optics:headlamp"}
+}

@@ -1,6 +1,9 @@
 {
   "values": [
     "apoc_raid:reactor_core",
-    "apoc_raid:pathogen_sample"
+    "apoc_raid:pathogen_sample",
+    { "id": "apoc_optics:quad", "required": false },
+    { "id": "apoc_optics:white_phosphor", "required": false },
+    { "id": "apoc_optics:thermal", "required": false }
   ]
 }

@@ -122,6 +122,7 @@ public final class TaczGameTests {
         Set<String> rifles = new HashSet<>();
         for (int i = 0; i < 1000; i++) {
             for (ItemStack prize : LootByValue.prizes(List.of("weapon"), Set.of(ResourceLocation.parse("apoc_facility:magitech_containment")), random)) {
+                if (IGun.getIGunOrNull(prize) == null) continue; // there are other prizes, with other mods
                 h.assertTrue(TaczLoot.data(prize).orElseThrow().getFireModeSet().contains(IGun.getIGunOrNull(prize).getFireMode(prize)), "the prize cannot be fired: " + prize.getComponents());
                 rifles.add(IGun.getIGunOrNull(prize).getGunId(prize).getPath());
             }

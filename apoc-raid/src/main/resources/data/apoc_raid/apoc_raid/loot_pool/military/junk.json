@@ -24,6 +24,6 @@
     {"item": "minecraft:torch", "max": 8, "weight": 6, "worth": 0.3},
     {"item": "apoc_raid:scrap_wiring", "max": 3, "weight": 6, "worth": 5},
     {"item": "apoc_raid:screw_tin", "max": 2, "weight": 6, "worth": 6},
-    {"item": "apoc_raid:dry_batteries", "max": 3, "weight": 5, "worth": 8}
+    {"item": "apoc_raid:dry_batteries", "max": 3, "weight": 10, "worth": 8}
   ]
 }
