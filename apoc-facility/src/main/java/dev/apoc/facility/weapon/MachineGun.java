@@ -34,8 +34,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** A heavy machine gun's round: it strikes at once, from the muzzle to whatever is in the gunner's sights. */
 public final class MachineGun {
     /** Where the gun turns, in its block, and how far out its muzzle is from there: the model's. */
-    public static final Vec3 PIVOT = new Vec3(0.5, 12.6 / 16, 0.5);
-    public static final double BARREL = 10.5 / 16;
+    public static final Vec3 PIVOT = new Vec3(0.5, 19.6 / 16, 0.5);
+    public static final double BARREL = 24.0 / 16;
     /** Sandbags this near the gun are its own cover, which it shoots over. */
     private static final double COVER = 3;
 
