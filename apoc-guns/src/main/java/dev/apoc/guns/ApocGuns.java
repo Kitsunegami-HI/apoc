@@ -25,6 +25,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
@@ -116,7 +117,8 @@ public final class ApocGuns {
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
                 .playToClient(RoundTypes.Payload.TYPE, RoundTypes.Payload.STREAM_CODEC, (payload, context) -> RoundTypes.Payload.received(payload))
-                .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload)));
+                .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload))
+                .playToServer(Magazines.TakeOut.TYPE, Magazines.TakeOut.STREAM_CODEC, (payload, context) -> Magazines.TakeOut.handle((ServerPlayer) context.player())));
         modBus.addListener((FMLCommonSetupEvent event) -> Tacz.start());
     }
 

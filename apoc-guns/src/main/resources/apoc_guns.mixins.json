@@ -9,6 +9,9 @@
     "GunAmmoUnloadHelperMixin",
     "ModernKineticGunItemMixin"
   ],
+  "client": [
+    "client.LocalPlayerUnloadMixin"
+  ],
   "injectors": {
     "defaultRequire": 0
   }

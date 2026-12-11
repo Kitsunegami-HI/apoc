@@ -281,7 +281,8 @@ def main():
         if kind == "ammo":
             (brass, sheets), (powder, charges) = materials
             write(args.out, id_, NONE)
-            write(args.out, id_, json.dumps({"bench": "steel", "ammo": [made], "box": result.get("count", 1),
+            only = {"neoforge:conditions": recipe["neoforge:conditions"]} if "neoforge:conditions" in recipe else {}
+            write(args.out, id_, json.dumps({**only, "bench": "steel", "ammo": [made], "box": result.get("count", 1),
                                              "casing": {"of": {"tag": brass[1:]}, "count": sheets},
                                              "powder": {"of": {"tag": powder[1:]}, "count": charges}}, indent=2) + "\n", "apoc_guns/reloading")
             continue
