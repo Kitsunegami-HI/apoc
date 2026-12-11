@@ -88,7 +88,7 @@ public final class TaczGameTests {
                 .thenSucceed();
     }
 
-    /** Everything of TaCZ's in the pools is something its own gun pack has; and a gun found can be fired as it is, with some of its magazine gone. */
+    /** Everything of TaCZ's in the pools, its own and that of any gun packs there are besides, is something a gun pack has; and a gun found can be fired as it is, with some of its magazine gone. */
     @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
     public static void thePoolsHaveTaczsThings(GameTestHelper h) {
         TaczLoot loot = new TaczLoot();
@@ -118,7 +118,7 @@ public final class TaczGameTests {
                 h.assertTrue(data.getFireModeSet().contains(gun.getFireMode(stack)), gun.getGunId(stack) + " cannot be fired: " + gun.getFireMode(stack));
             }
         }
-        h.assertTrue(guns == 70 && others >= 86 + 25, "the pools have " + guns + " guns, and " + others + " other things");
+        h.assertTrue(guns >= 70 && others >= 86 + 25, "the pools have " + guns + " guns, and " + others + " other things");
         Set<String> rifles = new HashSet<>();
         for (int i = 0; i < 1000; i++) {
             for (ItemStack prize : LootByValue.prizes(List.of("weapon"), Set.of(ResourceLocation.parse("apoc_facility:magitech_containment")), random)) {

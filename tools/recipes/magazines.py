@@ -4,7 +4,7 @@
 
 Each PACK is a gun pack's zip, or TaCZ's own jar, which is read as data and never unpacked or run. Which magazines their
 guns take, and how many rounds go in one, is worked out as apoc-guns does (dev.apoc.guns.magazine.Capacities) from them
-all, so give all there are to be. Where one is found goes by where the guns that take it are: apoc-raid's lists of guns
+all. For gun packs that are only in the modpack it is gun_packs.py. Where one is found goes by where the guns that take it are: apoc-raid's lists of guns
 found, loot_pool/tacz/*_guns.json. Whatever this wrote before is written over.
 """
 
@@ -65,9 +65,9 @@ def middle(numbers):
     return sorted(numbers)[len(numbers) // 2]
 
 
-def families(guns):
+def families(guns, feeds=()):
     """By calibre and kind: the guns that take one another's magazines, and how many rounds each size holds, those there are."""
-    said = [json.loads(file.read_text(encoding="utf-8")) for file in sorted(FEED.glob("*.json"))]
+    said = [json.loads(file.read_text(encoding="utf-8")) for file in sorted(FEED.glob("*.json"))] + list(feeds)
     found = {}
     for gun, (kind, data) in sorted(guns.items()):
         rounds, extended, reload = data.get("ammo_amount", 0), data.get("extended_mag_ammo_amount") or [], data.get("reload", {})
@@ -103,23 +103,19 @@ def write(path, **fields):
     file.write_text('{\n  "neoforge:conditions": ' + json.dumps(CONDITIONS) + ",\n" + body + "\n}\n", encoding="utf-8", newline="\n")
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("pack", type=Path, nargs="+")
-    args = parser.parse_args()
-    price = prices()
+def worth_of_rounds():
     with open(ROUNDS, encoding="utf-8-sig", newline="") as f:
-        rounds = {m[1]: float(row["价值"]) for row in csv.DictReader(f) if row["价值"] and (m := re.fullmatch(r'tacz:ammo \{AmmoId:"(.+)"\}', row["ID"]))}
+        return {m[1]: float(row["价值"]) for row in csv.DictReader(f) if row["价值"] and (m := re.fullmatch(r'tacz:ammo \{AmmoId:"(.+)"\}', row["ID"]))}
 
-    everything = families(read_guns(args.pack))
+
+def plan(everything, rounds, price):
+    """How each magazine is made, by its recipe's name, and what each is worth, by calibre, kind and size."""
     bad = [f"{ammo} {kind}" for ammo, kind in everything if not ID.fullmatch(ammo) or kind not in IRON or ammo not in rounds]
     if bad:
         sys.exit("of these magazines there is no telling how they are made, or what a round of theirs is worth: " + ", ".join(bad))
-
-    values, worth, made, recipes = [], {}, {}, {}
+    worth, made, recipes = {}, {}, {}
     for (ammo, kind), (guns, holds) in everything.items():
         for size in holds:
-            which = {"ammo": ammo, "kind": kind, "size": size}
             name = f"{ammo.removeprefix('tacz:').replace(':', '_').replace('/', '_')}_{kind}_{size}"
             parts = wants(kind, size)
             recipe = (ammo, tuple(sorted(parts)))
@@ -127,33 +123,50 @@ def main():
                 sys.exit(f"{name} cannot be made of {parts}: that is too much for a crafting table, or {made.get(recipe, name)} is")
             made[recipe] = name
             worth[ammo, kind, size] = round((sum(n * price[item] for item, n in parts) + rounds[ammo]) * STEP, 2)
-            values.append({"item": {"items": "apoc_guns:magazine", "components": {"apoc_guns:magazine": which}}, "value": worth[ammo, kind, size]})
             calibre = {"type": "neoforge:components", "items": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": ammo}}}
             recipes[name] = {"type": "minecraft:crafting_shapeless", "category": "equipment", "group": "apoc_raid:magazine",
                              "ingredients": [calibre] + [{"item": item} for item, n in parts for _ in range(n)],
-                             "result": {"id": "apoc_guns:magazine", "count": 1, "components": {"apoc_guns:magazine": which}}}
+                             "result": {"id": "apoc_guns:magazine", "count": 1, "components": {"apoc_guns:magazine": {"ammo": ammo, "kind": kind, "size": size}}}}
+    return recipes, worth
+
+
+def values(worth):
+    return [{"item": {"items": "apoc_guns:magazine", "components": {"apoc_guns:magazine": {"ammo": ammo, "kind": kind, "size": size}}}, "value": value}
+            for (ammo, kind, size), value in worth.items()]
+
+
+def found(family, holds, n, weight, worth):
+    """A family's magazines, as n guns there take them, and full."""
+    ammo, kind = family
+    return [{"item": {"id": "apoc_guns:magazine", "components": {"apoc_guns:magazine": {"ammo": ammo, "kind": kind, "size": size},
+                                                                  "apoc_guns:loaded": [{"count": holds[size]}]}},
+             "weight": round(n * weight * TIMES[size], 3), "worth": worth[ammo, kind, size]} for size in holds]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("pack", type=Path, nargs="+")
+    args = parser.parse_args()
+    everything = families(read_guns(args.pack))
+    recipes, worth = plan(everything, worth_of_rounds(), prices())
     for folder in ("recipe/magazine", "apoc_raid/loot_pool/magazines"):
         shutil.rmtree(DATA / folder, ignore_errors=True)
     for name, recipe in recipes.items():
         write(f"recipe/magazine/{name}.json", **recipe)
-    write("apoc_trade/value/magazines.json", special=values)
+    write("apoc_trade/value/magazines.json", special=values(worth))
 
     for file in sorted((DATA / "apoc_raid" / "loot_pool" / "tacz").glob("*_guns.json")):
         pool = json.loads(file.read_text(encoding="utf-8"))
         there = {e["item"]["components"]["minecraft:custom_data"]["GunId"] for e in pool["items"]}
         for sort, weight in WEIGHT.items():
-            items = []
-            for (ammo, kind), (guns, holds) in everything.items():
-                n = len(there.intersection(guns))
-                for size in holds if n else ():
-                    full = {"apoc_guns:magazine": {"ammo": ammo, "kind": kind, "size": size}, "apoc_guns:loaded": [{"count": holds[size]}]}
-                    items.append({"item": {"id": "apoc_guns:magazine", "components": full}, "weight": round(n * weight * TIMES[size], 3), "worth": worth[ammo, kind, size]})
+            items = [item for family, (guns, holds) in everything.items() if (n := len(there.intersection(guns)))
+                     for item in found(family, holds, n, weight, worth)]
             if items:
                 write(f"apoc_raid/loot_pool/magazines/{file.stem.removesuffix('_guns')}_{sort}.json", structures=pool["structures"], sort=sort, items=items)
 
     for (ammo, kind), (guns, holds) in everything.items():
         print(f"{ammo:16} {kind:8}", *(f"{size} {n} = {worth[ammo, kind, size]:g};" for size, n in holds.items()), f"({len(guns)} guns)")
-    print(f"{len(values)} magazines")
+    print(f"{len(worth)} magazines")
 
 
 if __name__ == "__main__":
