@@ -80,7 +80,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(10, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "1", "damaged": "false"})
     for sx in (16, 17, 18, 19):
         b.set(sx, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
-    b.set(15, 1, 4, t["wall_trim"])
+    b.fill(15, 1, 5, 15, 2, 5, t["wall_trim"])
     b.set(15, 2, 4, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
     b.set(5, 1, 4, "apoc_facility:czech_hedgehog", {"facing": "north"})
     b.set(20, 1, 4, "apoc_facility:czech_hedgehog", {"facing": "north"})
@@ -114,10 +114,11 @@ def build_variant(theme_name: str) -> StructureBuilder:
 
     b.set(4, 1, 7, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
     b.set(4, 1, 8, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
+    b.set(7, 1, 7, "apoc_facility:transit_case", {"facing": "south"})
     b.set(4, 1, 10, "apoc_facility:tactical_map_table", {"facing": "north"})
     b.set(5, 1, 10, "apoc_facility:folding_table", {"facing": "north"})
-    b.set(6, 1, 10, "apoc_facility:folding_chair", {"facing": "north"})
-    b.set(7, 1, 10, "apoc_facility:folding_chair", {"facing": "north"})
+    b.set(6, 1, 10, "apoc_facility:folding_chair", {"facing": "west"})
+    b.set(5, 1, 9, "apoc_facility:folding_chair", {"facing": "south"})
 
     # Tent #2: NE Field Medical Tent (X=17..22, Z=6..11, West entry open at Z=8..9)
     b.fill(17, 3, 6, 22, 3, 11, t["tent_roof"], {"facing": "west"})
@@ -128,10 +129,11 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.fill(x, 1, 6, x, 2, 6, t["tent_wall"], {"facing": "north", "open": "false"})
         b.fill(x, 1, 11, x, 2, 11, t["tent_wall"], {"facing": "south", "open": "false"})
 
-    b.set(21, 1, 7, "apoc_facility:military_hospital_bed_head", {"facing": "west"})
-    b.set(20, 1, 7, "apoc_facility:military_hospital_bed_foot", {"facing": "west"})
+    b.set(21, 1, 7, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
+    b.set(20, 1, 7, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
     b.set(21, 1, 8, "apoc_facility:iv_stand", {"facing": "west"})
-    b.set(19, 1, 7, "apoc_facility:first_aid_kit", {"facing": "south"})             # searchable #1
+    b.set(19, 1, 7, "apoc_facility:first_aid_kit", {"facing": "south"})
+    b.set(18, 1, 7, "apoc_facility:medicine_cabinet", {"facing": "south"})
     b.set(21, 1, 10, "apoc_facility:field_stretcher", {"facing": "north"})
     b.set(20, 1, 10, "apoc_facility:medical_screen", {"facing": "north"})
     b.set(18, 1, 10, "apoc_facility:folding_chair", {"facing": "north"})
@@ -146,7 +148,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.fill(x, 1, 19, x, 2, 19, t["tent_wall"], {"facing": "south", "open": "false"})
 
     b.set(4, 1, 15, "apoc_facility:bunk_bed_frame", {"facing": "east"})
-    b.set(5, 1, 15, "apoc_facility:steel_footlocker", {"facing": "south"})          # searchable #2
+    b.set(5, 1, 15, "apoc_facility:steel_footlocker", {"facing": "south"})
+    b.set(6, 1, 15, "apoc_facility:tall_locker_bottom", {"facing": "south"})
+    b.set(6, 2, 15, "apoc_facility:tall_locker_top", {"facing": "south"})
     b.set(4, 1, 17, "apoc_facility:sleeping_bag", {"facing": "east"})
     b.set(4, 1, 18, "apoc_facility:sleeping_bag", {"facing": "east"})
     b.set(6, 1, 18, "apoc_facility:water_jerrycan", {"facing": "north"})
@@ -170,6 +174,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(11, 1, 19, "apoc_facility:field_generator", {"facing": "north", "state": "off"})
     b.set(12, 1, 19, "apoc_facility:fuel_jerrycan", {"facing": "north"})
     b.set(13, 1, 19, "apoc_facility:oil_drum", {"facing": "north"})
+    b.set(13, 1, 18, "apoc_facility:ammo_crate", {"facing": "north"})
     b.set(11, 1, 18, "apoc_facility:supply_pallet", {"facing": "east"})
 
     # --- 5. Locked Satellite Storeroom Vault (X=17..23, Y=0..6, Z=14..20, Key-Only, NO keycards) ----------------------
@@ -195,7 +200,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(21, 4, 15, "apoc_facility:reinforced_armor_lining")
 
     # Vault interior (X=19..21, Y=2..4, Z=16..18)
-    b.set(21, 2, 16, "apoc_facility:equipment_crate", {"facing": "west"})           # searchable #4
+    b.set(21, 2, 16, "apoc_facility:equipment_crate", {"facing": "west"})
+    b.set(19, 2, 16, "apoc_facility:ammo_crate", {"facing": "south"})
+    b.set(20, 2, 16, "apoc_facility:transit_case", {"facing": "south"})
     b.set(21, 2, 18, "apoc_facility:weapon_rack", {"facing": "west", "display": "rifle"})
     b.set(19, 2, 18, "apoc_facility:fire_extinguisher", {"facing": "east"})
     b.set(20, 4, 17, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
@@ -217,7 +224,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     )
 
     container_count = sum(1 for (name, _p, _n) in b.cells.values() if name in SEARCHABLE_CONTAINERS)
-    assert container_count == 4, f"Expected 4 searchable containers in small_camp, found {container_count}"
+    assert container_count == 10, f"Expected 10 searchable containers in small_camp, found {container_count}"
     reader_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:keycard_reader")
     assert reader_count == 0, f"Unexpected keycard_reader in small_camp: {reader_count}"
     return b

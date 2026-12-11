@@ -3,6 +3,7 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.military.HorizontalPropBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
 import dev.apoc.facility.worldgen.RuinProcessor;
@@ -189,6 +190,18 @@ public final class BunkerGameTests {
             h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(35, -40, 16)));
             h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(35, -40, 47)));
             h.assertBlockPresent(MilitaryBlocks.MAGITECH_CONDUIT.get(), relBase.offset(gp(48, -39, 47)));
+
+            var bedHead = level.getBlockState(absBase.offset(gp(55, -18, 6)));
+            h.assertTrue(bedHead.is(MilitaryBlocks.MILITARY_HOSPITAL_BED_HEAD.get())
+                    && bedHead.getValue(HorizontalPropBlock.FACING) == Direction.EAST,
+                    "B1 infirmary hospital bed head at (55,-18,6) must face EAST: " + bedHead);
+            var caseRight = level.getBlockState(absBase.offset(gp(11, -28, 53)));
+            var caseLeft = level.getBlockState(absBase.offset(gp(12, -28, 53)));
+            h.assertTrue(caseRight.is(MilitaryBlocks.WEAPON_CASE_RIGHT.get())
+                    && caseRight.getValue(HorizontalPropBlock.FACING) == Direction.NORTH
+                    && caseLeft.is(MilitaryBlocks.WEAPON_CASE_LEFT.get())
+                    && caseLeft.getValue(HorizontalPropBlock.FACING) == Direction.NORTH,
+                    "B2 armory weapon case pair at (11..12,-28,53) must align facing NORTH: right=" + caseRight + " left=" + caseLeft);
 
             // Hermetic 2-layer seals on all 4 vaults
             for (BlockPos seed : List.of(
