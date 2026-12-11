@@ -11,6 +11,8 @@
     {"item": {"id": "minecraft:tipped_arrow", "components": {"minecraft:potion_contents": {"potion": "minecraft:poison"}}}, "max": 8, "weight": 3, "worth": 4},
     {"item": {"id": "minecraft:tipped_arrow", "components": {"minecraft:potion_contents": {"potion": "minecraft:harming"}}}, "max": 8, "weight": 2, "worth": 4},
     {"item": "minecraft:wind_charge", "max": 6, "weight": 2, "worth": 2},
-    {"item": "apoc_raid:plastic_explosive", "max": 2, "weight": 4, "worth": 70}
+    {"item": "apoc_raid:plastic_explosive", "max": 2, "weight": 4, "worth": 70},
+    {"item": "apoc_raid:military_powder", "max": 4, "weight": 6, "worth": 22},
+    {"item": "apoc_raid:mercury_fulminate", "weight": 3, "worth": 45}
   ]
 }

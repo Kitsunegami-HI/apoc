@@ -232,5 +232,13 @@
   "item.apoc_raid.reactor_core": "Micro Reactor Core",
   "item.apoc_raid.reactor_core.desc": "Barely the size of a canteen, its etched runes humming softly.",
   "item.apoc_raid.pathogen_sample": "Pathogen Sample",
-  "item.apoc_raid.pathogen_sample.desc": "A thick lead tube welded shut at both ends, labeled original strain."
+  "item.apoc_raid.pathogen_sample.desc": "A thick lead tube welded shut at both ends, labeled original strain.",
+  "item.apoc_raid.military_powder": "Military Powder",
+  "item.apoc_raid.military_powder.desc": "Even grains in a steel drum, far hotter than anything home-mixed.",
+  "item.apoc_raid.mercury_fulminate": "Mercury Fulminate",
+  "item.apoc_raid.mercury_fulminate.desc": "Grey crystals kept under water; leave them alone once dry.",
+  "item.apoc_raid.white_phosphorus": "White Phosphorus",
+  "item.apoc_raid.white_phosphorus.desc": "Waxy sticks sealed in oil that smoke the moment air gets in.",
+  "item.apoc_raid.tungsten_core": "Tungsten Core",
+  "item.apoc_raid.tungsten_core.desc": "A thin grey rod from an armour-piercing round, heavy for its size."
 }

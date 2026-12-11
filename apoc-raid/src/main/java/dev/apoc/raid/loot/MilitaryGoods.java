@@ -26,8 +26,9 @@ public final class MilitaryGoods {
 
     static {
         goods(Rarity.COMMON, "scrap_wiring", "screw_tin", "ration_can", "dry_batteries", "gun_oil", "dog_tags");
-        goods(Rarity.UNCOMMON, "electronic_parts", "gas_filter", "radio_parts", "ballistic_fabric", "surgical_set", "field_phone");
-        goods(Rarity.RARE, "optical_lens", "tool_set", "circuit_board", "plastic_explosive", "encrypted_drive", "night_vision_tube");
+        goods(Rarity.UNCOMMON, "electronic_parts", "gas_filter", "radio_parts", "ballistic_fabric", "surgical_set", "field_phone", "military_powder");
+        goods(Rarity.RARE, "optical_lens", "tool_set", "circuit_board", "plastic_explosive", "encrypted_drive", "night_vision_tube",
+                "mercury_fulminate", "white_phosphorus", "tungsten_core");
         goods(Rarity.EPIC, "guidance_chip", "mana_crystal", "radar_module", "sealed_dossier", "reactor_core", "pathogen_sample");
     }
 
