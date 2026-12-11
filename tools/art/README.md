@@ -16,7 +16,7 @@
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
 | `pad.py`、`generator.py`、`hazmat.py`、`emplacements.py`、`surgery.py`、`bench.py` | apoc-raid 的呼叫台、apoc-facility 的安全屋发电机、防化服挂架、重机枪、高杆灯和探照灯、apoc-medical 的手术床、apoc-guns 的复装台 |
-| `rounds.py` | apoc-guns 的子弹：复装台界面里的剖面、拉杆，特种弹的记号 |
+| `rounds.py`、`mags.py` | apoc-guns 的子弹和弹匣：复装台界面里的剖面、拉杆，特种弹的记号；弹匣的图标 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张；`icons.py` 里还有画图标的共用件：把十六行字母变成图、描边、连物品模型一起写 |
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 是最早的 10 种，`drugs.py` 是后来的 11 种 |
@@ -60,6 +60,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-facility | 高杆灯、探照灯：`models/block/` 的 `mast_head_<on、off、broken>`、`mast_pole`、`mast_pole_base`（最底下一节）、`searchlight_base`、`searchlight_head_<on、off、broken>`，同名贴图，物品模型，方块状态。探照灯的玻璃在 (8, 16.6, 2.8)，光柱从那里出去，改了它要一起改 `LampKind.Beam.lens` 和 `SearchlightBeams.FRONT` | `emplacements.py` |
 | apoc-guns | 复装台三档（`wooden`、`steel`、`arcane`）：`models/block/<档>_reloading_bench.json` 是台子，`…_lever.json` 是拉杆（竖直建模，绕 (2.75, 15.25, 7.5) 沿 x 轴转：平时 14°，拉到底 −81°），同名贴图，物品模型（带杆），方块状态（只按 `facing`，正面朝它） | `bench.py` |
 | apoc-guns | `textures/gui/sprites/`：子弹剖面 `cutaway/<形状>/<层>.png`（120×36；先画 `dark`，再依次叠 `case`、`primer`、`powder`、`bullet`，特种弹最后一层换成 `bullet_<弹种>`），形状有 `rifle`、`pistol`、`shell`、`grenade`、`rocket`；拉杆 `reloading/lever_<up、half、down>.png`（34×74）；特种弹的记号 `round/<弹种>.png`（7×9） | `rounds.py` |
+| apoc-guns | 弹匣的图标：六种形状 × 三档大小，`textures/item/magazine/<形状>_<大小>_<层>.png`（`body`、`band`、`half`、`full` 四层，`band` 是灰的，游戏按口径上色），`models/item/magazine/` 54 个模型，`models/item/magazine.json` 按 `apoc_guns:shape`、`size`、`fill` 挑 | `mags.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
 | apoc-medical | 感冒药、肠胃药、碘片、抗辐射药、输液袋、抗生素、消毒剂、健康扫描仪、抑制剂、净化核心、抗感染护符：`textures/item/` 的图标和 `models/item/` | `drugs.py` |
 | apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |

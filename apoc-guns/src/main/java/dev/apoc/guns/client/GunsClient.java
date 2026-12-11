@@ -9,6 +9,7 @@ import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Tacz;
+import java.util.Map;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -24,6 +25,8 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
@@ -38,6 +41,8 @@ public final class GunsClient {
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
+        modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(Calibres.LISTENER));
+        modBus.addListener((RegisterColorHandlersEvent.Item event) -> event.register(GunsClient::band, ApocGuns.MAGAZINE.get()));
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
         Tacz.listen(EventPriority.LOWEST, true, GunFireEvent.class, Recoil::kicked); // even if it was not fired after all
@@ -65,13 +70,26 @@ public final class GunsClient {
         event.getToolTip().add(Component.translatable("gui.apoc_guns.loaded", all).withStyle(ChatFormatting.GRAY));
     }
 
-    /** For the magazine's model: how big it is (0, 0.5 and 1), and how full. */
+    /** The shapes magazines' icons come in, by kind of gun; any other is a rifle's. */
+    private static final Map<String, Integer> SHAPES = Map.of("pistol", 0, "smg", 1, "rifle", 2, "dmr", 3, "sniper", 3, "shotgun", 4, "mg", 5);
+
+    /** For the magazine's model: its shape (a tenth for each before it), how big it is (0, 0.5 and 1), and how full. */
     private static void looks() {
+        ItemProperties.register(ApocGuns.MAGAZINE.get(), ApocGuns.id("shape"), (stack, level, entity, seed) -> {
+            Magazine which = MagazineItem.which(stack);
+            return SHAPES.getOrDefault(which == null ? "" : which.family().kind(), 2) / 10F;
+        });
         ItemProperties.register(ApocGuns.MAGAZINE.get(), ApocGuns.id("size"), (stack, level, entity, seed) -> {
             Magazine which = MagazineItem.which(stack);
             return which == null ? 0 : which.size().ordinal() / 2F;
         });
         ItemProperties.register(ApocGuns.MAGAZINE.get(), ApocGuns.id("fill"), (stack, level, entity, seed) -> MagazineItem.in(stack).size() / (float) Math.max(1, MagazineItem.holds(stack)));
+    }
+
+    /** The band on a magazine is its calibre's colour. */
+    private static int band(ItemStack stack, int layer) {
+        Magazine which = MagazineItem.which(stack);
+        return layer == 1 && which != null ? Calibres.color(which.family().ammo()) : -1;
     }
 
     private static boolean mark(GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {
