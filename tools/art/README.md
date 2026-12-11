@@ -16,9 +16,11 @@
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
 | `pad.py`、`generator.py`、`hazmat.py`、`emplacements.py`、`surgery.py` | apoc-raid 的呼叫台、apoc-facility 的安全屋发电机、防化服挂架、重机枪、高杆灯和探照灯、apoc-medical 的手术床 |
-| `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张 |
+| `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张；`icons.py` 里还有画图标的共用件：把十六行字母变成图、描边、连物品模型一起写 |
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
-| `medical.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条），全部 10 种 |
+| `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 是最早的 10 种，`drugs.py` 是后来的 11 种 |
+| `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
+| `goods.py` | apoc-raid 的物品图标：24 样军用物资，灰晶、撤离钥匙、情报笔记、信号弹 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |
 | `ui.py` | apoc-ui 的三套界面皮肤（#133）：每套 27 张 GUI 精灵和一份样式 json |
@@ -48,7 +50,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 
 | mod | 写哪些文件 | 生成器 |
 | --- | --- | --- |
-| apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `textures/item/landing_pod.png`；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
+| apoc-ark | 降落舱 B 白铜舱体：`models/block/landing_pod_lower.json`、`landing_pod_upper.json`、`textures/block/landing_pod/`、物品图标 `drop_pod`、`landing_pod` 和方舟信标 `ark_beacon`（贴图和物品模型）；底座 A 降落口：`landing_pod_base` 的模型和三张贴图（#89） | `pod.py` |
 | apoc-ark | 渡舟：`textures/entity/ferry.png`、`ferry_glow.png`（发光层），和生成的 Java `client/ferry/FerryModel.java`（#222） | `ferry.py` |
 | apoc-ark | 泊位台、仓库柜、送货机：`models/block/`、`textures/block/` 的 `ferry_desk`、`warehouse_cabinet`、`delivery_machine`，泊位台和送货机的物品模型（#222、#184） | `arkkit.py` |
 | apoc-facility | 安全屋发电机的三种样子：`models/block/safehouse_generator_<on、off、broken>.json`、同名贴图（开着的还有一张动画的 `safehouse_generator_on_live.png`）、物品模型（#185） | `generator.py` |
@@ -56,8 +58,11 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-facility | 重机枪：`models/block/heavy_machine_gun_<mount、gun、gun_broken>.json`、同名贴图、物品模型、方块状态。枪身绕 (8, 19.6, 8) 转，改了它要一起改 `MachineGun.PIVOT`、`BARREL` 和 `MachineGunRenderer.SIGHTS`；枪身 `gun` 不能用任意角度的组（方块实体直接画它） | `emplacements.py` |
 | apoc-facility | 高杆灯、探照灯：`models/block/` 的 `mast_head_<on、off、broken>`、`mast_pole`、`mast_pole_base`（最底下一节）、`searchlight_base`、`searchlight_head_<on、off、broken>`，同名贴图，物品模型，方块状态。探照灯的玻璃在 (8, 16.6, 2.8)，光柱从那里出去，改了它要一起改 `LampKind.Beam.lens` 和 `SearchlightBeams.FRONT` | `emplacements.py` |
 | apoc-medical | `textures/item/` 下 10 种医疗物品图标 | `medical.py` |
+| apoc-medical | 感冒药、肠胃药、碘片、抗辐射药、输液袋、抗生素、消毒剂、健康扫描仪、抑制剂、净化核心、抗感染护符：`textures/item/` 的图标和 `models/item/` | `drugs.py` |
+| apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
+| apoc-raid | 28 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
 | apoc-medical | 手术床，两格长：`models/block/surgery_bed_foot.json`、`surgery_bed_head.json`、`textures/block/surgery_bed.png`、`blockstates/surgery_bed.json`（`facing` 是从床尾到床头的方向，`part` 是 `foot`、`head`，同原版的床）、物品模型 | `surgery.py` |

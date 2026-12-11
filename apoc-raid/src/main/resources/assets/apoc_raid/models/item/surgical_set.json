@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/shears" }
+  "textures": {
+    "layer0": "apoc_raid:item/surgical_set"
+  }
 }

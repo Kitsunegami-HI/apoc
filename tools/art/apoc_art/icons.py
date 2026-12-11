@@ -20,6 +20,40 @@ def ink_outline(c: Canvas, k: float = 0.72) -> None:
     outline(c, lambda x, y: mix(c.get(x, y), INK, k))
 
 
+def keys(low: Ramp | None = None, up: Ramp | None = None, dig: Ramp | None = None, **extra: Colour) -> dict[str, Colour]:
+    """A legend for {@link art}: the letters a…, A… and the digits 0… stand for three ramps, darkest first."""
+    out = {}
+    for first, r in (('a', low), ('A', up), ('0', dig)):
+        for i in range(len(r.hexes) if r else 0):
+            out[chr(ord(first) + i)] = r[i]
+    return out | extra
+
+
+def art(rows: str, legend: dict[str, Colour], outlined: bool = True) -> Canvas:
+    """An icon from a picture in letters: sixteen rows, a dot for nothing."""
+    c = Canvas(16, 16)
+    lines = rows.strip('\n').split('\n')
+    assert len(lines) == 16 and max(map(len, lines)) <= 16, rows
+    for y, row in enumerate(lines):
+        for x, ch in enumerate(row):
+            if ch != '.':
+                c.put(x, y, legend[ch])
+    if outlined:
+        ink_outline(c)
+    return c
+
+
+def write_items(assets, icons) -> list:
+    """Item icons and their models: {@code textures/item/<name>.png}, {@code models/item/<name>.json}."""
+    from .export import model_json
+    out = []
+    for name, draw in icons:
+        out.append(draw().save(assets / 'textures/item' / f'{name}.png'))
+        out.append(assets / 'models/item' / f'{name}.json')
+        out[-1].write_text(model_json({'parent': 'minecraft:item/generated', 'textures': {'layer0': f'{assets.name}:item/{name}'}}), encoding='utf-8')
+    return out
+
+
 # --- Palettes for the medical set ---------------------------------------------------------------------------------------
 
 RED = ramp('med_red', '#4e1714', '#7a241e', '#a3352b', '#c75544', '#e28370')

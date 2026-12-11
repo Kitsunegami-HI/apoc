@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/comparator" }
+  "textures": {
+    "layer0": "apoc_raid:item/radio_parts"
+  }
 }
