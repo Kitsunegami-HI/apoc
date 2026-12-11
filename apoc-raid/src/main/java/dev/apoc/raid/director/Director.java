@@ -30,6 +30,7 @@ import java.util.function.ToDoubleFunction;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -424,7 +425,7 @@ public final class Director {
                         settings.capPerRegion() - perRegion.getOrDefault(key, 0)));
                 if (left <= 0) continue;
                 // A jockey comes as several mobs; each counts, and one that would not fit is not let in.
-                List<Mob> stack = spawn(level, type, at, random, left, spawnType);
+                List<Mob> stack = spawn(level, type, entry.nbt(), at, random, left, spawnType);
                 if (stack.isEmpty()) continue;
                 // The entry's own mob takes its role; whatever came with it (a jockey's mount or rider) is plain.
                 for (Mob m : stack) DirectorIndex.setRole(m, m.getType() == type ? entry.role() : SpawnPool.Role.MAIN);
@@ -792,10 +793,11 @@ public final class Director {
 
     /**
      * Creates, checks, marks, finalizes and adds one director monster, with whatever finalizing put on it or under it (a
-     * jockey), as {@code spawnType}. Returns them all, all marked; nothing if another mod refuses the spot or the spawn,
-     * the mob would be stuck, or they come to more than {@code limit}.
+     * jockey), as {@code spawnType}; what {@code nbt} says of it goes over what finalizing made of it. Returns them all,
+     * all marked; nothing if another mod refuses the spot or the spawn, the mob would be stuck, they come to more than
+     * {@code limit}, or {@code nbt} makes no sense of it.
      */
-    static List<Mob> spawn(ServerLevel level, EntityType<?> type, BlockPos at, RandomSource random, int limit, MobSpawnType spawnType) {
+    static List<Mob> spawn(ServerLevel level, EntityType<?> type, CompoundTag nbt, BlockPos at, RandomSource random, int limit, MobSpawnType spawnType) {
         if (!(type.create(level) instanceof Mob mob)) return List.of();
         mob.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, random.nextFloat() * 360, 0);
         // Marked before anything sees it, so the spawn gate and every other listener knows it is the director's.
@@ -814,12 +816,24 @@ public final class Director {
             if (e instanceof Mob m) stack.add(m);
         });
         for (Mob m : stack) SpawnOrigin.mark(m, ORIGIN);
-        if (stack.size() > limit || mob.isSpawnCancelled() || !level.tryAddFreshEntityWithPassengers(mob)) {
+        if (stack.size() > limit || mob.isSpawnCancelled() || !give(mob, nbt) || !level.tryAddFreshEntityWithPassengers(mob)) {
             for (Mob m : stack) if (m.isAddedToLevel()) m.discard();
             return List.of();
         }
         for (Mob m : stack) DirectorIndex.track(level, m); // a mount added while finalizing joined unmarked
         return stack;
+    }
+
+    /** Gives {@code mob} the data a pool says it has; false if it cannot take it. */
+    private static boolean give(Mob mob, CompoundTag nbt) {
+        if (nbt.isEmpty()) return true;
+        try {
+            mob.load(mob.saveWithoutId(new CompoundTag()).merge(nbt));
+            return true;
+        } catch (RuntimeException e) {
+            LOG.error("A spawn pool's {} cannot have the nbt {}", mob.getType(), nbt, e);
+            return false;
+        }
     }
 
     /**

@@ -3,9 +3,8 @@ package dev.apoc.raid.director;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CollectionTag;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.IntArrayTag;
-import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NumericTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
@@ -98,10 +97,8 @@ public class SpawnMarkerBlockEntity extends BlockEntity {
         Tag count = tag.get("count");
         if (count instanceof NumericTag n) {
             least = most = Mth.clamp(n.getAsInt(), 0, MAX_COUNT);
-        } else if (count instanceof IntArrayTag pair && pair.size() == 2) {
-            range(pair.get(0).getAsInt(), pair.get(1).getAsInt());
-        } else if (count instanceof ListTag pair && pair.size() == 2) {
-            range(pair.getInt(0), pair.getInt(1));
+        } else if (count instanceof CollectionTag<?> pair && pair.size() == 2 && pair.get(0) instanceof NumericTag a && pair.get(1) instanceof NumericTag b) {
+            range(a.getAsInt(), b.getAsInt());
         }
         radius = tag.contains("radius", Tag.TAG_ANY_NUMERIC) ? Mth.clamp(tag.getInt("radius"), 0, MAX_RADIUS) : RADIUS;
         epoch = tag.contains("epoch", Tag.TAG_ANY_NUMERIC) ? Optional.of(tag.getLong("epoch")) : Optional.empty();

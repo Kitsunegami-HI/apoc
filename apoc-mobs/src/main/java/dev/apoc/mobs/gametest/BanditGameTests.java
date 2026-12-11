@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import com.google.gson.JsonElement;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
@@ -12,6 +13,9 @@ import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -26,6 +30,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.GsonHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -84,6 +89,25 @@ public final class BanditGameTests {
                 copy.discard();
             }
         }
+        h.succeed();
+    }
+
+    /** The pools the strongpoint and the base draw bandits from (raid's to read) ask for nothing but bandits, of tiers there are. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void theBuildingsPoolsAskForTiersThereAre(GameTestHelper h) {
+        var pools = h.getLevel().getServer().getResourceManager().listResources("apoc_raid/spawn_pool/bandits", id -> id.getNamespace().equals(ApocMobs.MODID));
+        h.assertTrue(pools.size() == 2, "the pools are " + pools.keySet());
+        pools.forEach((id, pool) -> {
+            try (Reader in = pool.openAsReader()) {
+                for (JsonElement entry : GsonHelper.getAsJsonArray(GsonHelper.parse(in), "entries")) {
+                    String entity = GsonHelper.getAsString(entry.getAsJsonObject(), "entity");
+                    String tier = GsonHelper.getAsString(GsonHelper.getAsJsonObject(entry.getAsJsonObject(), "nbt"), "tier");
+                    h.assertTrue(entity.equals("apoc_mobs:bandit") && TIERS.contains(ResourceLocation.parse(tier)), id + " asks for " + entry);
+                }
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        });
         h.succeed();
     }
 

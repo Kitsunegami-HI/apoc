@@ -1,0 +1,8 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+  "marker_only": true,
+  "entries": [
+    {"entity": "apoc_mobs:bandit", "weight": 3, "role": "scavenger", "nbt": {"tier": "apoc_mobs:gunman"}},
+    {"entity": "apoc_mobs:bandit", "weight": 2, "role": "scavenger", "nbt": {"tier": "apoc_mobs:veteran"}}
+  ]
+}

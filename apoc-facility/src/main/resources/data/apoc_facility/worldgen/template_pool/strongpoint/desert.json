@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:strongpoint/desert",
         "projection": "rigid",
-        "processors": "apoc_facility:outpost_desert_ruined"
+        "processors": "apoc_facility:strongpoint_desert_ruined"
       }
     },
     {
@@ -16,7 +16,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:strongpoint/desert",
         "projection": "rigid",
-        "processors": "apoc_facility:outpost_desert"
+        "processors": "apoc_facility:strongpoint_desert"
       }
     }
   ]

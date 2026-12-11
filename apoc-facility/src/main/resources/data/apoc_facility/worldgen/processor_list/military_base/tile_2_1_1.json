@@ -1,0 +1,7 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [1, 8, 25], "state": {"Name": "apoc_raid:spawn_marker"}, "nbt": {"pool": "apoc_mobs:bandits/military_base", "count": [2, 4], "radius": 6}}
+    ]}
+  ]
+}

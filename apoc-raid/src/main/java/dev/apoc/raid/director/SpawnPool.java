@@ -8,6 +8,7 @@ import dev.apoc.lib.service.RegionQuery;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
@@ -64,9 +65,16 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
      * @param indoor    whether it comes only indoors (under a roof: below the highest block that stops movement), only
      *                  outdoors, or either
      * @param sound     a sound played where it appears, for all to hear (an elite's entrance), if any
+     * @param nbt       the data it has, as {@code /summon} takes it; empty for none
      */
     public record Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
-                        int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound) {
+                        int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound, CompoundTag nbt) {
+        /** An entry without {@link #nbt}. */
+        public Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
+                     int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound) {
+            this(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound, new CompoundTag());
+        }
+
         /** The largest weight an entry may have. */
         public static final int MAX_WEIGHT = 1_000_000;
 
@@ -81,7 +89,8 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("max_count", 1).forGetter(Entry::maxCount),
                 SurgePhase.CODEC.listOf().optionalFieldOf("surge", List.of()).forGetter(Entry::surge),
                 Indoor.CODEC.optionalFieldOf("indoor", Indoor.ANY).forGetter(Entry::indoor),
-                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Entry::sound)
+                ResourceLocation.CODEC.optionalFieldOf("sound").forGetter(Entry::sound),
+                CompoundTag.CODEC.optionalFieldOf("nbt", new CompoundTag()).forGetter(Entry::nbt)
         ).apply(i, Entry::new)).validate(e -> e.minCount() <= e.maxCount() ? DataResult.success(e)
                 : DataResult.error(() -> e.entity() + ": min_count " + e.minCount() + " is above max_count " + e.maxCount()));
 
@@ -92,12 +101,12 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
 
         /** The same entry with another role. */
         public Entry withRole(Role to) {
-            return new Entry(entity, weight, to, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound);
+            return new Entry(entity, weight, to, time, minMiasma, maxMiasma, minCount, maxCount, surge, indoor, sound, nbt);
         }
 
         /** The same entry, only in these surge phases and in this place. */
         public Entry when(List<SurgePhase> phases, Indoor where) {
-            return new Entry(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, List.copyOf(phases), where, sound);
+            return new Entry(entity, weight, role, time, minMiasma, maxMiasma, minCount, maxCount, List.copyOf(phases), where, sound, nbt);
         }
 
         /** The mob, if it is installed. */

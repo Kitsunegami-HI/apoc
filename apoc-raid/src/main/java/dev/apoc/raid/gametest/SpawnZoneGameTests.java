@@ -320,6 +320,39 @@ public final class SpawnZoneGameTests {
         h.assertTrue(came.isEmpty(), when + ", some came");
     }
 
+    /**
+     * A mob has the data its pool gives it, over what spawning makes of it: those of this one are silent and left-handed.
+     * One that cannot have it does not come.
+     */
+    @GameTest(template = ARENA, batch = "spawn_marker_told")
+    public static void aPoolGivesItsMobsData(GameTestHelper h) {
+        ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
+        SpawnMarkerBlockEntity marker = marker(h, 2, 2);
+        CompoundTag data = new CompoundTag();
+        data.putString("pool", "apoc_raid:gametest/silent");
+        data.putInt("count", 2);
+        marker.loadCustomOnly(data, h.getLevel().registryAccess());
+        // Out of a data pack a pair of small numbers comes as bytes.
+        CompoundTag bytes = data.copy();
+        bytes.putByteArray("count", new byte[] {2, 4});
+        marker.loadCustomOnly(bytes, h.getLevel().registryAccess());
+        h.assertTrue(marker.least() == 2 && marker.most() == 4, "[2, 4] is read as " + marker.least() + " to " + marker.most());
+        marker.loadCustomOnly(data, h.getLevel().registryAccess());
+        List<Mob> spawned = new ArrayList<>();
+        withMarkers(h, spawned, player, () -> {
+            Sorties.start(player, player.blockPosition());
+            spawned.addAll(SpawnMarkers.look(marker, settings()));
+            h.assertTrue(spawned.size() == 2 && spawned.stream().allMatch(m -> m.isSilent() && m.isLeftHanded() && m.getType() == EntityType.SKELETON), "it brought " + spawned);
+            h.assertTrue(!spawned.get(0).getUUID().equals(spawned.get(1).getUUID()) && DirectorIndex.isDirectors(spawned.get(0)), "they are one, or not the director's");
+
+            data.putString("pool", "apoc_raid:gametest/senseless");
+            marker.loadCustomOnly(data, h.getLevel().registryAccess());
+            discard(spawned); // so they are not counted as having come
+            spawned.addAll(SpawnMarkers.look(marker, settings()));
+            h.assertTrue(spawned.stream().allMatch(Mob::isRemoved), "with data it cannot have, it came: " + spawned);
+        });
+    }
+
     /** A marker that names no pool draws from its region's; one that names a pool there is not brings nothing. */
     @GameTest(template = ARENA, batch = "spawn_marker_pool")
     public static void aMarkerWithoutAPoolTakesTheRegions(GameTestHelper h) {

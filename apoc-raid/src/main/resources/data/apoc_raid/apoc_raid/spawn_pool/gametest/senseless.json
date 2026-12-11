@@ -1,0 +1,6 @@
+{
+  "marker_only": true,
+  "entries": [
+    {"entity": "minecraft:skeleton", "nbt": {"ArmorDropChances": [0.5, 0.5, 0.5, 0.5, 0.5]}}
+  ]
+}
