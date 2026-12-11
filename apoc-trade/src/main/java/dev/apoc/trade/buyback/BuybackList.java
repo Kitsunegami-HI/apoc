@@ -35,15 +35,17 @@ import net.neoforged.neoforge.common.conditions.ConditionalOps;
  * }</pre>
  *
  * {@code price} is for one, whole; without it, it is a share (config {@code [value] buyback}) of what the thing is worth
- * ({@link Values}). The first entry that matches an item counts. A group may have {@code neoforge:conditions}. The things of a group fill it together,
+ * ({@link Values}). An entry that takes things worth more and less, as all guns are, may have an {@code icon} (an item
+ * stack): the screen shows that for them, and no price. The first entry that matches an item counts. A group may have {@code neoforge:conditions}. The things of a group fill it together,
  * for everyone on the server: as it fills to {@code full} (in money's worth) its prices fall, and at that it takes no
  * more until it has emptied a little ({@link Market}). Recyclers take nothing that is on a list.
  */
 public record BuybackList(Map<String, Group> groups) {
-    public record Entry(Ingredient ingredient, Optional<Double> price) {
+    public record Entry(Ingredient ingredient, Optional<Double> price, Optional<ItemStack> icon) {
         static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("ingredient").forGetter(Entry::ingredient),
-                Codec.doubleRange(0, 1_000_000).optionalFieldOf("price").forGetter(Entry::price)
+                Codec.doubleRange(0, 1_000_000).optionalFieldOf("price").forGetter(Entry::price),
+                ItemStack.CODEC.optionalFieldOf("icon").forGetter(Entry::icon)
         ).apply(i, Entry::new));
 
         /** What one of {@code stack}, which it takes, fetches whole. */

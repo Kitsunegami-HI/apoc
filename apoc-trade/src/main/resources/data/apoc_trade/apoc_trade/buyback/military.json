@@ -7,6 +7,22 @@
         {"ingredient": {"item": "minecraft:arrow"}},
         {"ingredient": {"item": "minecraft:flint"}}
       ]
+    },
+    "guns": {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+      "full": 1000,
+      "items": [
+        {
+          "ingredient": {"tag": "apoc_trade:guns"},
+          "icon": {
+            "id": "tacz:modern_kinetic_gun",
+            "components": {
+              "minecraft:custom_data": {"GunId": "tacz:ak47"},
+              "minecraft:item_name": "{\"translate\":\"apoc_trade.buyback.guns\"}"
+            }
+          }
+        }
+      ]
     }
   }
 }

@@ -19,6 +19,12 @@
         {"ingredient": {"item": "minecraft:coal"}}
       ]
     },
+    "guns": {
+      "full": 1000,
+      "items": [
+        {"ingredient": {"item": "minecraft:structure_void"}, "icon": {"id": "minecraft:structure_void"}}
+      ]
+    },
     "elsewhere": {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "no_such_mod"}],
       "full": 1000,

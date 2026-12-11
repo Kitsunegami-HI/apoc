@@ -4,6 +4,7 @@
   "shelf": "apoc_trade:military",
   "faction": "apoc_trade:military",
   "buyback": "apoc_trade:military",
+  "services": [{"gun_repair": {"loss": 0.06, "price": 1.0}}],
   "greetings": [
     {"translate": "apoc_trade.merchant.military.greeting.1"},
     {"translate": "apoc_trade.merchant.military.greeting.2"},
