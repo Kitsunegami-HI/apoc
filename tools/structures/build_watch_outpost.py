@@ -56,7 +56,8 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(4, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(5, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(6, 1, 4, "apoc_facility:sandbag", {"facing": "north", "layers": "1", "damaged": "false"})
-    b.set(11, 1, 4, t["wall_trim"])
+    b.set(6, 1, 5, "apoc_facility:ammo_crate", {"facing": "south"})
+    b.fill(11, 1, 5, 11, 2, 5, t["wall_trim"])
     b.set(11, 2, 4, "apoc_facility:military_sign", {"facing": "north", "symbol": "restricted"})
     b.set(7, 1, 5, "apoc_facility:floodlight", {"facing": "north", "state": "on"})
 
@@ -74,10 +75,10 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.fill(6, 1, 9, 6, 2, 9, t["tent_wall"], {"facing": "east", "open": "false"})
     # Interior props inside tent (walkable spine at Z=8)
     b.set(4, 1, 7, "apoc_facility:sleeping_bag", {"facing": "east"})
-    b.set(4, 1, 9, "apoc_facility:sleeping_bag", {"facing": "east"})
+    b.set(4, 1, 9, "apoc_facility:steel_footlocker", {"facing": "east"})
     b.set(5, 1, 7, "apoc_facility:ration_box", {"facing": "south"})             # searchable #1
     b.set(4, 1, 8, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
-    b.set(5, 1, 9, "apoc_facility:folding_chair", {"facing": "north"})
+    b.set(5, 1, 9, "apoc_facility:first_aid_kit", {"facing": "north"})
 
     # Open camp hearth, seating, fuel & generator (South-West camp Z=12..14)
     b.set(4, 1, 13, "apoc_facility:field_stove", {"facing": "east", "state": "on"})
@@ -86,6 +87,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(7, 1, 14, "apoc_facility:fuel_jerrycan", {"facing": "north"})
     b.set(5, 1, 14, "apoc_facility:water_jerrycan", {"facing": "north"})
     b.set(3, 1, 12, "apoc_facility:supply_pallet", {"facing": "east"})
+    b.set(3, 1, 13, "apoc_facility:transit_case", {"facing": "east"})
 
     # --- 4. Watchtower Pillbox Base (Locked vault X=10..16, Y=0..6, Z=6..12) ------------------------------------------
     b.build_locked_vault(10, 0, 6, 16, 6, 12)
@@ -111,8 +113,9 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(14, 4, 7, "apoc_facility:reinforced_armor_lining")
 
     # Inside Watchtower Pillbox (X=12..14, Y=2..4, Z=8..10)
-    b.set(14, 2, 8, "apoc_facility:first_aid_kit", {"facing": "west"})          # searchable #2
-    b.set(14, 2, 10, "apoc_facility:ammo_crate", {"facing": "west"})            # searchable #3
+    b.set(14, 2, 8, "apoc_facility:first_aid_kit", {"facing": "west"})
+    b.set(14, 2, 10, "apoc_facility:ammo_crate", {"facing": "west"})
+    b.set(12, 2, 10, "apoc_facility:equipment_crate", {"facing": "north"})
     b.set(13, 2, 10, "apoc_facility:weapon_rack", {"facing": "north", "display": "rifle"})
     b.set(13, 4, 9, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
@@ -134,7 +137,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.set(10, 9, z, t["wall_accent"])
         b.set(16, 9, z, t["wall_accent"])
 
-    # Exterior wrap-around staircase: South flight (Z=13, X=16->10) climbing Y=1..5, then West flight (X=9, Z=12->9) Y=6..9
+    # Exterior wrap-around staircase: South flight (Z=13, X=16->10) climbing Y=1..5, then West flight (X=9, Z=12->8) Y=6..9
     stair_props_w = {"facing": "west", "half": "bottom", "shape": "straight"}
     stair_props_n = {"facing": "north", "half": "bottom", "shape": "straight"}
     b.set(15, 1, 13, t["stairs"], stair_props_w)                                # feet Y=2
@@ -144,15 +147,16 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.set(sx, sy, 13, t["stairs"], stair_props_w)                           # feet Y=3..6
     b.fill(10, 1, 13, 10, 5, 13, t["wall_accent"])                               # landing top Y=5 (feet Y=6)
     b.fill(9, 1, 13, 9, 5, 13, t["wall_accent"])                                 # corner landing (feet Y=6)
-    # Grounded pier at (9, 1..5, 12) supports the turn step without blocking vault doorway at Z=9
+    # Grounded piers support West flight without blocking vault doorway at Z=9
     b.fill(9, 1, 12, 9, 5, 12, t["wall_accent"])
     b.set(9, 6, 12, t["stairs"], stair_props_n)                                  # feet Y=7
     b.set(9, 6, 11, t["wall_accent"])
     b.set(9, 7, 11, t["stairs"], stair_props_n)                                  # feet Y=8
     b.set(9, 7, 10, t["wall_accent"])
     b.set(9, 8, 10, t["stairs"], stair_props_n)                                  # feet Y=9
-    b.fill(9, 8, 9, 9, 9, 9, t["wall_accent"])                                   # deck threshold landing (feet Y=10)
-    b.set(9, 6, 13, "apoc_facility:catwalk_railing", {"facing": "north"})        # flush South landing rail
+    b.set(9, 8, 9, t["wall_accent"])
+    b.set(9, 9, 9, t["stairs"], stair_props_n)                                   # feet Y=10
+    b.fill(9, 6, 8, 9, 9, 8, t["wall_accent"])                                   # deck threshold landing (feet Y=10)
 
     # Parapet railings (pointing inward so rail hugs outer roof rim!) & sandbags on Watchtower Deck (Y=10)
     for x in range(11, 16):
@@ -160,7 +164,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
         b.set(x, 10, 12, "apoc_facility:catwalk_railing", {"facing": "north"})
     for z in range(7, 12):
         b.set(16, 10, z, "apoc_facility:catwalk_railing", {"facing": "west"})
-        if z != 9:  # leave stair entry open at Z=9
+        if z != 8:  # leave stair entry open at Z=8
             b.set(10, 10, z, "apoc_facility:catwalk_railing", {"facing": "east"})
 
     # Tower Overwatch Weapons & Comms (Y=10..14)
