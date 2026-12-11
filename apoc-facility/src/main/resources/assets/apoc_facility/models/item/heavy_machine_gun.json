@@ -1,3 +1,32 @@
 {
-  "parent": "apoc_facility:block/heavy_machine_gun_item"
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_facility:block/heavy_machine_gun_mount"
+  },
+  "children": {
+    "heavy_machine_gun_mount": {
+      "parent": "apoc_facility:block/heavy_machine_gun_mount"
+    },
+    "heavy_machine_gun_gun": {
+      "parent": "apoc_facility:block/heavy_machine_gun_gun"
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [-1.64, -0.57, 0],
+      "scale": [0.37, 0.37, 0.37]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 2.5, 0.72],
+      "scale": [0.11, 0.11, 0.11]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, -1.0, 1.44],
+      "scale": [0.23, 0.23, 0.23]
+    }
+  }
 }

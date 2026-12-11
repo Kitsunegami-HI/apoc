@@ -29,7 +29,7 @@ public class MachineGunRenderer implements BlockEntityRenderer<MachineGunBlockEn
     /** How far a round drives it back, in blocks. */
     private static final float RECOIL = 0.08F;
     /** How high over its barrel's line its sights reach, in blocks: the model's. */
-    private static final double SIGHTS = 5.5 / 16;
+    private static final double SIGHTS = 5.2 / 16;
 
     public MachineGunRenderer(BlockEntityRendererProvider.Context context) {}
 
