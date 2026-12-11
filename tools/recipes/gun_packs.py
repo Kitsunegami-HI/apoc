@@ -7,7 +7,8 @@ mod of nothing but data that comes of it, apoc_gunpacks, which is written anew. 
 gun is found, how likely, and what cannot be told from the packs:
 
     packs     by namespace: how likely its guns are, next to the other packs', and in which tiers its attachments are found
-    tiers     which guns are found with the old ones, the cold war's and the modern ones; the first that fits
+    tiers     which guns are found with the old ones, the cold war's and the modern ones; the first that fits, and that has
+              containers rich enough
     feed      guns that take magazines, or do not, where apoc-guns would guess wrong; and those of another kind than theirs
     like      what a gun with no recipe, or no price for it, costs: as much as that one
     sizes     how many rounds a magazine holds, by calibre and kind, where the packs' guns hold oddly few
@@ -35,6 +36,7 @@ from gun_recipes import BIGGEST, ELSEWHERE, NONE, PART, ROOT, STEP, Unknown, car
 
 CONFIG = Path(__file__).resolve().with_suffix(".json")
 POOLS = ROOT / "apoc-raid" / "src" / "main" / "resources" / "data" / "apoc_raid" / "apoc_raid" / "loot_pool"
+PRIZE = POOLS.parent / "loot_prize" / "tacz_rifles.json"
 BIG_BORE = ROOT / "apoc-guns" / "src" / "main" / "resources" / "data" / "apoc_guns" / "apoc_guns" / "reloading" / "big_bore.json"
 AMMO = re.compile(rf"(?:^|/)data/({PART})/index/ammo/({PART}(?:/{PART})*)\.json$")
 TIERS = ("old", "cold_war", "modern")
@@ -188,6 +190,9 @@ def main():
 
     # What is found where.
     tier = {gun: next(t for t in TIERS if fits(gun, config["tiers"][t])) for gun in guns}
+    # One too dear for any container there is found with the next ones up.
+    for t, up in zip(TIERS, TIERS[1:]):
+        tier.update({gun: up for gun in guns if tier[gun] == t and worth[gun] > MOST[t]})
     likely = {gun: config["packs"][gun.split(":")[0]]["likely"] for gun in guns}
     for t in TIERS:
         builtin, there = pool(f"tacz/{t}_guns.json"), [gun for gun in guns if tier[gun] == t]
@@ -224,6 +229,13 @@ def main():
             magazines.write(f"apoc_raid/loot_pool/{t}_attachments.json", structures=builtin["structures"], sort="weapon",
                             items=[entry(made, "attachment", 0.05 * config["packs"][made.split(":")[0]]["likely"], round(now, 2)) for made, now in sorted(there.items(), key=lambda e: e[1])])
 
+    # Those too dear for a bunker's purple room turn up there by chance, as the dearest of TaCZ's own do.
+    dear = sorted((gun for gun in guns if worth[gun] > MOST[tier[gun]]), key=worth.get)
+    if dear:
+        prize = json.loads(PRIZE.read_text(encoding="utf-8"))
+        magazines.write("apoc_raid/loot_prize/guns.json", locks=prize["locks"], sort=prize["sort"], chance=prize["chance"],
+                        items=[{"item": {"id": of, "components": components}} for of, components in (item(gun, "gun") for gun in dear)])
+
     # A pack may keep its things off TaCZ's benches for its own, which may be of no use in this Minecraft.
     write(data, "tacz:default", '{\n  "whitelist": ["^.*$"],\n  "blacklist": ["tacz:test"]\n}\n', "recipe_filters")
     magazines.write("apoc_trade/value/guns.json", special=[special(gun, "gun", worth[gun]) for gun in sorted(guns)])
@@ -235,8 +247,8 @@ def main():
 
     for t in TIERS:
         there = [gun for gun in guns if tier[gun] == t]
-        dear = sorted((gun for gun in there if worth[gun] > MOST[t]), key=worth.get)
-        print(f"{t}: {len(there)} guns; too dear for any container ({MOST[t]}): " + (", ".join(f"{gun} {worth[gun]:g}" for gun in dear) or "none"))
+        print(f"{t}: {len(there)} guns")
+    print("only by chance: " + (", ".join(f"{gun} {worth[gun]:g}" for gun in dear) or "none"))
     print(f"{len(attachments)} attachments; {sum(1 for a in takes if not a.startswith('tacz:'))} kinds of ammunition; {len(new)} new magazines")
     print("only found, not made: " + (", ".join(f"{ammo} {rounds[ammo]:g}" for ammo in found_only) or "none"))
     by = {}
