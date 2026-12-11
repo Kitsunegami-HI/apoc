@@ -6,7 +6,8 @@ block, so a band or a seam can run on from box to box. The faces are packed into
 share a place on it) and the model's UVs point there, at vanilla's 16 texels to a block.
 
 A box can be lit (it glows: full light, no shading), turned (the angles block models allow), or sit on a sheet of its
-own, which is how a part moves (an animated sheet) or is see-through (a layer the game draws translucent).
+own, which is how a part moves (an animated sheet) or is see-through (a layer the game draws translucent). Boxes can be
+put together in a part, which is turned as a whole, any way and any number of times.
 """
 from __future__ import annotations
 
@@ -123,6 +124,21 @@ class Sheet:
         return total[0] // n, total[1] // n, total[2] // n, 255
 
 
+def turned(*turns) -> list[list[float]]:
+    """The turns, one after another, as a matrix over the block's own space (a block is 1 wide). Each is (axis, degrees,
+    the point it turns about, in sixteenths)."""
+    m = [[float(i == j) for j in range(4)] for i in range(4)]
+    for axis, degrees, about in turns:
+        a, b = {'x': (1, 2), 'y': (2, 0), 'z': (0, 1)}[axis]
+        c, s = math.cos(math.radians(degrees)), math.sin(math.radians(degrees))
+        r = [[float(i == j) for j in range(4)] for i in range(4)]
+        r[a][a], r[a][b], r[b][a], r[b][b] = c, -s, s, c
+        for i in range(3):
+            r[i][3] = about[i] / 16 - sum(r[i][j] * about[j] / 16 for j in range(3))
+        m = [[sum(r[i][k] * m[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+    return [[round(v, 6) + 0.0 for v in row] for row in m[:3]]
+
+
 def no_flicker(elements: list[dict]) -> None:
     """Refuses a model with two faces in one plane that look the same way and overlap: in the game they flicker."""
     seen = []
@@ -149,14 +165,20 @@ class Block:
     def __init__(self, path: str):
         self.path = path
         self.sheets: dict[str, Sheet] = {}
-        self.elements: list[tuple[str, dict]] = []
+        self.elements: list[tuple[str, dict, str]] = []          # each box's sheet, what the model says of it, its part
+        self.parts: dict[str, list] = {}                          # each part's turns, as a matrix
 
     def sheet(self, name: str, frames: int = 1, ticks: int = 1, blend: bool = False, layer: str = '') -> str:
         self.sheets[name] = Sheet(name, frames, ticks, blend, layer)
         return name
 
+    def part(self, name: str, *turns) -> str:
+        """A part, turned ({@link turned}). The model then comes in children, one to a part."""
+        self.parts[name] = turned(*turns)
+        return name
+
     def box(self, lo, hi, paint: Painter | dict, only=FACES, skip=(), lit: bool = False, turn=None, sheet: str = '',
-            shade: bool = True) -> None:
+            shade: bool = True, part: str = '') -> None:
         """A box from {@code lo} to {@code hi}. {@code paint}: one painter, or painters by face ('side' for the four
         sides, 'all' for the rest). {@code turn}: (axis, degrees, the point it turns about)."""
         if sheet not in self.sheets:
@@ -175,7 +197,7 @@ class Block:
             w, h = (max(1, math.ceil(d - 1e-6)) for d in dims)
             images = [self._tile(face, lo, hi, w, h, p, f) for f in range(sh.frames)]
             spec = {'uv': None, 'texture': '#' + (sheet or 'all')}
-            if turn is None and self._on_edge(face, lo, hi):
+            if turn is None and not part and self._on_edge(face, lo, hi):
                 spec['cullface'] = face
             sh.tiles.append((spec, dims, images))
             faces[face] = spec
@@ -187,11 +209,11 @@ class Block:
             el['shade'] = False
         if lit:
             el['neoforge_data'] = {'block_light': 15, 'sky_light': 15, 'ambient_occlusion': False}
-        elif min(lo) < 0 or max(hi) > 16:
+        elif part or min(lo) < 0 or max(hi) > 16:
             # The game works out its corner shading from inside the block's cube: a face outside it comes out black.
             el['neoforge_data'] = {'ambient_occlusion': False}
         el['faces'] = faces
-        self.elements.append((sheet, el))
+        self.elements.append((sheet, el, part))
 
     def plane(self, lo, hi, face: str, paint: Painter, **kw) -> None:
         """One face of a box."""
@@ -243,23 +265,42 @@ class Block:
             k: v for k, v in variables.items() if not self.sheets['' if k == 'all' else k].layer}}}
         if holes:
             solid['render_type'] = 'minecraft:cutout'
-        solid['elements'] = [el for s, el in self.elements if not self.sheets[s].layer]
-        layers = {s: [el for t, el in self.elements if t == s] for s, sh in self.sheets.items() if sh.layer}
-        if not layers:
-            return solid, textures, metas
-        # Parts drawn translucent go in their own child, so the rest of the block still draws solid.
-        children = {'block': solid}
-        for s, els in layers.items():
-            children[s] = {'parent': 'minecraft:block/block', 'render_type': self.sheets[s].layer,
-                           'textures': {'particle': particle, s: variables[s]}, 'elements': els}
+        # What is drawn translucent goes in its own child, so the rest of the block still draws solid; so does each part.
+        groups: dict[tuple[str, str], list] = {}
+        for s, el, part in self.elements:
+            groups.setdefault((part, s if self.sheets[s].layer else ''), []).append(el)
+        if list(groups) == [('', '')]:
+            return {**solid, 'elements': groups['', '']}, textures, metas
+        children = {}
+        for (part, s), els in groups.items():
+            child = {**solid, 'elements': els}
+            if s:
+                child = {'parent': 'minecraft:block/block', 'render_type': self.sheets[s].layer,
+                         'textures': {'particle': particle, s: variables[s]}, 'elements': els}
+            if part:
+                child = {'transform': {'matrix': self.parts[part]}, **child}
+            children['_'.join(filter(None, (part, s))) or 'block'] = child
         whole = {'parent': 'minecraft:block/block', 'loader': 'neoforge:composite', 'textures': {'particle': particle},
                  'children': children}
         return whole, textures, metas
 
+    def _bounds(self, el: dict, part: str) -> dict:
+        """The box a box fills, its part turned."""
+        if not part:
+            return el
+        m, lo, hi = self.parts[part], el['from'], el['to']
+        at = [[sum(m[i][k] * p[k] for k in range(3)) + m[i][3] * 16 for i in range(3)]
+              for p in ((x, y, z) for x in (lo[0], hi[0]) for y in (lo[1], hi[1]) for z in (lo[2], hi[2]))]
+        return {'from': [min(p[i] for p in at) for i in range(3)], 'to': [max(p[i] for p in at) for i in range(3)]}
+
+    def view(self) -> dict:
+        """How its item shows: sized to fit a slot, however far the block reaches out of its cube."""
+        from .containers import display
+        return display({'elements': [self._bounds(el, part) for _, el, part in self.elements]})
+
     def write(self, assets: Path, model: str, item: str = '') -> list[Path]:
         """Writes the model ({@code models/block/<model>.json}) and its textures under a mod's assets. {@code item}:
         also the model of the item of that name, sized to fit a slot (for a block that reaches out of its cube)."""
-        from .containers import display
         from .export import model_json
         m, textures, metas = self.build()
         for part in m.get('children', {'': m}).values():
@@ -280,7 +321,6 @@ class Block:
         if item:
             p = assets / 'models/item' / f'{item}.json'
             p.parent.mkdir(parents=True, exist_ok=True)
-            view = display({'elements': [el for _, el in self.elements]})
-            p.write_text(model_json({'parent': f'{self.path.split(":")[0]}:block/{model}', 'display': view}), encoding='utf-8')
+            p.write_text(model_json({'parent': f'{self.path.split(":")[0]}:block/{model}', 'display': self.view()}), encoding='utf-8')
             out.append(p)
         return out

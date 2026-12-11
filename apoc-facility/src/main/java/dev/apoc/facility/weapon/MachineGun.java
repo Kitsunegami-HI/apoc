@@ -34,8 +34,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /** A heavy machine gun's round: it strikes at once, from the muzzle to whatever is in the gunner's sights. */
 public final class MachineGun {
     /** Where the gun turns, in its block, and how far out its muzzle is from there: the model's. */
-    public static final Vec3 PIVOT = new Vec3(0.5, 12.6 / 16, 0.5);
-    public static final double BARREL = 10.5 / 16;
+    public static final Vec3 PIVOT = new Vec3(0.5, 19.6 / 16, 0.5);
+    public static final double BARREL = 24.0 / 16;
     /** Sandbags this near the gun are its own cover, which it shoots over. */
     private static final double COVER = 3;
 
@@ -76,7 +76,9 @@ public final class MachineGun {
             block = wall != null && wall.getType() == HitResult.Type.BLOCK;
         }
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, FixedWeapons.FIRE.get(), SoundSource.PLAYERS, 4, 0.95F + level.getRandom().nextFloat() * 0.1F);
-        WeaponPayloads.Shot shot = new WeaponPayloads.Shot(seat.getId(), muzzle, end, block);
+        // What is right in front of the gun has the muzzle in it: the flash is seen on this side of it.
+        Vec3 flash = pivot.add(aim.scale(Math.min(BARREL, pivot.distanceTo(end) - 0.1)));
+        WeaponPayloads.Shot shot = new WeaponPayloads.Shot(seat.getId(), flash, end, block);
         for (ServerPlayer p : level.getChunkSource().chunkMap.getPlayers(new ChunkPos(gun), false)) {
             if (p.connection.hasChannel(WeaponPayloads.Shot.TYPE)) PacketDistributor.sendToPlayer(p, shot);
         }

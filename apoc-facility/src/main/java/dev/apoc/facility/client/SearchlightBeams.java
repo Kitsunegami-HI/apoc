@@ -27,9 +27,9 @@ public final class SearchlightBeams {
     private static final int COLOR = 0xFFF2D6;
     private static final float STRENGTH = 0.9f;
     /** Its radius at the lens, and how much wider it is a block further on. */
-    private static final float LENS = 0.28f, WIDENING = 0.085f;
-    /** From the middle of the lamp to its lens. */
-    private static final double FRONT = 0.4;
+    private static final float LENS = 0.3f, WIDENING = 0.085f;
+    /** From the middle of the lamp to its glass: the model's. */
+    private static final double FRONT = 5.2 / 16;
     /** A beam dies away over its last part, and should not before what it falls on: it goes on this many times as far. */
     private static final double BEYOND = 1.5;
     /** Ticks until a beam is worked out anew: a wall may have come or gone. */
@@ -70,7 +70,7 @@ public final class SearchlightBeams {
 
     private static LightBeam of(Level level, LampBlockEntity lamp, Direction facing) {
         LampKind.Beam beam = LampKind.Beam.of(level, lamp.getBlockPos(), facing);
-        Vec3 middle = LampKind.Beam.lens(lamp.getBlockPos()), from = middle.add(beam.way().scale(FRONT));
+        Vec3 from = LampKind.Beam.lens(lamp.getBlockPos()).add(Vec3.atLowerCornerOf(facing.getNormal()).scale(FRONT));
         double length = beam.hit() == null ? LampKind.RANGE : beam.hit().getLocation().distanceTo(from) * BEYOND;
         return new LightBeam(from, from.add(beam.way().scale(length)), LENS, LENS + (float) length * WIDENING, COLOR, STRENGTH);
     }

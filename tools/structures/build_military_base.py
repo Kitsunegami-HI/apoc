@@ -10,7 +10,7 @@ Pipeline (following large-structure 32^3 Jigsaw pattern):
    - Global 2-tall walkability BFS from North highway into all buildings, towers, mortar pit, and down U-turn
      stairwell (enforcing >= 3 headroom clearance on every stair step) to the underground airlock;
    - 4 heavy_machine_guns (sandbag layers <= 2, gunner tile clear), 2 open-sky mortars, 4 searchlights,
-     2 decorative auto_turrets, and 24 searchable containers.
+     5 light masts, 2 decorative auto_turrets, and 24 searchable containers.
 4. BFS spanning-tree Jigsaw stitching across all 11 non-empty tiles + sparse DataVersion 3955 NBT export &
    template_pool JSON emission.
 """
@@ -28,6 +28,7 @@ from nbt_writer import (
     OPEN_DELTA,
     THEMES,
     encode_root_compound,
+    light_mast,
     nbt_compound,
     nbt_int,
     nbt_list,
@@ -614,6 +615,10 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     b.set(36, 1, 41, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
     b.set(59, 1, 41, "apoc_facility:floodlight", {"facing": "west", "state": "on"})
 
+    # Light masts: the four corners of the yard between the wings, and the helipad's west side
+    for mx, mz, facing in ((30, 18, "east"), (66, 18, "west"), (30, 45, "east"), (66, 45, "west"), (41, 29, "east")):
+        light_mast(b, mx, 1, mz, 10, facing)
+
     # --- 5. West Wing: Barracks / Mess / Green-Card Vault / Logistics / Key Storage (X=12..26, Z=22..80) -------------
     # North Wing: Unlocked Barracks + Mess (X=12..26, Y=0..6, Z=22..43)
     b.fill(12, 0, 22, 26, 0, 43, "apoc_facility:weathered_concrete")
@@ -1000,6 +1005,8 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     assert mortar_count == 2, f"Expected 2 mortars, found {mortar_count}"
     sl_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:searchlight")
     assert sl_count == 4, f"Expected 4 searchlights, found {sl_count}"
+    mast_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:mast_head")
+    assert mast_count == 5, f"Expected 5 light masts, found {mast_count}"
     turret_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:auto_turret")
     assert turret_count == 2, f"Expected 2 auto_turrets, found {turret_count}"
 
