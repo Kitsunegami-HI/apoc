@@ -14,6 +14,7 @@ import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.AttachmentDataUtils;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.magazine.Magazine;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import java.util.List;
@@ -47,9 +48,15 @@ public final class Loads {
 
     private Loads() {}
 
-    /** Ammunition, of a special round or ordinary. */
-    public static ItemStack ammunition(ResourceLocation ammo, Optional<ResourceLocation> round, int count) {
-        return round.map(special -> ammunition(ammo, special, count)).orElseGet(() -> AmmoItemBuilder.create().setId(ammo).setCount(count).build());
+    /** Ammunition of {@code round}. */
+    public static ItemStack ammunition(ResourceLocation ammo, Round round, int count) {
+        ItemStack stack = AmmoItemBuilder.create().setId(ammo).setCount(count).build();
+        round.special().ifPresent(special -> {
+            stack.set(ApocGuns.ROUND, special);
+            stack.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_guns.round", RoundTypes.name(round.special()), name(ammo)));
+        });
+        round.madeBy().ifPresent(who -> stack.set(ApocGuns.MADE_BY, who));
+        return stack;
     }
 
     /** What a kind of ammunition is called. */
@@ -57,18 +64,10 @@ public final class Loads {
         return TimelessAPI.getCommonAmmoIndex(ammo).<Component>map(index -> Component.translatable(index.getPojo().getName())).orElseGet(() -> Component.literal(ammo.toString()));
     }
 
-    /** Ammunition of a special round. */
-    public static ItemStack ammunition(ResourceLocation ammo, ResourceLocation round, int count) {
-        ItemStack stack = AmmoItemBuilder.create().setId(ammo).setCount(count).build();
-        stack.set(ApocGuns.ROUND, round);
-        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_guns.round", RoundTypes.name(Optional.of(round)), name(ammo)));
-        return stack;
-    }
-
     /** Ammunition of a special round, of every calibre it is made in. */
     public static List<ItemStack> allOf(ResourceLocation round) {
         return TimelessAPI.getAllCommonAmmoIndex().stream().map(Map.Entry::getKey).sorted()
-                .filter(ammo -> RoundTypes.get(round).stream().anyMatch(type -> type.madeIn(ammo))).map(ammo -> ammunition(ammo, round, 1)).toList();
+                .filter(ammo -> RoundTypes.get(round).stream().anyMatch(type -> type.madeIn(ammo))).map(ammo -> ammunition(ammo, Round.of(round), 1)).toList();
     }
 
     /** The special round a gun fires next, if it is one. While a shot goes off, the one that is being fired. */
@@ -160,8 +159,8 @@ public final class Loads {
         boolean special = gun.has(ApocGuns.LOADED) || LOADING.containsKey(gun);
         for (int i = 0; i < slots; i++) {
             ItemStack stack = from.getStackInSlot(i);
-            special |= stack.has(ApocGuns.ROUND);
             were[i] = ammunition(stack);
+            special |= !were[i].ordinary();
         }
         if (!special) return take.getAsInt();
         settle(gun);
@@ -186,7 +185,7 @@ public final class Loads {
     /** The ammunition a stack is, or has in it, as an ammo box does. */
     private static Rounds ammunition(ItemStack stack) {
         if (stack.getItem() instanceof IAmmoBox box) return Rounds.ordinary(box.getAmmoCount(stack));
-        return stack.getItem() instanceof IAmmo ? Rounds.of(Optional.ofNullable(stack.get(ApocGuns.ROUND)), stack.getCount()) : Rounds.NONE;
+        return stack.getItem() instanceof IAmmo ? Rounds.of(Round.of(stack), stack.getCount()) : Rounds.NONE;
     }
 
     /**
@@ -209,7 +208,7 @@ public final class Loads {
             give(whose, taken);
             Rounds chamber = loaded.part(0, chambered);
             if (barrel && chambered > 0) {
-                give(whose, ammunition(data.getAmmoId(), chamber.next(), 1));
+                give(whose, ammunition(data.getAmmoId(), chamber.runs().getFirst().round(), 1));
                 item.setBulletInBarrel(gun, false);
                 chamber = Rounds.NONE;
             }
@@ -223,7 +222,9 @@ public final class Loads {
         Rounds left = loaded.part(fromChamber.size(), chambered - fromChamber.size()).then(loaded.after(chambered + out));
         int given = 0;
         if (returnsAmmo(whose, gun, data)) {
-            for (Rounds.Run run : fromChamber.then(fromMagazine).runs()) run.round().ifPresent(round -> give(whose, data.getAmmoId(), round, run.count()));
+            for (Rounds.Run run : fromChamber.then(fromMagazine).runs()) {
+                if (!run.round().equals(Round.ORDINARY)) give(whose, data.getAmmoId(), run.round(), run.count());
+            }
             given = fromMagazine.special() + fromChamber.special();
             item.setCurrentAmmoCount(gun, magazine - fromMagazine.special());
             if (fromChamber.special() > 0) item.setBulletInBarrel(gun, false);
@@ -240,7 +241,7 @@ public final class Loads {
                 && !((IGun) gun.getItem()).useDummyAmmo(gun) && TimelessAPI.getCommonAmmoIndex(data.getAmmoId()).isPresent();
     }
 
-    private static void give(LivingEntity whose, ResourceLocation ammo, ResourceLocation round, int count) {
+    private static void give(LivingEntity whose, ResourceLocation ammo, Round round, int count) {
         int most = TimelessAPI.getCommonAmmoIndex(ammo).map(CommonAmmoIndex::getStackSize).orElse(1);
         for (int left = count; left > 0; left -= most) give(whose, ammunition(ammo, round, Math.min(left, most)));
     }

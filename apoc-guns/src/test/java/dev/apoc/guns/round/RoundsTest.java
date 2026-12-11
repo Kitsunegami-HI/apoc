@@ -10,15 +10,14 @@ import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 class RoundsTest {
-    private static final Optional<ResourceLocation> AP = Optional.of(ResourceLocation.parse("test:ap")), HP = Optional.of(ResourceLocation.parse("test:hp"));
-    private static final Optional<ResourceLocation> NONE = Optional.empty();
+    private static final Round AP = Round.of(ResourceLocation.parse("test:ap")), HP = Round.of(ResourceLocation.parse("test:hp"));
 
     /** "2AP 3." is two armour-piercing ones and then three ordinary ones. */
     private static Rounds rounds(String text) {
         Rounds rounds = Rounds.NONE;
         for (String run : text.isEmpty() ? new String[0] : text.split(" ")) {
             String kind = run.replaceAll("\\d", "");
-            rounds = rounds.then(Rounds.of(kind.equals("AP") ? AP : kind.equals("HP") ? HP : NONE, Integer.parseInt(run.replaceAll("\\D", ""))));
+            rounds = rounds.then(Rounds.of(kind.equals("AP") ? AP : kind.equals("HP") ? HP : Round.ORDINARY, Integer.parseInt(run.replaceAll("\\D", ""))));
         }
         return rounds;
     }
@@ -41,8 +40,8 @@ class RoundsTest {
         assertEquals(all, all.part(0, 100));
         assertEquals(Rounds.NONE, all.after(9));
         assertEquals(Rounds.NONE, all.part(3, 0));
-        assertEquals(AP, all.next());
-        assertEquals(NONE, all.after(2).next());
+        assertEquals(AP.special(), all.next());
+        assertEquals(Optional.empty(), all.after(2).next());
     }
 
     /** The first is fired first. */
@@ -71,9 +70,18 @@ class RoundsTest {
         assertEquals(rounds("4."), Rounds.NONE.counted(4, 1, Rounds.NONE));
     }
 
+    /** Those somebody made are told from those nobody did, ordinary or not; those of the same hands are alike. */
+    @Test
+    void whoseHandsMadeThem() {
+        Round kims = new Round(AP.special(), Optional.of("Kim")), kimsOrdinary = new Round(Optional.empty(), Optional.of("Kim"));
+        assertEquals(2, Rounds.of(AP, 2).then(Rounds.of(kims, 1)).then(Rounds.of(kims, 4)).runs().size());
+        assertEquals(AP.special(), Rounds.of(kims, 1).next());
+        assertTrue(!Rounds.of(kimsOrdinary, 3).ordinary() && Rounds.of(kimsOrdinary, 3).special() == 3);
+    }
+
     @Test
     void readBack() {
-        Rounds all = rounds("2AP 3. 4HP");
+        Rounds all = rounds("2AP 3. 4HP").then(Rounds.of(new Round(AP.special(), Optional.of("Kim")), 2));
         assertEquals(all, Rounds.CODEC.parse(JsonOps.INSTANCE, Rounds.CODEC.encodeStart(JsonOps.INSTANCE, all).getOrThrow()).getOrThrow());
     }
 

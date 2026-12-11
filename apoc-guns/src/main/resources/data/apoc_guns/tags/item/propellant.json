@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:gunpowder",
+    {
+      "id": "#apoc_raid:propellant",
+      "required": false
+    }
+  ]
+}

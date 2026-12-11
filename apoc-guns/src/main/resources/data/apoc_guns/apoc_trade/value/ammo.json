@@ -1,0 +1,279 @@
+{
+  "special": [
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:22wmr"
+          }
+        }
+      },
+      "value": 0.19
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:9mm"
+          }
+        }
+      },
+      "value": 0.39
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:762x25"
+          }
+        }
+      },
+      "value": 0.43
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:46x30"
+          }
+        }
+      },
+      "value": 0.46
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:545x39"
+          }
+        }
+      },
+      "value": 0.59
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:57x28"
+          }
+        }
+      },
+      "value": 0.6
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:300blk"
+          }
+        }
+      },
+      "value": 0.65
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:45acp"
+          }
+        }
+      },
+      "value": 0.65
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:556x45"
+          }
+        }
+      },
+      "value": 0.65
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:58x42"
+          }
+        }
+      },
+      "value": 0.73
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:762x39"
+          }
+        }
+      },
+      "value": 0.83
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:68x51fury"
+          }
+        }
+      },
+      "value": 0.89
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:792x57"
+          }
+        }
+      },
+      "value": 0.94
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:762x54"
+          }
+        }
+      },
+      "value": 0.97
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:357mag"
+          }
+        }
+      },
+      "value": 1.08
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:308"
+          }
+        }
+      },
+      "value": 1.19
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:30_06"
+          }
+        }
+      },
+      "value": 1.41
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:45_70"
+          }
+        }
+      },
+      "value": 1.78
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:50ae"
+          }
+        }
+      },
+      "value": 1.78
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:12g"
+          }
+        }
+      },
+      "value": 2.63
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:500mag"
+          }
+        }
+      },
+      "value": 2.71
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:338"
+          }
+        }
+      },
+      "value": 3.34
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:40mm"
+          }
+        }
+      },
+      "value": 8.79
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:50bmg"
+          }
+        }
+      },
+      "value": 9.17
+    },
+    {
+      "item": {
+        "items": "tacz:ammo",
+        "predicates": {
+          "minecraft:custom_data": {
+            "AmmoId": "tacz:rpg_rocket"
+          }
+        }
+      },
+      "value": 29.93
+    }
+  ]
+}

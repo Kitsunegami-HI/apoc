@@ -1,0 +1,30 @@
+{
+  "bench": "steel",
+  "ammo": [
+    "tacz:338"
+  ],
+  "casing": {
+    "of": {
+      "item": "minecraft:copper_ingot"
+    },
+    "count": 2
+  },
+  "primer": {
+    "of": {
+      "item": "minecraft:flint"
+    },
+    "count": 1
+  },
+  "powder": {
+    "of": {
+      "item": "minecraft:gunpowder"
+    },
+    "count": 2
+  },
+  "bullet": {
+    "of": {
+      "item": "minecraft:iron_ingot"
+    },
+    "count": 1
+  }
+}

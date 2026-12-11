@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_trade"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "title": {
+    "translate": "unlock.apoc_guns.core_breaker"
+  },
+  "text": {
+    "translate": "unlock.apoc_guns.text"
+  },
+  "pieces": 5,
+  "research": {
+    "faction": "apoc_trade:mages",
+    "price": [
+      {
+        "type": "apoc_trade:notes",
+        "count": 4
+      },
+      {
+        "type": "apoc:money",
+        "amount": 400
+      }
+    ],
+    "minutes": 180
+  }
+}

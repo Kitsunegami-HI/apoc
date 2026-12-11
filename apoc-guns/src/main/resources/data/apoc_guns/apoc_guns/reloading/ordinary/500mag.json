@@ -1,0 +1,19 @@
+{
+  "bench": "steel",
+  "ammo": [
+    "tacz:500mag"
+  ],
+  "box": 32,
+  "casing": {
+    "of": {
+      "tag": "apoc_guns:cartridge_brass"
+    },
+    "count": 42
+  },
+  "powder": {
+    "of": {
+      "tag": "apoc_guns:propellant"
+    },
+    "count": 10
+  }
+}

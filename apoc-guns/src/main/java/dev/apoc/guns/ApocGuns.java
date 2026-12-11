@@ -3,26 +3,41 @@ package dev.apoc.guns;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import dev.apoc.guns.bench.BenchBlockEntity;
+import dev.apoc.guns.bench.BenchMenu;
+import dev.apoc.guns.bench.ReloadingBenchBlock;
+import dev.apoc.guns.bench.Tier;
 import dev.apoc.guns.magazine.FeedData;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.MagazineItem;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -40,6 +55,9 @@ public final class ApocGuns {
     /** On ammunition: which special round it is. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> ROUND = COMPONENTS.registerComponentType("round",
             type -> type.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+    /** On ammunition: who pressed it, by hand. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<String>> MADE_BY = COMPONENTS.registerComponentType("made_by",
+            type -> type.persistent(Codec.STRING).networkSynchronized(ByteBufCodecs.STRING_UTF8));
     /** On a gun with special rounds in it: what it has in it. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Rounds>> LOADED = COMPONENTS.registerComponentType("loaded",
             type -> type.persistent(Rounds.CODEC).networkSynchronized(Rounds.STREAM_CODEC));
@@ -53,15 +71,35 @@ public final class ApocGuns {
                             .xmap(size -> size.left(), size -> size.<Either<Magazine.Size, String>>map(Either::left).orElseGet(() -> Either.right("none"))))
                     .networkSynchronized(ByteBufCodecs.optional(Magazine.Size.STREAM_CODEC)));
 
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MODID);
+    public static final Map<Tier, DeferredBlock<ReloadingBenchBlock>> BENCHES = new EnumMap<>(Tier.class);
+
+    static {
+        for (Tier tier : Tier.values()) {
+            BlockBehaviour.Properties properties = tier == Tier.WOODEN ? BlockBehaviour.Properties.of().mapColor(MapColor.WOOD).strength(2.5F).sound(SoundType.WOOD)
+                    : BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(3.5F).sound(SoundType.METAL);
+            BENCHES.put(tier, BLOCKS.registerBlock(tier.block(), p -> new ReloadingBenchBlock(tier, p), properties.noOcclusion()));
+        }
+    }
+
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MODID);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BenchBlockEntity>> BENCH_ENTITY = BLOCK_ENTITIES.register("reloading_bench",
+            () -> BlockEntityType.Builder.of(BenchBlockEntity::new, BENCHES.values().stream().map(DeferredBlock::get).toArray(Block[]::new)).build(null));
+
+    private static final DeferredRegister<MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, MODID);
+    public static final DeferredHolder<MenuType<?>, MenuType<BenchMenu>> BENCH_MENU = MENUS.register("reloading_bench", () -> IMenuTypeExtension.create(BenchMenu::new));
+
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredItem<MagazineItem> MAGAZINE = ITEMS.register("magazine", MagazineItem::new);
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
     static {
+        BENCHES.values().forEach(ITEMS::registerSimpleBlockItem);
         TABS.register("rounds", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.rounds"))
-                .icon(() -> Loads.ammunition(ResourceLocation.fromNamespaceAndPath("tacz", "556x45"), id("armor_piercing"), 1))
+                .icon(() -> Loads.ammunition(ResourceLocation.fromNamespaceAndPath("tacz", "556x45"), Round.of(id("armor_piercing")), 1))
                 .displayItems((parameters, out) -> {
+                    BENCHES.values().forEach(out::accept);
                     Magazines.capacities().all().stream().sorted(Comparator.comparing(m -> m.family().ammo() + m.family().kind() + m.size().ordinal()))
                             .forEach(m -> out.accept(MagazineItem.of(m, Rounds.ordinary(Magazines.capacities().holds(m)))));
                     RoundTypes.all().keySet().stream().sorted().forEach(round -> out.acceptAll(Loads.allOf(round)));
@@ -71,6 +109,9 @@ public final class ApocGuns {
 
     public ApocGuns(IEventBus modBus) {
         COMPONENTS.register(modBus);
+        BLOCKS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
+        MENUS.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")

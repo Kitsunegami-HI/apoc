@@ -1,9 +1,0 @@
-{
-  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
-  "special": [
-    { "item": { "items": "tacz:ammo", "predicates": { "minecraft:custom_data": { "AmmoId": "tacz:338" } } }, "value": 3.34 },
-    { "item": { "items": "tacz:ammo", "predicates": { "minecraft:custom_data": { "AmmoId": "tacz:50bmg" } } }, "value": 9.17 },
-    { "item": { "items": "tacz:ammo", "predicates": { "minecraft:custom_data": { "AmmoId": "tacz:40mm" } } }, "value": 8.79 },
-    { "item": { "items": "tacz:ammo", "predicates": { "minecraft:custom_data": { "AmmoId": "tacz:rpg_rocket" } } }, "value": 29.93 }
-  ]
-}

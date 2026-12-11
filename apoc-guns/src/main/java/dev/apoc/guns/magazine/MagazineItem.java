@@ -2,12 +2,11 @@ package dev.apoc.guns.magazine;
 
 import com.tacz.guns.api.item.IAmmo;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
-import java.util.Optional;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
@@ -58,7 +57,7 @@ public final class MagazineItem extends Item {
         Rounds in = in(magazine);
         int more = Math.min(most, holds(magazine) - in.size());
         if (more <= 0) return 0;
-        fill(magazine, Rounds.of(Optional.ofNullable(ammo.get(ApocGuns.ROUND)), more).then(in));
+        fill(magazine, Rounds.of(Round.of(ammo), more).then(in));
         return more;
     }
 
@@ -67,7 +66,7 @@ public final class MagazineItem extends Item {
         Magazine which = which(magazine);
         Rounds in = in(magazine);
         if (which == null || in.runs().isEmpty()) return ItemStack.EMPTY;
-        ItemStack out = Loads.ammunition(which.family().ammo(), in.next(), 1);
+        ItemStack out = Loads.ammunition(which.family().ammo(), in.runs().getFirst().round(), 1);
         out.setCount(Math.min(in.runs().getFirst().count(), out.getMaxStackSize()));
         fill(magazine, in.after(out.getCount()));
         return out;
@@ -111,7 +110,7 @@ public final class MagazineItem extends Item {
         Rounds was = in(magazine);
         int wanted = load(magazine, on, on.getCount());
         if (wanted == 0) return false;
-        Optional<ResourceLocation> round = Optional.ofNullable(on.get(ApocGuns.ROUND));
+        Round round = Round.of(on);
         int taken = slot.safeTake(on.getCount(), wanted, player).getCount();
         fill(magazine, Rounds.of(round, taken).then(was));
         if (taken > 0) sound(player, true);
