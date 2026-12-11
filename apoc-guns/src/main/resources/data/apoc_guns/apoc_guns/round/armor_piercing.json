@@ -1,5 +1,5 @@
 {
-  "color": "#C8D0D8",
+  "color": "#63BDEA",
   "changes": {
     "damage": {"multiply": 0.9},
     "armor_ignore": {"multiply": 1.75},

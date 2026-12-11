@@ -75,11 +75,15 @@ public final class GunsClient {
     private static boolean mark(GuiGraphics graphics, Font font, ItemStack stack, int x, int y) {
         ResourceLocation round = stack.get(ApocGuns.ROUND);
         if (round == null) return false;
-        int color = 0xFF000000 | RoundTypes.get(round).map(type -> type.color().getValue()).orElse(0xFFFFFF);
+        ResourceLocation sprite = round.withPrefix("round/");
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, 200); // over the item
-        graphics.fill(x, y, x + 5, y + 5, 0xFF000000);
-        graphics.fill(x + 1, y + 1, x + 4, y + 4, color);
+        if (Minecraft.getInstance().getGuiSprites().getSprite(sprite).contents().name().equals(sprite)) {
+            graphics.blitSprite(sprite, x, y, 7, 9);
+        } else { // one that has no picture: its colour
+            graphics.fill(x, y, x + 5, y + 5, 0xFF000000);
+            graphics.fill(x + 1, y + 1, x + 4, y + 4, 0xFF000000 | RoundTypes.get(round).map(type -> type.color().getValue()).orElse(0xFFFFFF));
+        }
         graphics.pose().popPose();
         return true;
     }
