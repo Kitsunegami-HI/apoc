@@ -7,14 +7,14 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
-/** The devices someone has where they do something: lamps in their hands, and what is on their head. On either side. */
+/** The devices someone has where they do something: lamps in their hands and on their gun, and what is on their head. On either side. */
 public final class Carried {
     /** Where that can be; of two lamps the first is the one that counts. */
     static final List<EquipmentSlot> SLOTS = List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD);
 
     private Carried() {}
 
-    /** The device {@code who} has in {@code slot}, itself or mounted on the helmet there; empty if none that works there. */
+    /** The device {@code who} has in {@code slot}, itself or mounted on what is there; empty if none that works there. */
     public static ItemStack at(LivingEntity who, EquipmentSlot slot) {
         ItemStack device = Devices.in(who.getItemBySlot(slot));
         return device.getItem() instanceof DeviceItem item && item.worksIn(slot) ? device : ItemStack.EMPTY;

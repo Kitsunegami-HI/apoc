@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -41,6 +42,11 @@ public abstract class DeviceItem extends Item {
 
     /** Whether it does anything there. */
     public abstract boolean worksIn(EquipmentSlot slot);
+
+    /** Whether {@code player} can mount it on {@code stack} ({@link Fitting}). */
+    public boolean fits(Player player, ItemStack stack) {
+        return false;
+    }
 
     /** For a tooltip: how long {@code device} will do yet. */
     public static Component chargeLeft(ItemStack device) {

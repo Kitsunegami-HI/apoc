@@ -4,6 +4,8 @@
   "item.apoc_optics.flashlight.desc": "拿着照明，主手副手都行",
   "item.apoc_optics.headlamp": "头灯",
   "item.apoc_optics.headlamp.desc": "戴在头上照明，不占手",
+  "item.apoc_optics.weapon_light": "枪灯",
+  "item.apoc_optics.weapon_light.desc": "装在枪上照明",
   "item.apoc_optics.old_monocular": "老式单筒夜视仪",
   "item.apoc_optics.old_monocular.desc": "视野小，画面糊，噪点多",
   "item.apoc_optics.old_binocular": "老式双筒夜视仪",

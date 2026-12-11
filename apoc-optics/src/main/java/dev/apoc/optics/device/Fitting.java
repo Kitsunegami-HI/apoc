@@ -2,8 +2,6 @@ package dev.apoc.optics.device;
 
 import dev.apoc.optics.ApocOptics;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.tags.ItemTags;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
@@ -14,8 +12,8 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.ItemStackedOnOtherEvent;
 
 /**
- * Right clicks in any inventory: with a device for the head on a helmet, to mount it there; with nothing, to take it off
- * again; with a battery on a device, or on a helmet with one, to charge it.
+ * Right clicks in any inventory: with a device on a helmet or a gun that it fits, to mount it there; with nothing, to
+ * take it off again; with a battery on a device, or on what has one mounted, to charge it.
  */
 @EventBusSubscriber(modid = ApocOptics.MODID)
 public final class Fitting {
@@ -43,21 +41,20 @@ public final class Fitting {
         return true;
     }
 
-    /** What the cursor holds goes on {@code helmet}, and what was there on the cursor. */
-    private static boolean mount(Player player, ItemStack helmet, SlotAccess cursor) {
+    /** What the cursor holds goes on {@code stack}, and what was there on the cursor. */
+    private static boolean mount(Player player, ItemStack stack, SlotAccess cursor) {
         ItemStack device = cursor.get();
-        Mounted was = helmet.get(ApocOptics.MOUNTED);
-        if (device.isEmpty() ? was == null : !(device.getItem() instanceof HeadDeviceItem) || !isHelmet(player, helmet)) return false;
-        if (device.isEmpty()) helmet.remove(ApocOptics.MOUNTED);
-        else helmet.set(ApocOptics.MOUNTED, new Mounted(device.copy()));
+        Mounted was = stack.get(ApocOptics.MOUNTED);
+        if (device.isEmpty() ? was == null : !fits(player, device, stack)) return false;
+        if (device.isEmpty()) stack.remove(ApocOptics.MOUNTED);
+        else stack.set(ApocOptics.MOUNTED, new Mounted(device.copy()));
         cursor.set(was == null ? ItemStack.EMPTY : was.device().copy());
         player.playSound(SoundEvents.ARMOR_EQUIP_GENERIC.value(), 0.8F, 1.3F);
         return true;
     }
 
-    /** Whether something can be mounted on it: worn on the head, and one to a stack. */
-    private static boolean isHelmet(Player player, ItemStack stack) {
-        return (stack.is(ItemTags.HEAD_ARMOR) || player.getEquipmentSlotForItem(stack) == EquipmentSlot.HEAD)
-                && stack.getMaxStackSize() == 1 && !(stack.getItem() instanceof DeviceItem);
+    /** Whether it can be mounted on {@code stack}: of which there is one, and which is no device itself. */
+    private static boolean fits(Player player, ItemStack device, ItemStack stack) {
+        return device.getItem() instanceof DeviceItem type && type.fits(player, stack) && stack.getMaxStackSize() == 1 && !(stack.getItem() instanceof DeviceItem);
     }
 }
