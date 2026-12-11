@@ -180,14 +180,22 @@ public final class FxScenes {
         SCENES.add(new Scene("light_broken_on", LightScenes::brokenOn, LightScenes.WAIT));
         SCENES.add(new Scene("light_broken_out", LightScenes::brokenOut, LightScenes.WAIT));
         SCENES.add(new Scene("light_timed", LightScenes::timedStart, LightScenes.TIMED_END + 4, LightScenes::timedTick));
-        // Woods at night: as vanilla has them, in the dark, by a torch, through the five goggles; then what it takes of a frame.
+        // Woods at night: as vanilla has them, in the dark, by lamps, through the five goggles; then what it takes of a frame.
         SCENES.add(new Scene("view_plain", ViewScenes::plain, ViewScenes.FIRST_WAIT, ViewScenes::tick));
         SCENES.add(new Scene("view_dark", ViewScenes::dark, ViewScenes.WAIT, ViewScenes::tick));
         SCENES.add(new Scene("view_dark_day", ViewScenes::darkByDay, ViewScenes.WAIT, ViewScenes::tick));
-        for (String view : List.of("torch", "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor")) {
+        for (String view : List.of("torch", "headlamp", "weapon_light", "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor")) {
             SCENES.add(new Scene("view_" + view, () -> ViewScenes.through(view), ViewScenes.WAIT, ViewScenes::tick));
         }
         SCENES.add(new Scene("view_timed", ViewScenes::timedStart, ViewScenes.TIMED_END + 4, ViewScenes::timedTick));
+        // The same through a thermal imager, with people and animals there; and through the goggles by day, and with a lamp on.
+        SCENES.add(new Scene("view_thermal", ViewScenes::thermal, ViewScenes.FIRST_WAIT, ViewScenes::tick));
+        SCENES.add(new Scene("view_thermal_day", ViewScenes::thermalByDay, ViewScenes.WAIT, ViewScenes::tick));
+        SCENES.add(new Scene("view_thermal_timed", ViewScenes::thermalTimedStart, ViewScenes.THERMAL_TIMED_END + 4, ViewScenes::thermalTimedTick));
+        for (String view : List.of("old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor")) {
+            SCENES.add(new Scene("view_dazzle_" + view, () -> ViewScenes.dazzled(view), ViewScenes.WAIT, ViewScenes::tick));
+        }
+        SCENES.add(new Scene("view_dazzle_lamp", () -> ViewScenes.dazzledByLamp("new_binocular"), ViewScenes.WAIT, ViewScenes::tick));
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
@@ -308,6 +316,7 @@ public final class FxScenes {
         if ("atmosphere_timed".equals(SCENES.get(index).name())) AtmosphereScenes.timedFrame(sceneTicks);
         if ("atmosphere_moving".equals(SCENES.get(index).name())) AtmosphereScenes.movingFrame(sceneTicks);
         if ("beam_timed".equals(SCENES.get(index).name())) BeamScenes.timedFrame(sceneTicks);
+        if ("view_thermal_timed".equals(SCENES.get(index).name())) ViewScenes.thermalTimedFrame(sceneTicks);
         boolean crossing = "cover_dimension".equals(SCENES.get(index).name());
         if (crossing) CrossingScene.frame();
         if (++frames < SETTLE_FRAMES || sceneTicks < SCENES.get(index).waitTicks()) return;

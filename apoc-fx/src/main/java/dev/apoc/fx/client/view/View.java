@@ -9,7 +9,7 @@ import java.util.Locale;
 import net.minecraft.util.StringRepresentable;
 
 /**
- * What a lamp in the hand, or goggles before the eyes, make of the picture. Read from resource packs
+ * What a lamp in the hand, or goggles or a thermal imager before the eyes, make of the picture. Read from resource packs
  * ({@code assets/<namespace>/apoc_fx/view/<path>.json}, id {@code <namespace>:<path>}), one file for each; whatever it
  * leaves out is as in {@link Dial#standard}. The fields and their ranges are in the design doc, apoc-fx, "视野".
  */
@@ -25,11 +25,11 @@ public record View(Kind kind, Shape shape, Picture picture, Grain grain, Glow gl
     public static final Dial GRAIN = new Dial("grain", "amount", 0, 1, 0, 2), GRAIN_SIZE = new Dial("grain", "size", 1, 10, 2, 1),
             SPECKS = new Dial("grain", "specks", 0, 1, 0, 2);
     public static final Dial GLOW = new Dial("glow", "amount", 0, 3, 0, 2), GLOW_THRESHOLD = new Dial("glow", "threshold", 0, 0.95f, 0.6f, 2),
-            GLOW_REACH = new Dial("glow", "reach", 0.005f, 0.1f, 0.03f, 3);
+            GLOW_REACH = new Dial("glow", "reach", 0.005f, 0.1f, 0.03f, 3), DAZZLE = new Dial("glow", "dazzle", 0, 1, 0, 2);
 
     /** Every number of a view, in the order of the file. */
     public static final List<Dial> DIALS = List.of(RADIUS, SPREAD, SOFTNESS, OUTSIDE, HIGHLIGHTS, VIGNETTE, BULGE, LIGHT, GAIN, CONTRAST, HAZE, PHOSPHOR,
-            BLUR, LINES, RANGE, GRAIN, GRAIN_SIZE, SPECKS, GLOW, GLOW_THRESHOLD, GLOW_REACH);
+            BLUR, LINES, RANGE, GRAIN, GRAIN_SIZE, SPECKS, GLOW, GLOW_THRESHOLD, GLOW_REACH, DAZZLE);
 
     public static final Codec<View> CODEC = RecordCodecBuilder.create(i -> i.group(
             Kind.CODEC.fieldOf("kind").forGetter(View::kind),
@@ -42,8 +42,10 @@ public record View(Kind kind, Shape shape, Picture picture, Grain grain, Glow gl
     public enum Kind implements StringRepresentable {
         /** Shines ahead: what its circle does not reach is as dark as it is there, so there is nothing of it by day. */
         LAMP,
-        /** Before the eyes: round the circles there is the housing, and it is the same by day. */
-        GOGGLES;
+        /** Before the eyes: round the circles there is the housing, and it is the same by day, or worse ({@link Glow#dazzle()}). */
+        GOGGLES,
+        /** Before the eyes too: what is warm ({@link Heat}) shows white, and all else dark and grey, whatever light there is. */
+        THERMAL;
 
         public static final Codec<Kind> CODEC = StringRepresentable.fromEnum(Kind::values);
 
@@ -54,7 +56,8 @@ public record View(Kind kind, Shape shape, Picture picture, Grain grain, Glow gl
     }
 
     /**
-     * The circles in which one sees.
+     * The circles in which one sees. A thermal imager has none but one wide picture instead: there {@code radius} is that
+     * of its corners, and {@code spread} how far it stays from the edges of the screen.
      *
      * @param circles    1, 2 or 4, side by side
      * @param radius     of each, as a share of the screen's height
@@ -82,7 +85,7 @@ public record View(Kind kind, Shape shape, Picture picture, Grain grain, Glow gl
     }
 
     /**
-     * The picture in the circles.
+     * The picture in the circles. Of a thermal imager, {@code gain} is for what is warm, and the rest for what is not.
      *
      * @param light    how bright the world itself is drawn, before any of this: 1 is as with vanilla's night vision
      * @param gain     times as bright
@@ -126,17 +129,19 @@ public record View(Kind kind, Shape shape, Picture picture, Grain grain, Glow gl
     }
 
     /**
-     * Bright things dazzle.
+     * Bright things dazzle; to a thermal imager, warm ones.
      *
      * @param threshold how bright they have to be
      * @param reach     how far the glow round them goes, as a share of the screen's height
+     * @param dazzle    how much of the picture goes when it is bright all round (goggles): 1 is nearly all of it
      */
-    public record Glow(float amount, float threshold, float reach) {
-        static final Glow NONE = new Glow(GLOW.standard(), GLOW_THRESHOLD.standard(), GLOW_REACH.standard());
+    public record Glow(float amount, float threshold, float reach, float dazzle) {
+        static final Glow NONE = new Glow(GLOW.standard(), GLOW_THRESHOLD.standard(), GLOW_REACH.standard(), DAZZLE.standard());
         public static final Codec<Glow> CODEC = RecordCodecBuilder.create(i -> i.group(
                 GLOW.field().forGetter(Glow::amount),
                 GLOW_THRESHOLD.field().forGetter(Glow::threshold),
-                GLOW_REACH.field().forGetter(Glow::reach)
+                GLOW_REACH.field().forGetter(Glow::reach),
+                DAZZLE.field().forGetter(Glow::dazzle)
         ).apply(i, Glow::new));
     }
 }

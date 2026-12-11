@@ -12,13 +12,15 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.LightLayer;
 
 /**
- * How this client's player sees: in the dark with the bare eye ({@link Darkness}), by a lamp, or through goggles
- * ({@link View}). The way in for a client feature, which says what is on and stays responsible for it; leaving the world
+ * How this client's player sees: in the dark with the bare eye ({@link Darkness}), by a lamp, or through goggles or a
+ * thermal imager ({@link View}). The way in for a client feature, which says what is on and stays responsible for it; leaving the world
  * takes the view off. Not while a shot has the camera away from the player's eyes.
  */
 public final class Views {
     /** From day to night, and back, for the eye. */
     private static final int EASE_TICKS = 40;
+    /** For a lamp of one's own to dazzle. */
+    private static final int FLASH_TICKS = 4;
 
     private static @Nullable View view;
     private static @Nullable ResourceLocation id;
@@ -26,11 +28,14 @@ public final class Views {
     private static @Nullable Darkness darkness;
     /** How dark it is for the eye, and for a lamp, a tick ago and now; less than 0 until there is a world to look at. */
     private static float night = -1, nightBefore, gloom, gloomBefore;
+    /** Whether the player has a lamp on as well; and how bright it is for goggles, a tick ago and now. */
+    private static boolean lampToo;
+    private static float bright, brightBefore;
 
     /** What this frame is drawn with. */
     static @Nullable View shown;
     static Darkness darkShown = Darkness.STANDARD;
-    static float nightShown, gloomShown;
+    static float nightShown, gloomShown, dazzleShown;
 
     private Views() {}
 
@@ -60,9 +65,15 @@ public final class Views {
         darkness = of;
     }
 
+    /** Whether this player also has a lamp on, be there another view or none: it dazzles goggles ({@link View.Glow#dazzle()}). */
+    public static void lamp(boolean on) {
+        lampToo = on;
+    }
+
     /** In another world, or none. */
     public static void reset() {
         hide();
+        lamp(false);
         night = -1;
     }
 
@@ -81,14 +92,18 @@ public final class Views {
             darkNow = Darkness.nightness(sky, daylight);
             gloomNow = Darkness.gloom(sky, block, daylight);
         }
+        float brightNow = lampToo ? 1 : 1 - gloomNow;
         if (night < 0) {
             night = darkNow;
             gloom = gloomNow;
+            bright = brightNow;
         }
         nightBefore = night;
         gloomBefore = gloom;
+        brightBefore = bright;
         night = Mth.approach(night, darkNow, 1f / EASE_TICKS);
         gloom = Mth.approach(gloom, gloomNow, 1f / EASE_TICKS);
+        bright = Mth.approach(bright, brightNow, 1f / (lampToo ? FLASH_TICKS : EASE_TICKS));
     }
 
     /** Before a frame: whether there is anything to draw. */
@@ -100,19 +115,29 @@ public final class Views {
         float t = mc.getTimer().getGameTimeDeltaPartialTick(false);
         nightShown = there && dark ? Mth.lerp(t, nightBefore, night) * darkShown.strength() : 0;
         gloomShown = there ? Mth.lerp(t, gloomBefore, gloom) : 0;
-        // A lamp has the dark as its own outside; goggles let none of it in.
+        dazzleShown = is(View.Kind.GOGGLES) ? shown.glow().dazzle() * Mth.lerp(t, brightBefore, bright) : 0;
+        // A lamp has the dark as its own outside; what is before the eyes lets none of it in.
         if (lamp()) nightShown *= 1 - gloomShown;
         else if (shown != null) nightShown = 0;
         BrightWorld.begin(shown == null ? 0 : shown.picture().light() * (lamp() ? gloomShown : 1));
         return shown != null && !(lamp() && gloomShown <= 0) || nightShown > 0;
     }
 
+    static boolean is(View.Kind kind) {
+        return shown != null && shown.kind() == kind;
+    }
+
     static boolean lamp() {
-        return shown != null && shown.kind() == View.Kind.LAMP;
+        return is(View.Kind.LAMP);
+    }
+
+    /** Whether what is warm is drawn. */
+    public static boolean thermal() {
+        return is(View.Kind.THERMAL);
     }
 
     /** Whether what is drawn goes by where things are. */
     public static boolean needsDepth() {
-        return shown != null && (lamp() || shown.picture().range() > 0);
+        return shown != null && (lamp() || thermal() || shown.picture().range() > 0);
     }
 }
