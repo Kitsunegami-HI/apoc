@@ -8,7 +8,6 @@ import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ArmorItem;
@@ -22,19 +21,16 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * A piece of the hazmat suit. The four worn together keep all radiation out ({@link Radiation}); each one missing, or
- * worn through, lets a quarter in. Worn through, it is not gone: it stays, of no use until it is repaired. Placeholder
- * looks: vanilla's leather armour, dyed yellow.
+ * worn through, lets a quarter in. Worn through, it is not gone: it stays, of no use until it is repaired.
  */
 public final class HazmatItem extends ArmorItem {
-    public static final int YELLOW = 0xFFE0BC20;
     private static final int PIECES = 4;
     private static final DeferredRegister<ArmorMaterial> MATERIALS = DeferredRegister.create(Registries.ARMOR_MATERIAL, ApocMedical.MODID);
-    private static final ResourceLocation LEATHER = ResourceLocation.withDefaultNamespace("leather");
     /** Cloth, and no more. */
     public static final Holder<ArmorMaterial> MATERIAL = MATERIALS.register("hazmat", () -> new ArmorMaterial(
             new EnumMap<>(Map.of(Type.HELMET, 1, Type.CHESTPLATE, 2, Type.LEGGINGS, 1, Type.BOOTS, 1)),
             0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(Items.LEATHER),
-            List.of(new ArmorMaterial.Layer(LEATHER, "", true), new ArmorMaterial.Layer(LEATHER, "_overlay", false)), 0, 0));
+            List.of(new ArmorMaterial.Layer(ApocMedical.id("hazmat"))), 0, 0));
 
     public HazmatItem(Type type, Properties properties) {
         super(MATERIAL, type, properties.durability(type.getDurability(10)));
