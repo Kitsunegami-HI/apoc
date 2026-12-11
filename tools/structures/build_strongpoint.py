@@ -12,13 +12,13 @@ Design:
   apoc_facility:military_armory + exit button, ZERO keycards/readers), 6-sided 2-layer indestructible, plus grounded
   stairs onto Armory roof -> East Overwatch Tower housing HMG Nest #2, Searchlight, and continuous-post camo canopy;
   Utility Bay with trailer_generator north of Armory under/beside tower.
-- 2 heavy_machine_guns, 1 searchlight, 10 searchable containers.
+- 2 heavy_machine_guns, 1 searchlight, 1 light mast, 10 searchable containers.
 Dimensions: 47 x 14 x 43 (X=0..46, Y=0..13, Z=0..42). Flush ground at Y=0.
 """
 from __future__ import annotations
 
 from pathlib import Path
-from nbt_writer import StructureBuilder, THEMES
+from nbt_writer import StructureBuilder, THEMES, light_mast
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/strongpoint"
@@ -149,6 +149,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     # Courtyard perimeter floodlights (keep wide central courtyard completely open!)
     b.set(19, 1, 11, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
     b.set(29, 1, 23, "apoc_facility:floodlight", {"facing": "west", "state": "on"})
+    light_mast(b, 27, 1, 19, 8, "west")
 
     # --- 3. West Main Wing: Command & Mess / Barracks / Field Surgery (X=6..18, Y=0..6, Z=12..33) --------------------
     b.fill(6, 0, 12, 18, 0, 33, "apoc_facility:weathered_concrete")

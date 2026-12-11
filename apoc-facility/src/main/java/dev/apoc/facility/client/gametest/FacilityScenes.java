@@ -125,6 +125,8 @@ public final class FacilityScenes {
                     new Vec3(16.5, 2.7, 17.2), new Vec3(8.5, 1.5, 14.5)),
             new Shot("apoc-facility-strongpoint-courtyard.png", ORIGIN_STRONG_WOOD, 6000L,
                     new Vec3(23.5, 3.2, 8.5), new Vec3(23.5, 2.2, 28.0)),
+            new Shot("apoc-facility-strongpoint-yard_night.png", ORIGIN_STRONG_WOOD, 18000L,
+                    new Vec3(22.5, 9.0, 3.5), new Vec3(25.0, 4.0, 24.0)),
             new Shot("apoc-facility-strongpoint-desert.png", ORIGIN_STRONG_DESERT, 6000L,
                     new Vec3(-12.0, 22.0, -12.0), new Vec3(23.0, 4.5, 21.0)),
 
@@ -135,6 +137,8 @@ public final class FacilityScenes {
                     new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0)),
             new Shot("apoc-facility-military_base-courtyard.png", ORIGIN_BASE_WOOD, 6000L,
                     new Vec3(48.0, 5.5, 16.0), new Vec3(48.0, 3.0, 52.0)),
+            new Shot("apoc-facility-military_base-yard_night.png", ORIGIN_BASE_WOOD, 18000L,
+                    new Vec3(24.0, 22.0, 6.0), new Vec3(50.0, 2.0, 34.0)),
             new Shot("apoc-facility-military_base-ground_bunker.png", ORIGIN_BASE_WOOD, 6000L,
                     new Vec3(60.0, 5.0, 86.0), new Vec3(71.5, 2.5, 76.0)),
             new Shot("apoc-facility-military_base-underground.png", ORIGIN_BASE_WOOD, 6000L,
