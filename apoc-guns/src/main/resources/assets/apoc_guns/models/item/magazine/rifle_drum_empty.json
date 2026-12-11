@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "apoc_guns:item/magazine/rifle_drum_body",
+    "layer1": "apoc_guns:item/magazine/rifle_drum_band"
+  }
+}
