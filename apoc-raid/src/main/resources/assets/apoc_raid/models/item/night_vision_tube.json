@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/ender_eye" }
+  "textures": {
+    "layer0": "apoc_raid:item/night_vision_tube"
+  }
 }
