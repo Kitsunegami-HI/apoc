@@ -1,5 +1,6 @@
 package dev.apoc.raid.loot;
 
+import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.lib.service.LockQuery;
 import dev.apoc.lib.service.RadiationQuery;
@@ -31,6 +32,9 @@ public final class LootByValue {
     /** What each tier of a region over the first adds. */
     private static final double PER_TIER = 0.1;
 
+    /** How much wear a gun that is found has left in it, of what a new one has: from, to. A prize is as good as new. */
+    private static final double WORN = 0.3, USED = 0.9, KEPT = 0.8, NEW = 1;
+
     /** The gun mods that are installed. */
     private static final List<GunLoot> GUNS = new CopyOnWriteArrayList<>();
 
@@ -58,6 +62,14 @@ public final class LootByValue {
         testRadiation = query;
     }
 
+    /** What the GameTests wear guns with instead (there is no apoc-guns there); null for the real one. */
+    private static @Nullable GunWear testWear;
+
+    /** For the GameTests: {@code wear} in place of apoc-guns'; null to take it away. */
+    public static void setTestWear(@Nullable GunWear wear) {
+        testWear = wear;
+    }
+
     /** How many times as much there is to be had for the danger of the place: its radiation. */
     private static double danger(ServerLevel level, BlockPos pos) {
         RadiationQuery radiation = testRadiation != null ? testRadiation : RadiationQuery.get();
@@ -77,22 +89,24 @@ public final class LootByValue {
         List<ItemStack> prizes = new ArrayList<>();
         for (LootPrize prize : LootPrize.of(sorts, locks)) {
             List<LootPool.Entry> items = known(prize.items());
-            if (!items.isEmpty() && random.nextDouble() < prize.chance()) prizes.add(found(pick(items, LootPool.Entry::weight, random).item().copy(), random));
+            if (!items.isEmpty() && random.nextDouble() < prize.chance()) prizes.add(found(pick(items, LootPool.Entry::weight, random).item().copy(), KEPT, NEW, random));
         }
         return prizes;
     }
 
     /** What {@code budget} buys of these {@code sorts} at {@code pos}. */
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
-        return spend(budget, known(LootPool.at(level, pos, sorts)), random).stream().map(stack -> found(stack, random)).toList();
+        return spend(budget, known(LootPool.at(level, pos, sorts)), random).stream().map(stack -> found(stack, WORN, USED, random)).toList();
     }
 
     private static List<LootPool.Entry> known(List<LootPool.Entry> items) {
         return items.stream().filter(e -> GUNS.stream().allMatch(guns -> guns.known(e.item()))).toList();
     }
 
-    private static ItemStack found(ItemStack stack, RandomSource random) {
+    private static ItemStack found(ItemStack stack, double least, double most, RandomSource random) {
         GUNS.forEach(guns -> guns.found(stack, random));
+        GunWear wear = testWear != null ? testWear : GunWear.get();
+        wear.wearTo(stack, least + (most - least) * random.nextDouble());
         return stack;
     }
 

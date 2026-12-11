@@ -81,7 +81,9 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
                         make -> name(Component.translatable("gui.apoc_guns.run", Loads.name(make.box().ammo()), make.box().count()), make.of().open()))))
                 .header(false).dimmed(make -> !make.of().open())
                 .tooltip(make -> locked(make.of().open()))
-                .onSelect(make -> press(BenchMenu.CALIBRE + menu.kind().makes().indexOf(make)));
+                .onSelect(make -> {
+                    if (shown == menu.kind()) press(BenchMenu.CALIBRE + shown.makes().indexOf(make)); // they are of the round before, for a moment
+                });
         shown = null;
     }
 

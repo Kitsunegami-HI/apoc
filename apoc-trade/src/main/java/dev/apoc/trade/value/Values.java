@@ -1,5 +1,6 @@
 package dev.apoc.trade.value;
 
+import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
@@ -82,8 +83,14 @@ public final class Values implements ItemValues {
         if (stack.isEmpty()) return 0;
         Price price = price(stack);
         if (price == null) return 0;
-        double whole = stack.isDamageableItem() ? (stack.getMaxDamage() - stack.getDamageValue()) / (double) stack.getMaxDamage() : 1;
-        return price.value() * whole * stack.getCount();
+        return price.value() * left(stack) * stack.getCount();
+    }
+
+    /** How much of what {@code stack} would be worth unworn it is worth: as much as it has left of what a new one has. */
+    public static double left(ItemStack stack) {
+        GunWear guns = GunWear.get();
+        if (guns.wears(stack)) return guns.left(stack);
+        return stack.isDamageableItem() ? (stack.getMaxDamage() - stack.getDamageValue()) / (double) stack.getMaxDamage() : 1;
     }
 
     /** What one of {@code stack} is worth, unworn; null if nobody knows. */

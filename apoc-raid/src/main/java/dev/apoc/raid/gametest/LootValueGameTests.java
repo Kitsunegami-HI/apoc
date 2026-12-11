@@ -3,12 +3,14 @@ package dev.apoc.raid.gametest;
 import com.mojang.logging.LogUtils;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.extraction.Extractions;
 import dev.apoc.raid.loot.ContainerType;
 import dev.apoc.raid.loot.ContainerTypes;
+import dev.apoc.raid.loot.CorpseLoot;
 import dev.apoc.raid.loot.LootByValue;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
 import dev.apoc.raid.loot.LootPool;
@@ -16,9 +18,12 @@ import dev.apoc.raid.loot.LootValues;
 import dev.apoc.raid.loot.MilitaryGoods;
 import dev.apoc.raid.search.Quality;
 import dev.apoc.raid.sortie.Intel;
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.DoubleSummaryStatistics;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -38,6 +43,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -184,6 +190,37 @@ public final class LootValueGameTests {
         h.succeed();
     }
 
+    /** Whatever is found has from 0.3 to 0.9 of a new one's wear left, if it wears; a prize from 0.8. */
+    @GameTest(template = EMPTY)
+    public static void whatIsFoundIsWorn(GameTestHelper h) {
+        Map<ItemStack, Double> worn = new IdentityHashMap<>();
+        RandomSource random = RandomSource.create(1);
+        List<ItemStack> found = new ArrayList<>(), prizes = new ArrayList<>();
+        LootByValue.setTestWear((GunWear) Proxy.newProxyInstance(GunWear.class.getClassLoader(), new Class<?>[] {GunWear.class}, (wear, method, args) -> {
+            if (!method.getName().equals("wearTo")) return method.invoke(GunWear.ABSENT, args);
+            worn.put((ItemStack) args[0], (Double) args[1]);
+            return null;
+        }));
+        try {
+            for (int i = 0; i < 200; i++) {
+                found.addAll(CorpseLoot.roll(h.getLevel(), h.absolutePos(BlockPos.ZERO), EntityType.STRAY, 1, random));
+                prizes.addAll(LootByValue.prizes(List.of("gametest"), Set.of(ApocRaid.id("gametest/lock")), random));
+            }
+        } finally {
+            LootByValue.setTestWear(null);
+        }
+        worn(h, worn, found, 0.3, 0.9);
+        worn(h, worn, prizes, 0.8, 1);
+        h.succeed();
+    }
+
+    private static void worn(GameTestHelper h, Map<ItemStack, Double> worn, List<ItemStack> found, double least, double most) {
+        h.assertTrue(found.size() > 50 && found.stream().allMatch(worn::containsKey), "of " + found.size() + " things some have not been worn");
+        DoubleSummaryStatistics left = found.stream().mapToDouble(worn::get).summaryStatistics();
+        double near = (most - least) / 10;
+        h.assertTrue(left.getMin() >= least && left.getMin() < least + near && left.getMax() <= most && left.getMax() > most - near, "they have left " + left);
+    }
+
     /** A prize turns up in so many of the containers of its sort behind its lock, and in no others. */
     @GameTest(template = EMPTY)
     public static void prizesAreBehindTheirLocks(GameTestHelper h) {
@@ -292,7 +329,7 @@ public final class LootValueGameTests {
                         sum += worth(bought, pool);
                         things += bought.size();
                         for (ItemStack s : bought) counts.merge(called(s), 1, Integer::sum);
-                        for (String any : List.of("gun ", "attachment ")) {
+                        for (String any : List.of("gun ", "attachment ", "magazine ", "magazine standard ", "magazine extended ", "magazine drum ")) {
                             if (bought.stream().anyMatch(s -> called(s).startsWith(any))) counts.merge("ANY " + any, 1, Integer::sum);
                         }
                     }
@@ -324,6 +361,10 @@ public final class LootValueGameTests {
         for (String kind : List.of("GunId", "AmmoId", "AttachmentId")) {
             if (data.contains(kind)) return kind.replace("Id", "").toLowerCase(Locale.ROOT) + " " + data.getString(kind);
         }
-        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        String path = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
+        if (!path.equals("magazine")) return path;
+        String which = MagazineGameTests.which(stack);
+        int size = which.lastIndexOf(' ');
+        return path + which.substring(size) + " " + which.substring(0, size);
     }
 }

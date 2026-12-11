@@ -1,6 +1,8 @@
 package dev.apoc.guns.gametest;
 
 import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.api.entity.IGunOperator;
+import com.tacz.guns.api.entity.ReloadState;
 import com.tacz.guns.api.event.common.GunShootEvent;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import dev.apoc.guns.ApocGuns;
@@ -18,15 +20,21 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.neoforged.fml.LogicalSide;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.ItemStackedOnOtherEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.ItemHandlerCopySlot;
 
 /** Guns that wear, jam and are repaired. */
 @GameTestHolder(ApocGuns.MODID)
@@ -176,6 +184,21 @@ public final class WearGameTests {
         s.leave();
     }
 
+    /** Nor while it is being reloaded: what is in it then is not settled. */
+    @GameTest(template = "gametest/empty", batch = "wear")
+    public static void reloadedItIsNotCleared(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m4a1", 20, true);
+        Jams.jam(s.gun);
+        Jams.clear(s.player);
+        turn(s);
+        IGunOperator.fromLivingEntity(s.player).getDataHolder().reloadStateType = ReloadState.StateType.TACTICAL_RELOAD_FEEDING;
+        turn(s);
+        IGunOperator.fromLivingEntity(s.player).getDataHolder().reloadStateType = ReloadState.StateType.NOT_RELOADING;
+        for (int i = 0; i < Jams.CLEARING * 2; i++) turn(s);
+        h.assertTrue(Jams.jammed(s.gun) && s.carried().isEmpty(), "it was cleared while it was reloaded");
+        s.leave();
+    }
+
     /** Put away, it is not cleared; nor for one who may not. */
     @GameTest(template = "gametest/empty", batch = "wear-refused")
     public static void putAwayItIsNotCleared(GameTestHelper h) {
@@ -224,6 +247,21 @@ public final class WearGameTests {
         s.player.inventoryMenu.setCarried(new ItemStack(Items.FLINT));
         click(s, HAND);
         h.assertTrue(s.player.inventoryMenu.getCarried() == s.gun, "one that cannot be repaired used up something");
+        s.leave();
+    }
+
+    /** In a slot too that gives out a copy of what is in it each time it is asked. */
+    @GameTest(template = "gametest/empty", batch = "wear")
+    public static void itIsRepairedInAnySlot(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m4a1", 20, true);
+        wear(s.gun, 0.5);
+        ItemStackHandler inside = new ItemStackHandler(1);
+        inside.setStackInSlot(0, s.gun.copy());
+        Slot slot = new ItemHandlerCopySlot(inside, 0, 0, 0);
+        ItemStack flint = new ItemStack(Items.FLINT, 3);
+        boolean done = NeoForge.EVENT_BUS.post(new ItemStackedOnOtherEvent(flint, slot.getItem(), slot, ClickAction.PRIMARY, s.player, SlotAccess.of(() -> flint, stack -> {}))).isCanceled();
+        h.assertTrue(done && flint.getCount() == 2, "it was not repaired");
+        near(h, "left is", Wears.of(inside.getStackInSlot(0)).left(), 0.65);
         s.leave();
     }
 

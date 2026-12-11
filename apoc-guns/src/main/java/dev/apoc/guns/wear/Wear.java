@@ -14,6 +14,8 @@ import net.minecraft.util.Mth;
  * @param most how much it can have again: repairs take something off that
  */
 public record Wear(double left, double most) {
+    /** Less than a shot takes: what is left over of many a small one taken off. */
+    private static final double NOTHING = 1e-9;
     /** What one that says nothing of it is: new. */
     public static final Wear NEW = new Wear(1, 1);
 
@@ -28,7 +30,7 @@ public record Wear(double left, double most) {
 
     public Wear {
         most = Mth.clamp(most, 0, 1);
-        left = Mth.clamp(left, 0, most);
+        left = left < NOTHING ? 0 : Math.min(left, most);
     }
 
     /** With {@code share} less left. */

@@ -58,13 +58,37 @@ M4A1 卡宾枪,173.25,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m4a1""}",tac
 M16A4 制式步枪,163.28,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m16a4""}",tacz:gun/m16a4
 MP5A5 冲锋枪,153.3,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hk_mp5a5""}",tacz:gun/hk_mp5a5
 M16A1 制式步枪,145.43,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m16a1""}",tacz:gun/m16a1
+狙击枪弹鼓 · .50 BMG 狙击弹,144.03,手填,"apoc_guns:magazine {ammo:""tacz:50bmg"",kind:""sniper"",size:""drum""}",
 P320 手枪,143.85,算的,"tacz:modern_kinetic_gun {GunId:""tacz:p320""}",tacz:gun/p320
 Mark 5 HD 5-25x 组合式光学瞄具,140.7,算的,"tacz:attachment {AttachmentId:""tacz:scope_mk5hd""}",tacz:attachments/scope_mk5hd
+机枪弹鼓 · .308 温彻斯特 步枪弹,139.85,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""mg"",size:""drum""}",
 UH-1 智能数显瞄具,139.65,算的,"tacz:attachment {AttachmentId:""tacz:sight_uh1""}",tacz:attachments/sight_uh1
+机枪弹鼓 · 7.62x54mm 步枪弹,139.62,手填,"apoc_guns:magazine {ammo:""tacz:762x54"",kind:""mg"",size:""drum""}",
+机枪弹鼓 · 7.62x39mm 步枪弹,139.47,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""mg"",size:""drum""}",
+机枪弹鼓 · 5.56x45mm 步枪弹,139.28,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""mg"",size:""drum""}",
+霰弹枪弹鼓 · 12 号口径霰弹,137.16,手填,"apoc_guns:magazine {ammo:""tacz:12g"",kind:""shotgun"",size:""drum""}",
+狙击枪弹鼓 · .30-06 春田 步枪弹,135.88,手填,"apoc_guns:magazine {ammo:""tacz:30_06"",kind:""sniper"",size:""drum""}",
+射手步枪弹鼓 · .308 温彻斯特 步枪弹,135.65,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""dmr"",size:""drum""}",
+射手步枪弹鼓 · 7.62x39mm 步枪弹,135.27,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""dmr"",size:""drum""}",
+射手步枪弹鼓 · 5.56x45mm 步枪弹,135.08,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""dmr"",size:""drum""}",
 乌兹冲锋枪,134.4,算的,"tacz:modern_kinetic_gun {GunId:""tacz:uzi""}",tacz:gun/uzi
 REAP-IR 2-4x 热成像瞄具,133.35,算的,"tacz:attachment {AttachmentId:""tacz:scope_reap_ir""}",tacz:attachments/scope_reap_ir
 M1897 “堑壕清扫者”,133.35,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1897""}",tacz:gun/m1897
+步枪弹鼓 · .30-06 春田 步枪弹,131.68,手填,"apoc_guns:magazine {ammo:""tacz:30_06"",kind:""rifle"",size:""drum""}",
+步枪弹鼓 · .308 温彻斯特 步枪弹,131.45,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""rifle"",size:""drum""}",
+步枪弹鼓 · 7.62x39mm 步枪弹,131.07,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""rifle"",size:""drum""}",
+步枪弹鼓 · 5.8x42mm 步枪弹,130.97,手填,"apoc_guns:magazine {ammo:""tacz:58x42"",kind:""rifle"",size:""drum""}",
+步枪弹鼓 · .300BLK 步枪弹,130.88,手填,"apoc_guns:magazine {ammo:""tacz:300blk"",kind:""rifle"",size:""drum""}",
+冲锋枪弹鼓 · .45 ACP 手枪弹,130.88,手填,"apoc_guns:magazine {ammo:""tacz:45acp"",kind:""smg"",size:""drum""}",
+步枪弹鼓 · 5.56x45mm 步枪弹,130.88,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""rifle"",size:""drum""}",
+步枪弹鼓 · 5.45x39mm 步枪弹,130.82,手填,"apoc_guns:magazine {ammo:""tacz:545x39"",kind:""rifle"",size:""drum""}",
 81-1式 制式步枪,130.73,算的,"tacz:modern_kinetic_gun {GunId:""tacz:type_81""}",tacz:gun/type_81
+冲锋枪弹鼓 · 4.6x30mm 穿甲弹,130.68,手填,"apoc_guns:magazine {ammo:""tacz:46x30"",kind:""smg"",size:""drum""}",
+冲锋枪弹鼓 · 9mm 手枪弹,130.61,手填,"apoc_guns:magazine {ammo:""tacz:9mm"",kind:""smg"",size:""drum""}",
+手枪弹鼓 · .50 AE 手枪弹,127.87,手填,"apoc_guns:magazine {ammo:""tacz:50ae"",kind:""pistol"",size:""drum""}",
+手枪弹鼓 · .357 马格南 手枪弹,127.13,手填,"apoc_guns:magazine {ammo:""tacz:357mag"",kind:""pistol"",size:""drum""}",
+手枪弹鼓 · .45 ACP 手枪弹,126.68,手填,"apoc_guns:magazine {ammo:""tacz:45acp"",kind:""pistol"",size:""drum""}",
+手枪弹鼓 · 9mm 手枪弹,126.41,手填,"apoc_guns:magazine {ammo:""tacz:9mm"",kind:""pistol"",size:""drum""}",
 AK-74M 突击步枪,124.95,算的,"tacz:modern_kinetic_gun {GunId:""tacz:ak74m""}",tacz:gun/ak74m
 温彻斯特 1866 杠杆步枪,124.43,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1866""}",tacz:gun/m1866
 扼流器,122.33,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_choke_sg""}",tacz:attachments/muzzle_choke_sg
@@ -84,6 +108,7 @@ B93R 冲锋手枪,95.81,算的,"tacz:modern_kinetic_gun {GunId:""tacz:b93r""}",t
 科赫 游骑兵重型握把,94.5,算的,"tacz:attachment {AttachmentId:""tacz:grip_vertical_ranger""}",tacz:attachments/grip_vertical_ranger
 12号口径消音器,94.5,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_sg""}",tacz:attachments/muzzle_silencer_sg
 埃尔坎 4x 光学瞄具,93.45,算的,"tacz:attachment {AttachmentId:""tacz:scope_elcan_4x""}",tacz:attachments/scope_elcan_4x
+狙击枪扩容弹匣 · .50 BMG 狙击弹,91.53,手填,"apoc_guns:magazine {ammo:""tacz:50bmg"",kind:""sniper"",size:""extended""}",
 EOTECH 552全息瞄具 ,91.35,算的,"tacz:attachment {AttachmentId:""tacz:sight_552""}",tacz:attachments/sight_552
 先锋 A3 制退器,90.83,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_pioneer""}",tacz:attachments/muzzle_brake_pioneer
 骑士快拆消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_knight_qd""}",tacz:attachments/muzzle_silencer_knight_qd
@@ -91,18 +116,41 @@ EOTECH 552全息瞄具 ,91.35,算的,"tacz:attachment {AttachmentId:""tacz:sight
 圣焰 RC1 特种作战快拆消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_socom_rc1""}",tacz:attachments/muzzle_silencer_socom_rc1
 乌萨斯制式消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_ursus""}",tacz:attachments/muzzle_silencer_ursus
 秃鹫.50口径消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_vulture""}",tacz:attachments/muzzle_silencer_vulture
+机枪扩容弹匣 · .308 温彻斯特 步枪弹,87.35,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""mg"",size:""extended""}",
+机枪扩容弹匣 · 7.62x54mm 步枪弹,87.12,手填,"apoc_guns:magazine {ammo:""tacz:762x54"",kind:""mg"",size:""extended""}",
+机枪扩容弹匣 · 7.62x39mm 步枪弹,86.97,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""mg"",size:""extended""}",
+机枪扩容弹匣 · 5.56x45mm 步枪弹,86.78,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""mg"",size:""extended""}",
 TEC 9 自动手枪,85.05,算的,"tacz:modern_kinetic_gun {GunId:""tacz:tec_9""}",tacz:gun/tec_9
+霰弹枪扩容弹匣 · 12 号口径霰弹,84.66,手填,"apoc_guns:magazine {ammo:""tacz:12g"",kind:""shotgun"",size:""extended""}",
+狙击枪扩容弹匣 · .30-06 春田 步枪弹,83.38,手填,"apoc_guns:magazine {ammo:""tacz:30_06"",kind:""sniper"",size:""extended""}",
 RK-1 斜握把,83.21,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk1_b25u""}",tacz:attachments/grip_rk1_b25u
 KS 战术枪托,83.21,算的,"tacz:attachment {AttachmentId:""tacz:stock_hk_slim_line""}",tacz:attachments/stock_hk_slim_line
 军科 B5 战术枪托,83.21,算的,"tacz:attachment {AttachmentId:""tacz:stock_militech_b5""}",tacz:attachments/stock_militech_b5
+射手步枪扩容弹匣 · .308 温彻斯特 步枪弹,83.15,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""dmr"",size:""extended""}",
 LPVO 1-6倍瞄具 ,82.95,算的,"tacz:attachment {AttachmentId:""tacz:scope_lpvo_1_6""}",tacz:attachments/scope_lpvo_1_6
 QMK-152 3x 白光瞄准镜,82.95,算的,"tacz:attachment {AttachmentId:""tacz:scope_qmk152""}",tacz:attachments/scope_qmk152
 巫毒 1-6x 组合式精确瞄具,82.95,算的,"tacz:attachment {AttachmentId:""tacz:scope_vudu""}",tacz:attachments/scope_vudu
+射手步枪扩容弹匣 · 7.62x39mm 步枪弹,82.77,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""dmr"",size:""extended""}",
+射手步枪扩容弹匣 · 5.56x45mm 步枪弹,82.58,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""dmr"",size:""extended""}",
+步枪扩容弹匣 · .30-06 春田 步枪弹,79.18,手填,"apoc_guns:magazine {ammo:""tacz:30_06"",kind:""rifle"",size:""extended""}",
+步枪扩容弹匣 · .308 温彻斯特 步枪弹,78.95,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""rifle"",size:""extended""}",
+步枪扩容弹匣 · 7.62x39mm 步枪弹,78.57,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""rifle"",size:""extended""}",
+步枪扩容弹匣 · 5.8x42mm 步枪弹,78.47,手填,"apoc_guns:magazine {ammo:""tacz:58x42"",kind:""rifle"",size:""extended""}",
+步枪扩容弹匣 · .300BLK 步枪弹,78.38,手填,"apoc_guns:magazine {ammo:""tacz:300blk"",kind:""rifle"",size:""extended""}",
+冲锋枪扩容弹匣 · .45 ACP 手枪弹,78.38,手填,"apoc_guns:magazine {ammo:""tacz:45acp"",kind:""smg"",size:""extended""}",
+步枪扩容弹匣 · 5.56x45mm 步枪弹,78.38,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""rifle"",size:""extended""}",
+步枪扩容弹匣 · 5.45x39mm 步枪弹,78.32,手填,"apoc_guns:magazine {ammo:""tacz:545x39"",kind:""rifle"",size:""extended""}",
+冲锋枪扩容弹匣 · 4.6x30mm 穿甲弹,78.18,手填,"apoc_guns:magazine {ammo:""tacz:46x30"",kind:""smg"",size:""extended""}",
+冲锋枪扩容弹匣 · 9mm 手枪弹,78.11,手填,"apoc_guns:magazine {ammo:""tacz:9mm"",kind:""smg"",size:""extended""}",
 弗兰基 战术枪托,76.91,算的,"tacz:attachment {AttachmentId:""tacz:stock_tactical_spas_12""}",tacz:attachments/stock_tactical_spas_12
 item.tacz.attachment,75.6,算的,"tacz:attachment {AttachmentId:""tacz:laser_peq6""}",tacz:attachments/laser_peq6
+手枪扩容弹匣 · .50 AE 手枪弹,75.37,手填,"apoc_guns:magazine {ammo:""tacz:50ae"",kind:""pistol"",size:""extended""}",
+手枪扩容弹匣 · .357 马格南 手枪弹,74.63,手填,"apoc_guns:magazine {ammo:""tacz:357mag"",kind:""pistol"",size:""extended""}",
 名驹 军用制式握把,74.55,算的,"tacz:attachment {AttachmentId:""tacz:grip_vertical_military""}",tacz:attachments/grip_vertical_military
 伊兹玛什 战术枪托,74.55,算的,"tacz:attachment {AttachmentId:""tacz:stock_ak12""}",tacz:attachments/stock_ak12
 SBA3 枪托,74.55,算的,"tacz:attachment {AttachmentId:""tacz:stock_sba3""}",tacz:attachments/stock_sba3
+手枪扩容弹匣 · .45 ACP 手枪弹,74.18,手填,"apoc_guns:magazine {ammo:""tacz:45acp"",kind:""pistol"",size:""extended""}",
+手枪扩容弹匣 · 9mm 手枪弹,73.91,手填,"apoc_guns:magazine {ammo:""tacz:9mm"",kind:""pistol"",size:""extended""}",
 M1911 手枪,73.76,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1911""}",tacz:gun/m1911
 DB-4 乌萨斯,71.93,算的,"tacz:modern_kinetic_gun {GunId:""tacz:db_long""}",tacz:gun/db_long
 CZ 75 自动手枪,71.4,算的,"tacz:modern_kinetic_gun {GunId:""tacz:cz75""}",tacz:gun/cz75
@@ -151,11 +199,23 @@ RPG-7 火箭弹,29.93,手填,"tacz:ammo {AmmoId:""tacz:rpg_rocket""}",
 APM4s 红点反射式瞄具,28.94,算的,"tacz:attachment {AttachmentId:""tacz:sight_apm4s""}",tacz:attachments/sight_apm4s
 SRS-02 反射式瞄具,28.94,算的,"tacz:attachment {AttachmentId:""tacz:sight_srs_02""}",tacz:attachments/sight_srs_02
 Diamond Ammo Box,28.66,算的,tacz:ammo_box {Level:2},tacz:diamond_ammo_box
+狙击枪弹匣 · .50 BMG 狙击弹,28.53,手填,"apoc_guns:magazine {ammo:""tacz:50bmg"",kind:""sniper"",size:""standard""}",
 T2封闭式红点瞄具 ,26.31,算的,"tacz:attachment {AttachmentId:""tacz:sight_t2""}",tacz:attachments/sight_t2
 春田 1873 活门步枪,25.73,算的,"tacz:modern_kinetic_gun {GunId:""tacz:springfield1873""}",tacz:gun/springfield1873
+机枪弹匣 · .308 温彻斯特 步枪弹,24.35,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""mg"",size:""standard""}",
 OKP-7 反射式瞄具,24.21,算的,"tacz:attachment {AttachmentId:""tacz:sight_okp7""}",tacz:attachments/sight_okp7
+机枪弹匣 · 7.62x54mm 步枪弹,24.12,手填,"apoc_guns:magazine {ammo:""tacz:762x54"",kind:""mg"",size:""standard""}",
+机枪弹匣 · 7.62x39mm 步枪弹,23.97,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""mg"",size:""standard""}",
+机枪弹匣 · 5.56x45mm 步枪弹,23.78,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""mg"",size:""standard""}",
 人形标靶,22.92,算的,tacz:target,
 item.tacz.attachment,22.58,算的,"tacz:attachment {AttachmentId:""tacz:laser_nightstick""}",tacz:attachments/laser_nightstick
+狙击枪弹匣 · .338 拉普马格南 狙击弹,22.41,手填,"apoc_guns:magazine {ammo:""tacz:338"",kind:""sniper"",size:""standard""}",
+霰弹枪弹匣 · 12 号口径霰弹,21.66,手填,"apoc_guns:magazine {ammo:""tacz:12g"",kind:""shotgun"",size:""standard""}",
+狙击枪弹匣 · .30-06 春田 步枪弹,20.38,手填,"apoc_guns:magazine {ammo:""tacz:30_06"",kind:""sniper"",size:""standard""}",
+射手步枪弹匣 · .308 温彻斯特 步枪弹,20.15,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""dmr"",size:""standard""}",
+狙击枪弹匣 · 7.62x54mm 步枪弹,19.92,手填,"apoc_guns:magazine {ammo:""tacz:762x54"",kind:""sniper"",size:""standard""}",
+射手步枪弹匣 · 7.62x39mm 步枪弹,19.77,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""dmr"",size:""standard""}",
+射手步枪弹匣 · 5.56x45mm 步枪弹,19.58,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""dmr"",size:""standard""}",
 T1封闭式红点瞄具 ,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_t1""}",tacz:attachments/sight_t1
 ACRO P-1 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_acro_pistol""}",tacz:attachments/sight_acro_pistol
 DeltaPoint 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_deltapoint_pistol""}",tacz:attachments/sight_deltapoint_pistol
@@ -163,8 +223,23 @@ FastFire 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sigh
 PK06 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_pk06_pistol""}",tacz:attachments/sight_pk06_pistol
 RMR迷你红点瞄具 ,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_rmr_dot""}",tacz:attachments/sight_rmr_dot
 SRO 微型红点瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_sro_dot""}",tacz:attachments/sight_sro_dot
+步枪弹匣 · .30-06 春田 步枪弹,16.18,手填,"apoc_guns:magazine {ammo:""tacz:30_06"",kind:""rifle"",size:""standard""}",
+步枪弹匣 · .308 温彻斯特 步枪弹,15.95,手填,"apoc_guns:magazine {ammo:""tacz:308"",kind:""rifle"",size:""standard""}",
+步枪弹匣 · 7.62x39mm 步枪弹,15.57,手填,"apoc_guns:magazine {ammo:""tacz:762x39"",kind:""rifle"",size:""standard""}",
+步枪弹匣 · 5.8x42mm 步枪弹,15.47,手填,"apoc_guns:magazine {ammo:""tacz:58x42"",kind:""rifle"",size:""standard""}",
+步枪弹匣 · .300BLK 步枪弹,15.38,手填,"apoc_guns:magazine {ammo:""tacz:300blk"",kind:""rifle"",size:""standard""}",
+冲锋枪弹匣 · .45 ACP 手枪弹,15.38,手填,"apoc_guns:magazine {ammo:""tacz:45acp"",kind:""smg"",size:""standard""}",
+步枪弹匣 · 5.56x45mm 步枪弹,15.38,手填,"apoc_guns:magazine {ammo:""tacz:556x45"",kind:""rifle"",size:""standard""}",
+冲锋枪弹匣 · 5.7x28mm 穿甲弹,15.33,手填,"apoc_guns:magazine {ammo:""tacz:57x28"",kind:""smg"",size:""standard""}",
+步枪弹匣 · 5.45x39mm 步枪弹,15.32,手填,"apoc_guns:magazine {ammo:""tacz:545x39"",kind:""rifle"",size:""standard""}",
+冲锋枪弹匣 · 4.6x30mm 穿甲弹,15.18,手填,"apoc_guns:magazine {ammo:""tacz:46x30"",kind:""smg"",size:""standard""}",
+冲锋枪弹匣 · 9mm 手枪弹,15.11,手填,"apoc_guns:magazine {ammo:""tacz:9mm"",kind:""smg"",size:""standard""}",
 block.tacz.workbench_c,13.77,算的,"tacz:workbench_c {BlockId:""tacz:attachment_workbench""}",tacz:attachment_workbench
+手枪弹匣 · .50 AE 手枪弹,12.37,手填,"apoc_guns:magazine {ammo:""tacz:50ae"",kind:""pistol"",size:""standard""}",
 RK-6 轻型阻手,11.81,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk6""}",tacz:attachments/grip_rk6
+手枪弹匣 · .357 马格南 手枪弹,11.63,手填,"apoc_guns:magazine {ammo:""tacz:357mag"",kind:""pistol"",size:""standard""}",
+手枪弹匣 · .45 ACP 手枪弹,11.18,手填,"apoc_guns:magazine {ammo:""tacz:45acp"",kind:""pistol"",size:""standard""}",
+手枪弹匣 · 9mm 手枪弹,10.91,手填,"apoc_guns:magazine {ammo:""tacz:9mm"",kind:""pistol"",size:""standard""}",
 .50 BMG 狙击弹,9.17,手填,"tacz:ammo {AmmoId:""tacz:50bmg""}",
 40mm 榴弹,8.79,手填,"tacz:ammo {AmmoId:""tacz:40mm""}",
 Gold Ammo Box,8.71,算的,tacz:ammo_box {Level:1},tacz:gold_ammo_box
@@ -173,27 +248,27 @@ Iron Ammo Box,6.61,算的,tacz:ammo_box {Level:0},tacz:iron_ammo_box
 挂板,4.56,算的,tacz:gun_pegboard,
 发光挂板,4.37,算的,tacz:glow_gun_pegboard,
 .338 拉普马格南 狙击弹,3.34,手填,"tacz:ammo {AmmoId:""tacz:338""}",
-.500 马格南 手枪弹,2.71,算的,"tacz:ammo {AmmoId:""tacz:500mag""}",tacz:ammo/500mag
-12 号口径霰弹,2.65,算的,"tacz:ammo {AmmoId:""tacz:12g""}",tacz:ammo/12g
-.45-70“政府”步枪弹,1.78,算的,"tacz:ammo {AmmoId:""tacz:45_70""}",tacz:ammo/45_70
-.50 AE 手枪弹,1.78,算的,"tacz:ammo {AmmoId:""tacz:50ae""}",tacz:ammo/50ae
-.30-06 春田 步枪弹,1.41,算的,"tacz:ammo {AmmoId:""tacz:30_06""}",tacz:ammo/30_06
-.308 温彻斯特 步枪弹,1.18,算的,"tacz:ammo {AmmoId:""tacz:308""}",tacz:ammo/308
-.357 马格南 手枪弹,1.08,算的,"tacz:ammo {AmmoId:""tacz:357mag""}",tacz:ammo/357mag
-7.62x54mm 步枪弹,0.97,算的,"tacz:ammo {AmmoId:""tacz:762x54""}",tacz:ammo/762x54
-8mm 毛瑟 步枪弹,0.94,算的,"tacz:ammo {AmmoId:""tacz:792x57""}",tacz:ammo/792x57
-6.8x51mm 步枪弹,0.89,算的,"tacz:ammo {AmmoId:""tacz:68x51fury""}",tacz:ammo/68x51fury
-7.62x39mm 步枪弹,0.83,算的,"tacz:ammo {AmmoId:""tacz:762x39""}",tacz:ammo/762x39
-5.8x42mm 步枪弹,0.73,算的,"tacz:ammo {AmmoId:""tacz:58x42""}",tacz:ammo/58x42
-.300BLK 步枪弹,0.65,算的,"tacz:ammo {AmmoId:""tacz:300blk""}",tacz:ammo/300blk
-.45 ACP 手枪弹,0.65,算的,"tacz:ammo {AmmoId:""tacz:45acp""}",tacz:ammo/45acp
-5.56x45mm 步枪弹,0.65,算的,"tacz:ammo {AmmoId:""tacz:556x45""}",tacz:ammo/556x45
-5.7x28mm 穿甲弹,0.6,算的,"tacz:ammo {AmmoId:""tacz:57x28""}",tacz:ammo/57x28
-5.45x39mm 步枪弹,0.59,算的,"tacz:ammo {AmmoId:""tacz:545x39""}",tacz:ammo/545x39
-4.6x30mm 穿甲弹,0.46,算的,"tacz:ammo {AmmoId:""tacz:46x30""}",tacz:ammo/46x30
-7.62x25mm 手枪弹,0.43,算的,"tacz:ammo {AmmoId:""tacz:762x25""}",tacz:ammo/762x25
-9mm 手枪弹,0.39,算的,"tacz:ammo {AmmoId:""tacz:9mm""}",tacz:ammo/9mm
-.22 温彻斯特 马格南 手枪弹,0.19,算的,"tacz:ammo {AmmoId:""tacz:22wmr""}",tacz:ammo/22wmr
+.500 马格南 手枪弹,2.71,手填,"tacz:ammo {AmmoId:""tacz:500mag""}",
+12 号口径霰弹,2.63,手填,"tacz:ammo {AmmoId:""tacz:12g""}",
+.45-70“政府”步枪弹,1.78,手填,"tacz:ammo {AmmoId:""tacz:45_70""}",
+.50 AE 手枪弹,1.78,手填,"tacz:ammo {AmmoId:""tacz:50ae""}",
+.30-06 春田 步枪弹,1.41,手填,"tacz:ammo {AmmoId:""tacz:30_06""}",
+.308 温彻斯特 步枪弹,1.19,手填,"tacz:ammo {AmmoId:""tacz:308""}",
+.357 马格南 手枪弹,1.08,手填,"tacz:ammo {AmmoId:""tacz:357mag""}",
+7.62x54mm 步枪弹,0.97,手填,"tacz:ammo {AmmoId:""tacz:762x54""}",
+8mm 毛瑟 步枪弹,0.94,手填,"tacz:ammo {AmmoId:""tacz:792x57""}",
+6.8x51mm 步枪弹,0.89,手填,"tacz:ammo {AmmoId:""tacz:68x51fury""}",
+7.62x39mm 步枪弹,0.83,手填,"tacz:ammo {AmmoId:""tacz:762x39""}",
+5.8x42mm 步枪弹,0.73,手填,"tacz:ammo {AmmoId:""tacz:58x42""}",
+.300BLK 步枪弹,0.65,手填,"tacz:ammo {AmmoId:""tacz:300blk""}",
+.45 ACP 手枪弹,0.65,手填,"tacz:ammo {AmmoId:""tacz:45acp""}",
+5.56x45mm 步枪弹,0.65,手填,"tacz:ammo {AmmoId:""tacz:556x45""}",
+5.7x28mm 穿甲弹,0.6,手填,"tacz:ammo {AmmoId:""tacz:57x28""}",
+5.45x39mm 步枪弹,0.59,手填,"tacz:ammo {AmmoId:""tacz:545x39""}",
+4.6x30mm 穿甲弹,0.46,手填,"tacz:ammo {AmmoId:""tacz:46x30""}",
+7.62x25mm 手枪弹,0.43,手填,"tacz:ammo {AmmoId:""tacz:762x25""}",
+9mm 手枪弹,0.39,手填,"tacz:ammo {AmmoId:""tacz:9mm""}",
+.22 温彻斯特 马格南 手枪弹,0.19,手填,"tacz:ammo {AmmoId:""tacz:22wmr""}",
 item.tacz.ammo,,没有价,tacz:ammo,
 Iron Ammo Box,,没有价,tacz:ammo_box,
 item.tacz.attachment,,没有价,tacz:attachment,

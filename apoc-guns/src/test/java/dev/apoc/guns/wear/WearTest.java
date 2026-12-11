@@ -1,6 +1,7 @@
 package dev.apoc.guns.wear;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -16,6 +17,18 @@ class WearTest {
         is(0, 1, new Wear(0.05, 1).less(0.1));
         is(0.3, 0.8, new Wear(0.6, 0.8).to(0.3));
         is(0.2, 1, new Wear(0.2, 1).to(0.3));
+    }
+
+    @Test
+    void itLastsForSoManyShotsAndNoMore() {
+        for (int shots : new int[] {1, 3, 600, 2500, 20000}) {
+            Wear wear = Wear.NEW;
+            for (int i = 0; i < shots; i++) {
+                assertTrue(wear.left() > 0, "worn out after " + i + " of " + shots);
+                wear = wear.less(1.0 / shots);
+            }
+            assertEquals(0, wear.left(), "after " + shots);
+        }
     }
 
     @Test

@@ -187,10 +187,14 @@ public final class BenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int button) {
-        if (button == LET_GO) {
-            result((ServerPlayer) player, press.letGo(make() != null && make().of.parts.get(Lever.PRIMER).count() > 0));
-        } else if (!PlayerActionEvent.allowed(player, ACTION)) {
+        if (!PlayerActionEvent.allowed(player, ACTION)) {
+            press.reset();
+            tell();
             return false;
+        }
+        if (button == LET_GO) {
+            if (!ready()) press.reset(); // something was taken away since the last tick
+            result((ServerPlayer) player, press.letGo(make() != null && make().of.parts.get(Lever.PRIMER).count() > 0));
         } else if (button == HOLD) {
             if (ready()) press.hold();
         } else if (button >= CALIBRE) {

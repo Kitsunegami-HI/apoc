@@ -71,7 +71,7 @@ final class BuybackPane extends ShelfPane {
     }
 
     private Component priceText(BuybackView.Line line) {
-        return Component.literal(Values.text(buyback.now(line.price(), line.group())));
+        return line.price() == 0 ? Component.translatable("apoc_trade.buyback.varies") : Component.literal(Values.text(buyback.now(line.price(), line.group())));
     }
 
     private void toggle(int slot) {
@@ -84,7 +84,9 @@ final class BuybackPane extends ShelfPane {
         boolean pick = !picked.contains(slot);
         ItemStack kind = screen.inventory().getItem(slot);
         for (int other = 0; other < buyback.slots().size(); other++) {
-            if (!ItemStack.isSameItem(kind, screen.inventory().getItem(other)) || picked.contains(other) == pick) continue;
+            ItemStack stack = screen.inventory().getItem(other);
+            // By name too: all guns are one item.
+            if (!ItemStack.isSameItem(kind, stack) || !kind.getHoverName().equals(stack.getHoverName()) || picked.contains(other) == pick) continue;
             if (!pick) picked.remove(Integer.valueOf(other));
             else if (buyback.slots().get(other).bought()) picked.add(other);
         }

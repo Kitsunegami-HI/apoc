@@ -3,6 +3,7 @@ package dev.apoc.trade.gametest;
 import dev.apoc.lib.service.ItemValues;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.command.ValueCommands;
+import dev.apoc.trade.recycler.RecyclerProfile;
 import dev.apoc.trade.value.Recipes;
 import dev.apoc.trade.value.Values;
 import java.util.List;
@@ -43,6 +44,17 @@ public final class ValueTests {
         worth(h, worn, 50);
         worn.setDamageValue(worn.getMaxDamage() / 5);
         worth(h, worn, 40);
+        h.succeed();
+    }
+
+    /** A gun that wears: by how much it has left of what a new one has, whatever it can be repaired to; to a recycler too. */
+    @GameTest(template = EMPTY)
+    public static void wornGunsAreWorthLess(GameTestHelper h) {
+        worth(h, TestGuns.rifle(1, 1), 300);
+        worth(h, TestGuns.rifle(0.5, 0.8), 150);
+        worth(h, TestGuns.rifle(0, 0.8), 0);
+        double scrap = RecyclerProfile.LOADER.get(RecyclerProfile.DEFAULT).orElseThrow().unitPrice(TestGuns.rifle(0.5, 0.8));
+        h.assertTrue(Math.abs(scrap - 30) < 1e-6, "a fifth of half of 300 is 30, not " + scrap);
         h.succeed();
     }
 

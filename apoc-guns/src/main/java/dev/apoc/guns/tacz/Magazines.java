@@ -1,7 +1,10 @@
 package dev.apoc.guns.tacz;
 
 import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.api.item.gun.AbstractGunItem;
+import com.tacz.guns.entity.shooter.ShooterDataHolder;
 import com.tacz.guns.resource.index.CommonGunIndex;
 import com.tacz.guns.resource.pojo.data.gun.FeedType;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
@@ -11,6 +14,7 @@ import dev.apoc.guns.magazine.FeedData;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.Rounds;
+import dev.apoc.lib.event.PlayerActionEvent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.ConcurrentModificationException;
@@ -18,7 +22,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -83,6 +91,30 @@ public final class Magazines {
         return Optional.of(new Magazine(family, capacities().sizeFor(family, count)));
     }
 
+    /** The player wants the empty magazine out of the gun in their hand, which TaCZ thinks there is nothing in. */
+    public record TakeOut() implements CustomPacketPayload {
+        public static final Type<TakeOut> TYPE = new Type<>(ApocGuns.id("take_magazine"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TakeOut> STREAM_CODEC = StreamCodec.unit(new TakeOut());
+
+        @Override
+        public Type<TakeOut> type() {
+            return TYPE;
+        }
+
+        public static void handle(ServerPlayer player) {
+            ItemStack gun = player.getMainHandItem();
+            ShooterDataHolder data = IGunOperator.fromLivingEntity(player).getDataHolder();
+            if (!emptyIn(gun) || data.reloadStateType.isReloading() || !PlayerActionEvent.allowed(player, TYPE.id())) return;
+            ((AbstractGunItem) gun.getItem()).unloadAmmo(data, gun, player);
+        }
+    }
+
+    /** Whether {@code gun} has a magazine in it, and not a round, in that or its chamber. */
+    public static boolean emptyIn(ItemStack gun) {
+        Magazine.Family family = family(gun);
+        return family != null && inserted(gun, family).isPresent() && Loads.inMagazine(gun) + Loads.inChamber(gun) == 0;
+    }
+
     /** Whether {@code gun} takes magazines and has none in it. */
     public static boolean without(ItemStack gun) {
         Magazine.Family family = family(gun);
@@ -101,14 +133,17 @@ public final class Magazines {
         return from != null && best(from, gun, family) >= 0;
     }
 
-    /** The slot of the magazine {@code gun} would be reloaded with: the fullest, if it has more in it than the gun's; else -1. */
+    /**
+     * The slot of the magazine {@code gun} would be reloaded with: the fullest, if it has more in it than the gun's; else -1.
+     * One that has more than it should, by what the data says now, would lose them in a gun.
+     */
     public static int best(IItemHandler from, ItemStack gun, Magazine.Family family) {
         int best = -1, most = Math.max(0, ((IGun) gun.getItem()).getCurrentAmmoCount(gun));
         for (int i = 0; i < from.getSlots(); i++) {
             ItemStack stack = from.getStackInSlot(i);
             if (!fits(stack, family)) continue;
             int rounds = MagazineItem.in(stack).size();
-            if (rounds <= most) continue;
+            if (rounds <= most || rounds > MagazineItem.holds(stack)) continue;
             best = i;
             most = rounds;
         }

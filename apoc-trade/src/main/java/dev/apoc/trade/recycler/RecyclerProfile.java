@@ -100,9 +100,9 @@ public record RecyclerProfile(Optional<Double> defaultPrice, List<Price> prices)
     /** What one of {@code stack}'s items fetches here; 0 if the recycler does not take it. */
     public double unitPrice(ItemStack stack) {
         if (stack.isEmpty() || holdsItems(stack) || BuybackList.lists(stack)) return 0;
-        double price = listPrice(stack);
-        if (!stack.isDamaged()) return price;
-        price *= (stack.getMaxDamage() - stack.getDamageValue()) / (double) stack.getMaxDamage();
+        double price = listPrice(stack), left = Values.left(stack);
+        if (left == 1) return price;
+        price *= left;
         return price < SCRAP ? 0 : price;
     }
 

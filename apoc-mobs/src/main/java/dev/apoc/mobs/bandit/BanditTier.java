@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.random.Weight;
 import net.minecraft.util.random.WeightedEntry;
@@ -29,8 +30,9 @@ import net.minecraft.world.item.ItemStack;
  * @param pause  how many ticks it waits between
  * @param range  how far off it opens fire, in blocks
  * @param armor  what it may be wearing
+ * @param gun    how much its gun has left, of a new one's, if a mod wears guns ({@link dev.apoc.lib.service.GunWear})
  */
-public record BanditTier(float health, float spread, int raise, Range burst, Range pause, float range, List<Outfit> armor) {
+public record BanditTier(float health, float spread, int raise, Range burst, Range pause, float range, List<Outfit> armor, Share gun) {
     public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
             ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("health", 20F).forGetter(BanditTier::health),
             Codec.floatRange(0, 45).fieldOf("spread").forGetter(BanditTier::spread),
@@ -38,7 +40,8 @@ public record BanditTier(float health, float spread, int raise, Range burst, Ran
             Range.CODEC.fieldOf("burst").forGetter(BanditTier::burst),
             Range.CODEC.fieldOf("pause").forGetter(BanditTier::pause),
             ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("range", 28F).forGetter(BanditTier::range),
-            Outfit.CODEC.listOf().optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor)
+            Outfit.CODEC.listOf().optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
+            Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(BanditTier::gun)
     ).apply(i, BanditTier::new));
 
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
@@ -46,7 +49,7 @@ public record BanditTier(float health, float spread, int raise, Range burst, Ran
     /** The tier of those that are not said to be of another. */
     public static final ResourceLocation THUG = ApocMobs.id("thug");
     /** What one is whose tier is not in the data. */
-    private static final BanditTier UNKNOWN = new BanditTier(20, 2.4F, 10, new Range(2, 3), new Range(30, 50), 28, List.of());
+    private static final BanditTier UNKNOWN = new BanditTier(20, 2.4F, 10, new Range(2, 3), new Range(30, 50), 28, List.of(), Share.ALL);
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
@@ -65,6 +68,18 @@ public record BanditTier(float health, float spread, int raise, Range burst, Ran
 
         int sample(RandomSource random) {
             return random.nextIntBetweenInclusive(min, max);
+        }
+    }
+
+    /** From one share of something to another: {@code [0.2, 0.5]}. */
+    public record Share(double min, double max) {
+        static final Share ALL = new Share(1, 1);
+        static final Codec<Share> CODEC = Codec.doubleRange(0, 1).listOf(2, 2).comapFlatMap(
+                l -> l.get(0) <= l.get(1) ? DataResult.success(new Share(l.get(0), l.get(1))) : DataResult.error(() -> l + " is backwards"),
+                s -> List.of(s.min, s.max));
+
+        double sample(RandomSource random) {
+            return Mth.lerp(random.nextDouble(), min, max);
         }
     }
 

@@ -1,5 +1,6 @@
 package dev.apoc.guns.wear;
 
+import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.GunFireEvent;
 import com.tacz.guns.api.event.common.GunShootEvent;
 import dev.apoc.guns.ApocGuns;
@@ -89,7 +90,7 @@ public final class Jams {
     public static void tick(ServerPlayer player) {
         Clearing clearing = CLEARED.get(player);
         if (clearing == null) return;
-        boolean held = player.getMainHandItem() == clearing.gun;
+        boolean held = player.getMainHandItem() == clearing.gun && !IGunOperator.fromLivingEntity(player).getDataHolder().reloadStateType.isReloading();
         if (held && player.tickCount < clearing.done) return;
         CLEARED.remove(player);
         if (!held) return;

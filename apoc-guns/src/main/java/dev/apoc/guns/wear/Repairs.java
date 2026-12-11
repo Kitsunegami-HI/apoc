@@ -56,10 +56,12 @@ public final class Repairs {
     @SubscribeEvent
     static void stacked(ItemStackedOnOtherEvent event) {
         Slot slot = event.getSlot();
-        ItemStack with = event.getCarriedSlotAccess().get(), gun = slot.getItem();
+        ItemStack with = event.getCarriedSlotAccess().get();
         Player player = event.getPlayer();
         double gives = gives(with);
-        if (gives <= 0 || !slot.allowModification(player) || GunWear.get().repair(gun, gives, loss(player)) <= 0) return;
+        if (gives <= 0 || !slot.allowModification(player)) return;
+        // Not before: some slots give out a copy each time they are asked, and keep the last as they are told of a change.
+        if (GunWear.get().repair(slot.getItem(), gives, loss(player)) <= 0) return;
         slot.setChanged();
         if (!player.hasInfiniteMaterials()) with.shrink(1);
         player.playSound(SoundEvents.SMITHING_TABLE_USE, 0.6F, 1.3F);

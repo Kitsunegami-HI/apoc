@@ -109,6 +109,38 @@ public final class MagazineGameTests {
         s.leave();
     }
 
+    /** With not a round in it, its magazine comes out all the same: that may be the only one they have. */
+    @GameTest(template = "gametest/empty", batch = "magazines")
+    public static void anEmptyOneComesOut(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m4a1", 1, false);
+        h.assertTrue(!Magazines.emptyIn(s.gun), "one with a round in it is empty");
+        Magazines.TakeOut.handle(s.player);
+        h.assertTrue(s.count() == 1, "one with a round in it was unloaded so");
+        s.item.setCurrentAmmoCount(s.gun, 0);
+        s.item.setBulletInBarrel(s.gun, true);
+        h.assertTrue(!Magazines.emptyIn(s.gun), "one with a round in its chamber is empty");
+        s.item.setBulletInBarrel(s.gun, false);
+        Magazines.TakeOut.handle(s.player);
+        ItemStack magazine = s.player.getInventory().items.stream().filter(stack -> MagazineItem.which(stack) != null).findFirst().orElse(ItemStack.EMPTY);
+        h.assertTrue(new Magazine(RIFLE, Size.STANDARD).equals(MagazineItem.which(magazine)) && MagazineItem.in(magazine).size() == 0, "out came " + magazine);
+        h.assertTrue(Magazines.without(s.gun) && !Magazines.emptyIn(s.gun), "it has one yet");
+        Magazines.TakeOut.handle(s.player);
+        h.assertTrue(s.player.getInventory().items.stream().filter(stack -> MagazineItem.which(stack) != null).count() == 1, "another came out");
+        s.leave();
+    }
+
+    /** One with more in it than there is room for any more, since what it holds was made less, does not go in: they would be lost. */
+    @GameTest(template = "gametest/empty", batch = "magazines")
+    public static void oneTooFullDoesNotGoIn(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m4a1", 0, false);
+        s.carry(magazine(Size.STANDARD, rounds(null, 31)));
+        h.assertTrue(!s.item.canReload(s.player, s.gun), "it can be reloaded with it");
+        s.carry(magazine(Size.STANDARD, rounds(null, 31)), magazine(Size.STANDARD, rounds(null, 30)));
+        reload(s);
+        h.assertTrue(s.count() == 30 && MagazineItem.in(s.player.getInventory().getItem(9)).size() == 31, "it has " + s.count());
+        s.leave();
+    }
+
     /** What a player sees who looks a gun over. */
     @GameTest(template = "gametest/empty", batch = "magazines")
     public static void whatThereIsToSee(GameTestHelper h) {

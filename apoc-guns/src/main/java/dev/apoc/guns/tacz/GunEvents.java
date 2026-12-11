@@ -16,6 +16,7 @@ import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.wear.Wears;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
@@ -88,12 +89,11 @@ public final class GunEvents {
 
     private static void hits(EntityHurtByGunEvent.Pre event) {
         if (event.getLogicalSide().isClient() || !(event.getBullet() instanceof EntityKineticBullet bullet)) return;
-        if (bullet.getPersistentData().contains(WORN)) event.setBaseAmount((float) (event.getBaseAmount() * bullet.getPersistentData().getDouble(WORN)));
-        if (!bullet.getPersistentData().contains(ROUND)) return;
-        Optional<RoundType> type = Optional.ofNullable(ResourceLocation.tryParse(bullet.getPersistentData().getString(ROUND))).flatMap(RoundTypes::get);
-        if (type.isEmpty()) return;
-        event.setBaseAmount(type.get().change("damage", bullet.getAmmoId(), event.getBaseAmount()));
-        if (!type.get().strikesCore()) return;
+        CompoundTag tag = bullet.getPersistentData();
+        Optional<RoundType> type = Optional.ofNullable(ResourceLocation.tryParse(tag.getString(ROUND))).flatMap(RoundTypes::get);
+        type.ifPresent(round -> event.setBaseAmount(round.change("damage", bullet.getAmmoId(), event.getBaseAmount())));
+        if (tag.contains(WORN)) event.setBaseAmount((float) (event.getBaseAmount() * tag.getDouble(WORN)));
+        if (type.isEmpty() || !type.get().strikesCore()) return;
         strike(event, GunDamageSourcePart.NON_ARMOR_PIERCING, CORE);
         strike(event, GunDamageSourcePart.ARMOR_PIERCING, CORE_THROUGH_ARMOR);
     }

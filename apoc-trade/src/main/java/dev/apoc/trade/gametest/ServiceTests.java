@@ -1,9 +1,13 @@
 package dev.apoc.trade.gametest;
 
+import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeMilestones;
+import dev.apoc.trade.merchant.MerchantProfile;
 import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.service.GunRepair;
+import dev.apoc.trade.service.MerchantService;
 import dev.apoc.trade.service.Service;
 import dev.apoc.trade.service.ServiceView;
 import dev.apoc.trade.shelf.ShelfMenu;
@@ -19,6 +23,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -137,13 +142,60 @@ public final class ServiceTests {
             List<ServiceView> shown = ShelfView.STREAM_CODEC.decode(buf).services().orElseThrow();
             h.assertTrue(shown.size() == 1 && shown.get(0).slot() == HEAD && shown.get(0).price() == 60 && shown.get(0).wanting().isEmpty(), "shown: " + shown);
 
-            menu.serve(Service.REPAIR, HEAD, Service.REPAIR.price(helmet));
+            menu.serve(Service.REPAIR.id(), HEAD, Service.REPAIR.price(helmet));
             h.assertTrue(helmet.getDamageValue() == 50, "it did what it does not do");
             h.assertFalse(TestPlayers.has(player, TradeMilestones.TRADE), "that was no trade");
-            TradePayloads.receive(player, new TradePayloads.Serve(menu.containerId, Service.UNCURSE, HEAD, 60));
+            TradePayloads.receive(player, new TradePayloads.Serve(menu.containerId, Service.UNCURSE.id(), HEAD, 60));
             h.assertFalse(helmet.isEnchanted(), "still cursed");
             h.assertTrue(money(player) == 940 && Trust.get(player.server).traded(player.getUUID(), GUILD) == 60, "paid " + (1000 - money(player)));
             h.assertTrue(TestPlayers.has(player, TradeMilestones.TRADE), "no advancement for the first trade");
         });
+    }
+
+    /** At the merchant's: a gun is repaired as far as it goes, for a share of what it is worth, and goes less far from then on. */
+    @GameTest(template = EMPTY)
+    public static void gunsAreRepaired(GameTestHelper h) {
+        with(h, player -> {
+            GunRepair repair = new GunRepair(0.25, 0.4);
+            ItemStack gun = TestGuns.rifle(0.25, 1);
+            player.getInventory().setItem(3, gun);
+            player.getInventory().setItem(4, TestGuns.rifle(1, 1));
+            player.getInventory().setItem(5, TestGuns.rifle(0.5, 0.5));
+            ShelfMenu.open(player, ApocTrade.id("gametest/rations"), Optional.of(GUILD), Optional.empty(), List.of(repair), p -> true);
+            ShelfMenu menu = (ShelfMenu) player.containerMenu;
+            RegistryFriendlyByteBuf buf = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
+            ShelfView.STREAM_CODEC.encode(buf, menu.view());
+            List<ServiceView> shown = ShelfView.STREAM_CODEC.decode(buf).services().orElseThrow();
+            // It gets 0.6 back, and loses a quarter of that off what it can have.
+            h.assertTrue(shown.size() == 1 && shown.get(0).slot() == 3 && shown.get(0).price() == 72, "three fifths of two fifths of 300 is 72: " + shown);
+            h.assertTrue(shown.get(0).outcome().equals(List.of(Component.translatable("apoc_trade.service.gun_repair.left", "25%", "85%"),
+                    Component.translatable("apoc_trade.service.gun_repair.most", "100%", "85%"))), "shown: " + shown.get(0).outcome());
+
+            menu.serve("gun_repair", 3, 71);
+            h.assertTrue(money(player) == 1000 && GunWear.get().left(gun) == 0.25, "repaired for less");
+            TradePayloads.receive(player, new TradePayloads.Serve(menu.containerId, "gun_repair", 3, 72));
+            h.assertTrue(Math.abs(GunWear.get().left(gun) - 0.85) < 1e-9 && Math.abs(GunWear.get().most(gun) - 0.85) < 1e-9, "it has " + GunWear.get().left(gun));
+            h.assertTrue(money(player) == 928 && Trust.get(player.server).traded(player.getUUID(), GUILD) == 72, "paid " + (1000 - money(player)));
+            h.assertFalse(repair.applies(gun), "it goes further");
+
+            GunWear.get().wearTo(gun, 0.35);
+            h.assertTrue(repair.price(gun) == 48, "two fifths of two fifths of 300 is 48, not " + repair.price(gun));
+            ItemStack unheardOf = TestGuns.worn(new ItemStack(Items.DEBUG_STICK), 0, 1);
+            h.assertTrue(repair.price(unheardOf) == 1, "a gun nobody knows the worth of costs " + repair.price(unheardOf));
+            h.assertFalse(repair.applies(new ItemStack(Items.IRON_SWORD)) || repair.applies(ItemStack.EMPTY), "it repairs what is no gun");
+        });
+    }
+
+    /** The better a merchant repairs guns, the more it asks. */
+    @GameTest(template = EMPTY)
+    public static void merchantsRepairGuns(GameTestHelper h) {
+        GunRepair before = null;
+        for (String id : new String[] {"smith", "mechanic", "military"}) {
+            List<MerchantService> services = MerchantProfile.LOADER.get(ApocTrade.id(id)).orElseThrow().services();
+            GunRepair now = (GunRepair) services.stream().filter(s -> s instanceof GunRepair).findFirst().orElseThrow();
+            h.assertTrue(before == null || now.loss() < before.loss() && now.rate() > before.rate(), id + " repairs like " + now);
+            before = now;
+        }
+        h.succeed();
     }
 }

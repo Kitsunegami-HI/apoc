@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "group": "apoc_raid:magazine",
+  "ingredients": [
+    {"type": "neoforge:components", "items": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:30_06"}}},
+    {"item": "minecraft:iron_ingot"},
+    {"item": "minecraft:iron_ingot"},
+    {"item": "minecraft:iron_ingot"},
+    {"item": "apoc_raid:screw_tin"},
+    {"item": "apoc_raid:gun_oil"},
+    {"item": "apoc_raid:tool_set"}
+  ],
+  "result": {"id": "apoc_guns:magazine", "count": 1, "components": {"apoc_guns:magazine": {"ammo": "tacz:30_06", "kind": "sniper", "size": "extended"}}}
+}

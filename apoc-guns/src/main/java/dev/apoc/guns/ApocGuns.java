@@ -138,7 +138,8 @@ public final class ApocGuns {
                 .playToClient(RoundTypes.Payload.TYPE, RoundTypes.Payload.STREAM_CODEC, (payload, context) -> RoundTypes.Payload.received(payload))
                 .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload))
                 .playToClient(Repairs.Payload.TYPE, Repairs.Payload.STREAM_CODEC, (payload, context) -> Repairs.Payload.received(payload))
-                .playToServer(Jams.Payload.TYPE, Jams.Payload.STREAM_CODEC, (payload, context) -> Jams.clear((ServerPlayer) context.player())));
+                .playToServer(Jams.Payload.TYPE, Jams.Payload.STREAM_CODEC, (payload, context) -> Jams.clear((ServerPlayer) context.player()))
+                .playToServer(Magazines.TakeOut.TYPE, Magazines.TakeOut.STREAM_CODEC, (payload, context) -> Magazines.TakeOut.handle((ServerPlayer) context.player())));
         modBus.addListener((FMLCommonSetupEvent event) -> Tacz.start());
     }
 
