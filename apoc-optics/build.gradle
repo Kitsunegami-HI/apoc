@@ -5,3 +5,13 @@ plugins {
 
 // Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
 apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PopticsScenes: the client photographs the devices worn, held, seen by and in the inventory, and quits; =<prefix>,<prefix>
+// only the scenes whose names start so (see dev.apoc.optics.client.gametest.OpticsScenes).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('opticsScenes')) systemProperty 'apoc.optics.scenes', project.property('opticsScenes').toString()
+        }
+    }
+}
