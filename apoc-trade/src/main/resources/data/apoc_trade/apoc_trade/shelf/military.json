@@ -206,6 +206,57 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_helmet"}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "flashlight",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:flashlight"}},
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "headlamp",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:headlamp"}},
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "weapon_light",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:weapon_light"}},
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "old_monocular",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:old_monocular"}},
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "old_binocular",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:old_binocular"}},
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "new_binocular",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:new_binocular"}},
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],
+      "id": "quad",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_optics:quad"}},
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
+      "id": "dry_batteries",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:dry_batteries"}},
+      "category": "sortie"
     }
   ]
 }
