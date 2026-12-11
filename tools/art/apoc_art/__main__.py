@@ -5,6 +5,7 @@
     uv run --project tools/art apoc-art scenes <jars...>   # set up tools/art/scenes/run: mods, packs, options
     uv run --project tools/art apoc-art ingame             # screenshots -> docs/art/samples/ingame
     uv run --project tools/art apoc-art export [modules]   # the chosen art -> apoc-<module>/src/main/resources/assets
+    uv run --project tools/art apoc-art optics-sheet <dir> # apoc-optics' gear, its icons and how it is worn -> <dir>
 
 Run from the repository root. Deterministic: the same code writes the same bytes on every run.
 """
@@ -15,7 +16,7 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import export, icons, infected, ingame, loot, pack, pod, sheet, trade
+from . import export, icons, infected, ingame, loot, optics_sheet, pack, pod, sheet, trade
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ROOT / 'docs/art/samples'
@@ -93,6 +94,8 @@ def main(argv=None) -> int:
     ig = sub.add_parser('ingame', help='screenshots from the harness -> comparison strips')
     ig.add_argument('shots', nargs='?', type=Path, default=SCENES_RUN / 'screenshots')
     ig.add_argument('out', nargs='?', type=Path, default=SAMPLES / 'ingame')
+    op = sub.add_parser('optics-sheet', help="pictures of apoc-optics' gear: icons, on a head, in a hand")
+    op.add_argument('out', type=Path)
     args = p.parse_args(argv)
     if args.cmd == 'samples':
         samples(args.out)
@@ -131,6 +134,9 @@ def main(argv=None) -> int:
             shutil.rmtree(shots)
     elif args.cmd == 'ingame':
         ingame.build(args.shots, args.out)
+    elif args.cmd == 'optics-sheet':
+        for f in optics_sheet.write(args.out):
+            print(f'wrote {f}')
     elif args.cmd == 'export':
         unknown = set(args.modules) - set(export.modules())
         if unknown:

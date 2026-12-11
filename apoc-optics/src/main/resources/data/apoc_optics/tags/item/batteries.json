@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "apoc_raid:dry_batteries", "required": false},
+    {"id": "#apoc_optics:gametest/batteries", "required": false}
+  ]
+}

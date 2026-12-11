@@ -1,0 +1,27 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_optics:item/flashlight_on"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/flashlight_on"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_optics:item/gear/flashlight_on"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_optics:item/gear/flashlight_on"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_optics:item/gear/flashlight_on"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_optics:item/gear/flashlight_on"
+    }
+  }
+}
