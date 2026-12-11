@@ -4,7 +4,6 @@ import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
 import dev.apoc.trade.point.PointMenu;
 import dev.apoc.trade.recycler.RecyclerMenu;
-import dev.apoc.trade.service.Service;
 import dev.apoc.trade.shelf.ShelfMenu;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +21,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.network.PacketDistributor;
-import net.neoforged.neoforge.network.codec.NeoForgeStreamCodecs;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
@@ -132,11 +130,11 @@ public final class TradePayloads {
     }
 
     /** Have {@code service} done to what inventory slot {@code slot} holds, at the merchant menu {@code containerId}, if it costs {@code expected}. */
-    public record Serve(int containerId, Service service, int slot, long expected) implements CustomPacketPayload {
+    public record Serve(int containerId, String service, int slot, long expected) implements CustomPacketPayload {
         public static final Type<Serve> TYPE = new Type<>(ApocTrade.id("serve"));
         public static final StreamCodec<FriendlyByteBuf, Serve> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, Serve::containerId,
-                NeoForgeStreamCodecs.enumCodec(Service.class), Serve::service,
+                ByteBufCodecs.STRING_UTF8, Serve::service,
                 ByteBufCodecs.VAR_INT, Serve::slot,
                 ByteBufCodecs.VAR_LONG, Serve::expected,
                 Serve::new);
@@ -297,7 +295,7 @@ public final class TradePayloads {
 
     /** Registers the payloads. The client handlers reach the client classes inside lambdas, so a server never loads them. */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("9");
+        PayloadRegistrar r = event.registrar("10");
         r.playToServer(Buy.TYPE, Buy.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Recycle.TYPE, Recycle.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));
         r.playToServer(Commission.TYPE, Commission.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> receive((ServerPlayer) ctx.player(), p)));

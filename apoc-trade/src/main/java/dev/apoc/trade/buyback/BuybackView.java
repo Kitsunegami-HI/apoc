@@ -21,7 +21,7 @@ public record BuybackView(double lowest, List<Group> groups, List<Line> lines, L
                 ByteBufCodecs.VAR_INT, Group::fill, ByteBufCodecs.VAR_INT, Group::full, Group::new);
     }
 
-    /** A thing on the list: {@code price} for one while its group is empty. */
+    /** A thing on the list: {@code price} for one while its group is empty; 0 if that depends on which one. */
     public record Line(ItemStack icon, double price, int group, boolean urgent) {
         static final StreamCodec<RegistryFriendlyByteBuf, Line> STREAM_CODEC = StreamCodec.composite(
                 ItemStack.OPTIONAL_STREAM_CODEC, Line::icon, ByteBufCodecs.DOUBLE, Line::price, ByteBufCodecs.VAR_INT, Line::group,

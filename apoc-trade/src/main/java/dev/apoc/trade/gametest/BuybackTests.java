@@ -102,12 +102,17 @@ public final class BuybackTests {
     public static void pricesComeFromTheValues(GameTestHelper h) {
         at(h, 6, player -> {
             BuybackView view = view(player);
-            h.assertTrue(view.groups().size() == 3, "a group for a mod that is not there: " + view.groups());
+            h.assertTrue(view.groups().size() == 4, "a group for a mod that is not there: " + view.groups());
             BuybackView.Line coal = view.lines().stream().filter(l -> l.icon().is(Items.COAL)).findFirst().orElseThrow();
             h.assertTrue(coal.price() == 0.5, "coal at 1 fetches " + coal.price());
             player.getInventory().setItem(0, new ItemStack(Items.COAL, 10));
             Recycling.Result r = sell(player, 0);
             h.assertTrue(r.paid() == 4 && r.taken() == 10, "ten coal, falling a little, should fetch 4: " + r);
+            // Guns: each for what it is worth, worn as it is; the list says no price.
+            BuybackView.Line guns = view.lines().stream().filter(l -> l.icon().is(Items.STRUCTURE_VOID)).findFirst().orElseThrow();
+            h.assertTrue(guns.price() == 0, "guns at " + guns.price());
+            player.getInventory().setItem(1, TestGuns.rifle(0.5, 0.8));
+            h.assertTrue(quote(player, 1) == 75 || guns.urgent(), "half of half of 300 is 75, not " + quote(player, 1));
         });
     }
 

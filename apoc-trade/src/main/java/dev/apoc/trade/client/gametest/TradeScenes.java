@@ -9,6 +9,7 @@ import dev.apoc.lib.data.Rewards;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.commission.Commissions;
+import dev.apoc.trade.gametest.TestGuns;
 import dev.apoc.trade.merchant.Merchant;
 import dev.apoc.trade.point.TradePoints;
 import dev.apoc.trade.recycler.RecyclerMenu;
@@ -62,6 +63,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.GameRules;
@@ -245,6 +247,18 @@ public final class TradeScenes {
                     buy(s);
                 }, s -> new double[] {0, 0}));
             }
+            scenes.add(new Scene("merchant_guns_sold", TradePoints.Kind.SHELF, ApocTrade.id("military"), TradeScenes::guns, s -> {
+                clickTab(s, 7);
+                Minecraft.getInstance().tell(() -> pick(s, 0));
+            }, s -> new double[] {0, 0}));
+            scenes.add(new Scene("merchant_guns_repaired", TradePoints.Kind.SHELF, ApocTrade.id("military"), TradeScenes::guns, s -> clickTab(s, 8), s -> new double[] {0, 0}));
+            scenes.add(new Scene("merchant_smith_guns", TradePoints.Kind.SHELF, ApocTrade.id("smith"), TradeScenes::guns, s -> {
+                clickTab(s, 6);
+                Minecraft.getInstance().tell(() -> {
+                    selectRow(s, 1);
+                    buy(s);
+                });
+            }, s -> new double[] {0, 0}));
         }
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
@@ -266,6 +280,23 @@ public final class TradeScenes {
     private static void money(ServerPlayer player, long amount) {
         Accounts accounts = Accounts.get(player.server);
         accounts.adjust(player.getUUID(), amount - accounts.total(player.getUUID()));
+    }
+
+    /** Guns, worn and not, and a chestplate. */
+    private static void guns(ServerPlayer player) {
+        money(player, 900);
+        player.getInventory().setItem(0, TestGuns.worn(gun("m16a1"), 0.41, 0.9));
+        player.getInventory().setItem(1, TestGuns.worn(gun("ak47"), 0, 1));
+        player.getInventory().setItem(2, TestGuns.worn(gun("kar98"), 1, 1));
+        ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
+        chestplate.setDamageValue(90);
+        player.setItemSlot(EquipmentSlot.CHEST, chestplate);
+    }
+
+    private static ItemStack gun(String id) {
+        ItemStack gun = new ItemStack(BuiltInRegistries.ITEM.get(ResourceLocation.parse("tacz:modern_kinetic_gun")));
+        CustomData.update(DataComponents.CUSTOM_DATA, gun, tag -> tag.putString("GunId", "tacz:" + id));
+        return gun;
     }
 
     private static void scrap(ServerPlayer player) {

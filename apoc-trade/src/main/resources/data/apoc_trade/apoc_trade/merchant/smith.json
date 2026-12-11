@@ -4,7 +4,7 @@
   "shelf": "apoc_trade:smith",
   "faction": "apoc_trade:farm",
   "buyback": "apoc_trade:smith",
-  "services": ["repair", "anvil"],
+  "services": ["repair", {"gun_repair": {"loss": 0.18, "price": 0.25}}, "anvil"],
   "greetings": [
     {"translate": "apoc_trade.merchant.smith.greeting.1"},
     {"translate": "apoc_trade.merchant.smith.greeting.2"},

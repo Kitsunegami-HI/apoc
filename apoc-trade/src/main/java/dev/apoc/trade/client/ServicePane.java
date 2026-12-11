@@ -1,6 +1,7 @@
 package dev.apoc.trade.client;
 
 import dev.apoc.trade.net.TradePayloads;
+import dev.apoc.trade.service.MerchantService;
 import dev.apoc.trade.service.ServiceView;
 import dev.apoc.trade.shelf.ShelfView;
 import dev.apoc.trade.wallet.Mailbox;
@@ -38,7 +39,7 @@ final class ServicePane extends ShelfPane {
         list = add(new ScrollList<ServiceView>(halves.list()))
                 .columns(List.of(
                         ScrollList.Column.icon(s -> UiIcon.item(item(s))),
-                        ScrollList.Column.text(Component.translatable("apoc_trade.service.column.service"), 1, s -> s.service().title()),
+                        ScrollList.Column.text(Component.translatable("apoc_trade.service.column.service"), 1, s -> MerchantService.title(s.service())),
                         ScrollList.Column.fixed(Component.translatable("apoc_trade.shelf.column.price"), 44, UiDraw.Align.RIGHT, s -> Component.literal(String.valueOf(s.price())))))
                 .emptyText(Component.translatable("apoc_trade.service.empty"))
                 .onSelect(s -> {
@@ -60,7 +61,7 @@ final class ServicePane extends ShelfPane {
         list.rows(rows);
         ServiceView chosen = null;
         for (ServiceView s : rows) {
-            if (chosen == null || selected != null && s.service() == selected.service() && s.slot() == selected.slot()) chosen = s;
+            if (chosen == null || selected != null && s.service().equals(selected.service()) && s.slot() == selected.slot()) chosen = s;
         }
         selected = chosen;
         list.select(chosen);
@@ -78,13 +79,14 @@ final class ServicePane extends ShelfPane {
         if (s != null) {
             lines.add(TextBlock.Line.of(item(s).getHoverName(), UiSkin.TITLE));
             s.wanting().ifPresent(w -> lines.add(TextBlock.Line.of(w, UiSkin.NEGATIVE)));
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.service." + s.service().getSerializedName() + ".text"), UiSkin.BODY));
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.service." + s.service() + ".text"), UiSkin.BODY));
+            for (Component c : s.outcome()) lines.add(TextBlock.Line.of(c, UiSkin.BODY));
             lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable("apoc_trade.shelf.costs"), UiSkin.HEADER));
             for (ShelfView.CostLine c : s.costs()) lines.add(costLine(c, 1));
         }
         details.lines(lines);
-        act.setMessage(s == null ? Component.translatable("apoc_trade.service.tab") : Component.translatable("apoc_trade.service.act", s.service().title(), Mailbox.money(s.price())));
+        act.setMessage(s == null ? Component.translatable("apoc_trade.service.tab") : Component.translatable("apoc_trade.service.act", MerchantService.title(s.service()), Mailbox.money(s.price())));
         act.enabledUnless(s == null ? Component.translatable("apoc_trade.service.empty") : s.wanting().orElse(null));
     }
 }

@@ -13,7 +13,7 @@ import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.research.ResearchView;
 import dev.apoc.trade.research.UnlockTypes;
 import dev.apoc.trade.research.Unlocks;
-import dev.apoc.trade.service.Service;
+import dev.apoc.trade.service.MerchantService;
 import dev.apoc.trade.service.ServiceView;
 import dev.apoc.trade.trust.Trust;
 import dev.apoc.trade.value.Values;
@@ -139,7 +139,7 @@ public record ShelfView(Component title, Optional<ResourceLocation> style, long 
      * @param services what that merchant does for money
      */
     public static ShelfView build(ServerPlayer player, ResourceLocation shelfId, @Nullable Shelf shelf, int generation,
-                                  Optional<ResourceLocation> faction, Optional<ResourceLocation> buyback, List<Service> services) {
+                                  Optional<ResourceLocation> faction, Optional<ResourceLocation> buyback, List<MerchantService> services) {
         long balance = Accounts.get(player.server).total(player.getUUID());
         boolean usable = TradeWallet.canSpendHere(player);
         if (shelf == null) {
