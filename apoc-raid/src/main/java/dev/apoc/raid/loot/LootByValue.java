@@ -7,6 +7,7 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.search.Quality;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -22,10 +23,19 @@ import net.minecraft.world.phys.Vec3;
 public final class LootByValue {
     /** The most things in a container. */
     public static final int MOST = 6;
+    /** A stack worth less than this part of the budget is not worth the bother. */
+    private static final double TRIFLE = 30;
     /** What each tier of a region over the first adds. */
     private static final double PER_TIER = 0.1;
 
+    /** The gun mods that are installed. */
+    private static final List<GunLoot> GUNS = new CopyOnWriteArrayList<>();
+
     private LootByValue() {}
+
+    public static void guns(GunLoot of) {
+        GUNS.add(of);
+    }
 
     /** The budget of a container of {@code kind} at {@code pos}, in a region of {@code tier}. */
     public static double budget(ServerLevel level, BlockPos pos, ContainerType kind, int tier) {
@@ -59,7 +69,10 @@ public final class LootByValue {
 
     /** What {@code budget} buys of these {@code sorts} at {@code pos}. */
     static List<ItemStack> roll(ServerLevel level, BlockPos pos, double budget, List<String> sorts, RandomSource random) {
-        return spend(budget, LootPool.of(LootValues.at(level, pos).theme(), sorts), random);
+        List<LootPool.Entry> pool = LootPool.at(level, pos, sorts).stream().filter(e -> GUNS.stream().allMatch(guns -> guns.known(e.item()))).toList();
+        List<ItemStack> bought = spend(budget, pool, random);
+        for (ItemStack stack : bought) GUNS.forEach(guns -> guns.found(stack, random));
+        return bought;
     }
 
     /** What one of it is worth: where nobody knows, what the pool says, or else a guess by its quality. */
@@ -92,21 +105,21 @@ public final class LootByValue {
 
     /**
      * Buys things from {@code pool} for {@code budget}, half as much up to half as much again: at most {@link #MOST},
-     * all different, each worth about its share of what is left.
+     * all different, each worth about its share of what is left. Trifles, next to the budget, are left out.
      */
     public static List<ItemStack> spend(double budget, List<LootPool.Entry> pool, RandomSource random) {
         double left = budget * (0.5 + random.nextDouble());
         List<Priced> shelf = new ArrayList<>(pool.stream().map(e -> new Priced(e, worth(e), Quality.of(e.item())))
-                .filter(p -> budget >= least(p.quality)).toList());
+                .filter(p -> budget >= least(p.quality) && p.worth * p.entry.most() >= budget / TRIFLE).toList());
         List<ItemStack> bought = new ArrayList<>();
         for (int n = MOST; n > 0; n--) {
             double money = left, share = left / n;
             shelf.removeIf(p -> p.worth > money);
             if (shelf.isEmpty()) break;
             // What could not make up half a share leaves too much over, if there is anything dearer to be had.
-            List<Priced> fair = shelf.stream().filter(p -> p.worth * p.entry.max() >= share / 2).toList();
+            List<Priced> fair = shelf.stream().filter(p -> p.worth * p.entry.most() >= share / 2).toList();
             Priced pick = pick(fair.isEmpty() ? shelf : fair, random);
-            int most = Math.min(pick.entry.max(), (int) (left / pick.worth));
+            int most = Math.min(pick.entry.most(), (int) (left / pick.worth));
             int count = Math.clamp(Math.round(share * (0.5 + random.nextDouble()) / pick.worth), 1, most);
             bought.add(pick.entry.item().copyWithCount(count));
             left -= pick.worth * count;
@@ -116,8 +129,8 @@ public final class LootByValue {
     }
 
     private static Priced pick(List<Priced> from, RandomSource random) {
-        int at = random.nextInt(from.stream().mapToInt(p -> p.entry.weight()).sum());
+        double at = random.nextDouble() * from.stream().mapToDouble(p -> p.entry.weight()).sum();
         for (Priced p : from) if ((at -= p.entry.weight()) < 0) return p;
-        throw new AssertionError();
+        return from.getLast();
     }
 }

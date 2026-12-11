@@ -1,0 +1,5 @@
+{
+  "structures": ["minecraft:desert_pyramid"],
+  "sort": "gametest",
+  "items": [{ "item": "minecraft:sponge" }]
+}
