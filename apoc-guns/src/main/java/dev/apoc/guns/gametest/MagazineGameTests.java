@@ -79,6 +79,19 @@ public final class MagazineGameTests {
         s.leave();
     }
 
+    /** One whose script puts a round of it straight into the empty chamber has no more for that. */
+    @GameTest(template = "gametest/empty", batch = "magazines")
+    public static void oneIntoTheChamberAtOnce(GameTestHelper h) {
+        Shooter s = new Shooter(h, "hk_mk23", 0, false);
+        s.carry(MagazineItem.of(new Magazine(new Family(tacz("45acp"), "pistol"), Size.STANDARD), rounds(HP, 2, AP, 8)));
+        int taken = s.api.consumeAmmoFromPlayer(s.api.getNeededAmmoAmount());
+        s.api.setAmmoInBarrel(true);
+        s.api.putAmmoInMagazine(taken - 1);
+        Loads.settle(s.gun);
+        h.assertTrue(s.count() == 9 && s.loaded().equals(rounds(HP, 2, AP, 8)), "it has " + s.count() + ": " + s.loaded());
+        s.leave();
+    }
+
     /** Without a better one it is not reloaded; loose rounds, and those in an ammo box, are no use to it. */
     @GameTest(template = "gametest/empty", batch = "magazines")
     public static void onlyMagazinesGoIn(GameTestHelper h) {
