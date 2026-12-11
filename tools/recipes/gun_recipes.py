@@ -212,6 +212,8 @@ def make(target, found, fillers, price, exact=False):
 
 
 def gone(kind, made, types):
+    if kind == "ammo":
+        return made.startswith("tacz:")  # apoc-guns presses that
     return kind == "attachment" and (re.search(GONE_ATTACHMENTS, made) or types.get(made) in GONE_TYPES)
 
 
@@ -247,11 +249,13 @@ def main():
         result = recipe["result"]
         made = full(result.get("id", ""))
         kind = result.get("type")
+        if kind == "ammo" and id_.startswith("tacz:"):
+            continue  # apoc-guns takes TaCZ's own away
         if gone(kind, made, types):
             write(args.out, id_, NONE)
             rows.append(("gone", made, 0, 0, 0, []))
             continue
-        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo") or kind == "ammo" and made.startswith("tacz:"):
+        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo"):
             continue
         try:
             target = sum(cost(m, price) for m in recipe["materials"])
