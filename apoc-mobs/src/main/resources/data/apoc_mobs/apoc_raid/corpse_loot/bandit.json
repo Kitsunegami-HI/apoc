@@ -1,0 +1,5 @@
+{
+  "entity": "apoc_mobs:bandit",
+  "value": 1,
+  "sorts": ["food", "ammo", "medicine", "goods", "valuables"]
+}

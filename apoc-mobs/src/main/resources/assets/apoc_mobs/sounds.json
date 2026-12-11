@@ -38,5 +38,17 @@
   "entity.infected_elite.call": {
     "subtitle": "subtitles.apoc_mobs.entity.infected_elite.call",
     "sounds": [{"name": "minecraft:entity.ravager.roar", "type": "event", "pitch": 0.8}]
+  },
+  "entity.bandit.hurt": {
+    "subtitle": "subtitles.apoc_mobs.entity.bandit.hurt",
+    "sounds": [{"name": "minecraft:entity.player.hurt", "type": "event"}]
+  },
+  "entity.bandit.death": {
+    "subtitle": "subtitles.apoc_mobs.entity.bandit.death",
+    "sounds": [{"name": "minecraft:entity.player.death", "type": "event"}]
+  },
+  "entity.bandit.reload": {
+    "subtitle": "subtitles.apoc_mobs.entity.bandit.reload",
+    "sounds": [{"name": "minecraft:block.iron_trapdoor.open", "type": "event", "pitch": 1.5}]
   }
 }

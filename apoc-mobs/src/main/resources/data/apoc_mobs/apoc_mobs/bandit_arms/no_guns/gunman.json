@@ -1,0 +1,10 @@
+{
+  "neoforge:conditions": [
+    {"type": "neoforge:not", "value": {"type": "neoforge:mod_loaded", "modid": "tacz"}}
+  ],
+  "tier": "apoc_mobs:gunman",
+  "weapons": [
+    {"weight": 5, "item": "minecraft:crossbow"},
+    {"weight": 1, "item": "minecraft:iron_sword"}
+  ]
+}

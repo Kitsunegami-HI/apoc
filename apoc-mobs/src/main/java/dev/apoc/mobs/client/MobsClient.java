@@ -1,6 +1,7 @@
 package dev.apoc.mobs.client;
 
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import net.minecraft.world.entity.EntityType;
@@ -28,5 +29,6 @@ public final class MobsClient {
             event.registerEntityRenderer(type.get(), context -> new InfectedRenderer(context, type.getId()));
         }
         event.registerEntityRenderer(InfectedTypes.RISEN.get(), RisenRenderer::new);
+        event.registerEntityRenderer(Bandits.BANDIT.get(), BanditRenderer::new);
     }
 }
