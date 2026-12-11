@@ -31,7 +31,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.glfw.GLFW;
 
-/** The client's part: the keys, how devices look on one's head, and their place in a helmet's tooltip. */
+/** The client's part: the keys, how devices look on one's head, and their place in the tooltip of what they are mounted on. */
 @Mod(value = ApocOptics.MODID, dist = Dist.CLIENT)
 public final class OpticsClient {
     /** For the lamp not B: with Control, which one sprints with, that is vanilla's key for its narrator. */
@@ -75,7 +75,7 @@ public final class OpticsClient {
         if (stand != null) stand.addLayer(new MountedLayer<>(stand, items));
     }
 
-    /** Under a helmet's name: what is mounted on it. */
+    /** Under the name of a helmet or a gun: what is mounted on it. */
     private static void tooltip(ItemTooltipEvent event) {
         Mounted mounted = event.getItemStack().get(ApocOptics.MOUNTED);
         if (mounted == null || !(mounted.device().getItem() instanceof DeviceItem)) return;

@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "tacz:modern_kinetic_gun", "required": false},
+    {"id": "#apoc_optics:gametest/takes_weapon_light", "required": false}
+  ]
+}

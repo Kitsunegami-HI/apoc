@@ -1,6 +1,7 @@
 package dev.apoc.optics.device;
 
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -18,6 +19,12 @@ public final class HeadDeviceItem extends DeviceItem implements Equipable {
     @Override
     public boolean worksIn(EquipmentSlot slot) {
         return slot == EquipmentSlot.HEAD;
+    }
+
+    /** On whatever else is worn there. */
+    @Override
+    public boolean fits(Player player, ItemStack stack) {
+        return stack.is(ItemTags.HEAD_ARMOR) || player.getEquipmentSlotForItem(stack) == EquipmentSlot.HEAD;
     }
 
     @Override

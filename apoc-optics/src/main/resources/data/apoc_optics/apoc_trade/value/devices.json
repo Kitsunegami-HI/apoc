@@ -2,6 +2,7 @@
   "values": {
     "apoc_optics:flashlight": 25,
     "apoc_optics:headlamp": 60,
+    "apoc_optics:weapon_light": 90,
     "apoc_optics:old_monocular": 150,
     "apoc_optics:old_binocular": 260,
     "apoc_optics:new_binocular": 450,

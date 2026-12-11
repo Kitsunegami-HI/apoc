@@ -38,7 +38,7 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.StackCopySlot;
 
-/** Devices put on, mounted on helmets, charged, turned on and run down. In these tests flint is a battery. */
+/** Devices put on, mounted, charged, turned on and run down. In these tests flint is a battery, and a crossbow a gun. */
 @GameTestHolder(ApocOptics.MODID)
 @PrefixGameTestTemplate(false)
 public final class OpticsGameTests {
@@ -50,13 +50,13 @@ public final class OpticsGameTests {
 
     // --- worn and mounted
 
-    /** Each but the flashlight goes on the head by a click of its own, and by what puts armour on. */
+    /** Each for the head goes on it by a click of its own, and by what puts armour on. */
     @GameTest(template = "gametest/empty")
     public static void theyGoOnTheHead(GameTestHelper h) {
         Player player = player(h);
         for (var device : ApocOptics.DEVICES) {
             ItemStack stack = device.toStack();
-            boolean head = device != ApocOptics.FLASHLIGHT;
+            boolean head = device != ApocOptics.FLASHLIGHT && device != ApocOptics.WEAPON_LIGHT;
             h.assertTrue(stack.canEquip(EquipmentSlot.HEAD, player) == head, device.getId() + " goes on the head, or not");
             h.assertTrue(stack.getAttributeModifiers().modifiers().isEmpty() && stack.getMaxStackSize() == 1, device.getId() + " is armour, or stacks");
             if (!head) continue;
@@ -109,6 +109,11 @@ public final class OpticsGameTests {
         leavesAlone(h, player, ApocOptics.QUAD, new ItemStack(Items.IRON_HELMET), LEFT);
         leavesAlone(h, player, ApocOptics.FLASHLIGHT, new ItemStack(Items.IRON_HELMET), RIGHT);
         leavesAlone(h, player, Items.STICK, new ItemStack(Items.IRON_HELMET), RIGHT);
+        leavesAlone(h, player, ApocOptics.WEAPON_LIGHT, new ItemStack(Items.IRON_HELMET), RIGHT);
+        leavesAlone(h, player, ApocOptics.WEAPON_LIGHT, new ItemStack(Items.BOW), RIGHT);
+        leavesAlone(h, player, ApocOptics.WEAPON_LIGHT, new ItemStack(Items.CROSSBOW), LEFT);
+        leavesAlone(h, player, ApocOptics.FLASHLIGHT, new ItemStack(Items.CROSSBOW), RIGHT);
+        leavesAlone(h, player, ApocOptics.QUAD, new ItemStack(Items.CROSSBOW), RIGHT);
         leavesAlone(h, player, ApocOptics.QUAD, new ItemStack(Items.IRON_CHESTPLATE), RIGHT);
         leavesAlone(h, player, ApocOptics.QUAD, new ItemStack(Items.CARVED_PUMPKIN), RIGHT); // of which there can be many
         leavesAlone(h, player, ApocOptics.QUAD, ApocOptics.THERMAL.toStack(), RIGHT);
@@ -150,10 +155,31 @@ public final class OpticsGameTests {
         h.succeed();
     }
 
+    /** A weapon light goes on a gun and off again, and changes places with another; a battery charges it there. */
+    @GameTest(template = "gametest/empty")
+    public static void aGunTakesAWeaponLight(GameTestHelper h) {
+        Player player = player(h);
+        player.getInventory().setItem(ROW, new ItemStack(Items.CROSSBOW));
+        carry(player, with(device(ApocOptics.WEAPON_LIGHT, true), 0.4F));
+        click(player, ROW, RIGHT);
+        ItemStack gun = player.getInventory().getItem(ROW);
+        h.assertTrue(gun.is(Items.CROSSBOW) && Devices.in(gun).is(ApocOptics.WEAPON_LIGHT) && carried(player).isEmpty(), "there is " + gun + " with " + Devices.in(gun) + ", on the cursor " + carried(player));
+        carry(player, with(ApocOptics.WEAPON_LIGHT.toStack(), 0.8F));
+        click(player, ROW, RIGHT);
+        h.assertTrue(Devices.charge(Devices.in(gun)) == 0.8F && Devices.charge(carried(player)) == 0.4F && Devices.on(carried(player)), "they did not change places");
+        carry(player, new ItemStack(Items.FLINT, 2));
+        click(player, ROW, RIGHT);
+        h.assertTrue(Devices.charge(Devices.in(gun)) == 1 && carried(player).getCount() == 1, "on the gun it has " + Devices.charge(Devices.in(gun)) + ", and there are " + carried(player));
+        carry(player, ItemStack.EMPTY);
+        click(player, ROW, RIGHT);
+        h.assertTrue(carried(player).is(ApocOptics.WEAPON_LIGHT) && ItemStack.matches(gun, new ItemStack(Items.CROSSBOW)), "off came " + carried(player) + ", and left is " + gun);
+        h.succeed();
+    }
+
     /** A helmet with one mounted protects as it did. */
     @GameTest(template = "gametest/empty")
     public static void theHelmetKeepsItsArmour(GameTestHelper h) {
-        Husk plain = husk(h, new ItemStack(Items.DIAMOND_HELMET)), mounted = husk(h, helmet(Items.DIAMOND_HELMET, device(ApocOptics.QUAD, true)));
+        Husk plain = husk(h, new ItemStack(Items.DIAMOND_HELMET)), mounted = husk(h, mounted(Items.DIAMOND_HELMET, device(ApocOptics.QUAD, true)));
         h.runAfterDelay(5, () -> {
             h.assertTrue(mounted.getArmorValue() == plain.getArmorValue() && mounted.getArmorValue() >= 3, "it protects " + mounted.getArmorValue() + ", not " + plain.getArmorValue());
             h.succeed();
@@ -221,6 +247,7 @@ public final class OpticsGameTests {
         runsDown(h, ApocOptics.FLASHLIGHT, 20, EquipmentSlot.MAINHAND, false);
         runsDown(h, ApocOptics.FLASHLIGHT, 20, EquipmentSlot.OFFHAND, false);
         runsDown(h, ApocOptics.HEADLAMP, 20, EquipmentSlot.HEAD, false);
+        runsDown(h, ApocOptics.WEAPON_LIGHT, 20, EquipmentSlot.MAINHAND, true);
         runsDown(h, ApocOptics.OLD_MONOCULAR, 10, EquipmentSlot.HEAD, true);
         runsDown(h, ApocOptics.OLD_BINOCULAR, 10, EquipmentSlot.HEAD, false);
         runsDown(h, ApocOptics.NEW_BINOCULAR, 12, EquipmentSlot.HEAD, true);
@@ -233,7 +260,7 @@ public final class OpticsGameTests {
     private static void runsDown(GameTestHelper h, ItemLike which, int minutes, EquipmentSlot slot, boolean mounted) {
         Player player = player(h);
         ItemStack device = device(which, true);
-        player.setItemSlot(slot, mounted ? helmet(device) : device);
+        player.setItemSlot(slot, !mounted ? device : slot == EquipmentSlot.HEAD ? helmet(device) : mounted(Items.CROSSBOW, device));
         seconds(player, minutes * 30);
         near(h, "after half its minutes " + which + " has", Devices.charge(Carried.at(player, slot)), 0.5);
         seconds(player, minutes * 30 - 5);
@@ -272,7 +299,7 @@ public final class OpticsGameTests {
 
     // --- on and off
 
-    /** The key for lamps turns on what is in the main hand, or else in the other, or else on the head; that for goggles those on the head. */
+    /** The key for lamps turns on what is in the main hand, be it on a gun, or else in the other, or else on the head; that for goggles those on the head. */
     @GameTest(template = "gametest/empty")
     public static void theKeysFindTheirDevice(GameTestHelper h) {
         Player player = player(h);
@@ -288,7 +315,16 @@ public final class OpticsGameTests {
             h.assertTrue(Carried.lit(player, Kind.LAMP) == null, "in " + slot + " it does not go off");
             player.setItemSlot(slot, ItemStack.EMPTY);
         }
+        player.setItemSlot(EquipmentSlot.OFFHAND, device(ApocOptics.FLASHLIGHT, false));
+        player.setItemSlot(EquipmentSlot.MAINHAND, gun(false));
         Switches.pressed(player, Kind.LAMP);
+        h.assertTrue(Carried.lit(player, Kind.LAMP) == EquipmentSlot.MAINHAND && Devices.on(Devices.in(player.getMainHandItem())), "the gun's light is not on");
+        Switches.pressed(player, Kind.LAMP);
+        h.assertTrue(Carried.lit(player, Kind.LAMP) == null && !Devices.on(Devices.in(player.getMainHandItem())), "the gun's light is not off");
+        player.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        player.setItemSlot(EquipmentSlot.OFFHAND, gun(false));
+        Switches.pressed(player, Kind.LAMP);
+        h.assertTrue(!Devices.on(Devices.in(player.getOffhandItem())), "in the other hand the gun's light went on");
         for (ItemStack worn : List.of(ApocOptics.THERMAL.toStack(), helmet(ApocOptics.QUAD.toStack()))) {
             player.setItemSlot(EquipmentSlot.HEAD, worn);
             Switches.pressed(player, Kind.LAMP);
@@ -357,6 +393,8 @@ public final class OpticsGameTests {
         seesBy(h, player, "torch");
         Switches.pressed(player, Kind.LAMP);
         seesBy(h, player, "headlamp");
+        player.setItemSlot(EquipmentSlot.MAINHAND, gun(true));
+        seesBy(h, player, "weapon_light");
         h.succeed();
     }
 
@@ -365,7 +403,7 @@ public final class OpticsGameTests {
         h.assertTrue(view == null ? by == null : by != null && by.equals(ResourceLocation.fromNamespaceAndPath("apoc_fx", view)), "one sees by " + by + ", not " + view);
     }
 
-    /** Other mods are told of lamps that are on, in either hand and on the head; not of goggles. */
+    /** Other mods are told of lamps that are on, in either hand, on the gun and on the head; not of goggles. */
     @GameTest(template = "gametest/empty")
     public static void lampsGiveOneAway(GameTestHelper h) {
         LampQuery lamps = LampQuery.get();
@@ -373,6 +411,9 @@ public final class OpticsGameTests {
         lit(h, lamps, EquipmentSlot.OFFHAND, device(ApocOptics.FLASHLIGHT, true), true);
         lit(h, lamps, EquipmentSlot.HEAD, device(ApocOptics.HEADLAMP, true), true);
         lit(h, lamps, EquipmentSlot.HEAD, helmet(device(ApocOptics.HEADLAMP, true)), true);
+        lit(h, lamps, EquipmentSlot.MAINHAND, gun(true), true);
+        lit(h, lamps, EquipmentSlot.MAINHAND, gun(false), false);
+        lit(h, lamps, EquipmentSlot.OFFHAND, gun(true), false);
         lit(h, lamps, EquipmentSlot.MAINHAND, device(ApocOptics.FLASHLIGHT, false), false);
         lit(h, lamps, EquipmentSlot.MAINHAND, device(ApocOptics.HEADLAMP, true), false);
         lit(h, lamps, EquipmentSlot.HEAD, device(ApocOptics.QUAD, true), false);
@@ -406,13 +447,17 @@ public final class OpticsGameTests {
     }
 
     private static ItemStack helmet(ItemStack device) {
-        return helmet(Items.IRON_HELMET, device);
+        return mounted(Items.IRON_HELMET, device);
     }
 
-    private static ItemStack helmet(ItemLike which, ItemStack device) {
-        ItemStack helmet = new ItemStack(which);
-        helmet.set(ApocOptics.MOUNTED, new Mounted(device));
-        return helmet;
+    private static ItemStack gun(boolean on) {
+        return mounted(Items.CROSSBOW, device(ApocOptics.WEAPON_LIGHT, on));
+    }
+
+    private static ItemStack mounted(ItemLike on, ItemStack device) {
+        ItemStack stack = new ItemStack(on);
+        stack.set(ApocOptics.MOUNTED, new Mounted(device));
+        return stack;
     }
 
     private static void seconds(Player player, int seconds) {

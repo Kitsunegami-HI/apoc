@@ -4,6 +4,8 @@
   "item.apoc_optics.flashlight.desc": "Lights the way ahead, from either hand.",
   "item.apoc_optics.headlamp": "Headlamp",
   "item.apoc_optics.headlamp.desc": "Lights the way ahead and leaves both hands free.",
+  "item.apoc_optics.weapon_light": "Weapon Light",
+  "item.apoc_optics.weapon_light.desc": "Mounted on a gun, lights the way ahead.",
   "item.apoc_optics.old_monocular": "Old Night Vision Monocular",
   "item.apoc_optics.old_monocular.desc": "A small, blurred and grainy view.",
   "item.apoc_optics.old_binocular": "Old Night Vision Goggles",
