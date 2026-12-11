@@ -11,6 +11,7 @@ import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Tacz;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -33,6 +34,7 @@ import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 public final class GunsClient {
     public GunsClient(IEventBus modBus) {
         GunHud.register(modBus);
+        BenchRenderer.register(modBus);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));

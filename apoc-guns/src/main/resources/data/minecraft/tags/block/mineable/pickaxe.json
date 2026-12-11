@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_guns:reloading_bench"
+    "apoc_guns:steel_reloading_bench",
+    "apoc_guns:arcane_reloading_bench"
   ]
 }

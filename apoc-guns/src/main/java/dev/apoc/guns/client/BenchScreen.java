@@ -1,5 +1,8 @@
 package dev.apoc.guns.client;
 
+import static java.util.Map.entry;
+
+import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.bench.BenchMenu;
 import dev.apoc.guns.bench.Lever;
 import dev.apoc.guns.bench.Pressing;
@@ -16,9 +19,11 @@ import dev.apoc.ui.client.UiSkin;
 import dev.apoc.ui.client.UiSprites;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -26,15 +31,20 @@ import org.lwjgl.glfw.GLFW;
 
 /** The reloading bench: the rounds, their calibres, what they are made of, the round so far, and the lever. */
 public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implements UiHost {
-    private static final Rect ROUNDS = new Rect(0, 0, 72, 92), CALIBRES = new Rect(75, 0, 118, 92), MAKES = new Rect(196, 26, 100, 60);
-    private static final Rect ROUND = new Rect(172, 98, 124, 36), TRACK = new Rect(172, 138, 124, 9), LEVER = new Rect(172, 151, 124, 22);
-    private static final int BRASS = 0xFFC9963C, PRIMER = 0xFFB8BCC4, POWDER = 0xFF4A4A48, LEAD = 0xFFB5613A, GOOD = 0x9060C060, BAD = 0x90D04040;
+    private static final Rect ROUNDS = new Rect(0, 0, 72, 92), CALIBRES = new Rect(75, 0, 118, 92), MAKES = new Rect(196, 26, 138, 60);
+    private static final Rect ROUND = new Rect(172, 98, 124, 40), TRACK = new Rect(172, 141, 124, 9), LEVER = new Rect(172, 153, 124, 21), HANDLE = new Rect(299, 99, 34, 74);
+    private static final int GOOD = 0x9060C060, BAD = 0x90D04040;
+    /** What a round of each calibre looks like, cut open; one that is not here, like a rifle's. And what of it each stroke puts in. */
+    private static final Map<String, String> SHAPES = Map.ofEntries(entry("tacz:9mm", "pistol"), entry("tacz:22wmr", "pistol"), entry("tacz:45acp", "pistol"),
+            entry("tacz:762x25", "pistol"), entry("tacz:46x30", "pistol"), entry("tacz:57x28", "pistol"), entry("tacz:357mag", "pistol"), entry("tacz:50ae", "pistol"),
+            entry("tacz:500mag", "pistol"), entry("tacz:12g", "shell"), entry("tacz:40mm", "grenade"), entry("tacz:rpg_rocket", "rocket"));
+    private static final List<String> LAYERS = List.of("case", "primer", "powder", "bullet");
 
     private final UiLayer ui = new UiLayer();
     private final Panel panel;
-    private ScrollList<BenchMenu.Choice> rounds;
-    private ScrollList<BenchMenu.Box> calibres;
-    private BenchMenu.Choice shown;
+    private ScrollList<BenchMenu.Kind> rounds;
+    private ScrollList<BenchMenu.Make> calibres;
+    private BenchMenu.Kind shown;
     private boolean held;
 
     public BenchScreen(BenchMenu menu, Inventory inventory, Component title) {
@@ -59,23 +69,28 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
         topPos += (content.y() - bottom) / 2;
         panel.bounds(new Rect(leftPos - content.x(), topPos - content.y(), content.x() + imageWidth + right, content.y() + imageHeight + bottom));
         addRenderableWidget(UiButton.close(panel, this::onClose));
-        rounds = addRenderableWidget(new ScrollList<BenchMenu.Choice>(here(ROUNDS)))
-                .columns(List.of(ScrollList.Column.text(Component.empty(), 1, BenchScreen::name)))
-                .header(false).dimmed(choice -> !choice.open())
-                .tooltip(choice -> choice.open() ? List.of() : List.of(Component.translatable("gui.apoc_guns.bench.locked")))
+        rounds = addRenderableWidget(new ScrollList<BenchMenu.Kind>(here(ROUNDS)))
+                .columns(List.of(ScrollList.Column.text(Component.empty(), 1, kind -> name(RoundTypes.name(kind.round()), kind.open()))))
+                .header(false).dimmed(kind -> !kind.open())
+                .tooltip(kind -> locked(kind.open()))
                 .emptyText(Component.translatable("gui.apoc_guns.bench.nothing"))
-                .onSelect(choice -> press(BenchMenu.ROUND + menu.choices().indexOf(choice)))
-                .rows(menu.choices());
-        calibres = addRenderableWidget(new ScrollList<BenchMenu.Box>(here(CALIBRES)))
-                .columns(List.of(ScrollList.Column.text(Component.empty(), 1, box -> Component.translatable("gui.apoc_guns.run", Loads.name(box.ammo()), box.count()))))
-                .header(false)
-                .onSelect(box -> press(BenchMenu.CALIBRE + menu.choice().boxes().indexOf(box)));
+                .onSelect(kind -> press(BenchMenu.ROUND + menu.kinds().indexOf(kind)))
+                .rows(menu.kinds());
+        calibres = addRenderableWidget(new ScrollList<BenchMenu.Make>(here(CALIBRES)))
+                .columns(List.of(ScrollList.Column.text(Component.empty(), 1,
+                        make -> name(Component.translatable("gui.apoc_guns.run", Loads.name(make.box().ammo()), make.box().count()), make.of().open()))))
+                .header(false).dimmed(make -> !make.of().open())
+                .tooltip(make -> locked(make.of().open()))
+                .onSelect(make -> press(BenchMenu.CALIBRE + menu.kind().makes().indexOf(make)));
         shown = null;
     }
 
-    private static Component name(BenchMenu.Choice choice) {
-        Component name = RoundTypes.name(choice.round());
-        return choice.open() ? name : Component.literal(name.getString()).withColor(UiSkin.get().colour(UiSkin.MUTED));
+    private static Component name(Component name, boolean open) {
+        return open ? name : Component.literal(name.getString()).withColor(UiSkin.get().colour(UiSkin.MUTED));
+    }
+
+    private static List<Component> locked(boolean open) {
+        return open ? List.of() : List.of(Component.translatable("gui.apoc_guns.bench.locked"));
     }
 
     private Rect here(Rect rect) {
@@ -89,9 +104,9 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
     @Override
     protected void containerTick() {
         super.containerTick();
-        if (shown == menu.choice()) return;
-        shown = menu.choice();
-        calibres.rows(shown == null ? List.of() : shown.boxes());
+        if (shown == menu.kind()) return;
+        shown = menu.kind();
+        calibres.rows(shown == null ? List.of() : shown.makes());
     }
 
     // --- the lever
@@ -104,7 +119,7 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
 
     @Override
     public boolean mouseClicked(double x, double y, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && here(LEVER).contains(x, y)) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && (here(LEVER).contains(x, y) || here(HANDLE).contains(x, y))) {
             hold(true);
             return true;
         }
@@ -145,8 +160,8 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
     /** What goes into the part slot {@code i}. */
     private List<Component> wanted(int i) {
         List<Component> lines = new ArrayList<>(List.of(Component.translatable("gui.apoc_guns.bench.part." + i)));
-        if (menu.choice() == null) return lines;
-        Pressing.Part part = menu.choice().parts().get(i);
+        if (menu.make() == null) return lines;
+        Pressing.Part part = menu.make().of().parts().get(i);
         for (ItemStack stack : part.of().getItems()) lines.add(Component.translatable("gui.apoc_guns.run", stack.getHoverName(), part.count()).withColor(UiSkin.get().tooltipColour(UiSkin.MUTED)));
         return lines;
     }
@@ -163,8 +178,8 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
         panel.render(g, mouseX, mouseY, partialTick);
         for (Slot slot : menu.slots) {
             UiDraw.sprite(g, slot == hoveredSlot ? UiSprites.SLOT_HOVER : UiSprites.SLOT, leftPos + slot.x - 1, topPos + slot.y - 1, BenchMenu.SLOT, BenchMenu.SLOT);
-            if (slot.index >= Lever.STROKES || slot.hasItem() || menu.choice() == null) continue;
-            ItemStack[] items = menu.choice().parts().get(slot.index).of().getItems();
+            if (slot.index >= Lever.STROKES || slot.hasItem() || menu.make() == null) continue;
+            ItemStack[] items = menu.make().of().parts().get(slot.index).of().getItems();
             if (items.length == 0) continue;
             g.renderFakeItem(items[0], leftPos + slot.x, topPos + slot.y);
             g.pose().pushPose();
@@ -177,20 +192,22 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
         UiDraw.sprite(g, UiSprites.PROGRESS_TRACK, track);
         Rect in = track.inset(1);
         zone(g, in, Lever.GOOD, Lever.HARD, GOOD);
-        if (menu.stroke() == Lever.PRIMER) zone(g, in, Lever.HARD, Lever.LENGTH, BAD);
+        if (menu.stroke() == Lever.PRIMER && menu.make() != null && menu.make().of().parts().get(Lever.PRIMER).count() > 0) zone(g, in, Lever.HARD, Lever.LENGTH, BAD);
         int needle = in.x() + Math.round((in.width() - 2) * Math.min(1, (menu.at() + (menu.at() > 0 ? partialTick : 0)) / Lever.LENGTH));
         g.fill(needle, in.y(), needle + 2, in.bottom(), skin.colour(UiSkin.TITLE));
         Rect lever = here(LEVER);
         boolean ready = menu.ready();
         UiDraw.sprite(g, !ready ? UiSprites.BUTTON_DISABLED : held ? UiSprites.BUTTON_PRESSED : lever.contains(mouseX, mouseY) ? UiSprites.BUTTON_HOVER : UiSprites.BUTTON, lever);
+        UiDraw.sprite(g, ApocGuns.id("reloading/lever_" + (menu.at() * 3 < Lever.LENGTH ? "up" : menu.at() * 3 < Lever.LENGTH * 2 ? "half" : "down")), here(HANDLE));
         Component label = Component.translatable(ready ? "gui.apoc_guns.bench.stroke." + Math.min(menu.stroke(), Lever.STROKES - 1) : "gui.apoc_guns.bench.lever");
         UiDraw.textIn(g, label, lever.inset(4, 0), skin.colour(ready ? UiSkin.BUTTON_TEXT : UiSkin.BUTTON_TEXT_DISABLED), UiDraw.Align.CENTRE);
-        if (menu.choice() == null) return;
+        if (menu.kind() == null) return;
         Rect makes = here(MAKES);
-        UiDraw.textIn(g, name(menu.choice()), makes.top(10), skin.colour(UiSkin.BODY));
-        if (menu.box() == null) return;
-        UiDraw.textIn(g, Loads.name(menu.box().ammo()), makes.withoutTop(12).top(10), skin.colour(UiSkin.BODY));
-        UiDraw.textIn(g, Component.translatable("gui.apoc_guns.bench.makes", Lever.made(menu.box().count(), menu.well())), makes.withoutTop(28).top(10), skin.colour(menu.well() > 0 ? UiSkin.POSITIVE : UiSkin.BODY));
+        UiDraw.textIn(g, name(RoundTypes.name(menu.kind().round()), menu.kind().open()), makes.top(10), skin.colour(UiSkin.BODY));
+        if (menu.make() == null) return;
+        BenchMenu.Box box = menu.make().box();
+        UiDraw.textIn(g, Loads.name(box.ammo()), makes.withoutTop(12).top(10), skin.colour(UiSkin.BODY));
+        UiDraw.textIn(g, Component.translatable("gui.apoc_guns.bench.makes", Lever.made(box.count(), menu.well())), makes.withoutTop(28).top(10), skin.colour(menu.well() > 0 ? UiSkin.POSITIVE : UiSkin.BODY));
     }
 
     private static void zone(GuiGraphics g, Rect track, int from, int to, int colour) {
@@ -200,18 +217,18 @@ public final class BenchScreen extends AbstractContainerScreen<BenchMenu> implem
     /** The round, cut open: what is in it so far, and what is being put in coming up. */
     private void round(GuiGraphics g, Rect in) {
         UiDraw.inset(g, in);
-        int x = in.x() + 12, y = in.y() + 9, h = in.height() - 18;
-        part(g, 0, x, y, 70, h, BRASS);
-        part(g, 2, x + 9, y + 3, 57, h - 6, POWDER);
-        part(g, 1, x, y + h / 2 - 3, 6, 6, PRIMER);
-        part(g, 3, x + 68, y + 2, 32, h - 4, LEAD);
-    }
-
-    private void part(GuiGraphics g, int stroke, int x, int y, int width, int height, int colour) {
-        float there = menu.stroke() > stroke ? 1 : menu.stroke() == stroke ? menu.at() / (float) Lever.LENGTH : 0;
-        g.fill(x, y, x + width, y + height, 0xFF202226);
-        if (there > 0) g.fill(x + 1, y + 1, x + width - 1, y + height - 1, colour & 0xFFFFFF | Math.round(255 * Math.max(0.15F, there)) << 24);
-        g.renderOutline(x, y, width, height, 0xFF0C0D10);
+        BenchMenu.Make make = menu.make();
+        if (make == null) return;
+        String shape = "cutaway/" + SHAPES.getOrDefault(make.box().ammo().toString(), "rifle") + "/";
+        Rect at = in.inset(2);
+        UiDraw.sprite(g, ApocGuns.id(shape + "dark"), at);
+        for (int i = 0; i < Lever.STROKES; i++) {
+            ResourceLocation layer = ApocGuns.id(shape + LAYERS.get(i));
+            ResourceLocation special = make.of().round().map(round -> round.withPrefix(shape + "bullet_")).orElse(layer);
+            if (i == Lever.STROKES - 1 && minecraft.getGuiSprites().getSprite(special).contents().name().equals(special)) layer = special;
+            int there = menu.stroke() > i ? 255 : menu.stroke() == i ? 255 * menu.at() / Lever.LENGTH : 0;
+            if (there > 0) UiDraw.tinted(g, layer, at, there << 24 | 0xFFFFFF);
+        }
     }
 
     @Override

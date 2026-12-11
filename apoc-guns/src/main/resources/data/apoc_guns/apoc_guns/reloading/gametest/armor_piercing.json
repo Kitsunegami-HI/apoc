@@ -1,4 +1,5 @@
 {
+  "bench": "steel",
   "round": "apoc_guns:armor_piercing",
   "except": [
     "tacz:9mm"

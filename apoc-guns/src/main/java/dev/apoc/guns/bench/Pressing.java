@@ -25,15 +25,19 @@ import net.neoforged.fml.ModList;
  * A kind of round that can be pressed at a reloading bench, and what a box of them is made of. In
  * {@code data/<namespace>/apoc_guns/reloading/<name>.json}.
  *
+ * @param bench     the humblest bench that does it
  * @param round     the special round; empty for ordinary ones
  * @param ammo      the calibres it is pressed in; empty for all that the round is made in
  * @param except    those it is not, of them
+ * @param boxed     how many make a box; empty for as many as {@link #BOXES} says of the calibre
  * @param condition who may; everyone if it is empty, or of a kind that belongs to a mod that is not there
  */
-public record Pressing(Optional<ResourceLocation> round, List<ResourceLocation> ammo, List<ResourceLocation> except,
+public record Pressing(Tier bench, Optional<ResourceLocation> round, List<ResourceLocation> ammo, List<ResourceLocation> except, Optional<Integer> boxed,
                        Part casing, Part primer, Part powder, Part bullet, Optional<Condition> condition) {
     /** So many of something. */
     public record Part(Ingredient of, int count) {
+        static final Part NONE = new Part(Ingredient.EMPTY, 0);
+
         static final Codec<Part> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Ingredient.CODEC_NONEMPTY.fieldOf("of").forGetter(Part::of),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("count", 1).forGetter(Part::count)
@@ -44,20 +48,22 @@ public record Pressing(Optional<ResourceLocation> round, List<ResourceLocation> 
                 Part::new);
 
         public boolean in(ItemStack stack) {
-            return of.test(stack) && stack.getCount() >= count;
+            return count == 0 || of.test(stack) && stack.getCount() >= count;
         }
     }
 
     private static final Codec<Optional<Condition>> CONDITION = Codec.PASSTHROUGH.flatXmap(Pressing::condition, condition -> DataResult.error(() -> "Not to be written"));
 
     public static final Codec<Pressing> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Tier.CODEC.optionalFieldOf("bench", Tier.WOODEN).forGetter(Pressing::bench),
             ResourceLocation.CODEC.optionalFieldOf("round").forGetter(Pressing::round),
             ResourceLocation.CODEC.listOf().optionalFieldOf("ammo", List.of()).forGetter(Pressing::ammo),
             ResourceLocation.CODEC.listOf().optionalFieldOf("except", List.of()).forGetter(Pressing::except),
-            Part.CODEC.fieldOf("casing").forGetter(Pressing::casing),
-            Part.CODEC.fieldOf("primer").forGetter(Pressing::primer),
-            Part.CODEC.fieldOf("powder").forGetter(Pressing::powder),
-            Part.CODEC.fieldOf("bullet").forGetter(Pressing::bullet),
+            ExtraCodecs.POSITIVE_INT.optionalFieldOf("box").forGetter(Pressing::boxed),
+            Part.CODEC.optionalFieldOf("casing", Part.NONE).forGetter(Pressing::casing),
+            Part.CODEC.optionalFieldOf("primer", Part.NONE).forGetter(Pressing::primer),
+            Part.CODEC.optionalFieldOf("powder", Part.NONE).forGetter(Pressing::powder),
+            Part.CODEC.optionalFieldOf("bullet", Part.NONE).forGetter(Pressing::bullet),
             CONDITION.optionalFieldOf("condition", Optional.empty()).forGetter(Pressing::condition)
     ).apply(i, Pressing::new));
 
@@ -87,7 +93,8 @@ public record Pressing(Optional<ResourceLocation> round, List<ResourceLocation> 
                 && (round.isEmpty() || RoundTypes.get(round.get()).stream().anyMatch((RoundType type) -> type.madeIn(ammunition)));
     }
 
-    public static int box(ResourceLocation ammunition) {
-        return BOXES.entries().values().stream().map(boxes -> boxes.get(ammunition)).filter(n -> n != null).findFirst().orElse(BOX);
+    /** How many of {@code ammunition} make a box. */
+    public int box(ResourceLocation ammunition) {
+        return boxed.isPresent() ? boxed.get() : BOXES.entries().values().stream().map(boxes -> boxes.get(ammunition)).filter(n -> n != null).findFirst().orElse(BOX);
     }
 }

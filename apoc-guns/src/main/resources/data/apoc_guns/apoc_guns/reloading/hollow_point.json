@@ -5,6 +5,7 @@
       "modid": "apoc_raid"
     }
   ],
+  "bench": "steel",
   "round": "apoc_guns:hollow_point",
   "except": [
     "tacz:40mm",

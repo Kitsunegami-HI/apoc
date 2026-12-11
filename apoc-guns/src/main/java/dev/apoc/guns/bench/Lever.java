@@ -36,6 +36,10 @@ public final class Lever {
         return well;
     }
 
+    boolean held() {
+        return held;
+    }
+
     boolean done() {
         return stroke >= STROKES;
     }
@@ -50,7 +54,8 @@ public final class Lever {
         return next(false);
     }
 
-    Result letGo() {
+    /** @param primed whether there is a primer, to go off */
+    Result letGo(boolean primed) {
         if (!held) return Result.NONE;
         held = false;
         if (at < GOOD) {
@@ -58,7 +63,7 @@ public final class Lever {
             return Result.NONE;
         }
         if (at < HARD) return next(true);
-        if (stroke != PRIMER) return next(false);
+        if (stroke != PRIMER || !primed) return next(false);
         reset();
         return Result.BANG;
     }

@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:copper_ingot",
+    {
+      "id": "#apoc_raid:cartridge_brass",
+      "required": false
+    }
+  ]
+}

@@ -5,6 +5,7 @@
       "modid": "apoc_raid"
     }
   ],
+  "bench": "steel",
   "ammo": [
     "tacz:338",
     "tacz:50bmg",

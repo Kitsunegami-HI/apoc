@@ -32,7 +32,9 @@
   "magazine.apoc_guns.kind.shotgun": "Shotgun",
   "magazine.apoc_guns.kind.mg": "Machine Gun",
   "magazine.apoc_guns.kind.rpg": "Launcher",
-  "block.apoc_guns.reloading_bench": "Reloading Bench",
+  "block.apoc_guns.wooden_reloading_bench": "Wooden Reloading Bench",
+  "block.apoc_guns.steel_reloading_bench": "Steel Reloading Bench",
+  "block.apoc_guns.arcane_reloading_bench": "Arcane Reloading Bench",
   "gui.apoc_guns.made_by": "%s's handiwork",
   "unlock.apoc_guns.text": "How to press them at a reloading bench.",
   "death.attack.apoc_guns.primer": "%1$s pressed a primer too hard",
@@ -64,5 +66,6 @@
   "gui.apoc_guns.looked.chambered": "%s+%s",
   "gui.apoc_guns.looked.next": "Next: %s",
   "gui.apoc_guns.looked.magazines": "Loaded magazines: %s",
-  "gui.apoc_guns.looked.ammunition": "Spare rounds: %s"
+  "gui.apoc_guns.looked.ammunition": "Spare rounds: %s",
+  "unlock.apoc_guns.arcane_reloading_bench.text": "How one is built."
 }

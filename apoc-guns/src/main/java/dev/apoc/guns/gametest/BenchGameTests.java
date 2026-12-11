@@ -1,9 +1,13 @@
 package dev.apoc.guns.gametest;
 
 import com.mojang.authlib.GameProfile;
+import com.tacz.guns.api.item.IAmmo;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.bench.BenchBlockEntity;
 import dev.apoc.guns.bench.BenchMenu;
 import dev.apoc.guns.bench.Lever;
+import dev.apoc.guns.bench.ReloadingBenchBlock;
+import dev.apoc.guns.bench.Tier;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.Round;
@@ -12,8 +16,12 @@ import dev.apoc.guns.tacz.Loads;
 import dev.apoc.lib.event.PlayerActionEvent;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
@@ -25,6 +33,8 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -35,7 +45,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocGuns.MODID)
 @PrefixGameTestTemplate(false)
 public final class BenchGameTests {
-    private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), RIFLE = ResourceLocation.fromNamespaceAndPath("tacz", "556x45");
+    private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), SLUG = ApocGuns.id("slug"), RIFLE = ResourceLocation.fromNamespaceAndPath("tacz", "556x45");
 
     private BenchGameTests() {}
 
@@ -86,6 +96,71 @@ public final class BenchGameTests {
         h.succeed();
     }
 
+    /** Ordinary rounds are of brass and powder, so many a calibre; there is no primer in them to go off. */
+    @GameTest(template = "gametest/empty", batch = "bench")
+    public static void ordinaryOnesArePressed(GameTestHelper h) {
+        Bench b = new Bench(h, "Kim", Tier.WOODEN);
+        b.choose(null, RIFLE);
+        b.put(Items.COPPER_INGOT, 16, Items.AIR, 0, Items.GUNPOWDER, 3, Items.AIR, 0);
+        b.press(Lever.GOOD);
+        b.press(Lever.LENGTH - 1);
+        h.assertTrue(b.menu.stroke() == 2, "the primer went off that is not in it: it is at stroke " + b.menu.stroke());
+        b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
+        b.tick(Lever.LENGTH * 2);
+        h.assertTrue(b.made().getCount() == 49 && Round.of(b.made()).special().isEmpty() && b.left(0) == 1 && b.left(2) == 0, "it made " + b.made() + ", with left " + b.left(0) + ", " + b.left(2));
+        h.assertTrue(((IAmmo) b.made().getItem()).getAmmoId(b.made()).equals(RIFLE), "it made " + b.made().getComponents());
+        h.succeed();
+    }
+
+    /** Each bench does what it is for, and all that a humbler one does. */
+    @GameTest(template = "gametest/empty", batch = "bench")
+    public static void eachBenchDoesItsOwn(GameTestHelper h) {
+        Set<String> old = Set.of("12g", "22wmr", "308", "30_06", "45_70", "45acp", "545x39", "556x45", "58x42", "762x25", "762x39", "762x54", "792x57", "9mm");
+        Set<String> late = Set.of("300blk", "357mag", "46x30", "500mag", "50ae", "57x28", "68x51fury");
+        Bench wooden = new Bench(h, "Kim", Tier.WOODEN), steel = new Bench(h, "Kim", Tier.STEEL), arcane = new Bench(h, "Kim", Tier.ARCANE);
+        h.assertTrue(wooden.calibres(null).equals(old), "a wooden one does " + wooden.calibres(null));
+        h.assertTrue(wooden.menu.kinds().stream().noneMatch(kind -> kind.round().equals(Optional.of(AP))), "a wooden one does armour piercing ones");
+        // 338: of the tests' own.
+        h.assertTrue(steel.calibres(null).equals(Stream.of(old, late, Set.of("338")).flatMap(Set::stream).collect(Collectors.toSet())), "a steel one does " + steel.calibres(null));
+        h.assertTrue(!steel.calibres(AP).isEmpty() && steel.menu.kinds().stream().noneMatch(kind -> kind.round().equals(Optional.of(SLUG))), "a steel one does " + steel.menu.kinds().stream().map(BenchMenu.Kind::round).toList());
+        h.assertTrue(arcane.calibres(null).equals(steel.calibres(null)) && !arcane.calibres(AP).isEmpty() && !arcane.calibres(SLUG).isEmpty(), "an arcane one does " + arcane.menu.kinds().stream().map(BenchMenu.Kind::round).toList());
+        h.assertTrue(arcane.menu.kinds().getFirst().round().isEmpty() && arcane.kind(null).makes().stream().anyMatch(make -> make.box().equals(new BenchMenu.Box(ResourceLocation.fromNamespaceAndPath("tacz", "9mm"), 50))), "ordinary ones are " + arcane.kind(null).makes().stream().map(BenchMenu.Make::box).toList());
+        h.succeed();
+    }
+
+    /** Everyone near sees its lever pulled; and let go as whoever pulls it leaves. */
+    @GameTest(template = "gametest/empty", batch = "bench")
+    public static void itsLeverIsSeen(GameTestHelper h) {
+        BlockPos at = new BlockPos(1, 1, 1);
+        ReloadingBenchBlock block = ApocGuns.BENCHES.get(Tier.STEEL).get();
+        h.setBlock(at, block);
+        Bench b = new Bench(h, "Kim", Tier.STEEL, block, ContainerLevelAccess.create(h.getLevel(), h.absolutePos(at)));
+        BenchBlockEntity bench = h.getBlockEntity(at);
+        b.choose(AP, RIFLE);
+        b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(!bench.pulled(), "its lever went down with nothing to press");
+                    b.put(Items.COPPER_INGOT, 2, Items.FLINT, 1, Items.GUNPOWDER, 2, Items.IRON_INGOT, 1);
+                    b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(bench.pulled(), "its lever was not seen to go down");
+                    b.menu.clickMenuButton(b.player, BenchMenu.LET_GO);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    h.assertTrue(!bench.pulled(), "its lever was not seen to come up");
+                    b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
+                    b.menu.removed(b.player);
+                })
+                .thenIdle(2)
+                .thenExecute(() -> h.assertTrue(!bench.pulled(), "its lever stays down with nobody at it"))
+                .thenSucceed();
+    }
+
     /** Without all it takes it does nothing, nor once some is taken away. */
     @GameTest(template = "gametest/empty", batch = "bench")
     public static void itWantsAllItTakes(GameTestHelper h) {
@@ -111,15 +186,13 @@ public final class BenchGameTests {
     @GameTest(template = "gametest/empty", batch = "bench")
     public static void whatIsNotLearnedIsNotPressed(GameTestHelper h) {
         Bench b = new Bench(h, "Kim");
-        h.assertTrue(!b.choice(ApocGuns.id("hollow_point")).open() && b.choice(ApocGuns.id("slug")).open(), "open are " + b.menu.choices().stream().map(BenchMenu.Choice::open).toList());
+        h.assertTrue(!b.kind(ApocGuns.id("hollow_point")).open() && b.kind(SLUG).open(), "open are " + b.menu.kinds().stream().map(BenchMenu.Kind::open).toList());
         b.choose(ApocGuns.id("hollow_point"), RIFLE);
         b.put(Items.COPPER_INGOT, 2, Items.FLINT, 1, Items.GUNPOWDER, 2, Items.IRON_INGOT, 1);
         b.press(Lever.GOOD);
         h.assertTrue(b.menu.stroke() == 0, "one not learned was pressed");
-        h.assertTrue(b.choice(ApocGuns.id("slug")).boxes().stream().map(BenchMenu.Box::ammo).toList().equals(List.of(ResourceLocation.fromNamespaceAndPath("tacz", "12g"))), "slugs are of " + b.choice(ApocGuns.id("slug")).boxes());
-        List<ResourceLocation> ordinary = b.choice(null).boxes().stream().map(BenchMenu.Box::ammo).toList();
-        h.assertTrue(ordinary.equals(List.of(ResourceLocation.fromNamespaceAndPath("tacz", "338"))), "ordinary ones are of " + ordinary);
-        h.assertTrue(b.choice(AP).boxes().stream().noneMatch(box -> box.ammo().equals(ResourceLocation.fromNamespaceAndPath("tacz", "9mm"))), "one is of a calibre it is not to be");
+        h.assertTrue(b.calibres(SLUG).equals(Set.of("12g")), "slugs are of " + b.calibres(SLUG));
+        h.assertTrue(!b.calibres(AP).contains("9mm"), "one is of a calibre it is not to be");
         h.succeed();
     }
 
@@ -194,20 +267,33 @@ public final class BenchGameTests {
         final BenchMenu menu;
 
         Bench(GameTestHelper h, String who) {
-            player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), who));
-            player.moveTo(h.absoluteVec(Vec3.ZERO));
-            menu = new BenchMenu(1, player.getInventory(), BenchMenu.choices(player), ContainerLevelAccess.NULL);
+            this(h, who, Tier.ARCANE);
         }
 
-        BenchMenu.Choice choice(ResourceLocation round) {
-            return menu.choices().stream().filter(choice -> choice.round().equals(Optional.ofNullable(round))).findFirst().orElseThrow();
+        Bench(GameTestHelper h, String who, Tier tier) {
+            this(h, who, tier, Blocks.AIR, ContainerLevelAccess.NULL);
+        }
+
+        Bench(GameTestHelper h, String who, Tier tier, Block block, ContainerLevelAccess access) {
+            player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), who));
+            player.moveTo(h.absoluteVec(Vec3.ZERO));
+            menu = new BenchMenu(1, player.getInventory(), BenchMenu.choices(player, tier), block, access);
+        }
+
+        BenchMenu.Kind kind(ResourceLocation round) {
+            return menu.kinds().stream().filter(kind -> kind.round().equals(Optional.ofNullable(round))).findFirst().orElseThrow();
+        }
+
+        /** Of TaCZ's: the calibres a round is made in. */
+        Set<String> calibres(ResourceLocation round) {
+            return kind(round).makes().stream().map(make -> make.box().ammo().getPath()).collect(Collectors.toSet());
         }
 
         void choose(ResourceLocation round, ResourceLocation calibre) {
-            BenchMenu.Choice choice = choice(round);
-            menu.clickMenuButton(player, BenchMenu.ROUND + menu.choices().indexOf(choice));
+            BenchMenu.Kind kind = kind(round);
+            menu.clickMenuButton(player, BenchMenu.ROUND + menu.kinds().indexOf(kind));
             if (calibre == null) return;
-            for (int i = 0; i < choice.boxes().size(); i++) if (choice.boxes().get(i).ammo().equals(calibre)) menu.clickMenuButton(player, BenchMenu.CALIBRE + i);
+            for (int i = 0; i < kind.makes().size(); i++) if (kind.makes().get(i).box().ammo().equals(calibre)) menu.clickMenuButton(player, BenchMenu.CALIBRE + i);
         }
 
         void put(Object... what) {
@@ -229,7 +315,7 @@ public final class BenchGameTests {
         }
 
         ItemStack made() {
-            return player.getInventory().items.stream().filter(stack -> Round.of(stack).special().isPresent()).findFirst().orElse(ItemStack.EMPTY);
+            return player.getInventory().items.stream().filter(stack -> Round.of(stack).madeBy().isPresent()).findFirst().orElse(ItemStack.EMPTY);
         }
     }
 }

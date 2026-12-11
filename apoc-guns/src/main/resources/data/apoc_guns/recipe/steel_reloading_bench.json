@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "III",
+    "TBO",
+    "ISI"
+  ],
+  "key": {
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "T": {
+      "item": "apoc_raid:tool_set"
+    },
+    "B": {
+      "item": "apoc_guns:wooden_reloading_bench"
+    },
+    "O": {
+      "item": "apoc_raid:gun_oil"
+    },
+    "S": {
+      "item": "apoc_raid:screw_tin"
+    }
+  },
+  "result": {
+    "id": "apoc_guns:steel_reloading_bench",
+    "count": 1
+  }
+}

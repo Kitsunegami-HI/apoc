@@ -11,7 +11,7 @@ class LeverTest {
     private static Result press(Lever lever, int ticks) {
         lever.hold();
         for (int i = 0; i < ticks; i++) lever.tick();
-        return lever.letGo();
+        return lever.letGo(true);
     }
 
     @Test
@@ -27,7 +27,7 @@ class LeverTest {
         assertEquals(Lever.STROKES, strokes);
         assertTrue(lever.done() && lever.well() == 0);
         assertEquals(Result.NONE, lever.tick(), "it goes on");
-        assertEquals(Result.NONE, lever.letGo());
+        assertEquals(Result.NONE, lever.letGo(true));
     }
 
     @Test
@@ -42,7 +42,7 @@ class LeverTest {
         Lever lever = new Lever();
         assertEquals(Result.NONE, press(lever, Lever.GOOD - 1));
         assertTrue(lever.at() == 0 && lever.stroke() == 0);
-        assertEquals(Result.NONE, lever.letGo(), "it was not held");
+        assertEquals(Result.NONE, lever.letGo(true), "it was not held");
         assertEquals(Result.NONE, lever.tick());
         assertEquals(0, lever.at(), "it goes down by itself");
     }
@@ -61,6 +61,16 @@ class LeverTest {
         assertEquals(Lever.PRIMER, lever.stroke());
         assertEquals(Result.BANG, press(lever, Lever.LENGTH - 1));
         assertTrue(lever.stroke() == 0 && lever.well() == 0, "it goes on where it was");
+    }
+
+    @Test
+    void withNoPrimerNothingGoesOff() {
+        Lever lever = new Lever();
+        press(lever, Lever.GOOD);
+        lever.hold();
+        for (int i = 0; i < Lever.LENGTH - 1; i++) lever.tick();
+        assertEquals(Result.DONE, lever.letGo(false));
+        assertTrue(lever.stroke() == 2 && lever.well() == 1);
     }
 
     @Test

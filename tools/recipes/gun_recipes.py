@@ -3,9 +3,11 @@
     python -I -X utf8 tools/recipes/gun_recipes.py PACK OUT
 
 PACK is a gun pack's zip, or TaCZ's own jar, which is read as data and never unpacked or run. OUT is a folder of data:
-OUT/<namespace>/recipe/<path>.json is written for the ammunition and the attachments in the pack, and for the guns of
-BLUEPRINTS that are in it. Put in the resources of a mod or a data pack above TaCZ's own, they take the place of the
-pack's recipes; those for what is in GONE_* are only in their way, so that there is none.
+OUT/<namespace>/recipe/<path>.json is written for the attachments in the pack, and for the guns of BLUEPRINTS that are in
+it. Put in the resources of a mod or a data pack above TaCZ's own, they take the place of the pack's recipes; those for
+what is in GONE_*, and for ammunition, are only in their way, so that there is none. Ammunition is pressed at apoc-guns'
+reloading benches instead: OUT/<namespace>/apoc_guns/reloading/<path>.json says of what. They are all written for the
+steel bench: which calibres the wooden one does is to be settled by hand. TaCZ's own are in apoc-guns already.
 
 Every gun not in BLUEPRINTS is left as it is: apoc-trade prices guns by those recipes.
 
@@ -69,11 +71,9 @@ BLUEPRINTS = {
     "tacz:deagle_golden": [("mana_crystal", 1), ("gun_oil", 2)],
 }
 
-# A cartridge is brass and powder, as tags: what is in them, in apoc-raid's data, goes for either. By the cheapest.
-BRASS, POWDER = ("#apoc_raid:cartridge_brass", "minecraft:copper_ingot"), ("#apoc_raid:propellant", "minecraft:gunpowder")
-# Not to be made at the gun smith's table: the large calibres are pressed at apoc-guns' reloading bench, and what
-# apoc-guns' own cartridges and magazines do is not to be had as an attachment.
-GONE_AMMO = {"tacz:338", "tacz:50bmg", "tacz:40mm", "tacz:rpg_rocket"}
+# A cartridge is brass and powder, as tags: what is in them, in apoc-guns' data, goes for either. By the cheapest.
+BRASS, POWDER = ("#apoc_guns:cartridge_brass", "minecraft:copper_ingot"), ("#apoc_guns:propellant", "minecraft:gunpowder")
+# Not to be made: what apoc-guns' own cartridges and magazines do is not to be had as an attachment.
 GONE_ATTACHMENTS = r":ammo_mod_"
 GONE_TYPES = {"extended_mag"}
 
@@ -212,8 +212,6 @@ def make(target, found, fillers, price, exact=False):
 
 
 def gone(kind, made, types):
-    if kind == "ammo":
-        return made in GONE_AMMO
     return kind == "attachment" and (re.search(GONE_ATTACHMENTS, made) or types.get(made) in GONE_TYPES)
 
 
@@ -225,9 +223,12 @@ def cartridge(recipe, target, price):
     return [(BRASS[0], brass), (POWDER[0], powder)], brass * price[BRASS[1]] + powder * price[POWDER[1]]
 
 
-def write(out, id_, text):
+NONE = '{\n  "neoforge:conditions": [{ "type": "neoforge:false" }]\n}\n'
+
+
+def write(out, id_, text, kind="recipe"):
     space, path = id_.split(":", 1)
-    file = out / space / "recipe" / (path + ".json")
+    file = out / space / kind / (path + ".json")
     if not file.resolve().is_relative_to(out.resolve()):
         sys.exit(f"{id_} would be written outside {out}")
     file.parent.mkdir(parents=True, exist_ok=True)
@@ -247,10 +248,10 @@ def main():
         made = full(result.get("id", ""))
         kind = result.get("type")
         if gone(kind, made, types):
-            write(args.out, id_, '{\n  "neoforge:conditions": [{ "type": "neoforge:false" }]\n}\n')
+            write(args.out, id_, NONE)
             rows.append(("gone", made, 0, 0, 0, []))
             continue
-        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo"):
+        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo") or kind == "ammo" and made.startswith("tacz:"):
             continue
         try:
             target = sum(cost(m, price) for m in recipe["materials"])
@@ -273,6 +274,13 @@ def main():
         if abs(off) > OFF:
             bad.append(f"{id_}: {spent:g} rather than {target:g}")
         rows.append((how, made, target * STEP, spent * STEP, off, materials))
+        if kind == "ammo":
+            (brass, sheets), (powder, charges) = materials
+            write(args.out, id_, NONE)
+            write(args.out, id_, json.dumps({"bench": "steel", "ammo": [made], "box": result.get("count", 1),
+                                             "casing": {"of": {"tag": brass[1:]}, "count": sheets},
+                                             "powder": {"of": {"tag": powder[1:]}, "count": charges}}, indent=2) + "\n", "apoc_guns/reloading")
+            continue
         conditions = [{"type": "neoforge:mod_loaded", "modid": "tacz"}] + recipe.get("neoforge:conditions", [])
         lines = ",\n".join("    " + json.dumps({"item": {"tag": i[1:]} if i.startswith("#") else {"item": i}, "count": n}) for i, n in materials)
         write(args.out, id_,

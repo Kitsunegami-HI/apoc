@@ -32,7 +32,9 @@
   "magazine.apoc_guns.kind.shotgun": "霰弹枪",
   "magazine.apoc_guns.kind.mg": "机枪",
   "magazine.apoc_guns.kind.rpg": "发射器",
-  "block.apoc_guns.reloading_bench": "复装台",
+  "block.apoc_guns.wooden_reloading_bench": "木制复装台",
+  "block.apoc_guns.steel_reloading_bench": "军用复装台",
+  "block.apoc_guns.arcane_reloading_bench": "魔导复装台",
   "gui.apoc_guns.made_by": "%s 手装",
   "unlock.apoc_guns.text": "在复装台上怎么压。",
   "death.attack.apoc_guns.primer": "%1$s压底火压重了",
@@ -64,5 +66,6 @@
   "gui.apoc_guns.looked.chambered": "%s+%s",
   "gui.apoc_guns.looked.next": "下一发：%s",
   "gui.apoc_guns.looked.magazines": "有弹的弹匣：%s",
-  "gui.apoc_guns.looked.ammunition": "备用子弹：%s"
+  "gui.apoc_guns.looked.ammunition": "备用子弹：%s",
+  "unlock.apoc_guns.arcane_reloading_bench.text": "这种台子怎么造。"
 }

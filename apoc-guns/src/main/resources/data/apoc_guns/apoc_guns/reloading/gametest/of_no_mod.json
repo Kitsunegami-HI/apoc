@@ -1,4 +1,5 @@
 {
+  "bench": "arcane",
   "round": "apoc_guns:slug",
   "casing": {
     "of": {
