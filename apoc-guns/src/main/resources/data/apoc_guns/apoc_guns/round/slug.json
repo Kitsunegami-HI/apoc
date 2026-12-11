@@ -1,0 +1,11 @@
+{
+  "color": "#E0C070",
+  "ammo": ["tacz:12g"],
+  "changes": {
+    "bullet_amount": 1,
+    "damage": {"multiply": 0.75},
+    "ammo_speed": {"multiply": 1.1},
+    "inaccuracy": {"multiply": 0.6},
+    "aim_inaccuracy": {"multiply": 0.1}
+  }
+}

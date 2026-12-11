@@ -14,6 +14,7 @@ import dev.apoc.mobs.entity.Infected;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -40,6 +41,8 @@ public final class GunGameTests {
     private static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/bullet"));
     private static final ResourceKey<DamageType> THROUGH = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/bullet_through"));
 
+    private static final ResourceKey<DamageType> CORE_BREAKER = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("gametest/core_breaker"));
+
     private GunGameTests() {}
 
     /** A round strikes the core, piercing, or a limb, as an arrow does. */
@@ -59,6 +62,19 @@ public final class GunGameTests {
         h.assertTrue(leg.getHealth() == 22, "a round of 8 to the leg left " + leg.getHealth());
         fire(h, leg, at.add(0, 0, -15), at, 8, 0);
         h.assertTrue(state(leg).limb(Limb.RIGHT_LEG) == Limb.State.CRIPPLED, "two rounds to the leg did not cripple it");
+        h.succeed();
+    }
+
+    /** A round made to break cores strikes the core wherever it lands. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void aCoreBreakerStrikesTheCore(GameTestHelper h) {
+        Infected t = target(h, Archetype.SHAMBLER);
+        Vec3 leg = onBody(t, 0.12, 0.4, 0);
+        fire(h, t, leg.add(0, 0, -15), leg, 4, 0, CORE_BREAKER);
+        h.assertTrue(state(t).core(anatomy(t)) == 4 && t.getHealth() == 22, "to the leg, it left the core's 16 at " + state(t).core(anatomy(t)) + " and the body's 30 at " + t.getHealth());
+        h.assertTrue(state(t).limbHealth(anatomy(t), Limb.RIGHT_LEG) == 8, "it left the leg " + state(t).limbHealth(anatomy(t), Limb.RIGHT_LEG));
+        fire(h, t, leg.add(0, 0, -15), leg, 0, 4, CORE_BREAKER);
+        h.assertTrue(state(t).shattered() && t.isDeadOrDying(), "a second round did not shatter the core");
         h.succeed();
     }
 
@@ -128,13 +144,18 @@ public final class GunGameTests {
 
     /** A round from {@code from} through {@code at} deals {@code amount} to {@code t}, and then {@code through} past its armour. */
     private static void fire(GameTestHelper h, Infected t, Vec3 from, Vec3 at, float amount, float through) {
+        fire(h, t, from, at, amount, through, null);
+    }
+
+    /** @param all the damage type of all of it, if it is another */
+    private static void fire(GameTestHelper h, Infected t, Vec3 from, Vec3 at, float amount, float through, @Nullable ResourceKey<DamageType> all) {
         Snowball bullet = new Snowball(EntityType.SNOWBALL, h.getLevel());
         bullet.setPos(from);
         bullet.setDeltaMovement(at.subtract(from).normalize().scale(25));
         t.invulnerableTime = 0;
-        t.hurt(source(h, BULLET, bullet), amount);
+        t.hurt(source(h, all == null ? BULLET : all, bullet), amount);
         t.invulnerableTime = 0;
-        t.hurt(source(h, THROUGH, bullet), through);
+        t.hurt(source(h, all == null ? THROUGH : all, bullet), through);
         t.invulnerableTime = 0;
     }
 

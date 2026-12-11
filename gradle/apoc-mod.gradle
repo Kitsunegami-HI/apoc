@@ -86,7 +86,8 @@ embedded.each { Project l ->
 }
 
 // neoforge.mods.toml, from the template all the mods share: plus a required dependency on each embedded library in its
-// range, and the mixin config if the mod has one (src/main/resources/<mod_id>.mixins.json).
+// range, one on another mod if this one cannot do without it (its `requires` property: "<mod id> <version range>"), an
+// optional one on those its data is to go over (its `after` property: mod ids), and the mixin config if the mod has one (src/main/resources/<mod_id>.mixins.json).
 String extraMetadata = embedded.collect { Project l -> """
 [[dependencies.${mod_id}]]
     modId="${l.property('mod_id')}"
@@ -95,6 +96,27 @@ String extraMetadata = embedded.collect { Project l -> """
     ordering="AFTER"
     side="BOTH"
 """ }.join('')
+if (project.hasProperty('requires')) {
+    def (String other, String range) = project.property('requires').toString().split(' ')
+    extraMetadata += """
+[[dependencies.${mod_id}]]
+    modId="${other}"
+    type="required"
+    versionRange="${range}"
+    ordering="AFTER"
+    side="BOTH"
+"""
+}
+(project.findProperty('after') ?: '').toString().split(',')*.trim().findAll { it }.each { String other ->
+    extraMetadata += """
+[[dependencies.${mod_id}]]
+    modId="${other}"
+    type="optional"
+    versionRange="[0,)"
+    ordering="AFTER"
+    side="BOTH"
+"""
+}
 if (file("src/main/resources/${mod_id}.mixins.json").exists()) {
     extraMetadata += """
 [[mixins]]

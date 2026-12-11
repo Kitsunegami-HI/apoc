@@ -1,0 +1,22 @@
+{
+  "itemGroup.apoc_guns.rounds": "特种弹",
+  "item.apoc_guns.round": "%1$s · %2$s",
+  "gui.apoc_guns.run": "%s ×%s",
+  "gui.apoc_guns.then": "，",
+  "gui.apoc_guns.loaded": "装着：%s",
+  "round.apoc_guns.ordinary": "普通弹",
+  "round.apoc_guns.overpressure": "强装弹",
+  "round.apoc_guns.overpressure.desc": "威力大一半，后坐力和散布也更大。",
+  "round.apoc_guns.armor_piercing": "穿甲弹",
+  "round.apoc_guns.armor_piercing.desc": "穿甲、穿人，威力略低。",
+  "round.apoc_guns.hollow_point": "空尖弹",
+  "round.apoc_guns.hollow_point.desc": "威力更大，但怕护甲。",
+  "round.apoc_guns.incendiary": "燃烧弹",
+  "round.apoc_guns.incendiary.desc": "打中就烧起来。",
+  "round.apoc_guns.explosive": "高爆弹",
+  "round.apoc_guns.explosive.desc": "打中就爆炸。",
+  "round.apoc_guns.slug": "独头弹",
+  "round.apoc_guns.slug.desc": "一颗大弹丸，打得远、打得准。",
+  "round.apoc_guns.core_breaker": "破核弹",
+  "round.apoc_guns.core_breaker.desc": "打在感染体身上哪里，都算打中术式核。"
+}

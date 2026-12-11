@@ -1,0 +1,19 @@
+{
+  "color": "#FFD84A",
+  "changes": {
+    "explode_enabled": true,
+    "explosion_damage": 10,
+    "explosion_radius": 1,
+    "explosion_knockback": true,
+    "explosion_delay": 0.15,
+    "armor_ignore": {"multiply": 0.5},
+    "head_shot": 1,
+    "pierce": 1,
+    "aim_inaccuracy": {"multiply": 0.25}
+  },
+  "changes_for": {
+    "tacz:12g": {"explosion_damage": 16, "explosion_radius": 3},
+    "tacz:338": {"explosion_damage": 25, "explosion_radius": 1.25},
+    "tacz:50bmg": {"explosion_damage": 30, "explosion_radius": 1.8}
+  }
+}

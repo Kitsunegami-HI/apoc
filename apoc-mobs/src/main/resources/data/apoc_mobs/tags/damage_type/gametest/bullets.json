@@ -1,6 +1,7 @@
 {
   "values": [
     "apoc_mobs:gametest/bullet",
-    "apoc_mobs:gametest/bullet_through"
+    "apoc_mobs:gametest/bullet_through",
+    "apoc_mobs:gametest/core_breaker"
   ]
 }

@@ -12,9 +12,9 @@ rootProject.name = 'apoc'
 
 // The libraries the mods embed (apoc-lib: contracts; apoc-fx: camera shots, full-screen effects and dissolving;
 // apoc-map: the surface's terrain summary and the maps and distant views drawn from it; apoc-ui: the screens' shared
-// widgets and skin), then the six gameplay mods. Each builds into its own jar and runs on its own.
+// widgets and skin), then the gameplay mods. Each builds into its own jar and runs on its own; apoc-guns runs on TaCZ.
 include 'apoc-lib', 'apoc-fx', 'apoc-map', 'apoc-ui'
-include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apoc-anomaly', 'apoc-facility'
+include 'apoc-raid', 'apoc-medical', 'apoc-mobs', 'apoc-ark', 'apoc-trade', 'apoc-anomaly', 'apoc-facility', 'apoc-guns'
 
 // Test only: which embedded apoc-lib NeoForge picks when mods carry different versions (see its build.gradle).
 include 'apoc-jijtest'

@@ -29,6 +29,8 @@ public final class HitLocator {
     static final double CORE_DEPTH = 0.1;
     /** Arrows and bullets: the damage types placed by the line of flight of what dealt them. Guns' are none of vanilla's projectiles. */
     public static final TagKey<DamageType> STRUCK = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("hits_where_struck"));
+    /** The damage types that strike the core wherever they land: the rounds made to break it. */
+    public static final TagKey<DamageType> STRIKES_CORE = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("strikes_core"));
     /** Plain melee: the damage types placed by the attacker's line of sight. */
     public static final TagKey<DamageType> MELEE = TagKey.create(Registries.DAMAGE_TYPE, ApocMobs.id("melee"));
     /** Above this share of the box's height is the head: the trunk, unless it is the core. */
@@ -45,6 +47,7 @@ public final class HitLocator {
         DamageCategory category = DamageCategory.of(source);
         // Blasts have no line to follow, even when a fireball or a firework is what went off.
         if (source.is(DamageTypeTags.IS_EXPLOSION)) return new Hit(source, Hit.Where.UNAIMED, null, category);
+        if (source.is(STRIKES_CORE)) return new Hit(source, Hit.Where.CORE, null, category);
         Entity direct = source.getDirectEntity();
         if (direct != null && source.is(STRUCK)) {
             // The step it took this tick, from a little behind to well past where it struck. A dispenser's arrow has no

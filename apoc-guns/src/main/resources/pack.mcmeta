@@ -1,0 +1,11 @@
+{
+  "pack": {
+    "description": "apoc-guns",
+    "pack_format": 48
+  },
+  "filter": {
+    "block": [
+      {"namespace": "tacz", "path": "^(index|recipes?)/attachments/ammo_mod_(fmj|he|hp|i|overpressure_recoil|slug)\\.json$"}
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "itemGroup.apoc_guns.rounds": "Special Rounds",
+  "item.apoc_guns.round": "%2$s · %1$s",
+  "gui.apoc_guns.run": "%s ×%s",
+  "gui.apoc_guns.then": ", ",
+  "gui.apoc_guns.loaded": "Loaded: %s",
+  "round.apoc_guns.ordinary": "Ordinary",
+  "round.apoc_guns.overpressure": "Overpressure",
+  "round.apoc_guns.overpressure.desc": "Hits half as hard again, and kicks and strays the more.",
+  "round.apoc_guns.armor_piercing": "Armour-Piercing",
+  "round.apoc_guns.armor_piercing.desc": "Goes through armour and through bodies; hits a little less hard.",
+  "round.apoc_guns.hollow_point": "Hollow-Point",
+  "round.apoc_guns.hollow_point.desc": "Hits harder, but armour stops it.",
+  "round.apoc_guns.incendiary": "Incendiary",
+  "round.apoc_guns.incendiary.desc": "Sets what it hits on fire.",
+  "round.apoc_guns.explosive": "Explosive",
+  "round.apoc_guns.explosive.desc": "Goes off where it hits.",
+  "round.apoc_guns.slug": "Slug",
+  "round.apoc_guns.slug.desc": "One slug in place of the shot: straight and far.",
+  "round.apoc_guns.core_breaker": "Core-Breaker",
+  "round.apoc_guns.core_breaker.desc": "Wherever it hits one of the infected, it strikes the core."
+}

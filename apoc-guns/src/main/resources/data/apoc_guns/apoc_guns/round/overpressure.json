@@ -1,0 +1,10 @@
+{
+  "color": "#6FD3FF",
+  "changes": {
+    "damage": {"multiply": 1.5},
+    "knockback": {"multiply": 2},
+    "recoil": {"multiply": 1.25},
+    "inaccuracy": {"multiply": 1.5},
+    "aim_inaccuracy": {"multiply": 1.5}
+  }
+}

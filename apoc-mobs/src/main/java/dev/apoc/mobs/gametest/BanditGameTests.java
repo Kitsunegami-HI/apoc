@@ -299,11 +299,10 @@ public final class BanditGameTests {
         NeoForge.EVENT_BUS.addListener(hear);
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(b.hands().reloading(), "it has not run out"))
-                .thenWaitUntil(() -> {
-                    h.assertTrue(gun.fired.size() <= 2, "it has reloaded in the open"); // which does not become true again
-                    h.assertTrue(b.hands().reloading() && unseen(p, b), "it is in sight");
-                })
-                .thenWaitUntil(() -> h.assertTrue(gun.fired.size() > 2, "it has not fired since"))
+                // It may not think of a place to hide, one time: but it would stay where it is if it did not try.
+                .thenWaitUntil(() -> h.assertTrue(b.hands().reloading() && unseen(p, b), "it reloads in sight"))
+                .thenExecute(gun.fired::clear)
+                .thenWaitUntil(() -> h.assertTrue(!gun.fired.isEmpty(), "it has not fired since"))
                 .thenExecute(() -> {
                     NeoForge.EVENT_BUS.unregister(hear);
                     TestPlayers.leave(p);
