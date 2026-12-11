@@ -31,5 +31,14 @@
   "magazine.apoc_guns.kind.sniper": "Sniper Rifle",
   "magazine.apoc_guns.kind.shotgun": "Shotgun",
   "magazine.apoc_guns.kind.mg": "Machine Gun",
-  "magazine.apoc_guns.kind.rpg": "Launcher"
+  "magazine.apoc_guns.kind.rpg": "Launcher",
+  "gui.apoc_guns.mode.auto": "Automatic",
+  "gui.apoc_guns.mode.semi": "Semi-automatic",
+  "gui.apoc_guns.mode.burst": "Burst",
+  "gui.apoc_guns.looked.rounds": "Rounds: %s / %s",
+  "gui.apoc_guns.looked.without": "Rounds: %s, no magazine",
+  "gui.apoc_guns.looked.chambered": "%s+%s",
+  "gui.apoc_guns.looked.next": "Next: %s",
+  "gui.apoc_guns.looked.magazines": "Loaded magazines: %s",
+  "gui.apoc_guns.looked.ammunition": "Spare rounds: %s"
 }

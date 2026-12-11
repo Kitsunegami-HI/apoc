@@ -31,5 +31,14 @@
   "magazine.apoc_guns.kind.sniper": "狙击枪",
   "magazine.apoc_guns.kind.shotgun": "霰弹枪",
   "magazine.apoc_guns.kind.mg": "机枪",
-  "magazine.apoc_guns.kind.rpg": "发射器"
+  "magazine.apoc_guns.kind.rpg": "发射器",
+  "gui.apoc_guns.mode.auto": "全自动",
+  "gui.apoc_guns.mode.semi": "半自动",
+  "gui.apoc_guns.mode.burst": "点射",
+  "gui.apoc_guns.looked.rounds": "枪里：%s / %s",
+  "gui.apoc_guns.looked.without": "枪里：%s，没插弹匣",
+  "gui.apoc_guns.looked.chambered": "%s+%s",
+  "gui.apoc_guns.looked.next": "下一发：%s",
+  "gui.apoc_guns.looked.magazines": "有弹的弹匣：%s",
+  "gui.apoc_guns.looked.ammunition": "备用子弹：%s"
 }
