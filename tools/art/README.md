@@ -22,7 +22,7 @@
 | `medical.py`、`drugs.py` | apoc-medical 的物品图标，选定的 A 制式（已决第 34 条）：`medical.py` 是最早的 10 种，`drugs.py` 是后来的 11 种 |
 | `suit.py` | apoc-medical 的防化服：四件的图标，穿在身上的两张贴图 |
 | `goods.py` | apoc-raid 的物品图标：24 样军用物资，四样造弹药的（军用火药、雷酸汞、白磷、钨芯），灰晶、撤离钥匙、情报笔记、信号弹 |
-| `optics.py`、`optics_sheet.py` | apoc-optics 夜里的装备：八件的图标，戴在头上、拿在手里的模型；给负责人看的样张 |
+| `optics.py`、`optics_sheet.py` | apoc-optics 夜里的装备：九件的图标，戴在头上、拿在手里的模型；给负责人看的样张 |
 | `hud.py` | apoc-medical 身体状态 HUD 的 GUI 精灵：部位遮罩、明暗层、轮廓、伤势记号、九宫格底板、进度条 |
 | `blockfig.py` | HUD 小人：原版玩家模型正面的方块人，镜像（玩家左臂在画面左边），细线描边（#131 样张 A）；两套状态色的记录 |
 | `ui.py` | apoc-ui 的三套界面皮肤（#133）：每套 27 张 GUI 精灵和一份样式 json |
@@ -67,7 +67,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-medical | 防化服四件：`textures/item/hazmat_*.png`、物品模型，穿在身上的 `textures/models/armor/hazmat_layer_1.png`、`hazmat_layer_2.png` | `suit.py` |
 | apoc-medical | 身体状态 HUD 的精灵 `textures/gui/sprites/hud/`：方块人小人 34×66 的七个部位遮罩、明暗层、轮廓（#131），伤势记号，底板，进度条（#90）。记号落点 `hud/body.json` 由 medical 按小人排，不在这里写 | `hud.py`、`blockfig.py` |
 | apoc-mobs | 感染体普通款 A 素净：`textures/entity/infected/` 的 `shambler`、`runner`，各自的 `_glow`、`_glow_flash`；精英蚀深（样张 C，已决第 40 条）：`shambler_elite`、`runner_elite` 和各自的 `_glow`、`_glow_flash`，肩上结晶在 48,0–64,6（外层 `_outer` 还是 mobs 的全透明占位，#88） | `infected.py` |
-| apoc-optics | 手电、头灯、五种夜视仪、热成像仪：图标 `textures/item/<名字>.png`（手电、头灯亮着时另一张 `_on`）；模型 `models/item/gear/<名字>.json`（关：掀起、没亮）、`<名字>_on.json`（开：放下、亮着），两个共用 `textures/item/gear/<名字>.png`；物品模型 `models/item/<名字>.json`、`<名字>_on.json` 用 `neoforge:separate_transforms`，头上（手电是手里）换成模型，别处都是图标，开没开看物品属性 `apoc_optics:on`（0、1） | `optics.py` |
+| apoc-optics | 手电、头灯、枪灯、五种夜视仪、热成像仪：图标 `textures/item/<名字>.png`（手电、头灯、枪灯亮着时另一张 `_on`）；枪灯只有图标，别的还有模型 `models/item/gear/<名字>.json`（关：掀起、没亮）、`<名字>_on.json`（开：放下、亮着），两个共用 `textures/item/gear/<名字>.png`；物品模型 `models/item/<名字>.json`、`<名字>_on.json` 用 `neoforge:separate_transforms`，头上（手电是手里）换成模型，别处都是图标，开没开看物品属性 `apoc_optics:on`（0、1） | `optics.py` |
 | apoc-raid | 32 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、军用火药、雷酸汞、白磷、钨芯、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
