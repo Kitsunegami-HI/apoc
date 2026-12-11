@@ -1,0 +1,8 @@
+{
+  "magazine": false,
+  "guns": [
+    "tacz:db_long", "tacz:db_short", "tacz:kar98", "tacz:lonetrail", "tacz:m1014", "tacz:m1866",
+    "tacz:m1897", "tacz:m320", "tacz:m870", "tacz:minigun", "tacz:rhino357", "tacz:rpg7",
+    "tacz:spas_12", "tacz:springfield1873", "tacz:taurus500", "tacz:taurus943"
+  ]
+}

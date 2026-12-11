@@ -11,7 +11,9 @@ import com.tacz.guns.resource.index.CommonGunIndex;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.resource.pojo.data.gun.FeedType;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
+import com.tacz.guns.util.AttachmentDataUtils;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import java.util.List;
@@ -40,15 +42,26 @@ public final class Loads {
 
     /** By the gun's own stack. The rounds are in the gun the same tick, or with some guns' scripts a little later. */
     private static final Map<ItemStack, Loading> LOADING = new WeakHashMap<>();
+    /** A gun whose magazine has been changed: how many rounds it had in it, which it says until TaCZ puts the new ones there. */
+    private static final Map<ItemStack, Integer> CHANGED = new WeakHashMap<>();
 
     private Loads() {}
+
+    /** Ammunition, of a special round or ordinary. */
+    public static ItemStack ammunition(ResourceLocation ammo, Optional<ResourceLocation> round, int count) {
+        return round.map(special -> ammunition(ammo, special, count)).orElseGet(() -> AmmoItemBuilder.create().setId(ammo).setCount(count).build());
+    }
+
+    /** What a kind of ammunition is called. */
+    public static Component name(ResourceLocation ammo) {
+        return TimelessAPI.getCommonAmmoIndex(ammo).<Component>map(index -> Component.translatable(index.getPojo().getName())).orElseGet(() -> Component.literal(ammo.toString()));
+    }
 
     /** Ammunition of a special round. */
     public static ItemStack ammunition(ResourceLocation ammo, ResourceLocation round, int count) {
         ItemStack stack = AmmoItemBuilder.create().setId(ammo).setCount(count).build();
         stack.set(ApocGuns.ROUND, round);
-        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_guns.round", RoundTypes.name(Optional.of(round)),
-                TimelessAPI.getCommonAmmoIndex(ammo).map(index -> Component.translatable(index.getPojo().getName())).orElseGet(() -> Component.literal(ammo.toString()))));
+        stack.set(DataComponents.ITEM_NAME, Component.translatable("item.apoc_guns.round", RoundTypes.name(Optional.of(round)), name(ammo)));
         return stack;
     }
 
@@ -71,6 +84,30 @@ public final class Loads {
         return data == null ? null : loaded.counted(count(gun, data), chambered(gun, data), Rounds.NONE);
     }
 
+    /** The special round in a gun that is fired next, if it is one, as far as can be told from its stack. */
+    public static Optional<ResourceLocation> nextIn(ItemStack gun) {
+        Rounds loaded = in(gun);
+        return loaded == null ? Optional.empty() : loaded.next();
+    }
+
+    /** How many rounds there are in a gun's magazine, whatever sort it has. */
+    public static int inMagazine(ItemStack gun) {
+        GunData data = data(gun);
+        return data == null ? 0 : count(gun, data) - chambered(gun, data);
+    }
+
+    /** How many there are in its chamber: one, or none. */
+    public static int inChamber(ItemStack gun) {
+        GunData data = data(gun);
+        return data == null ? 0 : chambered(gun, data);
+    }
+
+    /** How many its magazine holds. */
+    public static int holds(ItemStack gun) {
+        GunData data = data(gun);
+        return data == null ? 0 : AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
+    }
+
     /** Makes what is known of the rounds in {@code gun} agree with how many TaCZ says there are. */
     public static void settle(ItemStack gun) {
         Rounds known = gun.get(ApocGuns.LOADED);
@@ -81,6 +118,9 @@ public final class Loads {
             gun.remove(ApocGuns.LOADED);
             return;
         }
+        Integer had = CHANGED.get(gun);
+        if (had != null && had == count(gun, data) - chambered(gun, data)) return;
+        CHANGED.remove(gun);
         Rounds before = known == null ? loading.before : known;
         int count = count(gun, data);
         if (loading != null && count > before.size()) LOADING.remove(gun);
@@ -93,8 +133,28 @@ public final class Loads {
         LOADING.remove(gun);
     }
 
+    /** {@code gun} has another magazine in it, with {@code rounds}, where its own had {@code had} of them. */
+    static void changed(ItemStack gun, int had, Rounds rounds) {
+        int chambered = chambered(gun, data(gun));
+        set(gun, gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(chambered)).part(0, chambered).then(rounds));
+        LOADING.remove(gun);
+        CHANGED.put(gun, had);
+    }
+
+    /** What is in {@code gun}'s magazine. */
+    static Rounds magazine(ItemStack gun) {
+        GunData data = data(gun);
+        int count = count(gun, data), chambered = chambered(gun, data);
+        return gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(count)).counted(count, chambered, Rounds.NONE).after(chambered);
+    }
+
     /** {@code take} takes ammunition for {@code gun} out of {@code from}; returns what it does. */
     public static int take(IItemHandler from, ItemStack gun, IntSupplier take) {
+        Magazine.Family family = Magazines.family(gun);
+        if (family != null) {
+            settle(gun);
+            return Magazines.change(from, gun, family);
+        }
         int slots = from.getSlots();
         Rounds[] were = new Rounds[slots];
         boolean special = gun.has(ApocGuns.LOADED) || LOADING.containsKey(gun);
@@ -135,11 +195,28 @@ public final class Loads {
      */
     public static int unload(LivingEntity whose, ItemStack gun, boolean barrel, int amount, IntUnaryOperator rest) {
         settle(gun);
-        Rounds loaded = gun.get(ApocGuns.LOADED);
         GunData data = data(gun);
-        if (loaded == null || data == null || amount < -1 || whose.level().isClientSide()) return rest.applyAsInt(amount);
+        Rounds loaded = data == null ? null : gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(count(gun, data)));
+        if (data == null || amount < -1 || whose.level().isClientSide()) return rest.applyAsInt(amount);
         IGun item = (IGun) gun.getItem();
         int chambered = chambered(gun, data), magazine = count(gun, data) - chambered;
+        Magazine.Family family = Magazines.family(gun);
+        if (family != null && returnsAmmo(whose, gun, data)) {
+            // Out comes the magazine, with all that is in it.
+            ItemStack taken = Magazines.taken(gun, family);
+            item.setCurrentAmmoCount(gun, 0);
+            gun.set(ApocGuns.INSERTED, Optional.empty());
+            give(whose, taken);
+            Rounds chamber = loaded.part(0, chambered);
+            if (barrel && chambered > 0) {
+                give(whose, ammunition(data.getAmmoId(), chamber.next(), 1));
+                item.setBulletInBarrel(gun, false);
+                chamber = Rounds.NONE;
+            }
+            set(gun, chamber);
+            return magazine + chambered - chamber.size();
+        }
+        if (gun.get(ApocGuns.LOADED) == null) return rest.applyAsInt(amount);
         int out = amount == -1 ? magazine : Math.min(amount, magazine);
         Rounds fromMagazine = loaded.part(chambered, out);
         Rounds fromChamber = loaded.part(0, barrel ? chambered : 0);
@@ -165,11 +242,12 @@ public final class Loads {
 
     private static void give(LivingEntity whose, ResourceLocation ammo, ResourceLocation round, int count) {
         int most = TimelessAPI.getCommonAmmoIndex(ammo).map(CommonAmmoIndex::getStackSize).orElse(1);
-        for (int left = count; left > 0; left -= most) {
-            ItemStack stack = ammunition(ammo, round, Math.min(left, most));
-            if (whose instanceof Player player) ItemHandlerHelper.giveItemToPlayer(player, stack);
-            else whose.spawnAtLocation(stack);
-        }
+        for (int left = count; left > 0; left -= most) give(whose, ammunition(ammo, round, Math.min(left, most)));
+    }
+
+    private static void give(LivingEntity whose, ItemStack stack) {
+        if (whose instanceof Player player) ItemHandlerHelper.giveItemToPlayer(player, stack);
+        else whose.spawnAtLocation(stack);
     }
 
     private static void set(ItemStack gun, Rounds loaded) {
