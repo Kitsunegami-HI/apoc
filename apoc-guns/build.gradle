@@ -1,0 +1,24 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// Timeless and Classics Zero 1.2.0-hotfix2 (GPL-3.0-only), from Modrinth's maven, by version id: to compile against, and in
+// the runs and tests, which need it. Nothing of it is bundled.
+repositories {
+    exclusiveContent {
+        forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+}
+dependencies {
+    implementation 'maven.modrinth:timeless-and-classics-zero:ynVt8gti'
+}
+
+// The lib's GameTests log players in, and TaCZ cannot have those of a GameTest do so: they run in the other mods.
+neoForge.runs.named('gameTestServer') {
+    systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
+}

@@ -1,0 +1,9 @@
+{
+  "color": "#C8D0D8",
+  "changes": {
+    "damage": {"multiply": 0.9},
+    "armor_ignore": {"multiply": 1.75},
+    "pierce": {"multiply": 1.5},
+    "ammo_speed": {"multiply": 1.1}
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "color": "#FF7A2E",
+  "changes": {
+    "damage": {"multiply": 1.1},
+    "armor_ignore": {"multiply": 0.8},
+    "ignite_entity": true,
+    "ignite_entity_time": 100
+  }
+}
