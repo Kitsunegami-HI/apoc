@@ -1,6 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_facility:block/heavy_machine_gun_mount"
+  },
   "children": {
     "heavy_machine_gun_mount": {
       "parent": "apoc_facility:block/heavy_machine_gun_mount"

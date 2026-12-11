@@ -231,6 +231,7 @@ def export(root) -> list:
     def item(name: str, parts: list[str], view: dict) -> None:
         """The item of a block that is drawn in several models."""
         put(f'models/item/{name}.json', model_json({'parent': 'minecraft:block/block', 'loader': 'neoforge:composite',
+                                                    'textures': {'particle': BLK + parts[0]},
                                                     'children': {p: {'parent': BLK + p} for p in parts}, 'display': view}))
 
     for which in ('mount', 'gun', 'gun_broken'):

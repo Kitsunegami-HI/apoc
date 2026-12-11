@@ -81,7 +81,7 @@ public class HorizontalPropBlock extends Block implements SimpleWaterloggedBlock
         FOOTLOCKER("footlocker", Block.box(1, 0, 3, 15, 8, 13)),
         CATWALK("catwalk", Block.box(0, 14, 0, 16, 16, 16)),
         CATWALK_RAILING("catwalk_railing", Block.box(0, 0, 14, 16, 16, 16)),
-        HEAVY_MG("heavy_mg", Block.box(2, 0, 1, 14, 15, 15)),
+        HEAVY_MG("heavy_mg", Block.box(1, 0, 0, 15, 16, 16)),
         MORTAR("mortar", Block.box(2, 0, 2, 14, 14, 14)),
         AUTO_TURRET("auto_turret", Block.box(2, 0, 2, 14, 16, 14)),
         SEARCHLIGHT("searchlight", Block.box(2, 0, 2, 14, 16, 14)),

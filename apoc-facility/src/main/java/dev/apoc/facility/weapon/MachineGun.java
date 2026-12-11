@@ -76,7 +76,9 @@ public final class MachineGun {
             block = wall != null && wall.getType() == HitResult.Type.BLOCK;
         }
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, FixedWeapons.FIRE.get(), SoundSource.PLAYERS, 4, 0.95F + level.getRandom().nextFloat() * 0.1F);
-        WeaponPayloads.Shot shot = new WeaponPayloads.Shot(seat.getId(), muzzle, end, block);
+        // What is right in front of the gun has the muzzle in it: the flash is seen on this side of it.
+        Vec3 flash = pivot.add(aim.scale(Math.min(BARREL, pivot.distanceTo(end) - 0.1)));
+        WeaponPayloads.Shot shot = new WeaponPayloads.Shot(seat.getId(), flash, end, block);
         for (ServerPlayer p : level.getChunkSource().chunkMap.getPlayers(new ChunkPos(gun), false)) {
             if (p.connection.hasChannel(WeaponPayloads.Shot.TYPE)) PacketDistributor.sendToPlayer(p, shot);
         }
