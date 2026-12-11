@@ -180,9 +180,22 @@ public final class FxScenes {
         SCENES.add(new Scene("light_broken_on", LightScenes::brokenOn, LightScenes.WAIT));
         SCENES.add(new Scene("light_broken_out", LightScenes::brokenOut, LightScenes.WAIT));
         SCENES.add(new Scene("light_timed", LightScenes::timedStart, LightScenes.TIMED_END + 4, LightScenes::timedTick));
+        // Woods at night: as vanilla has them, in the dark, by a torch, through the five goggles; then what it takes of a frame.
+        SCENES.add(new Scene("view_plain", ViewScenes::plain, ViewScenes.FIRST_WAIT, ViewScenes::tick));
+        SCENES.add(new Scene("view_dark", ViewScenes::dark, ViewScenes.WAIT, ViewScenes::tick));
+        SCENES.add(new Scene("view_dark_day", ViewScenes::darkByDay, ViewScenes.WAIT, ViewScenes::tick));
+        for (String view : List.of("torch", "old_monocular", "old_binocular", "new_binocular", "quad", "white_phosphor")) {
+            SCENES.add(new Scene("view_" + view, () -> ViewScenes.through(view), ViewScenes.WAIT, ViewScenes::tick));
+        }
+        SCENES.add(new Scene("view_timed", ViewScenes::timedStart, ViewScenes.TIMED_END + 4, ViewScenes::timedTick));
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
+    }
+
+    /** A scene of another mod's, after all of these; from its {@code gametest} package, while mods load. */
+    public static void add(String name, Runnable start, int waitTicks) {
+        SCENES.add(new Scene(name, start, waitTicks));
     }
 
     private static void dissolveFallenPig() {
@@ -320,6 +333,7 @@ public final class FxScenes {
         AtmosphereClient.reset();
         BeamScenes.clear();
         LightScenes.clear();
+        ViewScenes.clear();
         FxClock.hold(null);
         frames = 0;
         sceneTicks = 0;
@@ -373,6 +387,7 @@ public final class FxScenes {
         BlockScenes.build(level);
         AtmosphereScenes.build(level);
         LightScenes.build(level);
+        if (SCENES.stream().anyMatch(s -> s.name().startsWith("view_"))) ViewScenes.build(level);
     }
 
     /** Things to dissolve, to the left of the pillars: no AI, so they stay put and face the camera. */

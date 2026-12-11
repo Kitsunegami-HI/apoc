@@ -6,6 +6,7 @@ import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import dev.apoc.fx.client.light.LocalLights;
+import dev.apoc.fx.client.view.Views;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -53,7 +54,10 @@ public final class FxClientEvents {
         FxClock.tick(mc);
         // Only on ticks the clock counted, or holding the cover would run its timeline backwards.
         ScreenState.tick(mc.screen instanceof ReceivingLevelScreen && mc.level != null && !mc.isPaused());
-        if (mc.level != null && !mc.isPaused()) Malaise.tick();
+        if (mc.level != null && !mc.isPaused()) {
+            Malaise.tick();
+            Views.tick();
+        }
         Dissolves.tick();
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
     }
@@ -79,6 +83,7 @@ public final class FxClientEvents {
         AtmosphereClient.reset();
         Dissolves.clear();
         LocalLights.reset();
+        Views.reset();
         CameraView.restore();
     }
 
