@@ -48,16 +48,24 @@ void main() {
         start = max(start, min(t0, t1));
         stop = min(stop, max(t0, t1));
     }
-    // ...and within its widest of its axis.
+    // ...and inside it: where |across * t - away| < edge + widening * t. No wider than that, or the steps would miss a thin beam.
     vec3 across = dir - BeamAxis * along;
     vec3 away = BeamFrom - BeamAxis * offset;
-    float slant = dot(across, across);
-    float widest = max(BeamShape.y, BeamShape.z);
-    if (slant > 1e-6) {
-        float closest = dot(across, away) / slant;
-        float reach = widest / sqrt(slant);
-        start = max(start, closest - reach);
-        stop = min(stop, closest + reach);
+    float taper = (BeamShape.z - BeamShape.y) / beamLength;
+    float widening = taper * along;
+    float edge = BeamShape.y - taper * offset;
+    float a = dot(across, across) - widening * widening;
+    float b = dot(across, away) + edge * widening;
+    float crossing = b * b - a * (dot(away, away) - edge * edge);
+    if (a > 1e-6) {
+        if (crossing <= 0.0) discard;
+        float reach = sqrt(crossing) / a;
+        start = max(start, b / a - reach);
+        stop = min(stop, b / a + reach);
+    } else if (a < -1e-6 && crossing > 0.0) {
+        // So nearly along it that it widens faster than it is left: in, and not out again, or the other way round.
+        if (widening > 0.0) start = max(start, (b - sqrt(crossing)) / a);
+        else stop = min(stop, (b + sqrt(crossing)) / a);
     }
     if (stop <= start) discard;
 
