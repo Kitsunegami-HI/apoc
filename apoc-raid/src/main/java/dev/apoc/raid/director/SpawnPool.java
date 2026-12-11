@@ -65,7 +65,7 @@ public record SpawnPool(List<ResourceLocation> dimensions, List<ResourceLocation
      * @param indoor    whether it comes only indoors (under a roof: below the highest block that stops movement), only
      *                  outdoors, or either
      * @param sound     a sound played where it appears, for all to hear (an elite's entrance), if any
-     * @param nbt       the data it starts with, as {@code /summon} takes it; empty for none
+     * @param nbt       the data it has, as {@code /summon} takes it; empty for none
      */
     public record Entry(ResourceLocation entity, int weight, Role role, Time time, float minMiasma, float maxMiasma,
                         int minCount, int maxCount, List<SurgePhase> surge, Indoor indoor, Optional<ResourceLocation> sound, CompoundTag nbt) {

@@ -320,7 +320,10 @@ public final class SpawnZoneGameTests {
         h.assertTrue(came.isEmpty(), when + ", some came");
     }
 
-    /** A mob starts with the data its pool gives it: those of this one are silent. */
+    /**
+     * A mob has the data its pool gives it, over what spawning makes of it: those of this one are silent and left-handed.
+     * One that cannot have it does not come.
+     */
     @GameTest(template = ARENA, batch = "spawn_marker_told")
     public static void aPoolGivesItsMobsData(GameTestHelper h) {
         ServerPlayer player = playerAt(h, 5.5, CENTRE, WEST);
@@ -339,8 +342,14 @@ public final class SpawnZoneGameTests {
         withMarkers(h, spawned, player, () -> {
             Sorties.start(player, player.blockPosition());
             spawned.addAll(SpawnMarkers.look(marker, settings()));
-            h.assertTrue(spawned.size() == 2 && spawned.stream().allMatch(m -> m.isSilent() && m.getType() == EntityType.SKELETON), "it brought " + spawned);
+            h.assertTrue(spawned.size() == 2 && spawned.stream().allMatch(m -> m.isSilent() && m.isLeftHanded() && m.getType() == EntityType.SKELETON), "it brought " + spawned);
             h.assertTrue(!spawned.get(0).getUUID().equals(spawned.get(1).getUUID()) && DirectorIndex.isDirectors(spawned.get(0)), "they are one, or not the director's");
+
+            data.putString("pool", "apoc_raid:gametest/senseless");
+            marker.loadCustomOnly(data, h.getLevel().registryAccess());
+            discard(spawned); // so they are not counted as having come
+            spawned.addAll(SpawnMarkers.look(marker, settings()));
+            h.assertTrue(spawned.stream().allMatch(Mob::isRemoved), "with data it cannot have, it came: " + spawned);
         });
     }
 
