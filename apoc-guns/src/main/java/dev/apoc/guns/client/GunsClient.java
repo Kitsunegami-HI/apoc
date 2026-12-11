@@ -27,6 +27,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
@@ -37,6 +38,7 @@ public final class GunsClient {
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(ApocGuns.id("next_round"), GunsClient::nextRound));
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
+        modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
         Tacz.listen(EventPriority.LOWEST, true, GunFireEvent.class, Recoil::kicked); // even if it was not fired after all
@@ -53,7 +55,7 @@ public final class GunsClient {
     }
 
     private static MutableComponent run(Rounds.Run run) {
-        return Component.translatable("gui.apoc_guns.run", RoundTypes.name(run.round()), run.count());
+        return Component.translatable("gui.apoc_guns.run", RoundTypes.name(run.round().special()), run.count());
     }
 
     private static void tooltip(ItemTooltipEvent event) {
@@ -62,6 +64,8 @@ public final class GunsClient {
         if (round != null) {
             event.getToolTip().add(Component.translatable(Util.makeDescriptionId("round", round) + ".desc").withStyle(ChatFormatting.GRAY));
         }
+        String madeBy = stack.get(ApocGuns.MADE_BY);
+        if (madeBy != null) event.getToolTip().add(Component.translatable("gui.apoc_guns.made_by", madeBy).withStyle(ChatFormatting.DARK_GREEN));
         Rounds loaded = !stack.has(ApocGuns.LOADED) || !Tacz.known() ? null : stack.getItem() instanceof MagazineItem ? MagazineItem.in(stack) : Loads.in(stack);
         if (stack.getItem() instanceof MagazineItem) {
             event.getToolTip().add(Component.translatable("gui.apoc_guns.holds", MagazineItem.in(stack).size(), MagazineItem.holds(stack)).withStyle(ChatFormatting.GRAY));

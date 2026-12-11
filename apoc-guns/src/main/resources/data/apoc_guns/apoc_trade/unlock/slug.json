@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_trade"
+    },
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "title": {
+    "translate": "unlock.apoc_guns.slug"
+  },
+  "text": {
+    "translate": "unlock.apoc_guns.text"
+  },
+  "pieces": 2,
+  "research": {
+    "faction": "apoc_trade:military",
+    "price": [
+      {
+        "type": "apoc_trade:notes",
+        "count": 1
+      },
+      {
+        "type": "apoc:money",
+        "amount": 80
+      }
+    ],
+    "minutes": 30
+  }
+}

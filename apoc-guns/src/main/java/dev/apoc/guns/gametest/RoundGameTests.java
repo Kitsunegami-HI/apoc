@@ -8,6 +8,7 @@ import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
@@ -16,7 +17,6 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
@@ -358,7 +358,7 @@ public final class RoundGameTests {
     /** Round, count, round, count… ; null for ordinary ones. */
     static Rounds rounds(Object... what) {
         Rounds rounds = Rounds.NONE;
-        for (int i = 0; i < what.length; i += 2) rounds = rounds.then(Rounds.of(Optional.ofNullable((ResourceLocation) what[i]), (int) what[i + 1]));
+        for (int i = 0; i < what.length; i += 2) rounds = rounds.then(Rounds.of(Round.of((ResourceLocation) what[i]), (int) what[i + 1]));
         return rounds;
     }
 

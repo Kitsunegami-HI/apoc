@@ -1,0 +1,30 @@
+{
+  "round": "apoc_guns:armor_piercing",
+  "except": [
+    "tacz:9mm"
+  ],
+  "casing": {
+    "of": {
+      "item": "minecraft:copper_ingot"
+    },
+    "count": 2
+  },
+  "primer": {
+    "of": {
+      "item": "minecraft:flint"
+    },
+    "count": 1
+  },
+  "powder": {
+    "of": {
+      "item": "minecraft:gunpowder"
+    },
+    "count": 2
+  },
+  "bullet": {
+    "of": {
+      "item": "minecraft:iron_ingot"
+    },
+    "count": 1
+  }
+}

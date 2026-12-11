@@ -17,14 +17,13 @@ import net.minecraft.util.ExtraCodecs;
  * this: it is only kept where there are special ones.
  */
 public record Rounds(List<Run> runs) {
-    /** @param round the special round they are; empty for the ordinary one */
-    public record Run(Optional<ResourceLocation> round, int count) {
+    public record Run(Round round, int count) {
         static final Codec<Run> CODEC = RecordCodecBuilder.create(i -> i.group(
-                ResourceLocation.CODEC.optionalFieldOf("round").forGetter(Run::round),
+                Round.CODEC.forGetter(Run::round),
                 ExtraCodecs.POSITIVE_INT.fieldOf("count").forGetter(Run::count)
         ).apply(i, Run::new));
         static final StreamCodec<ByteBuf, Run> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), Run::round,
+                Round.STREAM_CODEC, Run::round,
                 ByteBufCodecs.VAR_INT, Run::count,
                 Run::new);
     }
@@ -43,31 +42,31 @@ public record Rounds(List<Run> runs) {
         runs = List.copyOf(merged);
     }
 
-    public static Rounds of(Optional<ResourceLocation> round, int count) {
+    public static Rounds of(Round round, int count) {
         return new Rounds(List.of(new Run(round, count)));
     }
 
     public static Rounds ordinary(int count) {
-        return of(Optional.empty(), count);
+        return of(Round.ORDINARY, count);
     }
 
     public int size() {
         return runs.stream().mapToInt(Run::count).sum();
     }
 
-    /** Whether there is no special one among them. */
+    /** Whether they are all ordinary ones. */
     public boolean ordinary() {
-        return runs.stream().allMatch(run -> run.round.isEmpty());
+        return runs.stream().allMatch(run -> run.round.equals(Round.ORDINARY));
     }
 
-    /** How many of them are special. */
+    /** How many of them are not ordinary ones. */
     public int special() {
-        return runs.stream().filter(run -> run.round.isPresent()).mapToInt(Run::count).sum();
+        return runs.stream().filter(run -> !run.round.equals(Round.ORDINARY)).mapToInt(Run::count).sum();
     }
 
     /** The special round that is fired next; empty if an ordinary one is, or none. */
     public Optional<ResourceLocation> next() {
-        return runs.isEmpty() ? Optional.empty() : runs.getFirst().round;
+        return runs.isEmpty() ? Optional.empty() : runs.getFirst().round.special();
     }
 
     /** {@code count} of them from the {@code from}th on, or as many as there are. */

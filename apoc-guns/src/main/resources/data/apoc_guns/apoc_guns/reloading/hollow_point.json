@@ -1,0 +1,41 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "apoc_raid"
+    }
+  ],
+  "round": "apoc_guns:hollow_point",
+  "except": [
+    "tacz:40mm",
+    "tacz:rpg_rocket"
+  ],
+  "casing": {
+    "of": {
+      "tag": "apoc_raid:cartridge_brass"
+    },
+    "count": 4
+  },
+  "primer": {
+    "of": {
+      "item": "apoc_raid:mercury_fulminate"
+    },
+    "count": 1
+  },
+  "powder": {
+    "of": {
+      "item": "apoc_raid:military_powder"
+    },
+    "count": 1
+  },
+  "bullet": {
+    "of": {
+      "item": "minecraft:iron_ingot"
+    },
+    "count": 2
+  },
+  "condition": {
+    "type": "apoc_trade:unlocked",
+    "unlock": "apoc_guns:hollow_point"
+  }
+}

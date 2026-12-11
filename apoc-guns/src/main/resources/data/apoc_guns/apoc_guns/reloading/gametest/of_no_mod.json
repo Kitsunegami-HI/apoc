@@ -1,0 +1,31 @@
+{
+  "round": "apoc_guns:slug",
+  "casing": {
+    "of": {
+      "item": "minecraft:copper_ingot"
+    },
+    "count": 2
+  },
+  "primer": {
+    "of": {
+      "item": "minecraft:flint"
+    },
+    "count": 1
+  },
+  "powder": {
+    "of": {
+      "item": "minecraft:gunpowder"
+    },
+    "count": 2
+  },
+  "bullet": {
+    "of": {
+      "item": "minecraft:iron_ingot"
+    },
+    "count": 1
+  },
+  "condition": {
+    "type": "no_such_mod:learned",
+    "what": "slugs"
+  }
+}
