@@ -7,7 +7,7 @@ OUT/<namespace>/recipe/<path>.json is written for the ammunition and the attachm
 BLUEPRINTS that are in it. Put in the resources of a mod or a data pack above TaCZ's own, they take the place of the
 pack's recipes; those of GONE are only in their way, so that there is none.
 
-What is in AS_IS is left as it is; so is every gun not in BLUEPRINTS: apoc-trade prices guns by those recipes.
+Every gun not in BLUEPRINTS is left as it is: apoc-trade prices guns by those recipes.
 
 What the pack's own recipe costs, by the prices in docs/价值表, is what the new one is made to cost: first as much of what
 is found as the rules below say, dearest first, then vanilla's materials for the rest. One that comes out more than a fifth
@@ -72,10 +72,9 @@ BLUEPRINTS = {
 # A cartridge is brass and powder, as tags: what is in them, in apoc-raid's data, goes for either. By the cheapest.
 BRASS, POWDER = ("#apoc_raid:cartridge_brass", "minecraft:copper_ingot"), ("#apoc_raid:propellant", "minecraft:gunpowder")
 # Not to be made at the gun smith's table: the large calibres are pressed at apoc-guns' reloading bench, and what
-# apoc-guns' own cartridges do is not to be had as an attachment.
+# apoc-guns' own cartridges and magazines do is not to be had as an attachment.
 GONE = [r"^tacz:ammo/(338|50bmg|40mm|rpg_rocket)$", r"(^|[:/_])ammo_mod_"]
-# Types of attachment left alone for now.
-AS_IS = {"extended_mag"}
+GONE_TYPES = {"extended_mag"}
 
 # ---- prices ---------------------------------------------------------------------------------------------------------
 
@@ -240,11 +239,11 @@ def main():
         result = recipe["result"]
         made = full(result.get("id", ""))
         kind = result.get("type")
-        if any(re.search(pattern, id_) for pattern in GONE):
+        if any(re.search(pattern, id_) for pattern in GONE) or kind == "attachment" and types.get(made) in GONE_TYPES:
             write(args.out, id_, '{\n  "neoforge:conditions": [{ "type": "neoforge:false" }]\n}\n')
             rows.append(("gone", made, 0, 0, 0, []))
             continue
-        if kind == "gun" and made not in BLUEPRINTS or kind == "attachment" and types.get(made) in AS_IS or kind not in ("gun", "attachment", "ammo"):
+        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo"):
             continue
         try:
             target = sum(cost(m, price) for m in recipe["materials"])

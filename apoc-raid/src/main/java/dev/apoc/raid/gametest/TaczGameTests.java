@@ -117,7 +117,7 @@ public final class TaczGameTests {
                 h.assertTrue(data.getFireModeSet().contains(gun.getFireMode(stack)), gun.getGunId(stack) + " cannot be fired: " + gun.getFireMode(stack));
             }
         }
-        h.assertTrue(guns == 70 && others >= 98 + 25, "the pools have " + guns + " guns, and " + others + " other things");
+        h.assertTrue(guns == 70 && others >= 86 + 25, "the pools have " + guns + " guns, and " + others + " other things");
         Set<String> rifles = new HashSet<>();
         for (int i = 0; i < 1000; i++) {
             for (ItemStack prize : LootByValue.prizes(List.of("weapon"), Set.of(ResourceLocation.parse("apoc_facility:magitech_containment")), random)) {
@@ -134,8 +134,8 @@ public final class TaczGameTests {
 
     /**
      * TaCZ's recipes as raid has them. Attachments, and the guns there are blueprints of, are made of things found; rounds of
-     * brass and powder, or wiring and military powder for them; the large calibres and the ammo mods not at all. Its magazines
-     * and other guns are as TaCZ has them. With the packs in the order a new world has them in, which puts TaCZ's own beneath
+     * brass and powder, or wiring and military powder for them; the large calibres, the ammo mods and the magazines not at
+     * all. Its other guns are as TaCZ has them. With the packs in the order a new world has them in, which puts TaCZ's own beneath
      * every mod's; here they are in another.
      */
     @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty")
@@ -155,7 +155,7 @@ public final class TaczGameTests {
                 try (Reader json = file.getValue().openAsReader()) {
                     loaded = Recipe.CONDITIONAL_CODEC.parse(ops, JsonParser.parseReader(json)).getOrThrow();
                 }
-                boolean none = calibres.contains(path) || path.startsWith("attachments/ammo_mod_");
+                boolean none = calibres.contains(path) || path.startsWith("attachments/ammo_mod_") || path.contains("extended_mag");
                 h.assertTrue(loaded.isEmpty() == none, path + (none ? " can be made" : " cannot be made") + ", with the packs " + packs.getSelectedIds());
                 if (none) {
                     gone++;
@@ -173,14 +173,14 @@ public final class TaczGameTests {
                     continue;
                 }
                 boolean found = wants.stream().flatMap(in -> Arrays.stream(in.getItems())).anyMatch(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).getNamespace().equals(ApocRaid.MODID));
-                boolean wanted = path.startsWith("attachments/") && !path.contains("extended_mag") || blueprints.contains(path);
+                boolean wanted = path.startsWith("attachments/") || blueprints.contains(path);
                 h.assertTrue(found == wanted, path + (wanted ? " wants nothing that is found" : " is not as TaCZ has it"));
                 if (wanted) ofFound++;
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        h.assertTrue(ofFound == 86 + 4 && rounds == 21 && gone == 4 + 6, ofFound + " are of things found, " + rounds + " are rounds, " + gone + " are gone");
+        h.assertTrue(ofFound == 86 + 4 && rounds == 21 && gone == 4 + 6 + 12, ofFound + " are of things found, " + rounds + " are rounds, " + gone + " are gone");
         h.succeed();
     }
 
