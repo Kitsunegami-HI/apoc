@@ -3,10 +3,11 @@
     python -I -X utf8 tools/recipes/gun_recipes.py PACK OUT
 
 PACK is a gun pack's zip, or TaCZ's own jar, which is read as data and never unpacked or run. OUT is a folder of data:
-OUT/<namespace>/recipe/<path>.json is written for every attachment in the pack, and for the guns of BLUEPRINTS that are in
-it. Put in the resources of a mod or a data pack above TaCZ's own, they take the place of the pack's recipes.
+OUT/<namespace>/recipe/<path>.json is written for the ammunition and the attachments in the pack, and for the guns of
+BLUEPRINTS that are in it. Put in the resources of a mod or a data pack above TaCZ's own, they take the place of the
+pack's recipes; those for what is in GONE_* are only in their way, so that there is none.
 
-Ammunition is left as it is for now; so is every gun not in BLUEPRINTS: apoc-trade prices guns by those recipes.
+Every gun not in BLUEPRINTS is left as it is: apoc-trade prices guns by those recipes.
 
 What the pack's own recipe costs, by the prices in docs/价值表, is what the new one is made to cost: first as much of what
 is found as the rules below say, dearest first, then vanilla's materials for the rest. One that comes out more than a fifth
@@ -41,8 +42,6 @@ FOUND = {
     "muzzle": [("tool_set", 2), ("gun_oil", 2), ("screw_tin", 3)],
     "grip": [("tool_set", 1), ("gun_oil", 2), ("screw_tin", 3)],
     "stock": [("tool_set", 1), ("ballistic_fabric", 1), ("gun_oil", 1), ("screw_tin", 3)],
-    "extended_mag": [("tool_set", 3), ("gun_oil", 3), ("screw_tin", 4)],
-    "ammo_mod": [("mana_crystal", 1), ("plastic_explosive", 1), ("tool_set", 1), ("gun_oil", 2), ("screw_tin", 2)],
 }
 # Vanilla's for the rest, dearest first, so many at most.
 FILLERS = {
@@ -53,15 +52,12 @@ FILLERS = {
     "muzzle": [("gold_ingot", 12), ("iron_ingot", 12), ("copper_ingot", 4)],
     "grip": [("iron_ingot", 12), ("leather", 2), ("copper_ingot", 4)],
     "stock": [("iron_ingot", 12), ("leather", 2), ("copper_ingot", 4)],
-    "extended_mag": [("gold_ingot", 24), ("iron_ingot", 16), ("copper_ingot", 4)],
-    "ammo_mod": [("gold_ingot", 4), ("gunpowder", 8), ("copper_ingot", 8)],
     "gun": [("netherite_ingot", 4), ("gold_ingot", 64), ("iron_ingot", 256)],
 }
 # What looks through something has a pane of glass if it has no lens.
 GLASS = ("scope", "fire_control")
 # By the attachment's name, before its type: which list it goes by.
 NAMED = [
-    (r"ammo_mod", "ammo_mod"),
     (r"(^|_)(ir|nv|thermal|flir)(_|$)", "thermal"),
     (r"xm157|xl50|uh1|exp3|eotech|holo|(^|_)55[0-9]($|_)", "fire_control"),
 ]
@@ -72,6 +68,14 @@ BLUEPRINTS = {
     "tacz:rpg7": [("guidance_chip", 1), ("plastic_explosive", 1), ("circuit_board", 1)],
     "tacz:deagle_golden": [("mana_crystal", 1), ("gun_oil", 2)],
 }
+
+# A cartridge is brass and powder, as tags: what is in them, in apoc-raid's data, goes for either. By the cheapest.
+BRASS, POWDER = ("#apoc_raid:cartridge_brass", "minecraft:copper_ingot"), ("#apoc_raid:propellant", "minecraft:gunpowder")
+# Not to be made at the gun smith's table: the large calibres are pressed at apoc-guns' reloading bench, and what
+# apoc-guns' own cartridges and magazines do is not to be had as an attachment.
+GONE_AMMO = {"tacz:338", "tacz:50bmg", "tacz:40mm", "tacz:rpg_rocket"}
+GONE_ATTACHMENTS = r":ammo_mod_"
+GONE_TYPES = {"extended_mag"}
 
 # ---- prices ---------------------------------------------------------------------------------------------------------
 
@@ -207,6 +211,29 @@ def make(target, found, fillers, price, exact=False):
     return out, spent
 
 
+def gone(kind, made, types):
+    if kind == "ammo":
+        return made in GONE_AMMO
+    return kind == "attachment" and (re.search(GONE_ATTACHMENTS, made) or types.get(made) in GONE_TYPES)
+
+
+def cartridge(recipe, target, price):
+    """As many charges of powder as the pack wants, and brass for the rest."""
+    powder = sum(m.get("count", 1) for m in recipe["materials"] if isinstance(m["item"], dict) and "gunpowder" in json.dumps(m["item"]))
+    powder = powder or max(1, round(target / 5 / price[POWDER[1]]))
+    brass = max(1, round((target - powder * price[POWDER[1]]) / price[BRASS[1]]))
+    return [(BRASS[0], brass), (POWDER[0], powder)], brass * price[BRASS[1]] + powder * price[POWDER[1]]
+
+
+def write(out, id_, text):
+    space, path = id_.split(":", 1)
+    file = out / space / "recipe" / (path + ".json")
+    if not file.resolve().is_relative_to(out.resolve()):
+        sys.exit(f"{id_} would be written outside {out}")
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(text, encoding="utf-8", newline="\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("pack", type=Path)
@@ -219,13 +246,20 @@ def main():
         result = recipe["result"]
         made = full(result.get("id", ""))
         kind = result.get("type")
-        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment"):
+        if gone(kind, made, types):
+            write(args.out, id_, '{\n  "neoforge:conditions": [{ "type": "neoforge:false" }]\n}\n')
+            rows.append(("gone", made, 0, 0, 0, []))
+            continue
+        if kind == "gun" and made not in BLUEPRINTS or kind not in ("gun", "attachment", "ammo"):
             continue
         try:
             target = sum(cost(m, price) for m in recipe["materials"])
             if kind == "gun":
                 how = "blueprint"
                 materials, spent = make(target, BLUEPRINTS[made], FILLERS["gun"], price, exact=True)
+            elif kind == "ammo":
+                how = "ammo"
+                materials, spent = cartridge(recipe, target, price)
             else:
                 how = rule(made, types)
                 materials, spent = make(target, FOUND[how], FILLERS[how], price)
@@ -239,18 +273,12 @@ def main():
         if abs(off) > OFF:
             bad.append(f"{id_}: {spent:g} rather than {target:g}")
         rows.append((how, made, target * STEP, spent * STEP, off, materials))
-        space, path = id_.split(":", 1)
-        file = args.out / space / "recipe" / (path + ".json")
-        if not file.resolve().is_relative_to(args.out.resolve()):
-            sys.exit(f"{id_} would be written outside {args.out}")
-        file.parent.mkdir(parents=True, exist_ok=True)
         conditions = [{"type": "neoforge:mod_loaded", "modid": "tacz"}] + recipe.get("neoforge:conditions", [])
-        lines = ",\n".join("    " + json.dumps({"item": {"item": item}, "count": n}) for item, n in materials)
-        file.write_text(
-            f'{{\n  "neoforge:conditions": {json.dumps(conditions)},\n'
-            '  "type": "tacz:gun_smith_table_crafting",\n'
-            f'  "materials": [\n{lines}\n  ],\n  "result": {json.dumps(result, ensure_ascii=False)}\n}}\n',
-            encoding="utf-8", newline="\n")
+        lines = ",\n".join("    " + json.dumps({"item": {"tag": i[1:]} if i.startswith("#") else {"item": i}, "count": n}) for i, n in materials)
+        write(args.out, id_,
+              f'{{\n  "neoforge:conditions": {json.dumps(conditions)},\n'
+              '  "type": "tacz:gun_smith_table_crafting",\n'
+              f'  "materials": [\n{lines}\n  ],\n  "result": {json.dumps(result, ensure_ascii=False)}\n}}\n')
     for how, made, was, now, off, materials in sorted(rows):
         what = ", ".join(f"{item.split(':', 1)[1]} x{n}" for item, n in materials)
         print(f"{how:12} {made:38} {was:8.2f} -> {now:8.2f} {off:+6.1%}  {what}")

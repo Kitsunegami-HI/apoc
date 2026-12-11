@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
+  "locks": ["apoc_facility:magitech_containment"],
+  "sort": "weapon",
+  "chance": 0.05,
+  "items": [
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:ai_awp"}}}},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:mrad"}}}},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m95"}}}},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m107"}}}}
+  ]
+}
