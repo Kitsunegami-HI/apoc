@@ -1,6 +1,26 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_optics:item/old_monocular"
-  }
+    "particle": "apoc_optics:item/old_monocular"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/old_monocular"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/old_monocular"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_optics:on": 1
+      },
+      "model": "apoc_optics:item/old_monocular_on"
+    }
+  ]
 }

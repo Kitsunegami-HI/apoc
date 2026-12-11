@@ -1,0 +1,18 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_optics:item/headlamp_on"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/headlamp_on"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/headlamp_on"
+    }
+  }
+}

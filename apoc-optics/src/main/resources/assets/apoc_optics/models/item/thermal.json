@@ -1,6 +1,26 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_optics:item/thermal"
-  }
+    "particle": "apoc_optics:item/thermal"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/thermal"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/thermal"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_optics:on": 1
+      },
+      "model": "apoc_optics:item/thermal_on"
+    }
+  ]
 }

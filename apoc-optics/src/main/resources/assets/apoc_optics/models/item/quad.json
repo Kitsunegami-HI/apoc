@@ -1,6 +1,26 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
   "textures": {
-    "layer0": "apoc_optics:item/quad"
-  }
+    "particle": "apoc_optics:item/quad"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/quad"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/quad"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_optics:on": 1
+      },
+      "model": "apoc_optics:item/quad_on"
+    }
+  ]
 }
