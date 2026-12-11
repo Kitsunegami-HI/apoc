@@ -11,8 +11,6 @@ import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Tacz;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
-import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.item.ItemProperties;
@@ -25,33 +23,22 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-/** What a player sees of special rounds: the next one in the gun, over TaCZ's count of them; tooltips; and a mark on the ammunition. */
+/** What a player sees of special rounds and magazines: tooltips, a mark on the ammunition, and {@link GunHud}. */
 @Mod(value = ApocGuns.MODID, dist = Dist.CLIENT)
 public final class GunsClient {
     public GunsClient(IEventBus modBus) {
-        modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(ApocGuns.id("next_round"), GunsClient::nextRound));
+        GunHud.register(modBus);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
         Tacz.listen(EventPriority.LOWEST, true, GunFireEvent.class, Recoil::kicked); // even if it was not fired after all
-    }
-
-    private static void nextRound(GuiGraphics graphics, DeltaTracker delta) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.player.isSpectator() || !Tacz.known()) return;
-        Rounds loaded = Loads.in(mc.player.getMainHandItem());
-        if (loaded == null || loaded.runs().isEmpty()) return;
-        Component next = run(loaded.runs().getFirst());
-        int right = graphics.guiWidth() - 4;
-        graphics.drawString(mc.font, next, Math.min(graphics.guiWidth() - 70, right - mc.font.width(next)), graphics.guiHeight() - 54, 0xFFFFFFFF);
     }
 
     private static MutableComponent run(Rounds.Run run) {

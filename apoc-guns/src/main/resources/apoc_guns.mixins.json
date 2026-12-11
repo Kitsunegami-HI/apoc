@@ -9,9 +9,6 @@
     "GunAmmoUnloadHelperMixin",
     "ModernKineticGunItemMixin"
   ],
-  "client": [
-    "client.ClientAmmoCountMixin"
-  ],
   "injectors": {
     "defaultRequire": 0
   }

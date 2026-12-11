@@ -55,5 +55,14 @@
   "unlock.apoc_guns.explosive": "高爆弹",
   "unlock.apoc_guns.slug": "独头弹",
   "unlock.apoc_guns.core_breaker": "破核弹",
-  "unlock.apoc_guns.big_bore": "大口径弹"
+  "unlock.apoc_guns.big_bore": "大口径弹",
+  "gui.apoc_guns.mode.auto": "全自动",
+  "gui.apoc_guns.mode.semi": "半自动",
+  "gui.apoc_guns.mode.burst": "点射",
+  "gui.apoc_guns.looked.rounds": "枪里：%s / %s",
+  "gui.apoc_guns.looked.without": "枪里：%s，没插弹匣",
+  "gui.apoc_guns.looked.chambered": "%s+%s",
+  "gui.apoc_guns.looked.next": "下一发：%s",
+  "gui.apoc_guns.looked.magazines": "有弹的弹匣：%s",
+  "gui.apoc_guns.looked.ammunition": "备用子弹：%s"
 }

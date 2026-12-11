@@ -11,6 +11,7 @@ import com.tacz.guns.resource.index.CommonGunIndex;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.resource.pojo.data.gun.FeedType;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
+import com.tacz.guns.util.AttachmentDataUtils;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.round.Round;
@@ -80,6 +81,30 @@ public final class Loads {
         Rounds loaded = gun.get(ApocGuns.LOADED);
         GunData data = loaded == null ? null : data(gun);
         return data == null ? null : loaded.counted(count(gun, data), chambered(gun, data), Rounds.NONE);
+    }
+
+    /** The special round in a gun that is fired next, if it is one, as far as can be told from its stack. */
+    public static Optional<ResourceLocation> nextIn(ItemStack gun) {
+        Rounds loaded = in(gun);
+        return loaded == null ? Optional.empty() : loaded.next();
+    }
+
+    /** How many rounds there are in a gun's magazine, whatever sort it has. */
+    public static int inMagazine(ItemStack gun) {
+        GunData data = data(gun);
+        return data == null ? 0 : count(gun, data) - chambered(gun, data);
+    }
+
+    /** How many there are in its chamber: one, or none. */
+    public static int inChamber(ItemStack gun) {
+        GunData data = data(gun);
+        return data == null ? 0 : chambered(gun, data);
+    }
+
+    /** How many its magazine holds. */
+    public static int holds(ItemStack gun) {
+        GunData data = data(gun);
+        return data == null ? 0 : AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
     }
 
     /** Makes what is known of the rounds in {@code gun} agree with how many TaCZ says there are. */

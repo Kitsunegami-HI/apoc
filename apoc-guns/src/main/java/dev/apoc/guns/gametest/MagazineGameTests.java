@@ -109,6 +109,25 @@ public final class MagazineGameTests {
         s.leave();
     }
 
+    /** What a player sees who looks a gun over. */
+    @GameTest(template = "gametest/empty", batch = "magazines")
+    public static void whatThereIsToSee(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m4a1", 0, false);
+        s.carry(magazine(Size.EXTENDED, rounds(AP, 1, HP, 9)));
+        reload(s);
+        s.bolt();
+        h.assertTrue(Loads.inMagazine(s.gun) == 9 && Loads.inChamber(s.gun) == 1 && Loads.holds(s.gun) == 40, Loads.inMagazine(s.gun) + "+" + Loads.inChamber(s.gun) + " of " + Loads.holds(s.gun));
+        h.assertTrue(Loads.nextIn(s.gun).equals(Optional.of(ApocGuns.id("armor_piercing"))) && !Magazines.without(s.gun), "next is " + Loads.nextIn(s.gun));
+        s.fire(1);
+        h.assertTrue(Loads.nextIn(s.gun).equals(Optional.of(ApocGuns.id("hollow_point"))), "then " + Loads.nextIn(s.gun));
+        s.item.unloadAmmo(s.gun, s.player, false, -1);
+        h.assertTrue(Loads.inMagazine(s.gun) == 0 && Magazines.without(s.gun), "unloaded, it has a magazine yet");
+        s.leave();
+        Shooter pump = new Shooter(h, "m870", 4, true);
+        h.assertTrue(Loads.inMagazine(pump.gun) == 4 && Loads.inChamber(pump.gun) == 1 && Loads.nextIn(pump.gun).isEmpty() && !Magazines.without(pump.gun), "a pump gun: " + Loads.inMagazine(pump.gun) + "+" + Loads.inChamber(pump.gun));
+        pump.leave();
+    }
+
     /** Unloaded, its magazine comes out with what is in it, and the one in the chamber after it; there is no more where they were. */
     @GameTest(template = "gametest/empty", batch = "magazines")
     public static void unloadedItComesOut(GameTestHelper h) {

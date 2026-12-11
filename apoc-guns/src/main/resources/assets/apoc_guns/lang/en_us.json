@@ -55,5 +55,14 @@
   "unlock.apoc_guns.explosive": "Explosive Rounds",
   "unlock.apoc_guns.slug": "Slugs",
   "unlock.apoc_guns.core_breaker": "Core-Breaker Rounds",
-  "unlock.apoc_guns.big_bore": "Big Bores"
+  "unlock.apoc_guns.big_bore": "Big Bores",
+  "gui.apoc_guns.mode.auto": "Automatic",
+  "gui.apoc_guns.mode.semi": "Semi-automatic",
+  "gui.apoc_guns.mode.burst": "Burst",
+  "gui.apoc_guns.looked.rounds": "Rounds: %s / %s",
+  "gui.apoc_guns.looked.without": "Rounds: %s, no magazine",
+  "gui.apoc_guns.looked.chambered": "%s+%s",
+  "gui.apoc_guns.looked.next": "Next: %s",
+  "gui.apoc_guns.looked.magazines": "Loaded magazines: %s",
+  "gui.apoc_guns.looked.ammunition": "Spare rounds: %s"
 }

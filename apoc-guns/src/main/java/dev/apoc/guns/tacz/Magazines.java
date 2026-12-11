@@ -83,6 +83,12 @@ public final class Magazines {
         return Optional.of(new Magazine(family, capacities().sizeFor(family, count)));
     }
 
+    /** Whether {@code gun} takes magazines and has none in it. */
+    public static boolean without(ItemStack gun) {
+        Magazine.Family family = family(gun);
+        return family != null && inserted(gun, family).isEmpty();
+    }
+
     /** How many rounds {@code gun}'s magazine holds; -1 if it takes none. One without one is taken to have the smallest. */
     public static int holds(ItemStack gun) {
         Magazine.Family family = family(gun);
