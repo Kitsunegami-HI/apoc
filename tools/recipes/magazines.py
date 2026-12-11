@@ -37,8 +37,10 @@ PARTS = {
     "extended": [("apoc_raid:screw_tin", 1), ("apoc_raid:gun_oil", 1), ("apoc_raid:tool_set", 1)],
     "drum": [("apoc_raid:screw_tin", 1), ("apoc_raid:gun_oil", 1), ("apoc_raid:tool_set", 2)],
 }
-# How likely one is to be found, next to the other things there, for each gun found there that takes it.
-WEIGHT = {"standard": 4, "extended": 1.2, "drum": 0.4}
+# How likely one is to be found, next to the other things of a sort, for each gun found there that takes it. Among weapons
+# less so: one is cheap, and any there are leave less to buy guns with.
+WEIGHT = {"ammo": 1.5, "weapon": 0.4}
+TIMES = {"standard": 1, "extended": 0.3, "drum": 0.1}
 
 # ---- the guns -------------------------------------------------------------------------------------------------------
 
@@ -137,13 +139,13 @@ def main():
     for file in sorted((DATA / "apoc_raid" / "loot_pool" / "tacz").glob("*_guns.json")):
         pool = json.loads(file.read_text(encoding="utf-8"))
         there = {e["item"]["components"]["minecraft:custom_data"]["GunId"] for e in pool["items"]}
-        items = []
-        for (ammo, kind), (guns, holds) in everything.items():
-            n = len(there.intersection(guns))
-            for size in holds if n else ():
-                full = {"apoc_guns:magazine": {"ammo": ammo, "kind": kind, "size": size}, "apoc_guns:loaded": [{"count": holds[size]}]}
-                items.append({"item": {"id": "apoc_guns:magazine", "components": full}, "weight": round(n * WEIGHT[size], 2), "worth": worth[ammo, kind, size]})
-        for sort in ("ammo", "weapon"):
+        for sort, weight in WEIGHT.items():
+            items = []
+            for (ammo, kind), (guns, holds) in everything.items():
+                n = len(there.intersection(guns))
+                for size in holds if n else ():
+                    full = {"apoc_guns:magazine": {"ammo": ammo, "kind": kind, "size": size}, "apoc_guns:loaded": [{"count": holds[size]}]}
+                    items.append({"item": {"id": "apoc_guns:magazine", "components": full}, "weight": round(n * weight * TIMES[size], 3), "worth": worth[ammo, kind, size]})
             if items:
                 write(f"apoc_raid/loot_pool/magazines/{file.stem.removesuffix('_guns')}_{sort}.json", structures=pool["structures"], sort=sort, items=items)
 

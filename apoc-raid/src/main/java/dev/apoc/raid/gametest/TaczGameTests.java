@@ -49,6 +49,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.validation.DirectoryValidator;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import net.neoforged.neoforge.common.conditions.ICondition;
 import net.neoforged.neoforge.common.conditions.WithConditions;
@@ -172,7 +173,9 @@ public final class TaczGameTests {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        h.assertTrue(ofFound == 86 + 4 && gone == 6 + 12, ofFound + " are of things found, " + gone + " are gone");
+        // apoc-guns has those of the ammo mods left out altogether.
+        int wantGone = ModList.get().isLoaded("apoc_guns") ? 12 : 6 + 12;
+        h.assertTrue(ofFound == 86 + 4 && gone == wantGone, ofFound + " are of things found, " + gone + " are gone");
         h.succeed();
     }
 

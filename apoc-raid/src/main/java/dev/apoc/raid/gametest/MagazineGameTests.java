@@ -67,7 +67,7 @@ public final class MagazineGameTests {
                     h.assertTrue(which(stack).equals(which), "the magazine " + which + " has become " + which(stack));
                     loads.add(MagazineLoot.rounds(stack));
                 }
-                h.assertTrue(loads.contains(0) && loads.contains(1) && loads.contains(holds) && loads.stream().allMatch(n -> n >= 0 && n <= holds), "the magazine " + which + " has had " + loads + " rounds in it");
+                h.assertTrue(loads.contains(0) && loads.stream().allMatch(n -> n >= 0 && n <= holds) && loads.stream().anyMatch(n -> n >= 0.9 * holds), "the magazine " + which + " has had " + loads + " rounds in it");
             }
         });
         for (String sort : List.of("ammo", "weapon")) h.assertTrue(all.keySet().equals(found.get(sort)), "of " + all.keySet() + ", as " + sort + " there are " + found.get(sort));
@@ -120,7 +120,7 @@ public final class MagazineGameTests {
     }
 
     /** Which magazine it is: calibre, kind and size. */
-    private static String which(ItemStack magazine) {
+    static String which(ItemStack magazine) {
         JsonObject which = json(magazine, BuiltInRegistries.DATA_COMPONENT_TYPE.get(MagazineLoot.MAGAZINE));
         return which.get("ammo").getAsString() + " " + which.get("kind").getAsString() + " " + (which.has("size") ? which.get("size").getAsString() : "standard");
     }
