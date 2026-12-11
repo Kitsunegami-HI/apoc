@@ -212,6 +212,31 @@ public final class BenchGameTests {
             NeoForge.EVENT_BUS.unregister(refuse);
         }
         h.assertTrue(b.menu.stroke() == 0, "it was pressed");
+        b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
+        b.tick(Lever.GOOD);
+        NeoForge.EVENT_BUS.addListener(refuse);
+        try {
+            b.menu.clickMenuButton(b.player, BenchMenu.LET_GO);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(refuse);
+        }
+        b.tick(Lever.LENGTH);
+        h.assertTrue(b.menu.stroke() == 0 && b.menu.at() == 0, "it was pressed, by one refused since: at stroke " + b.menu.stroke() + ", " + b.menu.at());
+        h.succeed();
+    }
+
+    /** Some of it taken away at the last, in the same tick as the lever is let go, nothing is made of the rest. */
+    @GameTest(template = "gametest/empty", batch = "bench")
+    public static void nothingIsMadeOfTooLittle(GameTestHelper h) {
+        Bench b = new Bench(h, "Kim");
+        b.choose(AP, RIFLE);
+        b.put(Items.COPPER_INGOT, 2, Items.FLINT, 1, Items.GUNPOWDER, 2, Items.IRON_INGOT, 1);
+        for (int i = 0; i < Lever.STROKES - 1; i++) b.press(Lever.GOOD);
+        b.menu.clickMenuButton(b.player, BenchMenu.HOLD);
+        b.tick(Lever.GOOD);
+        b.menu.slots.get(3).remove(1);
+        b.menu.clickMenuButton(b.player, BenchMenu.LET_GO);
+        h.assertTrue(b.made().isEmpty() && b.left(0) == 2, "it made " + b.made() + " of too little");
         h.succeed();
     }
 
