@@ -2,6 +2,7 @@
   "spread": 2.1,
   "burst": [2, 4],
   "pause": [30, 50],
+  "gun": [0.25, 0.6],
   "armor": [
     {"weight": 3, "chest": "minecraft:leather_chestplate"},
     {"weight": 3, "head": "minecraft:chainmail_helmet", "chest": "minecraft:chainmail_chestplate"},

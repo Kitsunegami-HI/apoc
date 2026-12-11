@@ -1,6 +1,7 @@
 package dev.apoc.mobs.gametest;
 
 import com.google.gson.JsonElement;
+import dev.apoc.lib.service.GunWear;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
@@ -89,6 +90,57 @@ public final class BanditGameTests {
                 copy.discard();
             }
         }
+        h.succeed();
+    }
+
+    /** Its gun is as worn as those of its tier are, if a mod wears guns; each tier's are worn, and the better the less. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "bandit-guns")
+    public static void itsGunIsWorn(GameTestHelper h) {
+        Map<Item, Double> worn = new HashMap<>();
+        List<Double> means = new ArrayList<>();
+        Bandit.setWearForTests(new GunWear() {
+            @Override
+            public boolean wears(ItemStack stack) {
+                return true;
+            }
+
+            @Override
+            public double left(ItemStack stack) {
+                return 1;
+            }
+
+            @Override
+            public double most(ItemStack stack) {
+                return 1;
+            }
+
+            @Override
+            public double repair(ItemStack stack, double amount, double loss) {
+                return 0;
+            }
+
+            @Override
+            public void wearTo(ItemStack stack, double left) {
+                worn.put(stack.getItem(), left);
+            }
+        });
+        try {
+            for (ResourceLocation tier : TIERS) {
+                BanditTier.Share gun = BanditTier.LOADER.get(tier).orElseThrow().gun();
+                h.assertTrue(gun.max() < 1 && gun.min() > 0, "those of " + tier + " have guns with " + gun);
+                means.add(gun.min() + gun.max());
+                for (int i = 0; i < 10; i++) {
+                    worn.clear();
+                    Bandit b = bandit(h, new Vec3(8.5, 0, 8.5), tier);
+                    Double left = worn.get(b.getMainHandItem().getItem());
+                    h.assertTrue(left != null && left >= gun.min() && left <= gun.max(), "one of " + tier + " has a gun with " + left + " left");
+                    b.discard();
+                }
+            }
+        } finally {
+            Bandit.setWearForTests(null);
+        }
+        h.assertTrue(means.equals(means.stream().sorted().toList()), "they have " + means);
         h.succeed();
     }
 

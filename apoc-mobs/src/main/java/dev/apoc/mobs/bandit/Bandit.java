@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.service.GunWear;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.Targets;
@@ -7,6 +8,8 @@ import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
 import dev.apoc.mobs.entity.Infected;
+import java.util.function.Supplier;
+import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
@@ -50,6 +53,8 @@ public class Bandit extends Monster {
     public static final int SKINS = 3;
     /** How far from where it was put it wanders, in blocks. */
     private static final int HOME = 16;
+    /** What wears guns. */
+    private static Supplier<GunWear> wear = GunWear::get;
 
     private static final EntityDataAccessor<Integer> SKIN = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
@@ -143,10 +148,17 @@ public class Bandit extends Monster {
         setHealth(getMaxHealth());
         entityData.set(SKIN, random.nextInt(SKINS));
         setLeftHanded(false); // guns are made for the right
-        give(EquipmentSlot.MAINHAND, BanditArms.pick(tier, random));
+        ItemStack weapon = BanditArms.pick(tier, random);
+        wear.get().wearTo(weapon, data.gun().sample(random));
+        give(EquipmentSlot.MAINHAND, weapon);
         hands.load();
         data.outfit(random).forEach((slot, armor) -> give(slot, armor.copy()));
         restrictTo(blockPosition(), HOME);
+    }
+
+    /** For tests: what wears guns, in place of its provider; null puts the provider back. */
+    public static void setWearForTests(@Nullable GunWear other) {
+        wear = other == null ? GunWear::get : () -> other;
     }
 
     /** It drops all it has, as it has it. */
