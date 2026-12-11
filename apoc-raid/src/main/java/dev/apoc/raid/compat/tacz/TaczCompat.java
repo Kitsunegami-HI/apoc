@@ -9,12 +9,13 @@ import dev.apoc.raid.noise.Gunshots;
 import it.unimi.dsi.fastutil.Pair;
 import net.minecraft.world.entity.LivingEntity;
 
-/** Timeless and Classics Zero (built against 1.2.0-hotfix2): its shots are heard. Loaded only when it is installed. */
+/** Timeless and Classics Zero (built against 1.2.0-hotfix2): its shots are heard, and its guns found. Loaded only when it is installed. */
 public final class TaczCompat {
     private TaczCompat() {}
 
     public static void init() {
         GunMods.listen("tacz", GunFirePostEvent.class, TaczCompat::onShot);
+        GunMods.loot("tacz", new TaczLoot());
     }
 
     /** After each bullet. */

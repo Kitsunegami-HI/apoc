@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
+  "structures": ["#apoc_raid:guns/cold_war"],
+  "sort": "ammo",
+  "items": [
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:9mm"}}}, "max": 30, "worth": 0.39},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:545x39"}}}, "max": 30, "worth": 0.59},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:556x45"}}}, "max": 30, "worth": 0.65},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:58x42"}}}, "max": 30, "worth": 0.73},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:762x39"}}}, "max": 30, "worth": 0.83},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:762x54"}}}, "max": 30, "worth": 0.97},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:308"}}}, "max": 30, "worth": 1.19},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:30_06"}}}, "max": 30, "worth": 1.41},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:12g"}}}, "max": 12, "worth": 2.63}
+  ]
+}

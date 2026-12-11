@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
+  "structures": ["#apoc_raid:guns/cold_war"],
+  "sort": "weapon",
+  "items": [
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_rmr_dot"}}}, "weight": 1, "worth": 18.38},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sight_t2"}}}, "weight": 1, "worth": 26.93},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:laser_compact"}}}, "weight": 1, "worth": 31.5},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_acog_ta31"}}}, "weight": 1, "worth": 60.9},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:grip_cobra"}}}, "weight": 1, "worth": 60.9},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:muzzle_silencer_ptilopsis"}}}, "weight": 1, "worth": 61.95},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:extended_mag_1"}}}, "weight": 1, "worth": 92.4},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:scope_elcan_4x"}}}, "weight": 1, "worth": 93.45},
+    {"item": {"id": "tacz:attachment", "components": {"minecraft:custom_data": {"AttachmentId": "tacz:sniper_extended_mag_1"}}}, "weight": 1, "worth": 113.4}
+  ]
+}

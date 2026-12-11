@@ -3,16 +3,20 @@ package dev.apoc.raid.compat;
 import com.mojang.logging.LogUtils;
 import dev.apoc.raid.compat.superbwarfare.SuperbWarfareCompat;
 import dev.apoc.raid.compat.tacz.TaczCompat;
+import dev.apoc.raid.loot.GunLoot;
+import dev.apoc.raid.loot.LootByValue;
 import java.util.function.Consumer;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import org.slf4j.Logger;
 
 /**
- * The gun mods raid hears ({@code dev.apoc.raid.noise.Gunshots}). Each one's classes are touched only if it is installed;
- * if it turns out to be another version than raid was built against, with something missing, raid stops hearing it, with
- * a line in the log.
+ * The gun mods raid hears ({@code dev.apoc.raid.noise.Gunshots}) and finds guns of ({@link GunLoot}). Each one's classes are touched only if it is installed;
+ * if it turns out to be another version than raid was built against, with something missing, raid leaves it alone, with a
+ * line in the log.
  */
 public final class GunMods {
     private static final Logger LOG = LogUtils.getLogger();
@@ -52,7 +56,38 @@ public final class GunMods {
         });
     }
 
+    /** Asks {@code loot} about the things found, until something of {@code mod}'s turns out to be missing. */
+    public static void loot(String mod, GunLoot loot) {
+        LootByValue.guns(new GunLoot() {
+            private boolean off;
+
+            @Override
+            public boolean known(ItemStack stack) {
+                try {
+                    return off || loot.known(stack);
+                } catch (LinkageError e) {
+                    stop(e);
+                    return true;
+                }
+            }
+
+            @Override
+            public void found(ItemStack stack, RandomSource random) {
+                try {
+                    if (!off) loot.found(stack, random);
+                } catch (LinkageError e) {
+                    stop(e);
+                }
+            }
+
+            private void stop(LinkageError e) {
+                off = true;
+                unlinked(mod, e);
+            }
+        });
+    }
+
     private static void unlinked(String mod, LinkageError e) {
-        LOG.warn("apoc-raid does not know this version of {}, and does not hear its shots: {}", mod, e.toString());
+        LOG.warn("apoc-raid does not know this version of {}, and leaves it alone: {}", mod, e.toString());
     }
 }

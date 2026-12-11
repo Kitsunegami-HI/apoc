@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
+  "structures": ["#apoc_raid:guns/old"],
+  "sort": "ammo",
+  "items": [
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:22wmr"}}}, "max": 32, "worth": 0.19},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:45acp"}}}, "max": 30, "worth": 0.65},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:792x57"}}}, "max": 16, "worth": 0.94},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:45_70"}}}, "max": 16, "worth": 1.78},
+    {"item": {"id": "tacz:ammo", "components": {"minecraft:custom_data": {"AmmoId": "tacz:12g"}}}, "max": 12, "worth": 2.63}
+  ]
+}

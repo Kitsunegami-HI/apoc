@@ -1,0 +1,6 @@
+{
+  "theme": "apoc_raid:gametest/village",
+  "structures": ["#minecraft:village"],
+  "sort": "gametest",
+  "items": [{ "item": "minecraft:wet_sponge" }]
+}

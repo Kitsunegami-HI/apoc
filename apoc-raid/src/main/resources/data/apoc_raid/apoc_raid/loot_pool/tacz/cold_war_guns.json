@@ -1,0 +1,27 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "tacz" }],
+  "structures": ["#apoc_raid:guns/cold_war"],
+  "sort": "weapon",
+  "items": [
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:cz75"}}}, "worth": 71.4},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:tec_9"}}}, "worth": 85.05},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:b93r"}}}, "worth": 95.81},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:uzi"}}}, "worth": 134.4},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:hk_mp5a5"}}}, "worth": 153.3},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m870"}}}, "worth": 120.75},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:spas_12"}}}, "worth": 643.13},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:sks_tactical"}}}, "worth": 187.95},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:type_81"}}}, "worth": 130.73},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:ak47"}}}, "worth": 175.88},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:ak74m"}}}, "worth": 124.95},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m16a1"}}}, "worth": 145.43},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m16a4"}}}, "worth": 163.28},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m4a1"}}}, "worth": 173.25},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:aug"}}}, "worth": 177.98},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:qbz_95"}}}, "worth": 198.98},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:fn_fal"}}}, "worth": 381.68},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:hk_g3"}}}, "worth": 374.85},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:m700"}}}, "worth": 240.45},
+    {"item": {"id": "tacz:modern_kinetic_gun", "components": {"minecraft:custom_data": {"GunId": "tacz:svd"}}}, "worth": 636.3}
+  ]
+}

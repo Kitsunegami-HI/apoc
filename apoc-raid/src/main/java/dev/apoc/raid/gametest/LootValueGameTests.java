@@ -28,17 +28,20 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.locale.Language;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.structure.BuiltinStructures;
 import net.minecraft.world.level.levelgen.structure.Structure;
@@ -95,6 +98,8 @@ public final class LootValueGameTests {
             h.assertTrue(seen.stream().max(Comparator.naturalOrder()).orElseThrow() == quality, "for " + budget + " there are " + seen);
         });
         h.assertTrue(LootByValue.spend(1, List.of(entry(Items.STONE, 1)), random).isEmpty(), "something for less than it is worth");
+        h.assertTrue(LootByValue.spend(61, List.of(entry(Items.STONE, 1)), random).isEmpty(), "a trifle");
+        h.assertFalse(LootByValue.spend(59, List.of(entry(Items.STONE, 1)), random).isEmpty(), "no trifle, and it is left out");
         h.assertTrue(LootByValue.spend(100, List.of(), random).isEmpty(), "something out of nothing");
         h.succeed();
     }
@@ -165,6 +170,20 @@ public final class LootValueGameTests {
         h.succeed();
     }
 
+    /** A pool that names structures, an id or a tag, is for those alone. */
+    @GameTest(template = EMPTY)
+    public static void somePoolsAreForSomeStructures(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos at = h.absolutePos(BlockPos.ZERO);
+        List<String> sort = List.of("gametest");
+        h.assertTrue(LootPool.at(level, at, sort).isEmpty(), "in no structure there is " + LootPool.at(level, at, sort));
+        List<LootPool.Entry> pyramid = LootPool.at(level, stands(level, at.offset(4000, 0, 400), BuiltinStructures.DESERT_PYRAMID), sort);
+        h.assertTrue(pyramid.size() == 1 && pyramid.getFirst().item().is(Items.SPONGE), "in a pyramid there is " + pyramid);
+        List<LootPool.Entry> village = LootPool.at(level, stands(level, at.offset(4400, 0, 400), BuiltinStructures.VILLAGE_PLAINS), sort);
+        h.assertTrue(village.size() == 1 && village.getFirst().item().is(Items.WET_SPONGE), "in a village there is " + village);
+        h.succeed();
+    }
+
     /** Has the chunks remember a structure at {@code at}; returns a place in it. */
     private static BlockPos stands(ServerLevel level, BlockPos at, net.minecraft.resources.ResourceKey<Structure> kind) {
         Structure structure = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getOrThrow(kind);
@@ -219,31 +238,34 @@ public final class LootValueGameTests {
 
     /**
      * Not a test: with {@code -PlootMeasure} it logs what each kind of container holds in each sort of place, a thousand
-     * rolls each. Put apoc-trade's jar in {@code run/mods} for the real prices.
+     * rolls each. For the real prices put apoc-trade's jar in {@code run/mods}; for guns, with {@code -PcompatTests} too,
+     * it and TaCZ's in {@code run/compat/mods}.
      */
     @GameTest(template = EMPTY, timeoutTicks = 2000)
     public static void measure(GameTestHelper h) {
         if (System.getProperty("apoc.raid.loot_measure") != null) {
             Map<String, Double> places = new LinkedHashMap<>();
             places.put("wild 0.7", 0.7);
-            places.put("outpost 1", 1.0);
-            places.put("camp 1.2", 1.2);
-            places.put("strongpoint 1.5", 1.5);
-            places.put("base 2", 2.0);
-            places.put("bunker 2.5", 2.5);
-            places.put("outpost+storage 1.5", 1.5);
-            places.put("strongpoint+armory 3", 3.0);
-            places.put("base+green/armory 4", 4.0);
-            places.put("base+yellow 5", 5.0);
-            places.put("base+blue 6", 6.0);
-            places.put("bunker+red 10", 10.0);
-            places.put("bunker+purple 12.5", 12.5);
+            places.put("outpost 1 old", 1.0);
+            places.put("camp 1.2 old", 1.2);
+            places.put("strongpoint 1.5 old cold_war", 1.5);
+            places.put("base 2 cold_war modern", 2.0);
+            places.put("bunker 2.5 modern", 2.5);
+            places.put("outpost+storage 1.5 old", 1.5);
+            places.put("strongpoint+armory 3 old cold_war", 3.0);
+            places.put("base+green/armory 4 cold_war modern", 4.0);
+            places.put("base+yellow 5 cold_war modern", 5.0);
+            places.put("base+blue 6 cold_war modern", 6.0);
+            places.put("bunker+armory 5 modern", 5.0);
+            places.put("bunker+red 10 modern", 10.0);
+            places.put("bunker+purple 12.5 modern", 12.5);
+            places.put("bunker+purple+radiation 16.25 modern", 16.25);
             RandomSource random = RandomSource.create(1);
             places.forEach((place, times) -> {
                 StringBuilder line = new StringBuilder("LOOT\t" + place);
                 for (ResourceLocation id : ContainerTypes.BUILT_IN) {
                     ContainerType kind = ContainerTypes.get(id).orElseThrow();
-                    List<LootPool.Entry> pool = pool(kind);
+                    List<LootPool.Entry> pool = pool(kind, place);
                     double budget = 20 * times * kind.value(), sum = 0;
                     int things = 0;
                     Map<String, Integer> counts = new TreeMap<>();
@@ -251,25 +273,39 @@ public final class LootValueGameTests {
                         List<ItemStack> bought = LootByValue.spend(budget, pool, random);
                         sum += worth(bought, pool);
                         things += bought.size();
-                        for (ItemStack s : bought) counts.merge(BuiltInRegistries.ITEM.getKey(s.getItem()).getPath(), 1, Integer::sum);
+                        for (ItemStack s : bought) counts.merge(called(s), 1, Integer::sum);
+                        for (String any : List.of("gun ", "attachment ")) {
+                            if (bought.stream().anyMatch(s -> called(s).startsWith(any))) counts.merge("ANY " + any, 1, Integer::sum);
+                        }
                     }
                     line.append(String.format(Locale.ROOT, "\t%s %.0f/%.0f (%.1f)", id.getPath(), sum / 1000, budget, things / 1000.0));
                     List<Map.Entry<String, Integer>> top = new ArrayList<>(counts.entrySet());
                     top.sort(Map.Entry.<String, Integer>comparingByValue().reversed());
-                    LOG.info("LOOTLIST\t{}\t{}\t{}", place, id.getPath(), top.stream().limit(12).map(e -> e.getKey() + " " + e.getValue() / 10 + "%").collect(Collectors.joining(", ")));
+                    LOG.info("LOOTLIST\t{}\t{}\t{}", place, id.getPath(), top.stream().limit(16).map(e -> e.getKey() + " " + e.getValue() / 10 + "%").collect(Collectors.joining(", ")));
                 }
                 LOG.info(line.toString());
             });
             for (LootPool pool : LootPool.LOADER.entries().values()) {
-                LOG.info("LOOTWORTH\t{}\t{}", pool.sort(), pool.items().stream().map(e -> BuiltInRegistries.ITEM.getKey(e.item().getItem()).getPath() + " "
+                LOG.info("LOOTWORTH\t{}\t{}", pool.sort(), pool.items().stream().map(e -> called(e.item()) + " "
                         + String.format(Locale.ROOT, "%.1f", LootByValue.worth(e))).collect(Collectors.joining(", ")));
             }
         }
         h.succeed();
     }
 
-    private static List<LootPool.Entry> pool(ContainerType kind) {
+    /** Everything of the kind's sorts in a place whose name says which guns it has. */
+    private static List<LootPool.Entry> pool(ContainerType kind, String place) {
         return LootPool.LOADER.entries().values().stream().filter(p -> p.theme().equals(LootPool.MILITARY) && kind.sorts().contains(p.sort()))
+                .filter(p -> p.structures().isEmpty() || p.structures().stream().anyMatch(s -> List.of(place.split(" ")).contains(s.id().getPath().replace("guns/", ""))))
                 .flatMap(p -> p.items().stream()).toList();
+    }
+
+    /** What a thing is: for a gun mod's, which. */
+    private static String called(ItemStack stack) {
+        CompoundTag data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        for (String kind : List.of("GunId", "AmmoId", "AttachmentId")) {
+            if (data.contains(kind)) return kind.replace("Id", "").toLowerCase(Locale.ROOT) + " " + data.getString(kind);
+        }
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
     }
 }
