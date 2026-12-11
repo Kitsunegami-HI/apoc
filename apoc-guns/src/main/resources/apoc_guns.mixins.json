@@ -5,8 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AbstractGunItemMixin",
+    "AttachmentDataUtilsMixin",
     "GunAmmoUnloadHelperMixin",
     "ModernKineticGunItemMixin"
+  ],
+  "client": [
+    "client.ClientAmmoCountMixin"
   ],
   "injectors": {
     "defaultRequire": 0

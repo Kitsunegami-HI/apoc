@@ -1,5 +1,5 @@
 {
-  "itemGroup.apoc_guns.rounds": "特种弹",
+  "itemGroup.apoc_guns.rounds": "弹匣和特种弹",
   "item.apoc_guns.round": "%1$s · %2$s",
   "gui.apoc_guns.run": "%s ×%s",
   "gui.apoc_guns.then": "，",
@@ -18,5 +18,18 @@
   "round.apoc_guns.slug": "独头弹",
   "round.apoc_guns.slug.desc": "一颗大弹丸，打得远、打得准。",
   "round.apoc_guns.core_breaker": "破核弹",
-  "round.apoc_guns.core_breaker.desc": "打在感染体身上哪里，都算打中术式核。"
+  "round.apoc_guns.core_breaker.desc": "打在感染体身上哪里，都算打中术式核。",
+  "item.apoc_guns.magazine": "弹匣",
+  "item.apoc_guns.magazine.standard": "%1$s弹匣 · %2$s",
+  "item.apoc_guns.magazine.extended": "%1$s扩容弹匣 · %2$s",
+  "item.apoc_guns.magazine.drum": "%1$s弹鼓 · %2$s",
+  "gui.apoc_guns.holds": "弹数：%s/%s",
+  "magazine.apoc_guns.kind.pistol": "手枪",
+  "magazine.apoc_guns.kind.smg": "冲锋枪",
+  "magazine.apoc_guns.kind.rifle": "步枪",
+  "magazine.apoc_guns.kind.dmr": "射手步枪",
+  "magazine.apoc_guns.kind.sniper": "狙击枪",
+  "magazine.apoc_guns.kind.shotgun": "霰弹枪",
+  "magazine.apoc_guns.kind.mg": "机枪",
+  "magazine.apoc_guns.kind.rpg": "发射器"
 }

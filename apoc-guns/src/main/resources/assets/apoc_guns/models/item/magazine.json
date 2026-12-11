@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {"layer0": "apoc_guns:item/magazine"},
+  "overrides": [
+    {"predicate": {"apoc_guns:size": 0.5}, "model": "apoc_guns:item/magazine_extended"},
+    {"predicate": {"apoc_guns:size": 1}, "model": "apoc_guns:item/magazine_drum"}
+  ]
+}
