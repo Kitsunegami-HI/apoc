@@ -43,7 +43,7 @@ import org.lwjgl.opengl.GL30;
  * <ol>
  *     <li>the atmosphere ({@link AtmosphereRenderer}): haze and flashes, particles, its grade and lens surface; and
  *     beams of light ({@link LightBeams}), after the particles and before the grade;</li>
- *     <li>how the player sees ({@link Views}): in the dark, by a lamp, or through goggles;</li>
+ *     <li>how the player sees ({@link Views}): in the dark, by a lamp, or through goggles or a thermal imager;</li>
  *     <li>depth of field ({@link ScreenFocus}): needs the depth, copied just before translucent terrain;</li>
  *     <li>blur ({@link ScreenBlur});</li>
  *     <li>how it looks to a player who is unwell ({@link Malaise});</li>
@@ -62,6 +62,8 @@ public final class FxPasses {
 
     /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere and the beams. */
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
+    /** What is warm, for a thermal imager ({@link Views}); half the size of the screen. */
+    private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
     /** {@code airDepth}: local lights, the atmosphere, the beams or a view need the two copies of the depth. */
     private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, views, airDepth, unwell;
@@ -88,6 +90,10 @@ public final class FxPasses {
             halfB = fit(halfB, halfA.width, halfA.height, false, false);
             halfA.setFilterMode(GL11.GL_LINEAR);
             halfB.setFilterMode(GL11.GL_LINEAR);
+        }
+        if (views && Views.thermal()) {
+            heat = fit(heat, halfA.width, halfA.height, true, false);
+            heat.setFilterMode(GL11.GL_LINEAR);
         }
         if (wantDepth) depth = fit(depth, main.width, main.height, true, main.isStencilEnabled());
         if (airDepth) near = fit(near, main.width, main.height, true, main.isStencilEnabled());
@@ -166,7 +172,7 @@ public final class FxPasses {
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);
-            if (views) ViewPass.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, INV_VIEW_PROJ);
+            if (views) ViewPass.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, heat, VIEW_PROJ, INV_VIEW_PROJ);
         }
 
         Timed<ScreenFocus> focus = ScreenState.focus();

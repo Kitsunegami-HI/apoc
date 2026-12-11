@@ -2,8 +2,13 @@ package dev.apoc.fx.client.gametest;
 
 import com.mojang.logging.LogUtils;
 import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.client.view.Heat;
 import dev.apoc.fx.client.view.ViewPass;
 import dev.apoc.fx.client.view.Views;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -19,8 +24,9 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -31,25 +37,31 @@ import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.WallTorchBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.levelgen.feature.ConfiguredFeature;
 import org.slf4j.Logger;
 
 /**
  * Development only: some woods at night, a house in them with a lit window and a torch by its door, and zombies, looked
- * at with the bare eye, by a torch and through the goggles ({@link Views}). To the east, where the moon is rising.
+ * at with the bare eye, by a torch and through the goggles ({@link Views}). To the east, where the moon is rising. For
+ * the thermal imager there are people and animals as well.
  */
 public final class ViewScenes {
     private static final Logger LOG = LogUtils.getLogger();
     /** For everything to ease in; for the first, for the woods to arrive as well. */
-    static final int WAIT = 70, FIRST_WAIT = 160, TIMED_END = 270;
+    static final int WAIT = 70, FIRST_WAIT = 160, TIMED_END = 270, THERMAL_TIMED_END = 160;
     private static final int TIMED_FROM = 60, TIMED_HALF = 160, NIGHT = 14200, NOON = 6000;
     private static final int X = 100, GROUND = -61, Z = 100, YAW = -90, PITCH = -3;
+    /** On everything alive in them. */
+    private static final String MARK = "apoc_fx.view_scene";
+    private static final List<Long> HEAT_TIMES = new ArrayList<>();
 
     private ViewScenes() {}
 
     static void clear() {
         Views.hide();
         Views.darkness(false);
+        Views.lamp(false);
     }
 
     static void build(ServerLevel level) {
@@ -69,6 +81,7 @@ public final class ViewScenes {
             }
         }
         house(level);
+        pool(level);
         tree(level, TreeFeatures.OAK, 10, 9);
         tree(level, TreeFeatures.BIRCH, 16, 13);
         tree(level, TreeFeatures.BIRCH, 24, -2);
@@ -126,6 +139,13 @@ public final class ViewScenes {
         }
     }
 
+    /** One block deep, to wade in. */
+    private static void pool(ServerLevel level) {
+        for (BlockPos at : BlockPos.betweenClosed(X + 6, GROUND, Z - 8, X + 8, GROUND + 1, Z - 5)) {
+            put(level, at.getX(), at.getY(), at.getZ(), (at.getY() == GROUND ? Blocks.WATER : Blocks.AIR).defaultBlockState());
+        }
+    }
+
     private static void tree(ServerLevel level, ResourceKey<ConfiguredFeature<?, ?>> kind, int ahead, int right) {
         int x = X + ahead, z = Z + right, y = top(x, z);
         put(level, x, y, z, Blocks.GRASS_BLOCK.defaultBlockState());
@@ -140,6 +160,14 @@ public final class ViewScenes {
 
     /** The player in the woods at this time, with zombies 8 and 20 blocks off (not by day: they burn); then {@code look}. */
     private static void look(int time, Runnable look) {
+        look(time, level -> {
+            if (time == NOON) return;
+            mob(level, EntityType.ZOMBIE, 8, 1.5f);
+            mob(level, EntityType.ZOMBIE, 20, -0.5f);
+        }, look);
+    }
+
+    private static void look(int time, Consumer<ServerLevel> mobs, Runnable look) {
         Minecraft mc = Minecraft.getInstance();
         MinecraftServer server = mc.getSingleplayerServer();
         if (server == null) return;
@@ -148,11 +176,8 @@ public final class ViewScenes {
             ServerLevel level = server.overworld();
             level.setDayTime(time);
             server.setDifficulty(Difficulty.NORMAL, true);
-            for (Zombie z : level.getEntities(EntityType.ZOMBIE, any -> true)) z.discard();
-            if (time != NOON) {
-                zombie(level, 8, 1.5f);
-                zombie(level, 20, -0.5f);
-            }
+            for (Entity e : level.getEntities(EntityTypeTest.forClass(Mob.class), e -> e.getTags().contains(MARK))) e.discard();
+            mobs.accept(level);
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CROSSBOW));
                 p.teleportTo(level, X + 0.5, GROUND + 1, Z + 0.5, YAW, PITCH);
@@ -161,15 +186,41 @@ public final class ViewScenes {
         look.run();
     }
 
-    private static void zombie(ServerLevel level, int ahead, float right) {
-        Zombie zombie = EntityType.ZOMBIE.create(level);
-        if (zombie == null) return;
-        zombie.moveTo(X + 0.5 + ahead, top(X + ahead, Z + Mth.floor(right)) + 1, Z + 0.5 + right, 100, 0);
-        zombie.setYBodyRot(100);
-        zombie.setYHeadRot(100);
-        zombie.setNoAi(true);
-        zombie.setPersistenceRequired();
-        level.addFreshEntity(zombie);
+    private static @Nullable Mob mob(ServerLevel level, EntityType<? extends Mob> type, float ahead, float right) {
+        Mob mob = type.create(level);
+        if (mob == null) return null;
+        mob.moveTo(X + 0.5 + ahead, top(Mth.floor(X + ahead), Z + Mth.floor(right)) + 1, Z + 0.5 + right, 100, 0);
+        mob.setYBodyRot(100);
+        mob.setYHeadRot(100);
+        mob.setNoAi(true);
+        mob.setPersistenceRequired();
+        mob.addTag(MARK);
+        level.addFreshEntity(mob);
+        return mob;
+    }
+
+    /**
+     * Warm: one with a crossbow and a cow 8 blocks off, a villager and a pig further on, one behind the window and one
+     * behind the wall beside it, one up to the waist in water, a cow half behind a tree. Cold: two zombies; and one that
+     * burns. (By day, husks: those do not burn of themselves.)
+     */
+    private static void crowd(ServerLevel level, EntityType<? extends Mob> cold) {
+        Mob armed = mob(level, EntityType.PILLAGER, 8, -1.4f);
+        if (armed != null) armed.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CROSSBOW));
+        mob(level, EntityType.COW, 8, -3.4f);
+        mob(level, EntityType.VILLAGER, 20, -0.5f);
+        mob(level, EntityType.PIG, 18, 0.8f);
+        mob(level, EntityType.VILLAGER, 13.4f, -11.6f);
+        mob(level, EntityType.VILLAGER, 13.4f, -7.6f);
+        mob(level, EntityType.COW, 12, 9.3f);
+        Mob wading = mob(level, EntityType.VILLAGER, 7, -6.4f);
+        if (wading != null) wading.setPos(wading.getX(), GROUND, wading.getZ());
+        mob(level, cold, 8, 1.5f);
+        mob(level, cold, 20, 2.7f);
+        Mob burning = mob(level, cold, 8, 3.2f);
+        if (burning == null) return;
+        burning.setInvulnerable(true);
+        burning.setRemainingFireTicks(20 * 600);
     }
 
     /** The player goes on looking there, whatever the mouse does. */
@@ -202,11 +253,69 @@ public final class ViewScenes {
         });
     }
 
+    /** What is warm and what is not, through the thermal imager. */
+    static void thermal() {
+        look(NIGHT, level -> crowd(level, EntityType.ZOMBIE), ViewScenes::showThermal);
+    }
+
+    static void thermalByDay() {
+        look(NOON, level -> crowd(level, EntityType.HUSK), ViewScenes::showThermal);
+    }
+
+    private static void showThermal() {
+        Views.darkness(true);
+        Views.show(ApocFx.id("thermal"));
+    }
+
+    /** Goggles by day. */
+    static void dazzled(String view) {
+        look(NOON, () -> {
+            Views.darkness(true);
+            Views.show(ApocFx.id(view));
+        });
+    }
+
+    /** Goggles at night, and a lamp on. */
+    static void dazzledByLamp(String view) {
+        through(view);
+        Views.lamp(true);
+    }
+
+    /** The thermal imager and twenty that are warm. */
+    static void thermalTimedStart() {
+        look(NIGHT, level -> {
+            for (int i = 0; i < 20; i++) mob(level, i % 2 == 0 ? EntityType.VILLAGER : EntityType.COW, 6 + i % 5 * 4, -5 + i / 5 * 3 + i % 5 * 0.4f);
+        }, ViewScenes::showThermal);
+        fast(true);
+    }
+
+    static void thermalTimedTick(int t) {
+        tick(t);
+        if (t == TIMED_FROM) {
+            ViewPass.timer().start();
+            HEAT_TIMES.clear();
+        }
+        if (t == TIMED_HALF) {
+            report("thermal imager");
+            LOG.info("apoc-fx view timed: the render thread's time to draw twenty that are warm {}", FrameTimer.stats(HEAT_TIMES));
+            fast(false);
+        }
+    }
+
+    static void thermalTimedFrame(int t) {
+        if (t >= TIMED_FROM && t < TIMED_HALF) HEAT_TIMES.add(Heat.took());
+    }
+
+    /** As many frames as it can. */
+    private static void fast(boolean on) {
+        Minecraft.getInstance().options.enableVsync().set(!on);
+        if (on) Minecraft.getInstance().options.framerateLimit().set(260);
+    }
+
     /** The goggles with the most to them, then the torch. */
     static void timedStart() {
         through("old_binocular");
-        Minecraft.getInstance().options.enableVsync().set(false);
-        Minecraft.getInstance().options.framerateLimit().set(260);
+        fast(true);
     }
 
     static void timedTick(int t) {
@@ -218,7 +327,7 @@ public final class ViewScenes {
         }
         if (t == TIMED_END) {
             report("torch");
-            Minecraft.getInstance().options.enableVsync().set(true);
+            fast(false);
         }
     }
 

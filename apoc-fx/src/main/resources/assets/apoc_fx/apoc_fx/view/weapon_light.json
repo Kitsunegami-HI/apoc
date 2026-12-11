@@ -1,0 +1,7 @@
+{
+  "kind": "lamp",
+  "shape": {"circles": 1, "radius": 0.36, "spread": 0.0, "softness": 0.3, "outside": 0.97, "highlights": 0.9, "vignette": 0.25, "bulge": 0.0},
+  "picture": {"light": 0.85, "gain": 1.4, "contrast": 1.08, "haze": 0.0, "phosphor": 0.0, "color": "#FBFAF2", "blur": 0.0, "lines": 0, "range": 36},
+  "grain": {"amount": 0.0, "size": 2.0, "specks": 0.0},
+  "glow": {"amount": 0.0, "threshold": 0.6, "reach": 0.03, "dazzle": 0.0}
+}

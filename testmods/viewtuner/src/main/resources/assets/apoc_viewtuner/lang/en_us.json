@@ -10,7 +10,10 @@
   "apoc_viewtuner.view.new_binocular": "New binocular",
   "apoc_viewtuner.view.quad": "Quad",
   "apoc_viewtuner.view.white_phosphor": "White phosphor quad",
+  "apoc_viewtuner.view.thermal": "Thermal imager",
   "apoc_viewtuner.view.torch": "Torch",
+  "apoc_viewtuner.view.headlamp": "Headlamp",
+  "apoc_viewtuner.view.weapon_light": "Weapon light",
   "apoc_viewtuner.night": "Dark nights",
   "apoc_viewtuner.restore": "Defaults",
   "apoc_viewtuner.restore.tip": "Back to the values this view comes with; with no view on, the night's",
@@ -62,6 +65,7 @@
   "apoc_viewtuner.dial.glow.amount": "Glow",
   "apoc_viewtuner.dial.glow.threshold": "From brightness",
   "apoc_viewtuner.dial.glow.reach": "Glow reach",
+  "apoc_viewtuner.dial.glow.dazzle": "Dazzled by light",
   "apoc_viewtuner.dial.night.strength": "Strength",
   "apoc_viewtuner.dial.night.threshold": "Below brightness",
   "apoc_viewtuner.dial.night.floor": "What is left"

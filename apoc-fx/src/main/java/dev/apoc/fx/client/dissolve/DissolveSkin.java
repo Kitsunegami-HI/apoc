@@ -4,9 +4,7 @@ import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.logging.LogUtils;
 import dev.apoc.fx.ApocFx;
-import dev.apoc.fx.mixin.CompositeRenderTypeAccess;
-import dev.apoc.fx.mixin.CompositeStateAccess;
-import dev.apoc.fx.mixin.TextureStateAccess;
+import dev.apoc.fx.client.RenderTypeTexture;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -81,7 +79,7 @@ abstract sealed class DissolveSkin {
 
     /** The texture {@code type} draws with, or null if it has none or cannot be read. */
     static @Nullable DissolveSkin of(RenderType type) {
-        ResourceLocation id = texture(type);
+        ResourceLocation id = RenderTypeTexture.of(type);
         if (id == null) return null;
         Optional<DissolveSkin> skin = SKINS.get(id);
         if (skin == null) {
@@ -89,13 +87,6 @@ abstract sealed class DissolveSkin {
             SKINS.put(id, skin);
         }
         return skin.orElse(null);
-    }
-
-    private static @Nullable ResourceLocation texture(RenderType type) {
-        if (!((Object) type instanceof CompositeRenderTypeAccess composite)) return null;
-        Object state = composite.apoc_fx$state();
-        Object shard = ((CompositeStateAccess) state).apoc_fx$texture();
-        return ((TextureStateAccess) shard).apoc_fx$texture().orElse(null);
     }
 
     private static @Nullable DissolveSkin read(ResourceLocation id) {
