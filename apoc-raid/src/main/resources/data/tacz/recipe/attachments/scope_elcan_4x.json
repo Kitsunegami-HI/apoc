@@ -1,0 +1,12 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "type": "tacz:gun_smith_table_crafting",
+  "materials": [
+    {"item": {"item": "apoc_raid:optical_lens"}, "count": 1},
+    {"item": {"item": "apoc_raid:dry_batteries"}, "count": 2},
+    {"item": {"item": "apoc_raid:screw_tin"}, "count": 2},
+    {"item": {"item": "minecraft:gold_ingot"}, "count": 2},
+    {"item": {"item": "minecraft:iron_ingot"}, "count": 1}
+  ],
+  "result": {"type": "attachment", "id": "tacz:scope_elcan_4x"}
+}

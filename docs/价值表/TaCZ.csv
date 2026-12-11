@@ -1,6 +1,6 @@
 物品,价值,怎么来的,ID,配方
-M134 转管机枪,4989.6,算的,"tacz:modern_kinetic_gun {GunId:""tacz:minigun""}",tacz:gun/minigun
-HM50B .50口径反器材步枪,2908.08,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hm50b""}",tacz:gun/hm50b
+M134 转管机枪,4990.44,算的,"tacz:modern_kinetic_gun {GunId:""tacz:minigun""}",tacz:gun/minigun
+HM50B .50口径反器材步枪,2909.34,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hm50b""}",tacz:gun/hm50b
 M107 .50口径反器材步枪,2859.78,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m107""}",tacz:gun/m107
 M95 .50口径反器材步枪,2671.83,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m95""}",tacz:gun/m95
 MRAD 狙击步枪,1528.8,算的,"tacz:modern_kinetic_gun {GunId:""tacz:mrad""}",tacz:gun/mrad
@@ -20,32 +20,32 @@ SCAR-H 战斗步枪,581.7,算的,"tacz:modern_kinetic_gun {GunId:""tacz:scar_h""
 AA12 霰弹枪,514.5,算的,"tacz:modern_kinetic_gun {GunId:""tacz:aa12""}",tacz:gun/aa12
 SPR-15 HB “射手座” 反狙击步枪,436.8,算的,"tacz:modern_kinetic_gun {GunId:""tacz:spr15hb""}",tacz:gun/spr15hb
 P90 冲锋枪,414.75,算的,"tacz:modern_kinetic_gun {GunId:""tacz:p90""}",tacz:gun/p90
-狙击弹药扩容弹匣,408.45,算的,"tacz:attachment {AttachmentId:""tacz:sniper_extended_mag_3""}",tacz:attachments/sniper_extended_mag_3
+狙击弹药扩容弹匣,408.71,算的,"tacz:attachment {AttachmentId:""tacz:sniper_extended_mag_3""}",tacz:attachments/sniper_extended_mag_3
 G36K 突击步枪,394.8,算的,"tacz:modern_kinetic_gun {GunId:""tacz:g36k""}",tacz:gun/g36k
 HK-416A5 突击步枪,394.8,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hk416d""}",tacz:gun/hk416d
 金弹药库,383.8,算的,tacz:ammo_storage_gold,
 FN FAL 战斗步枪,381.68,算的,"tacz:modern_kinetic_gun {GunId:""tacz:fn_fal""}",tacz:gun/fn_fal
 G3 战斗步枪,374.85,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hk_g3""}",tacz:gun/hk_g3
 M1014 战斗霰弹枪,374.85,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1014""}",tacz:gun/m1014
-RPG-7 火箭筒,359.63,算的,"tacz:modern_kinetic_gun {GunId:""tacz:rpg7""}",tacz:gun/rpg7
+RPG-7 火箭筒,359.1,算的,"tacz:modern_kinetic_gun {GunId:""tacz:rpg7""}",tacz:gun/rpg7
 191式 突击步枪,352.8,算的,"tacz:modern_kinetic_gun {GunId:""tacz:qbz_191""}",tacz:gun/qbz_191
 AK-12 突击步枪,336,算的,"tacz:modern_kinetic_gun {GunId:""tacz:ak12""}",tacz:gun/ak12
 RPK 轻机枪,326.55,算的,"tacz:modern_kinetic_gun {GunId:""tacz:rpk""}",tacz:gun/rpk
 MCX Spear lt 突击步枪,323.4,算的,"tacz:modern_kinetic_gun {GunId:""tacz:mcx_spear_lt""}",tacz:gun/mcx_spear_lt
 铁弹药库,317.52,算的,tacz:ammo_storage,
 M320 榴弹发射器,307.65,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m320""}",tacz:gun/m320
-.357 黄金沙漠之鹰,301.35,算的,"tacz:modern_kinetic_gun {GunId:""tacz:deagle_golden""}",tacz:gun/deagle_golden
+.357 黄金沙漠之鹰,302.4,算的,"tacz:modern_kinetic_gun {GunId:""tacz:deagle_golden""}",tacz:gun/deagle_golden
 UMP45 冲锋枪,301.35,算的,"tacz:modern_kinetic_gun {GunId:""tacz:ump45""}",tacz:gun/ump45
-重型弹药扩容弹匣,288.75,算的,"tacz:attachment {AttachmentId:""tacz:extended_mag_3""}",tacz:attachments/extended_mag_3
+重型弹药扩容弹匣,289.01,算的,"tacz:attachment {AttachmentId:""tacz:extended_mag_3""}",tacz:attachments/extended_mag_3
 .50 沙漠之鹰,273,算的,"tacz:modern_kinetic_gun {GunId:""tacz:deagle""}",tacz:gun/deagle
 永恒 .50 Z型,265.65,算的,"tacz:modern_kinetic_gun {GunId:""tacz:timeless50""}",tacz:gun/timeless50
-XM157 4-8x 火控瞄具,262.43,算的,"tacz:attachment {AttachmentId:""tacz:scope_xm157""}",tacz:attachments/scope_xm157
+XM157 4-8x 火控瞄具,261.98,算的,"tacz:attachment {AttachmentId:""tacz:scope_xm157""}",tacz:attachments/scope_xm157
 URGI 突击步枪,256.2,算的,"tacz:modern_kinetic_gun {GunId:""tacz:urgi""}",tacz:gun/urgi
 SCAR-L 突击步枪,248.85,算的,"tacz:modern_kinetic_gun {GunId:""tacz:scar_l""}",tacz:gun/scar_l
 QR-24 “原型” 突击步枪,246.75,算的,"tacz:modern_kinetic_gun {GunId:""tacz:qr_24""}",tacz:gun/qr_24
 M700 狙击步枪,240.45,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m700""}",tacz:gun/m700
-脉冲星 XL50 6-10x 热成像瞄具,236.18,算的,"tacz:attachment {AttachmentId:""tacz:scope_xl50""}",tacz:attachments/scope_xl50
-.357 黄金沙漠之鹰加长枪管,231,算的,"tacz:attachment {AttachmentId:""tacz:deagle_golden_long_barrel""}",tacz:attachments/deagle_golden_long_barrel
+脉冲星 XL50 6-10x 热成像瞄具,236.78,算的,"tacz:attachment {AttachmentId:""tacz:scope_xl50""}",tacz:attachments/scope_xl50
+.357 黄金沙漠之鹰加长枪管,231.53,算的,"tacz:attachment {AttachmentId:""tacz:deagle_golden_long_barrel""}",tacz:attachments/deagle_golden_long_barrel
 MP7A1 冲锋枪,228.9,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hk_mp7a1""}",tacz:gun/hk_mp7a1
 MK18 特种作战步枪,218.93,算的,"tacz:modern_kinetic_gun {GunId:""tacz:mk18""}",tacz:gun/mk18
 .30-06 孤星 手炮,203.7,算的,"tacz:modern_kinetic_gun {GunId:""tacz:lonetrail""}",tacz:gun/lonetrail
@@ -63,25 +63,25 @@ MP5A5 冲锋枪,153.3,算的,"tacz:modern_kinetic_gun {GunId:""tacz:hk_mp5a5""}"
 M16A1 制式步枪,145.43,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m16a1""}",tacz:gun/m16a1
 P320 手枪,143.85,算的,"tacz:modern_kinetic_gun {GunId:""tacz:p320""}",tacz:gun/p320
 Mark 5 HD 5-25x 组合式光学瞄具,140.7,算的,"tacz:attachment {AttachmentId:""tacz:scope_mk5hd""}",tacz:attachments/scope_mk5hd
-UH-1 智能数显瞄具,140.21,算的,"tacz:attachment {AttachmentId:""tacz:sight_uh1""}",tacz:attachments/sight_uh1
-全金属被甲弹,139.65,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_fmj""}",tacz:attachments/ammo_mod_fmj
+全金属被甲弹,139.91,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_fmj""}",tacz:attachments/ammo_mod_fmj
+UH-1 智能数显瞄具,139.65,算的,"tacz:attachment {AttachmentId:""tacz:sight_uh1""}",tacz:attachments/sight_uh1
 重型弹药扩容弹匣,138.6,算的,"tacz:attachment {AttachmentId:""tacz:extended_mag_2""}",tacz:attachments/extended_mag_2
-霰弹弹药扩容弹匣,136.5,算的,"tacz:attachment {AttachmentId:""tacz:shotgun_extended_mag_3""}",tacz:attachments/shotgun_extended_mag_3
+霰弹弹药扩容弹匣,137.03,算的,"tacz:attachment {AttachmentId:""tacz:shotgun_extended_mag_3""}",tacz:attachments/shotgun_extended_mag_3
 乌兹冲锋枪,134.4,算的,"tacz:modern_kinetic_gun {GunId:""tacz:uzi""}",tacz:gun/uzi
 REAP-IR 2-4x 热成像瞄具,133.35,算的,"tacz:attachment {AttachmentId:""tacz:scope_reap_ir""}",tacz:attachments/scope_reap_ir
 M1897 “堑壕清扫者”,133.35,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1897""}",tacz:gun/m1897
 81-1式 制式步枪,130.73,算的,"tacz:modern_kinetic_gun {GunId:""tacz:type_81""}",tacz:gun/type_81
 AK-74M 突击步枪,124.95,算的,"tacz:modern_kinetic_gun {GunId:""tacz:ak74m""}",tacz:gun/ak74m
 温彻斯特 1866 杠杆步枪,124.43,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1866""}",tacz:gun/m1866
-扼流器,121.8,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_choke_sg""}",tacz:attachments/muzzle_choke_sg
+扼流器,122.33,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_choke_sg""}",tacz:attachments/muzzle_choke_sg
 M870 霰弹枪,120.75,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m870""}",tacz:gun/m870
-霸王龙 重型制退器,113.4,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_trex""}",tacz:attachments/muzzle_brake_trex
-狙击弹药扩容弹匣,113.4,算的,"tacz:attachment {AttachmentId:""tacz:sniper_extended_mag_1""}",tacz:attachments/sniper_extended_mag_1
-CTR重型枪托,113.4,算的,"tacz:attachment {AttachmentId:""tacz:stock_heavy_ctr""}",tacz:attachments/stock_heavy_ctr
-CTR战术枪托,113.4,算的,"tacz:attachment {AttachmentId:""tacz:stock_tactical_ar""}",tacz:attachments/stock_tactical_ar
-旋涡 AMG 10 组合式光学瞄具,111.3,算的,"tacz:attachment {AttachmentId:""tacz:scope_amg_10""}",tacz:attachments/scope_amg_10
-斥候 4-10x 光学瞄具,111.3,算的,"tacz:attachment {AttachmentId:""tacz:scope_standard_8x""}",tacz:attachments/scope_standard_8x
-EXP3全息瞄具 ,103.53,算的,"tacz:attachment {AttachmentId:""tacz:sight_exp3""}",tacz:attachments/sight_exp3
+霸王龙 重型制退器,113.93,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_trex""}",tacz:attachments/muzzle_brake_trex
+狙击弹药扩容弹匣,113.93,算的,"tacz:attachment {AttachmentId:""tacz:sniper_extended_mag_1""}",tacz:attachments/sniper_extended_mag_1
+CTR重型枪托,113.93,算的,"tacz:attachment {AttachmentId:""tacz:stock_heavy_ctr""}",tacz:attachments/stock_heavy_ctr
+CTR战术枪托,113.93,算的,"tacz:attachment {AttachmentId:""tacz:stock_tactical_ar""}",tacz:attachments/stock_tactical_ar
+旋涡 AMG 10 组合式光学瞄具,110.78,算的,"tacz:attachment {AttachmentId:""tacz:scope_amg_10""}",tacz:attachments/scope_amg_10
+斥候 4-10x 光学瞄具,110.78,算的,"tacz:attachment {AttachmentId:""tacz:scope_standard_8x""}",tacz:attachments/scope_standard_8x
+EXP3全息瞄具 ,102.9,算的,"tacz:attachment {AttachmentId:""tacz:sight_exp3""}",tacz:attachments/sight_exp3
 Mark 4 ER/T 8x 光学瞄具,102.9,算的,"tacz:attachment {AttachmentId:""tacz:scope_mk4ert""}",tacz:attachments/scope_mk4ert
 獒犬 制退器,100.8,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_mastiff_sg""}",tacz:attachments/muzzle_brake_mastiff_sg
 弗兰基 重型枪托,100.8,算的,"tacz:attachment {AttachmentId:""tacz:stock_heavy_spas_12""}",tacz:attachments/stock_heavy_spas_12
@@ -92,23 +92,23 @@ B93R 冲锋手枪,95.81,算的,"tacz:modern_kinetic_gun {GunId:""tacz:b93r""}",t
 12号口径消音器,94.5,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_sg""}",tacz:attachments/muzzle_silencer_sg
 埃尔坎 4x 光学瞄具,93.45,算的,"tacz:attachment {AttachmentId:""tacz:scope_elcan_4x""}",tacz:attachments/scope_elcan_4x
 重型弹药扩容弹匣,92.4,算的,"tacz:attachment {AttachmentId:""tacz:extended_mag_1""}",tacz:attachments/extended_mag_1
-EOTECH 552全息瞄具 ,91.98,算的,"tacz:attachment {AttachmentId:""tacz:sight_552""}",tacz:attachments/sight_552
-先锋 A3 制退器,90.3,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_pioneer""}",tacz:attachments/muzzle_brake_pioneer
-骑士快拆消音器,89.25,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_knight_qd""}",tacz:attachments/muzzle_silencer_knight_qd
-幽影 S1 消音器,89.25,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_phantom_s1""}",tacz:attachments/muzzle_silencer_phantom_s1
-圣焰 RC1 特种作战快拆消音器,89.25,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_socom_rc1""}",tacz:attachments/muzzle_silencer_socom_rc1
-乌萨斯制式消音器,89.25,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_ursus""}",tacz:attachments/muzzle_silencer_ursus
-秃鹫.50口径消音器,89.25,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_vulture""}",tacz:attachments/muzzle_silencer_vulture
+EOTECH 552全息瞄具 ,91.35,算的,"tacz:attachment {AttachmentId:""tacz:sight_552""}",tacz:attachments/sight_552
+先锋 A3 制退器,90.83,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_pioneer""}",tacz:attachments/muzzle_brake_pioneer
+骑士快拆消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_knight_qd""}",tacz:attachments/muzzle_silencer_knight_qd
+幽影 S1 消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_phantom_s1""}",tacz:attachments/muzzle_silencer_phantom_s1
+圣焰 RC1 特种作战快拆消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_socom_rc1""}",tacz:attachments/muzzle_silencer_socom_rc1
+乌萨斯制式消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_ursus""}",tacz:attachments/muzzle_silencer_ursus
+秃鹫.50口径消音器,89.51,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_vulture""}",tacz:attachments/muzzle_silencer_vulture
 TEC 9 自动手枪,85.05,算的,"tacz:modern_kinetic_gun {GunId:""tacz:tec_9""}",tacz:gun/tec_9
-轻型弹药扩容弹匣,84,算的,"tacz:attachment {AttachmentId:""tacz:light_extended_mag_3""}",tacz:attachments/light_extended_mag_3
-RK-1 斜握把,82.95,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk1_b25u""}",tacz:attachments/grip_rk1_b25u
+轻型弹药扩容弹匣,84.53,算的,"tacz:attachment {AttachmentId:""tacz:light_extended_mag_3""}",tacz:attachments/light_extended_mag_3
+RK-1 斜握把,83.21,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk1_b25u""}",tacz:attachments/grip_rk1_b25u
+KS 战术枪托,83.21,算的,"tacz:attachment {AttachmentId:""tacz:stock_hk_slim_line""}",tacz:attachments/stock_hk_slim_line
+军科 B5 战术枪托,83.21,算的,"tacz:attachment {AttachmentId:""tacz:stock_militech_b5""}",tacz:attachments/stock_militech_b5
 LPVO 1-6倍瞄具 ,82.95,算的,"tacz:attachment {AttachmentId:""tacz:scope_lpvo_1_6""}",tacz:attachments/scope_lpvo_1_6
 QMK-152 3x 白光瞄准镜,82.95,算的,"tacz:attachment {AttachmentId:""tacz:scope_qmk152""}",tacz:attachments/scope_qmk152
 巫毒 1-6x 组合式精确瞄具,82.95,算的,"tacz:attachment {AttachmentId:""tacz:scope_vudu""}",tacz:attachments/scope_vudu
-KS 战术枪托,82.95,算的,"tacz:attachment {AttachmentId:""tacz:stock_hk_slim_line""}",tacz:attachments/stock_hk_slim_line
-军科 B5 战术枪托,82.95,算的,"tacz:attachment {AttachmentId:""tacz:stock_militech_b5""}",tacz:attachments/stock_militech_b5
-霰弹弹药扩容弹匣,79.8,算的,"tacz:attachment {AttachmentId:""tacz:shotgun_extended_mag_2""}",tacz:attachments/shotgun_extended_mag_2
-弗兰基 战术枪托,76.65,算的,"tacz:attachment {AttachmentId:""tacz:stock_tactical_spas_12""}",tacz:attachments/stock_tactical_spas_12
+霰弹弹药扩容弹匣,80.33,算的,"tacz:attachment {AttachmentId:""tacz:shotgun_extended_mag_2""}",tacz:attachments/shotgun_extended_mag_2
+弗兰基 战术枪托,76.91,算的,"tacz:attachment {AttachmentId:""tacz:stock_tactical_spas_12""}",tacz:attachments/stock_tactical_spas_12
 item.tacz.attachment,75.6,算的,"tacz:attachment {AttachmentId:""tacz:laser_peq6""}",tacz:attachments/laser_peq6
 名驹 军用制式握把,74.55,算的,"tacz:attachment {AttachmentId:""tacz:grip_vertical_military""}",tacz:attachments/grip_vertical_military
 伊兹玛什 战术枪托,74.55,算的,"tacz:attachment {AttachmentId:""tacz:stock_ak12""}",tacz:attachments/stock_ak12
@@ -116,73 +116,73 @@ SBA3 枪托,74.55,算的,"tacz:attachment {AttachmentId:""tacz:stock_sba3""}",ta
 M1911 手枪,73.76,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m1911""}",tacz:gun/m1911
 DB-4 乌萨斯,71.93,算的,"tacz:modern_kinetic_gun {GunId:""tacz:db_long""}",tacz:gun/db_long
 CZ 75 自动手枪,71.4,算的,"tacz:modern_kinetic_gun {GunId:""tacz:cz75""}",tacz:gun/cz75
-永恒 .50口径制退器,70.88,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_timeless50""}",tacz:attachments/muzzle_brake_timeless50
+永恒 .50口径制退器,71.14,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_timeless50""}",tacz:attachments/muzzle_brake_timeless50
 气旋 D2 枪口制退器,67.2,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_brake_cyclone_d2""}",tacz:attachments/muzzle_brake_cyclone_d2
 风暴 三叉戟 枪口补偿器,67.2,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_compensator_trident""}",tacz:attachments/muzzle_compensator_trident
 格洛克 17 手枪,67.2,算的,"tacz:modern_kinetic_gun {GunId:""tacz:glock_17""}",tacz:gun/glock_17
 伯莱塔 M9A4 手枪,67.2,算的,"tacz:modern_kinetic_gun {GunId:""tacz:m9a4""}",tacz:gun/m9a4
-MOE 轻型枪托,66.15,算的,"tacz:attachment {AttachmentId:""tacz:stock_moe""}",tacz:attachments/stock_moe
-RS 超轻型枪托,66.15,算的,"tacz:attachment {AttachmentId:""tacz:stock_ripstock""}",tacz:attachments/stock_ripstock
-空尖弹,63,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_hp""}",tacz:attachments/ammo_mod_hp
+MOE 轻型枪托,66.41,算的,"tacz:attachment {AttachmentId:""tacz:stock_moe""}",tacz:attachments/stock_moe
+RS 超轻型枪托,66.41,算的,"tacz:attachment {AttachmentId:""tacz:stock_ripstock""}",tacz:attachments/stock_ripstock
+空尖弹,63.26,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_hp""}",tacz:attachments/ammo_mod_hp
 石像,62.51,算的,tacz:statue,
-"PO-2 ""白面鸮"" 手枪消音器",61.95,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_ptilopsis""}",tacz:attachments/muzzle_silencer_ptilopsis
+"PO-2 ""白面鸮"" 手枪消音器",62.21,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_ptilopsis""}",tacz:attachments/muzzle_silencer_ptilopsis
+TA31 2x 先进战斗光学瞄具,61.43,算的,"tacz:attachment {AttachmentId:""tacz:scope_acog_ta31""}",tacz:attachments/scope_acog_ta31
+C79 重型光学瞄具,61.43,算的,"tacz:attachment {AttachmentId:""tacz:scope_c79""}",tacz:attachments/scope_c79
 SI 三角斜角握把,60.9,算的,"tacz:attachment {AttachmentId:""tacz:grip_cobra""}",tacz:attachments/grip_cobra
-TA31 2x 先进战斗光学瞄具,60.9,算的,"tacz:attachment {AttachmentId:""tacz:scope_acog_ta31""}",tacz:attachments/scope_acog_ta31
-C79 重型光学瞄具,60.9,算的,"tacz:attachment {AttachmentId:""tacz:scope_c79""}",tacz:attachments/scope_c79
 枪械工作台,60.43,算的,tacz:gun_smith_table,
-碳骨 C5 轻型枪托,59.85,算的,"tacz:attachment {AttachmentId:""tacz:stock_carbon_bone_c5""}",tacz:attachments/stock_carbon_bone_c5
+碳骨 C5 轻型枪托,60.11,算的,"tacz:attachment {AttachmentId:""tacz:stock_carbon_bone_c5""}",tacz:attachments/stock_carbon_bone_c5
 RK-0 垂直握把,58.8,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk0""}",tacz:attachments/grip_rk0
 塔伦 SG2 前握把,58.8,算的,"tacz:attachment {AttachmentId:""tacz:grip_vertical_talon""}",tacz:attachments/grip_vertical_talon
-幽灵 手枪消音器,57.23,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_wraith""}",tacz:attachments/muzzle_silencer_wraith
-item.tacz.attachment,56.7,算的,"tacz:attachment {AttachmentId:""tacz:laser_ngal""}",tacz:attachments/laser_ngal
-塔伦 AFG2 斜角握把,54.6,算的,"tacz:attachment {AttachmentId:""tacz:grip_magpul_afg_2""}",tacz:attachments/grip_magpul_afg_2
-P-2 战术垂直握把,54.6,算的,"tacz:attachment {AttachmentId:""tacz:grip_osovets_black""}",tacz:attachments/grip_osovets_black
-item.tacz.attachment,54.6,算的,"tacz:attachment {AttachmentId:""tacz:grip_se_5""}",tacz:attachments/grip_se_5
-item.tacz.attachment,54.6,算的,"tacz:attachment {AttachmentId:""tacz:grip_td""}",tacz:attachments/grip_td
-轻型弹药扩容弹匣,54.6,算的,"tacz:attachment {AttachmentId:""tacz:light_extended_mag_2""}",tacz:attachments/light_extended_mag_2
+幽灵 手枪消音器,56.7,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_wraith""}",tacz:attachments/muzzle_silencer_wraith
+item.tacz.attachment,56.18,算的,"tacz:attachment {AttachmentId:""tacz:laser_ngal""}",tacz:attachments/laser_ngal
+塔伦 AFG2 斜角握把,55.13,算的,"tacz:attachment {AttachmentId:""tacz:grip_magpul_afg_2""}",tacz:attachments/grip_magpul_afg_2
+P-2 战术垂直握把,55.13,算的,"tacz:attachment {AttachmentId:""tacz:grip_osovets_black""}",tacz:attachments/grip_osovets_black
+item.tacz.attachment,55.13,算的,"tacz:attachment {AttachmentId:""tacz:grip_se_5""}",tacz:attachments/grip_se_5
+item.tacz.attachment,55.13,算的,"tacz:attachment {AttachmentId:""tacz:grip_td""}",tacz:attachments/grip_td
+轻型弹药扩容弹匣,55.13,算的,"tacz:attachment {AttachmentId:""tacz:light_extended_mag_2""}",tacz:attachments/light_extended_mag_2
 FMP13 微型热成像瞄具,53.03,算的,"tacz:attachment {AttachmentId:""tacz:sight_infitac_fmp13""}",tacz:attachments/sight_infitac_fmp13
-Magpul AFG 斜角握把,50.4,算的,"tacz:attachment {AttachmentId:""tacz:grip_magpul_afg""}",tacz:attachments/grip_magpul_afg
-M4SS 战术枪托,49.35,算的,"tacz:attachment {AttachmentId:""tacz:stock_m4ss""}",tacz:attachments/stock_m4ss
-item.tacz.attachment,48.3,算的,"tacz:attachment {AttachmentId:""tacz:laser_lopro""}",tacz:attachments/laser_lopro
-M9 刺刀,47.25,算的,"tacz:attachment {AttachmentId:""tacz:bayonet_m9""}",tacz:attachments/bayonet_m9
-竞技者 4x 光学瞄具,46.2,算的,"tacz:attachment {AttachmentId:""tacz:scope_contender""}",tacz:attachments/scope_contender
+Magpul AFG 斜角握把,52.5,算的,"tacz:attachment {AttachmentId:""tacz:grip_magpul_afg""}",tacz:attachments/grip_magpul_afg
+M4SS 战术枪托,52.5,算的,"tacz:attachment {AttachmentId:""tacz:stock_m4ss""}",tacz:attachments/stock_m4ss
+item.tacz.attachment,47.78,算的,"tacz:attachment {AttachmentId:""tacz:laser_lopro""}",tacz:attachments/laser_lopro
+竞技者 4x 光学瞄具,47.25,算的,"tacz:attachment {AttachmentId:""tacz:scope_contender""}",tacz:attachments/scope_contender
+毛瑟 4x 光学瞄具,47.25,算的,"tacz:attachment {AttachmentId:""tacz:scope_98k""}",tacz:attachments/scope_98k
+M9 刺刀,46.73,算的,"tacz:attachment {AttachmentId:""tacz:bayonet_m9""}",tacz:attachments/bayonet_m9
 标靶车,46.12,算的,tacz:target_minecart,
-幻象 手枪消音器,45.15,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_mirage""}",tacz:attachments/muzzle_silencer_mirage
-毛瑟 4x 光学瞄具,44.1,算的,"tacz:attachment {AttachmentId:""tacz:scope_98k""}",tacz:attachments/scope_98k
-高爆弹,43.2,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_he""}",tacz:attachments/ammo_mod_he
-TROY 模块化斜角握把,43.05,算的,"tacz:attachment {AttachmentId:""tacz:grip_troy""}",tacz:attachments/grip_troy
+幻象 手枪消音器,45.41,算的,"tacz:attachment {AttachmentId:""tacz:muzzle_silencer_mirage""}",tacz:attachments/muzzle_silencer_mirage
+TROY 模块化斜角握把,43.31,算的,"tacz:attachment {AttachmentId:""tacz:grip_troy""}",tacz:attachments/grip_troy
+高爆弹,43.05,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_he""}",tacz:attachments/ammo_mod_he
 霰弹弹药扩容弹匣,42,算的,"tacz:attachment {AttachmentId:""tacz:shotgun_extended_mag_1""}",tacz:attachments/shotgun_extended_mag_1
 DB-2 杜林人,41.48,算的,"tacz:modern_kinetic_gun {GunId:""tacz:db_short""}",tacz:gun/db_short
-1P87 反射式瞄具,40.21,算的,"tacz:attachment {AttachmentId:""tacz:sight_1p87""}",tacz:attachments/sight_1p87
-Coyote 红点瞄准镜,40.21,算的,"tacz:attachment {AttachmentId:""tacz:sight_coyote""}",tacz:attachments/sight_coyote
+1P87 反射式瞄具,41.01,算的,"tacz:attachment {AttachmentId:""tacz:sight_1p87""}",tacz:attachments/sight_1p87
+Coyote 红点瞄准镜,41.01,算的,"tacz:attachment {AttachmentId:""tacz:sight_coyote""}",tacz:attachments/sight_coyote
 .22 943型 左轮手枪,39.72,算的,"tacz:modern_kinetic_gun {GunId:""tacz:taurus943""}",tacz:gun/taurus943
-6H3 刺刀,38.85,算的,"tacz:attachment {AttachmentId:""tacz:bayonet_6h3""}",tacz:attachments/bayonet_6h3
-老式 温彻斯特神射手瞄具,38.43,算的,"tacz:attachment {AttachmentId:""tacz:scope_1866_4x""}",tacz:attachments/scope_1866_4x
-老式 春田神射手瞄具,38.43,算的,"tacz:attachment {AttachmentId:""tacz:scope_1873_6x""}",tacz:attachments/scope_1873_6x
+6H3 刺刀,39.11,算的,"tacz:attachment {AttachmentId:""tacz:bayonet_6h3""}",tacz:attachments/bayonet_6h3
+老式 温彻斯特神射手瞄具,37.86,算的,"tacz:attachment {AttachmentId:""tacz:scope_1866_4x""}",tacz:attachments/scope_1866_4x
+老式 春田神射手瞄具,37.86,算的,"tacz:attachment {AttachmentId:""tacz:scope_1873_6x""}",tacz:attachments/scope_1873_6x
 燃烧弹,36.23,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_i""}",tacz:attachments/ammo_mod_i
-"3x 光学瞄具""复古""",35.7,算的,"tacz:attachment {AttachmentId:""tacz:scope_retro_2x""}",tacz:attachments/scope_retro_2x
-轻型弹药扩容弹匣,33.6,算的,"tacz:attachment {AttachmentId:""tacz:light_extended_mag_1""}",tacz:attachments/light_extended_mag_1
-item.tacz.attachment,31.5,算的,"tacz:attachment {AttachmentId:""tacz:laser_compact""}",tacz:attachments/laser_compact
+"3x 光学瞄具""复古""",35.24,算的,"tacz:attachment {AttachmentId:""tacz:scope_retro_2x""}",tacz:attachments/scope_retro_2x
+轻型弹药扩容弹匣,34.13,算的,"tacz:attachment {AttachmentId:""tacz:light_extended_mag_1""}",tacz:attachments/light_extended_mag_1
+item.tacz.attachment,32.03,算的,"tacz:attachment {AttachmentId:""tacz:laser_compact""}",tacz:attachments/laser_compact
 RPG-7 火箭弹,29.93,算的,"tacz:ammo {AmmoId:""tacz:rpg_rocket""}",tacz:ammo/rpg_rocket
-超压反冲弹,29.72,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_overpressure_recoil""}",tacz:attachments/ammo_mod_overpressure_recoil
-APM4s 红点反射式瞄具,28.67,算的,"tacz:attachment {AttachmentId:""tacz:sight_apm4s""}",tacz:attachments/sight_apm4s
-SRS-02 反射式瞄具,28.67,算的,"tacz:attachment {AttachmentId:""tacz:sight_srs_02""}",tacz:attachments/sight_srs_02
+超压反冲弹,29.93,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_overpressure_recoil""}",tacz:attachments/ammo_mod_overpressure_recoil
+APM4s 红点反射式瞄具,28.94,算的,"tacz:attachment {AttachmentId:""tacz:sight_apm4s""}",tacz:attachments/sight_apm4s
+SRS-02 反射式瞄具,28.94,算的,"tacz:attachment {AttachmentId:""tacz:sight_srs_02""}",tacz:attachments/sight_srs_02
 Diamond Ammo Box,28.66,算的,tacz:ammo_box {Level:2},tacz:diamond_ammo_box
-T2封闭式红点瞄具 ,26.93,算的,"tacz:attachment {AttachmentId:""tacz:sight_t2""}",tacz:attachments/sight_t2
+T2封闭式红点瞄具 ,26.31,算的,"tacz:attachment {AttachmentId:""tacz:sight_t2""}",tacz:attachments/sight_t2
 春田 1873 活门步枪,25.73,算的,"tacz:modern_kinetic_gun {GunId:""tacz:springfield1873""}",tacz:gun/springfield1873
-独头弹,25,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_slug""}",tacz:attachments/ammo_mod_slug
-OKP-7 反射式瞄具,23.42,算的,"tacz:attachment {AttachmentId:""tacz:sight_okp7""}",tacz:attachments/sight_okp7
-item.tacz.attachment,23.1,算的,"tacz:attachment {AttachmentId:""tacz:laser_nightstick""}",tacz:attachments/laser_nightstick
+独头弹,25.46,算的,"tacz:attachment {AttachmentId:""tacz:ammo_mod_slug""}",tacz:attachments/ammo_mod_slug
+OKP-7 反射式瞄具,24.21,算的,"tacz:attachment {AttachmentId:""tacz:sight_okp7""}",tacz:attachments/sight_okp7
 人形标靶,22.92,算的,tacz:target,
-T1封闭式红点瞄具 ,18.53,算的,"tacz:attachment {AttachmentId:""tacz:sight_t1""}",tacz:attachments/sight_t1
-ACRO P-1 反射式瞄具,18.38,算的,"tacz:attachment {AttachmentId:""tacz:sight_acro_pistol""}",tacz:attachments/sight_acro_pistol
-DeltaPoint 反射式瞄具,18.38,算的,"tacz:attachment {AttachmentId:""tacz:sight_deltapoint_pistol""}",tacz:attachments/sight_deltapoint_pistol
-FastFire 反射式瞄具,18.38,算的,"tacz:attachment {AttachmentId:""tacz:sight_fastfire_pistol""}",tacz:attachments/sight_fastfire_pistol
-PK06 反射式瞄具,18.38,算的,"tacz:attachment {AttachmentId:""tacz:sight_pk06_pistol""}",tacz:attachments/sight_pk06_pistol
-RMR迷你红点瞄具 ,18.38,算的,"tacz:attachment {AttachmentId:""tacz:sight_rmr_dot""}",tacz:attachments/sight_rmr_dot
-SRO 微型红点瞄具,18.38,算的,"tacz:attachment {AttachmentId:""tacz:sight_sro_dot""}",tacz:attachments/sight_sro_dot
+item.tacz.attachment,22.58,算的,"tacz:attachment {AttachmentId:""tacz:laser_nightstick""}",tacz:attachments/laser_nightstick
+T1封闭式红点瞄具 ,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_t1""}",tacz:attachments/sight_t1
+ACRO P-1 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_acro_pistol""}",tacz:attachments/sight_acro_pistol
+DeltaPoint 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_deltapoint_pistol""}",tacz:attachments/sight_deltapoint_pistol
+FastFire 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_fastfire_pistol""}",tacz:attachments/sight_fastfire_pistol
+PK06 反射式瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_pk06_pistol""}",tacz:attachments/sight_pk06_pistol
+RMR迷你红点瞄具 ,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_rmr_dot""}",tacz:attachments/sight_rmr_dot
+SRO 微型红点瞄具,18.44,算的,"tacz:attachment {AttachmentId:""tacz:sight_sro_dot""}",tacz:attachments/sight_sro_dot
 block.tacz.workbench_c,13.77,算的,"tacz:workbench_c {BlockId:""tacz:attachment_workbench""}",tacz:attachment_workbench
-RK-6 轻型阻手,11.55,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk6""}",tacz:attachments/grip_rk6
+RK-6 轻型阻手,11.81,算的,"tacz:attachment {AttachmentId:""tacz:grip_rk6""}",tacz:attachments/grip_rk6
 .50 BMG 狙击弹,9.17,算的,"tacz:ammo {AmmoId:""tacz:50bmg""}",tacz:ammo/50bmg
 40mm 榴弹,8.79,算的,"tacz:ammo {AmmoId:""tacz:40mm""}",tacz:ammo/40mm
 Gold Ammo Box,8.71,算的,tacz:ammo_box {Level:1},tacz:gold_ammo_box

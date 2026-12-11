@@ -1,0 +1,11 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
+  "type": "tacz:gun_smith_table_crafting",
+  "materials": [
+    {"item": {"item": "apoc_raid:circuit_board"}, "count": 1},
+    {"item": {"item": "apoc_raid:scrap_wiring"}, "count": 1},
+    {"item": {"item": "minecraft:iron_ingot"}, "count": 1},
+    {"item": {"item": "minecraft:redstone"}, "count": 2}
+  ],
+  "result": {"type": "attachment", "id": "tacz:laser_peq6"}
+}

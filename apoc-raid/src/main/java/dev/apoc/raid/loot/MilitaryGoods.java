@@ -16,7 +16,7 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Military goods (decided item 55): found in the ruins, and good for nothing but selling. What they are worth is
+ * Military goods (decided item 55): found in the ruins, to sell or to make attachments for guns of. What they are worth is
  * apoc-trade's to know, from {@code data/apoc_raid/apoc_trade/value/goods.json}.
  */
 public final class MilitaryGoods {
