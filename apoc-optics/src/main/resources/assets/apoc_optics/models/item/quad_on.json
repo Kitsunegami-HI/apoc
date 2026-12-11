@@ -1,0 +1,18 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_optics:item/quad"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/quad"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/quad_on"
+    }
+  }
+}

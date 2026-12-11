@@ -235,3 +235,118 @@ def draw_face(out: Image.Image, tile: Image.Image, cs) -> None:
     alpha = face.getchannel('A')
     face.putalpha(Image.composite(alpha, Image.new('L', (bw, bh)), mask))
     out.alpha_composite(face, (bx0, by0))
+
+
+# --- Things put together at any angle, and pixel by pixel ------------------------------------------------------------------
+
+def carried(f: Face, at) -> Face:
+    """{@code f} where {@code at(point)} puts each of its points; the corners keep to a parallelogram."""
+    p = at(f.p)
+    return Face(p, sub(at(add(f.p, f.u)), p), sub(at(add(f.p, f.v)), p), f.tile, sub(at(add(f.p, f.normal)), p), f.emissive)
+
+
+def model_faces(model: dict, textures: dict[str, Image.Image]) -> list[Face]:
+    """As {@link block_faces}, for models with boxes turned and parts turned as a whole (see blockmodel), and boxes
+    that glow."""
+    faces = []
+    for part in model.get('children', {'': model}).values():
+        m = part.get('transform', {}).get('matrix')
+        for el in part['elements']:
+            box = block_faces({'elements': [el]}, textures)
+            if turn := el.get('rotation'):
+                a, b = {'x': (1, 2), 'y': (2, 0), 'z': (0, 1)}[turn['axis']]
+                c, s, o = math.cos(math.radians(turn['angle'])), math.sin(math.radians(turn['angle'])), turn['origin']
+
+                def spin(p, a=a, b=b, c=c, s=s, o=o):
+                    q, u, v = list(p), p[a] - o[a], p[b] - o[b]
+                    q[a], q[b] = o[a] + u * c - v * s, o[b] + u * s + v * c
+                    return tuple(q)
+                box = [carried(f, spin) for f in box]
+            if m:
+                box = [carried(f, lambda p: tuple(sum(m[i][k] * p[k] for k in range(3)) + m[i][3] * 16 for i in range(3))) for f in box]
+            for f in box:
+                f.emissive = 'block_light' in el.get('neoforge_data', {})
+            faces += box
+    return faces
+
+
+def solid(faces: list[Face], yaw: float = 30, pitch: float = 25, scale: float = 8, margin: int = 4, smooth: int = 2) -> Image.Image:
+    """As {@link render}, but each pixel shows what is nearest, so things may run into one another. Slow; {@code smooth}:
+    how many times finer it is drawn."""
+    cy, sy = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    cp, sp = math.cos(math.radians(pitch)), math.sin(math.radians(pitch))
+    k = scale * smooth
+
+    def cam(p: Vec) -> Vec:
+        z = -p[0] * sy + p[2] * cy
+        return (p[0] * cy + p[2] * sy) * k, (z * sp - p[1] * cp) * k, p[1] * sp + z * cp
+
+    quads = []
+    for f in faces:
+        p, u, v = cam(f.p), cam(f.u), cam(f.v)
+        if cam(f.normal)[2] > 1e-6:
+            quads.append((f, p, u, v))
+    xs = [p[0] + a * u[0] + b * v[0] for _, p, u, v in quads for a in (0, 1) for b in (0, 1)]
+    ys = [p[1] + a * u[1] + b * v[1] for _, p, u, v in quads for a in (0, 1) for b in (0, 1)]
+    ox, oy = math.floor(min(xs) / smooth) * smooth - margin * smooth, math.floor(min(ys) / smooth) * smooth - margin * smooth
+    W, H = (math.ceil((max(xs) - ox) / smooth) + margin) * smooth, (math.ceil((max(ys) - oy) / smooth) + margin) * smooth
+    out = Image.new('RGBA', (W, H))
+    px, near = out.load(), [-1e9] * (W * H)
+    for f, p, u, v in quads:
+        det = u[0] * v[1] - v[0] * u[1]
+        if abs(det) < 1e-9:
+            continue
+        tile, (tw, th) = f.tile.convert('RGBA').load(), f.tile.size
+        lit = 1 if f.emissive else light_of(f.normal)
+        corners = [(p[0] + a * u[0] + b * v[0] - ox, p[1] + a * u[1] + b * v[1] - oy) for a in (0, 1) for b in (0, 1)]
+        x0, x1 = math.floor(min(c[0] for c in corners)), math.ceil(max(c[0] for c in corners))
+        for y in range(math.floor(min(c[1] for c in corners)), math.ceil(max(c[1] for c in corners))):
+            for x in range(x0, x1):
+                dx, dy = x + 0.5 + ox - p[0], y + 0.5 + oy - p[1]
+                a, b = (dx * v[1] - dy * v[0]) / det, (dy * u[0] - dx * u[1]) / det
+                if not (0 <= a < 1 and 0 <= b < 1):
+                    continue
+                z = p[2] + a * u[2] + b * v[2]
+                if z <= near[y * W + x]:
+                    continue
+                c = tile[int(a * tw), int(b * th)]
+                if c[3] > 25:
+                    near[y * W + x] = z
+                    px[x, y] = (round(c[0] * lit), round(c[1] * lit), round(c[2] * lit), 255)
+    return out.convert('RGBa').resize((W // smooth, H // smooth), Image.BOX).convert('RGBA')
+
+
+def first_person(faces: list[Face], w: int, h: int, ground: tuple, fov: float = 70, smooth: int = 2) -> Image.Image:
+    """The faces as an eye at the origin that looks to -Z sees them (the game draws what is in the hand so, at 70 degrees)."""
+    W, H = w * smooth, h * smooth
+    far = H / 2 / math.tan(math.radians(fov / 2))
+    out = Image.new('RGBA', (W, H), ground)
+    px, near = out.load(), [0.0] * (W * H)
+
+    def cross(a, b):
+        return a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]
+
+    def dot(a, b):
+        return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+    for f in faces:
+        n, along, down = cross(f.u, f.v), cross(f.v, f.p), cross(f.p, f.u)
+        corners = [f.p, add(f.p, f.u), add(f.p, f.v), add(add(f.p, f.u), f.v)]
+        if dot(f.normal, f.p) >= 0 or any(c[2] > -0.05 for c in corners):
+            continue
+        xs, ys = [W / 2 - c[0] / c[2] * far for c in corners], [H / 2 + c[1] / c[2] * far for c in corners]
+        tile, (tw, th) = f.tile.convert('RGBA').load(), f.tile.size
+        lit = 1 if f.emissive else light_of(f.normal)
+        for y in range(max(0, int(min(ys))), min(H, int(max(ys)) + 1)):
+            for x in range(max(0, int(min(xs))), min(W, int(max(xs)) + 1)):
+                d = ((x + 0.5 - W / 2) / far, (H / 2 - y - 0.5) / far, -1)
+                k = dot(d, n)
+                if abs(k) < 1e-12:
+                    continue
+                a, b, close = dot(d, along) / k, dot(d, down) / k, k / dot(f.p, n)
+                if 0 <= a < 1 and 0 <= b < 1 and close > near[y * W + x]:
+                    c = tile[int(a * tw), int(b * th)]
+                    if c[3] > 25:
+                        near[y * W + x] = close
+                        px[x, y] = (round(c[0] * lit), round(c[1] * lit), round(c[2] * lit), 255)
+    return out.resize((w, h), Image.BOX)

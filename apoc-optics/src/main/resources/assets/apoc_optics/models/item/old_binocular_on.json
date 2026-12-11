@@ -1,0 +1,18 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_optics:item/old_binocular"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/old_binocular"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/old_binocular_on"
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_optics:item/white_phosphor"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_optics:item/white_phosphor"
+    }
+  },
+  "perspectives": {
+    "head": {
+      "parent": "apoc_optics:item/gear/white_phosphor"
+    }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_optics:on": 1
+      },
+      "model": "apoc_optics:item/white_phosphor_on"
+    }
+  ]
+}
