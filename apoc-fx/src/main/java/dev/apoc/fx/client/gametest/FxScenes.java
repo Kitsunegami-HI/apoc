@@ -171,6 +171,11 @@ public final class FxScenes {
         // first trip of a session misses the most without it, so "with" goes first and has nothing made easy for it.
         SCENES.add(new Scene("redraw_on", () -> RedrawScene.start(true), RedrawScene.MIN_WAIT, RedrawScene::tick));
         SCENES.add(new Scene("redraw_off", () -> RedrawScene.start(false), RedrawScene.MIN_WAIT, RedrawScene::tick));
+        // Dim underground bunker corridor: baseline, red emergency lamp (with sealed cyan room test), and broken flicker states.
+        SCENES.add(new Scene("light_basement_baseline", LightScenes::baseline, LightScenes.WAIT));
+        SCENES.add(new Scene("light_basement_red", LightScenes::redCorridor, LightScenes.WAIT));
+        SCENES.add(new Scene("light_basement_flicker_on", LightScenes::flickerOn, LightScenes.WAIT));
+        SCENES.add(new Scene("light_basement_flicker_off", LightScenes::flickerOff, LightScenes.WAIT));
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
@@ -310,6 +315,7 @@ public final class FxScenes {
         FxClient.clearDissolves();
         AtmosphereClient.reset();
         BeamScenes.clear();
+        LightScenes.clear();
         FxClock.hold(null);
         frames = 0;
         sceneTicks = 0;
@@ -362,6 +368,7 @@ public final class FxScenes {
         addSubjects(level);
         BlockScenes.build(level);
         AtmosphereScenes.build(level);
+        LightScenes.build(level);
     }
 
     /** Things to dissolve, to the left of the pillars: no AI, so they stay put and face the camera. */

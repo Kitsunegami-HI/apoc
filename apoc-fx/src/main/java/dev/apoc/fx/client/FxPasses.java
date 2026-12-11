@@ -10,6 +10,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.apoc.fx.ApocFx;
 import dev.apoc.fx.CameraShot;
+import dev.apoc.fx.FxConfig;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
@@ -17,6 +18,7 @@ import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
 import dev.apoc.fx.client.beam.LightBeams;
 import dev.apoc.fx.client.dissolve.DissolveOverlay;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import dev.apoc.fx.client.light.LocalLights;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -57,8 +59,8 @@ public final class FxPasses {
     /** {@code near}: the depth as it is at the insertion point (the hand in it), for the atmosphere and the beams. */
     private static @Nullable TextureTarget copy, halfA, halfB, depth, near;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
-    /** {@code airDepth}: the atmosphere or the beams need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, atmosphere, beams, airDepth, unwell;
+    /** {@code airDepth}: local lights, the atmosphere or the beams need the two copies of the depth. */
+    private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, airDepth, unwell;
 
     private FxPasses() {}
 
@@ -67,10 +69,11 @@ public final class FxPasses {
     static void framePre(RenderFrameEvent.Pre event) {
         depthValid = false;
         dissolving = Dissolves.active();
+        localLights = FxConfig.localLights() && LocalLights.frame();
         atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
         beams = LightBeams.frame();
         unwell = Malaise.drawn();
-        airDepth = beams || atmosphere && AtmosphereRenderer.needsDepth();
+        airDepth = localLights || beams || atmosphere && AtmosphereRenderer.needsDepth();
         wantDepth = ScreenState.focus() != null || dissolving || airDepth;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
@@ -87,7 +90,7 @@ public final class FxPasses {
     }
 
     private static boolean anyActive() {
-        return atmosphere || beams || unwell || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return localLights || atmosphere || beams || unwell || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -140,13 +143,14 @@ public final class FxPasses {
             return;
         }
 
-        if (atmosphere || beams) {
+        if (localLights || atmosphere || beams) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
             boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
                 near.copyDepthFrom(main);
                 main.bindWrite(true);
             }
+            if (localLights && nearValid) LocalLights.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);

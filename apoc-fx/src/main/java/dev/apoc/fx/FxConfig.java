@@ -13,6 +13,16 @@ public final class FxConfig {
                     "for another reason.")
             .define("redrawAfterLevelChange", true);
 
+    /** See {@link dev.apoc.fx.client.light.LocalLights}. */
+    public static final ModConfigSpec.BooleanValue LOCAL_LIGHTS = BUILDER
+            .comment("Draw screen-space colored and flickering local dynamic lights after the world and any shader pack.")
+            .define("localLights", true);
+
+    /** See {@link dev.apoc.fx.client.light.LocalLights}. */
+    public static final ModConfigSpec.BooleanValue LOCAL_LIGHT_SHADOWS = BUILDER
+            .comment("Use the local solid-voxel mask to prevent local dynamic lights from bleeding through walls.")
+            .define("localLightShadows", true);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private FxConfig() {}
@@ -20,5 +30,15 @@ public final class FxConfig {
     /** Whether {@link #REDRAW_AFTER_LEVEL_CHANGE} is on; on until the file is read. */
     public static boolean redrawAfterLevelChange() {
         return !SPEC.isLoaded() || REDRAW_AFTER_LEVEL_CHANGE.get();
+    }
+
+    /** Whether {@link #LOCAL_LIGHTS} is on; on until the file is read. */
+    public static boolean localLights() {
+        return !SPEC.isLoaded() || LOCAL_LIGHTS.get();
+    }
+
+    /** Whether {@link #LOCAL_LIGHT_SHADOWS} is on; on until the file is read. */
+    public static boolean localLightShadows() {
+        return !SPEC.isLoaded() || LOCAL_LIGHT_SHADOWS.get();
     }
 }

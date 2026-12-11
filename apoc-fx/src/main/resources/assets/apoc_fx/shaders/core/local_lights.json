@@ -1,0 +1,20 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:local_lights",
+  "samplers": [
+    { "name": "DiffuseSampler" },
+    { "name": "DepthSampler" },
+    { "name": "NearSampler" },
+    { "name": "LightDataSampler" },
+    { "name": "VoxelSampler" }
+  ],
+  "uniforms": [
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] },
+    { "name": "LightCount", "type": "float", "count": 1, "values": [0.0] },
+    { "name": "VoxelOrigin", "type": "float", "count": 3, "values": [0.0, 0.0, 0.0] },
+    { "name": "VoxelSize", "type": "float", "count": 3, "values": [48.0, 32.0, 48.0] },
+    { "name": "UseVoxelShadow", "type": "float", "count": 1, "values": [1.0] }
+  ]
+}
