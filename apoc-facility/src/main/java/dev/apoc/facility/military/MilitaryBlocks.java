@@ -258,9 +258,8 @@ public final class MilitaryBlocks {
                     prop(MapColor.METAL, 3.5f, 9.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<LampBlock> SEARCHLIGHT = reg("searchlight",
             () -> new LampBlock(LampKind.SEARCHLIGHT, litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> MAST_POLE = reg("mast_pole",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.ANTENNA,
-                    prop(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<MastPoleBlock> MAST_POLE = reg("mast_pole",
+            () -> new MastPoleBlock(prop(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<LampBlock> MAST_HEAD = reg("mast_head",
             () -> new LampBlock(LampKind.MAST, litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
 

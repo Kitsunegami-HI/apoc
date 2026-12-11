@@ -1539,7 +1539,7 @@ def export(root: Path) -> list[Path]:
     write_json('models/item/steel_footlocker.json', item_block(f'{BLK}steel_footlocker'))
 
     # ==================================================================================================================
-    # 5a. Fixed weapons & heavy searchlight (3 IDs; multipart mount/head split). The heavy machine gun is in emplacements.py
+    # 5a. Fixed weapons (2 IDs; multipart mount/head split). The heavy machine gun and the searchlight are in emplacements.py
     # ==================================================================================================================
     # Reusable brushed stainless & olive-steel canvas for barracks/medical/armory
     stainless = Canvas(16, 16)
@@ -1612,49 +1612,6 @@ def export(root: Path) -> list[Path]:
     write_weapon_multipart('auto_turret', 'mount', 'head', turret_mount, turret_head, turret_brk,
                            {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate',
                             'h': f'{BLK}hazard', 'l': f'{BLK}auto_turret_lens'})
-
-    # 5a.4 searchlight (multipart pedestal + bright warm-white drum lamp head, unified on/off/broken)
-    sl_base = [
-        box_el((3, 0, 3), (13, 2.5, 13), 'd', 'd', 'i', 'd'),
-        box_el((6.5, 2.5, 6.5), (9.5, 7, 9.5), 'd', 'd', 'd', 'd'),
-        box_el((2, 6, 6.5), (3.5, 12.5, 9.5), 'i', 'i', 'i', 'i'),
-        box_el((12.5, 6, 6.5), (14, 12.5, 9.5), 'i', 'i', 'i', 'i'),
-        box_el((3.5, 6, 6.5), (12.5, 7.5, 9.5), 'i', 'i', 'i', 'i'),
-    ]
-    write_json('models/block/searchlight_base.json', block_model(
-        {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame'}, sl_base))
-    sl_mp = []
-    for f in ('north', 'east', 'south', 'west'):
-        yrot = horizontal_y(f)
-        b_app = {'model': f'{BLK}searchlight_base'}
-        if yrot:
-            b_app['y'] = yrot
-        sl_mp.append({'when': {'facing': f}, 'apply': b_app})
-    for st in ('on', 'off', 'broken'):
-        sl_face = Canvas(16, 16, fill=P.CHARCOAL[1])
-        bevel(sl_face, P.IRON, 0, 0, 15, 15, 5, 1)
-        col = (255, 248, 210, 255) if st == 'on' else (P.IRON[2] if st == 'off' else P.CHARCOAL[2])
-        sl_face.rect(2, 2, 13, 13, col)
-        if st == 'on':
-            sl_face.rect(4, 4, 11, 11, (255, 254, 240, 255))
-        elif st == 'broken':
-            sl_face.hline(3, 12, 7, P.CHARCOAL[0])
-            sl_face.vline(7, 3, 12, P.CHARCOAL[0])
-        write_tex(f'block/searchlight_lens_{st}', sl_face)
-        head_els = [box_el((3.5, 8, 2.5), (12.5, 15.8, 13), 'f', 'o', 'o', 'o', uv=(0, 0, 16, 16))]
-        head_tex = {'f': f'{BLK}searchlight_lens_{st}', 'o': f'{BLK}olive_plate',
-                    'd': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame'}
-        write_json(f'models/block/searchlight_head_{st}.json', block_model(head_tex, head_els))
-        if st == 'on':
-            write_json('models/block/searchlight_item.json', block_model(head_tex, sl_base + head_els))
-        for f in ('north', 'east', 'south', 'west'):
-            yrot = horizontal_y(f)
-            h_app = {'model': f'{BLK}searchlight_head_{st}'}
-            if yrot:
-                h_app['y'] = yrot
-            sl_mp.append({'when': {'facing': f, 'state': st}, 'apply': h_app})
-    write_json('blockstates/searchlight.json', {'multipart': sl_mp})
-    write_json('models/item/searchlight.json', item_block(f'{BLK}searchlight_item'))
 
     # ==================================================================================================================
     # 5b. Armory / ordnance warehouse props (4 IDs)

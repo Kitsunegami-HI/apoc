@@ -1,6 +1,10 @@
-"""apoc-facility's heavy machine gun (重机枪): the classic heavy gun on its tripod, a long barrel in a pierced sleeve, a
-square receiver, two spade grips, an ammunition box on its left. The barrel lies at y 19.6, over the two courses of
-sandbags in the block before it. Mount and gun are two models, for the gun turns (AXIS).
+"""apoc-facility's emplacements: the heavy machine gun (重机枪), the mast lamp (高杆灯) and the searchlight (探照灯).
+
+  heavy machine gun   the classic heavy gun on its tripod: a long barrel in a pierced sleeve, a square receiver, two spade
+                      grips, an ammunition box on its left. The barrel lies at y 19.6, over the two courses of sandbags in
+                      the block before it. Mount and gun are two models: the gun turns (AXIS)
+  mast lamp           poles to stack, and a head whose ring of lamps, looking down and out, fills 3 by 1 by 3
+  searchlight         a drum with a glass at one end and fins at the other, so its way is plain
 """
 from __future__ import annotations
 
@@ -9,9 +13,13 @@ import math
 from . import palette as P
 from .arkkit import bevelled, flat
 from .blockmodel import Block, Painter, Tx
-from .generator import olive
+from .generator import hazard, olive
 from .merchants import BRASS
 from .px import Colour, h01, mix
+
+STATES = ('on', 'off', 'broken')
+WARM = (255, 244, 214, 255)
+HOT = (255, 253, 244, 255)
 
 
 # --- Surfaces ------------------------------------------------------------------------------------------------------------
@@ -22,6 +30,14 @@ def gunmetal(base: int = 2) -> Painter:
         r = h01('emp', 'gun', tx.face, tx.i, tx.j, tx.w, tx.h)
         i = base + bevelled(tx) - (r < 0.1)
         return P.IRON[5] if tx.edge == 0 and r > 0.92 else P.IRON[max(0, i)]
+    return paint
+
+
+def steel(base: int = 4) -> Painter:
+    """Galvanised steel: pale, mottled."""
+    def paint(tx: Tx) -> Colour:
+        r = h01('emp', 'zinc', tx.face, tx.i // 2, tx.j // 2)
+        return P.IRON[base + bevelled(tx) + (r > 0.75) - (r < 0.2)]
     return paint
 
 
@@ -204,6 +220,152 @@ def heavy_machine_gun(which: str) -> Block:
     return b
 
 
+# --- The mast lamp ----------------------------------------------------------------------------------------------------------
+
+def zinc(tx: Tx) -> Colour:
+    return steel(4)(Tx(tx.face, 1, 1, 4, 4, tx.x, tx.y, tx.z)) if h01('emp', 'run', int(tx.x * 2), int(tx.y), int(tx.z * 2)) > 0.12 else P.IRON[4]
+
+
+def pole(b: Block, lo: float = 0, hi: float = 16) -> None:
+    def skin(tx: Tx) -> Colour:
+        if tx.y > 15 or tx.y < 1:
+            return P.IRON[3 if tx.y < 1 else 6]                         # where one length meets the next
+        return zinc(tx)
+    tube(b, 'y', (8, 8), 2.6, 0.6, lo, hi, skin)
+
+
+def mast_pole(base: bool = False) -> Block:
+    """One length of the mast: an eight-sided steel tube with rungs up its back. The lowest stands on a footing."""
+    b = Block('apoc_facility:block/mast_pole' + ('_base' if base else ''))
+    pole(b)
+    for y in (2.5, 7.8, 13.2):
+        if base and y < 5:
+            continue
+        b.box((5.6, y, 12.4), (10.4, y + 0.8, 13.2), steel(3))
+        for x in (5.6, 9.6):
+            b.box((x, y, 10.6), (x + 0.8, y + 0.8, 12.4), steel(3), skip=('south',))
+    b.box((7.4, 0, 4), (8.6, 16, 4.9), flat(P.CHARCOAL[2]), skip=('south', 'up', 'down'))   # the cable
+    if base:
+        from .facility import CONCRETE
+
+        def concrete(tx: Tx) -> Colour:
+            return CONCRETE[(5 if tx.face == 'up' else 4) - (h01('emp', 'con', tx.face, tx.i // 2, tx.j // 2) < 0.25) - (tx.j == tx.h - 1)]
+        b.box((1.5, 0, 1.5), (14.5, 3, 14.5), concrete)
+        b.box((3, 3, 3), (13, 4, 13), steel(3), skip=('down',))
+        for x, z in ((3.6, 3.6), (11.4, 3.6), (3.6, 11.4), (11.4, 11.4)):
+            b.box((x, 4, z), (x + 1, 4.8, z + 1), steel(5), skip=('down',))
+        b.box((4.4, 4, 0.8), (11.6, 12.5, 4), {'north': lambda tx: hazard(tx) if tx.j >= tx.h - 2 else olive(3, 'cab')(tx), 'all': olive(3, 'cab')})
+        b.box((10, 8, 0.5), (10.6, 9.6, 0.8), steel(5), skip=('south',))
+    return b
+
+
+def lamp(b: Block, name: str, st: str, way: float, tip: float = 44) -> None:
+    """One of the ring's lamps, hung from its rim and looking out and down; {@code way}: round the mast."""
+    part = b.part(name, ('x', tip, (8, 10.6, -6.6)), ('y', way, (8, 8, 8)))
+    put = lambda *a, **k: b.box(*a, part=part, **k)
+    shell = burnt(steel(3)) if st == 'broken' else steel(3)
+    put((3.4, 8, -13.6), (12.6, 11, -7.4), shell)
+    for x in (4.4, 6.4, 8.8, 10.8):
+        put((x, 11, -13), (x + 0.8, 12, -8), steel(2), skip=('down',))  # fins
+    put((2.8, 7, -14.2), (13.2, 8, -6.8), steel(5) if st != 'broken' else burnt(steel(4)))
+    put((7, 9.6, -7.4), (9, 11.4, -5.6), steel(3))
+
+    def glass(tx: Tx) -> Colour:
+        if tx.edge == 0:
+            return P.IRON[2]
+        if st == 'on':
+            return HOT if tx.edge > 1 else WARM
+        if st == 'off':
+            return P.CALCITE[3 if tx.i - tx.j in (0, 1) else 2]
+        return P.CHARCOAL[0] if h01('emp', 'crack', name, tx.i, tx.j) < 0.55 else P.CALCITE[1]
+    b.plane((3.2, 6.9, -13.8), (12.8, 7, -7.2), 'down', glass, part=part, lit=st == 'on')
+
+
+def mast_head(st: str) -> Block:
+    b = Block('apoc_facility:block/mast_head_' + st)
+    pole(b, 0, 9)
+    b.box((4, 9, 4), (12, 13, 12), steel(3))
+    b.box((5, 13, 5), (11, 14, 11), steel(4), skip=('down',))
+    for k in range(8):
+        ring = b.part(f'ring{k}', ('y', 45 * k, (8, 8, 8)))
+        b.box((1.9, 10, -7), (14.1, 11.2, -5.8), steel(4), part=ring)                         # the rim
+        b.box((7.3, 10.2, -5.8), (8.7, 11, 4 if k % 2 == 0 else 2.4), steel(3), part=ring, skip=('north', 'south'))
+        if k % 2 == 0:                                                                       # stays, up to the hub
+            stay = b.part(f'stay{k}', ('x', -19, (8, 11, -6)), ('y', 45 * k, (8, 8, 8)))
+            b.box((7.7, 10.8, -6), (8.3, 11.4, 4.6), steel(2), part=stay)
+        if st == 'broken' and k == 5:
+            continue                                                                         # one has fallen off
+        lamp(b, f'lamp{k}', st, 45 * k, -72 if st == 'broken' and k == 2 else 44)
+    # A warning light on top.
+    b.box((7.4, 14, 7.4), (8.6, 17, 8.6), steel(3), skip=('down',))
+    red = (255, 92, 78, 255) if st == 'on' else (92, 24, 24, 255)
+    b.box((6.9, 17, 6.9), (9.1, 19, 9.1), flat(red), lit=st == 'on')
+    return b
+
+
+# --- The searchlight --------------------------------------------------------------------------------------------------------
+
+RISE = 6
+"""How far the searchlight stands up on its post: it looks out over two courses of sandbags, as the gun does."""
+
+
+def searchlight_base() -> Block:
+    b = Block('apoc_facility:block/searchlight_base')
+    b.box((2.5, 0, 2.5), (13.5, 1.6, 13.5), gunmetal(3))
+    b.box((4.5, 1.6, 4.5), (11.5, 3.2, 11.5), olive(2, 'turn'), skip=('down',))
+    tube(b, 'y', (8, 8), 1.8, 0.6, 3.2, RISE + 3.2, lambda tx: P.IRON[4 if tx.j == tx.h - 1 else 3])
+    b.box((5, RISE + 1.6, 5), (11, RISE + 3.2, 11), gunmetal(3))
+    return b
+
+
+def searchlight_head(st: str) -> Block:
+    b = Block('apoc_facility:block/searchlight_head_' + st)
+    broken = st == 'broken'
+    coat = burnt(olive(3, 'drum')) if broken else olive(3, 'drum')
+    # The yoke.
+    b.box((1, RISE + 3.2, 6.6), (15, RISE + 4.8, 9.4), gunmetal(3))
+    for x in (1, 13.4):
+        b.box((x, RISE + 4.8, 6.8), (x + 1.6, RISE + 12, 9.2), gunmetal(3), skip=('down',))
+    middle = (8, RISE + 10.6)
+    part = b.part('drum', ('x', -24, (8, RISE + 10.6, 8)), ('z', 7, (8, RISE + 10.6, 8))) if broken else ''
+    put = lambda *a, **k: b.box(*a, part=part, **k)
+    for x in (2.2, 12.4):
+        put((x, RISE + 9.8, 7.2), (x + 1.4, RISE + 11.4, 8.8), gunmetal(4))     # the pins it tips on
+
+    def drum(tx: Tx) -> Colour:
+        return coat(Tx(tx.face, 1, 1, 4, 4, tx.x, tx.y, tx.z)) if int(tx.z) not in (5, 10) else P.OLIVE[1]
+    tube(b, 'z', middle, 4.6, 0.6, 3, 12, drum, inside=flat(P.IRON[0]), part=part)
+    tube(b, 'z', middle, 5, 0.7, 0.6, 3, lambda tx: P.IRON[4 if tx.z < 1.6 else 3], inside=flat(P.IRON[1]), rim=gunmetal(4), part=part)  # the hood
+    tube(b, 'z', middle, 3.2, 0.6, 12, 13.6, gunmetal(3), part=part)
+
+    def disc(r: float, face: Painter) -> Painter:
+        def paint(tx: Tx) -> Colour | None:
+            dx, dy = abs(tx.i - (tx.w - 1) / 2), abs(tx.j - (tx.h - 1) / 2)
+            return face(tx) if max(dx, dy, (dx + dy) * 0.7071) <= r else None
+        return paint
+
+    def glass(tx: Tx) -> Colour:
+        dx, dy = tx.i - (tx.w - 1) / 2, tx.j - (tx.h - 1) / 2
+        r = math.hypot(dx, dy)
+        if st == 'on':
+            return HOT if r < 3 else WARM
+        if st == 'off':
+            return P.CALCITE[4] if tx.i - tx.j in (1, 2) else P.IRON[4] if r > 3.5 else P.IRON[5] if r < 1.5 else P.IRON[3]
+        return P.CHARCOAL[0] if h01('emp', 'lens', tx.i, tx.j) < 0.5 or abs(dx - dy) < 0.8 else P.IRON[4]
+    b.plane((3, RISE + 5.6, 2.8), (13, RISE + 15.6, 2.9), 'north', disc(5, glass), part=part, lit=st == 'on')
+    b.plane((3, RISE + 5.6, 3), (13, RISE + 15.6, 3.1), 'south', disc(5, flat(P.IRON[0])), part=part)
+    cx, cy = middle
+    for k, (w, h) in enumerate(((5, 2.1), (2.1, 5), (3.6, 3.6))):       # its back, closed
+        put((cx - w, cy - h, 11.4), (cx + w, cy + h, 12 + 0.1 * k), {'south': coat})
+    for k in range(4):                                                  # fins on its back
+        y = RISE + 8.2 + k * 1.4
+        put((5.4, y, 12), (10.6, y + 0.6, 14.4), gunmetal(4))
+    if not broken:
+        for x in (3.6, 11.6):
+            put((x, RISE + 8.4, 12.2), (x + 0.8, RISE + 12.8, 14.8), gunmetal(2))     # its handles
+    return b
+
+
 # --- What apoc-facility ships -----------------------------------------------------------------------------------------------
 
 BLK = 'apoc_facility:block/'
@@ -241,4 +403,21 @@ def export(root) -> list:
         {'when': {'facing': f}, 'apply': _applied('heavy_machine_gun_mount', f)},
         {'when': {'facing': f, 'broken': 'true'}, 'apply': _applied('heavy_machine_gun_gun_broken', f)})]})
     item('heavy_machine_gun', ['heavy_machine_gun_mount', 'heavy_machine_gun_gun'], heavy_machine_gun('whole').view())
+
+    out.extend(searchlight_base().write(a, 'searchlight_base'))
+    for st in STATES:
+        out.extend(searchlight_head(st).write(a, 'searchlight_head_' + st))
+    state('searchlight', {'multipart': [{'when': {'facing': f}, 'apply': _applied('searchlight_base', f)} for f in TURNS]
+                          + [{'when': {'facing': f, 'state': st}, 'apply': _applied('searchlight_head_' + st, f)} for st in STATES for f in TURNS]})
+    whole = searchlight_head('on')
+    whole.elements += searchlight_base().elements
+    item('searchlight', ['searchlight_base', 'searchlight_head_on'], whole.view())
+
+    for st in STATES:
+        out.extend(mast_head(st).write(a, 'mast_head_' + st, item='mast_head' if st == 'on' else ''))
+    state('mast_head', {'variants': {f'state={st}': {'model': f'{BLK}mast_head_{st}'} for st in STATES}})
+    out.extend(mast_pole().write(a, 'mast_pole', item='mast_pole'))
+    out.extend(mast_pole(True).write(a, 'mast_pole_base'))
+    state('mast_pole', {'variants': {f'facing={f},foot={foot}': _applied('mast_pole' + ('_base' if foot == 'true' else ''), f)
+                                     for f in TURNS for foot in ('false', 'true')}})
     return out

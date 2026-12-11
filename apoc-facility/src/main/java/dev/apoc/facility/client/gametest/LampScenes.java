@@ -4,6 +4,7 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.light.FacilityLights;
 import dev.apoc.facility.light.LampBlockEntity;
+import dev.apoc.facility.military.MastPoleBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
@@ -51,6 +52,9 @@ public final class LampScenes {
             new Shot("mast", 18000, new Vec3(-26, GROUND + 11, -24), new Vec3(2, GROUND + 3, 2)),
             new Shot("mast_day", 6000, new Vec3(-26, GROUND + 11, -24), new Vec3(2, GROUND + 3, 2)),
             new Shot("mast_under", 18000, new Vec3(-9, GROUND + 1.6, -13), new Vec3(1, GROUND + 5, 1)),
+            new Shot("mast_head", 18000, new Vec3(-4, GROUND + 9.5, -4), new Vec3(0.5, GROUND + 12.4, 0.5)),
+            new Shot("mast_foot", 6000, new Vec3(-2.6, GROUND + 2.2, -3), new Vec3(0.5, GROUND + 1, 0.5)),
+            new Shot("lens", 18000, new Vec3(102.2, GROUND + 9.9, -2.4), new Vec3(100.7, GROUND + 9, 0.5)),
             new Shot("tower", 18000, new Vec3(102, GROUND + 9, -26), new Vec3(120, GROUND + 3, 2)),
             new Shot("tower_behind", 18000, new Vec3(98, GROUND + 11.5, 1.6), new Vec3(122, GROUND + 5, 0.5)),
             new Shot("wall", 18000, new Vec3(108, GROUND + 6, 54), new Vec3(123, GROUND + 2, 40)),
@@ -215,7 +219,7 @@ public final class LampScenes {
     }
 
     private static void mast(ServerLevel level, BlockPos foot, int height, PowerState state) {
-        for (int y = 0; y < height; y++) level.setBlock(foot.above(y), MilitaryBlocks.MAST_POLE.get().defaultBlockState(), Block.UPDATE_ALL);
+        for (int y = 0; y < height; y++) level.setBlock(foot.above(y), MilitaryBlocks.MAST_POLE.get().defaultBlockState().setValue(MastPoleBlock.FOOT, y == 0), Block.UPDATE_ALL);
         level.setBlock(foot.above(height), light(MilitaryBlocks.MAST_HEAD.get(), Direction.NORTH, state), Block.UPDATE_ALL);
     }
 
