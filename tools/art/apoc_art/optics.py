@@ -1,4 +1,5 @@
-"""apoc-optics' gear for the night (夜里的装备): a flashlight, a headlamp, five pairs of night vision goggles, a thermal imager.
+"""apoc-optics' gear for the night (夜里的装备): a flashlight, a headlamp, five pairs of night vision goggles, a thermal imager, and
+a light for a gun.
 
 Each is an icon (16x16, drawn like apoc-raid's goods, see {@code icons}) and a model of boxes, which comes in two looks:
 
@@ -6,7 +7,7 @@ Each is an icon (16x16, drawn like apoc-raid's goods, see {@code icons}) and a m
   on    a lamp that is lit; goggles down, in front of the eyes
 
 The two share a sheet. What is worn shows as its model on the head, the flashlight as its model in a hand; everywhere else
-an item is its icon.
+an item is its icon. The gun's light has no model: the game does not draw it on the gun.
 
 A worn model is twice as fine as the head it sits on: the head is the model's whole cube, 16 to a side, and its face is the
 north side. The game draws an item on a head at 5/8 of a block to 16, and the head is half a block: hence HEAD, 0.8. The
@@ -38,7 +39,7 @@ LAMP = ramp('lamp', '#b8742a', '#e09a35', '#f0b548', '#ffd476', '#ffeeb4', '#fff
 """A lit lamp's glass."""
 
 HEAD = 0.8
-LAMPS = ('flashlight', 'headlamp')
+LAMPS = ('flashlight', 'headlamp', 'weapon_light')
 
 
 # --- Icons ------------------------------------------------------------------------------------------------------------------
@@ -200,7 +201,28 @@ def thermal() -> Canvas:
 """, keys(P.CHARCOAL, P.IRON, GERMANIUM, r=RED[3]))
 
 
-ITEMS = (flashlight, headlamp, old_monocular, old_binocular, new_binocular, quad, white_phosphor, thermal)
+def weapon_light(on: bool = False) -> Canvas:
+    return art("""
+................
+................
+......GF.GF.GF..
+......FEEEEEEED.
+...FFE..CDDDC...
+..F66FE.CCCCB...
+.FW66FEDgffffff.
+.F6665EDfeeeeeed
+.F6655EDfekkeked
+.F6655EDfdkkdkdd
+.F5554EDfdddddd.
+.E5543EDdcccccc.
+..E43ED.........
+...DDC..........
+................
+................
+""", keys(COYOTE, P.IRON, k=P.CHARCOAL[2]) | _lamp_glass(on))
+
+
+ITEMS = (flashlight, headlamp, weapon_light, old_monocular, old_binocular, new_binocular, quad, white_phosphor, thermal)
 
 
 # --- Surfaces ---------------------------------------------------------------------------------------------------------------
@@ -471,13 +493,14 @@ def build(name: str) -> tuple[dict, dict, Image.Image]:
 
 
 def item(name: str, on: bool) -> dict:
-    """The item's own model: its icon, but where it is worn or held its {@link build} model. When the item's property
+    """The item's own model: its icon, but where it is worn or held its {@link build} model, if it has one. When the item's property
     {@code apoc_optics:on} is 1, the game takes the one that is on instead."""
     look = name + '_on' * on
     icon = look if name in LAMPS else name
-    m = {'parent': 'neoforge:item/default', 'loader': 'neoforge:separate_transforms', 'textures': {'particle': f'apoc_optics:item/{icon}'},
-         'base': {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'apoc_optics:item/{icon}'}},
-         'perspectives': {k: {'parent': f'apoc_optics:item/gear/{look}'} for k in (HANDS if name == 'flashlight' else ('head',))}}
+    m = {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'apoc_optics:item/{icon}'}}
+    if name in MODELS:
+        m = {'parent': 'neoforge:item/default', 'loader': 'neoforge:separate_transforms', 'textures': {'particle': f'apoc_optics:item/{icon}'},
+             'base': m, 'perspectives': {k: {'parent': f'apoc_optics:item/gear/{look}'} for k in (HANDS if name == 'flashlight' else ('head',))}}
     if not on:
         m['overrides'] = [{'predicate': {'apoc_optics:on': 1}, 'model': f'apoc_optics:item/{name}_on'}]
     return m
@@ -498,11 +521,13 @@ def export(root) -> list:
         out.append(draw().save(a / 'textures/item' / f'{name}.png'))
         if name in LAMPS:
             out.append(draw(True).save(a / 'textures/item' / f'{name}_on.png'))
-        off, on, sheet = build(name)
-        out.append(a / 'textures/item/gear' / f'{name}.png')
-        out[-1].parent.mkdir(parents=True, exist_ok=True)
-        sheet.save(out[-1])
-        for lit, m in ((False, off), (True, on)):
-            write(f'gear/{name}' + '_on' * lit, m)
+        for lit in (False, True):
             write(name + '_on' * lit, item(name, lit))
+        if name in MODELS:
+            off, on, sheet = build(name)
+            out.append(a / 'textures/item/gear' / f'{name}.png')
+            out[-1].parent.mkdir(parents=True, exist_ok=True)
+            sheet.save(out[-1])
+            for lit, m in ((False, off), (True, on)):
+                write(f'gear/{name}' + '_on' * lit, m)
     return out

@@ -13,7 +13,7 @@ from .merchants import TAN
 from .px import Canvas, h01, upscale
 from .skin import BODY, HEAD, LEFT_ARM, RIGHT_ARM, Part
 
-NAMES = {'flashlight': '手电', 'headlamp': '头灯', 'old_monocular': '老式单筒', 'old_binocular': '老式双筒', 'new_binocular': '新式双筒',
+NAMES = {'flashlight': '手电', 'headlamp': '头灯', 'weapon_light': '枪灯', 'old_monocular': '老式单筒', 'old_binocular': '老式双筒', 'new_binocular': '新式双筒',
          'quad': '四筒', 'white_phosphor': '白磷四筒', 'thermal': '热成像仪'}
 BACK = (92, 100, 112, 255)
 DARK = (34, 38, 46, 255)
@@ -147,13 +147,13 @@ def _label(s: str, w: int, size: int = 15, colour=sheet.TEXT, bold: bool = False
 
 
 def icons() -> Image.Image:
-    k = 11
+    k = 10
     big = []
     for draw in optics.ITEMS:
         im = sheet.pad(upscale(draw().img, k), 8, sheet.SLOT)
         big.append(sheet.vstack([im, _label(NAMES[draw.__name__], im.width, 17, bold=True)], gap=6))
     lit = [sheet.vstack([sheet.pad(upscale(d(True).img, 5), 5, sheet.SLOT), _label(NAMES[d.__name__] + '（开）', 90, 13, sheet.MUTED)], gap=4)
-           for d in (optics.flashlight, optics.headlamp)]
+           for d in optics.ITEMS if d.__name__ in optics.LAMPS]
 
     def row(draws, k):
         return sheet.hstack([sheet.pad(upscale(d().img, k), k, sheet.SLOT) for d in draws], gap=0)
@@ -165,7 +165,7 @@ def icons() -> Image.Image:
 
 def heroes(scale: float = 11) -> Image.Image:
     out = []
-    for name in NAMES:
+    for name in optics.MODELS:
         faces = standing(True) if name == 'flashlight' else bust() + worn(name, True)
         im = iso.solid(faces, yaw=32, pitch=14, scale=scale * (0.72 if name == 'flashlight' else 1), smooth=3)
         out.append(sheet.vstack([_cell(im, 200, 200), _label(NAMES[name], 200, 15)], gap=4))
@@ -191,7 +191,7 @@ VIEWS = (('开，正面', True, None, 0, 0), ('开，斜前', True, None, 35, 14
 def on_heads(scale: float = 11) -> Image.Image:
     w, h = 208, 176
     rows = [sheet.hstack([_label('', 92)] + [_label(v[0], w, 15, sheet.MUTED) for v in VIEWS], gap=4)]
-    for name in NAMES:
+    for name in optics.MODELS:
         if name == 'flashlight':
             continue
         row = [_cell(sheet.text_img(NAMES[name], 17, sheet.TEXT, bold=True), 92, h // 2 + 12, sheet.BG)]
@@ -204,7 +204,7 @@ def on_heads(scale: float = 11) -> Image.Image:
 def write(out: Path) -> list[Path]:
     out.mkdir(parents=True, exist_ok=True)
     body = sheet.vstack([sheet.text_img('物品图标', 20, sheet.HEAD, bold=True), icons(),
-                         sheet.text_img('戴上、拿着的样子（都开着）', 20, sheet.HEAD, bold=True), heroes(),
+                         sheet.text_img('戴上、拿着的样子（都开着；枪灯装在枪上不画出来，没有）', 20, sheet.HEAD, bold=True), heroes(),
                          sheet.text_img('手电', 20, sheet.HEAD, bold=True), flashlight()], gap=14)
     first = sheet.page('夜视装备', '图标 16×16，和军用物资同一套画法：老的橄榄绿旧漆，新的黑色或沙色；绿镜片是普通的，蓝白镜片是白磷，橙红的是热成像。', body)
     second = sheet.page('夜视装备：头上的样子', '开着时放下来挡在眼前，关了掀到额头上；头灯只有亮不亮。没戴头盔时有一圈头带；戴了头盔，头带藏在里面，只露出前面的底座。', on_heads())
