@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/nether_star" }
+  "textures": {
+    "layer0": "apoc_raid:item/reactor_core"
+  }
 }

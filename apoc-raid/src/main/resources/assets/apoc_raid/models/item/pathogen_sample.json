@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/dragon_breath" }
+  "textures": {
+    "layer0": "apoc_raid:item/pathogen_sample"
+  }
 }

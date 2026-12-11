@@ -1,4 +1,6 @@
 {
   "parent": "minecraft:item/generated",
-  "textures": { "layer0": "minecraft:item/compass_16" }
+  "textures": {
+    "layer0": "apoc_raid:item/radar_module"
+  }
 }
