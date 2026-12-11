@@ -3,7 +3,13 @@
   "title": {"translate": "apoc_trade.commission.farm_pumpkin.title"},
   "text": {"translate": "apoc_trade.commission.farm_pumpkin.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:pumpkin"}, "count": 6},
-  "reward": {"type": "apoc_trade:money", "amount": 15, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 15, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:chance", "chance": 0.1, "reward": {"type": "apoc_trade:unlock", "pieces": 1}}
+    ]
+  },
   "trust": 20,
   "daily": true
 }

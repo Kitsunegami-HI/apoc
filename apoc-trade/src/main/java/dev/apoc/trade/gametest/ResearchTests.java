@@ -8,6 +8,7 @@ import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
+import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.net.TradePayloads;
 import dev.apoc.trade.research.CraftingGate;
 import dev.apoc.trade.research.ResearchView;
@@ -26,7 +27,9 @@ import java.io.Reader;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -55,7 +58,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
  * Unlocks: research, pieces, and the recipes they gate. The ones used are {@code
  * data/apoc_trade/apoc_trade/unlock/gametest/}: the spear (three pieces, or an hour's research for two notes, a stick and
  * 50, of {@code gametest/guild}; two dead bushes make a trident), the secret (the guild's, at trust 2) and the hidden
- * (the guild's, for who has an advancement nobody has here).
+ * (the guild's, for who has an advancement nobody has here). And the pistol, in two pieces: two copper ingots make it,
+ * as two of iron make the carbine, which is no unlock's; debug sticks are guns here.
  */
 @GameTestHolder(ApocTrade.MODID)
 @PrefixGameTestTemplate(false)
@@ -193,6 +197,48 @@ public final class ResearchTests {
 
     private static Reward reward(GameTestHelper h, String unlock) {
         return TestPlayers.parse(h, Reward.CODEC, "{\"type\": \"apoc_trade:unlock\", \"unlock\": " + unlock + "}");
+    }
+
+    /** Pieces of whatever comes in pieces; and a reward that comes by chance. */
+    @GameTest(template = EMPTY)
+    public static void piecesMayBeOfAnything(GameTestHelper h) {
+        with(h, player -> {
+            Reward any = TestPlayers.parse(h, Reward.CODEC, "{\"type\": \"apoc_trade:chance\", \"chance\": 1, \"reward\": {\"type\": \"apoc_trade:unlock\", \"pieces\": 100}}");
+            Reward none = TestPlayers.parse(h, Reward.CODEC, "{\"type\": \"apoc_trade:chance\", \"chance\": 0, \"reward\": {\"type\": \"apoc_trade:unlock\", \"pieces\": 100}}");
+            none.grant(player);
+            h.assertTrue(Unlocks.unlocked(player).isEmpty(), "it came without a chance");
+            Set<ResourceLocation> inPieces = Unlock.LOADER.entries().entrySet().stream().filter(e -> e.getValue().pieces() > 1).map(Map.Entry::getKey).collect(Collectors.toSet());
+            for (int i = 0; i < inPieces.size(); i++) any.grant(player);
+            h.assertTrue(inPieces.contains(SPEAR) && Unlocks.unlocked(player).equals(inPieces), "got " + Unlocks.unlocked(player) + ", not " + inPieces);
+            any.grant(player);
+            h.assertTrue(Unlocks.unlocked(player).equals(inPieces), "more than there is");
+            reward(h, "[\"apoc_trade:gametest/no_such\", \"" + SECRET + "\"]").grant(player);
+            h.assertTrue(Unlocks.has(player, SECRET), "of a list, it gave what there is not");
+        });
+    }
+
+    /** Where guns are had by blueprint, those that are no unlock's cannot be made, by anyone; the others as any locked recipe. */
+    @GameTest(template = EMPTY)
+    public static void gunsAreHadByBlueprint(GameTestHelper h) {
+        ResourceLocation carbine = ApocTrade.id("gametest/rifle"), pistol = ApocTrade.id("gametest/pistol");
+        MinecraftServer server = h.getLevel().getServer();
+        with(h, player -> {
+            AbstractContainerMenu menu = player.inventoryMenu;
+            h.assertTrue(CraftingGate.banned(server).isEmpty() && makes(menu, Items.IRON_INGOT).is(Items.DEBUG_STICK), "guns cannot be made anywhere");
+            try {
+                TradeConfig.override(TradeConfig.Rules.DEFAULT.withGunsByBlueprint());
+                h.assertTrue(CraftingGate.banned(server).equals(List.of(carbine)), "nobody can make " + CraftingGate.banned(server));
+                h.assertTrue(makes(menu, Items.IRON_INGOT).isEmpty() && CraftingGate.why(player, carbine).size() == 1, "a carbine was made");
+                h.assertFalse(crafter(h, Items.IRON_INGOT) || crafter(h, Items.COPPER_INGOT), "a crafter makes guns");
+                h.assertTrue(makes(menu, Items.COPPER_INGOT).isEmpty() && CraftingGate.why(player, pistol).size() == 2, "a pistol without its blueprint");
+                h.assertTrue(CraftingGate.locked(player).containsKey(pistol) && !CraftingGate.locked(player).containsKey(carbine), "locked: " + CraftingGate.locked(player).keySet());
+                Unlocks.give(player, pistol);
+                h.assertTrue(makes(menu, Items.COPPER_INGOT).is(Items.DEBUG_STICK) && !CraftingGate.locked(player).containsKey(pistol), "no pistol, for all the blueprint");
+                h.assertTrue(makes(menu, Items.OAK_PLANKS).is(Items.OAK_PRESSURE_PLATE), "other things cannot be made either");
+            } finally {
+                TradeConfig.override(null);
+            }
+        });
     }
 
     /** In the table's grid and the player's own, a locked recipe gives nothing until it is unlocked; a crafter never makes it. */

@@ -75,6 +75,7 @@ public final class Transaction implements AutoCloseable {
         if (reward instanceof Rewards.Give || reward instanceof Rewards.Experience || reward instanceof TradeRewards.Money
                 || reward instanceof UnlockTypes.Notes) return true;
         if (reward instanceof Rewards.All all) return all.rewards().stream().allMatch(Transaction::undoes);
+        if (reward instanceof TradeRewards.Chance maybe) return undoes(maybe.reward());
         return false;
     }
 

@@ -3,6 +3,12 @@
   "title": {"translate": "apoc_trade.commission.scavengers_copper.title"},
   "text": {"translate": "apoc_trade.commission.scavengers_copper.text"},
   "task": {"type": "deliver", "ingredient": {"item": "minecraft:copper_ingot"}, "count": 32, "extracted": true},
-  "reward": {"type": "apoc_trade:money", "amount": 60, "reason": "apoc_trade:commission"},
+  "reward": {
+    "type": "apoc:all",
+    "rewards": [
+      {"type": "apoc_trade:money", "amount": 60, "reason": "apoc_trade:commission"},
+      {"type": "apoc_trade:unlock", "pieces": 1}
+    ]
+  },
   "promotes": 2
 }

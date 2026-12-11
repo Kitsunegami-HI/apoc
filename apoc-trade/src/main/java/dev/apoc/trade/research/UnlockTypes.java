@@ -9,6 +9,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.trade.ApocTrade;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import net.minecraft.Util;
 import net.minecraft.network.chat.Component;
@@ -60,14 +61,15 @@ public final class UnlockTypes {
 
     /**
      * {@code apoc_trade:unlock}: an {@link Unlock}. {@code {"type": "apoc_trade:unlock", "unlock": "apoc_trade:chainmail"}}
-     * the whole of it, with {@code "pieces": 1} so many pieces. {@code unlock} may be a list: one the player has not got,
-     * at random; nothing if they have them all.
+     * the whole of it, with {@code "pieces": 1} so many pieces. {@code unlock} may be a list: one of those the data packs
+     * have and the player has not got, at random; nothing if they have them all. Without {@code unlock}: one of all that
+     * come in pieces.
      */
     public record Give(List<ResourceLocation> unlock, Optional<Integer> pieces) implements Reward {
         private static final Codec<List<ResourceLocation>> ONE_OR_MORE =
                 Codec.withAlternative(ResourceLocation.CODEC.listOf(1, Integer.MAX_VALUE), ResourceLocation.CODEC, List::of);
         public static final MapCodec<Give> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
-                ONE_OR_MORE.fieldOf("unlock").forGetter(Give::unlock),
+                ONE_OR_MORE.optionalFieldOf("unlock", List.of()).forGetter(Give::unlock),
                 ExtraCodecs.POSITIVE_INT.optionalFieldOf("pieces").forGetter(Give::pieces)
         ).apply(i, Give::new));
 
@@ -78,14 +80,21 @@ public final class UnlockTypes {
 
         @Override
         public void grant(ServerPlayer player) {
-            Util.getRandomSafe(unlock.stream().filter(id -> !Unlocks.has(player, id)).toList(), player.getRandom()).ifPresent(id -> {
+            Util.getRandomSafe(among().stream().filter(id -> !Unlocks.has(player, id)).toList(), player.getRandom()).ifPresent(id -> {
                 if (pieces.isPresent()) Unlocks.givePieces(player, id, pieces.get());
                 else Unlocks.give(player, id);
             });
         }
 
+        private List<ResourceLocation> among() {
+            if (unlock.size() == 1) return unlock;
+            return Unlock.LOADER.entries().entrySet().stream().filter(e -> unlock.isEmpty() ? e.getValue().pieces() > 1 : unlock.contains(e.getKey()))
+                    .map(Map.Entry::getKey).toList();
+        }
+
         public Component describe() {
-            if (unlock.size() > 1) return Component.translatable("apoc_trade.shelf.gives.some_unlock");
+            if (unlock.size() != 1 && pieces.isPresent()) return Component.translatable("apoc_trade.shelf.gives.some_pieces", pieces.get());
+            if (unlock.size() != 1) return Component.translatable("apoc_trade.shelf.gives.some_unlock");
             return Component.translatable(pieces.isPresent() ? "apoc_trade.shelf.gives.pieces" : "apoc_trade.shelf.gives.unlock", Unlock.title(unlock.get(0)), pieces.orElse(1));
         }
     }

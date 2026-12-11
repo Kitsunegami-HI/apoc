@@ -100,13 +100,24 @@ public final class TradeConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("crafting");
+    }
+
+    private static final ModConfigSpec.BooleanValue GUNS_BY_BLUEPRINT = BUILDER
+            .comment("Server: whether guns (the item tag apoc_trade:guns) cannot be made, but for those some unlock in the data packs has the recipe of.",
+                    "With it on, TaCZ's benches go by unlocks too, as crafting tables always do.")
+            .define("gunsByBlueprint", false);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     /** What apoc-trade goes by: the config as loaded, or what a GameTest put in its place. */
-    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market, ServiceRules services, ValueRules values) {
-        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.4, 0.05, 0.5, 3, 10, 60), new ValueRules(0.05, 0.1, 1.5, 0.5, 0.2));
+    public record Rules(Set<ResourceKey<Level>> accountDimensions, long recyclerDailyCap, MarketRules market, ServiceRules services, ValueRules values,
+                        boolean gunsByBlueprint) {
+        public static final Rules DEFAULT = new Rules(Set.of(), 500L, new MarketRules(24, 0.4, 3, 1.5), new ServiceRules(0.4, 0.05, 0.5, 3, 10, 60), new ValueRules(0.05, 0.1, 1.5, 0.5, 0.2), false);
 
         /** Whether a player standing in {@code dimension} can spend from their account. */
         public boolean accountUsableIn(ResourceKey<Level> dimension) {
@@ -114,15 +125,19 @@ public final class TradeConfig {
         }
 
         public Rules withAccountDimensions(Set<ResourceKey<Level>> dimensions) {
-            return new Rules(Set.copyOf(dimensions), recyclerDailyCap, market, services, values);
+            return new Rules(Set.copyOf(dimensions), recyclerDailyCap, market, services, values, gunsByBlueprint);
         }
 
         public Rules withRecyclerDailyCap(long cap) {
-            return new Rules(accountDimensions, cap, market, services, values);
+            return new Rules(accountDimensions, cap, market, services, values, gunsByBlueprint);
         }
 
         public Rules withMarket(MarketRules market) {
-            return new Rules(accountDimensions, recyclerDailyCap, market, services, values);
+            return new Rules(accountDimensions, recyclerDailyCap, market, services, values, gunsByBlueprint);
+        }
+
+        public Rules withGunsByBlueprint() {
+            return new Rules(accountDimensions, recyclerDailyCap, market, services, values, true);
         }
     }
 
@@ -172,7 +187,7 @@ public final class TradeConfig {
         loaded = new Rules(dimensions, RECYCLER_DAILY_CAP.getAsLong(),
                 new MarketRules(RECOVER_HOURS.get(), LOWEST_PRICE.get(), URGENT.get(), URGENT_PRICE.get()),
                 new ServiceRules(REPAIR_SHARE.get(), REPAIR_POINT.get(), REPAIR_MORE.get(), ANVIL_PRICE.get(), DISENCHANT_PRICE.get(), UNCURSE_PRICE.get()),
-                new ValueRules(STEP.get(), WAGE.get(), SHELF.get(), BUYBACK.get(), RECYCLER.get()));
+                new ValueRules(STEP.get(), WAGE.get(), SHELF.get(), BUYBACK.get(), RECYCLER.get()), GUNS_BY_BLUEPRINT.get());
     }
 
     private static boolean isDimensionId(Object o) {

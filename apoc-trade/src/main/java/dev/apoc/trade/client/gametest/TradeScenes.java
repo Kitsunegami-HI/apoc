@@ -44,9 +44,11 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.CraftingScreen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -69,8 +71,10 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.util.ObfuscationReflectionHelper;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -227,6 +231,13 @@ public final class TradeScenes {
                         click(s, at[0], at[1]);
                     });
                 }, s -> new double[] {0, 0}));
+        if (ModList.get().isLoaded("tacz")) {
+            scenes = new ArrayList<>(scenes);
+            scenes.add(new Scene("gun_table", TradePoints.Kind.SHELF, MARKET, p -> {
+                Unlocks.take(p, ApocTrade.id("minigun"));
+                Unlocks.givePieces(p, ApocTrade.id("minigun"), 3);
+            }, s -> {}, s -> new double[] {0, 0}));
+        }
         for (String language : LANGUAGES) {
             for (int[] size : SIZES) {
                 for (Scene scene : scenes) SHOTS.add(new Shot(scene, language, size[0], size[1], size[2]));
@@ -377,6 +388,8 @@ public final class TradeScenes {
                         } catch (RuntimeException e) {
                             LOG.warn("apoc-trade scene {}: the script failed", shot.scene().name(), e);
                         }
+                    } else if (shot.scene().name().equals("gun_table")) {
+                        cursor(mc, GunTableScene.pick(mc));
                     } else if (mc.screen instanceof CraftingScreen screen) {
                         cursor(mc, new double[] {screen.getGuiLeft() + 132, screen.getGuiTop() + 43});
                     } else {
@@ -463,6 +476,11 @@ public final class TradeScenes {
                 for (int slot : new int[] {1, 2, 3, 4, 6}) player.containerMenu.getSlot(slot).set(new ItemStack(Items.CHAIN));
                 return;
             }
+            if (scene.name().equals("gun_table")) {
+                level.setBlockAndUpdate(BLOCK, BuiltInRegistries.BLOCK.get(ResourceLocation.parse("tacz:gun_smith_table")).defaultBlockState());
+                level.getBlockState(BLOCK).useWithoutItem(level, player, new BlockHitResult(BLOCK.getCenter(), Direction.UP, BLOCK, false));
+                return;
+            }
             if (scene.kind() == TradePoints.Kind.RECYCLER) RecyclerMenu.open(player, at, point);
             else ShelfMenu.open(player, at, point);
         });
@@ -490,7 +508,7 @@ public final class TradeScenes {
         }
         // The scene world's own data, gone with the client.
         Shelf.LOADER.replace(MARKET, market());
-        TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(150));
+        TradeConfig.override(TradeConfig.Rules.DEFAULT.withRecyclerDailyCap(150).withGunsByBlueprint());
         GameRules rules = new GameRules();
         rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);

@@ -1,0 +1,5 @@
+{
+  "title": "Pistol",
+  "recipes": ["apoc_trade:gametest/pistol"],
+  "pieces": 2
+}
