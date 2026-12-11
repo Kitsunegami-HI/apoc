@@ -125,7 +125,7 @@ public class SummaryScreen extends UiScreen {
         int above = inside.y(), below = any.bottom() - inside.bottom(), beside = any.width() - inside.width();
         int slot = UiSkin.get().slotSize();
         columns = COLUMNS;
-        while (ItemScroller.width(columns, 0, 1) + beside > width - 2 * MARGIN) columns--;
+        while (columns > 1 && ItemScroller.width(columns, 0, 1) + beside > width - 2 * MARGIN) columns--; // a minimised window is one pixel wide
         int wide = ItemScroller.width(columns, 0, 1);
         int button = UiSkin.get().buttonHeight();
         List<Block> blocks = blocks(wide);
