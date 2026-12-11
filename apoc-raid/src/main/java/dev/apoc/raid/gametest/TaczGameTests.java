@@ -89,7 +89,7 @@ public final class TaczGameTests {
                 h.assertTrue(data.getFireModeSet().contains(gun.getFireMode(stack)), gun.getGunId(stack) + " cannot be fired: " + gun.getFireMode(stack));
             }
         }
-        h.assertTrue(guns > 60 && others > 25, "the pools have " + guns + " guns, and " + others + " other things");
+        h.assertTrue(guns == 70 && others >= 104 + 25, "the pools have " + guns + " guns, and " + others + " other things");
         ItemStack none = GunItemBuilder.create().setId(ApocRaid.id("no_such_gun")).forceBuild(h.getLevel().registryAccess());
         h.assertFalse(loot.known(none), "a gun of a pack that is not there may be found");
         h.assertTrue(loot.known(new ItemStack(Items.STICK)), "a stick may not be found");

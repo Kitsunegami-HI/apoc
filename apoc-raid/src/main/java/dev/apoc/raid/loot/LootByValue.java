@@ -129,8 +129,8 @@ public final class LootByValue {
     }
 
     private static Priced pick(List<Priced> from, RandomSource random) {
-        int at = random.nextInt(from.stream().mapToInt(p -> p.entry.weight()).sum());
+        double at = random.nextDouble() * from.stream().mapToDouble(p -> p.entry.weight()).sum();
         for (Priced p : from) if ((at -= p.entry.weight()) < 0) return p;
-        throw new AssertionError();
+        return from.getLast();
     }
 }
