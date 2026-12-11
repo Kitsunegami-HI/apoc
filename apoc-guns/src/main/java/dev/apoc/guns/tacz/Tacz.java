@@ -46,7 +46,12 @@ public final class Tacz {
 
     /** Listens for {@code type}, until something of TaCZ's turns out to be missing. */
     public static <T extends Event> void listen(EventPriority priority, Class<T> type, Consumer<T> listener) {
-        NeoForge.EVENT_BUS.addListener(priority, false, type, event -> {
+        listen(priority, false, type, listener);
+    }
+
+    /** @param canceled whether to hear of those that are called off, too */
+    public static <T extends Event> void listen(EventPriority priority, boolean canceled, Class<T> type, Consumer<T> listener) {
+        NeoForge.EVENT_BUS.addListener(priority, canceled, type, event -> {
             if (!known) return;
             try {
                 listener.accept(event);

@@ -25,7 +25,6 @@ final class Recoil {
     private Recoil() {}
 
     static void kick(GunFireEvent event) {
-        was = null;
         if (!event.getLogicalSide().isClient() || event.getShooter() != Minecraft.getInstance().player) return;
         Optional<RoundType> round = Loads.next(event.getGunItemStack()).flatMap(RoundTypes::get);
         AttachmentCacheProperty cache = IGunOperator.fromLivingEntity(event.getShooter()).getCacheProperty();
@@ -38,7 +37,7 @@ final class Recoil {
     }
 
     static void kicked(GunFireEvent event) {
-        if (was == null || !event.getLogicalSide().isClient()) return;
+        if (!event.getLogicalSide().isClient() || was == null) return;
         set(IGunOperator.fromLivingEntity(event.getShooter()).getCacheProperty(), was);
         was = null;
     }

@@ -33,8 +33,8 @@ public final class GunsClient {
         modBus.addListener((RegisterGuiLayersEvent event) -> event.registerAboveAll(ApocGuns.id("next_round"), GunsClient::nextRound));
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
-        Tacz.listen(EventPriority.HIGHEST, GunFireEvent.class, Recoil::kick);
-        Tacz.listen(EventPriority.LOWEST, GunFireEvent.class, Recoil::kicked);
+        Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
+        Tacz.listen(EventPriority.LOWEST, true, GunFireEvent.class, Recoil::kicked); // even if it was not fired after all
     }
 
     private static void nextRound(GuiGraphics graphics, DeltaTracker delta) {

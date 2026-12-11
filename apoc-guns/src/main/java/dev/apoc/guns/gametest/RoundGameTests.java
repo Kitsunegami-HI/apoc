@@ -6,12 +6,13 @@ import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.GunReloadEvent;
 import com.tacz.guns.api.item.IAmmo;
-import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.builder.GunItemBuilder;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.entity.EntityKineticBullet;
+import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
+import com.tacz.guns.item.AmmoBoxItem;
 import com.tacz.guns.item.ModernKineticGunScriptAPI;
 import com.tacz.guns.resource.modifier.AttachmentPropertyManager;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
@@ -23,8 +24,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -142,6 +145,32 @@ public final class RoundGameTests {
         s.leave();
     }
 
+    /** One put straight into an empty chamber is fired before what is in the magazine. */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void intoAnEmptyChamber(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m870", 2, false);
+        s.carry(s.ammo(ApocGuns.id("slug"), 1));
+        h.assertTrue(s.api.consumeAmmoFromPlayer(1) == 1, "it took none");
+        s.api.setAmmoInBarrel(true);
+        Loads.settle(s.gun);
+        h.assertTrue(s.loaded().equals(rounds(ApocGuns.id("slug"), 1, null, 2)), "loaded: " + s.loaded());
+        s.leave();
+    }
+
+    /** Rounds out of an ammo box go in when their turn comes, as those beside it do. */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void outOfABoxToo(GameTestHelper h) {
+        Shooter s = new Shooter(h, "m870", 0, false);
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        ItemStack box = new ItemStack(type);
+        type.setAmmoId(box, s.data.getAmmoId());
+        type.setAmmoCount(box, 2);
+        s.carry(s.ammo(HP, 1), box, s.ammo(AP, 1));
+        s.load(4);
+        h.assertTrue(s.loaded().equals(rounds(AP, 1, null, 2, HP, 1)), "loaded: " + s.loaded());
+        s.leave();
+    }
+
     /** Unloaded, all come back as they were, the one in the chamber if it is asked for; part of them, those on top. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void unloadedTheyAreWhatTheyWere(GameTestHelper h) {
@@ -151,10 +180,10 @@ public final class RoundGameTests {
         s.bolt();
         h.assertTrue(s.loaded().equals(rounds(AP, 4, null, 3, HP, 2)), "loaded: " + s.loaded());
         int out = s.item.unloadAmmo(s.gun, s.player, false, 4);
-        h.assertTrue(out == 4 && s.carried().equals(new TreeSet<>(Set.of("armor_piercing 3", " 1"))), "four came out as " + out + ": " + s.carried());
+        h.assertTrue(out == 4 && s.carried().equals(Map.of("armor_piercing", 3, "", 1)), "four came out as " + out + ": " + s.carried());
         h.assertTrue(s.loaded().equals(rounds(AP, 1, null, 2, HP, 2)) && s.count() == 4, "left: " + s.loaded() + ", and " + s.count() + " in the magazine");
         out = s.item.unloadAmmo(s.gun, s.player, true, -1);
-        h.assertTrue(out == 5 && s.carried().equals(new TreeSet<>(Set.of("armor_piercing 4", " 3", "hollow_point 2"))), "the rest came out as " + out + ": " + s.carried());
+        h.assertTrue(out == 5 && s.carried().equals(Map.of("armor_piercing", 4, "", 3, "hollow_point", 2)), "the rest came out as " + out + ": " + s.carried());
         h.assertTrue(!s.gun.has(ApocGuns.LOADED) && s.count() == 0, "there are left " + s.loaded());
         s.leave();
     }
@@ -167,7 +196,7 @@ public final class RoundGameTests {
         s.load(6);
         s.bolt();
         s.item.dropAllAmmo(s.player, s.gun);
-        h.assertTrue(s.carried().equals(new TreeSet<>(Set.of("armor_piercing 3", " 2"))), "back came " + s.carried());
+        h.assertTrue(s.carried().equals(Map.of("armor_piercing", 3, "", 2)), "back came " + s.carried());
         h.assertTrue(s.loaded().equals(rounds(AP, 1)) && s.count() == 0, "left: " + s.loaded());
         s.leave();
     }
@@ -261,7 +290,9 @@ public final class RoundGameTests {
         s.carry(s.ammo(ApocGuns.id("explosive"), 1));
         s.load(1);
         near(h, "spread", s.value("inaccuracy", 2F), 2);
-        near(h, "spread when aiming", (float) (double) RoundTypes.get(ApocGuns.id("explosive")).orElseThrow().change("aim_inaccuracy", s.data.getAmmoId(), 2.0), 0.5F);
+        s.player.setOnGround(true);
+        ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 1F);
+        near(h, "spread when aiming", s.value("inaccuracy", 2F), 0.5F);
         s.leave();
     }
 
@@ -431,14 +462,14 @@ public final class RoundGameTests {
             for (int i = 0; i < stacks.length; i++) player.getInventory().setItem(9 + i, stacks[i]);
         }
 
-        /** The ammunition it carries, as "round count". */
-        Set<String> carried() {
-            Set<String> carried = new TreeSet<>();
+        /** The ammunition it carries, by its round. */
+        Map<String, Integer> carried() {
+            Map<String, Integer> carried = new TreeMap<>();
             for (ItemStack stack : player.getInventory().items) {
-                if (stack == gun || stack.isEmpty()) continue;
-                h.assertTrue(IGun.getIGunOrNull(stack) == null && item.getGunId(gun) != null && ((IAmmo) stack.getItem()).isAmmoOfGun(gun, stack), "it carries " + stack);
+                if (!(stack.getItem() instanceof IAmmo ammo)) continue;
+                h.assertTrue(ammo.isAmmoOfGun(gun, stack), "it carries " + stack);
                 ResourceLocation round = stack.get(ApocGuns.ROUND);
-                carried.add((round == null ? "" : round.getPath()) + " " + stack.getCount());
+                carried.merge(round == null ? "" : round.getPath(), stack.getCount(), Integer::sum);
             }
             return carried;
         }

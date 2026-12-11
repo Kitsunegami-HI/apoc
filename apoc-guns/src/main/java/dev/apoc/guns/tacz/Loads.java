@@ -3,6 +3,7 @@ package dev.apoc.guns.tacz;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IAmmo;
+import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.resource.index.CommonAmmoIndex;
@@ -34,8 +35,8 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
  * tick while the gun is held.
  */
 public final class Loads {
-    /** A gun into which special rounds go: what was in it, and what has been taken out of the inventory for it since. */
-    private record Loading(Rounds before, Rounds taken) {}
+    /** A gun into which special rounds go: what was in it, with or without one in its chamber, and what has been taken out of the inventory for it since. */
+    private record Loading(Rounds before, int chambered, Rounds taken) {}
 
     /** By the gun's own stack. The rounds are in the gun the same tick, or with some guns' scripts a little later. */
     private static final Map<ItemStack, Loading> LOADING = new WeakHashMap<>();
@@ -83,7 +84,8 @@ public final class Loads {
         Rounds before = known == null ? loading.before : known;
         int count = count(gun, data);
         if (loading != null && count > before.size()) LOADING.remove(gun);
-        set(gun, before.counted(count, chambered(gun, data), loading == null ? Rounds.NONE : loading.taken));
+        // They go in under the one that was in the chamber before: if there was none, one of them may be in it now.
+        set(gun, loading == null ? before.counted(count, chambered(gun, data), Rounds.NONE) : before.counted(count, loading.chambered, loading.taken));
     }
 
     /** A reload begins: whatever was taken for one broken off is lost, as TaCZ has it. */
@@ -98,19 +100,15 @@ public final class Loads {
         boolean special = gun.has(ApocGuns.LOADED) || LOADING.containsKey(gun);
         for (int i = 0; i < slots; i++) {
             ItemStack stack = from.getStackInSlot(i);
-            if (!(stack.getItem() instanceof IAmmo)) continue;
-            ResourceLocation round = stack.get(ApocGuns.ROUND);
-            special |= round != null;
-            were[i] = Rounds.of(Optional.ofNullable(round), stack.getCount());
+            special |= stack.has(ApocGuns.ROUND);
+            were[i] = ammunition(stack);
         }
         if (!special) return take.getAsInt();
         settle(gun);
         int total = take.getAsInt();
         Rounds taken = Rounds.NONE;
         for (int i = 0; i < slots; i++) {
-            if (were[i] == null) continue;
-            ItemStack left = from.getStackInSlot(i);
-            taken = taken.then(were[i].after(left.getItem() instanceof IAmmo ? left.getCount() : 0));
+            taken = taken.then(were[i].after(ammunition(from.getStackInSlot(i)).size()));
         }
         GunData data = data(gun);
         if (data == null) return total;
@@ -121,8 +119,14 @@ public final class Loads {
         }
         Loading loading = LOADING.get(gun);
         Rounds all = loading == null ? taken : loading.taken.then(taken);
-        if (!all.ordinary()) LOADING.put(gun, new Loading(gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(count(gun, data))), all));
+        if (!all.ordinary()) LOADING.put(gun, new Loading(gun.getOrDefault(ApocGuns.LOADED, Rounds.ordinary(count(gun, data))), chambered(gun, data), all));
         return total;
+    }
+
+    /** The ammunition a stack is, or has in it, as an ammo box does. */
+    private static Rounds ammunition(ItemStack stack) {
+        if (stack.getItem() instanceof IAmmoBox box) return Rounds.ordinary(box.getAmmoCount(stack));
+        return stack.getItem() instanceof IAmmo ? Rounds.of(Optional.ofNullable(stack.get(ApocGuns.ROUND)), stack.getCount()) : Rounds.NONE;
     }
 
     /**
@@ -155,7 +159,7 @@ public final class Loads {
 
     /** Whether rounds taken out of it go back to them, as TaCZ has it. */
     private static boolean returnsAmmo(LivingEntity whose, ItemStack gun, GunData data) {
-        return IGunOperator.fromLivingEntity(whose).needCheckAmmo() && !data.getReloadData().isInfinite() && data.getReloadData().getType() == FeedType.MAGAZINE
+        return IGunOperator.fromLivingEntity(whose).needCheckAmmo() && !data.getReloadData().isInfinite() && data.getReloadData().getType() != FeedType.FUEL
                 && !((IGun) gun.getItem()).useDummyAmmo(gun) && TimelessAPI.getCommonAmmoIndex(data.getAmmoId()).isPresent();
     }
 
