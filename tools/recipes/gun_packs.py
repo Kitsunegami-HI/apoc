@@ -106,7 +106,8 @@ def main():
     complaints = [f"{ns}: no such guns" for ns in config["packs"] if not any(gun.startswith(ns + ":") for gun in guns)]
 
     if args.out.exists():
-        if not (args.out / "META-INF" / "neoforge.mods.toml").exists() and any(args.out.iterdir()):
+        toml = args.out / "META-INF" / "neoforge.mods.toml"
+        if any(args.out.iterdir()) and not (toml.exists() and 'modId = "apoc_gunpacks"' in toml.read_text(encoding="utf-8")):
             sys.exit(f"{args.out} is something else")
         shutil.rmtree(args.out)
     data = args.out / "data"
@@ -134,6 +135,10 @@ def main():
                 rounds[made], boxes[made] = round(each * STEP / count, 2), (recipe, each, count)
     for folder in data.glob("*/apoc_guns/reloading"):
         shutil.rmtree(folder)
+    for folder in list(data.iterdir()):
+        if folder.name not in config["packs"]:
+            complaints.append(f"a pack has recipes in {folder.name}, which are left as they are")
+            shutil.rmtree(folder)
     for gun in guns:
         for pattern, other in config["like"].items():
             if gun not in worth and fnmatchcase(gun, pattern):
@@ -152,7 +157,8 @@ def main():
         recipe, each, count = boxes[ammo]
         ((brass, sheets), (powder, charges)), _ = cartridge(recipe, each, price)
         wooden = any(guns[gun][0] in ("pistol", "smg", "shotgun") for gun in of)
-        write(data, ammo, json.dumps({"bench": "wooden" if wooden else "steel", "ammo": [ammo], "box": count, "casing": {"of": {"tag": brass[1:]}, "count": sheets},
+        only = {"neoforge:conditions": recipe["neoforge:conditions"]} if "neoforge:conditions" in recipe else {}
+        write(data, ammo, json.dumps({**only, "bench": "wooden" if wooden else "steel", "ammo": [ammo], "box": count, "casing": {"of": {"tag": brass[1:]}, "count": sheets},
                                       "powder": {"of": {"tag": powder[1:]}, "count": charges}}, indent=2) + "\n", "apoc_guns/reloading")
     write(data, "apoc_gunpacks:big_bore", json.dumps({**json.loads(BIG_BORE.read_text(encoding="utf-8")), "ammo": [a for a in config["big_bore"] if a in takes]}, indent=2) + "\n", "apoc_guns/reloading")
     found_only = sorted(ammo for ammo in takes if ammo.split(":")[0] != "tacz" and ammo in rounds and ammo not in config["big_bore"] and (ammo not in boxes or rounds[ammo] > DEAR))
@@ -167,7 +173,8 @@ def main():
         everything[family] = everything[family][0], base[family][1]
     for family, holds in config["sizes"].items():
         ammo, kind = family.split(" ")
-        everything[ammo, kind] = everything[ammo, kind][0], dict(zip(magazines.SIZES, holds))
+        if (ammo, kind) in everything:
+            everything[ammo, kind] = everything[ammo, kind][0], dict(zip(magazines.SIZES, holds))
     magazine_recipes, magazine_worth = magazines.plan(everything, rounds, price)
     new = {key: value for key, value in magazine_worth.items() if key[:2] not in base}
     for name, recipe in magazine_recipes.items():
@@ -184,6 +191,8 @@ def main():
     likely = {gun: config["packs"][gun.split(":")[0]]["likely"] for gun in guns}
     for t in TIERS:
         builtin, there = pool(f"tacz/{t}_guns.json"), [gun for gun in guns if tier[gun] == t]
+        if not there:
+            continue
         total = sum(likely[gun] for gun in there)
         weigh = sum(e.get("weight", 10) for e in builtin["items"]) * SHARE / total
         own_weight = builtin["items"][0].get("weight", 10)
@@ -198,7 +207,7 @@ def main():
         known = {e["item"]["components"]["minecraft:custom_data"]["AmmoId"] for e in ammo_there["items"]}
         fresh = {ammo: sum(likely[gun] for gun in of if tier[gun] == t) for ammo, of in takes.items() if ammo in rounds and ammo not in known}
         fresh = {ammo: n for ammo, n in fresh.items() if n}
-        weigh_ammo = sum(e.get("weight", 10) for e in ammo_there["items"]) * SHARE / sum(fresh.values())
+        weigh_ammo = sum(e.get("weight", 10) for e in ammo_there["items"]) * SHARE / (sum(fresh.values()) or 1)
         magazines.write(f"apoc_raid/loot_pool/{t}_ammo.json", structures=builtin["structures"], sort="ammo",
                         items=[entry(ammo, "ammo", min(10, n * weigh_ammo), rounds[ammo], max=min(stack.get(ammo, 1), 30 if rounds[ammo] < 2 else 12 if rounds[ammo] < DEAR else 4))
                                for ammo, n in sorted(fresh.items(), key=lambda e: rounds[e[0]])])
