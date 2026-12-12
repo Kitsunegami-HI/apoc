@@ -119,8 +119,27 @@ public final class Voyages {
         }
     }
 
-    /** Orders a voyage to {@code x, z} on the surface (moved in from the world's edge as an anchor is). */
+    /**
+     * How long the ark still stays where it moored before another voyage may be proposed ({@code [voyage]
+     * minStayMinutes}), in ticks; 0 once it has stayed long enough, or if it has not moored anywhere yet. An operator's
+     * order does not wait.
+     */
+    public static long stayLeft(MinecraftServer server) {
+        if (plan(server).isPresent()) return 0;
+        long at = ArkVoyage.get(server).mooredAt(ArkConfig.ship());
+        return at < 0 ? 0 : Math.max(0, at + ArkConfig.chart().minStayTicks() - now(server));
+    }
+
+    /**
+     * Orders a voyage to {@code x, z} on the surface (moved in from the world's edge as an anchor is): the captain's order,
+     * an operator's ({@code /apoc_ark voyage to}), with no vote, no wait after mooring, and no fuel burnt.
+     */
     public static Order start(MinecraftServer server, int x, int z) {
+        return start(server, x, z, 0);
+    }
+
+    /** As {@link #start(MinecraftServer, int, int)}, burning {@code fuel} from the tank as it sets off: a voyage voted for. */
+    public static Order start(MinecraftServer server, int x, int z, int fuel) {
         ArkConfig.Ship ship = ArkConfig.ship();
         LandingArea here = LandingArea.current(server).orElse(null);
         if (here == null) return Order.refused("apoc_ark.command.landing.none");
@@ -130,13 +149,14 @@ public final class Voyages {
         ArkConfig.Voyage config = ArkConfig.voyage();
         VoyagePlan plan = VoyagePlan.of(ship.surface(), here.centerX(), here.centerZ(), there.centerX(), there.centerZ(), now(server),
                 config.departTicks(), config.speed(), config.minFlightTicks(), config.holdRadius());
-        ArkVoyage.get(server).start(ship, plan);
-        LOG.info("The ark is to sail from {} {} to {} {} on {} ({} blocks), setting off in {} s", plan.fromX(), plan.fromZ(), plan.toX(), plan.toZ(),
-                plan.surface().location(), Math.round(plan.length()), config.departTicks() / 20);
+        ArkVoyage.get(server).start(ship, plan, fuel);
+        LOG.info("The ark is to sail from {} {} to {} {} on {} ({} blocks), setting off in {} s, burning {} fuel", plan.fromX(), plan.fromZ(), plan.toX(),
+                plan.toZ(), plan.surface().location(), Math.round(plan.length()), config.departTicks() / 20, fuel);
         broadcast(server, Component.translatable("apoc_ark.voyage.ordered", duration(config.departTicks()), plan.toX(), plan.toZ(),
                 Math.round(plan.length())));
         // Setting off at once, at a tick already looked at: the tick will not tell of it.
         if (lastTick != null && plan.departs() <= lastTick) broadcast(server, Component.translatable("apoc_ark.voyage.set_off", plan.toX(), plan.toZ()));
+        if (now(server) >= plan.departs()) burn(server);
         sync(server, Optional.of(plan));
         return new Order(Optional.of(plan), null);
     }
@@ -172,6 +192,7 @@ public final class Voyages {
         if (plan != null) {
             LandingArea there = destinationOf(plan, ship);
             announce(server, plan, there, last, now);
+            if (now >= plan.departs()) burn(server);
             if (plan.spiralStart() < 0 && LandingPregen.done(server, there)) {
                 plan = plan.spiralFrom(now);
                 state.update(plan);
@@ -179,7 +200,7 @@ public final class Voyages {
                 if (plan.spiralStart() == now) broadcast(server, Component.translatable("apoc_ark.voyage.arriving", plan.toX(), plan.toZ()));
             }
             if (plan.arrives() >= 0 && now >= plan.arrives()) {
-                state.moor(plan);
+                state.moor(plan, now);
                 LOG.info("The ark has moored at {} {} on {}", plan.toX(), plan.toZ(), plan.surface().location());
                 // Where it is now first, then that the voyage is over: clients never see it back where it set off from.
                 ArkPlaces.sendNow(server);
@@ -217,6 +238,15 @@ public final class Voyages {
         if (plan.spiralStart() >= 0 && last < plan.spiralStart() && plan.spiralStart() <= now) {
             broadcast(server, Component.translatable("apoc_ark.voyage.arriving", plan.toX(), plan.toZ()));
         }
+    }
+
+    /** The voyage under way has set off: it burns the fuel it is due, if it has not yet, and everyone is told how much. */
+    private static void burn(MinecraftServer server) {
+        ArkVoyage state = ArkVoyage.get(server);
+        if (state.fuelDue() <= 0) return;
+        int paid = state.payFuel();
+        LOG.info("The ark burnt {} fuel setting off; {} left in the tank", paid, state.fuel());
+        broadcast(server, Component.translatable("apoc_ark.voyage.fuel_burnt", paid, state.fuel()));
     }
 
     /** A time in ticks, said in minutes and seconds. */

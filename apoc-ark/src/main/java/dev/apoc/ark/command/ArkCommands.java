@@ -3,6 +3,7 @@ package dev.apoc.ark.command;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.camp.Camps;
@@ -15,6 +16,8 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.ark.voyage.ArkVoyage;
+import dev.apoc.ark.voyage.Votes;
 import dev.apoc.ark.voyage.VoyagePlan;
 import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.map.Silhouette;
@@ -44,9 +47,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
 
 /**
- * {@code /apoc_ark}, for operators (permission level 2).
+ * {@code /apoc_ark}: {@code vote} is everyone's, the rest for operators (permission level 2).
  *
  * <ul>
+ *   <li>{@code vote yes|no}: for or against the voyage proposed at the chart table ({@link Votes}); the buttons in chat
+ *   run it.</li>
+ *   <li>{@code fuel}: what the ark's tank holds; {@code fuel set <amount>} fills or empties it.</li>
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
  *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
@@ -57,7 +63,8 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code camp place}: puts a camp under the ark again, over what is there.</li>
- *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown.</li>
+ *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown. The captain's
+ *   order: no vote, no wait after mooring, no fuel burnt.</li>
  *   <li>{@code voyage status}: where it is bound, how far it has got, and how far the landing area there has been
  *   prepared.</li>
  *   <li>{@code voyage cancel}: calls the voyage off, while it has not set off yet.</li>
@@ -80,9 +87,19 @@ public final class ArkCommands {
     }
 
     static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
+        // Each branch for operators says so itself: the vote is everyone's.
         dispatcher.register(Commands.literal(ApocArk.MODID)
-                .requires(source -> source.hasPermission(Commands.LEVEL_GAMEMASTERS))
-                .then(Commands.literal("permit")
+                .then(Commands.literal("vote")
+                        .then(Commands.literal("yes")
+                                .executes(c -> vote(c.getSource(), true)))
+                        .then(Commands.literal("no")
+                                .executes(c -> vote(c.getSource(), false))))
+                .then(Commands.literal("fuel").requires(ArkCommands::op)
+                        .executes(c -> fuel(c.getSource()))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("amount", IntegerArgumentType.integer(0))
+                                        .executes(c -> setFuel(c.getSource(), IntegerArgumentType.getInteger(c, "amount"))))))
+                .then(Commands.literal("permit").requires(ArkCommands::op)
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
                                         .executes(c -> permit(c.getSource(), EntityArgument.getEntities(c, "targets"),
@@ -91,11 +108,11 @@ public final class ArkCommands {
                                                 .executes(c -> permit(c.getSource(), EntityArgument.getEntities(c, "targets"),
                                                         DimensionArgument.getDimension(c, "dimension"),
                                                         IntegerArgumentType.getInteger(c, "seconds")))))))
-                .then(Commands.literal("enter")
+                .then(Commands.literal("enter").requires(ArkCommands::op)
                         .executes(c -> enter(c.getSource(), List.of(c.getSource().getPlayerOrException())))
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> enter(c.getSource(), EntityArgument.getPlayers(c, "targets")))))
-                .then(Commands.literal("pod")
+                .then(Commands.literal("pod").requires(ArkCommands::op)
                         .then(Commands.literal("camp")
                                 .executes(c -> launch(c.getSource(), List.of(c.getSource().getPlayerOrException())))
                                 .then(Commands.argument("targets", EntityArgument.players())
@@ -105,14 +122,14 @@ public final class ArkCommands {
                                         .executes(c -> launchStandard(c.getSource(), List.of(c.getSource().getPlayerOrException()), ColumnPosArgument.getColumnPos(c, "site")))
                                         .then(Commands.argument("targets", EntityArgument.players())
                                                 .executes(c -> launchStandard(c.getSource(), EntityArgument.getPlayers(c, "targets"), ColumnPosArgument.getColumnPos(c, "site")))))))
-                .then(Commands.literal("landing")
+                .then(Commands.literal("landing").requires(ArkCommands::op)
                         .executes(c -> landing(c.getSource()))
                         .then(Commands.literal("prepare")
                                 .executes(c -> prepareLanding(c.getSource()))))
-                .then(Commands.literal("camp")
+                .then(Commands.literal("camp").requires(ArkCommands::op)
                         .then(Commands.literal("place")
                                 .executes(c -> placeCamp(c.getSource()))))
-                .then(Commands.literal("voyage")
+                .then(Commands.literal("voyage").requires(ArkCommands::op)
                         .then(Commands.literal("to")
                                 .then(Commands.argument("destination", ColumnPosArgument.columnPos())
                                         .executes(c -> voyageTo(c.getSource(), ColumnPosArgument.getColumnPos(c, "destination")))))
@@ -120,12 +137,12 @@ public final class ArkCommands {
                                 .executes(c -> voyageStatus(c.getSource())))
                         .then(Commands.literal("cancel")
                                 .executes(c -> voyageCancel(c.getSource()))))
-                .then(Commands.literal("hull")
+                .then(Commands.literal("hull").requires(ArkCommands::op)
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource())))
                         .then(Commands.literal("silhouette")
                                 .executes(c -> sampleSilhouette(c.getSource()))))
-                .then(Commands.literal("builder")
+                .then(Commands.literal("builder").requires(ArkCommands::op)
                         .then(Commands.literal("add")
                                 .then(Commands.argument("players", GameProfileArgument.gameProfile())
                                         .executes(c -> addBuilders(c.getSource(), GameProfileArgument.getGameProfiles(c, "players")))))
@@ -134,6 +151,32 @@ public final class ArkCommands {
                                         .executes(c -> removeBuilders(c.getSource(), GameProfileArgument.getGameProfiles(c, "players")))))
                         .then(Commands.literal("list")
                                 .executes(c -> listBuilders(c.getSource())))));
+    }
+
+    private static boolean op(CommandSourceStack source) {
+        return source.hasPermission(Commands.LEVEL_GAMEMASTERS);
+    }
+
+    private static int vote(CommandSourceStack source, boolean yes) throws CommandSyntaxException {
+        Votes.Ballot ballot = Votes.vote(source.getPlayerOrException(), yes);
+        if (!ballot.cast()) {
+            source.sendFailure(ballot.reply());
+            return 0;
+        }
+        source.sendSuccess(ballot::reply, false);
+        return 1;
+    }
+
+    private static int fuel(CommandSourceStack source) {
+        int fuel = ArkVoyage.get(source.getServer()).fuel();
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.fuel", fuel, ArkConfig.chart().fuelPerRegion()), false);
+        return fuel;
+    }
+
+    private static int setFuel(CommandSourceStack source, int amount) {
+        ArkVoyage.get(source.getServer()).setFuel(amount);
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.fuel.set", amount), true);
+        return amount;
     }
 
     private static int permit(CommandSourceStack source, Collection<? extends Entity> targets, ServerLevel dimension, int seconds) {

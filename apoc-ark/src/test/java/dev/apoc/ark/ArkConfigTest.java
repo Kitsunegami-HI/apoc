@@ -65,6 +65,16 @@ class ArkConfigTest {
         assertEquals(128, ArkConfig.defaultVoyage().holdRadius());
     }
 
+    /** A minute to vote, ten minutes' stay after mooring, four fuel a region, seven by seven regions on the chart. */
+    @Test
+    void votesAndFuelGoAtTheDesignsPace() {
+        assertEquals(ArkConfig.Chart.DEFAULT, ArkConfig.defaultChart());
+        assertEquals(60 * 20, ArkConfig.defaultChart().voteTicks());
+        assertEquals(10 * 60 * 20, ArkConfig.defaultChart().minStayTicks());
+        assertEquals(4, ArkConfig.defaultChart().fuelPerRegion());
+        assertEquals(3, ArkConfig.defaultChart().radius());
+    }
+
     @Test
     void theHullDimensionIsAlwaysTheArk() {
         ResourceKey<Level> hull = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("apoc_ark:ark"));
