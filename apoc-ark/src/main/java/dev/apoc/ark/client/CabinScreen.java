@@ -45,10 +45,13 @@ public final class CabinScreen extends UiScreen {
         this.view = view;
     }
 
-    /** Opens the screen the server sent, or brings the open one up to date. */
+    /**
+     * Opens the screen the server sent, or brings the open one up to date: an answer to it may come from another lift (the
+     * cabin grew from its own lift, whose place in the wall moved).
+     */
     public static void open(CabinView view) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.screen instanceof CabinScreen open && open.view.lift().equals(view.lift())) {
+        if (mc.screen instanceof CabinScreen open && (open.view.lift().equals(view.lift()) || view.reply())) {
             open.view = view;
             open.rebuildWidgets();
         } else if (!view.reply()) {
@@ -57,7 +60,7 @@ public final class CabinScreen extends UiScreen {
     }
 
     private void send(Act act, @Nullable UUID who, String text) {
-        PacketDistributor.sendToServer(new CabinAction(view.lift(), act, who == null ? new UUID(0, 0) : who, text));
+        PacketDistributor.sendToServer(new CabinAction(view.lift(), act, who == null ? new UUID(0, 0) : who, text, 0));
     }
 
     private void go(Act act, @Nullable UUID who) {
@@ -93,7 +96,10 @@ public final class CabinScreen extends UiScreen {
         }
         Component upgrade = view.tier() > 0 && view.price() >= 0
                 ? Component.translatable("apoc_ark.cabin_screen.upgrade", view.tier() + 1) : Component.translatable("apoc_ark.cabin_screen.upgrade_none");
-        addRenderableWidget(new UiButton(second, upgrade, b -> send(Act.UPGRADE, null, ""))).enabledUnless(upgradeRefusal());
+        // The tier the button shows goes with it: pressed twice, only the first grows the cabin.
+        int to = view.tier() + 1;
+        addRenderableWidget(new UiButton(second, upgrade, b -> PacketDistributor.sendToServer(CabinAction.upgrade(view.lift(), to))))
+                .enabledUnless(upgradeRefusal());
 
         // ---- The tabs.
         TabBar tabs = addRenderableWidget(new TabBar(right.top(skin.metric(UiSkin.TAB_HEIGHT))));

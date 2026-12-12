@@ -34,7 +34,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.level.TicketType;
 import net.minecraft.server.players.GameProfileCache;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -52,6 +51,8 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
+import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
@@ -70,7 +71,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *   <li><b>Visitors</b>: on the owner's guest list, or in the owner's squad (lib {@code SquadView}), while the owner is
  *   online. They look round; {@link CabinGuard} keeps their hands off. The owner sends them back down at will; when the
  *   owner leaves the game, so do they.</li>
- *   <li><b>Loaded</b>: the room's four chunks are held loaded and ticking while the owner is online, wherever they are.
+ *   <li><b>Loaded</b>: the room's four chunks are held loaded and ticking (forced chunks) while the owner is online,
+ *   wherever they are; rooms are so far apart that nobody near one keeps another running.
  *   Coming back after being away, the crops in it ({@link #CROPS}) and its young animals catch up on the game time they
  *   missed, up to {@code [cabins] catchUpMinutes}; nothing else does.</li>
  * </ul>
@@ -84,10 +86,16 @@ public final class Cabins {
     /** The crops that catch up while their cabin's owner is away: {@code #apoc_ark:cabin_crops}. */
     public static final TagKey<Block> CROPS = TagKey.create(Registries.BLOCK, ApocArk.id("cabin_crops"));
     static final int PERMIT_TICKS = 100;
-    /** Holds a room's chunks while its owner is online; ticking as if a player stood there. Not saved. */
-    private static final TicketType<UUID> TICKET = TicketType.create("apoc_ark_cabin", UUID::compareTo);
-    /** The ticket's distance: level 31, ticking entities and all. */
-    private static final int TICKET_DISTANCE = 2;
+    /**
+     * Holds a room's chunks, ticking, while its owner is online. NeoForge's forced chunks: they also keep the whole level
+     * running with nobody in it (vanilla stops a level's entities and block entities 15 s after its last player leaves,
+     * unless it has forced chunks). They are saved with the level; every one is dropped when the server starts, as nobody
+     * is online then.
+     */
+    private static final TicketController TICKETS = new TicketController(ApocArk.id("cabin"), (level, tickets) -> {
+        new ArrayList<>(tickets.getEntityTickets().keySet()).forEach(tickets::removeAllTickets);
+        new ArrayList<>(tickets.getBlockTickets().keySet()).forEach(tickets::removeAllTickets);
+    });
 
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.ATTACHMENT_TYPES, ApocArk.MODID);
     private static final GlobalPos NOWHERE = GlobalPos.of(Level.OVERWORLD, BlockPos.ZERO);
@@ -106,6 +114,7 @@ public final class Cabins {
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        modBus.addListener((RegisterTicketControllersEvent event) -> event.register(TICKETS));
     }
 
     /** For the GameTests (there is no apoc-trade there): the wallet to charge; null for the installed mod's. */
@@ -150,14 +159,18 @@ public final class Cabins {
         return plotAt(level, pos).filter(c -> c.plot().outside(c.tier()).isInside(pos));
     }
 
-    /** Whether {@code player} is in {@code cabin}'s room (or on its walls). */
+    /** Whether {@code player} is on {@code cabin}'s plot: in its room, or on its roof. */
     static boolean in(Player player, CabinState.Cabin cabin) {
-        return shellAt(player.level(), player.blockPosition()).orElse(null) == cabin;
+        return plotAt(player.level(), player.blockPosition()).orElse(null) == cabin;
     }
 
-    /** Whether there is room for one more entity that counts ({@link CabinRoom#counts}) at {@code pos}: anywhere outside the cabins. */
+    /**
+     * Whether there is room for one more entity that counts ({@link CabinRoom#counts}) at {@code pos}: anywhere outside the
+     * cabins. Not while the room's entities are still being read in, when what is there is not all counted yet.
+     */
     public static boolean hasRoomFor(Level level, BlockPos pos) {
-        return roomAt(level, pos).map(c -> CabinRoom.counted(level, c.plot(), c.tier()).size() < c.tier().cap()).orElse(!inCabins(level));
+        return roomAt(level, pos).map(c -> level instanceof ServerLevel server && loaded(server, c.plot())
+                && CabinRoom.counted(level, c.plot(), c.tier()).size() < c.tier().cap()).orElse(!inCabins(level));
     }
 
     /** Who is in {@code cabin} besides its owner. */
@@ -275,8 +288,12 @@ public final class Cabins {
 
     // ---- The owner's doings.
 
-    /** Grows {@code player}'s cabin a tier, for its price ({@link #price}). Empty when done, else why not. */
-    public static Optional<Component> upgrade(ServerPlayer player) {
+    /**
+     * Grows {@code player}'s cabin to {@code to}, for its price ({@link #price}), if that is the tier it grows to next: a
+     * second press of the same button, arriving after the first has been done, buys nothing. Empty when done, else why
+     * not.
+     */
+    public static Optional<Component> upgrade(ServerPlayer player, CabinTier to) {
         ServerLevel level = level(player.server);
         if (level == null) return refusal("apoc_ark.cabin.no_dimension");
         CabinState state = CabinState.get(player.server);
@@ -285,6 +302,7 @@ public final class Cabins {
         CabinTier was = cabin.tier();
         CabinTier next = was.next().orElse(null);
         if (next == null) return refusal("apoc_ark.cabin.top");
+        if (next != to) return refusal("apoc_ark.cabin.grown_already");
         if (PlayerActionEvent.check(player, UPGRADE).isCanceled()) return refusal("apoc_ark.cabin.cannot_now");
         long price = price(next);
         if (price > 0 && !wallet().orElseThrow().withdraw(player.getUUID(), price, UPGRADE)) return refusal("apoc_ark.cabin.cannot_pay");
@@ -324,6 +342,9 @@ public final class Cabins {
         if (PlayerActionEvent.check(owner, GUESTS).isCanceled()) return refusal("apoc_ark.cabin.cannot_now");
         GameProfile guest = profile(owner.server, name.trim()).orElse(null);
         if (guest == null) return Optional.of(Component.translatable("apoc_ark.cabin.no_player", name.trim()));
+        if (cabin.guests().size() >= CabinState.MAX_GUESTS && !cabin.guests().containsKey(guest.getId())) {
+            return Optional.of(Component.translatable("apoc_ark.cabin.guests_full", CabinState.MAX_GUESTS));
+        }
         if (!state.addGuest(cabin, guest.getId(), guest.getName())) return refusal("apoc_ark.cabin.already_guest");
         return Optional.empty();
     }
@@ -366,10 +387,7 @@ public final class Cabins {
     static void keepLoaded(MinecraftServer server, CabinState.Cabin cabin, boolean keep) {
         ServerLevel level = level(server);
         if (level == null) return;
-        for (ChunkPos chunk : cabin.plot().chunks()) {
-            if (keep) level.getChunkSource().addRegionTicket(TICKET, chunk, TICKET_DISTANCE, cabin.owner(), true);
-            else level.getChunkSource().removeRegionTicket(TICKET, chunk, TICKET_DISTANCE, cabin.owner(), true);
-        }
+        for (ChunkPos chunk : cabin.plot().chunks()) TICKETS.forceChunk(level, cabin.owner(), chunk.x, chunk.z, keep, true);
     }
 
     /** Whether {@code plot}'s room is loaded with its entities: what is in it is seen, and counted. */
@@ -423,6 +441,8 @@ public final class Cabins {
                 it.remove();
             } else if (loaded(level, cabin.plot())) {
                 catchUp(level, cabin, e.getValue());
+                // Caught up: should the server go down now, the owner was online until then, with nothing to catch up on.
+                state.seen(cabin, CabinState.NEVER);
                 it.remove();
             }
         }

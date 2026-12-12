@@ -259,10 +259,12 @@
   "apoc_ark.cabin_screen.add": "添加",
   "apoc_ark.cabin_screen.remove": "移出名单",
   "apoc_ark.cabin_screen.no_visitors": "舱室里没有别人",
-  "apoc_ark.cabin_screen.kick": "请他下去",
+  "apoc_ark.cabin_screen.kick": "送下去",
   "apoc_ark.command.cabin": "%s 的舱室：%s 号地块，地板中心在 %s；T%s；访客 %s 人：%s",
   "apoc_ark.command.cabin.none": "%s 还没有舱室",
   "apoc_ark.command.cabin.tier": "%s 的舱室现在是 T%s",
   "apoc_ark.command.cabin.shrink": "舱室只能升级，不能缩小",
-  "apoc_ark.cabin_screen.visit_hint": "舱主在线时，他访客名单上的人和同一小队的人能进他的舱室。"
+  "apoc_ark.cabin_screen.visit_hint": "舱主在线时，访客名单上的人和同一小队的人能进去。",
+  "apoc_ark.cabin.guests_full": "访客名单最多 %s 个人",
+  "apoc_ark.cabin.grown_already": "舱室已经升过级了"
 }

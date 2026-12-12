@@ -241,7 +241,7 @@ public final class ArkConfig {
             .comment("Server: the dimension the personal cabins are in, one room for each player on a grid, reached only by the",
                     "cabin lifts. apoc-ark's own is apoc_ark:cabins (empty sky, warm, no weather shown). It counts as one of the",
                     "ark's dimensions (arkDimensions) whether listed or not, but the hull's block protection does not apply in it:",
-                    "each cabin has its owner's rules.")
+                    "each cabin has its owner's rules. Changed once there are cabins, they stay in the old dimension: nothing is moved.")
             .define("dimension", ArkDimension.CABINS.location().toString(), ArkConfig::isDimensionId);
 
     private static final ModConfigSpec.IntValue UPGRADE_TO_T2 = BUILDER

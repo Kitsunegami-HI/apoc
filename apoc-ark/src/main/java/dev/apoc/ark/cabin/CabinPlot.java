@@ -14,14 +14,15 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
  * y {@value #FLOOR_Y}, and grows round the middle of its floor; the floor never moves.
  *
  * <p>The middle of the floor is on a chunk's corner, so a room of any tier, T5 too (27 blocks across with its walls),
- * stays in the four chunks round that corner ({@link #chunks}). Between two rooms there are two whole chunks at least,
- * so the tickets that keep one loaded never load its neighbour's chunks with their entities.
+ * stays in the four chunks round that corner ({@link #chunks}). Between two rooms there are 62 chunks, more than the
+ * farthest anyone sees or keeps running (32): someone in one room never keeps the next one going, so a room runs only
+ * while its owner is online and catching up covers just the time it stood still.
  *
  * @param index the plot's number on the grid
  */
 public record CabinPlot(int index) {
-    /** The side of a plot, in blocks: four chunks. */
-    public static final int PITCH = 64;
+    /** The side of a plot, in blocks: 64 chunks. */
+    public static final int PITCH = 1024;
     /** The height of every room's floor: what stands on it is at this y. */
     public static final int FLOOR_Y = 64;
 

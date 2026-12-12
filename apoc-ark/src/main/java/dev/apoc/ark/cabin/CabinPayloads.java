@@ -48,7 +48,9 @@ public final class CabinPayloads {
     public record CabinView(BlockPos lift, boolean inCabin, boolean atHome, int tier, int entities, long price, boolean wallet, long balance,
                             List<Person> cabins, List<Person> guests, List<Person> visitors, boolean reply) implements CustomPacketPayload {
         public static final Type<CabinView> TYPE = new Type<>(ApocArk.id("cabin_view"));
-        private static final StreamCodec<ByteBuf, List<Person>> PEOPLE = Person.STREAM_CODEC.apply(ByteBufCodecs.list(256));
+        /** The most names a list on the screen carries: more than a guest list holds ({@link CabinState#MAX_GUESTS}). */
+        public static final int MOST = 256;
+        private static final StreamCodec<ByteBuf, List<Person>> PEOPLE = Person.STREAM_CODEC.apply(ByteBufCodecs.list(MOST));
         public static final StreamCodec<ByteBuf, CabinView> STREAM_CODEC = StreamCodec.of((buf, v) -> {
             BlockPos.STREAM_CODEC.encode(buf, v.lift);
             buf.writeBoolean(v.inCabin);
@@ -92,18 +94,29 @@ public final class CabinPayloads {
         REFRESH
     }
 
-    /** A button on the lift's screen at {@code lift}; {@code who} and {@code name} as the act needs. */
-    public record CabinAction(BlockPos lift, Act act, UUID who, String name) implements CustomPacketPayload {
+    /**
+     * A button on the lift's screen at {@code lift}; {@code who}, {@code name} and {@code tier} as the act needs:
+     * {@code tier} is the one the grow button showed (a second press, arriving after the first was done, buys nothing).
+     */
+    public record CabinAction(BlockPos lift, Act act, UUID who, String name, int tier) implements CustomPacketPayload {
         public static final Type<CabinAction> TYPE = new Type<>(ApocArk.id("cabin_action"));
         public static final StreamCodec<ByteBuf, CabinAction> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, CabinAction::lift,
                 ByteBufCodecs.idMapper(i -> Act.values()[Math.floorMod(i, Act.values().length)], Act::ordinal), CabinAction::act,
                 UUIDUtil.STREAM_CODEC, CabinAction::who,
                 ByteBufCodecs.stringUtf8(64), CabinAction::name,
+                ByteBufCodecs.VAR_INT, CabinAction::tier,
                 CabinAction::new);
 
+        private static final UUID NOBODY = new UUID(0, 0);
+
         public static CabinAction of(BlockPos lift, Act act) {
-            return new CabinAction(lift, act, new UUID(0, 0), "");
+            return new CabinAction(lift, act, NOBODY, "", 0);
+        }
+
+        /** Grow one's cabin to {@code tier}. */
+        public static CabinAction upgrade(BlockPos lift, int tier) {
+            return new CabinAction(lift, Act.UPGRADE, NOBODY, "", tier);
         }
 
         @Override

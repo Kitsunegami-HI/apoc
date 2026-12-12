@@ -70,6 +70,8 @@ public final class CabinState extends SavedData {
 
     /** {@link Cabin#lastSeen} before its owner has ever gone offline with it. */
     public static final long NEVER = Long.MIN_VALUE;
+    /** The longest a guest list gets. */
+    public static final int MAX_GUESTS = 64;
 
     private final Map<UUID, Cabin> cabins = new LinkedHashMap<>();
     private final Map<Integer, Cabin> byPlot = new HashMap<>();
@@ -92,6 +94,13 @@ public final class CabinState extends SavedData {
 
     public Collection<Cabin> all() {
         return Collections.unmodifiableCollection(cabins.values());
+    }
+
+    /** The plot the next cabin is given. */
+    public int nextPlot() {
+        int n = next;
+        while (byPlot.containsKey(n)) n++;
+        return n;
     }
 
     /** Gives {@code player} the next free plot with a T1 cabin, or returns the one they have. */
@@ -119,9 +128,9 @@ public final class CabinState extends SavedData {
         setDirty();
     }
 
-    /** Lets {@code guest} in; false if they were in already or are the owner. */
+    /** Lets {@code guest} in; false if they were in already, are the owner, or the list is full ({@value #MAX_GUESTS}). */
     public boolean addGuest(Cabin cabin, UUID guest, String name) {
-        if (guest.equals(cabin.owner) || cabin.guests.containsKey(guest)) return false;
+        if (guest.equals(cabin.owner) || cabin.guests.containsKey(guest) || cabin.guests.size() >= MAX_GUESTS) return false;
         cabin.guests.put(guest, name);
         setDirty();
         return true;
@@ -133,7 +142,7 @@ public final class CabinState extends SavedData {
         return true;
     }
 
-    /** Notes that {@code cabin} was kept loaded until game time {@code time}. */
+    /** Notes that {@code cabin} was kept loaded until game time {@code time}; {@link #NEVER} once nothing is owed. */
     public void seen(Cabin cabin, long time) {
         cabin.lastSeen = time;
         setDirty();

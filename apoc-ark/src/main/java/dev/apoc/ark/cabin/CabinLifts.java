@@ -51,10 +51,12 @@ public final class CabinLifts {
                 entities = CabinRoom.counted(level, cabin.plot(), cabin.tier()).size();
             }
             price = cabin.tier().next().map(Cabins::price).orElse(-1L);
-            guests = cabin.guests().entrySet().stream().map(e -> new CabinPayloads.Person(e.getKey(), e.getValue(), 0)).toList();
-            visitors = Cabins.visitors(player.server, cabin).stream().map(p -> new CabinPayloads.Person(p.getUUID(), p.getGameProfile().getName(), 0)).toList();
+            guests = cabin.guests().entrySet().stream().limit(CabinPayloads.CabinView.MOST).map(e -> new CabinPayloads.Person(e.getKey(), e.getValue(), 0)).toList();
+            visitors = Cabins.visitors(player.server, cabin).stream().limit(CabinPayloads.CabinView.MOST)
+                    .map(p -> new CabinPayloads.Person(p.getUUID(), p.getGameProfile().getName(), 0)).toList();
         }
-        List<CabinPayloads.Person> cabins = Cabins.visitable(player).stream().map(c -> new CabinPayloads.Person(c.owner(), c.name(), c.tier().number())).toList();
+        List<CabinPayloads.Person> cabins = Cabins.visitable(player).stream().limit(CabinPayloads.CabinView.MOST)
+                .map(c -> new CabinPayloads.Person(c.owner(), c.name(), c.tier().number())).toList();
         Optional<Wallet> wallet = Cabins.wallet();
         boolean atHome = cabin != null && Cabins.in(player, cabin);
         return new CabinPayloads.CabinView(lift, Cabins.inCabins(player.level()), atHome, tier, entities, price, wallet.isPresent(),
@@ -81,11 +83,18 @@ public final class CabinLifts {
             return Optional.of(far);
         }
         GlobalPos from = GlobalPos.of(player.level().dimension(), action.lift());
+        CabinState.Cabin mine = CabinState.get(player.server).of(player.getUUID()).orElse(null);
+        // A press of the grow button for a tier that is no longer the next one (the first press already grew it): only
+        // how things stand now goes back.
+        if (action.act() == CabinPayloads.Act.UPGRADE && (mine == null || mine.tier().next().map(t -> t.number() != action.tier()).orElse(true))) {
+            send(player, action.lift(), true);
+            return Optional.empty();
+        }
         Optional<Component> refused = switch (action.act()) {
             case HOME -> Cabins.home(player, from);
             case VISIT -> Cabins.visit(player, action.who(), from);
             case BACK -> Cabins.back(player);
-            case UPGRADE -> Cabins.upgrade(player);
+            case UPGRADE -> Cabins.upgrade(player, CabinTier.of(action.tier()).orElseThrow());
             case ADD_GUEST -> Cabins.addGuest(player, action.name());
             case REMOVE_GUEST -> Cabins.removeGuest(player, action.who());
             case KICK -> Cabins.kick(player, action.who());
@@ -93,11 +102,17 @@ public final class CabinLifts {
         };
         refused.ifPresent(why -> player.displayClientMessage(why, true));
         boolean went = refused.isEmpty() && (action.act() == CabinPayloads.Act.HOME || action.act() == CabinPayloads.Act.VISIT || action.act() == CabinPayloads.Act.BACK);
+        BlockPos lift = action.lift();
         if (refused.isEmpty() && action.act() == CabinPayloads.Act.UPGRADE) {
-            CabinState.get(player.server).of(player.getUUID()).ifPresent(c -> player.displayClientMessage(Component.translatable("apoc_ark.cabin.upgraded",
-                    c.tier().number(), c.tier().width(), c.tier().width(), c.tier().height()), true));
+            player.displayClientMessage(Component.translatable("apoc_ark.cabin.upgraded", mine.tier().number(), mine.tier().width(), mine.tier().width(),
+                    mine.tier().height()), true);
+            // Grown from its own lift, that lift is gone: the screen answers for the one in the new wall.
+            if (!player.level().getBlockState(lift).is(ArkBlocks.CABIN_LIFT.get()) && Cabins.inCabins(player.level())
+                    && CabinPlot.at(lift).map(p -> p.equals(mine.plot())).orElse(false)) {
+                lift = mine.plot().lift(mine.tier());
+            }
         }
-        if (!went) send(player, action.lift(), true);
+        if (!went) send(player, lift, true);
         return refused;
     }
 }

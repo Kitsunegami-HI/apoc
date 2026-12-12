@@ -264,5 +264,7 @@
   "apoc_ark.command.cabin.none": "%s has no cabin yet",
   "apoc_ark.command.cabin.tier": "%s's cabin is T%s",
   "apoc_ark.command.cabin.shrink": "Cabins only grow",
-  "apoc_ark.cabin_screen.visit_hint": "A cabin is open to its owner's guests and squad while the owner is online."
+  "apoc_ark.cabin_screen.visit_hint": "A cabin is open to its owner's guests and squad while the owner is online.",
+  "apoc_ark.cabin.guests_full": "A guest list holds %s names at most",
+  "apoc_ark.cabin.grown_already": "Your cabin has grown since"
 }
