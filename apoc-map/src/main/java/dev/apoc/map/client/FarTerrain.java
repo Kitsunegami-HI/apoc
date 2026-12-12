@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.logging.LogUtils;
 import dev.apoc.map.ApocMap;
 import dev.apoc.map.ShardPos;
+import dev.apoc.map.TerrainLayer;
 import dev.apoc.map.TerrainTile;
 import dev.apoc.map.compat.distanthorizons.DhCompat;
 import dev.apoc.map.compat.iris.IrisCompat;
@@ -46,15 +47,19 @@ import org.lwjgl.opengl.GL14;
 import org.slf4j.Logger;
 
 /**
- * Draws what is seen from afar, at its true size and place: part of a terrain summary (the terrain below the ark) and
- * silhouettes (the ark seen from the ground). Design: the "M3a far view" section of the design doc.
+ * Draws what is seen from afar, at its true size and place: a terrain summary (the terrain below the ark, as blocks, out
+ * to the horizon: {@link FarMeshes}) and silhouettes (the ark seen from the ground). Design: the "M3a far view" section
+ * of the design doc.
+ *
+ * <p>For a mod showing the ground: {@link #show} a {@link FarView} (or null), and while the place moves (the ark flying)
+ * {@link #move} it every tick or frame, with its velocity if known; nothing is made again for a move.
  *
  * <p>It is drawn the way Distant Horizons draws: into a framebuffer of its own, with a projection of its own (the world's
  * field of view, but planes from {@link #NEAR} to well past the view's radius), so vanilla's fog and far plane do not
  * apply and nothing needs scaling. Then it is composited onto the picture, over what is already there, only where it drew
  * and nothing nearer did. Its colour moves towards the pixel underneath (the sky or fog vanilla or a pack drew) with
- * distance, and it is see-through at the edge of what was surveyed. It fades with the sky: fog that closes in on the sky
- * closes in on it, and while blindness or darkness hides the sky it is not drawn.
+ * distance. It fades with the sky: fog that closes in on the sky closes in on it, and while blindness or darkness hides
+ * the sky it is not drawn.
  *
  * <p>When it is composited:
  * <ul>
@@ -78,14 +83,29 @@ public final class FarTerrain {
     private static final boolean MEASURE = System.getProperty("apoc.map.scenes") != null;
 
     /**
-     * Where tiles come from: by default the client's cache ({@link FarView#of}). {@link FarTerrain#show} keeps the baked
+     * Where tiles come from: by default the client's cache ({@link FarView#of}). {@link FarTerrain#show} keeps the made
      * meshes while the source stays {@code equals} to the one shown before, so a source that stands for the same tiles
      * should compare equal ({@link Summary} does).
      */
     @FunctionalInterface
     public interface TileSource {
+        /** The surveyed tile of a shard at a level of detail, or null if there is none (yet). */
         @Nullable
         TerrainTile tile(ShardPos pos, int lod);
+
+        /**
+         * The estimated tile of a shard (land worked out from the world generator), drawn where nothing is surveyed; only
+         * asked for level 1 and coarser. None by default.
+         */
+        @Nullable
+        default TerrainTile estimate(ShardPos pos, int lod) {
+            return null;
+        }
+
+        /** Whether a tile of the shard is still on its way (a node waits a little for it before it is drawn without). */
+        default boolean waiting(ShardPos pos, int lod, int estimateLod) {
+            return false;
+        }
     }
 
     /** A dimension's summary from the client's cache, asking the server for what it does not have; equal by dimension. */
@@ -95,6 +115,23 @@ public final class FarTerrain {
         public TerrainTile tile(ShardPos pos, int lod) {
             return TerrainClient.tile(dimension, pos, lod);
         }
+
+        @Override
+        @Nullable
+        public TerrainTile estimate(ShardPos pos, int lod) {
+            return TerrainClient.estimate(dimension, pos, lod);
+        }
+
+        @Override
+        public boolean waiting(ShardPos pos, int lod, int estimateLod) {
+            return waiting(new TerrainClient.Key(dimension, pos, lod, TerrainLayer.SURVEYED))
+                    || waiting(new TerrainClient.Key(dimension, pos, estimateLod, TerrainLayer.ESTIMATED));
+        }
+
+        private static boolean waiting(TerrainClient.Key key) {
+            TerrainClient.Status s = TerrainClient.status(key);
+            return s == TerrainClient.Status.WAITING || s == TerrainClient.Status.UNKNOWN;
+        }
     }
 
     /**
@@ -102,17 +139,39 @@ public final class FarTerrain {
      *
      * @param tiles   the summary to draw
      * @param shownIn the dimension it is drawn in; in any other it is not drawn
-     * @param minX    the area of the summary, in its blocks (corners included)
+     * @param minX    the area of the summary, in its blocks (corners included); {@link #of(ResourceKey, ResourceKey, Vec3)}
+     *                draws all of it
      * @param offset  added to a summary position to place it in this world
      * @param radius  blocks from the camera beyond which nothing is drawn; the view fades into the sky towards it
      */
     public record FarView(TileSource tiles, ResourceKey<Level> shownIn, int minX, int minZ, int maxX, int maxZ, Vec3 offset,
                           double radius) {
-        public static final double DEFAULT_RADIUS = 2048;
+        /**
+         * Out to where the land meets the sky from the ark's deck: from about 340 blocks up, ground 12 km off lies a degree
+         * and a half below the horizon and has faded into the sky by then.
+         */
+        public static final double DEFAULT_RADIUS = 12_288;
+        /** No area: as far as the radius goes, everywhere. */
+        static final int UNBOUNDED = 1 << 30;
 
-        /** A view of a dimension's summary from the client's cache, asking the server for what it does not have. */
+        /**
+         * A view of a dimension's summary from the client's cache, asking the server for what it does not have: surveyed
+         * terrain where there is some, estimated terrain beyond, out to {@link #DEFAULT_RADIUS} round the camera.
+         *
+         * @param offset added to a surface position to place it in {@code shownIn}; move it with {@link FarTerrain#move}
+         */
+        public static FarView of(ResourceKey<Level> summary, ResourceKey<Level> shownIn, Vec3 offset) {
+            return new FarView(new Summary(summary), shownIn, -UNBOUNDED, -UNBOUNDED, UNBOUNDED, UNBOUNDED, offset, DEFAULT_RADIUS);
+        }
+
+        /** As {@link #of(ResourceKey, ResourceKey, Vec3)}, only within an area of the summary (blocks, corners included). */
         public static FarView of(ResourceKey<Level> summary, ResourceKey<Level> shownIn, int minX, int minZ, int maxX, int maxZ, Vec3 offset) {
             return new FarView(new Summary(summary), shownIn, minX, minZ, maxX, maxZ, offset, DEFAULT_RADIUS);
+        }
+
+        /** The same view placed elsewhere: shown, it keeps everything made for it. */
+        public FarView withOffset(Vec3 offset) {
+            return new FarView(tiles, shownIn, minX, minZ, maxX, maxZ, offset, radius);
         }
     }
 
@@ -139,6 +198,12 @@ public final class FarTerrain {
 
     @Nullable
     private static FarView view;
+    /** The view's offset's rate of change, from {@link #move}; null when not moving. */
+    @Nullable
+    private static Vec3 velocity;
+    /** How fast the offset has been moving, measured when {@link #move} is given no velocity: for making ready ahead. */
+    private static Vec3 drift = Vec3.ZERO;
+    private static long movedAt;
     private static final FarMeshes MESHES = new FarMeshes();
     /** Silhouettes shown, by id (drawn in their own dimension only). */
     private static final Map<ResourceLocation, SilhouetteView> SILHOUETTES = new LinkedHashMap<>();
@@ -169,7 +234,11 @@ public final class FarTerrain {
     private static long frame, dhFrame = Long.MIN_VALUE;
     private static Pending pending = Pending.NONE;
     private static final Matrix4f PROJECTION = new Matrix4f(), MODEL_VIEW = new Matrix4f(), FAR_PROJECTION = new Matrix4f(),
-            INVERSE = new Matrix4f(), DH_PROJECTION = new Matrix4f();
+            TERRAIN_PROJECTION = new Matrix4f(), INVERSE = new Matrix4f(), DH_PROJECTION = new Matrix4f();
+    /** Where the ground starts fading into what is behind it (the sky, the fog), as a share of the radius. */
+    static final double FADE_START = 0.25;
+    /** How much each cell's brightness varies, either way: enough to tell blocks apart on a flat field. */
+    static final float JITTER = 0.05f;
     private static Vec3 camera = Vec3.ZERO;
     private static final float[] SKY_TINT = {1, 1, 1};
     /** How much of the sky this frame's fog leaves, 0-1 ({@link #throughFog}). */
@@ -182,16 +251,62 @@ public final class FarTerrain {
 
     private FarTerrain() {}
 
+    /**
+     * Shows the terrain of a view (replacing the one shown), or nothing ({@code null}). Showing a view of the same tiles
+     * again (a moved one, say) keeps everything made for it: cheap enough for every frame, though {@link #move} says
+     * more. Main thread.
+     */
     public static void show(@Nullable FarView newView) {
         if (newView == null) {
             view = null;
+            velocity = null;
+            drift = Vec3.ZERO;
             releaseIfIdle();
             return;
         }
-        // Same tiles (by equals: FarView.of gives equal sources for the same summary): keep the baked meshes.
-        if (view == null || !newView.tiles().equals(view.tiles())) RenderSystem.recordRenderCall(MESHES::clear);
+        // Same tiles (by equals: FarView.of gives equal sources for the same summary): keep the meshes made.
+        if (view == null || !newView.tiles().equals(view.tiles())) {
+            RenderSystem.recordRenderCall(MESHES::clear);
+            velocity = null;
+            drift = Vec3.ZERO;
+        }
         view = newView;
+        movedAt = System.nanoTime();
     }
+
+    /**
+     * Moves the terrain shown to a new offset ({@link FarView#offset}): the ark flying. Cheap: nothing is made again, the
+     * ground only slides; call it every tick or every frame. Without a velocity the view stays where it is put between
+     * calls; nothing is shown, nothing happens. Main thread.
+     */
+    public static void move(Vec3 offset) {
+        move(offset, null);
+    }
+
+    /**
+     * As {@link #move(Vec3)}, with how fast the offset is changing, in blocks per second (the offset's own rate: the
+     * ground slides that way): between calls the view keeps sliding along it for up to {@link #COAST_SECONDS}, so calling
+     * once a tick still moves it smoothly every frame; and the ground it is heading for is made ready a few seconds
+     * ahead.
+     */
+    public static void move(Vec3 offset, @Nullable Vec3 velocity) {
+        if (view == null) return;
+        long now = System.nanoTime();
+        double seconds = (now - movedAt) / 1e9;
+        // Without a velocity, how fast the offset has been moving between calls: only to know what to make ready ahead.
+        if (velocity == null && seconds > 0 && seconds < 1) {
+            Vec3 measured = offset.subtract(view.offset()).scale(1 / seconds);
+            drift = drift.scale(0.8).add(measured.scale(0.2));
+        } else if (velocity != null) {
+            drift = velocity;
+        }
+        view = view.withOffset(offset);
+        FarTerrain.velocity = velocity;
+        movedAt = now;
+    }
+
+    /** How long a view keeps sliding along its velocity after the last {@link #move}. */
+    public static final double COAST_SECONDS = 0.25;
 
     /** Shows a silhouette (replacing one with the same id): the server is asked for it if the client does not have it. */
     public static void showSilhouette(SilhouetteView silhouette) {
@@ -247,13 +362,27 @@ public final class FarTerrain {
         return view;
     }
 
-    /** Shards and quads drawn last frame, for measuring. */
+    /** Nodes (squares of ground at their level of detail) and quads drawn last frame, for measuring. */
     public static int lastShards() {
-        return MESHES.lastShards;
+        return MESHES.lastNodes;
     }
 
     public static int lastQuads() {
         return MESHES.lastQuads;
+    }
+
+    /** Nodes waiting to be made or being made: none once the terrain shown has settled. For measuring. */
+    public static int pendingNodes() {
+        return MESHES.pending();
+    }
+
+    /** Nodes made and uploaded so far, and uploaded last frame. For measuring. */
+    public static long madeNodes() {
+        return MESHES.uploadedNodes;
+    }
+
+    public static int lastUploads() {
+        return MESHES.lastUploads;
     }
 
     /** Silhouette quads drawn last frame, for measuring. */
@@ -261,7 +390,27 @@ public final class FarTerrain {
         return SILHOUETTE_MESHES.lastQuads;
     }
 
-    /** GPU memory the baked meshes take, in bytes. */
+    private static boolean markEstimated;
+
+    /**
+     * Tints the estimated ground reddish, to see where the survey ends and how the two join (development and tests; off
+     * by default).
+     */
+    public static void markEstimated(boolean mark) {
+        markEstimated = mark;
+    }
+
+    /** For the scenes: points below the deck and round it (within 300 blocks) with no ground drawn last frame, of 17. */
+    public static int uncoveredBelow() {
+        return view == null ? 0 : MESHES.uncovered(300);
+    }
+
+    /** The meshes held per level of detail, for the scenes' log. */
+    public static String meshStats() {
+        return MESHES.stats();
+    }
+
+    /** GPU memory the terrain's meshes take, in bytes. */
     public static long meshBytes() {
         return MESHES.bytes();
     }
@@ -375,6 +524,18 @@ public final class FarTerrain {
         drawAndComposite(Timing.LATE, true, FarSetup.distantHorizons() && dhFrame == frame);
     }
 
+    /** The view's offset this frame: where {@link #move} put it, slid along its velocity since (for a while). */
+    private static Vec3 offsetNow(FarView v) {
+        if (velocity == null) return v.offset();
+        double seconds = Math.min(COAST_SECONDS, (System.nanoTime() - movedAt) / 1e9);
+        return v.offset().add(velocity.scale(seconds));
+    }
+
+    /** The view's radius, no more than the player's setting allows. */
+    private static double radius(FarView v) {
+        return Math.min(v.radius(), MapClientConfig.farRadius());
+    }
+
     /** Whether terrain or a silhouette is shown in this dimension. */
     private static boolean shownIn(ResourceKey<Level> dimension) {
         if (view != null && view.shownIn().equals(dimension)) return true;
@@ -395,7 +556,7 @@ public final class FarTerrain {
     private static void drawAndComposite(Timing timing, boolean useWorld, boolean useDh) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (level == null || FarSetup.terrain == null || FarSetup.composite == null) return;
+        if (level == null || FarSetup.terrain == null || FarSetup.blocks == null || FarSetup.composite == null) return;
         RenderTarget main = mc.getMainRenderTarget();
         FarView v = view;
         if (v != null && (!v.shownIn().equals(level.dimension()) || far == null || far.width != main.width || far.height != main.height)) v = null;
@@ -413,17 +574,25 @@ public final class FarTerrain {
             if (MEASURE) GPU.end();
             return;
         }
-        double radius = v == null ? 0 : v.radius(), silhouetteRadius = 0;
+        double radius = v == null ? 0 : radius(v), silhouetteRadius = 0;
         for (SilhouetteView sv : SILHOUETTES_HERE) silhouetteRadius = Math.max(silhouetteRadius, sv.radius());
-        FarProjection.withDepthRange(PROJECTION, NEAR, (float) (Math.max(radius, silhouetteRadius) * 1.5), FAR_PROJECTION);
-        ShaderInstance terrain = FarSetup.terrain;
+        FarProjection.withDepthRange(PROJECTION, NEAR, (float) Math.max(silhouetteRadius * 1.5, 2 * NEAR), FAR_PROJECTION);
+        // The ground's own near plane: half way to the nearest of it drawn last frame, for depth precision far out.
+        float terrainNear = MESHES.nearest == Double.MAX_VALUE ? NEAR : (float) Mth.clamp(MESHES.nearest * 0.5, NEAR, 256);
+        FarProjection.withDepthRange(PROJECTION, terrainNear, (float) Math.max(radius * 1.5, 2 * terrainNear), TERRAIN_PROJECTION);
+        ShaderInstance terrain = FarSetup.terrain, blocks = FarSetup.blocks;
         float sunAngle = level.getTimeOfDay(partialTick) * Mth.TWO_PI;
         terrain.safeGetUniform("SunDir").set(-Mth.sin(sunAngle), Mth.cos(sunAngle), 0f);
-        terrain.safeGetUniform("SkyLight").set(level.getSkyDarken(partialTick));
+        float skyLight = level.getSkyDarken(partialTick);
+        terrain.safeGetUniform("SkyLight").set(skyLight);
+        blocks.safeGetUniform("SkyLight").set(skyLight);
         // Half white, half the fog's hue, scaled back to the brightness of white so only the hue changes.
         float r = 0.5f + 0.5f * SKY_TINT[0], g = 0.5f + 0.5f * SKY_TINT[1], b = 0.5f + 0.5f * SKY_TINT[2];
         float k = 3f / Math.max(r + g + b, 1e-3f);
         terrain.safeGetUniform("SkyTint").set(r * k, g * k, b * k);
+        blocks.safeGetUniform("SkyTint").set(r * k, g * k, b * k);
+        blocks.safeGetUniform("Jitter").set(JITTER);
+        blocks.safeGetUniform("MarkEstimated").set(markEstimated ? 1 : 0);
 
         // DH's depth. With a pack, the pack wrote it with Iris's projection, in ordinary OpenGL depth; else DH did, its own
         // way. When that projection is not known (DH has not said its planes yet, or an Iris this was not tested with
@@ -436,9 +605,12 @@ public final class FarTerrain {
 
         if (v != null) {
             begin(far);
-            terrain.safeGetUniform("Haze").set(0f, 0f, 0f, 0f);
-            MESHES.draw(v, camera, MODEL_VIEW, FAR_PROJECTION, terrain, frame);
-            composite(main, far, 0, visibility, v.radius() * 0.2, v.radius(), useWorld, dh);
+            Vec3 offset = offsetNow(v), ahead = null;
+            // The eye moves over the summary the opposite way to the offset.
+            Vec3 slide = velocity != null ? velocity : drift;
+            if (slide.lengthSqr() > 0.25) ahead = camera.subtract(offset).subtract(slide.scale(FarMeshes.AHEAD_SECONDS));
+            MESHES.draw(v, radius, camera, offset, ahead, MODEL_VIEW, TERRAIN_PROJECTION, blocks, frame);
+            composite(main, far, TERRAIN_PROJECTION, 0, visibility, radius * FADE_START, radius, useWorld, dh);
         }
         if (!SILHOUETTES_HERE.isEmpty()) {
             begin(silhouettes);
@@ -446,7 +618,7 @@ public final class FarTerrain {
             terrain.safeGetUniform("Haze").set((float) sky.x, (float) sky.y, (float) sky.z, byPack ? 0 : SILHOUETTE_HAZE);
             // Nothing to lay over until the client has been sent it. Haze from the camera on: it is always far off.
             if (SILHOUETTE_MESHES.draw(SILHOUETTES_HERE, camera, MODEL_VIEW, FAR_PROJECTION, terrain)) {
-                composite(main, silhouettes, SILHOUETTE_BLUR, byPack ? visibility * (1 - SILHOUETTE_HAZE) : visibility, 0, silhouetteRadius, useWorld, dh);
+                composite(main, silhouettes, FAR_PROJECTION, SILHOUETTE_BLUR, byPack ? visibility * (1 - SILHOUETTE_HAZE) : visibility, 0, silhouetteRadius, useWorld, dh);
             } else {
                 main.bindWrite(true);
             }
@@ -488,11 +660,12 @@ public final class FarTerrain {
      * @param blur    texels of {@code source} to blur over (0: none)
      * @param opacity how much of it shows over the picture, at most
      */
-    private static void composite(RenderTarget main, TextureTarget source, float blur, float opacity, double fogStart, double fogEnd, boolean useWorld, DhState dh) {
+    private static void composite(RenderTarget main, TextureTarget source, Matrix4f projection, float blur, float opacity, double fogStart, double fogEnd,
+                                  boolean useWorld, DhState dh) {
         main.bindWrite(true);
         ShaderInstance sh = FarSetup.composite;
         boolean useDh = dh.depth() != 0;
-        sh.safeGetUniform("InvFarProj").set(FAR_PROJECTION.invert(INVERSE));
+        sh.safeGetUniform("InvFarProj").set(projection.invert(INVERSE));
         sh.safeGetUniform("InvDhProj").set(dh.known() ? DH_PROJECTION.invert(INVERSE) : INVERSE.identity());
         sh.safeGetUniform("FogStart").set((float) fogStart);
         sh.safeGetUniform("FogEnd").set((float) fogEnd);
@@ -504,6 +677,8 @@ public final class FarTerrain {
         sh.safeGetUniform("DhReverseZ").set(dh.reverseZ() ? 1 : 0);
         sh.safeGetUniform("DhZeroToOne").set(dh.zeroToOne() ? 1 : 0);
         sh.safeGetUniform("DhNearer").set(useDh && !dh.known() ? 1 : 0);
+        // The ground's blocks meet edge to edge; a pixel now and then falls between two faces. Not for the blurred haze.
+        sh.safeGetUniform("FillCracks").set(blur > 0 ? 0 : 1);
         sh.apply();
         // The blending after the program: whatever applying a program may set (vanilla's does not, but a mod may hook it),
         // the composite blends over the picture by its alpha.

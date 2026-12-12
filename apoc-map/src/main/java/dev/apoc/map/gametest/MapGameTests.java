@@ -323,4 +323,98 @@ public final class MapGameTests {
             h.assertFalse(Files.exists(region), "a region file was made");
         });
     }
+
+    /**
+     * Land nobody surveyed is estimated from the generator: here the flat test world's own layers, the same as the ground
+     * the test stands on, far from anything generated, generating nothing and loading nothing.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = WAIT_TICKS)
+    public static void estimatesTheFlatWorld(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos here = h.absolutePos(BlockPos.ZERO);
+        int shift = FAR + 100 * (here.getX() & 0xFF);
+        ShardPos far = ShardPos.ofChunk(-shift, shift);
+        // What the generator itself makes there, by its own code.
+        var generator = level.getChunkSource().getGenerator();
+        var random = level.getChunkSource().randomState();
+        int surface = generator.getBaseHeight(far.minBlockX(), far.minBlockZ(), net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE_WG, level, random);
+        MapColor top = generator.getBaseColumn(far.minBlockX(), far.minBlockZ(), level, random).getBlock(surface - 1).getMapColor(level, here);
+        CompletableFuture<TerrainTile> estimate = TerrainSummary.estimate(level, far, 3);
+        succeedWhen(h, () -> {
+            h.assertTrue(estimate.isDone(), "the estimate has not been worked out");
+            TerrainTile t = estimate.join();
+            h.assertTrue(t.lod() == 3 && t.surveyedChunks() == 0, "an estimate surveys no chunk: " + t);
+            for (int z = 0; z < t.side(); z += 7) {
+                for (int x = 0; x < t.side(); x += 7) {
+                    h.assertTrue(t.known(x, z) && t.height(x, z) == surface && t.colour(x, z) == top.id,
+                            "sample " + x + "," + z + ": " + t.height(x, z) + "/" + t.colour(x, z) + ", the generator gives " + surface + "/" + top.id);
+                }
+            }
+            for (int dz = 0; dz < 32; dz += 9) {
+                for (int dx = 0; dx < 32; dx += 9) {
+                    h.assertTrue(level.getChunkSource().getChunkNow(far.minChunkX() + dx, far.minChunkZ() + dz) == null, "the estimate loaded a chunk");
+                }
+            }
+            h.assertFalse(TerrainSummary.surveyed(level, new ChunkPos(far.minChunkX(), far.minChunkZ())), "an estimate counts as surveyed");
+        });
+    }
+
+    /**
+     * The noise estimate reads the generator's own density: on the end's main island, estimated column by column, every
+     * column on a corner of the noise's cells (every 8 blocks in the end; 4 in the overworld, where every column the
+     * estimate reads is one) has the height the generator gives ({@code getBaseHeight}, the same noise through a chunk of
+     * its own), and ground where the generator has ground. Worked out on four threads at once, it comes out the same.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = WAIT_TICKS)
+    public static void estimatesNoiseLikeTheGenerator(GameTestHelper h) {
+        ServerLevel end = h.getLevel().getServer().getLevel(net.minecraft.world.level.Level.END);
+        h.assertTrue(end != null, "no end in the test server");
+        var generator = end.getChunkSource().getGenerator();
+        h.assertTrue(generator instanceof net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator, "the end is not a noise generator: " + generator);
+        ShardPos island = new ShardPos(-1, -1);
+        long start = System.nanoTime();
+        TerrainTile t = TerrainSummary.estimateNow(end, island, 1);
+        long nanos = System.nanoTime() - start;
+        int land = 0, agree = 0, voids = 0, wrong = 0, step = t.step();
+        int corner = ((net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator) generator).generatorSettings().value().noiseSettings().getCellWidth();
+        // The island's quarter in this shard, and the void round it: the last 140 blocks to the east and south.
+        for (int z = t.side() - 140 / step; z < t.side(); z++) {
+            for (int x = t.side() - 140 / step; x < t.side(); x++) {
+                int bx = island.minBlockX() + x * step, bz = island.minBlockZ() + z * step;
+                if (Math.floorMod(bx, corner) != 0 || Math.floorMod(bz, corner) != 0) continue;
+                int base = generator.getBaseHeight(bx, bz, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, end, end.getChunkSource().randomState());
+                if (base <= end.getMinBuildHeight()) {
+                    voids++;
+                    if (t.known(x, z)) wrong++;
+                    continue;
+                }
+                land++;
+                if (!t.known(x, z)) wrong++;
+                else if (Math.abs(t.height(x, z) - base) <= 1) agree++;
+            }
+        }
+        h.assertTrue(land > 50 && voids > 50, "expected the island and the void round it: " + land + " land, " + voids + " void");
+        h.assertTrue(wrong <= (land + voids) / 50, wrong + " of " + (land + voids) + " columns with ground on one side only");
+        h.assertTrue(agree >= land * 97 / 100, agree + " of " + land + " columns within a block of the generator's height");
+        com.mojang.logging.LogUtils.getLogger().info("apoc-map: end estimate at level 1: {} of {} land columns within a block of getBaseHeight, {} of {} columns "
+                + "with ground on one side only; {} us a column", agree, land, wrong, land + voids, nanos / 1000 / (t.side() * t.side()));
+        // The same columns from four threads at once: nothing they share changes under them.
+        java.util.List<CompletableFuture<TerrainTile>> again = new java.util.ArrayList<>();
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(4);
+        try {
+            for (int i = 0; i < 4; i++) again.add(CompletableFuture.supplyAsync(() -> TerrainSummary.estimateNow(end, island, 1), pool));
+            for (CompletableFuture<TerrainTile> f : again) {
+                TerrainTile u = f.join();
+                for (int z = 0; z < t.side(); z++) {
+                    for (int x = 0; x < t.side(); x++) {
+                        h.assertTrue(u.known(x, z) == t.known(x, z) && (!t.known(x, z) || u.height(x, z) == t.height(x, z) && u.colour(x, z) == t.colour(x, z)),
+                                "a different estimate on another thread at " + x + "," + z);
+                    }
+                }
+            }
+        } finally {
+            pool.shutdown();
+        }
+        h.succeed();
+    }
 }

@@ -15,6 +15,7 @@ import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
@@ -112,13 +113,23 @@ final class FarSilhouettes {
         }
     }
 
+    /** Where the quads go: four corners each, with a normal. */
+    interface QuadSink {
+        void vertex(float x, float y, float z, int rgb, int alpha, float nx, float ny, float nz);
+    }
+
+    /** A map colour as RGB, the map's own (nothing as near black). */
+    static int rgb(int colour) {
+        return colour == MapColor.NONE.id ? 0x101014 : MapColor.byId(colour).col;
+    }
+
     /** Every face as four corners, in blocks from the silhouette's north-west bottom corner. */
-    static void emit(Silhouette s, FarMesh.QuadSink out) {
+    static void emit(Silhouette s, QuadSink out) {
         int c = Silhouette.CELL;
         for (int cz = 0; cz < s.cellsZ(); cz++) {
             for (int cx = 0; cx < s.cellsX(); cx++) {
                 if (s.empty(cx, cz)) continue;
-                int rgb = FarMesh.rgb(s.colour(cx, cz), 0);
+                int rgb = rgb(s.colour(cx, cz));
                 float x0 = cx * c, x1 = x0 + c, z0 = cz * c, z1 = z0 + c;
                 float y0 = s.bottom(cx, cz) - s.minY(), y1 = s.top(cx, cz) - s.minY() + 1;
                 quad(out, rgb, 0, -1, 0, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1);
@@ -137,7 +148,7 @@ final class FarSilhouettes {
         return s.bottom(bx, bz) > s.bottom(ax, az) || s.top(bx, bz) < s.top(ax, az);
     }
 
-    private static void quad(FarMesh.QuadSink out, int rgb, float nx, float ny, float nz,
+    private static void quad(QuadSink out, int rgb, float nx, float ny, float nz,
                              float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
         out.vertex(ax, ay, az, rgb, 255, nx, ny, nz);
         out.vertex(bx, by, bz, rgb, 255, nx, ny, nz);

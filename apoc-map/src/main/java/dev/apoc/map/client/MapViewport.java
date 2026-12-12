@@ -124,15 +124,21 @@ public final class MapViewport {
 
     /**
      * The coarsest level of detail that still gives each physical pixel its own sample: finer would send more than the
-     * screen can show.
+     * screen can show. Never finer than {@link #FINEST_LOD}.
      *
      * @param guiScale physical pixels per GUI pixel
      */
     public int lod(double guiScale) {
         double perSample = blocksPerPixel / (TerrainTile.FINEST_STEP * Math.max(guiScale, 1e-6));
         int lod = (int) Math.ceil(Math.log(perSample) / Math.log(2) - 1e-9);
-        return Math.max(0, Math.min(TerrainTile.LEVELS - 1, lod));
+        return Math.max(FINEST_LOD, Math.min(TerrainTile.LEVELS - 1, lod));
     }
+
+    /**
+     * The finest level a map draws: 4 blocks a sample, as fine as maps were before the far view got its 2-block level.
+     * Finer would take four times the memory and textures for a picture that barely changes.
+     */
+    public static final int FINEST_LOD = 1;
 
     private void clamp() {
         if (!bounded) return;
