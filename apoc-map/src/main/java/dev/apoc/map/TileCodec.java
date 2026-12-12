@@ -3,11 +3,8 @@ package dev.apoc.map;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
-import java.io.DataOutputStream;
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.zip.Deflater;
-import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater;
 import java.util.zip.InflaterInputStream;
 
@@ -34,29 +31,32 @@ public final class TileCodec {
     private TileCodec() {}
 
     public static byte[] encode(TerrainTile tile) {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream(4096);
+        short[] h = tile.rawHeights();
+        byte[] c = tile.rawColours();
+        int n = h.length;
+        // The whole tile raw (in DataOutput's order), then deflated in one go: far quicker than byte by byte.
+        java.nio.ByteBuffer raw = java.nio.ByteBuffer.allocate(2 + 8 + 8 * TerrainTile.SURVEY_LONGS + 4 * n);
+        raw.put((byte) FORMAT).put((byte) tile.lod()).putLong(tile.version());
+        for (long l : tile.rawSurveyed()) raw.putLong(l);
+        for (int i = 0; i < n; i++) raw.put(h[i] == TerrainTile.UNKNOWN ? (byte) UNKNOWN_COLOUR : c[i]);
+        raw.put(tile.rawDepths());
+        int previous = 0;
+        for (short value : h) {
+            int current = value == TerrainTile.UNKNOWN ? previous : value;
+            raw.putShort((short) (current - previous));
+            previous = current;
+        }
         Deflater deflater = new Deflater(Deflater.DEFAULT_COMPRESSION);
-        try (DataOutputStream out = new DataOutputStream(new DeflaterOutputStream(bytes, deflater, 8192))) {
-            out.writeByte(FORMAT);
-            out.writeByte(tile.lod());
-            out.writeLong(tile.version());
-            for (long l : tile.rawSurveyed()) out.writeLong(l);
-            short[] h = tile.rawHeights();
-            byte[] c = tile.rawColours();
-            for (int i = 0; i < h.length; i++) out.writeByte(h[i] == TerrainTile.UNKNOWN ? UNKNOWN_COLOUR : c[i]);
-            out.write(tile.rawDepths());
-            int previous = 0;
-            for (short value : h) {
-                int current = value == TerrainTile.UNKNOWN ? previous : value;
-                out.writeShort(current - previous);
-                previous = current;
-            }
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
+        try {
+            deflater.setInput(raw.array(), 0, raw.position());
+            deflater.finish();
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream(4096);
+            byte[] buffer = new byte[8192];
+            while (!deflater.finished()) bytes.write(buffer, 0, deflater.deflate(buffer));
+            return bytes.toByteArray();
         } finally {
             deflater.end();
         }
-        return bytes.toByteArray();
     }
 
     /**

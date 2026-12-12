@@ -61,8 +61,8 @@ final class TerrainServer {
 
     /** Asks a player may have waiting at once; past it, the oldest is dropped. */
     static final int MAX_WAITING = 512;
-    /** Asks a player may make in one tick (a map shows at most about 441 shards, and asks at most once a tick). */
-    static final int MAX_ASKS_PER_TICK = 128;
+    /** Asks a player may make in one tick (a map shows at most about 441 shards; clients send no more than this). */
+    static final int MAX_ASKS_PER_TICK = MapPayloads.MAX_ASKS_PER_TICK;
     /** How far, in shards, from the area holding every surveyed shard an ask is still answered. */
     static final int NEAR_SHARDS = 16;
     /** Main-thread time all answering may take per tick. */
@@ -119,6 +119,15 @@ final class TerrainServer {
         for (LevelSurvey survey : SURVEYS.values()) survey.tick(deadline);
         for (TerrainEstimate estimate : ESTIMATES.values()) estimate.tick();
         send(event.getServer());
+    }
+
+    /**
+     * A summarised level opens: its store opens now (reading every shard's header, converting shards of the old format
+     * once, logged), not on a player's first ask.
+     */
+    @SubscribeEvent
+    static void levelLoaded(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level && tracked(level.dimension())) survey(level);
     }
 
     @SubscribeEvent
@@ -186,18 +195,24 @@ final class TerrainServer {
                 PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.DENIED, 0));
                 continue;
             }
-            if (!worthAnswering(level, want.pos(), want.lod(), want.layer())) {
-                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.EMPTY, 0));
+            // Refused before anything is looked up for it.
+            if (refused(player, request.dimension(), want.pos(), want.lod(), want.layer())) {
+                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.DENIED, 0));
                 continue;
             }
-            if (NeoForge.EVENT_BUS.post(new TerrainAccessEvent(player, request.dimension(), want.pos(), want.lod(), want.layer())).isCanceled()) {
-                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.DENIED, 0));
+            if (!worthAnswering(level, want.pos(), want.lod(), want.layer())) {
+                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.EMPTY, 0));
                 continue;
             }
             enqueue(box, new Asked(request.dimension(), want.pos(), want.lod(), want.layer()), want.known());
         }
         ASKED_THIS_TICK.put(player.getUUID(), asked);
         if (box.isEmpty()) OUTBOX.remove(player.getUUID());
+    }
+
+    /** Whether a mod refuses a player this tile ({@link TerrainAccessEvent}). */
+    private static boolean refused(ServerPlayer player, ResourceKey<Level> dimension, ShardPos pos, int lod, TerrainLayer layer) {
+        return NeoForge.EVENT_BUS.post(new TerrainAccessEvent(player, dimension, pos, lod, layer)).isCanceled();
     }
 
     /**
@@ -240,9 +255,14 @@ final class TerrainServer {
             for (Iterator<Map.Entry<Asked, Long>> it = box.entrySet().iterator(); it.hasNext() && sent < perPlayer && sent < all; ) {
                 if (System.nanoTime() >= deadline) break;
                 Map.Entry<Asked, Long> ask = it.next();
-                TileReply reply = answer(server, ask.getKey(), ask.getValue());
+                Asked a = ask.getKey();
+                TileReply reply = answer(server, a, ask.getValue());
                 // An estimate still being worked out waits in the queue.
                 if (reply == null) continue;
+                // Asked a while ago: the player may have moved since (to another dimension, off the ark). Asked again.
+                if (reply.reply() != Reply.DENIED && refused(player, a.dimension(), a.pos(), a.lod(), a.layer())) {
+                    reply = TileReply.without(a.dimension(), a.pos(), a.lod(), a.layer(), Reply.DENIED, 0);
+                }
                 // One large tile may go over a budget, but only as the first thing sent.
                 if (sent > 0 && sent + reply.data().length > Math.min(perPlayer, all)) break;
                 it.remove();

@@ -21,6 +21,16 @@ import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 public final class MapPayloads {
     /** Shards one request may ask for. */
     public static final int MAX_WANTS = 64;
+    /**
+     * Asks the server takes from one player in a tick; the rest of that tick's are dropped unanswered. A client sends
+     * no more than this a tick.
+     */
+    public static final int MAX_ASKS_PER_TICK = 128;
+    /**
+     * Shard coordinates beyond this either way are refused when read: past any world border (±30 million blocks is
+     * under 60,000 shards), and far enough from overflowing a block coordinate (×512).
+     */
+    static final int MAX_SHARD = 1 << 17;
     /** The largest tile the client accepts: more than a finest tile can take even uncompressed (256 KB). */
     static final int MAX_TILE_BYTES = 1 << 19;
 
@@ -42,6 +52,7 @@ public final class MapPayloads {
 
         static Want read(FriendlyByteBuf buf) {
             ShardPos pos = ShardPos.STREAM_CODEC.decode(buf);
+            if (Math.abs(pos.x()) > MAX_SHARD || Math.abs(pos.z()) > MAX_SHARD) throw new IllegalArgumentException("no shard " + pos.x() + "," + pos.z());
             int lod = buf.readUnsignedByte();
             if (lod >= TerrainTile.LEVELS) throw new IllegalArgumentException("no level of detail " + lod);
             return new Want(pos, lod, buf.readLong(), buf.readEnum(TerrainLayer.class));

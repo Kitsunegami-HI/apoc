@@ -17,7 +17,6 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import javax.annotation.Nullable;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.world.phys.Vec3;
@@ -79,11 +78,17 @@ final class FarMeshes {
         int quads, minY, maxY;
         /** Has a mesh (maybe empty): drawable. */
         boolean made;
+        /**
+         * Its mesh was made with every tile of its own shards there (or known to have nothing). One made without some
+         * (they were slow) is drawn only where nothing coarser and whole can stand in, and made again as they come.
+         */
+        boolean complete;
         boolean building, stale;
         /** The tiles its mesh was made from. */
         @Nullable
         FarField.Tiles tiles;
-        long usedFrame, retryFrame, firstWanted;
+        /** {@code usedFrame}: kept until then (the look ahead keeps nodes a little longer). {@code wantedFrame}: last asked for. */
+        long usedFrame, wantedFrame = -1, retryFrame, firstWanted;
 
         Node(long key) {
             this.key = key;
@@ -120,6 +125,16 @@ final class FarMeshes {
     private long frame;
     private double eyeX, eyeY, eyeZ, radius;
     private FarTerrain.FarView view;
+    /** Milliseconds, for how long a node has waited for its tiles (a test passes its own). */
+    private final java.util.function.LongSupplier clock;
+
+    FarMeshes() {
+        this(System::currentTimeMillis);
+    }
+
+    FarMeshes(java.util.function.LongSupplier clock) {
+        this.clock = clock;
+    }
 
     /**
      * Picks this frame's nodes, takes in what was made, starts making what is missing, and draws into the bound
@@ -137,26 +152,8 @@ final class FarMeshes {
         this.radius = radius;
         if (source != null && !source.equals(view.tiles())) clear();
         source = view.tiles();
-        eyeX = camera.x - offset.x;
-        eyeY = camera.y - offset.y;
-        eyeZ = camera.z - offset.z;
         upload();
-
-        draw.clear();
-        candidates.clear();
-        unready = 0;
-        int top = FarNodes.size(FarNodes.TOP);
-        double r = radius;
-        int fromX = (int) Math.floor(Math.max(view.minX(), eyeX - r) / top), toX = (int) Math.floor(Math.min(view.maxX(), eyeX + r) / top);
-        int fromZ = (int) Math.floor(Math.max(view.minZ(), eyeZ - r) / top), toZ = (int) Math.floor(Math.min(view.maxZ(), eyeZ + r) / top);
-        for (int nz = fromZ; nz <= toZ; nz++) for (int nx = fromX; nx <= toX; nx++) cover(FarNodes.TOP, nx, nz);
-        if (ahead != null && frame % RETRY_FRAMES == 0) {
-            FarNodes.select(ahead.x, ahead.y, ahead.z, r, view.minX(), view.minZ(), view.maxX(), view.maxZ(), (lod, nx, nz, leaf) -> {
-                // Kept as in use until the next look ahead, so they are not freed in between.
-                if (leaf) want(lod, nx, nz).usedFrame = frame + RETRY_FRAMES;
-                return true;
-            });
-        }
+        plan(view, radius, camera.x - offset.x, camera.y - offset.y, camera.z - offset.z, ahead, frame);
         recheck();
         startMaking();
 
@@ -165,50 +162,102 @@ final class FarMeshes {
     }
 
     /**
-     * Draws what covers a node's ground: its own mesh if the eye wants it at this level, else its children's; where
-     * those are not all made, its own mesh if made. Returns whether all of its ground is covered.
+     * Picks this frame's nodes for an eye at {@code x, y, z} (the summary's coordinates): what to draw ({@link #draw})
+     * and what to make ({@link #candidates}), and what to keep made ahead. No GL: tested on its own.
      */
-    private boolean cover(int lod, int nx, int nz) {
+    void plan(FarTerrain.FarView view, double radius, double x, double y, double z, @Nullable Vec3 ahead, long frame) {
+        this.frame = frame;
+        this.view = view;
+        this.radius = radius;
+        eyeX = x;
+        eyeY = y;
+        eyeZ = z;
+        draw.clear();
+        candidates.clear();
+        unready = 0;
+        int top = FarNodes.size(FarNodes.TOP);
+        int fromX = (int) Math.floor(Math.max(view.minX(), eyeX - radius) / top), toX = (int) Math.floor(Math.min(view.maxX(), eyeX + radius) / top);
+        int fromZ = (int) Math.floor(Math.max(view.minZ(), eyeZ - radius) / top), toZ = (int) Math.floor(Math.min(view.maxZ(), eyeZ + radius) / top);
+        for (int nz = fromZ; nz <= toZ; nz++) for (int nx = fromX; nx <= toX; nx++) cover(FarNodes.TOP, nx, nz);
+        if (ahead != null && frame % RETRY_FRAMES == 0) {
+            FarNodes.select(ahead.x, ahead.y, ahead.z, radius, view.minX(), view.minZ(), view.maxX(), view.maxZ(), (lod, nx, nz, leaf) -> {
+                // Kept until the next look ahead, so they are not freed in between; asked for again then if not made.
+                if (leaf) {
+                    Node n = want(lod, nx, nz);
+                    n.usedFrame = Math.max(n.usedFrame, frame + RETRY_FRAMES);
+                }
+                return true;
+            });
+        }
+    }
+
+    /** How much of a node's ground {@link #cover} put a mesh on. */
+    private static final int NOTHING = 0, PARTLY = 1, WHOLE = 2;
+
+    /**
+     * Puts meshes on a node's ground and says how much ({@link #WHOLE}, {@link #PARTLY}, {@link #NOTHING}). A node the
+     * eye wants at its level draws its own mesh; not made yet, its four children if they are (they were drawn when the
+     * eye was nearer). A node the eye wants finer draws its children's; where they are not all made whole, its own mesh
+     * stands in for all four if it is made whole (or if they left a hole), else they draw what they have and this node
+     * is made too, coarse and quick, to stand in next time. Nothing out of the view's area or radius needs covering.
+     */
+    private int cover(int lod, int nx, int nz) {
         long size = FarNodes.size(lod);
-        if (nx * size + size <= view.minX() || nx * size > view.maxX() || nz * size + size <= view.minZ() || nz * size > view.maxZ()) return true;
-        if (FarNodes.across(lod, nx, nz, eyeX, eyeZ) > radius) return true;
+        if (nx * size + size <= view.minX() || nx * size > view.maxX() || nz * size + size <= view.minZ() || nz * size > view.maxZ()) return WHOLE;
+        if (FarNodes.across(lod, nx, nz, eyeX, eyeZ) > radius) return WHOLE;
         if (FarNodes.leaf(lod, nx, nz, eyeX, eyeY, eyeZ)) {
             Node own = want(lod, nx, nz);
             if (own.made) {
                 draw.add(own);
-                return true;
+                return own.complete ? WHOLE : PARTLY;
             }
-            return false;
+            return lod > 0 && madeChildren(lod, nx, nz) ? PARTLY : NOTHING;
         }
         Node own = nodes.get(FarNodes.key(lod, nx, nz));
-        int mark = draw.size();
-        boolean all = true;
-        for (int k = 0; k < 4; k++) all &= cover(lod - 1, 2 * nx + (k & 1), 2 * nz + (k >> 1));
-        if (all) return true;
-        if (own != null && own.made) {
-            // A child is not made yet: this node stands in for all four.
+        int mark = draw.size(), least = WHOLE;
+        for (int k = 0; k < 4; k++) least = Math.min(least, cover(lod - 1, 2 * nx + (k & 1), 2 * nz + (k >> 1)));
+        if (least == WHOLE) return WHOLE;
+        if (own != null && own.made && (own.complete || least == NOTHING)) {
             while (draw.size() > mark) draw.remove(draw.size() - 1);
-            own.usedFrame = frame;
-            draw.add(own);
-            return true;
+            draw.add(want(lod, nx, nz));
+            return own.complete ? WHOLE : PARTLY;
         }
-        // Nothing made here at all yet: make this node too, coarse and quick, to stand in.
-        if (draw.size() == mark) want(lod, nx, nz);
-        return false;
+        if (own == null || !own.made) want(lod, nx, nz);
+        return least;
     }
 
-    /** Marks a node as in use and, if it has no current mesh and none on the way, as one to make. */
+    /** Draws a node's four children instead of it if all four are made; whether they were. */
+    private boolean madeChildren(int lod, int nx, int nz) {
+        Node[] children = new Node[4];
+        for (int k = 0; k < 4; k++) {
+            children[k] = nodes.get(FarNodes.key(lod - 1, 2 * nx + (k & 1), 2 * nz + (k >> 1)));
+            if (children[k] == null || !children[k].made) return false;
+        }
+        for (Node c : children) {
+            c.usedFrame = Math.max(c.usedFrame, frame);
+            draw.add(c);
+        }
+        return true;
+    }
+
+    /**
+     * Marks a node as in use this frame and, the first time this frame, counts it and puts it up to be made if it has no
+     * current, whole mesh and none on the way (and is not waiting to try again).
+     */
     private Node want(int lod, int nx, int nz) {
         long key = FarNodes.key(lod, nx, nz);
         Node n = nodes.get(key);
         if (n == null) {
             n = new Node(key);
-            n.firstWanted = Util.getMillis();
+            n.firstWanted = clock.getAsLong();
             nodes.put(key, n);
         }
-        if (n.usedFrame < frame && (!n.made || n.stale)) {
-            unready++;
-            if (!n.building && n.retryFrame <= frame) candidates.add(n);
+        if (n.wantedFrame != frame) {
+            n.wantedFrame = frame;
+            if (!n.made || n.stale || !n.complete) {
+                unready++;
+                if (!n.building && n.retryFrame <= frame) candidates.add(n);
+            }
         }
         n.usedFrame = Math.max(n.usedFrame, frame);
         return n;
@@ -244,11 +293,13 @@ final class FarMeshes {
             first = false;
             FarField.Tiles tiles = FarField.Tiles.collect(source, n.lod, n.nx, n.nz);
             if (n.made && tiles.same(n.tiles)) {
+                // Nothing new: whole once nothing is on its way any more; else look again in a while.
                 n.stale = false;
-                n.retryFrame = frame + RETRY_FRAMES;
+                if (!tiles.waiting) n.complete = true;
+                n.retryFrame = frame + (n.complete ? RETRY_FRAMES : 3 * RETRY_FRAMES);
                 continue;
             }
-            if (tiles.waiting && Util.getMillis() - n.firstWanted < WAIT_MILLIS) {
+            if (tiles.waiting && !n.made && clock.getAsLong() - n.firstWanted < WAIT_MILLIS) {
                 n.retryFrame = frame + RETRY_FRAMES;
                 continue;
             }
@@ -313,6 +364,7 @@ final class FarMeshes {
                 uploadedNodes++;
             }
             n.made = true;
+            n.complete = !m.tiles.waiting;
             n.stale = false;
             n.tiles = m.tiles;
             n.quads = m.quads;
@@ -428,6 +480,41 @@ final class FarMeshes {
 
     long bytes() {
         return bytes;
+    }
+
+    /**
+     * For the scenes: of the ground point below the eye and points on two rings round it ({@code radius} and half of it,
+     * eight each), how many no node drawn last frame covers with ground of its own.
+     */
+    int uncovered(double radius) {
+        int missing = 0;
+        for (int i = 0; i < 17; i++) {
+            double r = i == 0 ? 0 : i <= 8 ? radius / 2 : radius, a = i * Math.PI / 4;
+            double x = eyeX + r * Math.cos(a), z = eyeZ + r * Math.sin(a);
+            boolean covered = false;
+            for (Node n : draw) {
+                int size = FarNodes.size(n.lod);
+                if (n.quads > 0 && x >= (double) n.nx * size && x < (double) (n.nx + 1) * size && z >= (double) n.nz * size && z < (double) (n.nz + 1) * size) {
+                    covered = true;
+                    break;
+                }
+            }
+            if (!covered) missing++;
+        }
+        return missing;
+    }
+
+    // For tests: a node (made if there is none), and what the last plan drew and put up to be made.
+    Node node(int lod, int nx, int nz) {
+        return nodes.computeIfAbsent(FarNodes.key(lod, nx, nz), Node::new);
+    }
+
+    List<Node> drawn() {
+        return draw;
+    }
+
+    List<Node> toMake() {
+        return candidates;
     }
 
     /** Per level: nodes held, quads, kilobytes; for the scenes' log. */

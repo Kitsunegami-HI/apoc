@@ -73,6 +73,7 @@ final class ShardStore {
     /** Reads every shard file's header once: which shards exist, and their versions. Converts files of the old format. */
     private void index() {
         if (!Files.isDirectory(dir)) return;
+        loadResurvey();
         List<ShardPos> legacy = new ArrayList<>();
         try (DirectoryStream<Path> files = Files.newDirectoryStream(dir, "*" + SUFFIX)) {
             for (Path file : files) {
@@ -95,41 +96,101 @@ final class ShardStore {
 
     /**
      * Rewrites shards of the old format in the current one, each old sample standing for the 2 × 2 new samples it covers,
-     * and keeps their surveyed chunks to be surveyed again. Once, the first time the store opens after the update.
+     * and keeps their surveyed chunks to be surveyed again. Once, the first time the store opens after the update. The
+     * chunks to survey again are written down ({@code resurvey.bin}) before any old file is replaced, so a stop between
+     * the two loses nothing; a shard whose new file cannot be written keeps its old file, to be converted next time.
      */
     private void convert(List<ShardPos> legacy) {
         long start = System.nanoTime();
-        int converted = 0;
-        for (ShardPos pos : legacy) {
-            Path file = file(pos);
-            try {
-                TerrainTile finest;
-                // Read and closed before it is written over (Windows will not replace a file that is open).
-                try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
-                    in.readInt();
-                    in.readInt();
-                    long version = in.readLong();
-                    finest = TileCodec.decodeLegacyFinest(pos, blob(in));
-                    if (finest.version() != version) throw new IOException("the finest level does not match the header");
-                }
-                TerrainShard shard = new TerrainShard(finest, new byte[0][]);
-                if (!write(shard)) throw new IOException("could not be written in the new format");
-                known(pos, shard.version());
-                for (int z = 0; z < ShardPos.SIZE_CHUNKS; z++) {
-                    for (int x = 0; x < ShardPos.SIZE_CHUNKS; x++) {
-                        if (finest.surveyed(x, z)) resurvey.add(net.minecraft.world.level.ChunkPos.asLong(pos.minChunkX() + x, pos.minChunkZ() + z));
-                    }
-                }
-                converted++;
-            } catch (IOException | RuntimeException e) {
-                forget(pos, file, e);
+        // Each shard on its own (its own file, immutable tiles), so in parallel: once, as the level opens.
+        List<Converted> done = legacy.parallelStream().map(this::readLegacy).toList();
+        it.unimi.dsi.fastutil.longs.LongArrayList chunks = new it.unimi.dsi.fastutil.longs.LongArrayList();
+        List<TerrainShard> read = new ArrayList<>();
+        for (Converted c : done) {
+            if (c.shard == null) {
+                // Not readable as an old shard: set aside, as any broken file.
+                forget(c.pos, file(c.pos), c.error);
+                continue;
             }
+            read.add(c.shard);
+            chunks.addElements(chunks.size(), c.chunks);
         }
-        LOG.info("apoc-map: converted {} terrain shards in {} to the finer format in {} ms; their {} chunks are surveyed again",
-                converted, dir, (System.nanoTime() - start) / 1_000_000, resurvey.size());
+        resurvey.addAll(chunks);
+        if (!saveResurvey()) {
+            LOG.warn("apoc-map: the {} terrain shards of the old format in {} are left as they are and converted next time", read.size(), dir);
+            resurvey.removeElements(resurvey.size() - chunks.size(), resurvey.size());
+            return;
+        }
+        long readNanos = System.nanoTime() - start;
+        List<TerrainShard> written = read.parallelStream().filter(this::write).toList();
+        for (TerrainShard shard : written) known(shard.pos(), shard.version());
+        LOG.info("apoc-map: converted {} of {} terrain shards in {} to the finer format in {} ms ({} ms reading and encoding); their {} chunks are surveyed again",
+                written.size(), read.size(), dir, (System.nanoTime() - start) / 1_000_000, readNanos / 1_000_000, chunks.size());
     }
 
-    /** The chunks of shards converted from the old format, once: to be surveyed again for the finer samples. */
+    private record Converted(ShardPos pos, @Nullable TerrainShard shard, long[] chunks, @Nullable Exception error) {}
+
+    /** An old shard read, made a shard of the current format and encoded at every level (any thread: nothing shared). */
+    private Converted readLegacy(ShardPos pos) {
+        try (DataInputStream in = new DataInputStream(Files.newInputStream(file(pos)))) {
+            in.readInt();
+            in.readInt();
+            long version = in.readLong();
+            TerrainTile finest = TileCodec.decodeLegacyFinest(pos, blob(in));
+            if (finest.version() != version) throw new IOException("the finest level does not match the header");
+            TerrainShard shard = new TerrainShard(finest, new byte[0][]);
+            for (int lod = 0; lod < TerrainTile.LEVELS; lod++) shard.encoded(lod);
+            it.unimi.dsi.fastutil.longs.LongArrayList chunks = new it.unimi.dsi.fastutil.longs.LongArrayList();
+            for (int z = 0; z < ShardPos.SIZE_CHUNKS; z++) {
+                for (int x = 0; x < ShardPos.SIZE_CHUNKS; x++) {
+                    if (finest.surveyed(x, z)) chunks.add(net.minecraft.world.level.ChunkPos.asLong(pos.minChunkX() + x, pos.minChunkZ() + z));
+                }
+            }
+            return new Converted(pos, shard, chunks.toLongArray(), null);
+        } catch (IOException | RuntimeException e) {
+            return new Converted(pos, null, new long[0], e);
+        }
+    }
+
+    private Path resurveyFile() {
+        return dir.resolve("resurvey.bin");
+    }
+
+    /** Writes down the chunks to survey again; false if that could not be done (logged). */
+    private boolean saveResurvey() {
+        Path file = resurveyFile();
+        try {
+            Files.createDirectories(dir);
+            Path tmp = file.resolveSibling("resurvey.bin.tmp");
+            try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(tmp))) {
+                out.writeInt(resurvey.size());
+                for (long chunk : resurvey) out.writeLong(chunk);
+            }
+            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            return true;
+        } catch (IOException e) {
+            LOG.error("apoc-map: could not keep the chunks to survey again in {}", file, e);
+            return false;
+        }
+    }
+
+    /** The chunks written down by an earlier conversion and not yet kept as waiting ({@link #savePending}). */
+    private void loadResurvey() {
+        Path file = resurveyFile();
+        if (!Files.isRegularFile(file)) return;
+        try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
+            int n = in.readInt();
+            if (n < 0 || n > 1 << 24) throw new IOException(n + " chunks");
+            for (int i = 0; i < n; i++) resurvey.add(in.readLong());
+        } catch (IOException e) {
+            LOG.warn("apoc-map: the chunks to survey again could not be read from {}: {}", file, e.toString());
+        }
+    }
+
+    /**
+     * The chunks of shards converted from the old format, to be surveyed again for the finer samples; the list stays
+     * written down until the chunks waiting to be surveyed are next kept ({@link #savePending}).
+     */
     long[] takeResurvey() {
         long[] chunks = resurvey.toLongArray();
         resurvey.clear();
@@ -355,13 +416,15 @@ final class ShardStore {
         try {
             if (chunks.isEmpty()) {
                 Files.deleteIfExists(file);
-                return;
+            } else {
+                Files.createDirectories(dir);
+                try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(file))) {
+                    out.writeInt(chunks.size());
+                    for (long chunk : chunks) out.writeLong(chunk);
+                }
             }
-            Files.createDirectories(dir);
-            try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(file))) {
-                out.writeInt(chunks.size());
-                for (long chunk : chunks) out.writeLong(chunk);
-            }
+            // The chunks a conversion left to survey again are among these now (or surveyed already).
+            Files.deleteIfExists(resurveyFile());
         } catch (IOException e) {
             LOG.error("apoc-map: could not keep the chunks waiting to be surveyed in {}", file, e);
         }

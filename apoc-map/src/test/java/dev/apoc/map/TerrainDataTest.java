@@ -246,11 +246,54 @@ class TerrainDataTest {
         assertEquals(MapColor.GRASS.id, finest.colour(27, 33));
         assertFalse(finest.known(23, 32), "outside the old samples");
         assertTrue(finest.surveyed(3, 4));
-        // Written back in the new format: opened again, nothing to convert.
+        // Written back in the new format. Stopped before the chunks were kept as waiting (a crash): opened again, nothing
+        // to convert, and the chunks to survey again are still there.
         ShardStore again = new ShardStore(dir);
         assertTrue(again.has(pos));
-        assertEquals(0, again.takeResurvey().length);
         assertEquals(finest, again.get(pos, false).tile(0));
+        long[] still = again.takeResurvey();
+        assertEquals(1, still.length, "still to survey again after a stop");
+        // Kept as waiting (the level saved): gone from the conversion's own list.
+        again.savePending(new it.unimi.dsi.fastutil.longs.LongArrayList(still));
+        assertEquals(0, new ShardStore(dir).takeResurvey().length);
+    }
+
+    /** What converting a world's worth of old shards costs: about 200, fully surveyed (logged; converted as the level opens). */
+    @Test
+    void manyOldShardsConvertQuickly(@TempDir Path dir) throws IOException {
+        long[] all = new long[TerrainTile.SURVEY_LONGS];
+        Arrays.fill(all, -1L);
+        Files.createDirectories(dir);
+        Random random = new Random(7);
+        int shards = 196;
+        for (int s = 0; s < shards; s++) {
+            java.io.ByteArrayOutputStream file = new java.io.ByteArrayOutputStream();
+            try (java.io.DataOutputStream out = new java.io.DataOutputStream(file)) {
+                out.writeInt(0x41504D53);
+                out.writeInt(ShardStore.LEGACY_FILE_FORMAT);
+                out.writeLong(s + 1L << 32);
+                for (int lod = 0; lod < 4; lod++) {
+                    int side = 128 >> lod, n = side * side;
+                    short[] h = new short[n];
+                    byte[] c = new byte[n], d = new byte[n];
+                    for (int i = 0; i < n; i++) {
+                        h[i] = (short) (60 + (i % side) / 7 + (i / side) / 5 + random.nextInt(3));
+                        c[i] = (byte) (random.nextInt(8) == 0 ? MapColor.PLANT.id : MapColor.GRASS.id);
+                    }
+                    byte[] level = legacyTile(lod, s + 1L << 32, h, c, d, all);
+                    out.writeInt(level.length);
+                    out.write(level);
+                }
+            }
+            Files.write(dir.resolve(s % 14 + "." + s / 14 + ".shard"), file.toByteArray());
+        }
+        long start = System.nanoTime();
+        ShardStore store = new ShardStore(dir);
+        long millis = (System.nanoTime() - start) / 1_000_000;
+        System.out.println("apoc-map: converting " + shards + " old shards took " + millis + " ms");
+        assertEquals(shards, store.size());
+        assertEquals(shards * 1024, store.takeResurvey().length);
+        assertTrue(millis < 20_000, millis + " ms");
     }
 
     /** Estimated tiles: every sample known, no chunk surveyed, the same version always (they never change). */

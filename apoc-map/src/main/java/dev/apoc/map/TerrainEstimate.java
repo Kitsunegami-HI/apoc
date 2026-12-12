@@ -299,11 +299,13 @@ final class TerrainEstimate {
 
     /** The flat world's top layer, everywhere. */
     record FlatColumns(short height, byte colour, byte depth) implements Columns {
+        /** The flat world's top (its layers bottom up; a layer may be null, as in vanilla's own list), or null for none. */
         @Nullable
         static FlatColumns of(List<BlockState> layers, int minY) {
             int top = -1;
             for (int i = layers.size() - 1; i >= 0; i--) {
-                if (!layers.get(i).isAir()) {
+                BlockState state = layers.get(i);
+                if (state != null && !state.isAir()) {
                     top = i;
                     break;
                 }
@@ -312,7 +314,7 @@ final class TerrainEstimate {
             BlockState state = layers.get(top);
             MapColor colour = state.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
             int depth = 0;
-            for (int i = top; i >= 0 && !layers.get(i).getFluidState().isEmpty(); i--) depth++;
+            for (int i = top; i >= 0 && layers.get(i) != null && !layers.get(i).getFluidState().isEmpty(); i--) depth++;
             return new FlatColumns((short) (minY + top + 1), (byte) colour.id, (byte) Math.min(255, depth));
         }
 

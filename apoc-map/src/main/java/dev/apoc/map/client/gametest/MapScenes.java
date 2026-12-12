@@ -149,10 +149,12 @@ public final class MapScenes {
      * as far west, at {@link #FLIGHT_SPEED} blocks a second, set once a tick with its velocity as the ark would.
      */
     private static final double FLIGHT_HALF = 900, FLIGHT_SPEED = 30;
-    private static final int FLIGHT_TICKS = (int) (2 * FLIGHT_HALF / FLIGHT_SPEED * 20);
+    /** The flight goes on past the far side for half as long again: 90 seconds, 2700 blocks. */
+    private static final int FLIGHT_TICKS = (int) (3 * FLIGHT_HALF / FLIGHT_SPEED * 20);
     /** Pictures during the flight, at these ticks. */
-    private static final int[] FLIGHT_PICTURES = {200, 600, 1000};
-    private static int flightTick;
+    private static final int[] FLIGHT_PICTURES = {200, 600, 1000, 1600};
+    private static int flightTick, flightUncovered;
+    private static long flightWindowUploads;
     private static long lastFrameNanos;
     private static final List<long[]> flightFrames = new ArrayList<>();
     /** The far pictures being taken: first from the ground, then in the void world. */
@@ -339,18 +341,43 @@ public final class MapScenes {
                 EYE.z - (shard.minBlockZ() + ShardPos.SIZE_BLOCKS / 2.0));
     }
 
-    /** The surveyed shard and the estimates round it, as the client's cache would hold them; equal to itself only. */
+    /**
+     * The surveyed shard and the estimates round it, as the client's cache would hold them; equal to itself only. During
+     * the flight ({@link #slow}) a tile not asked for before arrives late, as over the network with the server working
+     * estimates out: 4–6 seconds at the two finest levels (past the 3 seconds a node waits), 1.5 at the next two, half
+     * a second further out.
+     */
     private static final dev.apoc.map.client.FarTerrain.TileSource CAPTURED = new dev.apoc.map.client.FarTerrain.TileSource() {
         @Override
         public TerrainTile tile(ShardPos pos, int lod) {
-            return pos.equals(shard) ? captured.get(lod) : null;
+            return pos.equals(shard) && arrived(pos, lod, false) ? captured.get(lod) : null;
         }
 
         @Override
         public TerrainTile estimate(ShardPos pos, int lod) {
-            return estimated.get(key(pos, lod));
+            return arrived(pos, lod, true) ? estimated.get(key(pos, lod)) : null;
+        }
+
+        @Override
+        public boolean waiting(ShardPos pos, int lod, int estimateLod) {
+            return !arrived(pos, lod, false) || !arrived(pos, estimateLod, true);
         }
     };
+
+    private static boolean slow;
+    private static final java.util.Map<Long, Long> firstAsked = new java.util.HashMap<>();
+
+    private static boolean arrived(ShardPos pos, int lod, boolean estimate) {
+        long k = key(pos, lod) * 2 + (estimate ? 1 : 0), now = System.currentTimeMillis();
+        Long first = firstAsked.get(k);
+        if (first == null) {
+            // Before the flight every tile is there at once (and stays: the client keeps what it has).
+            first = slow ? now : Long.MIN_VALUE / 2;
+            firstAsked.put(k, first);
+        }
+        long delay = lod <= 1 ? 4000 + Math.floorMod(k * 0x9E3779B97F4A7C15L >> 40, 2000) : lod <= 3 ? 1500 : 500;
+        return now - first >= delay;
+    }
 
     private static dev.apoc.map.client.FarTerrain.FarView farView() {
         int all = 1 << 30;
@@ -419,6 +446,9 @@ public final class MapScenes {
         flightFrames.clear();
         lastFrameNanos = 0;
         mc.options.hideGui = true;
+        slow = true;
+        flightUncovered = 0;
+        flightWindowUploads = dev.apoc.map.client.FarTerrain.madeNodes();
         FarScene eye = new FarScene("flight", EYE, 90, 30, 6000);
         sendToEye(mc, eye);
         dev.apoc.map.client.FarTerrain.move(flightOffset(0));
@@ -440,7 +470,16 @@ public final class MapScenes {
                 Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
             }
         }
+        if (flightTick > 0 && flightTick % 200 == 0) {
+            LOG.info("apoc-map flight at {} s: {} meshes uploaded in the last 10 s, {} nodes waiting, {} drawn, {} KB of meshes; "
+                            + "frames with ground missing below the deck so far: {}", flightTick / 20, dev.apoc.map.client.FarTerrain.madeNodes() - flightWindowUploads,
+                    dev.apoc.map.client.FarTerrain.pendingNodes(), dev.apoc.map.client.FarTerrain.lastShards(),
+                    dev.apoc.map.client.FarTerrain.meshBytes() / 1024, flightUncovered);
+            flightWindowUploads = dev.apoc.map.client.FarTerrain.madeNodes();
+        }
         if (flightTick >= FLIGHT_TICKS) {
+            slow = false;
+            LOG.info("apoc-map flight: {} frames had ground missing within 300 blocks of the deck (17 points looked at each frame)", flightUncovered);
             reportFlight(mc);
             LOG.info("apoc-map flight: meshes held by level of detail at the end: {}", dev.apoc.map.client.FarTerrain.meshStats());
             nextFar();
@@ -449,6 +488,7 @@ public final class MapScenes {
 
     private static void flightFrame() {
         long now = System.nanoTime();
+        if (flightTick >= 0 && dev.apoc.map.client.FarTerrain.uncoveredBelow() > 0) flightUncovered++;
         if (flightTick >= 0 && lastFrameNanos != 0) {
             flightFrames.add(new long[]{now - lastFrameNanos, dev.apoc.map.client.FarTerrain.lastMicros(), dev.apoc.map.client.FarTerrain.lastUploads(),
                     dev.apoc.map.client.FarTerrain.pendingNodes(), dev.apoc.map.client.FarTerrain.meshBytes(), dev.apoc.map.client.FarTerrain.lastQuads()});
@@ -727,12 +767,12 @@ public final class MapScenes {
         List<CompletableFuture<?>> all = new ArrayList<>();
         long start = System.nanoTime();
         int[] perLevel = new int[TerrainTile.LEVELS];
-        int r = (int) Math.ceil((reach + FLIGHT_HALF) / ShardPos.SIZE_BLOCKS);
+        int r = (int) Math.ceil((reach + 2 * FLIGHT_HALF) / ShardPos.SIZE_BLOCKS);
         for (int dz = -r; dz <= r; dz++) {
             for (int dx = -r; dx <= r; dx++) {
                 ShardPos pos = new ShardPos(shard.x() + dx, shard.z() + dz);
-                // Blocks from the shard to the flight's line, west to east through the shard's middle.
-                double ex = Math.max(Math.max(cx - FLIGHT_HALF - (pos.minBlockX() + ShardPos.SIZE_BLOCKS), 0), pos.minBlockX() - (cx + FLIGHT_HALF));
+                // Blocks from the shard to the flight's line, through the shard's middle from FLIGHT_HALF east to twice that west.
+                double ex = Math.max(Math.max(cx - 2 * FLIGHT_HALF - (pos.minBlockX() + ShardPos.SIZE_BLOCKS), 0), pos.minBlockX() - (cx + FLIGHT_HALF));
                 double ez = Math.max(Math.max(cz - (pos.minBlockZ() + ShardPos.SIZE_BLOCKS), 0), pos.minBlockZ() - cz);
                 double d = Math.sqrt(ex * ex + ez * ez);
                 if (d > reach) continue;

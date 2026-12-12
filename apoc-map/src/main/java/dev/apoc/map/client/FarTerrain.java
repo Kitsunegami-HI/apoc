@@ -400,6 +400,11 @@ public final class FarTerrain {
         markEstimated = mark;
     }
 
+    /** For the scenes: points below the deck and round it (within 300 blocks) with no ground drawn last frame, of 17. */
+    public static int uncoveredBelow() {
+        return view == null ? 0 : MESHES.uncovered(300);
+    }
+
     /** The meshes held per level of detail, for the scenes' log. */
     public static String meshStats() {
         return MESHES.stats();

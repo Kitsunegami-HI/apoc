@@ -12,10 +12,8 @@ import dev.apoc.map.TerrainTile;
 import dev.apoc.map.TileCodec;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -85,8 +83,7 @@ public final class TerrainClient {
     private static final class Entry {
         Status status = Status.UNKNOWN;
         @Nullable TerrainTile tile;
-        long checkedAt = Long.MIN_VALUE / 2, askedAt = Long.MIN_VALUE / 2;
-        boolean asking;
+        long checkedAt = Long.MIN_VALUE / 2;
 
         long bytes() {
             return tile == null ? 64 : 64 + (long) tile.side() * tile.side() * 4;
@@ -94,11 +91,10 @@ public final class TerrainClient {
     }
 
     private static final LinkedHashMap<Key, Entry> ENTRIES = new LinkedHashMap<>(256, 0.75f, true);
-    private static final Map<ResourceKey<Level>, LinkedHashSet<Key>> TO_ASK = new HashMap<>();
+    /** What is asked for and not answered, per layer at most {@link #MAX_ASKING}, given up after the time-out. */
+    private static final AskBook<Key> ASKS = new AskBook<>(TerrainLayer.values().length, k -> k.layer().ordinal(), MAX_ASKING, ASK_TIMEOUT_MILLIS);
     private static final List<Consumer<Key>> LISTENERS = new CopyOnWriteArrayList<>();
     private static long bytes;
-    /** Asks unanswered, per layer. */
-    private static final int[] ASKING = new int[TerrainLayer.values().length];
 
     private TerrainClient() {}
 
@@ -124,16 +120,16 @@ public final class TerrainClient {
     private static TerrainTile get(Key key) {
         Entry e = entry(key);
         long now = Util.getMillis();
-        if (e.asking && now - e.askedAt > ASK_TIMEOUT_MILLIS) stopAsking(key, e);
-        if (!e.asking && now - e.checkedAt > RECHECK_MILLIS && ASKING[key.layer().ordinal()] < MAX_ASKING) ask(key, e, now);
+        if (!ASKS.asking(key) && now - e.checkedAt > RECHECK_MILLIS && ASKS.room(key)) {
+            ASKS.ask(key, now);
+            if (e.status == Status.UNKNOWN) e.status = Status.WAITING;
+        }
         return e.tile;
     }
 
     /** Asks this client has made and not had answered, both layers: zero once everything asked for is here. */
     public static int asking() {
-        int n = 0;
-        for (int a : ASKING) n += a;
-        return n;
+        return ASKS.asking();
     }
 
     /** The tile if this client has it, without asking. */
@@ -150,7 +146,7 @@ public final class TerrainClient {
     public static Status status(Key key) {
         Entry e = ENTRIES.get(key);
         if (e == null) return Status.UNKNOWN;
-        return e.asking && e.tile == null ? Status.WAITING : e.status;
+        return ASKS.asking(key) && e.tile == null ? Status.WAITING : e.status;
     }
 
     /** Makes every tile of a dimension count as out of date, so the next use asks again (e.g. when a map opens). */
@@ -169,42 +165,34 @@ public final class TerrainClient {
         LISTENERS.remove(listener);
     }
 
-    private static void stopAsking(Key key, Entry e) {
-        if (e.asking) {
-            e.asking = false;
-            ASKING[key.layer().ordinal()]--;
-        }
-    }
-
-    private static void ask(Key key, Entry e, long now) {
-        ASKING[key.layer().ordinal()]++;
-        e.asking = true;
-        e.askedAt = now;
-        if (e.status == Status.UNKNOWN) e.status = Status.WAITING;
-        TO_ASK.computeIfAbsent(key.dimension(), d -> new LinkedHashSet<>()).add(key);
-    }
-
+    /**
+     * Once a tick: gives up asks the server never answered (it drops what it will not answer now; whatever wanted
+     * them asks again when it next looks), then sends what was asked, no more than the server takes from one player in
+     * a tick ({@link MapPayloads#MAX_ASKS_PER_TICK}); the rest goes next tick.
+     */
     @SubscribeEvent
     static void tick(ClientTickEvent.Post event) {
-        if (TO_ASK.isEmpty()) return;
+        long now = Util.getMillis();
+        ASKS.sweep(now);
+        if (!ASKS.unsent()) return;
         if (Minecraft.getInstance().getConnection() == null) {
-            TO_ASK.clear();
+            ASKS.clear();
             return;
         }
-        for (Map.Entry<ResourceKey<Level>, LinkedHashSet<Key>> d : TO_ASK.entrySet()) {
-            List<Want> wants = new ArrayList<>();
-            for (Key key : d.getValue()) {
-                Entry e = ENTRIES.get(key);
-                long known = e != null && e.tile != null ? e.tile.version() : 0;
-                wants.add(new Want(key.pos(), key.lod(), known, key.layer()));
-                if (wants.size() == MapPayloads.MAX_WANTS) {
-                    PacketDistributor.sendToServer(new RequestTiles(d.getKey(), wants));
-                    wants = new ArrayList<>();
-                }
+        Map<ResourceKey<Level>, List<Want>> wants = new LinkedHashMap<>();
+        for (Key key : ASKS.send(MapPayloads.MAX_ASKS_PER_TICK, now)) {
+            Entry e = ENTRIES.get(key);
+            long known = e != null && e.tile != null ? e.tile.version() : 0;
+            List<Want> list = wants.computeIfAbsent(key.dimension(), d -> new ArrayList<>());
+            list.add(new Want(key.pos(), key.lod(), known, key.layer()));
+            if (list.size() == MapPayloads.MAX_WANTS) {
+                PacketDistributor.sendToServer(new RequestTiles(key.dimension(), List.copyOf(list)));
+                list.clear();
             }
-            if (!wants.isEmpty()) PacketDistributor.sendToServer(new RequestTiles(d.getKey(), wants));
         }
-        TO_ASK.clear();
+        wants.forEach((dimension, list) -> {
+            if (!list.isEmpty()) PacketDistributor.sendToServer(new RequestTiles(dimension, list));
+        });
     }
 
     /** A reply from the server. */
@@ -212,7 +200,7 @@ public final class TerrainClient {
         Key key = new Key(reply.dimension(), reply.pos(), reply.lod(), reply.layer());
         Entry e = entry(key);
         bytes -= e.bytes();
-        stopAsking(key, e);
+        ASKS.done(key);
         e.checkedAt = Util.getMillis();
         switch (reply.reply()) {
             case DATA -> {
@@ -255,11 +243,12 @@ public final class TerrainClient {
         return e;
     }
 
+    /** Drops the least recently used tiles past {@link #MAX_BYTES}; one still being asked for gives its slot back. */
     private static void trim() {
         for (Iterator<Map.Entry<Key, Entry>> it = ENTRIES.entrySet().iterator(); bytes > MAX_BYTES && it.hasNext(); ) {
-            Entry e = it.next().getValue();
-            if (e.asking) continue;
-            bytes -= e.bytes();
+            Map.Entry<Key, Entry> me = it.next();
+            ASKS.done(me.getKey());
+            bytes -= me.getValue().bytes();
             it.remove();
         }
     }
@@ -267,9 +256,8 @@ public final class TerrainClient {
     /** Forgets everything: leaving a server. */
     public static void clear() {
         ENTRIES.clear();
-        TO_ASK.clear();
+        ASKS.clear();
         bytes = 0;
-        java.util.Arrays.fill(ASKING, 0);
         TileTextures.clear();
     }
 
