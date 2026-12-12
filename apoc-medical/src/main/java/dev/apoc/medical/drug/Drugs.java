@@ -117,22 +117,25 @@ public final class Drugs {
 
     /**
      * Where a use goes. A body or self drug goes on the person. A part drug goes on the part that needs it most: the chest
-     * for a lethal wound it stops; one with a wound it treats, seeks or cures (in the order the data lists them, then the worse wound, then the emptier part), and not
-     * already under the same drug; without wounds to look for (a field kit), the emptiest part it can fill. A drug that
-     * stays on until taken off (a tourniquet) comes off a part it is on when there is no other part for it, and goes back
-     * to the player; it also comes off by itself, and goes back, once the wound it is there for is treated.
+     * for a lethal wound it stops; on someone lying on a surgery bed ({@code bed}), a part a surgery kit operates on
+     * ({@link Surgery}); one with a wound it treats, seeks or cures (in the order the data lists them, then the worse
+     * wound, then the emptier part), and not already under the same drug; without wounds to look for (a field kit), the
+     * emptiest part it can fill. A drug that stays on until taken off (a tourniquet) comes off a part it is on when there
+     * is no other part for it, and goes back to the player; it also comes off by itself, and goes back, once the wound it
+     * is there for is treated.
      */
-    public static Choice choose(Body body, ResourceLocation id, Drug drug) {
+    public static Choice choose(Body body, ResourceLocation id, Drug drug, boolean bed) {
         if (drug.target() != Drug.Target.PART) {
-            Component why = whyNot(body, drug, Part.CHEST);
+            Component why = whyNot(body, drug, Part.CHEST, bed);
             return why == null ? new On(null, false) : new Nothing(why);
         }
         boolean looks = !drug.treats().isEmpty() || !drug.seeks().isEmpty() || !drug.cures().isEmpty();
         Part best = null;
         float bestScore = Float.NEGATIVE_INFINITY;
         for (Part part : Part.ALL) {
-            if (on(body, id, part) || whyNot(body, drug, part) != null) continue;
+            if (on(body, id, part) || whyNot(body, drug, part, bed) != null) continue;
             float score = PartRule.of(drug).stops(part, body.lethal(), body.stabilized()) ? Float.POSITIVE_INFINITY
+                    : operates(body, drug, part, bed) ? 100 + 1 - body.fraction(part)
                     : looks ? woundScore(body, drug, part) : healScore(body, drug, part);
             if (score > bestScore) {
                 bestScore = score;
@@ -151,17 +154,22 @@ public final class Drugs {
      * {@link #choose} picks a part by, for that part alone. A body or self drug goes on the person wherever it is put. A
      * drug that stays on until taken off (a tourniquet), put on the part it is on, comes off.
      */
-    public static Choice chooseOn(Body body, ResourceLocation id, Drug drug, Part part) {
+    public static Choice chooseOn(Body body, ResourceLocation id, Drug drug, Part part, boolean bed) {
         if (drug.target() == Drug.Target.PART && on(body, id, part)) {
             return drug.curve().indefinite() ? new On(part, true) : new Nothing(Component.translatable("apoc_medical.drug.already_on"));
         }
-        Component why = whyNot(body, drug, part);
+        Component why = whyNot(body, drug, part, bed);
         if (why != null) return new Nothing(why);
         return new On(drug.target() == Drug.Target.PART ? part : null, false);
     }
 
-    private static @Nullable Component whyNot(Body body, Drug drug, Part part) {
-        return PartRule.of(drug).whyNot(part, BodySync.part(body, part), body.lethal(), body.stabilized());
+    private static @Nullable Component whyNot(Body body, Drug drug, Part part, boolean bed) {
+        return PartRule.of(drug).whyNot(part, BodySync.part(body, part), body.lethal(), body.stabilized(), Surgery.kit(drug.item()), bed);
+    }
+
+    /** Whether a use of {@code drug} on {@code part} is surgery: a surgery kit, the patient on a bed, and the part needing it. */
+    private static boolean operates(Body body, Drug drug, @Nullable Part part, boolean bed) {
+        return bed && part != null && Surgery.kit(drug.item()) && Surgery.needed(part, BodySync.part(body, part), body.lethal());
     }
 
     /** How much a part needs the drug: by which of its wounds it looks for (earlier first), then severity, then emptiness. */
@@ -213,7 +221,8 @@ public final class Drugs {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(player);
-        return administer(player, player, body, id, drug, choose(body, id, drug));
+        boolean bed = Lying.is(player);
+        return administer(player, player, body, id, drug, choose(body, id, drug, bed), bed);
     }
 
     /**
@@ -224,19 +233,30 @@ public final class Drugs {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
-        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part));
+        boolean bed = Lying.is(patient);
+        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part, bed), bed);
     }
 
-    private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
+    /**
+     * The use goes on. The same drug again while it works refreshes the dose; once its main effect is over (only an
+     * aftermath left, if that), the new dose replaces the old one and works afresh, what it does at full strength too. A
+     * surgery kit on a patient lying on a bed operates on the part as well ({@link Surgery#operate}).
+     */
+    private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice, boolean bed) {
         if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (on.takeOff()) {
             body.drugs().removeIf(d -> d.same(id, on.part()));
             giveBack(user, drug);
             return Result.TAKEN_OFF;
         }
+        boolean operates = operates(body, drug, on.part(), bed);
         if (Subsystem.OVERDOSE.on()) body.setDrugLoad(body.drugLoad() + drug.load());
         Dose existing = null;
         for (Dose d : body.drugs()) if (d.same(id, on.part())) existing = d;
+        if (existing != null && !drug.curve().indefinite() && existing.age() >= drug.curve().length()) {
+            body.drugs().remove(existing);
+            existing = null;
+        }
         if (existing != null) {
             if (existing.age() > drug.curve().full()) existing.setAge(drug.curve().full());
             existing.setAftermathStarted(false);
@@ -245,6 +265,7 @@ public final class Drugs {
         }
         // Instant drugs (a bandage) work this very tick.
         work(patient, body);
+        if (operates && !patient.isDeadOrDying()) Surgery.operate(patient, on.part());
         return Result.USED;
     }
 

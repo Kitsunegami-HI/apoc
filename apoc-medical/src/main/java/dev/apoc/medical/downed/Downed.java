@@ -9,6 +9,7 @@ import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.drug.Lying;
+import dev.apoc.medical.drug.Treatments;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -38,8 +39,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * after {@code downedSeconds} (90 by default) unless got up first: someone holds the use key on them for
  * {@code rescueSeconds} ({@link Rescue}), which stops the clock while it lasts. Getting up only stands them up: the
  * lethal wound stays, the chest a hidden tenth that drains away over {@code lethalWoundSeconds} (about ten minutes), and
- * any new damage that reaches it kills. A surgery kit stops the drain ({@link #stabilize}); a surgery bed ends the
- * wound ({@link #operate}).
+ * any new damage that reaches it kills. A surgery kit stops the drain ({@link #stabilize}); a surgery kit used on someone
+ * lying on a surgery bed ends the wound ({@link #operate}).
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Downed {
@@ -78,8 +79,8 @@ public final class Downed {
 
     /**
      * Downs the player: either chest-downed (crawling, 90s) or unconscious coma (head at zero, lying flat, 30s,
-     * immobilized). Gives a lethal wound, syncs clients, stops active item use and containers, and posts
-     * {@link DownedEvent.Down}. Nothing if already downed.
+     * immobilized). Gives a lethal wound, syncs clients, stops what they were doing ({@link #knockedOver}), and posts
+     * {@link DownedEvent.Down} (which stops a use from the medical screen). Nothing if already downed.
      */
     public static void enter(ServerPlayer player, Body body, DamageSource cause, boolean unconscious) {
         if (body.downed()) return;
@@ -90,26 +91,36 @@ public final class Downed {
         body.setLethal(true);
         body.setStabilized(false);
         body.setDownedTicks(unconscious ? MedicalConfig.unconsciousTicks() : MedicalConfig.downedTicks());
+        knockedOver(player);
         pose(player);
         Bodies.sync(player);
-        player.stopUsingItem();
-        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
-        if (player.isPassenger() && !carried(player)) player.stopRiding();
         NeoForge.EVENT_BUS.post(new DownedEvent.Down(player, cause));
     }
 
     /**
-     * Temporarily knocks {@code player} out for {@code ticks} without downing them or giving a lethal wound.
-     * Nothing if already downed, dead, or {@link Subsystem#DOWNED} is off.
+     * Temporarily knocks {@code player} out for {@code ticks} without downing them or giving a lethal wound: what they
+     * were doing stops as when going down, a use from the medical screen too. Nothing if already downed, dead, or
+     * {@link Subsystem#DOWNED} is off.
      */
     public static void faint(ServerPlayer player, Body body, int ticks) {
         if (body.downed() || player.isDeadOrDying() || !Subsystem.DOWNED.on() || ticks <= 0) return;
         body.setFaintTicks(Math.max(body.faintTicks(), ticks));
+        knockedOver(player);
+        Treatments.cancel(player);
         pose(player);
         Bodies.sync(player);
+    }
+
+    /**
+     * What going down or out stops, before the player is laid on the ground: a vanilla sleep (the night would pass, and the
+     * bed would keep them when they come to), a ride that does not carry the downed (a surgery bed among them), a use in
+     * hand, an open container.
+     */
+    private static void knockedOver(ServerPlayer player) {
+        if (player.isSleeping()) player.stopSleepInBed(true, true);
+        if (player.isPassenger() && !carried(player)) player.stopRiding();
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
-        if (player.isPassenger() && !carried(player)) player.stopRiding();
     }
 
     /** Wakes {@code player} from a temporary blackout and starts the pain shock cooldown. */
@@ -199,8 +210,8 @@ public final class Downed {
     }
 
     /**
-     * The surgery bed's work: the lethal wound is over (a downed player is got up first); the chest is an ordinary
-     * heavily hurt part again.
+     * Surgery's work (a surgery kit on someone lying on a surgery bed): the lethal wound is over (a downed player is got up
+     * first); the chest is an ordinary heavily hurt part again.
      */
     public static void operate(ServerPlayer player) {
         revive(player, null);
@@ -211,8 +222,9 @@ public final class Downed {
 
     /**
      * Every tick, for every player: the crawl held (or let go once up again, whatever the way up); for downed players the
-     * rescue moved on ({@link Rescue}) and, when nobody is at it, one tick off the clock; for lethally wounded players who
-     * are up and not stabilized, the chest drained toward zero, a step each second. Whoever runs out bleeds out.
+     * rescue moved on ({@link Rescue}) and, when nobody is at it, one tick off the clock; for fainted players the waking
+     * moved on and one tick off the faint, both at once, whichever ends it first; for lethally wounded players who are up
+     * and not stabilized (fainted or not), the chest drained toward zero, a step each second. Whoever runs out bleeds out.
      */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
@@ -223,12 +235,13 @@ public final class Downed {
             if (body.downed()) {
                 if (Rescue.tick(player)) continue;
                 if (body.tickDowned()) bleedOut(player);
-            } else if (body.fainted()) {
-                if (Rescue.tickFainted(player)) continue;
-                if (body.tickFaint()) wake(player, body);
-            } else if (body.lethal() && !body.stabilized()) {
-                drain(player, body);
+                continue;
             }
+            if (body.fainted()) {
+                Rescue.tickFainted(player);
+                if (body.tickFaint()) wake(player, body);
+            }
+            if (body.lethal() && !body.stabilized()) drain(player, body);
         }
     }
 
@@ -261,14 +274,16 @@ public final class Downed {
         }
     }
 
-    /** Forces {@link Pose#SLEEPING} when lying flat unconscious/fainted, without touching surgery bed lying. */
+    /**
+     * Forces {@link Pose#SLEEPING} when lying flat unconscious/fainted, and lets go only of what it forced, and not while
+     * the player lies on a surgery bed (whose pose is {@link Lying}'s). Either side.
+     */
     private static void sleep(Player player, boolean on) {
         Set<Player> sleeping = player.level().isClientSide ? SLEEPING_CLIENT : SLEEPING_SERVER;
         if (on) {
-            if (player.getForcedPose() != Pose.SLEEPING) {
-                player.setForcedPose(Pose.SLEEPING);
-                sleeping.add(player);
-            }
+            // Held as its own even when the pose was already forced (by a surgery bed just got off), so it is let go after.
+            sleeping.add(player);
+            if (player.getForcedPose() != Pose.SLEEPING) player.setForcedPose(Pose.SLEEPING);
             if (!player.hasPose(Pose.SLEEPING)) player.setPose(Pose.SLEEPING);
             if (player.isSprinting()) player.setSprinting(false);
         } else if (sleeping.remove(player) && !Lying.is(player) && player.getForcedPose() == Pose.SLEEPING) {

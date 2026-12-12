@@ -10,6 +10,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.DrugSync;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.drug.Surgery;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.BodySync;
@@ -129,15 +130,26 @@ public final class ScreenGameTests {
         body.setLethal(true);
         goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, null);
         body.setStabilized(true);
-        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, "apoc_medical.drug.nothing_here");
+        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, "apoc_medical.drug.needs_bed");
+        goes(h, BodySync.state(player, body), MedicalItems.SURGERY_KIT, Part.CHEST, true, null);
+        goes(h, state, MedicalItems.SURGERY_KIT, Part.LEFT_LEG, "apoc_medical.drug.needs_bed");
+        goes(h, state, MedicalItems.SURGERY_KIT, Part.LEFT_LEG, true, null);
+        goes(h, state, MedicalItems.FIELD_KIT, Part.LEFT_LEG, true, "apoc_medical.drug.part_disabled");
+        goes(h, state, MedicalItems.SURGERY_KIT, Part.ABDOMEN, true, "apoc_medical.drug.nothing_here");
         leave(player);
         h.succeed();
     }
 
     private static void goes(GameTestHelper h, BodyState body, DeferredItem<?> item, Part part, @Nullable String why) {
-        Component reason = DrugSync.info(item.get()).rule().whyNot(part, body.parts().get(part.ordinal()), body.down().lethal(), body.down().stabilized());
+        goes(h, body, item, part, false, why);
+    }
+
+    /** As the client marks it, with the patient on a surgery bed or not. */
+    private static void goes(GameTestHelper h, BodyState body, DeferredItem<?> item, Part part, boolean bed, @Nullable String why) {
+        Component reason = DrugSync.info(item.get()).rule().whyNot(part, body.parts().get(part.ordinal()), body.down().lethal(), body.down().stabilized(),
+                Surgery.kit(item.get()), bed);
         Component expected = why == null ? null : Component.translatable(why);
-        h.assertTrue(java.util.Objects.equals(reason, expected), item.getId() + " on " + part.id() + ": expected " + why + ", got " + reason);
+        h.assertTrue(java.util.Objects.equals(reason, expected), item.getId() + " on " + part.id() + (bed ? " on a bed" : "") + ": expected " + why + ", got " + reason);
     }
 
     private static int wounds(BodyWatch.Seen seen, Part part) {

@@ -39,7 +39,7 @@ public class DrugItem extends Item {
             ResourceLocation id = Drugs.idOf(this);
             Drug drug = id == null ? null : Drugs.get(id);
             if (drug == null) return InteractionResultHolder.pass(stack);
-            if (Drugs.choose(Bodies.of(server), id, drug) instanceof Drugs.Nothing nothing) {
+            if (Drugs.choose(Bodies.of(server), id, drug, Lying.is(server)) instanceof Drugs.Nothing nothing) {
                 server.displayClientMessage(nothing.reason(), true);
                 return InteractionResultHolder.fail(stack);
             }

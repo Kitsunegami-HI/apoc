@@ -41,6 +41,66 @@
       "limit": 2
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "civilian_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:civilian_kit"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "suture_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:suture_kit"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "wooden_splint",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:wooden_splint"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "rad_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:rad_kit"}},
+      "limit": 2,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "chelating_injector",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:chelating_injector"}},
+      "limit": 2,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "medic_bag",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:medic_bag"}},
+      "limit": 2,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "first_aid_case",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:first_aid_case"}},
+      "limit": 2,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "trauma_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:trauma_kit"}},
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "folding_surgery_bed",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:folding_surgery_bed"}},
+      "limit": 1,
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:clinic", "level": 3}
+    },
+    {
       "id": "regeneration",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:potion", "components": {"minecraft:potion_contents": {"potion": "minecraft:regeneration"}}}},
       "limit": 2,

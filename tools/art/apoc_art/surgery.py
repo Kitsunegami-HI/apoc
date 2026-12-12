@@ -1,9 +1,11 @@
-"""apoc-medical's surgery bed (手术床), for the ark's infirmary: the ark's white copper and navy under the medics' teal.
+"""apoc-medical's surgery bed (手术床), for the ark's infirmary: the ark's white copper and navy under the medics' teal; and
+the folding surgery bed (折叠手术床) one carries into a raid: olive canvas on a light frame with crossed legs.
 
-Two blocks long, like a vanilla bed and as high (its pad's top is at 9, so one lies on it as on any bed). Each half's model
-stays with its own block: the foot's, with a folded sheet and a tray of instruments, and the head's, with the pillow, the
-rails, the lamp over the chest and a flask of blue-violet that drips. The models are drawn with the foot to the north and
-the head to the south of it. No red cross anywhere.
+Both two blocks long, like a vanilla bed and as high (the pad's or the canvas's top is at 9, so one lies on it as on any
+bed). Each half's model stays with its own block. The surgery bed's foot has a folded sheet and a tray of instruments, its
+head the pillow, the rails, the lamp over the chest and a flask of blue-violet that drips. The folding bed's foot has a
+medic's pouch on its rail, its head a rolled blanket; webbing straps over both. The models are drawn with the foot to the
+north and the head to the south of it. No red cross anywhere.
 """
 from __future__ import annotations
 
@@ -93,19 +95,98 @@ def head(b: Block) -> None:
     b.box((1.3, 10, 13.4), (1.7, 17, 13.8), flat(P.MANA[3]))
 
 
-def models() -> tuple[dict[str, dict], dict]:
+# --- The folding bed ----------------------------------------------------------------------------------------------------
+
+FOLDING = 'folding_surgery_bed'
+FOLDING_PATH = 'apoc_medical:block/' + FOLDING
+
+
+def canvas(base: int = 4) -> Painter:
+    """Olive canvas: a hem along the rails, a seam across now and then, the weave showing."""
+    def paint(tx: Tx) -> Colour:
+        i = base + bevelled(tx)
+        if tx.face == 'up' and (tx.i in (0, tx.w - 1) or tx.j % 8 == 7):
+            i -= 1
+        if h01('cot', 'weave', tx.face, tx.i, tx.j) < 0.08:
+            i -= 1
+        return P.OLIVE[max(1, min(6, i))]
+    return paint
+
+
+def tube(base: int = 5) -> Painter:
+    """Light alloy tubing, worn darker where hands go."""
+    def paint(tx: Tx) -> Colour:
+        return P.ASH[max(2, min(7, base + bevelled(tx) - (h01('cot', 'tube', tx.face, tx.i, tx.j) < 0.08)))]
+    return paint
+
+
+def webbing(tx: Tx) -> Colour:
+    """A dark webbing strap, a buckle where it crosses the rail."""
+    if tx.face in ('east', 'west') or tx.face == 'up' and tx.i in (0, 1, tx.w - 2, tx.w - 1):
+        return P.IRON[5 if tx.j == 0 else 4]
+    return P.CHARCOAL[4 - (tx.i % 3 == 0)]
+
+
+def legs(b: Block, z: float) -> None:
+    """A pair of crossed legs under each rail at z, splayed along the bed as a camp cot's are."""
+    for x in (1.5, 12.5):
+        b.box((x, -0.3, z - 0.5), (x + 1, 8.3, z + 0.5), tube(4), turn=('x', 22.5, (x + 0.5, 4, z)))
+        b.box((x + 1, -0.3, z - 0.5), (x + 2, 8.3, z + 0.5), tube(4), turn=('x', -22.5, (x + 1.5, 4, z)))
+
+
+def cot(b: Block, joint: str, end: tuple[float, float]) -> None:
+    """A half of the cot: the rails, the canvas between them, the bar across its far end ({@code end}, in z), open at the
+    {@code joint} to the other half."""
+    for x in (1.5, 13.5):
+        b.box((x, 7.5, 0), (x + 1, 9.3, 16), tube(), skip=(joint,))
+    z0, z1 = end
+    b.box((2.5, 7.6, z0), (13.5, 9.1, z1), tube(5))
+    lo, hi = (z1, 16) if joint == 'south' else (0, z0)
+    b.box((2.5, 8.2, lo), (13.5, 9, hi), {'up': canvas(), 'side': canvas(3), 'down': canvas(2)}, skip=('west', 'east', joint))
+
+
+def folding_foot(b: Block) -> None:
+    cot(b, 'south', (0.5, 1.5))
+    legs(b, 2.5)
+    b.box((1.3, 7.3, 9), (14.7, 9.5, 10.5), webbing, skip=('down',))
+    # The medic's pouch on the east rail: olive, a teal band over its flap, a white tab to pull it open.
+    def pouch(tx: Tx) -> Colour:
+        if tx.face == 'east' and tx.j == 3 and tx.i in (2, 3):
+            return SNOW[5]
+        return P.TEAL[4] if tx.j in (1, 2) else P.OLIVE[3 + (tx.j == 0) - (tx.edge == 0 and tx.j > 2)]
+    b.box((14.5, 4, 4), (16, 7.5, 9), {'side': pouch, 'up': lambda tx: P.OLIVE[4], 'down': lambda tx: P.OLIVE[2]})
+
+
+def folding_head(b: Block) -> None:
+    cot(b, 'north', (14.5, 15.5))
+    legs(b, 13.5)
+    b.box((1.3, 7.3, 4), (14.7, 9.5, 5.5), webbing, skip=('down',))
+    # The rolled blanket for a pillow, tied round twice.
+    b.box((3.5, 9, 10.5), (12.5, 11, 14.5), lambda tx: P.LINEN[4 - (tx.face in ('down', 'north')) + (tx.edge == 0 and tx.face == 'up')],
+          skip=('down',))
+    for x in (5, 10.5):
+        b.box((x, 8.9, 10.4), (x + 0.5, 11.1, 14.6), flat(P.CHARCOAL[4]), skip=('down',))
+
+
+def models(make_foot=foot, make_head=head, path: str = PATH) -> tuple[dict[str, dict], dict]:
     """The two halves' models, and the whole bed's for its item, all on one sheet; and the sheet."""
-    b = Block(PATH)
-    foot(b)
+    b = Block(path)
+    make_foot(b)
     n = len(b.elements)
-    head(b)
+    make_head(b)
     both, textures, _ = b.build()
     feet, heads = both['elements'][:n], both['elements'][n:]
 
     def back(v):
         return [v[0], v[1], v[2] + 16]
 
-    moved = [{**el, 'from': back(el['from']), 'to': back(el['to'])} for el in heads]
+    def moved(el):
+        el = {**el, 'from': back(el['from']), 'to': back(el['to'])}
+        if 'rotation' in el:
+            el['rotation'] = {**el['rotation'], 'origin': back(el['rotation']['origin'])}
+        return el
+
+    moved = [moved(el) for el in heads]
     return {'foot': {**both, 'elements': feet}, 'head': {**both, 'elements': heads},
             'whole': {**both, 'elements': feet + moved}}, textures
 
@@ -116,19 +197,20 @@ def export(root) -> list:
     from .containers import display
     from .export import assets, model_json
     a = assets(root, 'medical', 'apoc_medical')
-    made, textures = models()
     out = []
-    for path, m in ((f'block/{NAME}_foot', made['foot']), (f'block/{NAME}_head', made['head']),
-                    (f'item/{NAME}', {**made['whole'], 'display': display(made['whole'])})):
-        out.append(a / 'models' / f'{path}.json')
-        out[-1].write_text(model_json(m), encoding='utf-8')
-    for im in textures.values():
-        out.append(a / 'textures/block' / f'{NAME}.png')
-        im.save(out[-1])
-    # As a vanilla bed's: facing is the way from the foot to the head.
-    turn = {'south': 0, 'west': 90, 'north': 180, 'east': 270}
-    out.append(a / 'blockstates' / f'{NAME}.json')
-    out[-1].write_text(json.dumps({'variants': {
-        f'facing={f},part={p}': {'model': f'{PATH}_{p}', **({'y': y} if y else {})}
-        for f, y in turn.items() for p in ('foot', 'head')}}, indent=2) + '\n', encoding='utf-8')
+    for name, path, made_by in ((NAME, PATH, (foot, head)), (FOLDING, FOLDING_PATH, (folding_foot, folding_head))):
+        made, textures = models(*made_by, path)
+        for at, m in ((f'block/{name}_foot', made['foot']), (f'block/{name}_head', made['head']),
+                      (f'item/{name}', {**made['whole'], 'display': display(made['whole'])})):
+            out.append(a / 'models' / f'{at}.json')
+            out[-1].write_text(model_json(m), encoding='utf-8')
+        for im in textures.values():
+            out.append(a / 'textures/block' / f'{name}.png')
+            im.save(out[-1])
+        # As a vanilla bed's: facing is the way from the foot to the head.
+        turn = {'south': 0, 'west': 90, 'north': 180, 'east': 270}
+        out.append(a / 'blockstates' / f'{name}.json')
+        out[-1].write_text(json.dumps({'variants': {
+            f'facing={f},part={p}': {'model': f'{path}_{p}', **({'y': y} if y else {})}
+            for f, y in turn.items() for p in ('foot', 'head')}}, indent=2) + '\n', encoding='utf-8')
     return out

@@ -1,6 +1,10 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.downed.Downed;
+import java.util.Collections;
+import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
@@ -13,12 +17,16 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 /**
  * Lying on a surgery bed ({@link SurgeryBedSeat}). Not vanilla's sleep: the night does not pass, nor the screen darken.
  * The pose is forced on both sides, as each client works out the pose of every player it sees; which way the model lies
- * is the mixin's ({@code LivingEntityMixin}).
+ * is the mixin's ({@code LivingEntityMixin}). Only the pose a bed forced is let go when its player gets up, and not if they
+ * are to lie flat out cold ({@link Downed#liesFlat}): that one is {@link Downed}'s.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Lying {
     /** Wide enough to be looked at, to be treated; vanilla's sleeper is a fifth of a block. */
     private static final EntityDimensions SIZE = EntityDimensions.fixed(1, 0.5f).withEyeHeight(0.3f);
+    /** Players whose pose a bed forced, one set for each side (single player runs both in one process; see Downed). */
+    private static final Set<Player> LYING_SERVER = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<Player> LYING_CLIENT = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Lying() {}
 
@@ -38,10 +46,12 @@ public final class Lying {
     }
 
     private static void pose(Player player) {
+        Set<Player> lying = player.level().isClientSide ? LYING_CLIENT : LYING_SERVER;
         if (is(player)) {
+            lying.add(player);
             player.setForcedPose(Pose.SLEEPING);
             player.setPose(Pose.SLEEPING);
-        } else if (player.getForcedPose() == Pose.SLEEPING) {
+        } else if (lying.remove(player) && player.getForcedPose() == Pose.SLEEPING && !Downed.liesFlat(player)) {
             player.setForcedPose(null);
             // Vanilla leaves the pose as it is where not even a crawl fits.
             player.setPose(Pose.STANDING);

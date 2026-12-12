@@ -1,0 +1,7 @@
+{
+  "values": [
+    "apoc_medical:suture_kit",
+    "apoc_medical:surgery_kit",
+    "apoc_medical:trauma_kit"
+  ]
+}

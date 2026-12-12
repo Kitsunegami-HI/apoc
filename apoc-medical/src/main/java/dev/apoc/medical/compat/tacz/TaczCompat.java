@@ -39,19 +39,20 @@ public final class TaczCompat {
         if (cannotFire(event.getShooter())) event.setCanceled(true);
     }
 
+    /** Reloading, the gun's melee and switching its fire mode: nobody does these who is down, in the coma or fainted. */
     @SubscribeEvent
     static void reload(GunReloadEvent event) {
-        if (downed(event.getEntity())) event.setCanceled(true);
+        if (down(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     static void melee(GunMeleeEvent event) {
-        if (downed(event.getShooter())) event.setCanceled(true);
+        if (down(event.getShooter())) event.setCanceled(true);
     }
 
     @SubscribeEvent
     static void fireSelect(GunFireSelectEvent event) {
-        if (downed(event.getShooter())) event.setCanceled(true);
+        if (down(event.getShooter())) event.setCanceled(true);
     }
 
     /** A player's head is a part of the body like any other: TaCZ's own headshots would count it twice. */
@@ -66,7 +67,8 @@ public final class TaczCompat {
         return shooter instanceof Player player && Gunfire.refused(player);
     }
 
-    private static boolean downed(LivingEntity shooter) {
-        return shooter instanceof Player player && Downed.is(player);
+    /** Down (the coma is a way of being down) or out cold, either side. */
+    private static boolean down(LivingEntity shooter) {
+        return shooter instanceof Player player && (Downed.is(player) || Downed.out(player));
     }
 }

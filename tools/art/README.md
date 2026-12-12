@@ -15,7 +15,7 @@
 | `partmodel.py`、`ferry.py` | 实体模型：任意角度的斜板和杆件拼成原版 ModelPart，几何和贴图写在一起；apoc-ark 的渡舟（#222） |
 | `blockmodel.py` | 方块模型：一组长方体，每一面各画各的像素，自动排进一张贴图、写好 UV；能做自发光、动画、半透明、转 22.5° 的部件，也能把几块拼成一组、整组转任意角度（组合模型），伸出一格的部件不会被游戏的角落阴影算黑 |
 | `arkkit.py` | apoc-ark 的泊位台、仓库柜、送货机，和这一家的材质（铆钉铜、白铜框、藏青漆带、黄铜、魔力光） |
-| `pad.py`、`generator.py`、`hazmat.py`、`emplacements.py`、`surgery.py`、`bench.py` | apoc-raid 的呼叫台、apoc-facility 的安全屋发电机、防化服挂架、重机枪、高杆灯和探照灯、apoc-medical 的手术床、apoc-guns 的复装台 |
+| `pad.py`、`generator.py`、`hazmat.py`、`emplacements.py`、`surgery.py`、`bench.py` | apoc-raid 的呼叫台、apoc-facility 的安全屋发电机、防化服挂架、重机枪、高杆灯和探照灯、apoc-medical 的手术床和折叠手术床、apoc-guns 的复装台 |
 | `rounds.py`、`mags.py` | apoc-guns 的子弹和弹匣：复装台界面里的剖面、拉杆，特种弹的记号；弹匣的图标 |
 | `icons.py`、`trade.py` | apoc-medical 医疗物品、apoc-trade 界面图标（16×16）的样张；`icons.py` 里还有画图标的共用件：把十六行字母变成图、描边、连物品模型一起写 |
 | `merchants.py` | apoc-trade 七个商人的 64×64 玩家皮肤（宽手臂，带外层，#186） |
@@ -71,7 +71,7 @@ uv run --project tools/art apoc-art export medical    # 只写一个 mod
 | apoc-raid | 32 种物品的图标和物品模型：24 样军用物资（名单在策划案“M2.4 实际做法：战利品按价值”）、军用火药、雷酸汞、白磷、钨芯、灰晶、撤离钥匙、情报笔记、信号弹 | `goods.py` |
 | apoc-raid | 搜刮容器 `crate` 外观 A 铜箍木箱：`models/block/container/crate.json`、`textures/block/loot_container/` | `loot.py` |
 | apoc-raid | 其余 11 种外观（#86，尺寸见 #83）：`models/block/container/<外观>.json`、`textures/block/container/<外观>/`；大型容器四格各一个模型 `container/large_crate_0`–`3`，贴图 `textures/block/container/large_crate/` | `containers.py` |
-| apoc-medical | 手术床，两格长：`models/block/surgery_bed_foot.json`、`surgery_bed_head.json`、`textures/block/surgery_bed.png`、`blockstates/surgery_bed.json`（`facing` 是从床尾到床头的方向，`part` 是 `foot`、`head`，同原版的床）、物品模型 | `surgery.py` |
+| apoc-medical | 手术床和折叠手术床，都是两格长：`models/block/<床>_foot.json`、`<床>_head.json`、`textures/block/<床>.png`、`blockstates/<床>.json`（`facing` 是从床尾到床头的方向，`part` 是 `foot`、`head`，同原版的床）、物品模型；`<床>` 是 `surgery_bed`、`folding_surgery_bed` | `surgery.py` |
 | apoc-raid | 呼叫台：`models/block/pickup_beacon.json`、`textures/block/pickup_beacon.png`，会动的两张 `pickup_beacon_light.png`（灯）、`pickup_beacon_beam.png`（一格高的光柱），不带光柱的物品模型（#185） | `pad.py` |
 | apoc-trade | 交易点界面的图标物品 C 票据：`textures/item/icon_<名字>.png` 共 10 张（#91） | `trade.py` |
 | apoc-trade | 七个商人的皮肤：`textures/entity/merchant/` 的 `military`、`mechanic`、`mages`、`clinic`、`scavengers`、`farm`、`smith`（#186） | `merchants.py` |

@@ -83,6 +83,28 @@ public final class GunGameTests {
         h.succeed();
     }
 
+    /**
+     * In the coma (the head at zero) only a new hit on the head kills: the rest of the shot that emptied the head does not,
+     * nor a shot in the legs; another shot in the head does.
+     */
+    @GameTest(template = EMPTY)
+    public static void theComaDiesOfANewHeadShot(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        Arrow bullet = bullet(player, 1.7, 0);
+        hurt(player, source(h, "bullet", bullet), 10);
+        h.assertTrue(body.unconscious() && !player.isDeadOrDying(), "10 in the head did not put the player in the coma: " + body);
+        hurt(player, source(h, "bullet_through", bullet), 10);
+        h.assertFalse(player.isDeadOrDying(), "the rest of the shot that emptied the head killed");
+        // Lying flat the box is half a block high: its lowest fifth is the legs, its top quarter the head.
+        hurt(player, source(h, "bullet", bullet(player, 0.05, 0)), 3);
+        h.assertFalse(player.isDeadOrDying(), "a shot in the legs killed in the coma");
+        hurt(player, source(h, "bullet", bullet(player, 0.45, 0)), 1);
+        h.assertTrue(player.isDeadOrDying(), "a new shot in the head did not kill in the coma");
+        leave(player);
+        h.succeed();
+    }
+
     /** Nobody fires who is down or has no arm to; one arm disabled throws a shot off, and a sound player's goes where aimed. */
     @GameTest(template = EMPTY)
     public static void whoCanFire(GameTestHelper h) {

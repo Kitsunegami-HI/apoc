@@ -5,7 +5,6 @@ import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
 import dev.apoc.medical.ApocMedical;
-import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -42,7 +41,11 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Surgery (#135): the kit, anywhere, and the bed, and lying on it. */
+/**
+ * Surgery (#135; decision 69): the kit anywhere, a kit on someone lying on a bed (a part at zero brought back, the lethal
+ * wound ended, a charge each), the surgery button (a kit from the presser's inventory), lying on a bed, and the folding
+ * bed.
+ */
 @GameTestHolder(ApocMedical.MODID)
 @PrefixGameTestTemplate(false)
 public final class SurgeryGameTests {
@@ -92,72 +95,134 @@ public final class SurgeryGameTests {
         h.succeed();
     }
 
-    /** On a bed, a disabled part is brought back to a tenth, after its time, and no other. */
-    @GameTest(template = EMPTY, timeoutTicks = 100)
-    public static void bedRestoresAPart(GameTestHelper h) {
+    /** Off a bed a kit does not bring back a part at zero or end a lethal wound, and is not spent trying. */
+    @GameTest(template = EMPTY)
+    public static void kitOffABed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = lethal(player);
+        body.setStabilized(true);
+        body.set(Part.LEFT_LEG, 0);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.disabled(Part.LEFT_LEG) && body.lethal() && kit.getDamageValue() == 0, "off a bed, a kit operated or was spent: " + body);
+        for (Part part : List.of(Part.LEFT_LEG, Part.CHEST)) {
+            Drugs.Choice choice = Drugs.chooseOn(body, KIT, Drugs.get(KIT), part, false);
+            h.assertTrue(choice instanceof Drugs.Nothing n && key(n.reason()).equals("apoc_medical.drug.needs_bed"), "off a bed, on the " + part.id() + ": " + choice);
+        }
+        player.getInventory().setItem(3, kit);
+        is(h, Treatments.request(player, player.getId(), 3, Part.LEFT_LEG), "apoc_medical.drug.needs_bed", "a kit dragged onto a leg at zero, off a bed");
+        body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        Drugs.administer(player, player, KIT, Part.LEFT_LEG);
+        h.assertTrue(body.wounds(Part.LEFT_LEG).isEmpty() && body.disabled(Part.LEFT_LEG), "off a bed, the kit should do the fracture and no more: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /** On a bed a kit in hand brings back a part at zero and ends a lethal wound, the lethal wound first, a charge each. */
+    @GameTest(template = EMPTY)
+    public static void kitOnABed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = lethal(player);
+        bed(h);
+        lie(h, player, FOOT);
+        body.set(Part.LEFT_LEG, 0);
+        body.set(Part.ABDOMEN, 1);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(!body.lethal() && body.fraction(Part.CHEST) >= 0.1f && kit.getDamageValue() == 1, "the lethal wound should be over, a charge spent: " + body);
+        h.assertTrue(body.disabled(Part.LEFT_LEG), "one use did the leg too: " + body);
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && body.heavy(Part.LEFT_LEG) && kit.getDamageValue() == 2,
+                "the leg should be back to a tenth, a second charge spent: " + body);
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kit.getDamageValue() == 2 && Math.abs(body.hp(Part.ABDOMEN) - 1) < 1e-3f, "a kit with nothing to operate on was spent, or did a part that works: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * The surgery button: a charge of a kit from the presser's inventory, refused without one; a part at zero brought back
+     * to a tenth after the kit's time, and no other.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void buttonSpendsAKit(GameTestHelper h) {
         ServerPlayer player = lying(h);
         Body body = Bodies.of(player);
         body.set(Part.LEFT_LEG, 0);
         body.set(Part.RIGHT_ARM, 0);
         body.set(Part.ABDOMEN, 1);
+        is(h, operate(player, player, Part.LEFT_LEG), "apoc_medical.surgery.no_kit", "without a kit");
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        player.getInventory().setItem(20, new ItemStack(Items.BREAD));
+        player.getInventory().setItem(21, kit);
         is(h, operate(player, player, Part.ABDOMEN), "apoc_medical.surgery.nothing_here", "an abdomen that still works");
         is(h, operate(player, player, Part.HEAD), "apoc_medical.surgery.nothing_here", "the head");
         is(h, operate(player, player, null), "apoc_medical.surgery.nothing_here", "no part");
         is(h, operate(player, player, Part.LEFT_LEG), null, "the disabled leg");
-        h.runAtTickTime(15, () -> h.assertTrue(body.disabled(Part.LEFT_LEG) && Treatments.underWay(player), "the surgery was over before its time"));
-        h.runAtTickTime(25, () -> {
+        h.runAtTickTime(150, () -> h.assertTrue(body.disabled(Part.LEFT_LEG) && Treatments.underWay(player) && kit.getDamageValue() == 0,
+                "the surgery was over before its time"));
+        h.runAtTickTime(215, () -> {
             h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && body.heavy(Part.LEFT_LEG), "the leg should be back to a tenth: " + body);
             h.assertTrue(body.disabled(Part.RIGHT_ARM), "the arm was operated on too: " + body);
+            h.assertTrue(player.getInventory().getItem(21) == kit && kit.getDamageValue() == 1, "not one charge of the kit spent: " + kit.getDamageValue());
             leave(player);
             h.succeed();
         });
     }
 
-    /** On a bed the lethal wound is ended, leaving the chest at least a tenth. */
-    @GameTest(template = EMPTY, timeoutTicks = 100)
-    public static void bedEndsTheLethalWound(GameTestHelper h) {
+    /** On a bed a kit dragged onto the chest ends the lethal wound, leaving the chest at least a tenth. */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void kitEndsTheLethalWound(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = lethal(player);
         bed(h);
         lie(h, player, FOOT);
-        body.setLethalTicks(200);
-        is(h, operate(player, player, Part.CHEST), null, "the chest of a lethal wound");
-        h.runAtTickTime(25, () -> {
-            h.assertTrue(!body.lethal() && body.fraction(Part.CHEST) >= 0.1f, "the lethal wound should be over, with a tenth of the chest: " + body);
+        body.setLethalTicks(2000);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        player.getInventory().setItem(3, kit);
+        is(h, Treatments.request(player, player.getId(), 3, Part.CHEST), null, "a kit dragged onto the chest of a lethal wound");
+        h.runAtTickTime(215, () -> {
+            h.assertTrue(!body.lethal() && body.fraction(Part.CHEST) >= 0.1f && kit.getDamageValue() == 1,
+                    "the lethal wound should be over, with a tenth of the chest, a charge spent: " + body);
             is(h, operate(player, player, Part.CHEST), "apoc_medical.surgery.nothing_here", "the chest again");
             leave(player);
             h.succeed();
         });
     }
 
-    /** Surgery is for someone lying on a bed, and stops if they get up, or whoever operates is hurt. */
+    /** Surgery is for someone lying on a bed, and stops if they get up, or whoever operates is hurt; nothing is spent then. */
     @GameTest(template = EMPTY, timeoutTicks = 100)
     public static void surgeryNeedsTheBed(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         body.set(Part.LEFT_LEG, 0);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        player.getInventory().setItem(3, kit);
         bed(h);
         is(h, operate(player, player, Part.LEFT_LEG), "apoc_medical.surgery.no_bed", "someone beside a bed");
         lie(h, player, FOOT);
         is(h, operate(player, player, Part.LEFT_LEG), null, "someone on it");
         hurt(player, player.damageSources().cactus(), 1);
         h.assertFalse(Treatments.underWay(player), "being hurt did not stop it");
-        is(h, operate(player, player, Part.LEFT_LEG), null, "someone on it, again");
+        is(h, Treatments.request(player, player.getId(), 3, Part.LEFT_LEG), null, "someone on it, the kit dragged");
         player.stopRiding();
         h.runAtTickTime(3, () -> {
             h.assertFalse(Treatments.underWay(player), "getting up did not stop it");
-            h.assertTrue(body.disabled(Part.LEFT_LEG), "the leg is back: " + body);
+            h.assertTrue(body.disabled(Part.LEFT_LEG) && kit.getDamageValue() == 0, "the leg is back, or the kit spent: " + body);
             leave(player);
             h.succeed();
         });
     }
 
-    /** Anyone near operates on whoever lies there, and no longer once either is gone. */
-    @GameTest(template = EMPTY, timeoutTicks = 100)
+    /** Anyone near operates on whoever lies there, with a kit of their own, and no longer once either is gone. */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
     public static void othersOperate(GameTestHelper h) {
         ServerPlayer patient = lying(h), medic = survivor(h);
         Body body = Bodies.of(patient);
         body.set(Part.LEFT_LEG, 0);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        medic.getInventory().setItem(0, kit);
+        is(h, operate(patient, patient, Part.LEFT_LEG), "apoc_medical.surgery.no_kit", "the patient, with a kit only on the medic");
         Vec3 near = medic.position();
         is(h, operate(medic, patient, Part.LEFT_LEG), null, "someone else");
         medic.moveTo(near.add(8, 0, 0));
@@ -167,8 +232,9 @@ public final class SurgeryGameTests {
             medic.moveTo(near);
             is(h, operate(medic, patient, Part.LEFT_LEG), null, "someone else, back again");
         });
-        h.runAtTickTime(30, () -> {
+        h.runAtTickTime(220, () -> {
             h.assertTrue(body.fraction(Part.LEFT_LEG) > 0.05f, "the leg was not operated on: " + body);
+            h.assertTrue(kit.getDamageValue() == 1, "the medic's kit should have one charge spent, not " + kit.getDamageValue());
             leave(patient);
             leave(medic);
             h.succeed();
@@ -269,6 +335,44 @@ public final class SurgeryGameTests {
         h.succeed();
     }
 
+    /**
+     * The folding bed: one to a slot, placed as two blocks from the hand, lain on and operated on as the bed is, and taken up
+     * by hand again, dropping itself once.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void foldingBed(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        BlockPos foot = new BlockPos(1, 1, 0), head = new BlockPos(1, 1, 1);
+        h.setBlock(new BlockPos(1, 0, 0), Blocks.STONE);
+        ItemStack folded = new ItemStack(MedicalItems.FOLDING_SURGERY_BED_ITEM.get());
+        h.assertTrue(folded.getMaxStackSize() == 1, "folding beds stack to " + folded.getMaxStackSize());
+        player.setItemInHand(InteractionHand.MAIN_HAND, folded);
+        click(h, player, new BlockPos(1, 0, 0));
+        h.assertBlockPresent(MedicalItems.FOLDING_SURGERY_BED.get(), foot);
+        h.assertBlockProperty(foot, SurgeryBedBlock.PART, BedPart.FOOT);
+        h.assertBlockProperty(head, SurgeryBedBlock.PART, BedPart.HEAD);
+        h.assertTrue(player.getMainHandItem().isEmpty(), "placing it did not use it up");
+        lie(h, player, foot);
+        h.assertTrue(Lying.is(player), "nobody could lie on it");
+        Body body = Bodies.of(player);
+        body.set(Part.LEFT_LEG, 0);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        player.getInventory().setItem(3, kit);
+        is(h, operate(player, player, Part.LEFT_LEG), null, "on a folding bed");
+        h.runAtTickTime(215, () -> {
+            h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && kit.getDamageValue() == 1, "no surgery on the folding bed: " + body);
+            player.stopRiding();
+            player.gameMode.destroyBlock(h.absolutePos(head));
+            h.assertBlockPresent(Blocks.AIR, foot);
+            h.assertBlockPresent(Blocks.AIR, head);
+            List<ItemEntity> drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, h.getBounds());
+            h.assertTrue(drops.size() == 1 && drops.getFirst().getItem().is(MedicalItems.FOLDING_SURGERY_BED_ITEM) && drops.getFirst().getItem().getCount() == 1,
+                    "taken up by hand, it dropped " + drops);
+            leave(player);
+            h.succeed();
+        });
+    }
+
     /** Lying on a bed, parts recover three times as fast, for the same food; heavily hurt ones still only to half. */
     @GameTest(template = EMPTY, timeoutTicks = 150)
     public static void recoveringOnABed(GameTestHelper h) {
@@ -335,15 +439,17 @@ public final class SurgeryGameTests {
         return body;
     }
 
-    /** In a second rather than ten. */
+    /** The surgery button, pressed by {@code user} on {@code patient}'s {@code part}. */
     static @Nullable Component operate(ServerPlayer user, ServerPlayer patient, @Nullable Part part) {
-        Component[] refusal = new Component[1];
-        MedicalConfig.with(MedicalConfig.SURGERY_SECONDS, 1, () -> refusal[0] = Treatments.operate(user, patient.getId(), part));
-        return refusal[0];
+        return Treatments.operate(user, patient.getId(), part);
     }
 
     private static void is(GameTestHelper h, @Nullable Component refusal, @Nullable String key, String what) {
-        String found = refusal == null ? null : refusal.getContents() instanceof TranslatableContents t ? t.getKey() : refusal.getString();
+        String found = refusal == null ? null : key(refusal);
         h.assertTrue(java.util.Objects.equals(found, key), "operating on " + what + ": expected " + key + ", got " + found);
+    }
+
+    private static String key(Component text) {
+        return text.getContents() instanceof TranslatableContents t ? t.getKey() : text.getString();
     }
 }
