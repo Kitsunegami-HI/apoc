@@ -8,12 +8,15 @@ import dev.apoc.ark.ship.ArkPlace;
 import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
+import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import javax.annotation.Nullable;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -28,6 +31,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * Jumping off the ark (decision 70). Someone whose feet are more than {@code [ark] jumpDepth} blocks below the bottom of
@@ -35,7 +40,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * ark ({@link ArkPlace#overAt}: moored, over the anchor; under way, where the voyage's plan has got to, as clients draw
  * it). The same x, z and height, facing the same way, still falling as fast (as their client last said), the fall
  * counted on. Past the surface's world border they come down just inside it. It counts as coming down: the lib's
- * {@link LandingEvent} (kind {@link #JUMP}), where apoc-raid starts the sortie; no milestone.
+ * {@link LandingEvent} (kind {@link #JUMP}), where apoc-raid starts the sortie; no milestone. Their client is told
+ * first ({@link JumpedPayload}), so the ground it drew below the ark stays in sight on the way down, from the first
+ * frame there ({@code ArkSights}).
  *
  * <p>It is a fall, not an action: nothing is asked ({@code PlayerActionEvent}), so it goes under way too, and for the
  * downed. Nothing breaks the fall: whether they live is theirs to see. Only the player goes: no companion, no animal on
@@ -55,6 +62,33 @@ public final class Jumps {
     private static @Nullable UUID jumping;
 
     private Jumps() {}
+
+    /**
+     * To the client of someone about to be taken down: they jumped, and will be falling on the surface. Sent before the
+     * change of dimension, so the client knows as it arrives.
+     */
+    public record JumpedPayload() implements CustomPacketPayload {
+        public static final JumpedPayload INSTANCE = new JumpedPayload();
+        public static final Type<JumpedPayload> TYPE = new Type<>(ApocArk.id("jumped"));
+        public static final StreamCodec<ByteBuf, JumpedPayload> STREAM_CODEC = StreamCodec.unit(INSTANCE);
+
+        @Override
+        public Type<JumpedPayload> type() {
+            return TYPE;
+        }
+    }
+
+    @EventBusSubscriber(modid = ApocArk.MODID, bus = EventBusSubscriber.Bus.MOD)
+    static final class Registration {
+        private Registration() {}
+
+        /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
+        @SubscribeEvent
+        static void register(RegisterPayloadHandlersEvent event) {
+            event.registrar("1").playToClient(JumpedPayload.TYPE, JumpedPayload.STREAM_CODEC,
+                    (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ArkSights.jumped()));
+        }
+    }
 
     /** Whether {@code entity} is being taken down off the ark right now, having jumped. */
     public static boolean jumping(Entity entity) {
@@ -111,6 +145,7 @@ public final class Jumps {
     static void takeDown(ServerPlayer player, ArkPlace place, Vec3 over, ServerLevel surface) {
         Vec3 to = inside(surface.getWorldBorder(), player.position().subtract(place.surfaceToAboard(over)), player.getBbWidth() / 2);
         Vec3 velocity = player.getKnownMovement();
+        if (player.connection.hasChannel(JumpedPayload.TYPE)) PacketDistributor.sendToPlayer(player, JumpedPayload.INSTANCE);
         TravelPermit.grant(player, surface.dimension(), PERMIT_TICKS, JUMP);
         jumping = player.getUUID();
         try {

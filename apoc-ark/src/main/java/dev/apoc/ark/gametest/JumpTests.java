@@ -31,6 +31,7 @@ import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundRespawnPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
@@ -49,6 +50,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.network.registration.ChannelAttributes;
 
 /**
  * Jumping off the ark (decision 70), in two batches: moored ({@value #MOORED}) and under way ({@value #UNDER_WAY}, a
@@ -214,6 +216,8 @@ public final class JumpTests {
         Vec3 expected = seenAt(h, at);
         ServerLevel surface = surface(h);
         Landings landings = new Landings(player);
+        // A client of apoc-ark's own, which is told it jumped (to keep the ground below in sight).
+        ChannelAttributes.getOrCreateAdHocChannels(player.connection.getConnection()).add(Jumps.JumpedPayload.TYPE.id());
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(player.level() == surface, "the player has not come down"))
                 .thenExecute(() -> {
@@ -222,10 +226,11 @@ public final class JumpTests {
                     h.assertTrue(player.getDeltaMovement().equals(falling), "stopped falling: " + player.getDeltaMovement());
                     h.assertTrue(player.fallDistance == 17, "the fall was not counted on: " + player.fallDistance);
                     List<Object> sent = sent(player);
-                    int moved = -1, told = -1, respawned = -1;
+                    int moved = -1, told = -1, respawned = -1, jumped = -1;
                     for (int i = 0; i < sent.size(); i++) {
                         Object p = sent.get(i);
                         if (p instanceof ClientboundRespawnPacket) respawned = i;
+                        if (p instanceof ClientboundCustomPayloadPacket c && c.payload() instanceof Jumps.JumpedPayload && jumped < 0) jumped = i;
                         if (p instanceof ClientboundPlayerPositionPacket) moved = i;
                         if (p instanceof ClientboundSetEntityMotionPacket m && m.getId() == player.getId()
                                 && Math.abs(m.getXa() - falling.x) < 1e-3 && Math.abs(m.getYa() - falling.y) < 1e-3 && Math.abs(m.getZa() - falling.z) < 1e-3) {
@@ -234,6 +239,7 @@ public final class JumpTests {
                     }
                     h.assertTrue(respawned >= 0 && moved > respawned, "the client was not moved to the surface");
                     h.assertTrue(told > moved, "the client was not told how fast it falls after it was moved (it would stand still)");
+                    h.assertTrue(jumped >= 0 && jumped < respawned, "the client was not told it jumped before it was moved (the ground below would vanish a while)");
                     h.assertTrue(landings.seen.size() == 1, landings.seen.size() + " landings, not 1");
                     LandingEvent landing = landings.seen.getFirst();
                     h.assertTrue(landing.pod().equals(Jumps.JUMP), "the landing is a " + landing.pod() + ", not a jump");
