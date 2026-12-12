@@ -34,7 +34,8 @@ public final class ArkConfig {
 
     private static final ModConfigSpec.ConfigValue<List<? extends String>> ARK_DIMENSIONS = BUILDER
             .comment("Server: the dimensions that make up the ark. Nothing enters one without a travel permit, and on them fire",
-                    "does not spread and only the infirmary's beds set a respawn point. [ark] dimension counts whether listed or not.")
+                    "does not spread and only the infirmary's beds set a respawn point. [ark] dimension and [cabins] dimension count",
+                    "whether listed or not.")
             .defineListAllowEmpty("arkDimensions", List.of(ArkDimension.ARK.location().toString()), () -> "minecraft:the_end", ArkConfig::isDimensionId);
 
     static {
@@ -233,6 +234,34 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("cabins");
+    }
+
+    private static final ModConfigSpec.ConfigValue<String> CABINS_DIMENSION = BUILDER
+            .comment("Server: the dimension the personal cabins are in, one room for each player on a grid, reached only by the",
+                    "cabin lifts. apoc-ark's own is apoc_ark:cabins (empty sky, warm, no weather shown). It counts as one of the",
+                    "ark's dimensions (arkDimensions) whether listed or not, but the hull's block protection does not apply in it:",
+                    "each cabin has its owner's rules.")
+            .define("dimension", ArkDimension.CABINS.location().toString(), ArkConfig::isDimensionId);
+
+    private static final ModConfigSpec.IntValue UPGRADE_TO_T2 = BUILDER
+            .comment("Server: what growing a cabin from T1 (7 by 7, 5 high, 8 entities) to T2 (9 by 9, 6 high, 12 entities) costs,",
+                    "in apoc-trade's money. Without apoc-trade it is free. Everyone's first cabin, T1, is free.")
+            .defineInRange("upgradeToT2", 1500, 0, Integer.MAX_VALUE);
+
+    private static final ModConfigSpec.IntValue UPGRADE_TO_T3 = BUILDER
+            .comment("Server: what growing a cabin from T2 to T3 (13 by 13, 7 high, 16 entities) costs, in apoc-trade's money.",
+                    "Without apoc-trade it is free.")
+            .defineInRange("upgradeToT3", 4500, 0, Integer.MAX_VALUE);
+
+    private static final ModConfigSpec.IntValue CATCH_UP_MINUTES = BUILDER
+            .comment("Server: a cabin is kept loaded while its owner is online. Coming back after being offline, its crops",
+                    "(#apoc_ark:cabin_crops) and young animals catch up on the time they missed, at most this many minutes of game",
+                    "time (20 is a day, about what wheat takes to grow). Nothing else ticks while the owner is away. 0: no catching up.")
+            .defineInRange("catchUpMinutes", 20, 0, 24 * 60);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -349,6 +378,38 @@ public final class ArkConfig {
         public static final Storage DEFAULT = new Storage(Warehouse.MAX_SLOTS, 20);
     }
 
+    /**
+     * The personal cabins.
+     *
+     * @param dimension    the dimension their rooms are in
+     * @param upgradeTo    what growing a cabin to each tier costs, from T2 on: the first is T1 to T2
+     * @param catchUpTicks the most game time a cabin's crops and young animals catch up on when its owner comes back
+     * @param gridX        where the grid of plots starts, x: a multiple of 16
+     * @param gridZ        the same, z
+     * @param row          plots in a row of the grid. The grid is not in the config file: the GameTests make it narrow
+     *                     and move it off the island in the middle of the end, their stand-in
+     */
+    public record Cabins(ResourceKey<Level> dimension, List<Integer> upgradeTo, int catchUpTicks, int gridX, int gridZ, int row) {
+        public static final Cabins DEFAULT = new Cabins(ArkDimension.CABINS, List.of(1500, 4500), 20 * 60 * 20, 0, 0, 32);
+
+        public Cabins {
+            upgradeTo = List.copyOf(upgradeTo);
+            if (Math.floorMod(gridX, 16) != 0 || Math.floorMod(gridZ, 16) != 0) throw new IllegalArgumentException("the grid starts off a chunk's corner");
+            if (row < 1) throw new IllegalArgumentException("rows of " + row);
+        }
+
+        /** What growing a cabin to {@code tier} costs; T1 is free. */
+        public long price(int tier) {
+            int i = tier - 2;
+            return i < 0 ? 0 : i < upgradeTo.size() ? upgradeTo.get(i) : Long.MAX_VALUE;
+        }
+
+        /** For the GameTests: the same cabins in {@code other}, the grid starting at {@code x, z}, {@code row} plots a row. */
+        public Cabins in(ResourceKey<Level> other, int x, int z, int plotsInARow) {
+            return new Cabins(other, upgradeTo, catchUpTicks, x, z, plotsInARow);
+        }
+    }
+
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
     private static volatile Ship loadedShip = Ship.DEFAULT;
@@ -363,6 +424,8 @@ public final class ArkConfig {
     private static volatile @Nullable Aboard aboardOverride;
     private static volatile Storage loadedStorage = Storage.DEFAULT;
     private static volatile @Nullable Storage storageOverride;
+    private static volatile Cabins loadedCabins = Cabins.DEFAULT;
+    private static volatile @Nullable Cabins cabinsOverride;
 
     private ArkConfig() {}
 
@@ -436,6 +499,16 @@ public final class ArkConfig {
         storageOverride = storage;
     }
 
+    public static Cabins cabins() {
+        Cabins o = cabinsOverride;
+        return o != null ? o : loadedCabins;
+    }
+
+    /** For GameTests: go by {@code cabins} instead of the config until called again with null. */
+    public static void overrideCabins(@Nullable Cabins cabins) {
+        cabinsOverride = cabins;
+    }
+
     private static volatile @Nullable Integer jumpDepthOverride;
 
     /** {@code [ark] jumpDepth}: how far below the bottom of the hull someone falling off is taken down. */
@@ -475,11 +548,13 @@ public final class ArkConfig {
             loadedChart = Chart.DEFAULT;
             loadedAboard = Aboard.DEFAULT;
             loadedStorage = Storage.DEFAULT;
+            loadedCabins = Cabins.DEFAULT;
         }
     }
 
     private static void reload() {
-        loaded = rulesFrom(ARK_DIMENSIONS.get(), DIMENSION.get(), PERMIT_ONLY_TRAVEL.get(), PROTECT_BLOCKS.get(), FREE_BUILD_ZONES.get());
+        loaded = rulesFrom(ARK_DIMENSIONS.get(), DIMENSION.get(), CABINS_DIMENSION.get(), PERMIT_ONLY_TRAVEL.get(), PROTECT_BLOCKS.get(),
+                FREE_BUILD_ZONES.get());
         loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), ANCHOR.get(), LANDING_RADIUS.get(), HULL_TEMPLATE.get(), HULL_CENTER.get(), HOVER_HEIGHT.get(),
                 CAMP_TEMPLATE.get());
         loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
@@ -487,6 +562,7 @@ public final class ArkConfig {
         loadedChart = new Chart(VOTE_SECONDS.get() * 20, MIN_STAY_MINUTES.get() * 60 * 20, FUEL_PER_REGION.get(), CHART_RADIUS.get());
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
+        loadedCabins = cabinsFrom(CABINS_DIMENSION.get(), UPGRADE_TO_T2.get(), UPGRADE_TO_T3.get(), CATCH_UP_MINUTES.get());
         String region = RETIRED_REGION.get();
         if (!region.isBlank()) {
             LOG.warn("apoc_ark-server.toml: [ark] region = \"{}\" is retired and ignored (#130). The landing area is now the square of"
@@ -501,8 +577,8 @@ public final class ArkConfig {
      * default changed (an M0 server's empty {@code freeBuildZones}) keeps the old value.
      */
     public static Rules defaultRules() {
-        return rulesFrom(ARK_DIMENSIONS.getDefault(), DIMENSION.getDefault(), PERMIT_ONLY_TRAVEL.getDefault(), PROTECT_BLOCKS.getDefault(),
-                FREE_BUILD_ZONES.getDefault());
+        return rulesFrom(ARK_DIMENSIONS.getDefault(), DIMENSION.getDefault(), CABINS_DIMENSION.getDefault(), PERMIT_ONLY_TRAVEL.getDefault(),
+                PROTECT_BLOCKS.getDefault(), FREE_BUILD_ZONES.getDefault());
     }
 
     /** The ship a freshly written config gives (see {@link #defaultRules}). */
@@ -527,15 +603,24 @@ public final class ArkConfig {
         return new Chart(VOTE_SECONDS.getDefault() * 20, MIN_STAY_MINUTES.getDefault() * 60 * 20, FUEL_PER_REGION.getDefault(), CHART_RADIUS.getDefault());
     }
 
+    /** The cabins a freshly written config gives. */
+    public static Cabins defaultCabins() {
+        return cabinsFrom(CABINS_DIMENSION.getDefault(), UPGRADE_TO_T2.getDefault(), UPGRADE_TO_T3.getDefault(), CATCH_UP_MINUTES.getDefault());
+    }
+
+    private static Cabins cabinsFrom(String dimension, int toT2, int toT3, int catchUpMinutes) {
+        return new Cabins(dimension(dimension), List.of(toT2, toT3), catchUpMinutes * 60 * 20, 0, 0, Cabins.DEFAULT.row());
+    }
+
     /** The rules for coming aboard a freshly written config gives: both off, for the pack to turn on. */
     public static Aboard defaultAboard() {
         return new Aboard(RESPAWN_ABOARD.getDefault(), START_ABOARD.getDefault());
     }
 
-    private static Rules rulesFrom(List<? extends String> arkDimensions, String hullDimension, boolean permitOnly, boolean protect,
-                                   List<? extends String> zones) {
+    private static Rules rulesFrom(List<? extends String> arkDimensions, String hullDimension, String cabinsDimension, boolean permitOnly,
+                                   boolean protect, List<? extends String> zones) {
         List<FreeBuildZone> parsed = zones.stream().flatMap(z -> FreeBuildZone.parse(z).stream()).toList();
-        return new Rules(arkDimensions(arkDimensions, dimension(hullDimension)), permitOnly, protect, parsed);
+        return new Rules(arkDimensions(arkDimensions, dimension(hullDimension), dimension(cabinsDimension)), permitOnly, protect, parsed);
     }
 
     private static Ship shipFrom(String hullDimension, String surface, String anchor, int landingRadius, String template, String center, int hoverHeight,
@@ -546,11 +631,11 @@ public final class ArkConfig {
     }
 
     /**
-     * The ark's dimensions: those listed, and the hull's whatever the list says. A server config written before the hull
-     * existed keeps its old list (M0's was empty), and the hull must not go unguarded.
+     * The ark's dimensions: those listed, and the hull's and the cabins' whatever the list says. A server config written
+     * before the hull (or the cabins) existed keeps its old list (M0's was empty), and neither may go unguarded.
      */
-    static Set<ResourceKey<Level>> arkDimensions(List<? extends String> listed, ResourceKey<Level> hull) {
-        return Stream.concat(listed.stream().map(ArkConfig::dimension), Stream.of(hull)).collect(Collectors.toUnmodifiableSet());
+    static Set<ResourceKey<Level>> arkDimensions(List<? extends String> listed, ResourceKey<Level> hull, ResourceKey<Level> cabins) {
+        return Stream.concat(listed.stream().map(ArkConfig::dimension), Stream.of(hull, cabins)).collect(Collectors.toUnmodifiableSet());
     }
 
     private static ResourceKey<Level> dimension(String id) {
