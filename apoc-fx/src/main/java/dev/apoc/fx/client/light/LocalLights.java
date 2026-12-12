@@ -104,7 +104,8 @@ public final class LocalLights {
             LightField.Lamp lamp = lamps.get(i);
             LocalLight light = lamp.light;
             int color = light.color();
-            float bright = calm ? light.flicker().calm() : held >= 0 && light.flicker() != Flicker.STEADY ? held : light.flicker().at(lamp.seed, seconds);
+            // For now as bright as they are (Flicker.ON): dimmer, they would darken what they light below no lamp at all.
+            float bright = !Flicker.ON ? 1 : calm ? light.flicker().calm() : held >= 0 && light.flicker() != Flicker.STEADY ? held : light.flicker().at(lamp.seed, seconds);
             data.position(i * COLUMNS * 16);
             data.putFloat((color >> 16 & 255) / 255f).putFloat((color >> 8 & 255) / 255f).putFloat((color & 255) / 255f).putFloat(light.tint());
             data.putFloat(bright).putFloat(light.glow()).putFloat(light.reach()).putFloat(0);
@@ -120,7 +121,7 @@ public final class LocalLights {
         FIELD.clear();
     }
 
-    /** For a development scene: how bright all lamps that flicker are, or with -1 as bright as they are. */
+    /** For a development scene: how bright all lamps that flicker are, or with -1 as bright as they are; while {@link Flicker#ON}. */
     public static void hold(float brightness) {
         held = brightness;
     }
