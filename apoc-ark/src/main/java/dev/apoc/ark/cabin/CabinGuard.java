@@ -1,6 +1,7 @@
 package dev.apoc.ark.cabin;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ship.ArkDimension;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -11,7 +12,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -39,13 +39,13 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.EntityInvulnerabilityCheckEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -61,7 +61,7 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *   in; the boundary's own blocks stop fluids, pistons, growing plants and contraptions.</li>
  *   <li>A room is its owner's. Others in it are visitors: they walk and look. They place and break nothing, use no item
  *   on a block or an entity, open nothing but what {@code #apoc_ark:usable_by_visitors} lists (doors, and the lift to
- *   leave by), shoot and throw nothing, hurt no entity but players (by any weapon, other mods' guns too) and pick
+ *   leave by), shoot and throw nothing, damage no entity but players (by any weapon, other mods' guns too) and pick
  *   nothing up. Players hurting players is the server's rule, not the cabin's. A mob in the room (a sheep eating grass)
  *   changes blocks there.</li>
  *   <li>Blocks in {@code #apoc_ark:not_in_cabins} (shulker boxes; the pack adds compressed storage) are placed by
@@ -284,14 +284,17 @@ public final class CabinGuard {
     }
 
     /**
-     * Whatever weapon it was (another mod's gun too), a visitor hurts no entity in somebody else's room but players: the
-     * backstop behind the refused bows and throws, and the melee.
+     * Whatever weapon it was (another mod's gun too, whose bullets hurt what they hit straight away), a visitor damages
+     * nothing in somebody else's room but players: no animal, item frame, painting, cart, boat or end crystal. Every
+     * vanilla {@code hurt} asks {@code Entity#isInvulnerableTo} first, and NeoForge has it post this event, so no mixin
+     * is needed. The cheap checks go first: it is asked on every hurt.
      */
     @SubscribeEvent
-    static void onHurt(LivingIncomingDamageEvent event) {
-        LivingEntity target = event.getEntity();
-        if (target instanceof Player || !inCabins(target.level())) return;
-        if (event.getSource().getEntity() instanceof Player player && !owns(player, target.level(), target.blockPosition())) event.setCanceled(true);
+    static void onInvulnerable(EntityInvulnerabilityCheckEvent event) {
+        Entity target = event.getEntity();
+        Level level = target.level();
+        if (event.isInvulnerable() || level.isClientSide() || !ArkDimension.isCabins(level.dimension()) || target instanceof Player) return;
+        if (event.getSource().getEntity() instanceof Player player && !owns(player, level, target.blockPosition())) event.setInvulnerable(true);
     }
 
     /** A visitor's projectile hits no entity but players in somebody else's room: frames, paintings and carts included. */
