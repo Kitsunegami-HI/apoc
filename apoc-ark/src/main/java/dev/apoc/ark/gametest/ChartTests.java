@@ -80,7 +80,7 @@ public final class ChartTests {
     private static final String ROOM = "gametest/room";
     static final String REFUSALS = "apoc_ark.chart_refusals", MAJORITY = "apoc_ark.chart_majority", FLIGHT = "apoc_ark.chart_flight",
             STAY = "apoc_ark.chart_stay", FUEL = "apoc_ark.chart_fuel", SAVED = "apoc_ark.chart_saved", LISTS = "apoc_ark.chart_lists",
-            RESTART = "apoc_ark.chart_restart", SHORT = "apoc_ark.chart_short";
+            RESTART = "apoc_ark.chart_restart", SHORT = "apoc_ark.chart_short", WHOLE = "apoc_ark.chart_whole";
     private static final int RADIUS = 64, PER_REGION = 4;
     /** Votes of 60 ticks, no wait after mooring, 4 fuel a region, two regions out each way. */
     private static final ArkConfig.Chart CHART = new ArkConfig.Chart(60, 0, PER_REGION, 2);
@@ -198,6 +198,16 @@ public final class ChartTests {
 
     @AfterBatch(batch = SHORT)
     public static void afterShort(ServerLevel level) {
+        tearDown(level);
+    }
+
+    @BeforeBatch(batch = WHOLE)
+    public static void beforeWhole(ServerLevel level) {
+        setUp(level, SLOW, CHART);
+    }
+
+    @AfterBatch(batch = WHOLE)
+    public static void afterWhole(ServerLevel level) {
         tearDown(level);
     }
 
@@ -512,6 +522,37 @@ public final class ChartTests {
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(Voyages.underWay(server) && fuel(server) == 0 && ArkVoyage.get(server).fuelDue() == 0,
                         "not set off burning what there was: " + fuel(server)))
+                .thenSucceed();
+    }
+
+    /**
+     * The server decides when a screen gets the whole chart again: not when it already has the one round where the ark
+     * is, nor twice within a second however often it asks; once the ark is anchored elsewhere, yes.
+     */
+    @GameTest(template = ROOM, batch = WHOLE, timeoutTicks = TIMEOUT)
+    public static void theServerDecidesWhenTheWholeChartGoesAgain(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerLevel ark = ArkDimension.level(server);
+        BlockPos table = table(server);
+        ServerPlayer player = aboard(h, join(h, 1).getFirst());
+        player.teleportTo(ark, table.getX() + 0.5, table.getY(), table.getZ() + 2.5, 180, 30);
+        int first = ChartTables.wholeChartsForTests();
+        ChartTables.open(player, table);
+        h.assertTrue(ChartTables.wholeChartsForTests() == first + 1, "using the table did not send the chart");
+        for (int i = 0; i < 5; i++) ChartTables.ask(player, table, true);
+        h.assertTrue(ChartTables.wholeChartsForTests() == first + 1, "a screen with the chart round the anchor got it again");
+        LandingArea was = LandingArea.current(server).orElseThrow();
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, was.centerX() + 512, was.centerZ(), RADIUS));
+        ChartTables.ask(player, table, true);
+        h.assertTrue(ChartTables.wholeChartsForTests() == first + 1, "the chart went again within a second of the last");
+        h.startSequence()
+                .thenIdle(ChartTables.WHOLE_EVERY)
+                .thenExecute(() -> {
+                    ChartTables.ask(player, table, true);
+                    h.assertTrue(ChartTables.wholeChartsForTests() == first + 2, "the ark anchored elsewhere, the chart did not go again");
+                    ChartTables.ask(player, table, true);
+                    h.assertTrue(ChartTables.wholeChartsForTests() == first + 2, "the new chart went twice");
+                })
                 .thenSucceed();
     }
 
