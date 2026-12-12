@@ -109,16 +109,18 @@ public final class ChartPayloads {
     /**
      * The vote running, as the player at the table sees it.
      *
+     * @param number    which vote it is: a ballot names it
      * @param ticksLeft until it is counted
      * @param mine      the player's own ballot: 1 for, -1 against, 0 none yet
      * @param yes       the names of those online who are for it
      * @param no        the names of those online who are against it
      * @param online    how many are online: everyone counts
      */
-    public record VoteView(String proposer, int regionX, int regionZ, int toX, int toZ, int fuel, int ticksLeft, int mine, List<String> yes,
+    public record VoteView(int number, String proposer, int regionX, int regionZ, int toX, int toZ, int fuel, int ticksLeft, int mine, List<String> yes,
                            List<String> no, int online) {
         static final StreamCodec<ByteBuf, VoteView> STREAM_CODEC = StreamCodec.of((buf, v) -> {
             FriendlyByteBuf out = new FriendlyByteBuf(buf);
+            out.writeVarInt(v.number);
             out.writeUtf(v.proposer);
             out.writeVarInt(v.regionX);
             out.writeVarInt(v.regionZ);
@@ -132,7 +134,7 @@ public final class ChartPayloads {
             out.writeVarInt(v.online);
         }, buf -> {
             FriendlyByteBuf in = new FriendlyByteBuf(buf);
-            return new VoteView(in.readUtf(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(),
+            return new VoteView(in.readVarInt(), in.readUtf(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(),
                     in.readVarInt(), in.readList(FriendlyByteBuf::readUtf), in.readList(FriendlyByteBuf::readUtf), in.readVarInt());
         });
     }
@@ -140,6 +142,9 @@ public final class ChartPayloads {
     /**
      * How things stand, for the chart screen.
      *
+     * @param dimension      the dimension the ark flies over now
+     * @param anchorX        where the ark is anchored now: the chart is redrawn round it if it was drawn elsewhere
+     * @param anchorZ        where the ark is anchored now
      * @param fuel           what the tank holds
      * @param fuelPerRegion  what a voyage burns for each region it crosses
      * @param stayLeft       ticks before another voyage may be proposed (the stay after mooring); 0 for none
@@ -152,13 +157,16 @@ public final class ChartPayloads {
      * @param minFlightTicks the shortest a voyage takes
      * @param holdRadius     the circle it sails round a destination not ready yet
      */
-    public record ChartStatus(BlockPos table, int fuel, int fuelPerRegion, int stayLeft, Optional<VoteView> vote, boolean underWay,
+    public record ChartStatus(BlockPos table, ResourceKey<Level> dimension, int anchorX, int anchorZ, int fuel, int fuelPerRegion, int stayLeft, Optional<VoteView> vote, boolean underWay,
                               List<Person> surface, List<Person> corpses, int departTicks, double speed, int minFlightTicks, int holdRadius)
             implements CustomPacketPayload {
         public static final Type<ChartStatus> TYPE = new Type<>(ApocArk.id("chart_status"));
         public static final StreamCodec<ByteBuf, ChartStatus> STREAM_CODEC = StreamCodec.of((buf, s) -> {
             FriendlyByteBuf out = new FriendlyByteBuf(buf);
             out.writeBlockPos(s.table);
+            out.writeResourceKey(s.dimension);
+            out.writeVarInt(s.anchorX);
+            out.writeVarInt(s.anchorZ);
             out.writeVarInt(s.fuel);
             out.writeVarInt(s.fuelPerRegion);
             out.writeVarInt(s.stayLeft);
@@ -172,7 +180,7 @@ public final class ChartPayloads {
             out.writeVarInt(s.holdRadius);
         }, buf -> {
             FriendlyByteBuf in = new FriendlyByteBuf(buf);
-            return new ChartStatus(in.readBlockPos(), in.readVarInt(), in.readVarInt(), in.readVarInt(), ByteBufCodecs.optional(VoteView.STREAM_CODEC).decode(buf),
+            return new ChartStatus(in.readBlockPos(), in.readResourceKey(Registries.DIMENSION), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(), in.readVarInt(), ByteBufCodecs.optional(VoteView.STREAM_CODEC).decode(buf),
                     in.readBoolean(), Person.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf), Person.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf),
                     in.readVarInt(), in.readDouble(), in.readVarInt(), in.readVarInt());
         });
@@ -183,10 +191,16 @@ public final class ChartPayloads {
         }
     }
 
-    /** The screen at {@code table} asks how things stand. */
-    public record Ask(BlockPos table) implements CustomPacketPayload {
+    /**
+     * The screen at {@code table} asks how things stand; {@code whole}: the chart as well, as on opening it (the ark has
+     * moored somewhere else since it was drawn).
+     */
+    public record Ask(BlockPos table, boolean whole) implements CustomPacketPayload {
         public static final Type<Ask> TYPE = new Type<>(ApocArk.id("chart_ask"));
-        public static final StreamCodec<ByteBuf, Ask> STREAM_CODEC = BlockPos.STREAM_CODEC.map(Ask::new, Ask::table);
+        public static final StreamCodec<ByteBuf, Ask> STREAM_CODEC = StreamCodec.composite(
+                BlockPos.STREAM_CODEC, Ask::table,
+                ByteBufCodecs.BOOL, Ask::whole,
+                Ask::new);
 
         @Override
         public Type<Ask> type() {
@@ -209,11 +223,12 @@ public final class ChartPayloads {
         }
     }
 
-    /** The player at {@code table} votes for the voyage proposed, or against. */
-    public record Ballot(BlockPos table, boolean yes) implements CustomPacketPayload {
+    /** The player at {@code table} votes for the voyage proposed in vote {@code number}, or against. */
+    public record Ballot(BlockPos table, int number, boolean yes) implements CustomPacketPayload {
         public static final Type<Ballot> TYPE = new Type<>(ApocArk.id("chart_ballot"));
         public static final StreamCodec<ByteBuf, Ballot> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, Ballot::table,
+                ByteBufCodecs.VAR_INT, Ballot::number,
                 ByteBufCodecs.BOOL, Ballot::yes,
                 Ballot::new);
 
@@ -226,12 +241,14 @@ public final class ChartPayloads {
     /** The client handlers reach the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        // 2: votes have numbers, and the status says where the ark is.
+        PayloadRegistrar r = event.registrar("2");
         r.playToClient(OpenChart.TYPE, OpenChart.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ChartScreen.open(p)));
         r.playToClient(ChartStatus.TYPE, ChartStatus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ChartScreen.receive(p)));
-        r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> ChartTables.ask((ServerPlayer) ctx.player(), p.table())));
+        r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> ChartTables.ask((ServerPlayer) ctx.player(), p.table(), p.whole())));
         r.playToServer(Propose.TYPE, Propose.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> ChartTables.propose((ServerPlayer) ctx.player(), p.table(), p.x(), p.z())));
-        r.playToServer(Ballot.TYPE, Ballot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> ChartTables.ballot((ServerPlayer) ctx.player(), p.yes())));
+        r.playToServer(Ballot.TYPE, Ballot.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> ChartTables.ballot((ServerPlayer) ctx.player(), p.number(), p.yes())));
     }
 }

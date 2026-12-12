@@ -57,6 +57,8 @@ public final class ChartScreen extends UiScreen {
     private ChartPayloads.ChartStatus status;
     private @Nullable ChartPayloads.Region picked;
     private int ticks;
+    /** Whether the chart has been asked for again, the ark having moved since it was drawn. */
+    private boolean redrawing;
     private @Nullable TextBlock state, details;
     private @Nullable ScrollList<Row> people;
     private @Nullable UiButton propose, yes, no;
@@ -65,7 +67,8 @@ public final class ChartScreen extends UiScreen {
         super(Component.translatable("block.apoc_ark.chart_table"));
         this.chart = chart;
         for (ChartPayloads.Region r : chart.regions()) regions.put(key(r.x(), r.z()), r);
-        this.status = new ChartPayloads.ChartStatus(chart.table(), 0, 0, 0, Optional.empty(), false, List.of(), List.of(), 0, 1, 0, 16);
+        this.status = new ChartPayloads.ChartStatus(chart.table(), chart.surface(), chart.anchorX(), chart.anchorZ(), 0, 0, 0, Optional.empty(), false,
+                List.of(), List.of(), 0, 1, 0, 16);
     }
 
     private static long key(int x, int z) {
@@ -74,13 +77,25 @@ public final class ChartScreen extends UiScreen {
 
     /** Opens the chart the server sent. */
     public static void open(ChartPayloads.OpenChart chart) {
-        Minecraft.getInstance().setScreen(new ChartScreen(chart));
+        ChartScreen opened = new ChartScreen(chart);
+        // Drawn afresh round a new anchor: the region picked stays picked if it is still on the chart.
+        if (Minecraft.getInstance().screen instanceof ChartScreen was && was.chart.table().equals(chart.table()) && was.picked != null) {
+            opened.picked = opened.regions.get(key(was.picked.x(), was.picked.z()));
+        }
+        Minecraft.getInstance().setScreen(opened);
     }
 
     /** How things stand, for the chart open at that table. */
     public static void receive(ChartPayloads.ChartStatus status) {
         if (Minecraft.getInstance().screen instanceof ChartScreen screen && screen.chart.table().equals(status.table())) {
             screen.status = status;
+            // The ark has moored somewhere else (or the surface changed) since the chart was drawn: it is drawn again.
+            boolean moved = !status.dimension().equals(screen.chart.surface()) || status.anchorX() != screen.chart.anchorX()
+                    || status.anchorZ() != screen.chart.anchorZ();
+            if (moved && !screen.redrawing) {
+                screen.redrawing = true;
+                PacketDistributor.sendToServer(new ChartPayloads.Ask(screen.chart.table(), true));
+            }
             screen.show();
         }
     }
@@ -171,9 +186,9 @@ public final class ChartScreen extends UiScreen {
         }));
         int half = (buttons.width() - skin.gap()) / 2;
         yes = addRenderableWidget(new UiButton(buttons.left(half), Component.translatable("apoc_ark.chart.vote_yes"),
-                b -> PacketDistributor.sendToServer(new ChartPayloads.Ballot(chart.table(), true))));
+                b -> ballot(true)));
         no = addRenderableWidget(new UiButton(buttons.right(half), Component.translatable("apoc_ark.chart.vote_no"),
-                b -> PacketDistributor.sendToServer(new ChartPayloads.Ballot(chart.table(), false))));
+                b -> ballot(false)));
         Rect rest = beside.withoutBottom(buttons.height() + skin.gap());
         int line = font.lineHeight + 1;
         Rect top = rest.top(Math.min(rest.height() * 2 / 5, 7 * line));
@@ -193,7 +208,9 @@ public final class ChartScreen extends UiScreen {
     private TerrainMapWidget map(int x, int y, int size) {
         int r = chart.radius(), side = chart.regionBlocks();
         int minX = (homeX() - r) * side, minZ = (homeZ() - r) * side, maxX = (homeX() + r + 1) * side, maxZ = (homeZ() + r + 1) * side;
+        // Beyond what is surveyed, the ground as the world generator has it, faded and hatched: the chart reaches far.
         TerrainMapWidget map = new TerrainMapWidget(x, y, size, size, chart.surface())
+                .estimated(true)
                 .grid(side)
                 .addOverlay(new Cells())
                 .addOverlay(MapOverlays.outline(minX, minZ, maxX - 1, maxZ - 1, RANGE))
@@ -266,6 +283,7 @@ public final class ChartScreen extends UiScreen {
 
     private void pick(MapPick pick) {
         ChartPayloads.Region r = regionAt(pick.blockX(), pick.blockZ());
+        // Only a region on the chart: one off it (the ark moved, the chart not yet drawn again) is not picked.
         if (r != null) picked = r;
         show();
     }
@@ -273,7 +291,12 @@ public final class ChartScreen extends UiScreen {
     @Override
     public void tick() {
         super.tick();
-        if (++ticks % ASK_EVERY == 0) PacketDistributor.sendToServer(new ChartPayloads.Ask(chart.table()));
+        if (++ticks % ASK_EVERY == 0) PacketDistributor.sendToServer(new ChartPayloads.Ask(chart.table(), false));
+    }
+
+    /** A ballot in the vote shown: should another have started meanwhile, the server does not count it there. */
+    private void ballot(boolean yes) {
+        status.vote().ifPresent(v -> PacketDistributor.sendToServer(new ChartPayloads.Ballot(chart.table(), v.number(), yes)));
     }
 
     /** Shows how things stand beside the map, and on the buttons. */

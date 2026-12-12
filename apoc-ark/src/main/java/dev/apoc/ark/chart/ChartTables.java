@@ -19,6 +19,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -83,11 +84,18 @@ public final class ChartTables {
         return false;
     }
 
-    /** The screen at {@code table} asks how things stand; answered while the player still stands there. */
-    public static void ask(ServerPlayer player, BlockPos table) {
+    /**
+     * The screen at {@code table} asks how things stand ({@code whole}: the chart too, drawn afresh round where the ark is
+     * now); answered while the player still stands there.
+     */
+    public static void ask(ServerPlayer player, BlockPos table, boolean whole) {
         Level level = player.level();
         if (!table.getCenter().closerThan(player.position(), PodScreens.REACH) || !level.isLoaded(table)
                 || !level.getBlockState(table).is(ArkBlocks.CHART_TABLE.get())) return;
+        if (whole) {
+            open(player, table);
+            return;
+        }
         if (player.connection != null && player.connection.hasChannel(ChartPayloads.ChartStatus.TYPE)) PacketDistributor.sendToPlayer(player, status(player, table));
     }
 
@@ -96,12 +104,12 @@ public final class ChartTables {
         if (!at(player, table)) return;
         Component refusal = Votes.propose(player, new RegionPos(x, z));
         if (refusal != null) player.displayClientMessage(refusal, true);
-        ask(player, table);
+        ask(player, table, false);
     }
 
-    /** {@code player}, at the chart, votes; the ballot counts wherever they are, as one in chat would. */
-    public static void ballot(ServerPlayer player, boolean yes) {
-        player.displayClientMessage(Votes.vote(player, yes).reply(), true);
+    /** {@code player}, at the chart, votes in vote {@code number}; the ballot counts wherever they are, as one in chat would. */
+    public static void ballot(ServerPlayer player, int number, boolean yes) {
+        player.displayClientMessage(Votes.vote(player, yes, OptionalInt.of(number)).reply(), true);
     }
 
     // ---- What the chart shows.
@@ -117,11 +125,13 @@ public final class ChartTables {
                 RegionPos region = home.offset(dx, dz);
                 ChunkPos from = new ChunkPos(region.x() * chunks, region.z() * chunks);
                 ChunkPos to = new ChunkPos(from.x + chunks - 1, from.z + chunks - 1);
-                int surveyed = Math.round(TerrainSummary.coverage(surface, from, to) * 100);
+                float coverage = TerrainSummary.coverage(surface, from, to);
+                // Any of it surveyed counts, however little: it shows as at least 1%, and its structures show.
+                int surveyed = coverage > 0 ? Math.max(1, Math.round(coverage * 100)) : 0;
                 BlockPos middle = region.center(surface.getSeaLevel());
                 RegionQuery.Info info = raid ? RegionQuery.get().at(surface, middle) : RegionQuery.Info.NEUTRAL;
                 out.add(new ChartPayloads.Region(region.x(), region.z(), biome(surface, region), surveyed, raid ? info.tier() : 0, raid ? info.miasma() : 0,
-                        surveyed > 0 ? structures.in(region) : List.of()));
+                        coverage > 0 ? structures.in(region) : List.of()));
             }
         }
         return out;
@@ -147,7 +157,8 @@ public final class ChartTables {
         MinecraftServer server = player.server;
         ArkConfig.Voyage voyage = ArkConfig.voyage();
         ResourceKey<Level> surface = ArkConfig.ship().surface();
-        return new ChartPayloads.ChartStatus(table, ArkVoyage.get(server).fuel(), ArkConfig.chart().fuelPerRegion(),
+        LandingArea here = LandingArea.current(server).orElse(null);
+        return new ChartPayloads.ChartStatus(table, surface, here == null ? 0 : here.centerX(), here == null ? 0 : here.centerZ(), ArkVoyage.get(server).fuel(), ArkConfig.chart().fuelPerRegion(),
                 (int) Math.min(Integer.MAX_VALUE, Voyages.stayLeft(server)), Votes.current(server).map(v -> view(server, v, player.getUUID())),
                 Voyages.plan(server).isPresent(), onSurface(server, surface), corpses(server, surface), voyage.departTicks(), voyage.speed(),
                 voyage.minFlightTicks(), voyage.holdRadius());
@@ -160,7 +171,7 @@ public final class ChartTables {
             if (ballot != null) (ballot ? yes : no).add(p.getGameProfile().getName());
         }
         Boolean mine = vote.ballot(viewer);
-        return new ChartPayloads.VoteView(vote.proposerName(), vote.regionX(), vote.regionZ(), vote.toX(), vote.toZ(), vote.fuel(),
+        return new ChartPayloads.VoteView(vote.number(), vote.proposerName(), vote.regionX(), vote.regionZ(), vote.toX(), vote.toZ(), vote.fuel(),
                 (int) Math.max(0, Math.min(Integer.MAX_VALUE, vote.ends() - Voyages.now(server))), mine == null ? 0 : mine ? 1 : -1, yes, no,
                 server.getPlayerList().getPlayerCount());
     }

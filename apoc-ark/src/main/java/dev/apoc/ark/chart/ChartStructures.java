@@ -56,9 +56,18 @@ public final class ChartStructures extends SavedData {
     @SubscribeEvent
     static void onChunkLoad(ChunkEvent.Load event) {
         if (!(event.getLevel() instanceof ServerLevel level) || !(event.getChunk() instanceof LevelChunk chunk)) return;
-        if (!level.dimension().equals(ArkConfig.ship().surface()) || chunk.getAllStarts().isEmpty()) return;
-        if (level.getServer().isSameThread()) note(level, chunk);
-        else level.getServer().execute(() -> note(level, chunk));
+        if (!level.dimension().equals(ArkConfig.ship().surface())) return;
+        if (level.getServer().isSameThread()) loaded(level, chunk);
+        else level.getServer().execute(() -> loaded(level, chunk));
+    }
+
+    /**
+     * {@code chunk} has loaded: its structures are noted, and with none, any noted there before go (a chunk regenerated,
+     * or changed by another mod). Most chunks have none and never had: nothing is read or written for them.
+     */
+    public static void loaded(ServerLevel level, LevelChunk chunk) {
+        if (!chunk.getAllStarts().isEmpty()) note(level, chunk);
+        else of(level).put(chunk.getPos(), List.of());
     }
 
     /** Notes the structures starting in {@code chunk}, as they are now. */
@@ -77,6 +86,7 @@ public final class ChartStructures extends SavedData {
     }
 
     private void put(ChunkPos chunk, List<Mark> marks) {
+        if (marks.isEmpty() && !starts.containsKey(chunk.toLong())) return;
         List<Mark> had = marks.isEmpty() ? starts.remove(chunk.toLong()) : starts.put(chunk.toLong(), List.copyOf(marks));
         if (!marks.equals(had == null ? List.of() : had)) setDirty();
     }
