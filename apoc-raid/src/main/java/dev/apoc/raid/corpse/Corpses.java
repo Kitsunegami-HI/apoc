@@ -3,6 +3,7 @@ package dev.apoc.raid.corpse;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.event.CorpseEvent;
+import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
@@ -38,6 +39,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -201,6 +203,19 @@ public final class Corpses {
         PENDING.clear();
     }
 
+    /** A corpse from before the list of corpses ({@link CorpseRegistry}) joins it as its chunk loads. */
+    @SubscribeEvent
+    static void onLoaded(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() && event.getEntity() instanceof CorpseEntity corpse && event.getLevel() instanceof ServerLevel level) {
+            CorpseRegistry.get(level.getServer()).put(corpse);
+        }
+    }
+
+    /** Every player's corpse still lying somewhere: the lib's {@code CorpseQuery}. */
+    public static List<CorpseQuery.Corpse> lying(MinecraftServer server) {
+        return CorpseRegistry.get(server).lying(server);
+    }
+
     /** Where each player last stood on the ground, looked at once a second: for a corpse of someone who fell into the void. */
     private static final Map<UUID, GlobalPos> LAST_GROUND = new HashMap<>();
 
@@ -223,6 +238,7 @@ public final class Corpses {
         corpse.spawned = true;
         corpse.lay();
         level.addFreshEntity(corpse);
+        CorpseRegistry.get(level.getServer()).put(corpse);
         NeoForge.EVENT_BUS.post(new CorpseEvent.Created(level, corpse.blockPosition(), corpse.getUUID(), corpse.owner().orElseThrow()));
     }
 }

@@ -1,6 +1,7 @@
 package dev.apoc.raid;
 
 import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.service.DifficultyQuery;
 import dev.apoc.lib.service.PickupQuery;
 import dev.apoc.lib.service.SquadView;
@@ -77,6 +78,8 @@ public final class ApocRaid {
         ApocServices.provide(DifficultyQuery.KEY, RaidDifficultyQuery.INSTANCE, MODID);
         // ...and the pads pickups come to (lib 1.5.0).
         ApocServices.provide(PickupQuery.KEY, Pickups::pads, MODID);
+        // ...and where players' corpses lie (lib 1.14.0).
+        ApocServices.provide(CorpseQuery.KEY, Corpses::lying, MODID);
         PlacedBlocks.register(modBus);
     }
 
