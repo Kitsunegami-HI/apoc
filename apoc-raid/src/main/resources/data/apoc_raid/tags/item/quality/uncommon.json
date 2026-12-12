@@ -1,6 +1,12 @@
 {
   "values": [
     { "id": "apoc_optics:flashlight", "required": false },
-    { "id": "apoc_optics:headlamp", "required": false }
+    { "id": "apoc_optics:headlamp", "required": false },
+    { "id": "apoc_medical:hemostatic_gel", "required": false },
+    { "id": "apoc_medical:tactical_kit", "required": false },
+    { "id": "apoc_medical:rad_kit", "required": false },
+    { "id": "apoc_medical:chelating_injector", "required": false },
+    { "id": "apoc_medical:medic_bag", "required": false },
+    { "id": "apoc_medical:first_aid_case", "required": false }
   ]
 }

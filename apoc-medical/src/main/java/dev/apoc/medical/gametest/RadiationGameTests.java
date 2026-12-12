@@ -228,6 +228,34 @@ public final class RadiationGameTests {
         h.succeed();
     }
 
+    /**
+     * A rad kit used again while the last one works only refreshes it; once its main effect is over (in the nausea that
+     * follows), the new dose replaces the old and purges again, the nausea gone until it ends in its turn.
+     */
+    @GameTest(template = EMPTY)
+    public static void radKitAgainAfterItsEffect(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.setDose(Radiation.RADIATION, 300);
+        new ItemStack(MedicalItems.RAD_KIT.get()).finishUsingItem(h.getLevel(), player);
+        has(h, body, 220);
+        new ItemStack(MedicalItems.RAD_KIT.get()).finishUsingItem(h.getLevel(), player);
+        has(h, body, 220);
+        h.assertTrue(body.drugs().size() == 1, "two rad kits at work at once: " + body.drugs());
+        body.drugs().getFirst().setAge(3900);
+        body.setDose(Radiation.RADIATION, 50);
+        // Two kits' load is a mild overdose, with nausea of its own.
+        body.setDrugLoad(0);
+        feels(h, player, Map.of(Symptom.NAUSEA, 1));
+        new ItemStack(MedicalItems.RAD_KIT.get()).finishUsingItem(h.getLevel(), player);
+        has(h, body, 0);
+        h.assertTrue(body.drugs().size() == 1 && body.drugs().getFirst().age() < 10, "the new dose did not replace the old one: " + body.drugs());
+        body.setDrugLoad(0);
+        feels(h, player, Map.of());
+        leave(player);
+        h.succeed();
+    }
+
     private static void wear(ServerPlayer player, ItemStack piece) {
         player.setItemSlot(((ArmorItem) piece.getItem()).getEquipmentSlot(), piece);
     }

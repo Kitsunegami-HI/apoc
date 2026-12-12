@@ -1,0 +1,9 @@
+{
+  "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+  "locks": ["apoc_facility:military_hospital", "apoc_facility:modern_base", "apoc_facility:bunker_core", "apoc_facility:magitech_containment"],
+  "sort": "medicine",
+  "chance": 0.03,
+  "items": [
+    { "item": "apoc_medical:folding_surgery_bed" }
+  ]
+}

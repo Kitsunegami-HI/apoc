@@ -1,5 +1,6 @@
 {
   "values": [
-    { "id": "apoc_optics:new_binocular", "required": false }
+    { "id": "apoc_optics:new_binocular", "required": false },
+    { "id": "apoc_medical:folding_surgery_bed", "required": false }
   ]
 }

@@ -55,7 +55,7 @@ public final class SurgeryBedSeat extends Entity {
         Entity rider = getFirstPassenger();
         // Moved off it, perhaps, by something that does not trouble to get them off first.
         boolean there = rider != null && rider.isAlive() && rider.distanceToSqr(this) < 1;
-        if (!there || !level().getBlockState(blockPosition()).is(MedicalItems.SURGERY_BED)) discard();
+        if (!there || !(level().getBlockState(blockPosition()).getBlock() instanceof SurgeryBedBlock)) discard();
     }
 
     @Override

@@ -48,8 +48,9 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The medical screen (#135): the player's own body or that of another near, part by part, with the wounds one can see; a
  * drug dragged from the inventory onto a part is used there. It asks the server and shows what the server says
- * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use. While the patient lies on a surgery bed it operates on
- * the picked part as well ({@link Surgery}).
+ * ({@code Treatments}, {@link BodyWatch}); shutting it stops the use. While the patient lies on a surgery bed a surgery kit
+ * operates on the part as well, dragged there or by the surgery button, which uses one from the viewer's inventory
+ * ({@link Surgery}).
  *
  * <p>Laid out as a record card (#133): above, the figure, the picked part and all seven parts; below, the inventory and
  * the whole body; between them a strip for what is under way. Everything fits in a 320 × 240 window.
@@ -79,8 +80,11 @@ public final class MedicalScreen extends UiScreen {
     private final LocalPlayer player;
     private final AbstractClientPlayer patient;
     private final @Nullable Scan scan;
-    /** Whether the patient lies on a surgery bed, so can be operated on; whether the viewer is downed (give-up button). */
-    private boolean onBed, wasDown;
+    /**
+     * Whether the patient lies on a surgery bed, so can be operated on; whether the viewer is downed and looking at
+     * themselves (give-up button); whether the viewer is down or out cold (nothing to drag).
+     */
+    private boolean onBed, wasDown, wasOut;
     private Part picked = Part.CHEST;
     private @Nullable Component notice;
     private long noticed;
@@ -99,6 +103,7 @@ public final class MedicalScreen extends UiScreen {
         this.scan = scan;
         this.onBed = Lying.is(patient);
         this.wasDown = patient == player && Downed.is(player);
+        this.wasOut = Downed.is(player) || Downed.out(player);
         if (patient != player) PacketDistributor.sendToServer(new BodyWatch.Look(patient.getId()));
     }
 
@@ -160,7 +165,7 @@ public final class MedicalScreen extends UiScreen {
         details = addRenderableWidget(new TextBlock(below));
         addRenderableWidget(new PartList(list.withoutTop(HEADING), this::state, () -> picked, p -> picked = p));
         addRenderableWidget(ItemGrid.playerInventory(pack.x(), pack.y(), player.getInventory())
-                .draggable(!Downed.is(player) && !Downed.out(player))
+                .draggable(!wasOut)
                 .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null));
         whole = addRenderableWidget(new TextBlock(rest.withoutTop(HEADING).withoutBottom(MONITOR + gap)));
         addDrawn((g, x, y, t) -> draw(g));
@@ -181,7 +186,8 @@ public final class MedicalScreen extends UiScreen {
         DrugSync.Info drug = drug(stack);
         BodyState body = state();
         if (drug == null || body == null) return DropCheck.IGNORE;
-        Component why = drug.rule().whyNot(part, body.parts().get(part.ordinal()), body.down().lethal(), body.down().stabilized());
+        Component why = drug.rule().whyNot(part, body.parts().get(part.ordinal()), body.down().lethal(), body.down().stabilized(),
+                Surgery.kit(stack), Lying.is(patient));
         return why == null ? DropCheck.OK : DropCheck.deny(why);
     }
 
@@ -445,10 +451,14 @@ public final class MedicalScreen extends UiScreen {
                 || player.distanceTo(patient) > MedicalConfig.value(MedicalConfig.TREAT_RANGE))) onClose();
         boolean bed = Lying.is(patient);
         boolean down = patient == player && Downed.is(player);
-        if ((bed == onBed && down == wasDown) || state() == null) return;
+        boolean out = Downed.is(player) || Downed.out(player);
+        if ((bed == onBed && down == wasDown && out == wasOut) || state() == null) return;
+        boolean bedChanged = bed != onBed;
         onBed = bed;
         wasDown = down;
+        wasOut = out;
         rebuildWidgets();
+        if (!bedChanged) return;
         if (onBed) for (Part p : Part.ALL) if (operable(p)) {
             picked = p;
             break;

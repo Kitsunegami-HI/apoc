@@ -25,7 +25,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /**
  * apoc-medical's items and blocks: the drugs (design: 医疗 药品与用药, the drug table), each a
  * {@link DrugItem} whose drug data says what it does, so a pack can retune any of them without code;
- * the surgery bed; and the health scanner. Placeholder textures.
+ * the surgery bed and the folding one carried into a raid; and the health scanner.
  */
 public final class MedicalItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocMedical.MODID);
@@ -87,6 +87,15 @@ public final class MedicalItems {
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(2.5f).sound(SoundType.METAL).requiresCorrectToolForDrops().noOcclusion()
                     .pushReaction(PushReaction.DESTROY));
     public static final DeferredItem<BlockItem> SURGERY_BED_ITEM = ITEMS.registerSimpleBlockItem(SURGERY_BED);
+    /**
+     * The surgery bed one carries (decision 69): placed, lain on and operated on the same, and quick to take up again by
+     * hand, dropping itself. One to a slot.
+     */
+    public static final DeferredBlock<SurgeryBedBlock> FOLDING_SURGERY_BED = BLOCKS.registerBlock("folding_surgery_bed", SurgeryBedBlock::new,
+            BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GREEN).strength(0.8f).sound(SoundType.WOOL).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY));
+    public static final DeferredItem<BlockItem> FOLDING_SURGERY_BED_ITEM = ITEMS.registerItem("folding_surgery_bed",
+            properties -> new BlockItem(FOLDING_SURGERY_BED.get(), properties), new Item.Properties().stacksTo(1));
 
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, ApocMedical.MODID);
     public static final DeferredHolder<EntityType<?>, EntityType<SurgeryBedSeat>> SURGERY_BED_SEAT = ENTITIES.register("surgery_bed_seat",
@@ -115,6 +124,9 @@ public final class MedicalItems {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) ALL.forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(HEALTH_SCANNER);
         if (event.getTabKey() == CreativeModeTabs.COMBAT) HAZMAT.forEach(event::accept);
-        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) event.accept(SURGERY_BED_ITEM);
+        if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
+            event.accept(SURGERY_BED_ITEM);
+            event.accept(FOLDING_SURGERY_BED_ITEM);
+        }
     }
 }

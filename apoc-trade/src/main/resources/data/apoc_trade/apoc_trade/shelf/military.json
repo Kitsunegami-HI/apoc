@@ -257,6 +257,21 @@
       "id": "dry_batteries",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:dry_batteries"}},
       "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "tactical_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:tactical_kit"}},
+      "limit": 4,
+      "category": "sortie"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "hemostatic_gel",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:hemostatic_gel"}},
+      "limit": 4,
+      "category": "sortie",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
     }
   ]
 }

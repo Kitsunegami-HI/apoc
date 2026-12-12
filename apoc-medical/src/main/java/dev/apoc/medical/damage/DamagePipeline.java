@@ -98,6 +98,9 @@ public final class DamagePipeline {
      *       conditions ({@link MedicalTags#LINGERING}: bleeding, starving, poison, wither, freezing) are not new damage:
      *       they drain the chest's hidden bar until it runs out. While down, damage is booked as ever: only the head
      *       giving out and the direct deaths kill.</li>
+     *   <li>In the coma (the head already at zero) a new hit that lands on the head kills ("hit on the head again, dead"),
+     *       as do the direct deaths; what lands elsewhere, or lingers, does not. The rest of the shot that emptied the
+     *       head (a gun deals one shot in two goes, {@link Gunfire}) is not a new hit.</li>
      *   <li>Otherwise the chest giving out downs the player, which starts the lethal wound; with {@link Subsystem#DOWNED} off
      *       it kills.</li>
      * </ul>
@@ -107,6 +110,7 @@ public final class DamagePipeline {
     public static void book(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
         if (!(amount > 0)) return;
         boolean wasDowned = body.downed();
+        boolean wasOut = body.unconscious();
         boolean wasLethal = body.lethal();
         float[] perPart = new float[Part.COUNT];
         int most = 0;
@@ -117,13 +121,17 @@ public final class DamagePipeline {
         body.setLastHit(Part.ALL[most]);
         float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
                 : hitWhole(body, amount);
-        if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, Gunfire.already(player, source, perPart), perPart, player.getRandom());
+        float[] sameShot = Gunfire.already(player, source, perPart);
+        if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
         if (body.dead() && (wasDowned || wasLethal || !Subsystem.DOWNED.on())) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
         boolean lingering = source.is(MedicalTags.LINGERING);
         boolean headDown = body.hp(Part.HEAD) <= 0;
         boolean chestDown = body.hp(Part.CHEST) <= 0;
-        if (wasDowned) {
+        if (wasOut) {
+            int head = Part.HEAD.ordinal();
+            if (direct || perPart[head] > 0 && sameShot[head] <= 0 && !lingering) body.setFatal(true);
+        } else if (wasDowned) {
             if (direct || headDown) body.setFatal(true);
         } else if (wasLethal) {
             if (headDown || chestDown || (toChest > 0 || perPart[Part.HEAD.ordinal()] > 0) && !lingering) body.setFatal(true);

@@ -265,7 +265,9 @@ public final class ScreenScenes {
         }
     }
 
+    /** A bed beside the player, and a surgery kit for the button to use. */
     private static void bed(ServerPlayer player) {
+        player.getInventory().add(new ItemStack(MedicalItems.SURGERY_KIT.get()));
         BlockState bed = MedicalItems.SURGERY_BED.get().defaultBlockState().setValue(SurgeryBedBlock.FACING, Direction.SOUTH);
         player.serverLevel().setBlockAndUpdate(BED, bed.setValue(SurgeryBedBlock.PART, BedPart.FOOT));
         player.serverLevel().setBlockAndUpdate(BED.south(), bed.setValue(SurgeryBedBlock.PART, BedPart.HEAD));

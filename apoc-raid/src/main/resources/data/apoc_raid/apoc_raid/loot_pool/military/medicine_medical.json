@@ -3,6 +3,11 @@
   "sort": "medicine",
   "items": [
     {"item": "apoc_medical:bandage", "max": 6, "weight": 14, "worth": 3},
+    {"item": "apoc_medical:wooden_splint", "max": 2, "weight": 4, "worth": 2},
+    {"item": "apoc_medical:civilian_kit", "max": 2, "weight": 8, "worth": 12},
+    {"item": "apoc_medical:suture_kit", "max": 2, "weight": 6, "worth": 15},
+    {"item": "apoc_medical:hemostatic_gel", "weight": 4, "worth": 36},
+    {"item": "apoc_medical:tactical_kit", "weight": 4, "worth": 45},
     {"item": "apoc_medical:herbal_dressing", "max": 4, "weight": 8, "worth": 3},
     {"item": "apoc_medical:tourniquet", "max": 2, "weight": 8, "worth": 6},
     {"item": "apoc_medical:hemostatic_dressing", "max": 4, "weight": 8, "worth": 8},
@@ -18,6 +23,11 @@
     {"item": "apoc_medical:field_kit", "weight": 5, "worth": 40},
     {"item": "apoc_medical:antibiotics", "max": 2, "weight": 4, "worth": 25},
     {"item": "apoc_medical:surgery_kit", "weight": 3, "worth": 50},
+    {"item": "apoc_medical:rad_kit", "weight": 2, "worth": 60},
+    {"item": "apoc_medical:chelating_injector", "weight": 2, "worth": 60},
+    {"item": "apoc_medical:medic_bag", "weight": 2, "worth": 110},
+    {"item": "apoc_medical:first_aid_case", "weight": 2, "worth": 120},
+    {"item": "apoc_medical:trauma_kit", "weight": 1, "worth": 150},
     {"item": "apoc_medical:inhibitor", "weight": 2, "worth": 40},
     {"item": "apoc_medical:health_scanner", "weight": 2, "worth": 40}
   ]

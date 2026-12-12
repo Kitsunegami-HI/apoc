@@ -52,8 +52,19 @@ public record PartRule(boolean anywhere, List<Part> parts, List<ResourceLocation
         return stabilizes && lethal && !stabilized && (anywhere || part == Part.CHEST);
     }
 
-    /** Why it cannot go on {@code part}, in the state given, of a body with or without a lethal wound; null if it can. */
-    public @Nullable Component whyNot(Part part, BodyState.PartState state, boolean lethal, boolean stabilized) {
+    /**
+     * Why it cannot go on {@code part}, in the state given, of a body with or without a lethal wound; null if it can. A
+     * surgery kit ({@code kit}, {@link Surgery#kit}) also goes where surgery is needed ({@link Surgery#needed}: a part at
+     * zero, a lethal wound's chest) on a patient lying on a surgery bed ({@code bed}); off one, it says so there.
+     */
+    public @Nullable Component whyNot(Part part, BodyState.PartState state, boolean lethal, boolean stabilized, boolean kit, boolean bed) {
+        Component why = whyNot(part, state, lethal, stabilized);
+        if (why == null || !kit || !Surgery.needed(part, state, lethal)) return why;
+        return bed ? null : Component.translatable("apoc_medical.drug.needs_bed");
+    }
+
+    /** Why it cannot go on {@code part} off a surgery bed, or as anything but a surgery kit; null if it can. */
+    private @Nullable Component whyNot(Part part, BodyState.PartState state, boolean lethal, boolean stabilized) {
         if (stops(part, lethal, stabilized)) return null;
         boolean looks = !treats.isEmpty() || !seeks.isEmpty() || !cures.isEmpty();
         if (stabilizes && (anywhere || !looks)) return Component.translatable("apoc_medical.drug.no_lethal_wound");

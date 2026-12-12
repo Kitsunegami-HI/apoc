@@ -17,7 +17,9 @@ import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.downed.Rescue;
+import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.drug.MedicalItems;
+import dev.apoc.medical.drug.Treatments;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
@@ -496,8 +498,9 @@ public final class RescueGameTests {
     }
 
     /**
-     * Head at zero puts the player into a 30s unconscious coma (lying flat, immobilized, no whitelisted items); a second
-     * head hit kills, rescue revives head and chest to 10% with a lethal wound, and another hit to the head kills.
+     * Head at zero puts the player into a 30s unconscious coma (lying flat, immobilized, no whitelisted items); a hit on
+     * the legs does not kill, a second head hit does; rescue revives head and chest to 10% with a lethal wound, and another
+     * hit to the head kills.
      */
     @GameTest(template = EMPTY, timeoutTicks = 160)
     public static void headZeroEntersUnconsciousComa(GameTestHelper h) {
@@ -514,7 +517,10 @@ public final class RescueGameTests {
                 "coma did not block usable_while_downed item");
         h.assertTrue(PlayerActionEvent.check(execTarget, ResourceLocation.fromNamespaceAndPath("apoc_raid", "fire_signal")).isCanceled(),
                 "coma did not block downed action");
-        hurt(execTarget, arrowAt(execTarget, 0.25, 0, null), 5);
+        // Lying flat the box is half a block high: its lowest fifth is the legs, its top quarter the head.
+        hurt(execTarget, arrowAt(execTarget, 0.05, 0, null), 5);
+        h.assertFalse(execTarget.isDeadOrDying() || execBody.hp(Part.HEAD) > 0, "a hit on the legs in coma killed, or the head came back: " + execBody);
+        hurt(execTarget, arrowAt(execTarget, 0.45, 0, null), 5);
         h.assertTrue(execTarget.isDeadOrDying(), "second head hit in coma did not kill");
 
         hurt(revived, arrowAt(revived, 1.6, 0, null), 10);
@@ -583,6 +589,84 @@ public final class RescueGameTests {
             leave(helped);
             leave(helper);
         });
+    }
+
+    /** A faint stops neither the lethal wound's clock nor its own while someone is waking the player: whichever ends it first. */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void faintClocksRunOn(GameTestHelper h) {
+        ServerPlayer lethal = survivor(h), helped = survivor(h), helper = survivor(h);
+        Body lb = Bodies.of(lethal);
+        Downed.enter(lethal, lb, lethal.damageSources().generic());
+        Downed.revive(lethal, null);
+        int before = lb.lethalTicks();
+        Downed.faint(lethal, lb, 200);
+        int faint = Rescue.wakeTicks() / 2;
+        Downed.faint(helped, Bodies.of(helped), faint);
+        h.onEachTick(() -> {
+            if (h.getTick() % 4 == 0 && Downed.fainted(helped)) helper.interactOn(helped, InteractionHand.MAIN_HAND);
+        });
+        h.runAtTickTime(20, () -> h.assertTrue(lb.fainted() && before - lb.lethalTicks() >= 19,
+                "the lethal wound's clock stood still in a faint: " + before + " then " + lb.lethalTicks()));
+        h.runAtTickTime(faint + 6, () -> {
+            h.assertFalse(Downed.fainted(helped), "being woken held up the faint's own clock");
+            leave(lethal);
+            leave(helped);
+            leave(helper);
+            h.succeed();
+        });
+    }
+
+    /** Fainting stops a use from the medical screen, as going down does. */
+    @GameTest(template = EMPTY)
+    public static void faintingStopsATreatment(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        player.getInventory().setItem(3, new ItemStack(MedicalItems.BANDAGE.get()));
+        h.assertTrue(Treatments.request(player, player.getId(), 3, Part.LEFT_ARM) == null && Treatments.underWay(player), "the bandage did not start");
+        Downed.faint(player, body, 100);
+        h.assertFalse(Treatments.underWay(player), "fainting did not stop the bandage");
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * A surgery bed lets go only of the pose it forced: someone who faints on one lies flat on the ground until they wake;
+     * someone in the coma stays flat tick after tick; someone asleep in a vanilla bed who faints is woken from the sleep.
+     */
+    @GameTest(template = EMPTY)
+    public static void lyingFlatHolds(GameTestHelper h) {
+        ServerPlayer onBed = SurgeryGameTests.lying(h), coma = survivor(h), sleeper = survivor(h);
+        tick(onBed);
+        h.assertTrue(Lying.is(onBed) && onBed.getForcedPose() == Pose.SLEEPING, "not lying on the bed");
+        Downed.faint(onBed, Bodies.of(onBed), 100);
+        for (int i = 0; i < 3; i++) {
+            tick(onBed);
+            h.assertTrue(!Lying.is(onBed) && onBed.getForcedPose() == Pose.SLEEPING && onBed.getPose() == Pose.SLEEPING,
+                    "fainted off a bed, and not lying flat: " + onBed.getPose() + ", forced " + onBed.getForcedPose());
+        }
+        Downed.wake(onBed, Bodies.of(onBed));
+        tick(onBed);
+        h.assertTrue(onBed.getForcedPose() == null && onBed.getPose() == Pose.STANDING, "woken, and still lying: " + onBed.getPose());
+
+        hurt(coma, arrowAt(coma, 1.6, 0, null), 10);
+        for (int i = 0; i < 3; i++) {
+            tick(coma);
+            h.assertTrue(Downed.unconscious(coma) && coma.getForcedPose() == Pose.SLEEPING && coma.getPose() == Pose.SLEEPING,
+                    "in the coma, and not lying flat: " + coma.getPose() + ", forced " + coma.getForcedPose());
+        }
+
+        sleeper.startSleeping(sleeper.blockPosition());
+        h.assertTrue(sleeper.isSleeping(), "the sleeper did not go to sleep");
+        Downed.faint(sleeper, Bodies.of(sleeper), 100);
+        h.assertTrue(!sleeper.isSleeping() && sleeper.getForcedPose() == Pose.SLEEPING, "fainted asleep in a bed, and the sleep went on");
+        for (ServerPlayer p : List.of(onBed, coma, sleeper)) leave(p);
+        h.succeed();
+    }
+
+    private static void tick(ServerPlayer player) {
+        player.tickCount++;
+        player.doTick();
     }
 
     private static long count() {

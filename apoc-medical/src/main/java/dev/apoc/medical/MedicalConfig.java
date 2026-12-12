@@ -223,9 +223,6 @@ public final class MedicalConfig {
     public static final ModConfigSpec.DoubleValue TREAT_RANGE = BUILDER
             .comment("Using a drug on someone else from the medical screen (#135): how near they must be, in blocks. Further, and it stops.")
             .defineInRange("treatRange", 3.0, 1.0, 16.0);
-    public static final ModConfigSpec.IntValue SURGERY_SECONDS = BUILDER
-            .comment("How long operating on one part at a surgery bed (#135) takes, in seconds.")
-            .defineInRange("surgerySeconds", 10, 1, 600);
     public static final ModConfigSpec.IntValue SCAN_SECONDS = BUILDER
             .comment("How long the health scanner (#158) takes, in seconds. It reaches as far as treatRange.")
             .defineInRange("scanSeconds", 3, 1, 600);

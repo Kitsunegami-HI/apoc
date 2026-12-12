@@ -267,15 +267,18 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
                 ? DataResult.success(e) : DataResult.error(() -> "Unknown drug effect " + e.type() + "; known: " + EffectTypes.ALL));
     }
 
-    /** An aftermath effect that begins once the drug's curve ends and runs for {@code ticks}. */
+    /**
+     * An aftermath effect that begins once the drug's curve ends and runs for {@code ticks}. Only the kinds that do
+     * something then ({@link EffectTypes#AFTERMATH}); a drug file with any other is refused when loading.
+     */
     public record Aftermath(ResourceLocation type, float level, float perSecond, int ticks) {
         public static final Codec<Aftermath> CODEC = RecordCodecBuilder.<Aftermath>create(i -> i.group(
                 ResourceLocation.CODEC.fieldOf("type").forGetter(Aftermath::type),
                 Codec.FLOAT.optionalFieldOf("level", 1f).forGetter(Aftermath::level),
                 Codec.FLOAT.optionalFieldOf("per_second", 0f).forGetter(Aftermath::perSecond),
                 ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("ticks", 0).forGetter(Aftermath::ticks)
-        ).apply(i, Aftermath::new)).validate(e -> EffectTypes.ALL.contains(e.type())
-                ? DataResult.success(e) : DataResult.error(() -> "Unknown aftermath effect " + e.type() + "; known: " + EffectTypes.ALL));
+        ).apply(i, Aftermath::new)).validate(e -> EffectTypes.AFTERMATH.contains(e.type()) ? DataResult.success(e)
+                : DataResult.error(() -> "Drug effect " + e.type() + " does nothing as an aftermath; it can be one of: " + EffectTypes.AFTERMATH));
     }
 
     /** The effect kinds apoc-medical knows. */
@@ -319,6 +322,13 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, FAINT, NAUSEA,
                 STABILIZE, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
                 BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION);
+        /**
+         * The kinds an aftermath can be ({@link Aftermath}): each tick while it lasts ({@code heal}, {@code drain}), once
+         * as it begins ({@code faint}, {@code purge_radiation}), or a level read while it lasts (the rest). Those that act
+         * only at full strength (stabilizing, the infection's, the drip) or only while the drug works (the charm) are not.
+         */
+        public static final Set<ResourceLocation> AFTERMATH = Set.of(HEAL, DRAIN, FAINT, PURGE_RADIATION, STOP_BLEEDING, SUPPRESS_PAIN,
+                DROWSY, NAUSEA, BLOCK_RADIATION, SUPPRESS_RADIATION);
 
         private EffectTypes() {}
     }

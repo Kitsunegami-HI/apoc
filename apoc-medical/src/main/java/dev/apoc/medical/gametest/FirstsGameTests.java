@@ -87,13 +87,14 @@ public final class FirstsGameTests {
         h.succeed();
     }
 
-    @GameTest(template = EMPTY, timeoutTicks = 100)
+    @GameTest(template = EMPTY, timeoutTicks = 300)
     public static void operating(GameTestHelper h) {
         ServerPlayer player = SurgeryGameTests.lying(h);
         Bodies.of(player).set(Part.LEFT_LEG, 0);
+        player.getInventory().setItem(3, new ItemStack(MedicalItems.SURGERY_KIT.get()));
         SurgeryGameTests.operate(player, player, Part.LEFT_LEG);
         has(h, player, "surgery begun");
-        h.runAtTickTime(25, () -> {
+        h.runAtTickTime(215, () -> {
             has(h, player, "surgery done", Firsts.SURGERY);
             leave(player);
             h.succeed();

@@ -64,7 +64,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private boolean unconscious;
     /** Ticks left in a temporary blackout (pain shock, strong drug) without being downed. */
     private int faintTicks;
-    /** Ticks before pain shock can strike again after waking. Not saved. */
+    /** Ticks before pain shock can strike again after waking. Saved with the faint, so a player who leaves and comes back
+     * straight after waking is not knocked out again at once. */
     private int shockCooldown;
     /** Ticks left before a downed player bleeds out. */
     private int downedTicks;
@@ -596,6 +597,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.putBoolean("downed", downed);
         if (unconscious) tag.putBoolean("unconscious", true);
         if (faintTicks > 0) tag.putInt("faint_ticks", faintTicks);
+        if (shockCooldown > 0) tag.putInt("shock_cooldown", shockCooldown);
         tag.putInt("downed_ticks", downedTicks);
         tag.putBoolean("fatal", fatal);
         tag.putBoolean("lethal", lethal);
@@ -636,6 +638,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         downed = tag.getBoolean("downed");
         unconscious = tag.getBoolean("unconscious");
         faintTicks = Math.max(0, tag.getInt("faint_ticks"));
+        shockCooldown = Math.max(0, tag.getInt("shock_cooldown"));
         downedTicks = Math.max(0, tag.getInt("downed_ticks"));
         fatal = tag.getBoolean("fatal");
         lethal = tag.getBoolean("lethal");

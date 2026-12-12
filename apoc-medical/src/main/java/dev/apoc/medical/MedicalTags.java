@@ -54,6 +54,12 @@ public final class MedicalTags {
     /** Food that may give typhoid ({@link dev.apoc.medical.illness.Catching}). */
     public static final TagKey<Item> DIRTY_FOOD = TagKey.create(Registries.ITEM, ApocMedical.id("dirty_food"));
 
+    /**
+     * Surgery kits ({@link dev.apoc.medical.drug.Surgery}): drugs that, used on someone lying on a surgery bed, also bring
+     * back a part at zero and end a lethal wound. The surgery button spends a charge of one of these.
+     */
+    public static final TagKey<Item> SURGERY_KITS = TagKey.create(Registries.ITEM, ApocMedical.id("surgery_kits"));
+
     private static TagKey<EntityType<?>> entities(String path) {
         return TagKey.create(Registries.ENTITY_TYPE, ApocMedical.id(path));
     }

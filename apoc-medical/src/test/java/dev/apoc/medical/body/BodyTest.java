@@ -181,6 +181,20 @@ class BodyTest {
         assertFalse(copy.infected() || copy.carrier());
     }
 
+    /** A faint and the pain shock's cooldown after one are saved, so leaving and coming back does not knock anyone out at once. */
+    @Test
+    void savesTheFaintAndTheShockCooldown() {
+        Body body = new Body();
+        body.setFaintTicks(120);
+        body.setShockCooldown(400);
+        Body copy = new Body();
+        copy.deserializeNBT(null, body.serializeNBT(null));
+        assertEquals(120, copy.faintTicks());
+        assertEquals(400, copy.shockCooldown());
+        copy.deserializeNBT(null, new Body().serializeNBT(null));
+        assertEquals(0, copy.shockCooldown());
+    }
+
     @Test
     void injuriesSavedBeforeM1GoOnTheChest() {
         CompoundTag tag = new Body().serializeNBT(null);
