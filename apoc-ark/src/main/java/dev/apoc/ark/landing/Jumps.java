@@ -10,7 +10,9 @@ import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -18,18 +20,22 @@ import javax.annotation.Nullable;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -42,7 +48,8 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * counted on. Past the surface's world border they come down just inside it. It counts as coming down: the lib's
  * {@link LandingEvent} (kind {@link #JUMP}), where apoc-raid starts the sortie; no milestone. Their client is told
  * first ({@link JumpedPayload}), so the ground it drew below the ark stays in sight on the way down, from the first
- * frame there ({@code ArkSights}).
+ * frame there ({@code ArkSights}); until they are down, they may download the terrain summary it is drawn from
+ * ({@link #falling}), as players aboard may.
  *
  * <p>It is a fall, not an action: nothing is asked ({@code PlayerActionEvent}), so it goes under way too, and for the
  * downed. Nothing breaks the fall: whether they live is theirs to see. Only the player goes: no companion, no animal on
@@ -57,6 +64,14 @@ public final class Jumps {
     /** How far below the bottom of the world the line may be at most: half way to where the void hurts. */
     static final int BELOW_WORLD = 32;
     private static final int PERMIT_TICKS = 20;
+    /** The longest a jumper counts as falling, in ticks: as long as their client keeps the ground below in sight. */
+    static final int FALL_TICKS = 60 * 20;
+
+    /** A jumper on their way down: to which dimension, from which server tick. */
+    private record Fall(ResourceKey<Level> surface, int since) {}
+
+    /** Who is falling from a jump, by player: they may still download the terrain summary their client draws. */
+    private static final Map<UUID, Fall> FALLING = new HashMap<>();
 
     /** Who is being taken down right now: they go alone ({@code Companions} gathers nobody for them). */
     private static @Nullable UUID jumping;
@@ -90,6 +105,41 @@ public final class Jumps {
         }
     }
 
+    /**
+     * Whether {@code player} jumped off the ark and is still falling: in the dimension they were taken down to, not on
+     * the ground or in water, alive, for at most {@value #FALL_TICKS} ticks. Their client still draws the ground they
+     * saw from aboard, and may ask for more of it.
+     */
+    public static boolean falling(ServerPlayer player) {
+        Fall fall = FALLING.get(player.getUUID());
+        return fall != null && stillFalling(player, fall);
+    }
+
+    private static boolean stillFalling(ServerPlayer player, Fall fall) {
+        return player.isAlive() && player.level().dimension().equals(fall.surface()) && !player.onGround() && !player.isInWater()
+                && player.server.getTickCount() - fall.since() < FALL_TICKS;
+    }
+
+    @SubscribeEvent
+    static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
+        FALLING.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        FALLING.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        FALLING.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void onStopped(ServerStoppedEvent event) {
+        FALLING.clear();
+    }
+
     /** Whether {@code entity} is being taken down off the ark right now, having jumped. */
     public static boolean jumping(Entity entity) {
         return entity.getUUID().equals(jumping);
@@ -117,6 +167,12 @@ public final class Jumps {
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
+        if (!FALLING.isEmpty()) {
+            FALLING.entrySet().removeIf(e -> {
+                ServerPlayer player = server.getPlayerList().getPlayer(e.getKey());
+                return player == null || !stillFalling(player, e.getValue());
+            });
+        }
         ServerLevel ark = ArkDimension.level(server);
         if (ark == null || ark.players().isEmpty()) return;
         Optional<BoundingBox> hull = ArkHull.box(server);
@@ -161,6 +217,7 @@ public final class Jumps {
         // client, though, is a new player in a new world, standing still: told how fast they were falling, they fall on.
         player.setDeltaMovement(velocity);
         player.connection.send(new ClientboundSetEntityMotionPacket(player));
+        FALLING.put(player.getUUID(), new Fall(surface.dimension(), player.server.getTickCount()));
         NeoForge.EVENT_BUS.post(new LandingEvent(player, player.blockPosition(), JUMP));
     }
 }

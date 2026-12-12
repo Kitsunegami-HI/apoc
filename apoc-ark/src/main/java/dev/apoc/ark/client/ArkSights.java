@@ -22,9 +22,10 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 /**
  * What is seen of the ark and from it, drawn by apoc-map: aboard, the ground far below, surveyed and estimated, out to
  * the horizon; on the ground, the ark's silhouette far above; and after jumping off ({@code Jumps}), the same ground
- * still, on the way down, where it really is (no offset), while the world's own chunks load and draw over it. That
- * lasts until they are on the ground, in water or dead, out of the surface's dimension, or {@value #FALL_SECONDS}
- * seconds have gone. Checked before every frame.
+ * still, on the way down, where it really is (no offset), while the world's own chunks load and draw over it. The
+ * server's word that they jumped ({@link #jumped}) counts only for the very next change of player, and only if it puts
+ * them in the surface's dimension; the ground then stays in sight until they are on the ground, in water or dead, out
+ * of that dimension, or {@value #FALL_SECONDS} seconds have gone. Checked before every frame.
  *
  * <p>The ground is shown once ({@link FarTerrain#show}), and shown again only when apoc-map has dropped it (a change of
  * dimension, a respawn) or the ark is over another surface; after that it is only moved ({@link FarTerrain#move}): every
@@ -39,9 +40,11 @@ public final class ArkSights {
     private static @Nullable FarView shown;
     /** How many times the ground has been shown (not moved) since logging in: for the development scenes. */
     private static int shows;
-    /** The longest the ground stays in sight after a jump, in seconds. */
-    static final int FALL_SECONDS = 60;
-    /** When this player was told they had jumped off ({@link System#nanoTime}), or -1 when they are not falling from it. */
+    /** The longest the ground stays in sight after a jump, in seconds; how long word of a jump waits for the switch. */
+    static final int FALL_SECONDS = 60, ARMED_SECONDS = 2;
+    /** When the server said this player jumped ({@link System#nanoTime}), until the next change of player; -1 when it did not. */
+    private static long armedAt = -1;
+    /** When this player arrived on the surface after jumping ({@link System#nanoTime}); -1 when they are not falling from it. */
     private static long jumpedAt = -1;
 
     private ArkSights() {}
@@ -61,9 +64,21 @@ public final class ArkSights {
         return shows;
     }
 
-    /** The server says this player has jumped off the ark and is about to be falling over the surface. */
+    /** The server says this player has jumped off the ark and is about to be taken down to the surface. */
     public static void jumped() {
-        jumpedAt = System.nanoTime();
+        armedAt = System.nanoTime();
+    }
+
+    /**
+     * A new player: a change of dimension or a respawn. Falling from a jump only if the server said so just before and
+     * this puts them in the surface's dimension; any other change of player ends a fall.
+     */
+    @SubscribeEvent
+    static void clone(ClientPlayerNetworkEvent.Clone event) {
+        ArkPlace p = place;
+        boolean jumped = armedAt >= 0 && p != null && event.getNewPlayer().level().dimension().equals(p.surface());
+        armedAt = -1;
+        jumpedAt = jumped ? System.nanoTime() : -1;
     }
 
     /** Whether the ground is kept in sight for a jump: falling to the surface, not yet down, in water or dead. */
@@ -71,18 +86,17 @@ public final class ArkSights {
         return jumpedAt >= 0;
     }
 
-    /**
-     * Whether the player, in {@code level}, is still falling from a jump over {@code p}'s surface; forgets the jump if not.
-     * Aboard (told before the change of dimension) it waits.
-     */
+    /** Whether the player, in {@code level}, is still falling from a jump over {@code p}'s surface; forgets the jump if not. */
     private static boolean stillFalling(@Nullable ArkPlace p, ClientLevel level) {
-        if (jumpedAt < 0) return false;
+        long now = System.nanoTime();
         LocalPlayer player = Minecraft.getInstance().player;
-        boolean over = p != null && level.dimension().equals(p.surface());
-        boolean on = player != null && player.isAlive() && System.nanoTime() - jumpedAt < FALL_SECONDS * 1_000_000_000L
-                && (p != null && level.dimension().equals(p.dimension()) || over && !player.onGround() && !player.isInWater());
+        // Word of a jump that no switch followed (another mod called it off; they died): it is not for a later trip.
+        if (armedAt >= 0 && (now - armedAt > ARMED_SECONDS * 1_000_000_000L || player == null || !player.isAlive())) armedAt = -1;
+        if (jumpedAt < 0) return false;
+        boolean on = p != null && level.dimension().equals(p.surface()) && player != null && player.isAlive() && !player.onGround()
+                && !player.isInWater() && now - jumpedAt < FALL_SECONDS * 1_000_000_000L;
         if (!on) jumpedAt = -1;
-        return on && over;
+        return on;
     }
 
     @SubscribeEvent
@@ -129,6 +143,7 @@ public final class ArkSights {
         place = null;
         shown = null;
         shows = 0;
+        armedAt = -1;
         jumpedAt = -1;
     }
 }

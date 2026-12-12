@@ -17,6 +17,8 @@ import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import dev.apoc.map.ShardPos;
+import dev.apoc.map.TerrainAccessEvent;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
@@ -410,6 +412,40 @@ public final class JumpTests {
                     TestPlayers.leave(b);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * The client of someone falling still draws the ground they saw from aboard, and may ask for more of it: a jumper on
+     * the way down may download the terrain summary, as players aboard may. Down on the ground they may not, and that
+     * is forgotten: off the ground again (a jump on the surface), still not.
+     */
+    @GameTest(template = ROOM, batch = MOORED)
+    public static void aFallingJumperMayDownloadTerrain(GameTestHelper h) {
+        Vec3 at = aboard(h, 15.5, line(h) - 2, 25.5);
+        ServerPlayer player = putAboard(h, at, 0, 0);
+        ServerLevel surface = surface(h);
+        h.assertFalse(refusedTerrain(player, surface), "a player aboard was refused the terrain summary");
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(player.level() == surface, "the player has not come down"))
+                .thenExecute(() -> {
+                    h.assertTrue(Jumps.falling(player), "a jumper on the way down does not count as falling");
+                    h.assertFalse(refusedTerrain(player, surface), "a jumper on the way down was refused the terrain their client draws");
+                    player.setOnGround(true);
+                    h.assertTrue(refusedTerrain(player, surface), "a jumper down on the ground still downloads terrain");
+                })
+                .thenExecuteAfter(1, () -> {
+                    player.setOnGround(false);
+                    h.assertTrue(refusedTerrain(player, surface), "a jumper who had landed downloads terrain again once off the ground");
+                    TestPlayers.leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /** Whether apoc-ark refuses {@code player} a piece of the surface's terrain summary. */
+    private static boolean refusedTerrain(ServerPlayer player, ServerLevel surface) {
+        TerrainAccessEvent ask = new TerrainAccessEvent(player, surface.dimension(), new ShardPos(0, 0), 0);
+        NeoForge.EVENT_BUS.post(ask);
+        return ask.isCanceled();
     }
 
     /** Off the east side, where the surface's world border is: they come down just inside it, x moved, nothing else. */
