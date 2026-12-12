@@ -56,6 +56,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.decoration.ItemFrame;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.BoneMealItem;
@@ -102,6 +103,7 @@ public final class CabinTests {
     private static final String ROOM = "gametest/room";
     static final String CABINS = "apoc_ark.cabins";
     static final String ALONE = "apoc_ark.cabins_alone";
+    static final String CRASH = "apoc_ark.cabins_crash";
     /** The stand-in's grid: eight plots a row. */
     private static final int ROW = 8;
     private static final AtomicInteger NAMES = new AtomicInteger();
@@ -139,6 +141,17 @@ public final class CabinTests {
         ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
         int next = CabinState.get(server).nextPlot();
         ArkConfig.overrideCabins(ArkConfig.Cabins.DEFAULT.in(Level.END, -CabinPlot.PITCH / 2, 512 - CabinPlot.PITCH / 2 - next * CabinPlot.PITCH, 1));
+    }
+
+    /** As batch {@value #CABINS}, alone: its one test notes every cabin as standing still, as a server starting does. */
+    @BeforeBatch(batch = CRASH)
+    public static void overworldIsTheCabinsAgain(ServerLevel level) {
+        overworldIsTheCabins(level);
+    }
+
+    @AfterBatch(batch = CRASH)
+    public static void afterCrash(ServerLevel level) {
+        afterCabins(level);
     }
 
     @AfterBatch(batch = ALONE)
@@ -676,8 +689,9 @@ public final class CabinTests {
     }
 
     /**
-     * A visitor's bow and snowballs are not used, and nothing a visitor does hurts the owner's animals: neither a blow nor
-     * an arrow of theirs (the backstop for other mods' weapons). The owner's do.
+     * A visitor's bow and snowballs are not used, and nothing a visitor does damages the owner's things: neither a blow nor
+     * an arrow of theirs (standing in for other mods' weapons, which hurt what they hit straight away) hurts the cow or
+     * knocks the item out of a frame. The owner's do.
      */
     @GameTest(template = ROOM, batch = CABINS)
     public static void visitorsShootAndHurtNothing(GameTestHelper h) {
@@ -693,6 +707,9 @@ public final class CabinTests {
         cow.setNoAi(true);
         h.startSequence().thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, plot), "the new room is not loaded yet")).thenExecute(() -> {
             h.assertTrue(level.addFreshEntity(cow), "no cow in the cabin");
+            ItemFrame frame = new ItemFrame(level, c.offset(0, 1, -CabinTier.T1.half()), Direction.SOUTH);
+            frame.setItem(new ItemStack(Items.COMPASS));
+            h.assertTrue(level.addFreshEntity(frame), "no item frame in the cabin");
             ItemStack snowballs = new ItemStack(Items.SNOWBALL, 4);
             visitor.setItemInHand(InteractionHand.MAIN_HAND, snowballs);
             visitor.gameMode.useItem(visitor, level, snowballs, InteractionHand.MAIN_HAND);
@@ -707,11 +724,15 @@ public final class CabinTests {
             net.minecraft.world.entity.projectile.Arrow arrow = new net.minecraft.world.entity.projectile.Arrow(level, visitor, new ItemStack(Items.ARROW), null);
             h.assertFalse(cow.hurt(level.damageSources().arrow(arrow, visitor), 4), "a visitor's arrow hurt the owner's cow");
             h.assertTrue(cow.getHealth() == health, "the cow lost health to a visitor");
+            h.assertFalse(frame.hurt(level.damageSources().playerAttack(visitor), 1) || frame.hurt(level.damageSources().arrow(arrow, visitor), 1),
+                    "a visitor's blow or shot hit the owner's item frame");
+            h.assertTrue(frame.isAlive() && frame.getItem().is(Items.COMPASS), "a visitor knocked the compass out of the owner's frame");
             ItemStack ownSnowballs = new ItemStack(Items.SNOWBALL, 4);
             owner.setItemInHand(InteractionHand.MAIN_HAND, ownSnowballs);
             owner.gameMode.useItem(owner, level, ownSnowballs, InteractionHand.MAIN_HAND);
             h.assertTrue(ownSnowballs.getCount() == 3, "the owner could not throw a snowball in their own cabin");
             h.assertTrue(cow.hurt(level.damageSources().playerAttack(owner), 4) && cow.getHealth() < health, "the owner could not hurt their own cow");
+            h.assertTrue(frame.hurt(level.damageSources().playerAttack(owner), 1) && frame.getItem().isEmpty(), "the owner could not knock the compass out of their frame");
             TestPlayers.leave(visitor);
             TestPlayers.leave(owner);
         }).thenSucceed();
@@ -895,6 +916,47 @@ public final class CabinTests {
                     ItemStack out = ((FurnaceBlockEntity) level.getBlockEntity(furnace)).getItem(2);
                     h.assertTrue(out.is(Items.IRON_INGOT), "the furnace stopped with nobody about: " + out);
                     TestPlayers.leave(owner);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Batch {@value #CRASH}: the server went down while the owner was online (their cabin owes no time: no logout noted
+     * any). As the server starts, the cabin stands still from then; when the owner comes back after a while, the calf
+     * catches up on that while.
+     */
+    @GameTest(template = ROOM, batch = CRASH, timeoutTicks = 400)
+    public static void afterACrashTheTimeFromStartUpIsCaughtUp(GameTestHelper h) {
+        ServerPlayer owner = TestPlayers.join(h.getLevel(), name("crashed"), p -> {});
+        h.assertTrue(Cabins.grow(owner, CabinTier.T2), "no cabin for the owner");
+        CabinState state = CabinState.get(h.getLevel().getServer());
+        CabinState.Cabin cabin = cabin(h, owner);
+        ServerLevel level = cabins(h);
+        BlockPos c = cabin.plot().centre();
+        Cow calf = EntityType.COW.create(level);
+        calf.moveTo(c.getX() + 3.5, c.getY(), c.getZ() - 3.5);
+        calf.setAge(-100_000);
+        calf.setNoAi(true);
+        UUID calfId = calf.getUUID();
+        long[] started = new long[1];
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, cabin.plot()), "the room is not loaded yet"))
+                .thenExecute(() -> h.assertTrue(level.addFreshEntity(calf), "no calf in the cabin"))
+                .thenExecuteAfter(5, () -> {
+                    TestPlayers.leave(owner);
+                    // A crash: no logout, so nothing owed was noted. Then the server starts again.
+                    state.seen(cabin, CabinState.NEVER);
+                    Cabins.standingStill(h.getLevel().getServer());
+                    started[0] = level.getGameTime();
+                    h.assertTrue(cabin.lastSeen() == started[0], "starting up, the cabin was not noted as standing still");
+                })
+                .thenIdle(200)
+                .thenExecute(() -> TestPlayers.rejoin(owner))
+                .thenWaitUntil(() -> h.assertTrue(level.getEntity(calfId) instanceof Cow back && back.getAge() >= -100_000 + 190,
+                        "the calf did not catch up on the time since start-up"))
+                .thenExecute(() -> {
+                    ServerPlayer again = h.getLevel().getServer().getPlayerList().getPlayer(owner.getUUID());
+                    if (again != null) TestPlayers.leave(again);
                 })
                 .thenSucceed();
     }
