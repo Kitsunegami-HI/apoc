@@ -318,10 +318,27 @@ public final class DrugGameTests {
      */
     @GameTest(template = EMPTY)
     public static void useMotions(GameTestHelper h) {
-        Map<String, Drug.Animation> table = Map.of("bandage", Drug.Animation.WRAP, "herbal_dressing", Drug.Animation.WRAP,
-                "hemostatic_dressing", Drug.Animation.WRAP, "burn_dressing", Drug.Animation.WRAP, "tourniquet", Drug.Animation.TIGHTEN,
-                "splint", Drug.Animation.SPLINT, "painkiller", Drug.Animation.PILL, "herbal_tea", Drug.Animation.DRINK,
-                "field_kit", Drug.Animation.KIT, "surgery_kit", Drug.Animation.KIT);
+        Map<String, Drug.Animation> table = Map.ofEntries(
+                Map.entry("bandage", Drug.Animation.WRAP),
+                Map.entry("herbal_dressing", Drug.Animation.WRAP),
+                Map.entry("hemostatic_dressing", Drug.Animation.WRAP),
+                Map.entry("hemostatic_gel", Drug.Animation.WRAP),
+                Map.entry("burn_dressing", Drug.Animation.WRAP),
+                Map.entry("tourniquet", Drug.Animation.TIGHTEN),
+                Map.entry("splint", Drug.Animation.SPLINT),
+                Map.entry("wooden_splint", Drug.Animation.SPLINT),
+                Map.entry("painkiller", Drug.Animation.PILL),
+                Map.entry("herbal_tea", Drug.Animation.DRINK),
+                Map.entry("field_kit", Drug.Animation.KIT),
+                Map.entry("civilian_kit", Drug.Animation.KIT),
+                Map.entry("tactical_kit", Drug.Animation.KIT),
+                Map.entry("medic_bag", Drug.Animation.KIT),
+                Map.entry("first_aid_case", Drug.Animation.KIT),
+                Map.entry("suture_kit", Drug.Animation.KIT),
+                Map.entry("surgery_kit", Drug.Animation.KIT),
+                Map.entry("trauma_kit", Drug.Animation.KIT),
+                Map.entry("rad_kit", Drug.Animation.KIT),
+                Map.entry("chelating_injector", Drug.Animation.INJECT));
         table.forEach((name, animation) -> {
             Drug drug = Drugs.get(ApocMedical.id(name));
             h.assertTrue(drug != null && drug.animation() == animation, name + " should move as " + animation + ", moves as "
@@ -397,6 +414,74 @@ public final class DrugGameTests {
         painkiller.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
         tick(player);
         h.assertTrue(UseClock.length(player, -1) == length, "the painkiller's use took the bandage's length: " + UseClock.length(player, -1));
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Kits with {@code also_treats} heal non-bleeding hurt parts, and also cure/treat matching wounds in one charge once full.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 100)
+    public static void alsoTreatsHealsAndTreatsWounds(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.set(Part.LEFT_ARM, 4);
+        body.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1);
+        ItemStack fieldKit = new ItemStack(MedicalItems.FIELD_KIT.get());
+        fieldKit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(fieldKit.getDamageValue() == 1, "field kit did not lose 1 durability");
+        ItemStack traumaCase = new ItemStack(MedicalItems.FIRST_AID_CASE.get());
+        h.runAtTickTime(25, () -> {
+            h.assertTrue(body.wound(Part.LEFT_ARM, Injuries.LIGHT_BLEED) == null, "field kit did not stop light bleed");
+            body.set(Part.RIGHT_LEG, 5);
+            body.addWound(Part.RIGHT_LEG, Injuries.LIGHT_BLEED, 1);
+            body.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 1);
+            body.addWound(Part.RIGHT_LEG, Injuries.BURN, 1);
+            traumaCase.finishUsingItem(h.getLevel(), player);
+            h.assertTrue(traumaCase.getDamageValue() == 1, "first_aid_case did not lose 1 durability");
+        });
+        h.runAtTickTime(50, () -> {
+            h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.LIGHT_BLEED) == null && body.wound(Part.RIGHT_LEG, Injuries.BURN) == null,
+                    "first_aid_case did not clear light bleed and burn: " + body);
+            h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.FRACTURE) != null && body.wound(Part.RIGHT_LEG, Injuries.FRACTURE).treated(),
+                    "first_aid_case did not splint fracture: " + body);
+            leave(player);
+            h.succeed();
+        });
+    }
+
+    /** New bleeding, surgery, and wooden splint items and recipes work with expected uses and effects. */
+    @GameTest(template = EMPTY)
+    public static void expandedKitsAndWoodenSplint(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.CHEST, Injuries.HEAVY_BLEED, 1);
+        ItemStack gel = new ItemStack(MedicalItems.HEMOSTATIC_GEL.get());
+        gel.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(gel.getDamageValue() == 1 && gel.getMaxDamage() == 4, "hemostatic gel durability off: " + gel.getDamageValue() + "/" + gel.getMaxDamage());
+        h.assertTrue(body.wound(Part.CHEST, Injuries.HEAVY_BLEED) == null && Math.abs(body.drugLoad() - 12) < 1e-3, "gel did not stop bleed or load 12");
+
+        body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        new ItemStack(MedicalItems.WOODEN_SPLINT.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.LEFT_LEG, Injuries.FRACTURE).treated(), "wooden splint did not splint fracture");
+
+        body.addWound(Part.RIGHT_ARM, Injuries.LIGHT_BLEED, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.HEAVY_BLEED, 1);
+        body.addWound(Part.RIGHT_ARM, Injuries.FRACTURE, 1);
+        ItemStack trauma = new ItemStack(MedicalItems.TRAUMA_KIT.get());
+        trauma.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(trauma.getDamageValue() == 1 && trauma.getMaxDamage() == 10 && body.wounds(Part.RIGHT_ARM).isEmpty(),
+                "trauma kit did not cure all wounds on arm");
+
+        ItemStack surgery = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        h.assertTrue(surgery.isDamageableItem() && surgery.getMaxDamage() == 4, "surgery kit should have 4 durability");
+        body.addWound(Part.ABDOMEN, Injuries.HEAVY_BLEED, 1);
+        new ItemStack(MedicalItems.SUTURE_KIT.get()).finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wound(Part.ABDOMEN, Injuries.HEAVY_BLEED) == null, "suture kit did not cure bleed");
+
+        var recipe = h.getLevel().getRecipeManager().byKey(ApocMedical.id("wooden_splint"));
+        var bandageRecipe = h.getLevel().getRecipeManager().byKey(ApocMedical.id("wooden_splint_from_bandage"));
+        h.assertTrue(recipe.isPresent() && bandageRecipe.isPresent(), "wooden splint crafting recipes missing");
         leave(player);
         h.succeed();
     }

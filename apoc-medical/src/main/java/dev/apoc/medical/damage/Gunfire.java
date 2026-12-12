@@ -8,6 +8,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.HitLocation;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
+import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.net.BodyState;
 import dev.apoc.medical.net.ClientBody;
 import java.util.Collections;
@@ -40,9 +41,9 @@ public final class Gunfire {
 
     private Gunfire() {}
 
-    /** Whether {@code player} is in no state to fire: down, or with both arms disabled. Either side; a client knows only its own player's arms. */
+    /** Whether {@code player} is in no state to fire: down, out cold, or with both arms disabled. Either side; a client knows only its own player's arms. */
     public static boolean refused(Player player) {
-        return Downed.is(player) || disabledArms(player) == 2;
+        return Downed.is(player) || Downed.out(player) || disabledArms(player) == 2;
     }
 
     private static int disabledArms(Player player) {
@@ -66,8 +67,14 @@ public final class Gunfire {
                 || !(event.getEntity() instanceof Projectile shot) || !(shot.getOwner() instanceof ServerPlayer shooter)) return;
         if (refused(shooter)) {
             event.setCanceled(true);
-        } else if (disabledArms(shooter) == 1) {
-            throwOff(shot, MedicalConfig.value(MedicalConfig.ONE_ARM_SPREAD), shooter.getRandom());
+        } else {
+            double spread = disabledArms(shooter) == 1 ? MedicalConfig.value(MedicalConfig.ONE_ARM_SPREAD) : 0;
+            Body body = Bodies.peek(shooter);
+            if (body != null) {
+                float pain = Conditions.pain(body);
+                if (pain >= 3f) spread += Math.min(1f, (pain - 2f) / 4f) * MedicalConfig.value(MedicalConfig.PAIN_SPREAD);
+            }
+            if (spread > 0) throwOff(shot, spread, shooter.getRandom());
         }
     }
 

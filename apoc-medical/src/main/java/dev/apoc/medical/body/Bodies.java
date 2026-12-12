@@ -45,6 +45,8 @@ public final class Bodies {
                 @Override
                 public void write(RegistryFriendlyByteBuf buf, Body body, boolean initialSync) {
                     buf.writeBoolean(body.downed());
+                    buf.writeBoolean(body.unconscious());
+                    buf.writeBoolean(body.fainted());
                     buf.writeBoolean(body.cannotStand());
                 }
 
@@ -52,6 +54,8 @@ public final class Bodies {
                 public Body read(IAttachmentHolder holder, RegistryFriendlyByteBuf buf, @Nullable Body previous) {
                     Body body = previous != null ? previous : new Body();
                     body.setDowned(buf.readBoolean());
+                    body.setUnconscious(buf.readBoolean());
+                    body.setFaintTicks(buf.readBoolean() ? 1 : 0);
                     body.setCannotStand(buf.readBoolean());
                     return body;
                 }

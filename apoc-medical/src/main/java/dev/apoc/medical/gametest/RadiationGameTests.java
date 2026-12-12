@@ -9,7 +9,9 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
+import dev.apoc.medical.body.Dose;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.SurgeryBedBlock;
 import dev.apoc.medical.illness.Suffering;
@@ -189,6 +191,39 @@ public final class RadiationGameTests {
         });
         h.assertTrue(player.isAlive(), "dead of it");
         has(h, body, 0);
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Type-2 Rad Kit purges 80, suppresses radiation stage/death while active, and causes nausea in aftermath;
+     * Chelating Injector purges 300 and faints 10s.
+     */
+    @GameTest(template = EMPTY)
+    public static void radKitAndChelatingInjector(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.setDose(Radiation.RADIATION, 680);
+        ItemStack radKit = new ItemStack(MedicalItems.RAD_KIT.get());
+        radKit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(radKit.getDamageValue() == 1 && radKit.getMaxDamage() == 2, "rad_kit durability off");
+        has(h, body, 600);
+        Radiation.second(player, body, 0);
+        h.assertFalse(player.isDeadOrDying(), "rad_kit should suppress lethal radiation while active");
+        feels(h, player, Map.of());
+        Radiation.expose(player, 100);
+        has(h, body, 630);
+
+        body.setDose(Radiation.RADIATION, 50);
+        Dose radDose = body.drugs().getFirst();
+        radDose.setAge(3800);
+        feels(h, player, Map.of(Symptom.NAUSEA, 1));
+
+        body.setDose(Radiation.RADIATION, 630);
+        ItemStack injector = new ItemStack(MedicalItems.CHELATING_INJECTOR.get());
+        injector.finishUsingItem(h.getLevel(), player);
+        has(h, body, 330);
+        h.assertTrue(Downed.fainted(player) && !Downed.is(player) && body.faintTicks() == 200, "chelating injector did not trigger 10s faint");
         leave(player);
         h.succeed();
     }

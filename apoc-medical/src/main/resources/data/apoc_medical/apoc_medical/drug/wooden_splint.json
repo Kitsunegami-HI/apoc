@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:wooden_splint",
+  "tier": "mild",
+  "use_ticks": 240,
+  "target": "part",
+  "animation": "splint",
+  "parts": ["chest", "left_arm", "right_arm", "left_leg", "right_leg"],
+  "treats": ["apoc_medical:fracture"]
+}

@@ -35,20 +35,32 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> HERBAL_TEA = drug("herbal_tea", 8);
     public static final DeferredItem<DrugItem> TOURNIQUET = drug("tourniquet", 8);
     public static final DeferredItem<DrugItem> HEMOSTATIC_DRESSING = drug("hemostatic_dressing", 16);
+    /** Four uses, faster than the dressing, potent tier. */
+    public static final DeferredItem<DrugItem> HEMOSTATIC_GEL = ITEMS.registerItem("hemostatic_gel", DrugItem::new, new Item.Properties().durability(4));
     public static final DeferredItem<DrugItem> SPLINT = drug("splint", 8);
+    public static final DeferredItem<DrugItem> WOODEN_SPLINT = drug("wooden_splint", 1);
     public static final DeferredItem<DrugItem> BURN_DRESSING = drug("burn_dressing", 16);
+    /** First-aid kits across tiers. */
+    public static final DeferredItem<DrugItem> CIVILIAN_KIT = ITEMS.registerItem("civilian_kit", DrugItem::new, new Item.Properties().durability(2));
+    public static final DeferredItem<DrugItem> TACTICAL_KIT = ITEMS.registerItem("tactical_kit", DrugItem::new, new Item.Properties().durability(4));
     /** Has uses (four), rather than going in one. */
     public static final DeferredItem<DrugItem> FIELD_KIT = ITEMS.registerItem("field_kit", DrugItem::new, new Item.Properties().durability(4));
+    public static final DeferredItem<DrugItem> MEDIC_BAG = ITEMS.registerItem("medic_bag", DrugItem::new, new Item.Properties().durability(10));
+    public static final DeferredItem<DrugItem> FIRST_AID_CASE = ITEMS.registerItem("first_aid_case", DrugItem::new, new Item.Properties().durability(8));
     public static final DeferredItem<DrugItem> PAINKILLER = drug("painkiller", 16);
-    /** A part's fracture and heavy bleeding at once, or the lethal wound's drain. */
-    public static final DeferredItem<DrugItem> SURGERY_KIT = drug("surgery_kit", 4);
+    /** Surgery kits: makeshift (1 use, slow), standard (4 uses), trauma (10 uses, fast). */
+    public static final DeferredItem<DrugItem> SUTURE_KIT = drug("suture_kit", 1);
+    public static final DeferredItem<DrugItem> SURGERY_KIT = ITEMS.registerItem("surgery_kit", DrugItem::new, new Item.Properties().durability(4));
+    public static final DeferredItem<DrugItem> TRAUMA_KIT = ITEMS.registerItem("trauma_kit", DrugItem::new, new Item.Properties().durability(10));
 
     public static final DeferredItem<DrugItem> COLD_MEDICINE = drug("cold_medicine", 16);
     public static final DeferredItem<DrugItem> STOMACH_MEDICINE = drug("stomach_medicine", 16);
 
-    /** Against radiation: before, and after; the last of them on a surgery bed. */
+    /** Against radiation: before, field kit, after, and IV on a surgery bed. */
     public static final DeferredItem<DrugItem> IODINE = drug("iodine_tablets", 16);
+    public static final DeferredItem<DrugItem> RAD_KIT = ITEMS.registerItem("rad_kit", DrugItem::new, new Item.Properties().durability(2));
     public static final DeferredItem<DrugItem> RADIATION_MEDICINE = drug("radiation_medicine", 8);
+    public static final DeferredItem<DrugItem> CHELATING_INJECTOR = drug("chelating_injector", 4);
     public static final DeferredItem<DrugItem> IV_BAG = drug("iv_bag", 4);
 
     /** Against the infection (#187), each by its drug data's effect. They pass for used whether there was one or not. */
@@ -59,8 +71,9 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> WARDING_CHARM = drug("warding_charm", 1);
 
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
-            SPLINT, BURN_DRESSING, FIELD_KIT, PAINKILLER, SURGERY_KIT, COLD_MEDICINE, STOMACH_MEDICINE, IODINE,
-            RADIATION_MEDICINE, IV_BAG, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
+            HEMOSTATIC_GEL, SPLINT, WOODEN_SPLINT, BURN_DRESSING, CIVILIAN_KIT, TACTICAL_KIT, FIELD_KIT, MEDIC_BAG, FIRST_AID_CASE,
+            PAINKILLER, SUTURE_KIT, SURGERY_KIT, TRAUMA_KIT, COLD_MEDICINE, STOMACH_MEDICINE, IODINE, RAD_KIT,
+            RADIATION_MEDICINE, CHELATING_INJECTOR, IV_BAG, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
 
     /** The hazmat suit, head to foot. */
     public static final List<DeferredItem<HazmatItem>> HAZMAT = List.of(hazmat(ArmorItem.Type.HELMET), hazmat(ArmorItem.Type.CHESTPLATE),

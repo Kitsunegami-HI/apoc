@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:chelating_injector",
+  "tier": "potent",
+  "use_ticks": 30,
+  "target": "self",
+  "animation": "inject",
+  "load": 45,
+  "effects": [{"type": "apoc_medical:purge_radiation", "level": 300}],
+  "side_effects": [{"type": "apoc_medical:faint", "level": 200}]
+}

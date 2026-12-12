@@ -1,0 +1,19 @@
+{
+  "item": "apoc_medical:rad_kit",
+  "tier": "standard",
+  "use_ticks": 60,
+  "target": "body",
+  "animation": "kit",
+  "load": 22,
+  "curve": {"hold": 3600, "fade": 200},
+  "effects": [
+    {"type": "apoc_medical:purge_radiation", "level": 80},
+    {"type": "apoc_medical:block_radiation", "level": 0.7},
+    {"type": "apoc_medical:suppress_radiation", "level": 1},
+    {"type": "apoc_medical:suppress_pain", "level": 1.5},
+    {"type": "apoc_medical:heal", "per_second": 0.05}
+  ],
+  "aftermath": [
+    {"type": "apoc_medical:nausea", "level": 1, "ticks": 1800}
+  ]
+}

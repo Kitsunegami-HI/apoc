@@ -56,8 +56,10 @@ public final class HudMath {
      * down. Steady, never flashing (photosensitivity rules, design doc: apoc-fx).
      */
     public static float vignette(BodyState state) {
+        if (state.down().unconscious() || state.down().faintSeconds() > 0) return 0.92f;
         BodyState.PartState head = state.parts().getFirst();
         float v = head.heavy() ? 0.45f : 0;
+        if (state.pain() >= 1f) v = Math.max(v, Math.min(0.45f, state.pain() * 0.07f));
         BodyState.Symptoms symptoms = state.feel().symptoms();
         v = Math.max(v, Math.min(1, symptoms.drowsy()) * 0.5f);
         if (symptoms.level(Symptom.FAINTNESS) > 0) v = Math.max(v, 0.6f);

@@ -3,6 +3,7 @@ package dev.apoc.medical.drug;
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Part;
@@ -53,12 +54,22 @@ import org.slf4j.Logger;
  * @param load          drug load added by each use
  */
 public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Target target, Animation animation, List<Part> parts,
-        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> cures, Map<ResourceLocation, Integer> illnesses, List<String> classes, float load, Curve curve,
-        List<Effect> effects, List<Effect> sideEffects) {
+        List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> alsoTreats, List<ResourceLocation> cures,
+        Map<ResourceLocation, Integer> illnesses, List<String> classes, float load, Curve curve,
+        List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath) {
     private static final Codec<List<Part>> PARTS = Codec.STRING.comapFlatMap(id -> {
         Part p = Part.byId(id);
         return p != null ? DataResult.success(p) : DataResult.error(() -> "No body part " + id);
     }, Part::id).listOf();
+
+    private record Tail(List<ResourceLocation> alsoTreats, List<Effect> effects, List<Effect> sideEffects, List<Aftermath> aftermath) {
+        static final MapCodec<Tail> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                ResourceLocation.CODEC.listOf().optionalFieldOf("also_treats", List.of()).forGetter(Tail::alsoTreats),
+                Effect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(Tail::effects),
+                Effect.CODEC.listOf().optionalFieldOf("side_effects", List.of()).forGetter(Tail::sideEffects),
+                Aftermath.CODEC.listOf().optionalFieldOf("aftermath", List.of()).forGetter(Tail::aftermath)
+        ).apply(i, Tail::new));
+    }
 
     public static final Codec<Drug> CODEC = RecordCodecBuilder.create(i -> i.group(
             BuiltInRegistries.ITEM.byNameCodec().fieldOf("item").forGetter(Drug::item),
@@ -75,9 +86,17 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
             Codec.STRING.listOf().optionalFieldOf("classes", List.of()).forGetter(Drug::classes),
             Codec.floatRange(0, 1000).optionalFieldOf("load", 0f).forGetter(Drug::load),
             Curve.CODEC.optionalFieldOf("curve", Curve.INSTANT).forGetter(Drug::curve),
-            Effect.CODEC.listOf().optionalFieldOf("effects", List.of()).forGetter(Drug::effects),
-            Effect.CODEC.listOf().optionalFieldOf("side_effects", List.of()).forGetter(Drug::sideEffects)
-    ).apply(i, Drug::new));
+            Tail.CODEC.forGetter(d -> new Tail(d.alsoTreats(), d.effects(), d.sideEffects(), d.aftermath()))
+    ).apply(i, (item, tier, useTicks, interruptible, target, animation, parts, treats, seeks, cures, illnesses, classes, load, curve, tail) ->
+            new Drug(item, tier, useTicks, interruptible, target, animation, parts, treats, seeks, tail.alsoTreats(), cures, illnesses, classes, load, curve, tail.effects(), tail.sideEffects(), tail.aftermath())));
+
+    /** How many ticks aftermath effects linger after {@link #curve} ends; 0 if none or curve is indefinite. */
+    public int aftermathTicks() {
+        if (curve.indefinite() || aftermath.isEmpty()) return 0;
+        int max = 0;
+        for (Aftermath a : aftermath) max = Math.max(max, a.ticks());
+        return max;
+    }
 
     public boolean allows(Part part) {
         return parts.isEmpty() || parts.contains(part);
@@ -146,7 +165,8 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         TIGHTEN(UseAnim.NONE, 2, 0.5f),
         SPLINT(UseAnim.NONE, 3, 0.5f),
         PILL(UseAnim.NONE, 1, 0.45f),
-        KIT(UseAnim.NONE, 3, 0.5f);
+        KIT(UseAnim.NONE, 3, 0.5f),
+        INJECT(UseAnim.NONE, 1, 0.4f);
 
         /** Reads {@code bandage}, the old name of {@code wrap} (before #132), as {@code wrap}, with a warning. */
         static final Codec<Animation> CODEC = Codec.STRING.comapFlatMap(Animation::byName, Animation::getSerializedName);
@@ -247,6 +267,17 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
                 ? DataResult.success(e) : DataResult.error(() -> "Unknown drug effect " + e.type() + "; known: " + EffectTypes.ALL));
     }
 
+    /** An aftermath effect that begins once the drug's curve ends and runs for {@code ticks}. */
+    public record Aftermath(ResourceLocation type, float level, float perSecond, int ticks) {
+        public static final Codec<Aftermath> CODEC = RecordCodecBuilder.<Aftermath>create(i -> i.group(
+                ResourceLocation.CODEC.fieldOf("type").forGetter(Aftermath::type),
+                Codec.FLOAT.optionalFieldOf("level", 1f).forGetter(Aftermath::level),
+                Codec.FLOAT.optionalFieldOf("per_second", 0f).forGetter(Aftermath::perSecond),
+                ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("ticks", 0).forGetter(Aftermath::ticks)
+        ).apply(i, Aftermath::new)).validate(e -> EffectTypes.ALL.contains(e.type())
+                ? DataResult.success(e) : DataResult.error(() -> "Unknown aftermath effect " + e.type() + "; known: " + EffectTypes.ALL));
+    }
+
     /** The effect kinds apoc-medical knows. */
     public static final class EffectTypes {
         /** Heals the target part (or the body) {@code per_second}; past half on a heavy part only with {@code past_cap}. */
@@ -259,6 +290,10 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         public static final ResourceLocation SUPPRESS_PAIN = ApocMedical.id("suppress_pain");
         /** Drowsiness: the edge of sight darkens, {@code level} strong (drawn by the client). */
         public static final ResourceLocation DROWSY = ApocMedical.id("drowsy");
+        /** Temporary blackout for {@code level} ticks without downing (strong detox drugs). */
+        public static final ResourceLocation FAINT = ApocMedical.id("faint");
+        /** Induces {@code level} (1 mild, 2 bad) nausea while active or in aftermath. */
+        public static final ResourceLocation NAUSEA = ApocMedical.id("nausea");
 
         /** Stops the lethal wound draining once at full strength (a surgery kit); of a part drug, on the chest. */
         public static final ResourceLocation STABILIZE = ApocMedical.id("stabilize");
@@ -278,9 +313,12 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         public static final ResourceLocation PURGE_RADIATION = ApocMedical.id("purge_radiation");
         /** As {@link #PURGE_RADIATION}, but only given to someone lying on a surgery bed. */
         public static final ResourceLocation DRIP = ApocMedical.id("drip");
+        /** While >= 0.5, suppresses radiation sickness stages and lethal effect. */
+        public static final ResourceLocation SUPPRESS_RADIATION = ApocMedical.id("suppress_radiation");
 
-        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, STABILIZE,
-                CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION, BLOCK_RADIATION, PURGE_RADIATION, DRIP);
+        public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, FAINT, NAUSEA,
+                STABILIZE, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
+                BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION);
 
         private EffectTypes() {}
     }

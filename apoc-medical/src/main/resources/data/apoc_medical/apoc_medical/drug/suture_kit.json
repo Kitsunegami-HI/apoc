@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:suture_kit",
+  "tier": "standard",
+  "use_ticks": 300,
+  "target": "part",
+  "animation": "kit",
+  "cures": ["apoc_medical:heavy_bleed", "apoc_medical:fracture"],
+  "effects": [{"type": "apoc_medical:stabilize"}]
+}

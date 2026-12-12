@@ -65,6 +65,10 @@ public final class DrugPoses {
                 set(model, item, right, -0.75f, 0.35f, 0);
                 set(model, free, !right, -0.7f - 0.35f * reach, 0.4f + 0.2f * reach, 0);
             }
+            case INJECT -> {
+                float p = use.pulse();
+                set(model, item, right, -0.5f - 0.35f * p, 0.65f, 0.2f * p);
+            }
             default -> {}
         }
     }

@@ -32,5 +32,11 @@ class DownedKeysTest {
         assertFalse(DownedKeys.allowed("key.inventory", KeyMapping.CATEGORY_INVENTORY, keys));
         assertFalse(DownedKeys.allowed("key.pickItem", KeyMapping.CATEGORY_GAMEPLAY, keys));
         assertFalse(DownedKeys.allowed("key.some_mod.cast", "key.categories.some_mod", keys));
+
+        assertFalse(DownedKeys.allowed("key.forward", KeyMapping.CATEGORY_MOVEMENT, keys, true));
+        assertFalse(DownedKeys.allowed("key.use", KeyMapping.CATEGORY_GAMEPLAY, keys, true));
+        assertFalse(DownedKeys.allowed("key.hotbar.1", KeyMapping.CATEGORY_INVENTORY, keys, true));
+        assertTrue(DownedKeys.allowed("key.chat", KeyMapping.CATEGORY_MULTIPLAYER, keys, true));
+        assertTrue(DownedKeys.allowed("key.playerlist", KeyMapping.CATEGORY_MULTIPLAYER, keys, true));
     }
 }

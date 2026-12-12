@@ -7,6 +7,7 @@ import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Lying;
 import dev.apoc.medical.illness.Illnesses;
@@ -85,6 +86,7 @@ public final class Conditions {
         Body body = Bodies.peek(player);
         if (body == null) return;
         State state = state(player);
+        body.tickShockCooldown();
         Injuries.age(body);
         if (now % BLEED_INTERVAL == 0) bleed(player);
         if (player.isDeadOrDying()) return;
@@ -93,6 +95,10 @@ public final class Conditions {
         Limbs.sprint(player, body);
         if (player.isDeadOrDying()) return;
         applyDebuffs(player);
+        if (!body.downed() && !body.fainted() && body.shockCooldown() <= 0 && dev.apoc.medical.Subsystem.DOWNED.on()
+                && !player.getAbilities().invulnerable && pain(body) >= MedicalConfig.value(MedicalConfig.PAIN_SHOCK_THRESHOLD)) {
+            Downed.faint(player, body, 20 * MedicalConfig.value(MedicalConfig.PAIN_SHOCK_SECONDS));
+        }
         if (now % BodySync.INTERVAL == 0) BodySync.send(player, false);
     }
 

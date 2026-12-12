@@ -89,6 +89,15 @@ public final class DrugHands implements IClientItemExtensions {
                 turn = 70;
                 tip = -30;
             }
+            case INJECT -> {
+                float p = use.pulse();
+                x = 0.24f - 0.1f * p;
+                y = -0.38f - 0.08f * p;
+                z = -0.68f - 0.08f * p;
+                turn = 25;
+                tip = -55 - 20 * p;
+                scale = 0.75f;
+            }
             default -> {
                 return false;
             }

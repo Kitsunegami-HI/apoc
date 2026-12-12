@@ -217,10 +217,18 @@ public final class BodyHud {
         int cx = g.guiWidth() / 2, y = g.guiHeight() / 2 + 16;
         BodyState.DownState down = state.down();
         if (down.downed()) {
-            Component text = Component.translatable("apoc_medical.hud.downed", HudMath.clock(down.downedSeconds()));
+            Component text = Component.translatable(down.unconscious() ? "apoc_medical.hud.unconscious" : "apoc_medical.hud.downed",
+                    HudMath.clock(down.downedSeconds()));
             g.drawCenteredString(font, text, cx, y, 0xFFE03030);
             if (down.rescue() > 0) bar(g, cx, y + 11, down.rescue(), Component.translatable("apoc_medical.hud.being_rescued"));
             else g.drawCenteredString(font, Component.translatable("apoc_medical.hud.downed.hint"), cx, y + 11, 0xFFA0A0A0);
+            int hintY = down.rescue() > 0 ? y + 30 : y + 22;
+            g.drawCenteredString(font, Component.translatable("apoc_medical.hud.give_up_hint", MedicalKeys.OPEN.getTranslatedKeyMessage()),
+                    cx, hintY, 0xFF808080);
+        } else if (down.faintSeconds() > 0) {
+            Component text = Component.translatable("apoc_medical.hud.fainted", HudMath.clock(down.faintSeconds()));
+            g.drawCenteredString(font, text, cx, y, 0xFFE0A040);
+            if (down.rescue() > 0) bar(g, cx, y + 11, down.rescue(), Component.translatable("apoc_medical.hud.being_rescued"));
         } else if (state.rescuing() > 0) {
             bar(g, cx, y, state.rescuing(), Component.translatable("apoc_medical.hud.rescuing"));
         } else if (player.getUseItem().getItem() instanceof ScannerItem) {

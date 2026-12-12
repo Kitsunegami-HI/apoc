@@ -1,0 +1,10 @@
+{
+  "item": "apoc_medical:tactical_kit",
+  "tier": "standard",
+  "use_ticks": 50,
+  "target": "part",
+  "animation": "kit",
+  "load": 8,
+  "curve": {"rise": 10, "hold": 100, "fade": 10},
+  "effects": [{"type": "apoc_medical:heal", "per_second": 1.1, "past_cap": true}]
+}

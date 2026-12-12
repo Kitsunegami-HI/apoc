@@ -3,6 +3,7 @@ package dev.apoc.medical.net;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.client.ClientTreatment;
+import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.Treatments;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -64,6 +65,17 @@ public final class TreatPackets {
         }
     }
 
+    /** Give up while downed or unconscious, bleeding out immediately. */
+    public record GiveUp() implements CustomPacketPayload {
+        public static final Type<GiveUp> TYPE = new Type<>(ApocMedical.id("give_up"));
+        static final StreamCodec<RegistryFriendlyByteBuf, GiveUp> STREAM_CODEC = StreamCodec.unit(new GiveUp());
+
+        @Override
+        public Type<GiveUp> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * A use from the screen: {@code user} uses {@code item} on {@code part} of {@code patient} (entity ids; -1 for a patient
      * gone), taking {@code length} ticks from now; 0 when it ended (done or stopped). Sent to both.
@@ -84,10 +96,10 @@ public final class TreatPackets {
         }
     }
 
-    /** New packets of their own channel version; apoc-medical's older ones are in {@link BodySync}. 2: whom to operate on, not which bed at. */
+    /** New packets of their own channel version; apoc-medical's older ones are in {@link BodySync}. 2: whom to operate on, not which bed at. 3: give up while downed. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("2")
+        event.registrar(ApocMedical.MODID).versioned("3")
                 .playToServer(UseOnPart.TYPE, UseOnPart.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user) Treatments.request(user, p.patient(), p.slot(), Part.byId(p.part()));
                 })
@@ -96,6 +108,9 @@ public final class TreatPackets {
                 })
                 .playToServer(Cancel.TYPE, Cancel.STREAM_CODEC, (p, context) -> {
                     if (context.player() instanceof ServerPlayer user) Treatments.cancel(user);
+                })
+                .playToServer(GiveUp.TYPE, GiveUp.STREAM_CODEC, (p, context) -> {
+                    if (context.player() instanceof ServerPlayer user && Downed.is(user)) Downed.bleedOut(user);
                 })
                 .playToClient(Under.TYPE, Under.STREAM_CODEC, (p, context) -> ClientTreatment.under(p));
     }

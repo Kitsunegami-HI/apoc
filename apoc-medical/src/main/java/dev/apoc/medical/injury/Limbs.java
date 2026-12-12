@@ -1,22 +1,29 @@
 package dev.apoc.medical.injury;
 
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.drug.Drugs;
 import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageType;
@@ -27,11 +34,14 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Disabled arms and legs (#112), on the server. They still count as heavily hurt ({@link Conditions}); on top of that:
@@ -64,6 +74,11 @@ public final class Limbs {
     public static final ResourceLocation NO_JUMP = ApocMedical.id("legs_disabled_no_jump");
     /** A jump or a sprint on a disabled leg: in {@code #apoc_medical:lingering}, so it is no new hit on a lethal wound. */
     public static final ResourceKey<DamageType> STRAIN = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("strain"));
+    /** The noise a fractured leg shifting makes on jumping or falling ({@link NoiseEvent}). */
+    public static final ResourceLocation FRACTURE_NOISE = ApocMedical.id("fracture");
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, ApocMedical.MODID);
+    private static final Supplier<SoundEvent> FRACTURE_STRAIN = SOUNDS.register("fracture_strain",
+            () -> SoundEvent.createVariableRangeEvent(ApocMedical.id("fracture_strain")));
     /** Vanilla's per level: slowness on walking speed, weakness on attack damage, mining fatigue on attack speed. */
     static final double SLOWNESS = 0.15, WEAKNESS = 4, FATIGUE_ATTACK = 0.1;
 
@@ -71,6 +86,10 @@ public final class Limbs {
     private static final Map<ServerPlayer, int[]> SPRINTING = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Limbs() {}
+
+    public static void register(IEventBus modBus) {
+        SOUNDS.register(modBus);
+    }
 
     /** Both legs disabled and nothing dulling the pain enough to stand on them: the player crawls. */
     public static boolean cannotStand(Body body) {
@@ -164,27 +183,65 @@ public final class Limbs {
     }
 
     /**
-     * One strain on the disabled legs (shared between them if both are): {@code strainDamage}, booked as a hit on them,
-     * so it goes on to the trunk, and {@code strainPain} more pain on each. Nothing with no disabled leg, while downed,
-     * or for a player who cannot be hurt. Public for GameTests.
+     * One strain on disabled or fractured legs: {@code strainDamage} booked on them and {@code strainPain} added.
+     * Fractured legs also make a bone-shift sound and post a {@link NoiseEvent}. Public for GameTests.
      */
     public static void strain(ServerPlayer player) {
         Body body = Bodies.peek(player);
-        if (body == null || body.downed() || player.getAbilities().invulnerable || player.isDeadOrDying()) return;
-        boolean left = body.disabled(Part.LEFT_LEG), right = body.disabled(Part.RIGHT_LEG);
-        if (!left && !right) return;
+        if (body == null || body.downed() || body.fainted() || player.getAbilities().invulnerable || player.isDeadOrDying()) return;
+        float leftFrac = fractureFactor(body, Part.LEFT_LEG, 1f, 0.5f);
+        float rightFrac = fractureFactor(body, Part.RIGHT_LEG, 1f, 0.5f);
+        float leftFactor = body.disabled(Part.LEFT_LEG) ? 1f : leftFrac;
+        float rightFactor = body.disabled(Part.RIGHT_LEG) ? 1f : rightFrac;
+        float sum = leftFactor + rightFactor;
+        if (sum <= 0) return;
         float[] shares = new float[Part.COUNT];
-        float share = left && right ? 0.5f : 1;
-        if (left) shares[Part.LEFT_LEG.ordinal()] = share;
-        if (right) shares[Part.RIGHT_LEG.ordinal()] = share;
-        float damage = (float) (double) MedicalConfig.value(MedicalConfig.STRAIN_DAMAGE);
+        if (leftFactor > 0) shares[Part.LEFT_LEG.ordinal()] = leftFactor / sum;
+        if (rightFactor > 0) shares[Part.RIGHT_LEG.ordinal()] = rightFactor / sum;
+        float damage = (float) (double) MedicalConfig.value(MedicalConfig.STRAIN_DAMAGE) * Math.max(leftFactor, rightFactor);
         DamagePipeline.hurtDirectly(player, Reconciler.settle(player), Conditions.source(player, STRAIN), shares, damage);
         if (player.isDeadOrDying()) return;
+        addStrainPain(body, leftFactor, rightFactor);
+        fractureNoise(player, Math.max(leftFrac, rightFrac));
+    }
+
+    /** Falling on fractured legs multiplies fall damage, adds pain, and makes noise. */
+    @SubscribeEvent
+    static void fall(LivingIncomingDamageEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !event.getSource().is(DamageTypeTags.IS_FALL)
+                || !(event.getAmount() > 0) || !Subsystem.FRACTURES.on() || player.getAbilities().invulnerable) return;
+        Body body = Bodies.peek(player);
+        if (body == null || body.downed() || body.fainted()) return;
+        float leftFrac = fractureFactor(body, Part.LEFT_LEG, 1f, 0.4f);
+        float rightFrac = fractureFactor(body, Part.RIGHT_LEG, 1f, 0.4f);
+        float fracMax = Math.max(leftFrac, rightFrac);
+        if (fracMax <= 0) return;
+        float mult = 1f + (float) (MedicalConfig.value(MedicalConfig.FRACTURE_FALL_FACTOR) - 1.0) * fracMax;
+        event.setAmount(event.getAmount() * mult);
+        addStrainPain(body, leftFrac, rightFrac);
+        fractureNoise(player, fracMax);
+    }
+
+    private static float fractureFactor(Body body, Part leg, float untreated, float treated) {
+        if (!Subsystem.FRACTURES.on()) return 0f;
+        Wound fracture = body.wound(leg, Injuries.FRACTURE);
+        return fracture == null ? 0f : fracture.treated() ? treated : untreated;
+    }
+
+    private static void addStrainPain(Body body, float leftFactor, float rightFactor) {
         Injury pain = Injuries.get(Injuries.PAIN);
         float points = (float) (double) MedicalConfig.value(MedicalConfig.STRAIN_PAIN);
         if (pain == null || !(pain.effects().pain() > 0) || !(points > 0)) return;
-        if (left) body.deepenWound(Part.LEFT_LEG, Injuries.PAIN, points / pain.effects().pain());
-        if (right) body.deepenWound(Part.RIGHT_LEG, Injuries.PAIN, points / pain.effects().pain());
+        if (leftFactor > 0) body.deepenWound(Part.LEFT_LEG, Injuries.PAIN, points * leftFactor / pain.effects().pain());
+        if (rightFactor > 0) body.deepenWound(Part.RIGHT_LEG, Injuries.PAIN, points * rightFactor / pain.effects().pain());
+    }
+
+    private static void fractureNoise(ServerPlayer player, float factor) {
+        if (factor <= 0) return;
+        player.level().playSound(null, player.blockPosition(), FRACTURE_STRAIN.get(), SoundSource.PLAYERS,
+                0.7f, 0.9f + 0.2f * player.getRandom().nextFloat());
+        NoiseEvent.post(player.serverLevel(), player.position(),
+                (float) (factor * MedicalConfig.value(MedicalConfig.FRACTURE_LOUDNESS)), FRACTURE_NOISE, player);
     }
 
     /** The arm behind a hand, by the player's main hand setting. */

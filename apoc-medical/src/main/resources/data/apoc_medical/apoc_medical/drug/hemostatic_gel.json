@@ -1,0 +1,9 @@
+{
+  "item": "apoc_medical:hemostatic_gel",
+  "tier": "potent",
+  "use_ticks": 70,
+  "target": "part",
+  "animation": "wrap",
+  "load": 12,
+  "treats": ["apoc_medical:heavy_bleed"]
+}

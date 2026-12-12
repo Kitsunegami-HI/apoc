@@ -44,9 +44,9 @@ public final class BodySync {
      * when joining instead of failing on a packet later. 2: the drug use motions (#132) added animations, which
      * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
      * 4: the infection's symptoms (#187). 5: where a drug goes has what it cures as well (the surgery kit, #135).
-     * 6: symptoms by name (M2.5). 7: two more of them. 8: three more.
+     * 6: symptoms by name (M2.5). 7: two more of them. 8: three more. 9: unconscious coma and temporary faint.
      */
-    static final String VERSION = "8";
+    static final String VERSION = "9";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {
@@ -69,10 +69,12 @@ public final class BodySync {
     public static BodyState state(ServerPlayer player, Body body) {
         List<BodyState.PartState> parts = new ArrayList<>(Part.COUNT);
         for (Part p : Part.ALL) parts.add(part(body, p));
-        BodyState.DownState down = new BodyState.DownState(body.downed(), seconds(body.downed() ? body.downedTicks() : 0), body.lethal(),
-                seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0), body.stabilized(), round(Rescue.progress(player)));
+        BodyState.DownState down = new BodyState.DownState(body.downed(), body.unconscious(),
+                seconds(body.downed() ? body.downedTicks() : 0), seconds(body.fainted() ? body.faintTicks() : 0),
+                body.lethal(), seconds(body.lethal() && !body.downed() ? body.lethalTicks() : 0),
+                body.stabilized(), round(Rescue.progress(player)));
         ServerPlayer helping = Rescue.helping(player);
-        BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && Conditions.canSprint(player),
+        BodyState.Feel feel = new BodyState.Feel(round(Conditions.pain(body)), !body.downed() && !body.fainted() && Conditions.canSprint(player),
                 Conditions.breathless(player), helping == null ? 0 : round(Rescue.progress(helping)),
                 new BodyState.Symptoms(felt(body), round(Drugs.level(body, Drug.EffectTypes.DROWSY, null))));
         return new BodyState(List.copyOf(parts), feel, down);

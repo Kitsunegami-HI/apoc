@@ -10,6 +10,7 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.MedicalApi;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
@@ -163,8 +164,8 @@ public final class MedicalGameTests {
         h.assertTrue(player.getLastHurtByMob() == shooter, "the shooter is not the last attacker");
         h.assertTrue(player.getCombatTracker().getDeathMessage().getContents() instanceof TranslatableContents t
                 && t.getKey().equals("death.attack.arrow"), "the combat tracker did not record the arrow: " + player.getCombatTracker().getDeathMessage());
-        // 7 to the head kills at 20 health only through apoc-medical; the death must still be vanilla's own.
-        hurt(player, arrowAt(player, 1.6, 0, shooter), 7);
+        // Head at zero kills outright when downed is disabled; see RescueGameTests for coma when downed is on.
+        MedicalConfig.without(Subsystem.DOWNED, () -> hurt(player, arrowAt(player, 1.6, 0, shooter), 7));
         h.assertTrue(player.isDeadOrDying(), "the head gave out and the player lives: " + Bodies.of(player));
         TestEvents.Death death = TestEvents.death(player);
         h.assertTrue(death != null, "the player died without a death event going ahead");
@@ -433,6 +434,8 @@ public final class MedicalGameTests {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         body.set(Part.HEAD, 0.1f);
+        body.setLethal(true);
+        body.setStabilized(true);
         Bodies.apply(player, body);
         body.addWound(Part.HEAD, Injuries.HEAVY_BLEED, 1);
         ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 60, "spawnInvulnerableTime");
@@ -458,7 +461,7 @@ public final class MedicalGameTests {
     public static void totemsWorkByDefault(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
-        hurt(player, arrowAt(player, 1.6, 0, null), 10);
+        MedicalConfig.without(Subsystem.DOWNED, () -> hurt(player, arrowAt(player, 1.6, 0, null), 10));
         h.assertFalse(player.isDeadOrDying(), "the totem did not save the player");
         h.assertTrue(player.getMainHandItem().isEmpty(), "the totem was not used up");
         Body body = Bodies.of(player);
@@ -477,7 +480,7 @@ public final class MedicalGameTests {
     public static void packRuleDisablesTotems(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TOTEM_OF_UNDYING));
-        MedicalConfig.withPackRules(true, false, () -> hurt(player, arrowAt(player, 1.6, 0, null), 10));
+        MedicalConfig.without(Subsystem.DOWNED, () -> MedicalConfig.withPackRules(true, false, () -> hurt(player, arrowAt(player, 1.6, 0, null), 10)));
         h.assertTrue(player.isDeadOrDying(), "a disabled totem saved the player");
         // The inventory has been dropped by now; the statistic says whether the totem went off.
         h.assertTrue(player.getStats().getValue(Stats.ITEM_USED.get(Items.TOTEM_OF_UNDYING)) == 0, "a disabled totem was used up");

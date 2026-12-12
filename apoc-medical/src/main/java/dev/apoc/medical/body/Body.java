@@ -60,6 +60,12 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private final Map<ResourceLocation, Wound>[] wounds = new Map[Part.COUNT];
     private float maxHealth = BASE_HEALTH;
     private boolean downed;
+    /** Unconscious while downed (head at zero): lies flat, sees blur, cannot move or act. */
+    private boolean unconscious;
+    /** Ticks left in a temporary blackout (pain shock, strong drug) without being downed. */
+    private int faintTicks;
+    /** Ticks before pain shock can strike again after waking. Not saved. */
+    private int shockCooldown;
     /** Ticks left before a downed player bleeds out. */
     private int downedTicks;
     /**
@@ -169,9 +175,9 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return Part.BASE_TOTAL * maxHealth / BASE_HEALTH;
     }
 
-    /** Dead: the head is at zero, or apoc-medical has decided this damage kills (a fall that empties the chest). */
+    /** Dead: the head is at zero (unless held in unconscious coma while downed), or apoc-medical has decided this damage kills. */
     public boolean dead() {
-        return fatal || hp[HEAD] <= 0;
+        return fatal || !downed && hp[HEAD] <= 0;
     }
 
     /** Marks the body dead whatever is left in it; health-giving {@link #fitTo} clears it (a totem). */
@@ -185,6 +191,48 @@ public final class Body implements INBTSerializable<CompoundTag> {
 
     public void setDowned(boolean downed) {
         this.downed = downed;
+        if (!downed) unconscious = false;
+    }
+
+    /** Unconscious while downed (head at zero): immobilized and unable to use items. */
+    public boolean unconscious() {
+        return downed && unconscious;
+    }
+
+    public void setUnconscious(boolean unconscious) {
+        this.unconscious = unconscious;
+    }
+
+    /** Temporarily blacked out (pain shock or drug), without being downed. */
+    public boolean fainted() {
+        return !downed && faintTicks > 0;
+    }
+
+    public int faintTicks() {
+        return faintTicks;
+    }
+
+    public void setFaintTicks(int ticks) {
+        this.faintTicks = Math.max(0, ticks);
+    }
+
+    /** Counts down one tick of a temporary blackout; whether the player wakes this tick. */
+    public boolean tickFaint() {
+        if (downed || faintTicks <= 0) return false;
+        faintTicks--;
+        return faintTicks == 0;
+    }
+
+    public int shockCooldown() {
+        return shockCooldown;
+    }
+
+    public void setShockCooldown(int ticks) {
+        this.shockCooldown = Math.max(0, ticks);
+    }
+
+    public void tickShockCooldown() {
+        if (shockCooldown > 0) shockCooldown--;
     }
 
     /** Ticks left before a downed player bleeds out. */
@@ -546,6 +594,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
         tag.put("parts", parts);
         tag.putFloat("max_health", maxHealth);
         tag.putBoolean("downed", downed);
+        if (unconscious) tag.putBoolean("unconscious", true);
+        if (faintTicks > 0) tag.putInt("faint_ticks", faintTicks);
         tag.putInt("downed_ticks", downedTicks);
         tag.putBoolean("fatal", fatal);
         tag.putBoolean("lethal", lethal);
@@ -584,6 +634,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
             hp[p.ordinal()] = parts.contains(p.id(), Tag.TAG_FLOAT) ? Math.max(0, Math.min(parts.getFloat(p.id()), max(p))) : max(p);
         }
         downed = tag.getBoolean("downed");
+        unconscious = tag.getBoolean("unconscious");
+        faintTicks = Math.max(0, tag.getInt("faint_ticks"));
         downedTicks = Math.max(0, tag.getInt("downed_ticks"));
         fatal = tag.getBoolean("fatal");
         lethal = tag.getBoolean("lethal");
