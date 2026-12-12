@@ -33,13 +33,22 @@ public final class TestTiles {
      * hole), one colour and depth everywhere. As an estimated tile is (no chunk surveyed) unless {@code surveyed}.
      */
     public static TerrainTile tile(ShardPos pos, int lod, Heights heights, int colour, int depth, boolean surveyed) {
+        return tile(pos, lod, heights, (x, z) -> colour, depth, surveyed);
+    }
+
+    /** As {@link #tile(ShardPos, int, Heights, int, int, boolean)}, with the colour by sample too. */
+    public static TerrainTile tile(ShardPos pos, int lod, Heights heights, Heights colours, boolean surveyed) {
+        return tile(pos, lod, heights, colours, 0, surveyed);
+    }
+
+    private static TerrainTile tile(ShardPos pos, int lod, Heights heights, Heights colours, int depth, boolean surveyed) {
         int side = TerrainTile.side(lod), n = side * side;
         short[] h = new short[n];
         byte[] c = new byte[n], d = new byte[n];
         for (int z = 0; z < side; z++) {
             for (int x = 0; x < side; x++) {
                 h[z * side + x] = (short) heights.at(x, z);
-                c[z * side + x] = (byte) colour;
+                c[z * side + x] = (byte) colours.at(x, z);
                 d[z * side + x] = (byte) depth;
             }
         }
