@@ -2,6 +2,7 @@ package dev.apoc.map.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.apoc.map.ApocMap;
+import dev.apoc.map.TerrainLayer;
 import dev.apoc.map.TerrainTile;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -62,7 +63,7 @@ final class TileTextures {
         Ready ready = ready(key, tile);
         if (ready != null) return ready.id();
         Held held = HELD.get(key);
-        NativeImage image = paint(tile);
+        NativeImage image = paint(tile, key.layer() == TerrainLayer.ESTIMATED);
         if (held != null && held.texture.getPixels() != null && held.texture.getPixels().getWidth() == tile.side()) {
             held.texture.setPixels(image);
             held.texture.upload();
@@ -82,11 +83,15 @@ final class TileTextures {
         return id;
     }
 
-    static NativeImage paint(TerrainTile tile) {
+    /** The tile's picture; {@code estimated}: faded and hatched ({@link MapShading#estimated}). */
+    static NativeImage paint(TerrainTile tile, boolean estimated) {
         int side = tile.side();
         NativeImage image = new NativeImage(side, side, true);
         for (int z = 0; z < side; z++) {
-            for (int x = 0; x < side; x++) image.setPixelRGBA(x, z, MapShading.abgr(MapShading.argb(tile, x, z)));
+            for (int x = 0; x < side; x++) {
+                int argb = MapShading.argb(tile, x, z);
+                image.setPixelRGBA(x, z, MapShading.abgr(estimated ? MapShading.estimated(argb, x, z) : argb));
+            }
         }
         return image;
     }
