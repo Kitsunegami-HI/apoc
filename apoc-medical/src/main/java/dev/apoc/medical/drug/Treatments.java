@@ -48,7 +48,9 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * doing anything else, going down or out, parting from the patient or moving the drug stops it. When it is done the part
  * is checked again, and only then is the item spent and the drug put to work. Surgery ({@link Surgery}) is a surgery kit
  * used this way on a patient lying on a surgery bed; the screen's surgery button picks the kit from the user's inventory
- * ({@link #operate}). Getting off the bed stops it, and being hurt does.
+ * ({@link #operate}). Getting off the bed stops it, and being hurt does. Whether a use is surgery is decided as it begins
+ * and kept: a surgery ends as that surgery or, if the part no longer needs it (another has done it), as nothing, nothing
+ * spent; a plain use ends as a plain use, however the patient lies by then.
  *
  * <p>Nobody is asked or protected: a patient who minds walks off, and an overdose is the players' own business (the
  * owner's rule, #152: what players should mind themselves is left to them).
@@ -68,7 +70,7 @@ public final class Treatments {
         final ResourceLocation drug;
         final Part part;
         final int length;
-        /** A surgery kit on a part only surgery helps, the patient on a bed: it needs them to stay there. */
+        /** Begun as surgery ({@link Drugs.On#surgery}): it needs the patient to stay on the bed, and ends as surgery or not at all. */
         final boolean surgery;
         int done;
 
@@ -144,11 +146,10 @@ public final class Treatments {
 
     /** Checks that the drug can go on the part now, and begins its use; why it did not, or null. */
     private static @Nullable Component start(ServerPlayer user, ServerPlayer patient, int slot, ItemStack stack, ResourceLocation id, Drug drug, Part part) {
-        Body body = Reconciler.settle(patient);
-        boolean bed = Lying.is(patient);
-        if (Drugs.chooseOn(body, id, drug, part, bed) instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
+        Drugs.Choice choice = Drugs.chooseOn(Reconciler.settle(patient), id, drug, part, Lying.is(patient));
+        if (choice instanceof Drugs.Nothing nothing) return refuse(user, nothing.reason());
         if (Radiation.needsBed(patient, drug)) return refuse(user, Component.translatable("apoc_medical.drug.needs_bed"));
-        boolean surgery = bed && Surgery.kit(stack) && Surgery.needed(part, BodySync.part(body, part), body.lethal());
+        boolean surgery = choice instanceof Drugs.On on && on.surgery();
         begin(user, new Treatment(user, patient, slot, stack.getItem(), id, part, Drugs.useTicks(Math.max(1, drug.useTicks()), Downed.is(user)), surgery));
         return null;
     }
@@ -254,17 +255,24 @@ public final class Treatments {
     }
 
     /**
-     * The use is done: the part checked once more, the drug goes on (operating, for a surgery kit on a patient on a bed)
-     * and the item is spent (not a tourniquet taken off).
+     * The use is done, as what it began as. A surgery: the part checked once more, and if it still needs it the kit
+     * operates; if not, nothing is done or spent. A plain use: the part checked once more as off a bed, the drug goes on.
+     * Either way the item is spent once used (not a tourniquet taken off).
      */
     private static void finish(ServerPlayer user, ServerPlayer patient, Treatment t) {
         Drug drug = t.drug();
         if (drug == null) return;
-        if (Drugs.chooseOn(Reconciler.settle(patient), t.drug, drug, t.part, Lying.is(patient)) instanceof Drugs.Nothing nothing) {
+        Drugs.Result result;
+        if (t.surgery) {
+            result = Drugs.operate(user, patient, t.drug, t.part);
+            if (result == Drugs.Result.NOTHING) user.displayClientMessage(Component.translatable("apoc_medical.surgery.nothing_here"), true);
+        } else if (Drugs.chooseOn(Reconciler.settle(patient), t.drug, drug, t.part, false) instanceof Drugs.Nothing nothing) {
             user.displayClientMessage(nothing.reason(), true);
             return;
+        } else {
+            result = Drugs.administer(user, patient, t.drug, t.part);
         }
-        if (Drugs.administer(user, patient, t.drug, t.part) != Drugs.Result.USED || user.getAbilities().instabuild) return;
+        if (result != Drugs.Result.USED || user.getAbilities().instabuild) return;
         ItemStack stack = slot(user, t.slot);
         ItemStack whole = stack.copy();
         if (stack.isDamageableItem()) stack.hurtAndBreak(1, user.serverLevel(), user, item -> breaks(user, whole));

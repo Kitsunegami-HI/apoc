@@ -109,8 +109,15 @@ public final class Drugs {
     /** What a use of {@code drug} by {@code player} would go on, or why there is nothing to use it on. */
     public sealed interface Choice permits On, Nothing {}
 
-    /** Use it on {@code part} (null for a body or self drug); {@code takeOff}: the use takes the drug off that part instead. */
-    public record On(@Nullable Part part, boolean takeOff) implements Choice {}
+    /**
+     * Use it on {@code part} (null for a body or self drug); {@code takeOff}: the use takes the drug off that part instead;
+     * {@code surgery}: it is a surgery kit operating on the part, the patient on a surgery bed ({@link Surgery}).
+     */
+    public record On(@Nullable Part part, boolean takeOff, boolean surgery) implements Choice {
+        On(@Nullable Part part, boolean takeOff) {
+            this(part, takeOff, false);
+        }
+    }
 
     /** Nothing to use it on; the reason is a line for the player. */
     public record Nothing(Component reason) implements Choice {}
@@ -142,7 +149,7 @@ public final class Drugs {
                 best = part;
             }
         }
-        if (best != null) return new On(best, false);
+        if (best != null) return new On(best, false, operates(body, drug, best, bed));
         if (drug.curve().indefinite()) {
             for (Part part : Part.ALL) if (on(body, id, part)) return new On(part, true);
         }
@@ -160,7 +167,7 @@ public final class Drugs {
         }
         Component why = whyNot(body, drug, part, bed);
         if (why != null) return new Nothing(why);
-        return new On(drug.target() == Drug.Target.PART ? part : null, false);
+        return drug.target() == Drug.Target.PART ? new On(part, false, operates(body, drug, part, bed)) : new On(null, false);
     }
 
     private static @Nullable Component whyNot(Body body, Drug drug, Part part, boolean bed) {
@@ -213,43 +220,59 @@ public final class Drugs {
         TAKEN_OFF
     }
 
+    /*
+     * What a use is (surgery or not, and for surgery on which part) is decided when it begins, from {@link #choose} or
+     * {@link #chooseOn} with the patient on a bed or not, and kept: a plain use ends as a plain use however the patient
+     * lies by then ({@link #administer}), and a surgery ends as surgery on its part or not at all ({@link #operate}).
+     */
+
     /**
-     * {@code player} uses the drug {@code id} (the item's use has finished): adds its load and puts it to work on the
-     * chosen part, or takes it off.
+     * {@code player} uses the drug {@code id} (the item's use has finished), a plain use: puts it to work on the part
+     * chosen now as off a bed, or takes it off. A use in hand that began as surgery ends by {@link #operate} instead.
      */
     public static Result administer(ServerPlayer player, ResourceLocation id) {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(player);
-        boolean bed = Lying.is(player);
-        return administer(player, player, body, id, drug, choose(body, id, drug, bed), bed);
+        return administer(player, player, body, id, drug, choose(body, id, drug, false));
     }
 
     /**
-     * {@code user} uses the drug {@code id} on {@code patient}'s {@code part}, as chosen on the medical screen (#135),
-     * if it can go there now ({@link #chooseOn}); a drug taken off goes back to the user.
+     * {@code user} uses the drug {@code id} on {@code patient}'s {@code part}, as chosen on the medical screen (#135), a
+     * plain use, if it can go there now ({@link #chooseOn}, as off a bed); a drug taken off goes back to the user.
      */
     public static Result administer(ServerPlayer user, ServerPlayer patient, ResourceLocation id, Part part) {
         Drug drug = byId.get(id);
         if (drug == null) return Result.NOTHING;
         Body body = Reconciler.settle(patient);
-        boolean bed = Lying.is(patient);
-        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part, bed), bed);
+        return administer(user, patient, body, id, drug, chooseOn(body, id, drug, part, false));
+    }
+
+    /**
+     * {@code user} ends a surgery with the kit {@code id} on {@code patient}'s {@code part}, one that began as surgery: only
+     * if the patient still lies on a surgery bed and the part still needs it (someone else may have done it meanwhile).
+     * Otherwise nothing is done and nothing spent ({@link Result#NOTHING}).
+     */
+    public static Result operate(ServerPlayer user, ServerPlayer patient, ResourceLocation id, Part part) {
+        Drug drug = byId.get(id);
+        if (drug == null || !Lying.is(patient)) return Result.NOTHING;
+        Body body = Reconciler.settle(patient);
+        return chooseOn(body, id, drug, part, true) instanceof On on && on.surgery() ? administer(user, patient, body, id, drug, on) : Result.NOTHING;
     }
 
     /**
      * The use goes on. The same drug again while it works refreshes the dose; once its main effect is over (only an
      * aftermath left, if that), the new dose replaces the old one and works afresh, what it does at full strength too. A
-     * surgery kit on a patient lying on a bed operates on the part as well ({@link Surgery#operate}).
+     * surgery operates on the part as well ({@link Surgery#operate}).
      */
-    private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice, boolean bed) {
+    private static Result administer(ServerPlayer user, ServerPlayer patient, Body body, ResourceLocation id, Drug drug, Choice choice) {
         if (!(choice instanceof On on) || Radiation.needsBed(patient, drug)) return Result.NOTHING;
         if (on.takeOff()) {
             body.drugs().removeIf(d -> d.same(id, on.part()));
             giveBack(user, drug);
             return Result.TAKEN_OFF;
         }
-        boolean operates = operates(body, drug, on.part(), bed);
+        boolean operates = on.surgery();
         if (Subsystem.OVERDOSE.on()) body.setDrugLoad(body.drugLoad() + drug.load());
         Dose existing = null;
         for (Dose d : body.drugs()) if (d.same(id, on.part())) existing = d;

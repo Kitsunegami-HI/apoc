@@ -128,16 +128,88 @@ public final class SurgeryGameTests {
         body.set(Part.LEFT_LEG, 0);
         body.set(Part.ABDOMEN, 1);
         ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
-        kit.finishUsingItem(h.getLevel(), player);
+        inHand(h, player, kit);
         h.assertTrue(!body.lethal() && body.fraction(Part.CHEST) >= 0.1f && kit.getDamageValue() == 1, "the lethal wound should be over, a charge spent: " + body);
         h.assertTrue(body.disabled(Part.LEFT_LEG), "one use did the leg too: " + body);
-        kit.finishUsingItem(h.getLevel(), player);
+        inHand(h, player, kit);
         h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && body.heavy(Part.LEFT_LEG) && kit.getDamageValue() == 2,
                 "the leg should be back to a tenth, a second charge spent: " + body);
-        kit.finishUsingItem(h.getLevel(), player);
+        inHand(h, player, kit);
         h.assertTrue(kit.getDamageValue() == 2 && Math.abs(body.hp(Part.ABDOMEN) - 1) < 1e-3f, "a kit with nothing to operate on was spent, or did a part that works: " + body);
         leave(player);
         h.succeed();
+    }
+
+    /**
+     * A use in hand that began as surgery on a bed stays surgery: got off the bed before it is done, it does nothing and
+     * spends nothing, not even on another wound a kit could see to; the next use, off the bed, is a plain one.
+     */
+    @GameTest(template = EMPTY)
+    public static void handSurgeryOffTheBedMidway(GameTestHelper h) {
+        ServerPlayer player = lying(h);
+        Body body = Bodies.of(player);
+        body.set(Part.LEFT_LEG, 0);
+        body.addWound(Part.RIGHT_ARM, Injuries.FRACTURE, 1);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, kit);
+        kit.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        player.stopRiding();
+        kit.finishUsingItem(h.getLevel(), player);
+        player.stopUsingItem();
+        h.assertTrue(kit.getDamageValue() == 0 && body.disabled(Part.LEFT_LEG) && body.wound(Part.RIGHT_ARM, Injuries.FRACTURE) != null,
+                "off the bed midway, the surgery turned into something else or spent the kit: " + body);
+        inHand(h, player, kit);
+        h.assertTrue(kit.getDamageValue() == 1 && body.disabled(Part.LEFT_LEG) && body.wound(Part.RIGHT_ARM, Injuries.FRACTURE) == null,
+                "a plain use off the bed should set the arm and leave the leg: " + body);
+        leave(player);
+        h.succeed();
+    }
+
+    /** A kit begun on someone off a bed, stopping a lethal wound's drain, only stops it, though they lie down before it is done. */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void lyingDownKeepsAStabilisation(GameTestHelper h) {
+        ServerPlayer patient = survivor(h), medic = survivor(h);
+        Body body = lethal(patient);
+        body.setLethalTicks(4000);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        medic.getInventory().setItem(0, kit);
+        is(h, Treatments.request(medic, patient.getId(), 0, Part.CHEST), null, "a kit on the chest of a lethal wound, off a bed");
+        bed(h);
+        lie(h, patient, FOOT);
+        h.assertTrue(Lying.is(patient) && Treatments.underWay(medic), "the patient did not lie down, or that stopped the medic");
+        h.runAtTickTime(215, () -> {
+            h.assertTrue(body.lethal() && body.stabilized() && kit.getDamageValue() == 1, "the drain should be stopped, the wound not ended, a charge spent: " + body);
+            leave(patient);
+            leave(medic);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Two medics on one part at zero: the first brings it back; the second's surgery finds nothing to operate on and spends
+     * nothing, not even on a wound the leg took in between that a kit could see to.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 300)
+    public static void twoMedicsOneCharge(GameTestHelper h) {
+        ServerPlayer patient = lying(h), one = survivor(h), two = survivor(h);
+        Body body = Bodies.of(patient);
+        body.set(Part.LEFT_LEG, 0);
+        ItemStack first = new ItemStack(MedicalItems.SURGERY_KIT.get()), second = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        one.getInventory().setItem(0, first);
+        two.getInventory().setItem(0, second);
+        is(h, operate(one, patient, Part.LEFT_LEG), null, "the leg, by one");
+        h.runAtTickTime(10, () -> is(h, operate(two, patient, Part.LEFT_LEG), null, "the leg, by two"));
+        h.runAtTickTime(205, () -> {
+            h.assertTrue(Math.abs(body.fraction(Part.LEFT_LEG) - 0.1f) < 0.02f && first.getDamageValue() == 1 && Treatments.underWay(two),
+                    "the first should be done, the second not yet: " + body);
+            body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
+        });
+        h.runAtTickTime(230, () -> {
+            h.assertTrue(!Treatments.underWay(two) && second.getDamageValue() == 0 && body.wound(Part.LEFT_LEG, Injuries.HEAVY_BLEED) != null,
+                    "the second surgery spent a charge or turned into a plain treatment: " + second.getDamageValue() + ", " + body);
+            for (ServerPlayer p : List.of(patient, one, two)) leave(p);
+            h.succeed();
+        });
     }
 
     /**
@@ -437,6 +509,14 @@ public final class SurgeryGameTests {
         Downed.enter(player, body, player.damageSources().generic());
         Downed.revive(player, null);
         return body;
+    }
+
+    /** A whole use of {@code kit} in {@code player}'s hand: begun (where it goes is decided then) and done at once. */
+    private static void inHand(GameTestHelper h, ServerPlayer player, ItemStack kit) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, kit);
+        kit.use(h.getLevel(), player, InteractionHand.MAIN_HAND);
+        kit.finishUsingItem(h.getLevel(), player);
+        player.stopUsingItem();
     }
 
     /** The surgery button, pressed by {@code user} on {@code patient}'s {@code part}. */
