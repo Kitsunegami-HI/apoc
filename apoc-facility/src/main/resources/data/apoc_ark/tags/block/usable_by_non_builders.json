@@ -8,6 +8,9 @@
     "apoc_facility:keycard_reader",
     "apoc_facility:emergency_exit_button",
     "apoc_facility:barrier_gate",
-    "apoc_facility:military_tent_wall"
+    "apoc_facility:military_tent_wall",
+    "apoc_facility:heavy_bunker_door",
+    "apoc_facility:hermetic_blast_door",
+    "apoc_facility:heavy_bulkhead_door"
   ]
 }

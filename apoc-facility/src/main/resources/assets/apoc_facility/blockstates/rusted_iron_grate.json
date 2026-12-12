@@ -1,0 +1,44 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "apoc_facility:block/rusted_iron_grate_post"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/rusted_iron_grate_side"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/rusted_iron_grate_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/rusted_iron_grate_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/rusted_iron_grate_side",
+        "y": 270
+      }
+    }
+  ]
+}

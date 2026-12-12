@@ -1,22 +1,23 @@
-"""Generates Structure #7: Soviet-Style Multi-Level Underground Bunker (Woodland + Desert, 13 Jigsaw tiles).
+"""Generates Structure #7: Abandoned Soviet Underground Bunker (64 x 59 x 64 multi-tile Jigsaw, Woodland + Desert).
 
-Architecture (64 x 59 x 64 across 4 vertical tiers, X=0..63, Y=-43..15, Z=0..63):
-- Surface Entry Blockhouse & Vertical Spiral Shaft (ty=3, tile_0_3_0, Y=-11..15):
-  Camouflaged concrete pavilion with reinforced blast hood, radio post, barred freight core,
-  perimetral fortifications (sandbags, jersey barriers, hedgehogs, razor wire), ZERO HMG/mortar.
-- Level B1 (ty=2, 4 tiles, Y=-21..-12, walk Y=-18):
-  Narrow 3-wide ribbed Soviet spine corridors, Blast Checkpoint, NBC Decontamination,
-  Duty Officer Room, Garrison Barracks, Field Infirmary, Canteen & Kitchen,
-  Vault #1 (Food & Ration Reserve, armory_grate_door + key apoc_facility:military_storage),
-  Quartermaster & Air Filtration, B1->B2 U-turn staircase.
-- Level B2 (ty=1, 4 tiles, Y=-31..-22, walk Y=-28):
-  Diesel Generator Hall & Fuel Depot, Large Underground Warehouse, Tactical War Room,
-  Gunsmith Maintenance Bay, Vault #2 (Heavy Weapons Armory, vault_steel_door + key apoc_facility:military_armory),
-  B2->B3 U-turn staircase.
-- Level B3 (ty=0, 4 tiles, Y=-43..-32, walk Y=-40, 8-block vault height):
-  Deep Security Checkpoint, Hazmat Prep & Observation Gallery,
-  Vault #3 (Bunker Core, blast_airlock_door + Red Keycard apoc_facility:bunker_core),
-  Vault #4 (Deep Magitech Containment, blast_airlock_door + Purple Keycard apoc_facility:magitech_containment).
+Vertical architecture (preserved 64x59x64 envelope across 13 Jigsaw tiles <= 48^3):
+- Surface (tile_0_3_0, Y=-2..15, walk=1, ground_level=2):
+  Brutalist entry headhouse (3x3 heavy_bulkhead_door), guard duty booth, electrical alcove,
+  inner airlock (2x3 hermetic_blast_door), camo canopy & comms mast, down stair to B1.
+- B1 (ty=2 upper, walk=-8, floor=-9): Security Pass Office, Decon Washroom w/ rusted_iron_grate drain,
+  Medical Triage Bay, Cold Storage, Electrical Substation, Vault #1 (STORAGE key), down stair to B2.
+- B2 (ty=2 lower, walk=-15, floor=-16): Tight 3-high Soviet dado corridors, Conscript Barracks,
+  Underground Canteen, Political Officer Archive, Drainage Sump Room, down stair to B3.
+- B3 (ty=1 upper, walk=-22, floor=-23): Radio Interception & Crypto, Containment Medical Isolation,
+  Munitions Quartermaster, Vault #2 (ARMORY key), down stair to B4.
+- B4 (ty=1 lower, walk=-30, floor=-31): 5-high Diesel Power & Turbine Hall (3x3 bulkhead + catwalk),
+  Pump & Control Room, Red Emergency Corridor, Vault #3 (RED keycard), down stair to B5.
+- B5 (ty=0, walk=-40, floor=-41): Deep Containment Spine (3x3 bulkhead + 2x3 blast door),
+  Cryo-Bio Lab, Hazmat Equipment Bunker, Deep Security Control,
+  6-high Vault #4 (PURPLE keycard + central radiation_source r=11).
+
+Outputs INTACT templates only (template_pool uses minecraft:empty weight=1); RuinProcessor generates
+damaged variants at worldgen/testing time using #apoc_facility:ruin/walls and #ruin/mounted tags.
 """
 from __future__ import annotations
 
@@ -34,6 +35,7 @@ from nbt_writer import (
     audit_blockstates,
     auto_connect_cells,
     encode_root_compound,
+    loot_marks,
     nbt_compound,
     nbt_int,
     nbt_list,
@@ -48,6 +50,16 @@ MIN_X, MAX_X = 0, 63
 MIN_Y, MAX_Y = -43, 15
 MIN_Z, MAX_Z = 0, 63
 
+# Clockwise horizontal perpendicular (matches Minecraft Direction.getClockWise())
+CW_DELTA = {
+    "north": (1, 0),
+    "east": (0, 1),
+    "south": (-1, 0),
+    "west": (0, -1),
+}
+
+CCW_DELTA = {d: (-dx, -dz) for d, (dx, dz) in CW_DELTA.items()}
+
 SEARCHABLE_CONTAINERS = {
     "apoc_facility:equipment_crate",
     "apoc_facility:ammo_crate",
@@ -61,6 +73,12 @@ SEARCHABLE_CONTAINERS = {
     "apoc_facility:ammo_shelf",
     "apoc_facility:medicine_cabinet",
     "apoc_facility:steel_wardrobe",
+}
+
+UNLOCKED_BUNKER_DOORS = {
+    "apoc_facility:heavy_bunker_door",
+    "apoc_facility:hermetic_blast_door",
+    "apoc_facility:heavy_bulkhead_door",
 }
 
 
@@ -90,6 +108,58 @@ class BunkerWorld:
     def clear_air(self, x0: int, y0: int, z0: int, x1: int, y1: int, z1: int) -> None:
         self.fill(x0, y0, z0, x1, y1, z1, "minecraft:air")
 
+    def carve_space(self, x0: int, z0: int, x1: int, z1: int, walk_y: int, height: int = 3,
+                    floor_block: str = "minecraft:gray_concrete", dado_walls: bool = True) -> None:
+        """Carves a Soviet underground room/corridor with lower dado concrete walls and concrete upper walls."""
+        lx0, lx1 = min(x0, x1), max(x0, x1)
+        lz0, lz1 = min(z0, z1), max(z0, z1)
+        # Floor
+        for z in range(lz0, lz1 + 1):
+            for x in range(lx0, lx1 + 1):
+                cur = self.get(x, walk_y - 1, z)[0]
+                if cur not in INDESTRUCTIBLE_BLOCKS:
+                    self.set(x, walk_y - 1, z, floor_block)
+        # Interior air
+        self.clear_air(lx0, walk_y, lz0, lx1, walk_y + height - 1, lz1)
+        # Perimeter walls: dado concrete at walk_y, weathered_concrete above (without overwriting air or indestructible)
+        if dado_walls:
+            for z in range(lz0 - 1, lz1 + 2):
+                for x in range(lx0 - 1, lx1 + 2):
+                    if lx0 <= x <= lx1 and lz0 <= z <= lz1:
+                        continue
+                    for dy in range(height):
+                        wy = walk_y + dy
+                        cur = self.get(x, wy, z)[0]
+                        if cur in ("minecraft:air", "minecraft:structure_void") or cur in INDESTRUCTIBLE_BLOCKS:
+                            continue
+                        self.set(x, wy, z, "apoc_facility:bunker_dado_concrete" if dy == 0 else "apoc_facility:weathered_concrete")
+
+    def carve_stair(self, x0: int, x1: int, z_start: int, y_start_floor: int, steps: int,
+                    z_dir: int = 1, headroom: int = 4) -> None:
+        """Carves an underground concrete & dado staircase descending along +Z or -Z."""
+        facing = "north" if z_dir > 0 else "south"
+        stair_props = {"facing": facing, "half": "bottom", "shape": "straight"}
+        lx0, lx1 = min(x0, x1), max(x0, x1)
+        for s in range(steps):
+            z = z_start + s * z_dir
+            y_step = y_start_floor - s
+            # Side dado & concrete cheeks
+            for x in (lx0 - 1, lx1 + 1):
+                for dy in range(headroom + 2):
+                    wy = y_step + dy
+                    if wy > MAX_Y:
+                        continue
+                    cur = self.get(x, wy, z)[0]
+                    if cur not in ("minecraft:air", "minecraft:structure_void") and cur not in INDESTRUCTIBLE_BLOCKS:
+                        self.set(x, wy, z, "apoc_facility:bunker_dado_concrete" if dy <= 1 else "apoc_facility:weathered_concrete")
+            # Solid step backing & stair block & generous headroom
+            for x in range(lx0, lx1 + 1):
+                for by in range(y_step - 2, y_step):
+                    if by >= MIN_Y and self.get(x, by, z)[0] not in INDESTRUCTIBLE_BLOCKS:
+                        self.set(x, by, z, "apoc_facility:weathered_concrete")
+                self.set(x, y_step, z, "apoc_facility:bunker_dado_concrete_stairs", stair_props)
+                self.clear_air(x, y_step + 1, z, x, min(MAX_Y, y_step + headroom), z)
+
     def place_door(self, x: int, y: int, z: int, name: str, facing: str, hinge: str = "left",
                    lock_categories: list[str] | None = None, lock_mode: str = "key") -> None:
         lower_nbt = None
@@ -108,6 +178,49 @@ class BunkerWorld:
         self.set(x, y + 1, z, name, {
             "facing": facing, "half": "upper", "hinge": hinge, "open": "false", "powered": "false",
         })
+
+    def place_heavy_door_1x2(self, x: int, y: int, z: int, facing: str, hinge: str = "left") -> None:
+        self.place_door(x, y, z, "apoc_facility:heavy_bunker_door", facing, hinge=hinge)
+
+    def place_heavy_door_2x2(self, x: int, y: int, z: int, facing: str) -> None:
+        dx, dz = CW_DELTA[facing]
+        self.place_heavy_door_1x2(x, y, z, facing, hinge="left")
+        self.place_heavy_door_1x2(x + dx, y, z + dz, facing, hinge="right")
+
+    def place_hermetic_2x3(self, x: int, y: int, z: int, facing: str) -> None:
+        dx, dz = CW_DELTA[facing]
+        rows = ("bottom", "middle", "top")
+        for col, hinge in enumerate(("left", "right")):
+            cx, cz = x + dx * col, z + dz * col
+            for dy, rname in enumerate(rows):
+                self.set(cx, y + dy, cz, "apoc_facility:hermetic_blast_door", {
+                    "facing": facing, "open": "false", "hinge": hinge, "row": rname,
+                })
+
+    def place_bulkhead_3x3(self, x: int, y: int, z: int, facing: str) -> None:
+        dx, dz = CW_DELTA[facing]
+        rows = ("bottom", "middle", "top")
+        cols = ("left", "center", "right")
+        for col, cname in enumerate(cols):
+            cx, cz = x + dx * col, z + dz * col
+            for dy, rname in enumerate(rows):
+                self.set(cx, y + dy, cz, "apoc_facility:heavy_bulkhead_door", {
+                    "facing": facing, "open": "false", "col": cname, "row": rname,
+                })
+
+    def place_tall_locker(self, x: int, y: int, z: int, facing: str, nbt: dict) -> None:
+        self.set(x, y, z, "apoc_facility:tall_locker_bottom", {"facing": facing}, nbt)
+        self.set(x, y + 1, z, "apoc_facility:tall_locker_top", {"facing": facing})
+
+    def place_weapon_case(self, x: int, y: int, z: int, facing: str, nbt: dict) -> None:
+        dx, dz = CCW_DELTA[facing]
+        self.set(x, y, z, "apoc_facility:weapon_case_left", {"facing": facing}, nbt)
+        self.set(x + dx, y, z + dz, "apoc_facility:weapon_case_right", {"facing": facing})
+
+    def place_hospital_bed(self, x: int, y: int, z: int, facing: str) -> None:
+        dx, _, dz = OPEN_DELTA[facing]
+        self.set(x, y, z, "apoc_facility:military_hospital_bed_head", {"facing": facing})
+        self.set(x - dx, y, z - dz, "apoc_facility:military_hospital_bed_foot", {"facing": facing})
 
     def place_reader(self, x: int, y: int, z: int, facing: str, lock_categories: list[str]) -> None:
         nbt = {
@@ -137,7 +250,7 @@ class BunkerWorld:
         if not (MIN_X <= x <= MAX_X and MIN_Y <= y <= MAX_Y and MIN_Z <= z <= MAX_Z):
             return False
         name, props, _ = self.get(x, y, z)
-        if name in NON_COLLIDING_PASSABLE:
+        if name in NON_COLLIDING_PASSABLE or name in UNLOCKED_BUNKER_DOORS:
             return True
         if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
             return True
@@ -156,38 +269,67 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
     t = THEMES[theme_name]
     b = BunkerWorld()
 
-    stair_n = {"facing": "north", "half": "bottom", "shape": "straight"}
-    stair_s = {"facing": "south", "half": "bottom", "shape": "straight"}
-    stair_e = {"facing": "east", "half": "bottom", "shape": "straight"}
-    stair_w = {"facing": "west", "half": "bottom", "shape": "straight"}
-    sub_wall = t["wall_accent"]
+    # ==============================================================================================================
+    # 0. Monolithic Underground Concrete Mass (Y=-43..-3, X=3..60, Z=3..60)
+    # ==============================================================================================================
+    b.fill(3, -43, 3, 60, -3, 60, "apoc_facility:weathered_concrete")
 
     # ==============================================================================================================
-    # 1. Surface Entry Blockhouse & Perimeter (tile_0_3_0: X=0..31, Y=-11..15, Z=0..31, Y=0 ground flush)
+    # 1. Surface Entry Headhouse & Perimeter (tile_0_3_0: X=0..31, Y=-2..15, Z=0..31, Y=0 ground flush)
     # ==============================================================================================================
-    # Buried foundation apron + full 11-block skirt beneath blockhouse so slopes never expose air gaps
-    b.fill(7, -11, 7, 24, -1, 24, "apoc_facility:weathered_concrete")
-    b.fill(11, -3, 2, 19, -1, 6, "apoc_facility:weathered_concrete")
+    b.fill(6, -2, 6, 25, -1, 25, "apoc_facility:weathered_concrete")
+    b.fill(11, -2, 1, 19, -1, 6, "apoc_facility:weathered_concrete")
     for z in range(1, 7):
         for x in range(12, 19):
             b.set(x, 0, z, "minecraft:gray_concrete" if 13 <= x <= 17 else t["path_edge"])
     b.clear_air(11, 1, 1, 19, 10, 6)
 
-    # Surface concrete entry blockhouse X=7..24, Y=0..6, Z=7..24
+    # Brutalist Headhouse X=7..24, Y=0..6, Z=7..24
     b.fill(7, 0, 7, 24, 0, 24, "minecraft:gray_concrete")
     b.fill(7, 1, 7, 24, 6, 24, "apoc_facility:weathered_concrete")
-    b.clear_air(8, 1, 8, 23, 4, 23)
-    for cx, cz in ((7, 7), (24, 7), (7, 24), (24, 24)):
-        b.fill(cx, 1, cz, cx, 6, cz, "minecraft:gray_concrete")
-    # Sloped concrete blast hood over North doorway (X=13..17, Z=6..7) + sally checkpoint
-    b.fill(13, 4, 6, 17, 5, 7, "apoc_facility:weathered_concrete")
+    # Partition rooms with interior concrete/dado walls
+    b.carve_space(13, 8, 18, 12, 1, height=4, floor_block="minecraft:gray_concrete")  # Entry Vestibule
+    b.carve_space(8, 8, 11, 13, 1, height=3, floor_block="minecraft:gray_concrete")   # Guard Booth
+    b.carve_space(20, 8, 23, 12, 1, height=3, floor_block="minecraft:gray_concrete")  # Switchboard Alcove
+    b.carve_space(13, 14, 18, 14, 1, height=4, floor_block="minecraft:gray_concrete") # Stair Landing Head
+
+    # North Main 3x3 Heavy Bulkhead Entrance (Z=7, X=14..16, Y=1..3)
     b.clear_air(14, 1, 7, 16, 3, 7)
+    b.place_bulkhead_3x3(14, 1, 7, "north")
     b.set(13, 3, 6, "apoc_facility:emergency_beacon", {"facing": "north", "state": "on"})
     b.set(17, 3, 6, "apoc_facility:emergency_beacon", {"facing": "north", "state": "on"})
     b.set(15, 4, 6, "apoc_facility:military_sign", {"facing": "north", "symbol": "radiation"})
     b.set(14, 4, 6, "apoc_facility:security_camera", {"facing": "north", "state": "on"})
 
-    # Surface perimeter defenses round entry pavilion (NO HMG / NO Mortar)
+    # Doors into Guard Booth & Switchboard + Airlock into Stair Head
+    b.clear_air(12, 1, 10, 12, 2, 10)
+    b.place_heavy_door_1x2(12, 1, 10, "east", hinge="left")
+    b.set(12, 2, 9, "apoc_facility:boarded_window", {"facing": "east"})
+    b.clear_air(19, 1, 10, 19, 2, 10)
+    b.place_heavy_door_1x2(19, 1, 10, "west", hinge="right")
+
+    # Inner Airlock 2x3 Hermetic Blast Door + Blast Vent Cluster over it
+    b.clear_air(15, 1, 13, 16, 3, 13)
+    b.place_hermetic_2x3(15, 1, 13, "north")
+    b.set(15, 4, 13, "apoc_facility:blast_vent_cluster", {"facing": "north"})
+    b.set(16, 4, 13, "apoc_facility:blast_vent_cluster", {"facing": "north"})
+    b.set(17, 3, 12, "apoc_facility:soviet_gauge_panel", {"facing": "north", "state": "on"})
+    b.set(14, 3, 12, "apoc_facility:bunker_wall_clock", {"facing": "north", "state": "off"})
+    b.set(15, 4, 10, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.set(16, 4, 10, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+
+    # Surface Guard Booth & Switchboard furnishings + Surface Containers (base=10)
+    b.set(8, 1, 8, "apoc_facility:radio_station", {"facing": "south", "state": "on"})
+    b.set(9, 1, 8, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
+    b.set(8, 2, 10, "apoc_facility:soviet_gauge_panel", {"facing": "east", "state": "on"})
+    b.set(8, 1, 12, "apoc_facility:steel_footlocker", {"facing": "east"}, loot_marks(base=10))
+    b.set(10, 1, 13, "apoc_facility:ration_box", {"facing": "north"}, loot_marks(base=10))
+    b.set(23, 1, 8, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
+    b.set(23, 2, 10, "apoc_facility:soviet_gauge_panel", {"facing": "west", "state": "on"})
+    b.set(22, 1, 12, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=12))
+    b.set(21, 1, 9, "apoc_facility:scattered_papers", {"facing": "south"})
+
+    # Surface perimeter defenses & brutalist vent tower/camo net (NO HMG / NO Mortar)
     for x in (8, 9, 10, 11, 19, 20, 21, 22):
         b.set(x, 1, 5, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     for x in (6, 25):
@@ -196,12 +338,8 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
     b.set(18, 1, 3, "apoc_facility:czech_hedgehog", {"facing": "north"})
     b.set(12, 1, 5, "apoc_facility:jersey_barrier", {"facing": "north"})
     b.set(18, 1, 5, "apoc_facility:jersey_barrier", {"facing": "north"})
-    b.set(13, 1, 2, "apoc_facility:warning_post", {"facing": "north"})
-    b.set(17, 1, 2, "apoc_facility:warning_post", {"facing": "north"})
     for rx in (7, 8, 9, 21, 22, 23):
         b.set(rx, 1, 4, "apoc_facility:razor_wire", {"facing": "north"})
-
-    # Camouflage canopy & brutalist comms mast atop surface roof (X=8..23, Y=7..15, Z=8..23)
     for rx in (8, 15, 23):
         for rz in (8, 15, 23):
             b.fill(rx, 7, rz, rx, 9, rz, "minecraft:iron_bars")
@@ -212,490 +350,506 @@ def build_variant(theme_name: str) -> tuple[BunkerWorld, list[dict]]:
     b.set(21, 15, 20, "apoc_facility:comms_antenna", {"facing": "north"})
     b.set(20, 12, 20, "apoc_facility:broadcast_speaker", {"facing": "west", "state": "off"})
     b.set(22, 12, 20, "apoc_facility:broadcast_speaker", {"facing": "east", "state": "off"})
-    b.set(15, 7, 8, "apoc_facility:floodlight", {"facing": "north", "state": "on"})
+    b.set(20, 8, 19, "apoc_facility:blast_vent_cluster", {"facing": "north"})
 
-    # Guard post room inside North-West & North-East of entry pavilion (Y=1 walk surface)
-    b.set(9, 1, 8, "apoc_facility:radio_station", {"facing": "south", "state": "on"})
-    b.set(10, 1, 8, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
-    b.set(9, 1, 10, "apoc_facility:folding_chair", {"facing": "north"})
-    b.set(8, 1, 12, "apoc_facility:steel_footlocker", {"facing": "east"})           # unlocked container #1
-    b.set(8, 1, 20, "apoc_facility:equipment_crate", {"facing": "east"})            # unlocked container #2
-    b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"})          # unlocked container #3
-    b.set(23, 2, 9, "apoc_facility:tall_locker_top", {"facing": "west"})
-    b.set(23, 1, 13, "apoc_facility:ammo_crate", {"facing": "west"})                # unlocked container #4
-    b.set(21, 2, 8, "apoc_facility:military_bulletin_board", {"facing": "south"})
-    b.set(22, 1, 8, "apoc_facility:fire_extinguisher", {"facing": "south"})
-    b.set(9, 4, 9, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(21, 4, 10, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(15, 4, 8, "apoc_facility:exit_sign", {"facing": "south", "state": "on"})
-    b.set(15, 4, 22, "apoc_facility:vent_duct", {"facing": "north"})
+    # Surface -> B1 Stairwell (X=15..17, Z=15..23, y_step = 0..-8, drops into B1 walk=-8)
+    b.carve_stair(15, 17, 15, 0, 9, z_dir=1, headroom=5)
 
     # ==============================================================================================================
-    # 2. Monolithic 2-Layer Indestructible Subterranean Hull (X=0..63, Y=-43..-12, Z=0..63)
+    # 2. Level B1 (walk=-8, floor=-9, ty=2 upper) — Airlock, Security, Decon, Triage, Logistics, Substation, Vault #1
     # ==============================================================================================================
-    # Outer shell concrete across the entire subterranean cuboid, then structural floors separating tiers
-    b.fill(0, -43, 0, 63, -12, 63, "apoc_facility:reinforced_bunker_concrete")
-    # Inner 2nd lining layer on outer perimeter walls & ceilings/floors of subterranean hull
-    b.fill(1, -42, 1, 62, -13, 62, "apoc_facility:reinforced_armor_lining")
-    # Inter-tier structural concrete interiors carved tier by tier below
+    # B1 Arrival Foyer (4 high for blast_vent_cluster over 2x3 hermetic blast door)
+    b.carve_space(13, 24, 19, 29, -8, height=4)
+    b.set(13, -6, 25, "apoc_facility:soviet_gauge_panel", {"facing": "east", "state": "on"})
+    b.set(19, -6, 25, "apoc_facility:bunker_wall_clock", {"facing": "west", "state": "off"})
+    b.set(16, -5, 27, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # ==============================================================================================================
-    # 3. Pre-carve B1 structural shell + Shaft Collar, then carve Continuous Entry Spiral Shaft (Y=1 down to -18)
-    # ==============================================================================================================
-    b.fill(2, -19, 2, 61, -19, 61, "apoc_facility:weathered_concrete")
-    b.fill(2, -18, 2, 61, -14, 61, "apoc_facility:weathered_concrete")
+    # B1 West-East Spine Corridor (3 wide Z=31..33, 3 high Y=-8..-6)
+    b.carve_space(6, 31, 55, 33, -8, height=3)
+    # 2x3 Hermetic Blast Door between Foyer and B1 Spine (X=15..16, Z=30, Y=-8..-6)
+    b.clear_air(15, -8, 30, 16, -6, 30)
+    b.place_hermetic_2x3(15, -8, 30, "north")
+    b.set(15, -5, 29, "apoc_facility:blast_vent_cluster", {"facing": "south"})
+    b.set(16, -5, 29, "apoc_facility:blast_vent_cluster", {"facing": "south"})
 
-    # Reinforce shaft collar Y=-19..0 around X=10..21, Z=10..21 (open East at B1 level only at X=20..21, Z=12..13, Y=-18..-16)
-    b.fill(10, -19, 10, 21, -1, 21, "apoc_facility:reinforced_bunker_concrete")
-    b.fill(11, -19, 11, 20, 0, 20, "apoc_facility:reinforced_armor_lining")
-    b.clear_air(12, -18, 12, 19, 4, 19)
-    b.fill(12, -19, 12, 19, -19, 19, "apoc_facility:reinforced_floor_plate")
-    b.fill(14, -18, 14, 17, 3, 17, "minecraft:iron_bars")
-    b.fill(15, -18, 15, 16, 3, 16, "minecraft:air")
-    b.set(15, -18, 15, "apoc_facility:metal_catwalk", {"facing": "north"})
-    b.set(16, -18, 15, "apoc_facility:metal_catwalk", {"facing": "north"})
-    b.set(15, -18, 16, "apoc_facility:metal_catwalk", {"facing": "north"})
-    b.set(16, -18, 16, "apoc_facility:metal_catwalk", {"facing": "north"})
-    b.fill(15, -17, 15, 16, 3, 16, "minecraft:chain", {"axis": "y"})
-    # North-West entry archway from guard room Y=1 into stair landing (12..13, 1, 12..13)
-    b.clear_air(12, 1, 10, 13, 4, 11)
-    b.fill(12, 0, 12, 13, 0, 13, "apoc_facility:weathered_concrete")
-    b.set(13, 3, 10, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    # 19-step wide spiral concrete flight from feet Y=1 down to B1 feet Y=-18 (stairs at Y=feet-1):
-    # Flight A (North Z=12..13, Eastbound X=14..17: stairs at 0..-3, exit West to top landing 12..13 Y=0)
-    for i, sx in enumerate((14, 15, 16, 17)):
-        st_y = 0 - i
-        b.fill(sx, st_y, 12, sx, st_y, 13, "apoc_facility:weathered_concrete_stairs", stair_w)
-    b.fill(18, -4, 12, 19, -4, 13, "apoc_facility:weathered_concrete")
-    # Flight B (East X=18..19, Southbound Z=14..17: stairs at -4..-7 -> SE landing -8)
-    for i, sz in enumerate((14, 15, 16, 17)):
-        st_y = -4 - i
-        b.fill(18, st_y, sz, 19, st_y, sz, "apoc_facility:weathered_concrete_stairs", stair_n)
-    b.fill(18, -8, 18, 19, -8, 19, "apoc_facility:weathered_concrete")
-    # Flight C (South Z=18..19, Westbound X=17..14: stairs at -8..-11 -> SW landing -12)
-    for i, sx in enumerate((17, 16, 15, 14)):
-        st_y = -8 - i
-        b.fill(sx, st_y, 18, sx, st_y, 19, "apoc_facility:weathered_concrete_stairs", stair_e)
-    b.fill(12, -12, 18, 13, -12, 19, "apoc_facility:weathered_concrete")
-    # Flight D (West X=12..13, Northbound Z=17..14: stairs at -12..-15 -> NW landing -16)
-    for i, sz in enumerate((17, 16, 15, 14)):
-        st_y = -12 - i
-        b.fill(12, st_y, sz, 13, st_y, sz, "apoc_facility:weathered_concrete_stairs", stair_s)
-    b.fill(12, -16, 12, 13, -16, 13, "apoc_facility:weathered_concrete")
-    # Flight E (North Z=12..13, X=14..16: stairs at -16..-18, exiting onto B1 bottom floor 17..19 Y=-19)
-    b.fill(14, -16, 12, 14, -16, 13, "apoc_facility:weathered_concrete_stairs", stair_w)
-    b.fill(15, -17, 12, 15, -17, 13, "apoc_facility:weathered_concrete_stairs", stair_w)
-    b.fill(16, -18, 12, 16, -18, 13, "apoc_facility:weathered_concrete_stairs", stair_w)
-    # Landing lamps and emergency beacons mounted flush on outer shaft collar walls over landings
-    b.set(19, -1, 12, "apoc_facility:industrial_lamp", {"facing": "west", "state": "on"})
-    b.set(19, -5, 19, "apoc_facility:emergency_beacon", {"facing": "north", "state": "on"})
-    b.set(12, -9, 19, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(12, -13, 12, "apoc_facility:emergency_beacon", {"facing": "east", "state": "on"})
-    # East exit archway from shaft into B1 checkpoint
-    b.clear_air(20, -18, 12, 21, -16, 13)
+    # Partition bulkhead double door along B1 Spine at X=29 (stays clear of seam X=31/32)
+    b.fill(29, -8, 31, 29, -6, 33, "apoc_facility:weathered_concrete")
+    b.clear_air(29, -8, 31, 29, -7, 32)
+    b.place_heavy_door_2x2(29, -8, 32, "west")  # west cw is north -> places at Z=32 (left) and Z=31 (right)
+    b.fill(40, -8, 31, 40, -6, 33, "apoc_facility:weathered_concrete")
+    b.clear_air(40, -8, 31, 40, -7, 32)
+    b.place_heavy_door_2x2(40, -8, 32, "west")
 
-    # ==============================================================================================================
-    # 4. LEVEL B1 (Y=-21..-12, floor Y=-19, walk Y=-18, ceiling Y=-14/-13)
-    # ==============================================================================================================
+    # Conduit pipes & cable trays along B1 Spine
+    for x in (8, 12, 18, 22, 26, 34, 38, 44, 48, 52):
+        b.set(x, -7, 31, "apoc_facility:bunker_wall_pipes", {"facing": "south"})
+        b.set(x, -6, 32, "apoc_facility:bunker_cable_tray", {"facing": "north"})
+    for lx in (9, 17, 25, 35, 45, 53):
+        b.set(lx, -6, 33, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on" if lx != 35 else "broken"})
 
-    # --- B1 Spine Corridors (narrow 3-wide Soviet brutalist corridors) ---
-    # N-S Spine along X=29..31 (tile seam 31<->32 sits right beside E-W connectors!) -> let's span X=14..16 Z=22..45 & X=29..32 Z=14..35 & Z=15..17 X=20..56
-    b.clear_air(22, -18, 15, 58, -14, 17)   # North main E-W corridor (passes cleanly across X=31<->32 at Z=15..17)
-    b.clear_air(22, -18, 11, 29, -14, 18)   # B1 Reception & Blast Checkpoint hall
-    b.clear_air(14, -18, 18, 16, -14, 46)   # West N-S narrow spine corridor (crosses Z=31<->32 cleanly at X=14..16 -> straight to Food Reserve!)
-    b.clear_air(15, -18, 33, 56, -14, 35)   # South E-W narrow spine corridor (crosses X=31<->32 cleanly at Z=33..35 -> SE Stairwell!)
-    b.clear_air(45, -18, 16, 47, -14, 35)   # East N-S connector corridor (crosses Z=31<->32 at X=45..47)
+    # B1 Room 1: Security Pass Office (X=6..11, Z=15..28) + link to Arrival Foyer
+    b.carve_space(6, 15, 11, 28, -8, height=3)
+    b.clear_air(12, -8, 25, 12, -7, 25)
+    b.place_heavy_door_1x2(12, -8, 25, "east", hinge="left")
+    b.set(6, -8, 16, "apoc_facility:folding_table", {"facing": "south"})
+    b.set(7, -8, 16, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
+    b.set(6, -7, 20, "apoc_facility:soviet_gauge_panel", {"facing": "east", "state": "on"})
+    b.set(6, -7, 24, "apoc_facility:bunker_wall_clock", {"facing": "east", "state": "broken"})
+    b.set(8, -8, 16, "apoc_facility:steel_wardrobe", {"facing": "south"}, loot_marks(base=16))
+    b.set(10, -8, 16, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=14))
+    b.set(9, -6, 22, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B1 Ribbed Archway Pillars & Ducts every 4 blocks along main corridors
-    for ax in (24, 30, 36, 42, 48, 54):
-        b.set(ax, -14, 15, "apoc_facility:vent_duct", {"facing": "north"})
-        b.set(ax, -14, 17, "apoc_facility:vent_duct", {"facing": "south"})
-        b.set(ax, -14, 16, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    for az in (20, 26, 32, 38, 44):
-        b.set(14, -14, az, "apoc_facility:vent_duct", {"facing": "west"})
-        b.set(16, -14, az, "apoc_facility:vent_duct", {"facing": "east"})
-        b.set(15, -14, az, "apoc_facility:industrial_lamp", {"facing": "west", "state": "on"})
-    for ax in (18, 25, 32, 39, 46, 52):
-        b.set(ax, -14, 33, "apoc_facility:vent_duct", {"facing": "north"})
-        b.set(ax, -14, 35, "apoc_facility:vent_duct", {"facing": "south"})
-        b.set(ax, -14, 34, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    for az in (21, 27, 31):
-        b.set(46, -14, az, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B1 Room 2: Decontamination Washroom (X=21..30, Z=15..28) w/ rusted_iron_grate drain
+    b.carve_space(21, 15, 30, 28, -8, height=3)
+    b.carve_space(25, 29, 26, 30, -8, height=3)
+    b.clear_air(25, -8, 29, 26, -7, 29)
+    b.place_heavy_door_2x2(25, -8, 29, "north")
+    for gz in range(17, 27):
+        b.set(25, -10, gz, "apoc_facility:weathered_concrete")
+        b.set(25, -9, gz, "apoc_facility:rusted_iron_grate")
+    b.set(21, -8, 16, "apoc_facility:hazmat_rack", {"facing": "east"})
+    b.set(21, -8, 20, "apoc_facility:barracks_washbasin", {"facing": "east"})
+    b.set(29, -8, 16, "apoc_facility:first_aid_kit", {"facing": "west"}, loot_marks(base=16))
+    b.place_tall_locker(29, -8, 18, "west", loot_marks(base=16))
+    b.set(29, -8, 22, "apoc_facility:transit_case", {"facing": "west"}, loot_marks(base=16))
+    b.set(26, -6, 21, "apoc_facility:industrial_lamp", {"facing": "north", "state": "broken"})
 
-    # B1 Checkpoint Room (tile_0_2_0, X=22..29, Z=11..18) + NBC Decontamination (X=3..9, Z=11..28) + Duty Officer (X=18..29, Z=3..10)
-    b.clear_air(20, -18, 12, 23, -15, 13)
-    b.set(24, -18, 12, "apoc_facility:ballistic_shield_wall", {"facing": "west"})
-    b.set(24, -18, 13, "apoc_facility:sandbag", {"facing": "west", "layers": "2", "damaged": "false"})
-    b.set(22, -16, 11, "apoc_facility:exit_sign", {"facing": "south", "state": "on"})
-    b.set(29, -16, 14, "apoc_facility:military_sign", {"facing": "west", "symbol": "hazard"})
-    b.set(28, -18, 11, "apoc_facility:fire_extinguisher", {"facing": "south"})
-    b.set(25, -18, 11, "apoc_facility:ammo_crate", {"facing": "south"})                # unlocked container #5
+    # B1 North-East Branch & Triage + Logistics (tile_1_2_0)
+    b.carve_space(42, 10, 44, 30, -8, height=3)
+    b.carve_space(34, 10, 40, 24, -8, height=3)  # Triage
+    b.clear_air(41, -8, 16, 41, -7, 16)
+    b.place_heavy_door_1x2(41, -8, 16, "east", hinge="left")
+    b.place_hospital_bed(35, -8, 13, "south")
+    b.place_hospital_bed(38, -8, 13, "south")
+    b.set(36, -6, 13, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
+    b.set(35, -8, 20, "apoc_facility:medicine_cabinet", {"facing": "east"}, loot_marks(base=18))
+    b.set(35, -8, 22, "apoc_facility:first_aid_kit", {"facing": "east"}, loot_marks(base=16))
 
-    # B1 NBC Decontamination (X=3..9, Z=12..28) connected to spine at X=14 via narrow passage Z=24..25
-    b.clear_air(3, -18, 12, 9, -14, 28)
-    b.clear_air(10, -18, 24, 13, -16, 25)
-    b.set(3, -18, 13, "apoc_facility:hazmat_rack", {"facing": "east"})
-    b.set(3, -18, 15, "apoc_facility:hazmat_rack", {"facing": "east"})
-    b.set(3, -18, 18, "apoc_facility:barracks_washbasin", {"facing": "east"})
-    b.set(3, -18, 20, "apoc_facility:barracks_washbasin", {"facing": "east"})
-    b.set(8, -18, 13, "apoc_facility:autoclave_sterilizer", {"facing": "west"})
-    b.set(9, -16, 15, "apoc_facility:exhaust_fan", {"facing": "west", "state": "off"})
-    b.set(6, -18, 27, "apoc_facility:water_jerrycan", {"facing": "north"})
-    b.set(3, -16, 24, "apoc_facility:military_sign", {"facing": "east", "symbol": "radiation"})
-    b.set(6, -14, 16, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(6, -14, 23, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.carve_space(47, 10, 56, 26, -8, height=3)  # Cold Storage Logistics
+    b.clear_air(45, -8, 17, 46, -6, 18)
+    b.place_hermetic_2x3(45, -8, 17, "east")
+    b.set(55, -8, 12, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked"}, loot_marks(base=16))
+    b.set(55, -8, 14, "apoc_facility:equipment_crate", {"facing": "west"}, loot_marks(base=16))
+    b.set(55, -8, 18, "apoc_facility:ration_box", {"facing": "west"}, loot_marks(base=14))
+    b.set(51, -8, 12, "apoc_facility:oil_drum", {"facing": "south"})
+    b.set(51, -6, 18, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B1 Duty Officer & Comms Post (tile_0_2_0, X=18..29, Z=3..10, door South to checkpoint at X=25..26, Z=10)
-    b.clear_air(18, -18, 3, 29, -14, 9)
-    b.clear_air(25, -18, 10, 26, -16, 10)
-    b.set(18, -18, 3, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
-    b.set(18, -18, 5, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
-    b.set(22, -18, 5, "apoc_facility:folding_table", {"facing": "north"})
-    b.set(22, -18, 6, "apoc_facility:folding_chair", {"facing": "north"})
-    b.set(28, -18, 4, "apoc_facility:steel_wardrobe", {"facing": "west"})               # unlocked container #3
-    b.set(24, -17, 3, "apoc_facility:briefing_board", {"facing": "south"})
-    b.set(23, -14, 6, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B1 South-East Electrical Substation (tile_1_2_1, X=38..54, Z=36..52, 4 high)
+    b.carve_space(38, 36, 54, 52, -8, height=4)
+    b.carve_space(44, 34, 45, 35, -8, height=3)
+    b.clear_air(44, -8, 35, 45, -6, 35)
+    b.place_hermetic_2x3(44, -8, 35, "north")
+    b.set(44, -5, 36, "apoc_facility:blast_vent_cluster", {"facing": "south"})
+    b.set(38, -8, 38, "apoc_facility:electric_breaker", {"facing": "east", "state": "on"})
+    b.set(38, -7, 42, "apoc_facility:soviet_gauge_panel", {"facing": "east", "state": "on"})
+    b.set(52, -8, 38, "apoc_facility:server_rack", {"facing": "west", "state": "on"})
+    b.set(52, -8, 44, "apoc_facility:field_generator", {"facing": "west", "state": "on"})
+    b.set(41, -8, 50, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=18))
+    b.set(45, -8, 50, "apoc_facility:equipment_crate", {"facing": "north"}, loot_marks(base=18))
+    b.set(46, -5, 44, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B1 Garrison Barracks (tile_1_2_0, X=34..43, Z=3..13, open South to N E-W corridor at X=38..39)
-    b.clear_air(34, -18, 3, 43, -14, 13)
-    b.clear_air(38, -18, 14, 39, -16, 14)
-    for bz in (3, 7, 11):
-        b.set(34, -18, bz, "apoc_facility:bunk_bed_frame", {"facing": "east"})
-    b.set(34, -18, 5, "apoc_facility:steel_footlocker", {"facing": "east"})           # unlocked container #4
-    b.set(34, -18, 9, "apoc_facility:sleeping_bag", {"facing": "east"})
-    b.set(42, -18, 4, "apoc_facility:tall_locker_bottom", {"facing": "west"})
-    b.set(42, -17, 4, "apoc_facility:tall_locker_top", {"facing": "west"})
-    b.set(42, -18, 12, "apoc_facility:steel_footlocker", {"facing": "west"})
-    b.set(43, -18, 7, "apoc_facility:barracks_washbasin", {"facing": "west"})
-    b.set(43, -18, 9, "apoc_facility:barracks_toilet", {"facing": "west"})
-    b.set(38, -14, 7, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-
-    # B1 Field Infirmary (tile_1_2_0, X=49..60, Z=3..29, West doorway into East N-S connector at Z=20..21)
-    b.clear_air(49, -18, 3, 60, -14, 29)
-    b.clear_air(48, -18, 20, 48, -16, 21)
-    b.set(55, -18, 6, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
-    b.set(54, -18, 6, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
-    b.set(55, -18, 10, "apoc_facility:military_hospital_bed_head", {"facing": "east"})
-    b.set(54, -18, 10, "apoc_facility:military_hospital_bed_foot", {"facing": "east"})
-    b.set(53, -18, 8, "apoc_facility:medical_screen", {"facing": "north"})
-    b.set(54, -18, 16, "apoc_facility:field_operating_table", {"facing": "north"})
-    b.set(54, -14, 16, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
-    b.set(56, -18, 16, "apoc_facility:vital_monitor", {"facing": "west", "state": "on"})
-    b.set(52, -18, 16, "apoc_facility:iv_stand", {"facing": "east"})
-    b.set(59, -18, 4, "apoc_facility:medicine_cabinet", {"facing": "south"})          # unlocked container #6
-    b.set(59, -18, 27, "apoc_facility:first_aid_kit", {"facing": "north"})            # unlocked container #7
-    b.set(57, -18, 27, "apoc_facility:autoclave_sterilizer", {"facing": "north"})
-    b.set(51, -14, 8, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(51, -14, 24, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-
-    # B1 Canteen & Kitchen (tile_0_2_1, X=3..29, Z=36..44, open North from S E-W spine)
-    b.clear_air(3, -18, 36, 29, -14, 45)
-    for cx in (6, 7, 10, 11):
-        b.set(cx, -18, 38, "apoc_facility:mess_table", {"facing": "north"})
-        b.set(cx, -18, 39, "apoc_facility:mess_bench", {"facing": "north"})
-    b.set(3, -18, 43, "apoc_facility:field_stove", {"facing": "east", "state": "on"})
-    b.set(3, -18, 44, "apoc_facility:water_dispenser_military", {"facing": "east"})
-    b.fill(5, -18, 44, 8, -18, 44, "apoc_facility:canteen_counter", {"facing": "north"})
-    b.set(9, -18, 44, "apoc_facility:ration_box", {"facing": "north"})
-    b.set(18, -18, 44, "apoc_facility:ration_box", {"facing": "north"})
-    b.set(22, -18, 38, "apoc_facility:folding_table", {"facing": "north"})
-    b.set(25, -18, 43, "apoc_facility:supply_pallet", {"facing": "north"})
-    b.set(7, -14, 40, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(21, -14, 40, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-
-    # B1 VAULT #1: Cold Food & Ration Reserve (strictly inside tile_0_2_1: X=3..27, Y=-20..-12, Z=47..60)
-    b.build_locked_vault(3, -20, 47, 27, -12, 60)
-    b.clear_air(15, -18, 46, 15, -17, 47)
-    b.set(14, -18, 48, "apoc_facility:reinforced_door_frame")
-    b.set(14, -17, 48, "apoc_facility:reinforced_door_frame")
-    b.set(16, -18, 48, "apoc_facility:reinforced_door_frame")
-    b.set(16, -17, 48, "apoc_facility:reinforced_door_frame")
-    b.set(15, -16, 48, "apoc_facility:reinforced_door_frame")
-    b.place_door(15, -18, 48, "apoc_facility:armory_grate_door", "north", hinge="left",
+    # B1 Vault #1 Corridor & SEALED STORAGE VAULT (wholly inside tile_0_2_1: X=6..22, Y=-10..-4, Z=46..60)
+    b.carve_space(13, 34, 15, 45, -8, height=3)
+    b.build_locked_vault(6, -10, 46, 22, -4, 60)
+    for fy in (-8, -7, -6):
+        for fx in (13, 14, 15):
+            b.set(fx, fy, 46, "apoc_facility:reinforced_door_frame")
+            b.set(fx, fy, 47, "apoc_facility:reinforced_door_frame")
+    b.clear_air(14, -8, 46, 14, -7, 47)
+    b.place_door(14, -8, 47, "apoc_facility:armory_grate_door", "north", hinge="left",
                  lock_categories=["apoc_facility:military_storage"], lock_mode="key")
-    b.set(14, -17, 49, "apoc_facility:emergency_exit_button", {"facing": "south", "powered": "false"})
-    # Interior food racks, pallets, cooling fans & stocked ration boxes
-    for fx in (5, 7, 10, 12, 18, 21, 24):
-        b.set(fx, -18, 57, "apoc_facility:industrial_shelf", {"facing": "north", "condition": "stocked"})  # incl. searchable inside
-    b.set(6, -18, 51, "apoc_facility:ration_box", {"facing": "east"})                 # locked container #9
-    b.set(6, -18, 53, "apoc_facility:ration_box", {"facing": "east"})                 # locked container #10
-    b.set(24, -18, 51, "apoc_facility:supply_pallet", {"facing": "west"})
-    b.set(24, -18, 53, "apoc_facility:water_jerrycan", {"facing": "west"})
-    b.set(20, -18, 51, "apoc_facility:equipment_crate", {"facing": "north"})          # locked container #11
-    b.set(15, -18, 56, "apoc_facility:transit_case", {"facing": "north"})             # locked container #12
-    b.set(26, -16, 53, "apoc_facility:reinforced_vent_seal", {"facing": "west"})
-    b.set(8, -14, 53, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(15, -14, 53, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(22, -14, 53, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.set(13, -7, 48, "apoc_facility:emergency_exit_button", {"facing": "south", "powered": "false"})
+    # 6 Storeroom containers inside Vault #1
+    b.set(9, -8, 56, "apoc_facility:industrial_shelf", {"facing": "east", "condition": "stocked"},
+          loot_marks(base=20, lock="apoc_facility:military_storage"))
+    b.set(9, -8, 53, "apoc_facility:industrial_shelf", {"facing": "east", "condition": "stocked"},
+          loot_marks(base=20, lock="apoc_facility:military_storage"))
+    b.set(19, -8, 56, "apoc_facility:equipment_crate", {"facing": "west"},
+          loot_marks(base=22, lock="apoc_facility:military_storage"))
+    b.set(19, -8, 53, "apoc_facility:transit_case", {"facing": "west"},
+          loot_marks(base=22, lock="apoc_facility:military_storage"))
+    b.set(14, -8, 57, "apoc_facility:ration_box", {"facing": "north"},
+          loot_marks(base=18, lock="apoc_facility:military_storage"))
+    b.place_tall_locker(19, -8, 50, "west", loot_marks(base=20, lock="apoc_facility:military_storage"))
+    b.set(14, -6, 52, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B1 SE Quartermaster + Air Filtration (tile_1_2_1) + B1->B2 Stairwell (X=48..57, Z=37..44)
-    b.clear_air(34, -18, 49, 46, -14, 59)
-    b.clear_air(39, -18, 36, 41, -16, 48)
-    b.set(34, -18, 50, "apoc_facility:oil_drum", {"facing": "east"})
-    b.set(34, -18, 52, "apoc_facility:oil_drum", {"facing": "east"})
-    b.set(46, -18, 55, "apoc_facility:exhaust_fan", {"facing": "west", "state": "off"})
-    b.set(46, -17, 50, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
-    b.set(36, -18, 58, "apoc_facility:transit_case", {"facing": "north"})             # unlocked container #13
-    b.set(40, -14, 54, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B1 -> B2 Stairwell (X=25..27, Z=36..42, wholly in tile_0_2_1, drops -9..-15 into B2 walk=-15)
+    b.carve_space(25, 34, 27, 35, -8, height=3)
+    b.carve_stair(25, 27, 36, -9, 7, z_dir=1, headroom=4)
 
     # ==============================================================================================================
-    # 5. LEVEL B2 (Y=-31..-22, floor Y=-29, walk Y=-28, ceiling Y=-24/-23)
+    # 3. Level B2 (walk=-15, floor=-16, ty=2 lower) — Barracks, Canteen, Officer Quarters & Archive, Pump Room
     # ==============================================================================================================
-    b.fill(2, -29, 2, 61, -29, 61, "apoc_facility:weathered_concrete")
-    b.fill(2, -28, 2, 61, -24, 61, "apoc_facility:weathered_concrete")
+    b.carve_space(25, 43, 27, 45, -15, height=3)
+    # B2 West-East Spine (Z=45..47, X=6..55) & North-South Spine (X=28..30, Z=8..46)
+    b.carve_space(6, 45, 55, 47, -15, height=3)
+    b.carve_space(28, 8, 30, 46, -15, height=3)
+    # East Wing North corridor (Z=14..16, X=31..55) crossing into tile_1_2_0
+    b.carve_space(31, 14, 55, 16, -15, height=3)
+    # West Wing North corridor to B2->B3 stairwell (Z=11..13, X=15..27)
+    b.carve_space(15, 11, 27, 13, -15, height=3)
 
-    # Staircase #2 (B1 -> B2 U-turn inside tile_1_2_1 -> tile_1_1_1: X=47..58, Z=38..43)
-    # Top approach from B1 S corridor (47..48, -18, 36..39) -> Eastbound 5 steps -> Landing (54..55, -23) -> Westbound 5 steps -> Bottom landing (47..48, -28, 41..42)
-    b.clear_air(47, -18, 36, 48, -14, 37)
-    b.clear_air(47, -28, 38, 56, -14, 43)
-    b.fill(47, -19, 38, 48, -19, 39, "apoc_facility:weathered_concrete")
-    for i, sx in enumerate((49, 50, 51, 52, 53)):
-        st_y = -19 - i
-        b.fill(sx, st_y, 38, sx, st_y, 39, "apoc_facility:weathered_concrete_stairs", stair_w)
-    b.fill(54, -24, 38, 55, -24, 42, "apoc_facility:weathered_concrete")
-    b.fill(49, -24, 40, 53, -15, 40, "apoc_facility:weathered_concrete")            # divider wall leaving clean >6 headroom on both lanes!
-    for i, sx in enumerate((53, 52, 51, 50, 49)):
-        st_y = -24 - i
-        b.fill(sx, st_y, 41, sx, st_y, 42, "apoc_facility:weathered_concrete_stairs", stair_e)
-    b.fill(47, -29, 41, 48, -29, 42, "apoc_facility:weathered_concrete")
-    b.set(47, -16, 38, "apoc_facility:exit_sign", {"facing": "east", "state": "on"})
-    b.set(55, -20, 40, "apoc_facility:industrial_lamp", {"facing": "west", "state": "on"})
-    b.set(48, -24, 41, "apoc_facility:industrial_lamp", {"facing": "east", "state": "on"})
+    # Heavy bunker doors splitting B2 corridors
+    b.fill(20, -15, 45, 20, -13, 47, "apoc_facility:weathered_concrete")
+    b.clear_air(20, -15, 45, 20, -14, 46)
+    b.place_heavy_door_2x2(20, -15, 46, "west")
+    b.fill(34, -15, 14, 34, -13, 16, "apoc_facility:weathered_concrete")
+    b.clear_air(34, -15, 14, 34, -14, 15)
+    b.place_heavy_door_2x2(34, -15, 15, "west")
+    for x in (10, 16, 24, 36, 44, 52):
+        b.set(x, -14, 45, "apoc_facility:bunker_wall_pipes", {"facing": "south"})
+        b.set(x, -13, 46, "apoc_facility:bunker_cable_tray", {"facing": "north"})
+    for z in (18, 28, 37, 41):
+        b.set(30, -14, z, "apoc_facility:bunker_wall_pipes", {"facing": "west"})
+        b.set(29, -13, z, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on" if z != 28 else "broken"})
 
-    # --- B2 Spine Corridors (cross seams cleanly at X=31<->32 Z=34..36, Z=31<->32 X=45..47, Z=31<->32 X=22..24, X=31<->32 Z=15..17) ---
-    b.clear_air(14, -28, 34, 48, -24, 36)   # South E-W B2 corridor (joins stair bottom landing X=47..48, Z=41..42 via Z=37..42!)
-    b.clear_air(46, -28, 37, 48, -26, 42)   # Join B1->B2 bottom landing cleanly into SE Diesel Hall & S E-W corridor
-    b.clear_air(45, -28, 15, 47, -24, 36)   # East N-S corridor straight North into Large Underground Warehouse!
-    b.clear_air(22, -28, 15, 24, -24, 36)   # West N-S corridor North into Gunsmith Maintenance & B2->B3 stairwell
-    b.clear_air(24, -28, 15, 45, -24, 17)   # North E-W connector corridor
+    # B2 Room 1: Conscript Barracks (X=6..21, Z=34..43, Y=-15..-13)
+    b.carve_space(6, 34, 21, 43, -15, height=3)
+    b.clear_air(13, -15, 44, 14, -14, 44)
+    b.place_heavy_door_2x2(13, -15, 44, "north")
+    for bx in (8, 12, 16):
+        b.set(bx, -15, 35, "apoc_facility:bunk_bed_frame", {"facing": "south"})
+    b.set(8, -15, 39, "apoc_facility:steel_footlocker", {"facing": "north"}, loot_marks(base=22))
+    b.set(12, -15, 39, "apoc_facility:steel_footlocker", {"facing": "north"}, loot_marks(base=22))
+    b.place_tall_locker(19, -15, 36, "west", loot_marks(base=22))
+    b.place_tall_locker(19, -15, 39, "west", loot_marks(base=22))
+    b.set(6, -14, 41, "apoc_facility:bunker_wall_clock", {"facing": "east", "state": "off"})
+    b.set(10, -15, 41, "apoc_facility:scattered_papers", {"facing": "north"})
+    b.set(14, -13, 39, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    for ax in (18, 25, 32, 39, 46):
-        b.set(ax, -24, 35, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-        b.set(ax, -24, 16, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    for az in (20, 26, 31):
-        b.set(23, -24, az, "apoc_facility:industrial_lamp", {"facing": "east", "state": "on"})
-        b.set(46, -24, az, "apoc_facility:industrial_lamp", {"facing": "west", "state": "on"})
+    # B2 Room 2: Underground Canteen & Kitchenette (X=35..56, Z=33..43, Y=-15..-12)
+    b.carve_space(35, 33, 56, 43, -15, height=4)
+    b.clear_air(44, -15, 44, 45, -13, 44)
+    b.place_hermetic_2x3(44, -15, 44, "north")
+    b.set(44, -12, 43, "apoc_facility:blast_vent_cluster", {"facing": "south"})
+    b.set(37, -15, 35, "apoc_facility:canteen_counter", {"facing": "south"})
+    b.set(38, -15, 35, "apoc_facility:field_stove", {"facing": "south", "state": "off"})
+    b.set(46, -15, 37, "apoc_facility:mess_table", {"facing": "east"})
+    b.set(52, -15, 35, "apoc_facility:ration_box", {"facing": "south"}, loot_marks(base=22))
+    b.set(54, -15, 35, "apoc_facility:ration_box", {"facing": "south"}, loot_marks(base=22))
+    b.set(54, -15, 39, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked"}, loot_marks(base=24))
+    b.set(46, -12, 38, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B2 SE: Diesel Generator & Fuel Power Hall (tile_1_1_1, X=34..59, Z=45..60, connected at X=41..46, Z=37..44)
-    b.clear_air(34, -28, 45, 59, -24, 60)
-    b.clear_air(41, -28, 37, 46, -24, 44)
-    b.set(36, -28, 52, "apoc_facility:trailer_generator", {"facing": "east", "state": "on"})
-    b.set(36, -28, 56, "apoc_facility:trailer_generator", {"facing": "east", "state": "on"})
-    b.set(42, -28, 56, "apoc_facility:field_generator", {"facing": "north", "state": "on"})
-    for ox in (52, 54, 56, 58):
-        b.set(ox, -28, 58, "apoc_facility:oil_drum", {"facing": "north"})
-        b.set(ox, -28, 55, "apoc_facility:fuel_jerrycan", {"facing": "north"})
-    b.set(59, -27, 50, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
-    b.set(59, -27, 48, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
-    b.set(35, -28, 47, "apoc_facility:equipment_crate", {"facing": "east"})
-    b.set(58, -28, 46, "apoc_facility:transit_case", {"facing": "south"})
-    b.set(40, -28, 48, "apoc_facility:floodlight", {"facing": "south", "state": "on"})
-    b.set(44, -24, 52, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(54, -24, 52, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B2 Room 3: Political Officer Quarters & Archive (X=35..56, Z=19..28, Y=-15..-12)
+    b.carve_space(35, 19, 56, 28, -15, height=4)
+    b.carve_space(31, 22, 34, 24, -15, height=3)
+    b.clear_air(34, -15, 23, 34, -14, 23)
+    b.place_heavy_door_1x2(34, -15, 23, "east", hinge="left")
+    b.set(43, -15, 23, "apoc_facility:tactical_map_table", {"facing": "north"})
+    b.set(56, -14, 23, "apoc_facility:briefing_board", {"facing": "west"})
+    b.set(54, -15, 20, "apoc_facility:steel_wardrobe", {"facing": "west"}, loot_marks(base=25))
+    b.place_tall_locker(54, -15, 26, "west", loot_marks(base=24))
+    b.set(38, -15, 20, "apoc_facility:transit_case", {"facing": "south"}, loot_marks(base=25))
+    b.set(41, -15, 25, "apoc_facility:scattered_papers", {"facing": "west"})
+    b.set(45, -12, 23, "apoc_facility:industrial_lamp", {"facing": "north", "state": "broken"})
 
-    # B2 NE: Large Underground Warehouse (地下仓库, tile_1_1_0, X=35..60, Z=3..29)
-    b.clear_air(35, -28, 3, 60, -24, 29)
-    b.clear_air(45, -28, 29, 47, -25, 30)   # wide warehouse doorway off East N-S spine
-    # Soviet high-density logistics shelf rows with clear 2-wide walkable aisles (X=38..39, X=46..47, X=54..55)
-    # Looted: one shelf in ten has anything on it yet, and only those can be searched.
-    shelves = [(sx, sy, sz) for sx in (40, 44, 49, 53, 58) for sz in (6, 7, 8, 12, 13, 14, 18, 19, 20, 24, 25) for sy in (-28, -27)]
-    for i, (sx, sy, sz) in enumerate(shelves):
-        b.set(sx, sy, sz, "apoc_facility:industrial_shelf", {"facing": "west", "condition": "stocked" if i % 10 == 3 else "empty"})
-    b.set(36, -28, 10, "apoc_facility:supply_pallet", {"facing": "east"})
-    b.set(36, -28, 15, "apoc_facility:transit_case", {"facing": "east"})             # unlocked container #14
-    b.set(36, -28, 22, "apoc_facility:equipment_crate", {"facing": "east"})          # unlocked container #15
-    b.set(36, -28, 27, "apoc_facility:ration_box", {"facing": "east"})               # unlocked container #16
-    b.set(46, -28, 5, "apoc_facility:ammo_crate", {"facing": "south"})               # unlocked container #17
-    for lx in (38, 46, 55):
-        for lz in (8, 16, 24):
-            b.set(lx, -24, lz, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(44, -26, 29, "apoc_facility:exit_sign", {"facing": "north", "state": "on"})
+    # B2 Room 4: Drainage Sump & Tool Alcove (X=36..54, Z=6..12, Y=-15..-13)
+    b.carve_space(36, 6, 54, 12, -15, height=3)
+    b.clear_air(44, -15, 13, 45, -14, 13)
+    b.place_heavy_door_2x2(44, -15, 13, "north")
+    for gx in range(38, 52):
+        b.set(gx, -17, 9, "apoc_facility:weathered_concrete")
+        b.set(gx, -16, 9, "apoc_facility:rusted_iron_grate")
+    b.set(36, -14, 6, "apoc_facility:soviet_gauge_panel", {"facing": "south", "state": "on"})
+    b.set(52, -15, 7, "apoc_facility:equipment_crate", {"facing": "west"}, loot_marks(base=25))
+    b.set(52, -15, 11, "apoc_facility:ammo_crate", {"facing": "west"}, loot_marks(base=25))
+    b.set(45, -13, 9, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B2 SW: Tactical War Room (X=3..29, Z=37..45) + VAULT #2 Heavy Armory (tile_0_1_1, X=3..27, Y=-30..-22, Z=47..60)
-    b.clear_air(3, -28, 37, 29, -24, 45)
-    b.clear_air(14, -28, 36, 16, -25, 37)
-    b.fill(7, -28, 40, 8, -28, 41, "apoc_facility:tactical_map_table", {"facing": "north"})
-    b.set(3, -28, 38, "apoc_facility:server_rack", {"facing": "east", "state": "on"})
-    b.set(3, -28, 39, "apoc_facility:server_rack", {"facing": "east", "state": "on"})
-    b.set(3, -28, 42, "apoc_facility:rugged_terminal", {"facing": "east", "state": "on"})
-    b.set(3, -28, 43, "apoc_facility:radio_station", {"facing": "east", "state": "on"})
-    b.set(10, -27, 45, "apoc_facility:briefing_board", {"facing": "north"})
-    b.set(26, -28, 44, "apoc_facility:steel_wardrobe", {"facing": "north"})
-    b.set(8, -24, 41, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(20, -24, 41, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B2 Guard Alcove by Stairwell Head & B2->B3 Stairway (X=15..17, Z=14..20, drops -16..-22 into B3 walk=-22)
+    b.carve_space(7, 7, 13, 13, -15, height=3)
+    b.clear_air(14, -15, 12, 14, -14, 12)
+    b.place_heavy_door_1x2(14, -15, 12, "west", hinge="left")
+    b.set(8, -15, 8, "apoc_facility:steel_footlocker", {"facing": "south"}, loot_marks(base=22))
+    b.set(11, -15, 8, "apoc_facility:ammo_crate", {"facing": "south"}, loot_marks(base=24))
+    b.carve_stair(15, 17, 14, -16, 7, z_dir=1, headroom=4)
 
-    # VAULT #2: Heavy Weapons Armory & Weapon Reserve (key: apoc_facility:military_armory)
-    b.build_locked_vault(3, -30, 47, 27, -22, 60)
-    b.clear_air(15, -28, 46, 15, -27, 47)
-    b.set(14, -28, 48, "apoc_facility:reinforced_door_frame")
-    b.set(14, -27, 48, "apoc_facility:reinforced_door_frame")
-    b.set(16, -28, 48, "apoc_facility:reinforced_door_frame")
-    b.set(16, -27, 48, "apoc_facility:reinforced_door_frame")
-    b.set(15, -26, 48, "apoc_facility:reinforced_door_frame")
-    b.place_door(15, -28, 48, "apoc_facility:vault_steel_door", "north", hinge="left",
+    # ==============================================================================================================
+    # 4. Level B3 (walk=-22, floor=-23, ty=1 upper) — Crypto, Med Isolation, Quartermaster, Vault #2 ARMORY
+    # ==============================================================================================================
+    b.carve_space(15, 21, 17, 24, -22, height=3)
+    # B3 Main Spine (Z=25..27, X=7..55), West Armory Approach (X=13..15, Z=28..45), East Branch (X=44..46, Z=10..52)
+    b.carve_space(7, 25, 55, 27, -22, height=3)
+    b.carve_space(13, 28, 15, 45, -22, height=3)
+    b.carve_space(44, 10, 46, 52, -22, height=3)
+
+    # 2x3 Hermetic Blast Door along B3 Spine at X=29 (avoiding seam X=31/32)
+    b.fill(29, -22, 25, 29, -20, 27, "apoc_facility:weathered_concrete")
+    b.clear_air(29, -22, 25, 29, -20, 26)
+    b.place_hermetic_2x3(29, -22, 26, "west")
+    for x in (9, 19, 25, 35, 41, 51):
+        b.set(x, -21, 25, "apoc_facility:bunker_wall_pipes", {"facing": "south"})
+        b.set(x, -20, 26, "apoc_facility:bunker_cable_tray", {"facing": "north"})
+        b.set(x, -20, 27, "apoc_facility:industrial_lamp", {"facing": "north", "state": "broken" if x in (19, 41) else "on"})
+
+    # B3 Room 1: Radio Interception & Cryptography (X=20..28, Z=10..23, Y=-22..-19)
+    b.carve_space(20, 10, 28, 23, -22, height=4)
+    b.clear_air(23, -22, 24, 24, -21, 24)
+    b.place_heavy_door_2x2(23, -22, 24, "north")
+    b.set(21, -22, 11, "apoc_facility:radio_station", {"facing": "south", "state": "on"})
+    b.set(23, -22, 11, "apoc_facility:server_rack", {"facing": "south", "state": "on"})
+    b.set(25, -22, 11, "apoc_facility:server_rack", {"facing": "south", "state": "on"})
+    b.set(28, -21, 14, "apoc_facility:soviet_gauge_panel", {"facing": "west", "state": "on"})
+    b.set(28, -21, 18, "apoc_facility:bunker_wall_clock", {"facing": "west", "state": "broken"})
+    b.set(21, -22, 18, "apoc_facility:transit_case", {"facing": "east"}, loot_marks(base=28))
+    b.place_tall_locker(27, -22, 21, "west", loot_marks(base=28))
+    b.set(24, -19, 17, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+
+    # B3 Room 2: Containment Medical Isolation & Morgue (X=34..42, Z=10..22, Y=-22..-19)
+    b.carve_space(34, 10, 42, 22, -22, height=4)
+    b.clear_air(43, -22, 16, 43, -21, 16)
+    b.place_heavy_door_1x2(43, -22, 16, "east", hinge="left")
+    b.set(37, -22, 14, "apoc_facility:field_operating_table", {"facing": "south"})
+    b.set(37, -19, 14, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
+    b.set(35, -22, 14, "apoc_facility:vital_monitor", {"facing": "east", "state": "broken"})
+    b.set(35, -22, 19, "apoc_facility:autoclave_sterilizer", {"facing": "east"})
+    b.set(35, -22, 21, "apoc_facility:medicine_cabinet", {"facing": "east"}, loot_marks(base=28))
+    b.set(40, -22, 11, "apoc_facility:first_aid_kit", {"facing": "south"}, loot_marks(base=26))
+    b.set(39, -22, 21, "apoc_facility:first_aid_kit", {"facing": "north"}, loot_marks(base=26))
+
+    # B3 Room 3: Munitions Inspection & Quartermaster (X=48..56, Z=34..52, Y=-22..-19)
+    b.carve_space(48, 34, 56, 52, -22, height=4)
+    b.clear_air(47, -22, 41, 47, -21, 42)
+    b.place_heavy_door_2x2(47, -22, 42, "west")
+    b.set(55, -22, 36, "apoc_facility:gun_workbench", {"facing": "west"})
+    b.set(56, -22, 39, "apoc_facility:weapon_rack", {"facing": "west"})
+    b.set(55, -22, 43, "apoc_facility:ammo_shelf", {"facing": "west"}, loot_marks(base=30))
+    b.set(55, -22, 46, "apoc_facility:ammo_crate", {"facing": "west"}, loot_marks(base=30))
+    b.set(55, -22, 49, "apoc_facility:equipment_crate", {"facing": "west"}, loot_marks(base=28))
+    b.set(51, -22, 36, "apoc_facility:transit_case", {"facing": "south"}, loot_marks(base=28))
+    b.set(52, -19, 43, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+
+    # B3 Vault #2: SEALED ARMORY VAULT (wholly in tile_0_1_1: X=6..24, Y=-24..-18, Z=46..60)
+    b.build_locked_vault(6, -24, 46, 24, -18, 60)
+    for fy in (-22, -21, -20):
+        for fx in (13, 14, 15):
+            b.set(fx, fy, 46, "apoc_facility:reinforced_door_frame")
+            b.set(fx, fy, 47, "apoc_facility:reinforced_door_frame")
+    b.clear_air(14, -22, 46, 14, -21, 47)
+    b.place_door(14, -22, 47, "apoc_facility:vault_steel_door", "north", hinge="left",
                  lock_categories=["apoc_facility:military_armory"], lock_mode="key")
-    b.set(14, -27, 49, "apoc_facility:emergency_exit_button", {"facing": "south", "powered": "false"})
-    # Armory interior: rifle/shotgun/smg racks, ordnance racks, gun workbenches, armor stands, weapon cases & ammo crates
-    for wx, disp in ((6, "rifle"), (8, "shotgun"), (10, "smg"), (20, "rifle"), (22, "shotgun"), (24, "smg")):
-        b.set(wx, -28, 58, "apoc_facility:weapon_rack", {"facing": "north", "display": disp})
-    b.set(5, -28, 51, "apoc_facility:ordnance_rack", {"facing": "east"})
-    b.set(5, -28, 53, "apoc_facility:ordnance_rack", {"facing": "east"})
-    b.set(5, -28, 55, "apoc_facility:armor_stand_military", {"facing": "east"})
-    b.set(24, -28, 51, "apoc_facility:gun_workbench", {"facing": "west"})
-    b.set(24, -28, 53, "apoc_facility:armor_stand_military", {"facing": "west"})
-    b.set(11, -28, 53, "apoc_facility:weapon_case_right", {"facing": "north"})
-    b.set(12, -28, 53, "apoc_facility:weapon_case_left", {"facing": "north"})
-    b.set(18, -28, 53, "apoc_facility:ammo_shelf", {"facing": "north"})                # locked container #19
-    b.set(20, -28, 53, "apoc_facility:ammo_crate", {"facing": "north"})                # locked container #20
-    b.set(15, -28, 57, "apoc_facility:equipment_crate", {"facing": "north"})           # locked container #21
-    b.set(18, -28, 50, "apoc_facility:floodlight", {"facing": "west", "state": "on"})
-    for lx in (7, 13, 19, 24):
-        for lz in (51, 56):
-            b.set(lx, -24, lz, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.set(13, -21, 48, "apoc_facility:emergency_exit_button", {"facing": "south", "powered": "false"})
+    # 5 Armory containers inside Vault #2
+    b.place_weapon_case(12, -22, 53, "north", loot_marks(base=32, lock="apoc_facility:military_armory"))
+    b.place_weapon_case(18, -22, 53, "north", loot_marks(base=32, lock="apoc_facility:military_armory"))
+    b.set(9, -22, 56, "apoc_facility:ammo_shelf", {"facing": "east"}, loot_marks(base=32, lock="apoc_facility:military_armory"))
+    b.set(21, -22, 56, "apoc_facility:ammo_crate", {"facing": "west"}, loot_marks(base=34, lock="apoc_facility:military_armory"))
+    b.set(15, -22, 57, "apoc_facility:equipment_crate", {"facing": "north"}, loot_marks(base=34, lock="apoc_facility:military_armory"))
+    b.set(15, -20, 52, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B2 NW: Gunsmith Maintenance Bay (tile_0_1_0, X=4..29, Z=3..14) + B2->B3 U-Turn Stairwell (X=4..17, Z=18..23)
-    b.clear_air(4, -28, 3, 29, -24, 14)
-    b.clear_air(22, -28, 14, 24, -25, 15)
-    b.clear_air(18, -28, 17, 21, -24, 24)
-    b.set(5, -28, 4, "apoc_facility:gun_workbench", {"facing": "south"})
-    b.set(7, -28, 3, "apoc_facility:ordnance_rack", {"facing": "south"})
-    b.set(9, -28, 3, "apoc_facility:weapon_rack", {"facing": "south", "display": "rifle"})
-    b.set(12, -28, 4, "apoc_facility:ammo_crate", {"facing": "south"})                 # unlocked container #22
-    b.set(16, -24, 9, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B3 -> B4 Stairwell (X=35..37, Z=35..42, wholly in tile_1_1_1, drops -23..-30 into B4 walk=-30)
+    b.carve_space(35, 28, 37, 34, -22, height=3)
+    b.clear_air(35, -22, 31, 36, -21, 31)
+    b.place_heavy_door_2x2(35, -22, 31, "north")
+    b.carve_stair(35, 37, 35, -23, 8, z_dir=1, headroom=4)
 
     # ==============================================================================================================
-    # 6. LEVEL B3 (Y=-43..-32, floor Y=-41, walk Y=-40, ceiling Y=-33/-32, bottom hull -43..-42)
+    # 5. Level B4 (walk=-30, floor=-31, ty=1 lower) — 5-high Diesel Power Hall, Control, Vault #3 RED KEYCARD
     # ==============================================================================================================
-    b.fill(2, -41, 2, 61, -41, 61, "apoc_facility:weathered_concrete")
-    b.fill(2, -40, 2, 61, -34, 61, "apoc_facility:weathered_concrete")
+    b.carve_space(35, 43, 37, 45, -30, height=3)
+    # B4 Main Loop Corridors (walk=-30, 3 high -30..-28)
+    b.carve_space(18, 46, 52, 48, -30, height=3)  # South Spine
+    b.carve_space(26, 11, 28, 45, -30, height=3)  # North-South Spine
+    b.carve_space(11, 11, 35, 13, -30, height=3)  # North Approach toward Vault #3 & B4->B5 stair
 
-    # Staircase #3 (B2 -> B3 U-turn inside tile_0_1_0 -> tile_0_0_0: X=7..18, Z=18..23)
-    # North lane (Z=18..19): X=17 (-28) -> X=16..11 (6 steps down -29..-34) -> W landing (9..10, -34, 18..22)
-    # South lane (Z=21..22): X=11..16 (6 steps down -35..-40) -> E bottom landing (17..19, -40, 21..22)
-    b.clear_air(8, -40, 18, 18, -24, 23)
-    b.fill(17, -29, 18, 18, -29, 19, "apoc_facility:weathered_concrete")
-    for i, sx in enumerate((16, 15, 14, 13, 12, 11)):
-        st_y = -29 - i
-        b.fill(sx, st_y, 18, sx, st_y, 19, "apoc_facility:weathered_concrete_stairs", stair_e)
-    b.fill(9, -35, 18, 10, -35, 22, "apoc_facility:weathered_concrete")
-    b.fill(11, -35, 20, 16, -25, 20, "apoc_facility:weathered_concrete")             # divider wall
-    for i, sx in enumerate((11, 12, 13, 14, 15, 16)):
-        st_y = -35 - i
-        b.fill(sx, st_y, 21, sx, st_y, 22, "apoc_facility:weathered_concrete_stairs", stair_w)
-    b.fill(17, -41, 21, 19, -41, 22, "apoc_facility:weathered_concrete")
-    b.set(17, -26, 18, "apoc_facility:exit_sign", {"facing": "south", "state": "on"})
-    b.set(9, -31, 20, "apoc_facility:industrial_lamp", {"facing": "east", "state": "on"})
-    b.set(15, -35, 21, "apoc_facility:industrial_lamp", {"facing": "south", "state": "on"})
+    # 3x3 Bulkhead Door into B4 Power Hall (at X=24, Z=39..41? Let's place directly on Power Hall East wall Z=46..48, X=25)
+    # Wait: let's connect Power Hall (X=6..23, Z=34..54, 5 high Y=-30..-26) East wall X=24 via Z=46..48 facing east!
+    b.carve_space(6, 34, 23, 54, -30, height=5)
+    b.clear_air(24, -30, 46, 25, -28, 48)
+    b.place_bulkhead_3x3(24, -30, 46, "east")
+    b.set(23, -27, 47, "apoc_facility:blast_vent_cluster", {"facing": "west"})
 
-    # --- B3 Security Checkpoints & Corridors (West halves tile_0_0_0 & tile_0_0_1 + airlock vestibules in tile_1_0_*) ---
-    b.clear_air(19, -40, 10, 33, -34, 28)   # B3 NW Security Checkpoint Anteroom (extends East to X=33 in front of Red-Card Vault #3)
-    b.clear_air(19, -40, 29, 25, -34, 34)   # N-S connector crossing Z=31<->32 cleanly
-    b.clear_air(19, -40, 35, 33, -34, 56)   # B3 SW Deep Hazmat Prep & Observation Gallery (extends East to X=33 in front of Purple-Card Vault #4)
+    # B4 Diesel Power Hall interior: raised steel catwalk at Y=-27, twin safehouse/trailer generators, gauges & pipes
+    for cx in range(8, 22):
+        b.set(cx, -27, 37, "apoc_facility:metal_catwalk", {"waterlogged": "false"})
+        b.set(cx, -27, 38, "apoc_facility:metal_catwalk", {"waterlogged": "false"})
+        b.set(cx, -26, 38, "apoc_facility:catwalk_railing", {"facing": "north"})
+    b.set(7, -30, 36, "apoc_facility:trailer_generator", {"facing": "east", "state": "on"})
+    b.set(7, -30, 42, "apoc_facility:safehouse_generator", {"facing": "east"})
+    b.set(7, -30, 50, "apoc_facility:safehouse_generator", {"facing": "east"})
+    b.set(16, -30, 35, "apoc_facility:oil_drum", {"facing": "south"})
+    b.set(18, -30, 35, "apoc_facility:oil_drum", {"facing": "south"})
+    b.set(11, -29, 34, "apoc_facility:soviet_gauge_panel", {"facing": "south", "state": "on"})
+    b.set(13, -29, 34, "apoc_facility:soviet_gauge_panel", {"facing": "south", "state": "on"})
+    b.set(18, -30, 52, "apoc_facility:equipment_crate", {"facing": "north"}, loot_marks(base=34))
+    b.set(14, -30, 52, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=34))
+    b.set(9, -30, 52, "apoc_facility:ammo_crate", {"facing": "north"}, loot_marks(base=34))
+    b.set(10, -26, 44, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.set(19, -26, 44, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # B3 Anteroom props & checkpoint
-    b.set(22, -40, 14, "apoc_facility:ballistic_shield_wall", {"facing": "east"})
-    b.set(22, -40, 15, "apoc_facility:sandbag", {"facing": "east", "layers": "2", "damaged": "false"})
-    b.set(20, -40, 12, "apoc_facility:ammo_crate", {"facing": "south"})
-    b.set(33, -37, 13, "apoc_facility:military_sign", {"facing": "west", "symbol": "restricted"})
-    b.set(33, -37, 19, "apoc_facility:military_sign", {"facing": "west", "symbol": "hazard"})
-    b.set(33, -40, 14, "apoc_facility:infrared_sensor", {"facing": "west", "state": "on"})
-    b.set(33, -36, 16, "apoc_facility:security_camera", {"facing": "west", "state": "on"})
-    b.set(26, -34, 16, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(31, -34, 16, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(22, -34, 31, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # 2x3 Hermetic Blast Door along B4 North Corridor guarding Red Zone (X=30, Z=11..12, facing west)
+    b.fill(30, -30, 11, 30, -28, 13, "apoc_facility:weathered_concrete")
+    b.clear_air(30, -30, 11, 30, -28, 12)
+    b.place_hermetic_2x3(30, -30, 12, "west")
+    for x in (31, 33, 35):
+        b.set(x, -28, 13, "apoc_facility:emergency_beacon", {"facing": "north", "state": "on"})
+    for z in (16, 24, 34, 42):
+        b.set(26, -29, z, "apoc_facility:bunker_wall_pipes", {"facing": "east"})
+        b.set(27, -28, z, "apoc_facility:bunker_cable_tray", {"facing": "north"})
 
-    # B3 SW Hazmat Prep & Observation Gallery
-    b.set(19, -40, 39, "apoc_facility:hazmat_rack", {"facing": "east"})
-    b.set(19, -40, 41, "apoc_facility:hazmat_rack", {"facing": "east"})
-    b.set(21, -40, 45, "apoc_facility:autoclave_sterilizer", {"facing": "east"})
-    b.set(21, -40, 48, "apoc_facility:vital_monitor", {"facing": "east", "state": "on"})
-    b.set(21, -40, 52, "apoc_facility:first_aid_kit", {"facing": "east"})
-    b.set(33, -37, 44, "apoc_facility:military_sign", {"facing": "west", "symbol": "radiation"})
-    b.set(33, -37, 50, "apoc_facility:military_sign", {"facing": "west", "symbol": "restricted"})
-    b.set(26, -34, 46, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(31, -34, 46, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
-    b.set(31, -40, 39, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
+    # B4 Control & Pump Monitoring Room (X=40..55, Z=34..44, Y=-30..-27)
+    b.carve_space(40, 34, 55, 44, -30, height=4)
+    b.clear_air(47, -30, 45, 48, -29, 45)
+    b.place_heavy_door_2x2(47, -30, 45, "north")
+    for gz in range(36, 43):
+        b.set(42, -32, gz, "apoc_facility:weathered_concrete")
+        b.set(42, -31, gz, "apoc_facility:rusted_iron_grate")
+    b.set(53, -30, 35, "apoc_facility:server_rack", {"facing": "south", "state": "on"})
+    b.set(50, -30, 35, "apoc_facility:rugged_terminal", {"facing": "south", "state": "on"})
+    b.set(55, -29, 39, "apoc_facility:soviet_gauge_panel", {"facing": "west", "state": "on"})
+    b.set(55, -29, 41, "apoc_facility:bunker_wall_clock", {"facing": "west", "state": "off"})
+    b.set(45, -30, 35, "apoc_facility:equipment_crate", {"facing": "south"}, loot_marks(base=34))
+    b.set(48, -30, 35, "apoc_facility:ration_box", {"facing": "south"}, loot_marks(base=32))
+    b.set(52, -30, 42, "apoc_facility:steel_footlocker", {"facing": "west"}, loot_marks(base=34))
+    b.set(48, -27, 39, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # --- VAULT #3: B3 Red-Card Bunker Core (tile_1_0_0: X=34..60, Y=-42..-32, Z=3..29) ---
-    b.build_locked_vault(34, -42, 3, 60, -32, 29)
-    b.clear_air(34, -40, 16, 34, -39, 16)
-    for fy, fz in ((-40, 15), (-39, 15), (-40, 17), (-39, 17), (-38, 16)):
-        b.set(35, fy, fz, "apoc_facility:reinforced_door_frame")
-    b.place_door(35, -40, 16, "apoc_facility:blast_airlock_door", "west", hinge="left", lock_categories=None)
-    b.place_reader(33, -39, 15, "west", ["apoc_facility:bunker_core"])
-    b.set(36, -39, 15, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
-    # Double-layer indestructible observation viewport windows along West wall Z=10..12 & Z=20..22
-    for vz in (10, 11, 21, 22):
-        for vy in (-39, -38):
-            b.set(34, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
-            b.set(35, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
-    # Core interior: strategic war table, server racks, heavy strategic ordnance & containers + bright lighting
-    b.fill(44, -40, 15, 45, -40, 17, "apoc_facility:tactical_map_table", {"facing": "west"})
-    for sz in (7, 8, 9, 23, 24, 25):
-        b.set(41, -40, sz, "apoc_facility:server_rack", {"facing": "east", "state": "on"})
-        b.set(49, -40, sz, "apoc_facility:server_rack", {"facing": "west", "state": "on"})
-    b.set(58, -40, 8, "apoc_facility:ordnance_rack", {"facing": "west"})
-    b.set(58, -40, 10, "apoc_facility:weapon_rack", {"facing": "west", "display": "rifle"})
-    b.set(55, -40, 12, "apoc_facility:armor_stand_military", {"facing": "west"})
-    b.set(55, -40, 20, "apoc_facility:weapon_case_left", {"facing": "west"})               # locked container #23
-    b.set(55, -40, 21, "apoc_facility:weapon_case_right", {"facing": "west"})
-    b.set(55, -40, 24, "apoc_facility:ammo_crate", {"facing": "west"})                     # locked container #24
-    b.set(55, -40, 26, "apoc_facility:transit_case", {"facing": "west"})                   # locked container #25
-    b.set(47, -40, 26, "apoc_facility:equipment_crate", {"facing": "north"})               # locked container #26
-    b.set(39, -40, 19, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
-    b.set(52, -40, 10, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
-    for lx in (39, 46, 54):
-        for lz in (7, 16, 25):
-            b.set(lx, -34, lz, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    # B4 Vault #3: SEALED RED KEYCARD COMMAND VAULT (wholly inside tile_1_1_0: X=36..58, Y=-32..-25, Z=5..21)
+    # Approach vestibule outside Vault #3 West wall (X=34..35, Z=11..15) so keycard_reader has open corridor access
+    b.carve_space(34, 11, 35, 15, -30, height=3)
+    b.build_locked_vault(36, -32, 5, 58, -25, 21)
+    for fy in (-30, -29, -28):
+        for fz in (12, 13, 14):
+            b.set(36, fy, fz, "apoc_facility:reinforced_door_frame")
+            b.set(37, fy, fz, "apoc_facility:reinforced_door_frame")
+    b.clear_air(36, -30, 13, 37, -29, 13)
+    b.place_door(37, -30, 13, "apoc_facility:blast_airlock_door", "west", hinge="left", lock_categories=None)
+    b.place_reader(35, -29, 12, "west", ["apoc_facility:bunker_core"])
+    b.set(38, -29, 12, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
+    # Vault #3 Furnishings + 5 RED keycard containers (base=38..40)
+    b.set(45, -30, 13, "apoc_facility:tactical_map_table", {"facing": "east"})
+    b.set(56, -29, 13, "apoc_facility:briefing_board", {"facing": "west"})
+    b.set(55, -30, 9, "apoc_facility:radio_station", {"facing": "west", "state": "on"})
+    b.set(42, -29, 7, "apoc_facility:soviet_gauge_panel", {"facing": "south", "state": "on"})
+    b.set(44, -29, 7, "apoc_facility:bunker_wall_clock", {"facing": "south", "state": "on"})
+    b.place_weapon_case(55, -30, 17, "west", loot_marks(base=40, lock="apoc_facility:bunker_core"))
+    b.set(51, -30, 18, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=40, lock="apoc_facility:bunker_core"))
+    b.set(47, -30, 18, "apoc_facility:equipment_crate", {"facing": "north"}, loot_marks(base=38, lock="apoc_facility:bunker_core"))
+    b.set(41, -30, 18, "apoc_facility:steel_wardrobe", {"facing": "north"}, loot_marks(base=38, lock="apoc_facility:bunker_core"))
+    b.place_tall_locker(40, -30, 8, "south", loot_marks(base=38, lock="apoc_facility:bunker_core"))
+    b.set(46, -27, 13, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # --- VAULT #4: B3 Purple-Card Deep Magitech Containment Sanctum (tile_1_0_1: X=34..60, Y=-42..-32, Z=34..60) ---
-    b.build_locked_vault(34, -42, 34, 60, -32, 60)
-    b.clear_air(34, -40, 47, 34, -39, 47)
-    for fy, fz in ((-40, 46), (-39, 46), (-40, 48), (-39, 48), (-38, 47)):
-        b.set(35, fy, fz, "apoc_facility:reinforced_door_frame")
-    b.place_door(35, -40, 47, "apoc_facility:blast_airlock_door", "west", hinge="left", lock_categories=None)
-    b.place_reader(33, -39, 46, "west", ["apoc_facility:magitech_containment"])
-    b.set(36, -39, 46, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
+    # B4 -> B5 Stairwell (X=11..13, Z=14..23, drops -31..-40 into B5 walk=-40)
+    b.carve_stair(11, 13, 14, -31, 10, z_dir=1, headroom=4)
+
+    # ==============================================================================================================
+    # 6. Level B5 (walk=-40, floor=-41, ty=0) — Deep Containment Wing & 6-high Vault #4 PURPLE + RADIATION
+    # ==============================================================================================================
+    b.carve_space(11, 24, 13, 27, -40, height=3)
+    # West Containment Corridor (X=11..13, Z=29..46) & Main B5 Spine (Z=44..46, X=11..36) + N Branch (X=27..29, Z=15..43)
+    b.carve_space(11, 29, 13, 46, -40, height=3)
+    b.carve_space(11, 44, 36, 46, -40, height=3)
+    b.carve_space(27, 15, 29, 43, -40, height=3)
+
+    # 3x3 Heavy Bulkhead Door leaving B5 Stair Arrival
+    b.fill(11, -40, 28, 13, -38, 28, "apoc_facility:weathered_concrete")
+    b.clear_air(11, -40, 28, 13, -38, 28)
+    b.place_bulkhead_3x3(11, -40, 28, "north")
+
+    # 2x3 Hermetic Blast Door along B5 South Spine at X=24 (strictly west of radiation radius 11!)
+    b.fill(24, -40, 44, 24, -38, 46, "apoc_facility:weathered_concrete")
+    b.clear_air(24, -40, 44, 24, -38, 45)
+    b.place_hermetic_2x3(24, -40, 45, "west")
+    for x in (16, 20, 31, 34):
+        b.set(x, -39, 44, "apoc_facility:bunker_wall_pipes", {"facing": "south"})
+        b.set(x, -38, 45, "apoc_facility:bunker_cable_tray", {"facing": "north"})
+        b.set(x, -38, 46, "apoc_facility:emergency_beacon", {"facing": "north", "state": "on" if x >= 29 else "broken"})
+
+    # B5 Room 1: Cryo-Bio Observation Lab (X=18..26, Z=34..42, Y=-40..-37)
+    b.carve_space(18, 34, 26, 42, -40, height=4)
+    b.clear_air(21, -40, 43, 21, -39, 43)
+    b.place_heavy_door_1x2(21, -40, 43, "north", hinge="left")
+    b.set(19, -40, 36, "apoc_facility:autoclave_sterilizer", {"facing": "east"})
+    b.set(19, -40, 39, "apoc_facility:vital_monitor", {"facing": "east", "state": "on"})
+    b.set(25, -40, 36, "apoc_facility:medicine_cabinet", {"facing": "west"}, loot_marks(base=42))
+    b.set(25, -40, 39, "apoc_facility:first_aid_kit", {"facing": "west"}, loot_marks(base=40))
+    b.set(22, -40, 35, "apoc_facility:transit_case", {"facing": "south"}, loot_marks(base=42))
+    b.set(22, -39, 34, "apoc_facility:soviet_gauge_panel", {"facing": "south", "state": "on"})
+    b.set(22, -37, 38, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+
+    # B5 Room 2: Sub-Basement Hazmat Equipment Bunker (X=34..54, Z=10..26, Y=-40..-37)
+    b.carve_space(34, 10, 54, 26, -40, height=4)
+    b.carve_space(30, 16, 33, 18, -40, height=3)
+    b.clear_air(33, -40, 16, 33, -38, 17)
+    b.place_hermetic_2x3(33, -40, 17, "west")
+    for gz in range(12, 24):
+        b.set(42, -42, gz, "apoc_facility:weathered_concrete")
+        b.set(42, -41, gz, "apoc_facility:rusted_iron_grate")
+    b.set(36, -40, 10, "apoc_facility:hazmat_rack", {"facing": "south"})
+    b.set(38, -40, 10, "apoc_facility:hazmat_rack", {"facing": "south"})
+    b.set(51, -40, 12, "apoc_facility:safehouse_generator", {"facing": "west"})
+    b.set(52, -40, 22, "apoc_facility:equipment_crate", {"facing": "west"}, loot_marks(base=42))
+    b.set(52, -40, 24, "apoc_facility:ammo_crate", {"facing": "west"}, loot_marks(base=42))
+    b.set(46, -40, 24, "apoc_facility:industrial_shelf", {"facing": "north", "condition": "stocked"}, loot_marks(base=40))
+    b.set(44, -37, 18, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+
+    # B5 Room 3: Deep Security Control Room (X=5..22, Z=49..58, Y=-40..-37)
+    b.carve_space(5, 49, 22, 58, -40, height=4)
+    b.clear_air(12, -40, 47, 13, -39, 48)
+    b.place_heavy_door_2x2(12, -40, 48, "north")
+    b.set(6, -40, 50, "apoc_facility:server_rack", {"facing": "east", "state": "on"})
+    b.set(13, -40, 53, "apoc_facility:tactical_map_table", {"facing": "north"})
+    b.set(22, -39, 53, "apoc_facility:bunker_wall_clock", {"facing": "west", "state": "broken"})
+    b.place_tall_locker(20, -40, 56, "west", loot_marks(base=42))
+    b.set(9, -40, 57, "apoc_facility:steel_footlocker", {"facing": "north"}, loot_marks(base=40))
+    b.set(15, -40, 57, "apoc_facility:transit_case", {"facing": "north"}, loot_marks(base=42))
+    b.set(13, -37, 53, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+
+    # B5 Vault #4: 6-HIGH PURPLE KEYCARD CONTAINMENT VAULT (wholly in tile_1_0_1: X=37..55, Y=-42..-33, Z=38..56)
+    b.carve_space(34, 44, 36, 49, -40, height=3)
+    b.build_locked_vault(37, -42, 38, 55, -33, 56)
+    for fy in (-40, -39, -38):
+        for fz in (46, 47, 48):
+            b.set(37, fy, fz, "apoc_facility:reinforced_door_frame")
+            b.set(38, fy, fz, "apoc_facility:reinforced_door_frame")
+    b.clear_air(37, -40, 47, 38, -39, 47)
+    b.place_door(38, -40, 47, "apoc_facility:blast_airlock_door", "west", hinge="left", lock_categories=None)
+    b.place_reader(36, -39, 46, "west", ["apoc_facility:magitech_containment"])
+    b.set(39, -39, 46, "apoc_facility:emergency_exit_button", {"facing": "east", "powered": "false"})
+    b.set(36, -38, 47, "apoc_facility:military_sign", {"facing": "west", "symbol": "radiation"})
+
     # Double-layer indestructible observation viewport windows along West wall
-    for vz in (40, 41, 52, 53):
+    for vz in (42, 43, 51, 52):
         for vy in (-39, -38):
-            b.set(34, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
-            b.set(35, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
-    # What it contains: radiation, from under the floor, which reaches all of the vault and no floor above it.
-    b.set(48, -42, 47, "apoc_facility:radiation_source", {"waterlogged": "false"}, {"id": "apoc_facility:radiation_source", "radius": nbt_int(13)})
-    # Monumental glowing containment chamber ringed by magitech_conduit columns, diagnostic gear, & top-tier vault crates
-    for cx, cz in ((44, 43), (52, 43), (44, 51), (52, 51)):
+            b.set(37, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
+            b.set(38, vy, vz, "apoc_facility:reinforced_viewport", {"facing": "west"})
+
+    # Deep radiation source under containment core (r=11 covers entire vault floor <=10.10, misses B4 dy=12 and west hall)
+    b.set(46, -42, 47, "apoc_facility:radiation_source", {"waterlogged": "false"},
+          {"id": "apoc_facility:radiation_source", "radius": nbt_int(11)})
+
+    # 6-high glowing containment interior: magitech_conduit pillars, hazard grate plinth, catwalk balcony & top gear
+    for cx, cz in ((43, 44), (49, 44), (43, 50), (49, 50)):
         for cy in range(-40, -34):
             b.set(cx, cy, cz, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
-    b.fill(47, -40, 46, 49, -40, 48, "apoc_facility:warning_block")
-    b.set(48, -39, 47, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
-    b.set(48, -34, 47, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
-    b.set(40, -40, 40, "apoc_facility:vital_monitor", {"facing": "east", "state": "on"})
-    b.set(40, -40, 54, "apoc_facility:autoclave_sterilizer", {"facing": "east"})
-    b.set(57, -40, 41, "apoc_facility:weapon_case_left", {"facing": "west"})               # locked container #27
-    b.set(57, -40, 42, "apoc_facility:weapon_case_right", {"facing": "west"})
-    b.set(57, -40, 52, "apoc_facility:transit_case", {"facing": "west"})                   # locked container #28
-    b.set(57, -40, 55, "apoc_facility:equipment_crate", {"facing": "west"})                # locked container #29
-    b.set(40, -40, 51, "apoc_facility:floodlight", {"facing": "east", "state": "on"})
-    b.set(55, -40, 47, "apoc_facility:floodlight", {"facing": "west", "state": "on"})
-    for lx in (39, 47, 55):
-        for lz in (39, 47, 55):
-            b.set(lx, -34, lz, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
+    b.fill(45, -40, 46, 47, -40, 48, "apoc_facility:warning_block")
+    b.set(46, -39, 47, "apoc_facility:magitech_conduit", {"facing": "north", "state": "on"})
+    b.set(46, -35, 47, "apoc_facility:surgical_lamp", {"facing": "north", "state": "on"})
+    for mx in range(41, 52):
+        b.set(mx, -37, 40, "apoc_facility:metal_catwalk", {"waterlogged": "false"})
+        b.set(mx, -37, 41, "apoc_facility:metal_catwalk", {"waterlogged": "false"})
+        b.set(mx, -36, 41, "apoc_facility:catwalk_railing", {"facing": "north"})
+    b.set(40, -40, 41, "apoc_facility:vital_monitor", {"facing": "east", "state": "on"})
+    b.set(40, -40, 53, "apoc_facility:autoclave_sterilizer", {"facing": "east"})
+    # 4 Purple Containment containers (base=46..50)
+    b.place_weapon_case(52, -40, 42, "west", loot_marks(base=50, lock="apoc_facility:magitech_containment"))
+    b.set(52, -40, 46, "apoc_facility:transit_case", {"facing": "west"}, loot_marks(base=48, lock="apoc_facility:magitech_containment"))
+    b.set(52, -40, 50, "apoc_facility:equipment_crate", {"facing": "west"}, loot_marks(base=48, lock="apoc_facility:magitech_containment"))
+    b.place_tall_locker(52, -40, 53, "west", loot_marks(base=46, lock="apoc_facility:magitech_containment"))
+    for lx in (40, 46, 52):
+        for lz in (40, 47, 53):
+            b.set(lx, -35, lz, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
 
-    # Bake wall/fence/iron_bar connections globally BEFORE auditing & slicing
+    # Global auto-connect + structural audits BEFORE slicing
     b.auto_connect_blocks()
-    _audit_bunker(b)
+    counts = _audit_bunker(b)
     tiles = export_jigsaw_tiles(b, theme_name)
-    return b, tiles
+    return b, tiles, counts
 
 
-def _audit_bunker(b: BunkerWorld) -> None:
+def _audit_bunker(b: BunkerWorld) -> dict[str, int]:
     audit_blockstates(
         b.cells,
         lambda px, py, pz: MIN_X <= px <= MAX_X and MIN_Y <= py <= MAX_Y and MIN_Z <= pz <= MAX_Z,
     )
-    containers = 0
-    unlocked_containers = 0
     readers = []
     doors = []
 
@@ -706,14 +860,10 @@ def _audit_bunker(b: BunkerWorld) -> None:
         assert name not in ("apoc_facility:heavy_machine_gun", "apoc_facility:mortar"), (
             f"Bunker must not place heavy_machine_gun or mortar at {pos}: {name}"
         )
-        if name in SEARCHABLE_CONTAINERS and props.get("condition") in (None, "stocked"):
-            containers += 1
         if name == "apoc_facility:keycard_reader":
             readers.append((pos, nbt))
         if name in ("apoc_facility:armory_grate_door", "apoc_facility:vault_steel_door", "apoc_facility:blast_airlock_door") and props.get("half") == "lower":
             doors.append(pos)
-
-    assert containers >= 18, f"Expected >= 18 searchable containers, got {containers}"
 
     door_or_switch = {
         "apoc_facility:armory_grate_door",
@@ -723,15 +873,16 @@ def _audit_bunker(b: BunkerWorld) -> None:
         "apoc_facility:security_shutter_top",
         "apoc_facility:emergency_exit_button",
     }
-    vault_seeds = (
-        (15, -18, 52),   # Vault #1: B1 Food Reserve
-        (15, -28, 52),   # Vault #2: B2 Heavy Armory
-        (42, -40, 16),   # Vault #3: B3 Red-Card Bunker Core
-        (42, -40, 47),   # Vault #4: B3 Purple-Card Containment
+    vault_specs = (
+        ("STORAGE", (14, -8, 52)),
+        ("ARMORY", (14, -22, 52)),
+        ("RED", (44, -30, 13)),
+        ("PURPLE", (46, -40, 47)),
     )
+    vault_room_sets: dict[str, set[tuple[int, int, int]]] = {}
     all_vault_cells: set[tuple[int, int, int]] = set()
-    for seed in vault_seeds:
-        assert b.get(*seed)[0] not in INDESTRUCTIBLE_BLOCKS, f"Vault seed inside solid wall: {seed}"
+    for label, seed in vault_specs:
+        assert b.get(*seed)[0] not in INDESTRUCTIBLE_BLOCKS, f"Vault seed inside solid wall: {label} {seed}"
         visited = {seed}
         q = deque([seed])
         while q:
@@ -754,30 +905,44 @@ def _audit_bunker(b: BunkerWorld) -> None:
                     continue
                 visited.add((nx, ny, nz))
                 q.append((nx, ny, nz))
+        vault_room_sets[label] = visited
         all_vault_cells.update(visited)
 
+    counts: dict[str, int] = {"NONE": 0, "STORAGE": 0, "ARMORY": 0, "RED": 0, "PURPLE": 0}
     for pos, (name, props, _nbt) in b.cells.items():
-        if name in SEARCHABLE_CONTAINERS and props.get("condition") in (None, "stocked") and pos not in all_vault_cells:
-            unlocked_containers += 1
-    assert unlocked_containers >= 6, f"Need >= 6 unlocked exterior containers for key drops, got {unlocked_containers}"
+        if name in SEARCHABLE_CONTAINERS and props.get("condition") in (None, "stocked"):
+            assigned = "NONE"
+            for label, cells in vault_room_sets.items():
+                if pos in cells:
+                    assigned = label
+                    break
+            counts[assigned] += 1
+    assert counts["NONE"] >= 20, f"Need ample exterior containers across 5 levels, got {counts['NONE']}"
 
-    # Verify each keycard_reader <= 3 blocks along every axis and uniquely closest to its airlock door
     for rpos, _rnbt in readers:
         dists = sorted((max(abs(rpos[0] - dp[0]), abs(rpos[1] - dp[1]), abs(rpos[2] - dp[2])),
                         (rpos[0] - dp[0]) ** 2 + (rpos[1] - dp[1]) ** 2 + (rpos[2] - dp[2]) ** 2, dp)
                        for dp in doors)
         assert dists[0][0] <= 3, f"Keycard reader {rpos} too far from nearest door {dists[0][2]}"
         if len(dists) > 1:
-            assert dists[0][1] < dists[1][1], f"Keycard reader {rpos} ambiguous door distances: {dists[:2]}"
+            assert dists[0][1] < dists[1][1], f"Ambiguous reader distance at {rpos}"
 
-    # Global 2-block-tall walkability BFS from North surface approach across all 4 tiers!
+    # Stair headroom audit (require >= 3 blocks of air/passable directly above every stair step)
+    for (sx, sy, sz), (sname, _sprops, _snbt) in b.cells.items():
+        if "stairs" in sname:
+            for dy in range(1, 4):
+                assert b._is_walkable_space(sx, sy + dy, sz), (
+                    f"Insufficient stair headroom above {(sx, sy, sz)} at y={sy + dy} ({b.get(sx, sy + dy, sz)[0]})"
+                )
+
+    # Full 2-tall player walkability BFS from North entrance across Surface & all 5 underground levels
     def standable(px: int, py: int, pz: int) -> bool:
         return b._has_support(px, py, pz) and b._is_walkable_space(px, py, pz) and b._is_walkable_space(px, py + 1, pz)
 
-    entrance = (15, 1, 1)
-    assert standable(*entrance), f"Entrance {entrance} not standable"
-    walked = {entrance}
-    wq = deque([entrance])
+    entrance_seed = (15, 1, 2)
+    assert standable(*entrance_seed), f"Bunker entrance seed not standable: {entrance_seed}"
+    walked = {entrance_seed}
+    wq = deque([entrance_seed])
     while wq:
         cx, cy, cz = wq.popleft()
         for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
@@ -792,41 +957,48 @@ def _audit_bunker(b: BunkerWorld) -> None:
                 walked.add((nx, ny, nz))
                 wq.append((nx, ny, nz))
 
-    targets = [
-        (15, 1, 8),     # surface entry guard hall
-        (26, -18, 13),  # B1 checkpoint landing
-        (6, -18, 22),   # B1 NBC decon
-        (25, -18, 7),   # B1 duty officer
-        (38, -18, 8),   # B1 barracks
-        (53, -18, 16),  # B1 infirmary
-        (15, -18, 40),  # B1 canteen
-        (15, -18, 47),  # Vault #1 outer door
-        (40, -18, 53),  # B1 quartermaster
-        (46, -28, 36),  # B2 stair landing
-        (42, -28, 52),  # B2 diesel power hall
-        (46, -28, 16),  # B2 underground warehouse
-        (15, -28, 40),  # B2 tactical war room
-        (15, -28, 47),  # Vault #2 outer door
-        (12, -28, 8),   # B2 gunsmith bay
-        (24, -40, 16),  # B3 security anteroom
-        (32, -40, 15),  # Vault #3 Red-card reader approach
-        (33, -40, 16),  # Vault #3 Red-card airlock threshold
-        (25, -40, 46),  # B3 hazmat observation gallery
-        (32, -40, 46),  # Vault #4 Purple-card reader approach
-        (33, -40, 47),  # Vault #4 Purple-card airlock threshold
+    required_targets = [
+        (15, 1, 10),   # Surface Vestibule
+        (10, 1, 10),   # Surface Guard Booth
+        (21, 1, 10),   # Surface Switchboard
+        (16, -8, 27),  # B1 Foyer
+        (9, -8, 20),   # B1 Pass Office
+        (26, -8, 22),  # B1 Decon Washroom
+        (38, -8, 17),  # B1 Triage
+        (50, -8, 18),  # B1 Cold Storage
+        (45, -8, 42),  # B1 Substation
+        (14, -8, 44),  # B1 Vault #1 approach
+        (14, -15, 40), # B2 Barracks
+        (44, -15, 39), # B2 Canteen
+        (44, -15, 23), # B2 Officer Archive
+        (44, -15, 10), # B2 Sump Pump
+        (11, -15, 10), # B2 Guard Alcove
+        (24, -22, 18), # B3 Crypto
+        (38, -22, 16), # B3 Med Isolation
+        (51, -22, 42), # B3 Quartermaster
+        (14, -22, 44), # B3 Vault #2 approach
+        (15, -30, 44), # B4 Diesel Power Hall
+        (48, -30, 39), # B4 Control Room
+        (35, -30, 13), # B4 Vault #3 approach
+        (22, -40, 39), # B5 Cryo-Bio Lab
+        (44, -40, 18), # B5 Hazmat Bunker
+        (11, -40, 53), # B5 Security Control
+        (35, -40, 47), # B5 Vault #4 approach
     ]
-    for tgt in targets:
-        assert tgt in walked, f"Bunker target {tgt} unreachable from surface entrance {entrance}"
+    for tgt in required_targets:
+        assert tgt in walked, f"Bunker target {tgt} is unreachable from {entrance_seed}"
+    return counts
 
 
 def _tile_bounds(tx: int, ty: int, tz: int) -> tuple[int, int, int, int, int, int]:
-    y_ranges = {
-        0: (-43, 12),
-        1: (-31, 10),
-        2: (-21, 10),
-        3: (-11, 27),
-    }
-    oy, sy = y_ranges[ty]
+    if ty == 3:
+        oy, sy = -2, 18    # Y=-2..15 (ground Y=0 at local y=2 -> ground_level=2)
+    elif ty == 2:
+        oy, sy = -17, 15   # Y=-17..-3 (B1 & B2)
+    elif ty == 1:
+        oy, sy = -32, 15   # Y=-32..-18 (B3 & B4)
+    else:
+        oy, sy = -43, 11   # Y=-43..-33 (B5)
     return tx * 32, oy, tz * 32, 32, sy, 32
 
 
@@ -884,21 +1056,14 @@ def _write_sparse_nbt(out_path: Path, sx: int, sy: int, sz: int, cells: dict, en
 def _write_pool(variant: str, pool_name: str, templates: list[str]) -> None:
     path = POOL_BASE / variant / f"{pool_name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
-    # The start piece's floor is Y=0, eleven layers up from its bottom: the land comes up to that.
-    kind = {"element_type": "apoc_facility:sunk_pool_element", "ground_level": 11} if pool_name == "start" else {"element_type": "minecraft:single_pool_element"}
-    elements = []
-    for tpl in templates:
-        # 2:1 ruined vs intact via apoc_facility:ruined (all 4 locked vaults sit sealed inside their single tile)
-        elements.append({
-            "weight": 2,
-            "element": {
-                **kind,
-                "location": f"apoc_facility:bunker/{variant}/{tpl}",
-                "projection": "rigid",
-                "processors": "apoc_facility:ruined",
-            },
-        })
-        elements.append({
+    # Start tile bottom is Y=-2; ground Y=0 sits at local y=2 (ground_level=2).
+    kind = (
+        {"element_type": "apoc_facility:sunk_pool_element", "ground_level": 2}
+        if pool_name == "start"
+        else {"element_type": "minecraft:single_pool_element"}
+    )
+    elements = [
+        {
             "weight": 1,
             "element": {
                 **kind,
@@ -906,7 +1071,9 @@ def _write_pool(variant: str, pool_name: str, templates: list[str]) -> None:
                 "projection": "rigid",
                 "processors": "minecraft:empty",
             },
-        })
+        }
+        for tpl in templates
+    ]
     doc = {
         "fallback": "minecraft:empty",
         "elements": elements,
@@ -929,11 +1096,11 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
     for (x, y, z), (name, props, be) in b.cells.items():
         tx = x // 32
         tz = z // 32
-        if y >= -11:
+        if y >= -2:
             ty = 3
-        elif y >= -21:
+        elif y >= -17:
             ty = 2
-        elif y >= -31:
+        elif y >= -32:
             ty = 1
         else:
             ty = 0
@@ -971,28 +1138,26 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
         pc, pe, (psx, psy, psz) = raw[p_tk]
         cc, ce, (csx, csy, csz) = raw[c_tk]
         cands = []
-        # Prefer interior corridor air first so final_state stays simple air!
         if face == "east":
-            for ly in (3, 4, 2):
+            for ly in range(1, psy - 1):
                 for lz in range(4, 28):
                     cands.append(((31, ly, lz), (0, ly, lz)))
         elif face == "west":
-            for ly in (3, 4, 2):
+            for ly in range(1, psy - 1):
                 for lz in range(4, 28):
                     cands.append(((0, ly, lz), (31, ly, lz)))
         elif face == "south":
-            for ly in (3, 4, 2):
+            for ly in range(1, psy - 1):
                 for lx in range(4, 28):
                     cands.append(((lx, ly, 31), (lx, ly, 0)))
         elif face == "north":
-            for ly in (3, 4, 2):
+            for ly in range(1, psy - 1):
                 for lx in range(4, 28):
                     cands.append(((lx, ly, 0), (lx, ly, 31)))
         elif face == "down":
             for lx in range(6, 26):
                 for lz in range(6, 26):
                     cands.append(((lx, 0, lz), (lx, csy - 1, lz)))
-        # First pass: clean air/concrete avoiding stairs/indestructible/entities
         for prefer_air in (True, False):
             for ppos, cpos in cands:
                 if ppos in pe or cpos in ce:
@@ -1001,7 +1166,7 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
                 cname = cc.get(cpos, ("minecraft:structure_void", {}))[0]
                 if pname == "minecraft:structure_void" or cname == "minecraft:structure_void":
                     continue
-                if "stairs" in pname or "stairs" in cname:
+                if "stairs" in pname or "stairs" in cname or pname in INDESTRUCTIBLE_BLOCKS or cname in INDESTRUCTIBLE_BLOCKS:
                     continue
                 if prefer_air and (pname != "minecraft:air" or cname != "minecraft:air"):
                     continue
@@ -1031,8 +1196,8 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
         put_jigsaw(raw[par][0], raw[par][1], ppos, face, f"out_{cname}", f"in_{cname}", cname)
         put_jigsaw(raw[child][0], raw[child][1], cpos, opposite[face], f"in_{cname}", "none", "empty")
 
-    # Root bunker anchor at local (15, 11, 15) = global (15, 0, 15) flush with Y=0 under central shaft!
-    put_jigsaw(raw[root][0], raw[root][1], (15, 11, 15), "up", "bunker_anchor", "none", "empty")
+    # Root anchor at local (15, 2, 15) = global (15, 0, 15) flush at Y=0 concrete floor under stairwell head
+    put_jigsaw(raw[root][0], raw[root][1], (15, 2, 15), "up", "bunker_anchor", "none", "empty")
 
     out_dir = STRUCT_BASE / variant
     pool_dir = POOL_BASE / variant
@@ -1057,9 +1222,9 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
 
 def main() -> None:
     for variant in ("woodland", "desert"):
-        _world, tiles = build_variant(variant)
+        _world, tiles, counts = build_variant(variant)
         total = sum(m["blocks"] for m in tiles)
-        print(f"Wrote {variant}: {len(tiles)} jigsaw tiles, {total} total non-void blocks.")
+        print(f"Wrote {variant}: {len(tiles)} jigsaw tiles, {total} total non-void blocks. Containers={counts}")
 
 
 if __name__ == "__main__":

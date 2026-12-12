@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "apoc_facility:weathered_concrete_stairs"
+    "apoc_facility:weathered_concrete_stairs",
+    "apoc_facility:bunker_dado_concrete_stairs"
   ]
 }

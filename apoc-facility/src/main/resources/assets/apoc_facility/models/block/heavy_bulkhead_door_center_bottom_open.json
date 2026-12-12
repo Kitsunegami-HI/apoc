@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/heavy_bulkhead_panel",
+    "panel": "apoc_facility:block/heavy_bulkhead_panel",
+    "frame": "apoc_facility:block/iron_frame",
+    "dark": "apoc_facility:block/dark_iron",
+    "haz": "apoc_facility:block/hazard"
+  },
+  "elements": []
+}

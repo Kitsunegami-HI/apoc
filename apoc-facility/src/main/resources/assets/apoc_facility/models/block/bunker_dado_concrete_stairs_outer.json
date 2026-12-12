@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "bottom": "apoc_facility:block/weathered_concrete",
+    "top": "apoc_facility:block/weathered_concrete",
+    "side": "apoc_facility:block/bunker_dado_concrete"
+  }
+}
