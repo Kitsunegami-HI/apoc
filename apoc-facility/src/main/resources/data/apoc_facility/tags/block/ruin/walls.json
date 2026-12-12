@@ -2,6 +2,9 @@
   "values": [
     "apoc_facility:weathered_concrete",
     "apoc_facility:weathered_concrete_wall",
+    "apoc_facility:bunker_dado_concrete",
+    "apoc_facility:blast_vent_cluster",
+    "apoc_facility:rusted_iron_grate",
     "apoc_facility:corrugated_sheet",
     "apoc_facility:wire_mesh_fence",
     "apoc_facility:wire_mesh_top",

@@ -61,6 +61,9 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:broken_glass_debris",
     "apoc_facility:scattered_papers",
     "apoc_facility:ash_scorch_decal",
+    "apoc_facility:bunker_wall_pipes",
+    "apoc_facility:bunker_cable_tray",
+    "apoc_facility:bunker_wall_clock",
 }
 
 OPEN_DELTA = {
@@ -78,12 +81,14 @@ CCW = {"north": "west", "west": "south", "south": "east", "east": "north"}
 MODEL_X0_DIR = {"north": (-1, 0, 0), "east": (0, 0, -1), "south": (1, 0, 0), "west": (0, 0, 1)}
 
 AIR_LIKE = {"minecraft:air", "minecraft:cave_air", "minecraft:void_air", "minecraft:structure_void"}
-PANE_BLOCKS = {"apoc_facility:wire_mesh_fence", "minecraft:iron_bars"}
+PANE_BLOCKS = {"apoc_facility:wire_mesh_fence", "apoc_facility:rusted_iron_grate", "minecraft:iron_bars"}
 FENCE_BLOCKS = {"minecraft:spruce_fence", "minecraft:birch_fence", "minecraft:oak_fence"}
 WALL_BLOCKS = {"apoc_facility:weathered_concrete_wall", "minecraft:sandstone_wall"}
 
 FULL_CUBE_BLOCKS = {
     "apoc_facility:weathered_concrete",
+    "apoc_facility:bunker_dado_concrete",
+    "apoc_facility:blast_vent_cluster",
     "apoc_facility:reinforced_bunker_concrete",
     "apoc_facility:reinforced_armor_lining",
     "apoc_facility:reinforced_floor_plate",
@@ -144,6 +149,9 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:weapon_rack",
     "apoc_facility:ordnance_rack",
     "apoc_facility:hazmat_rack",
+    "apoc_facility:bunker_wall_pipes",
+    "apoc_facility:soviet_gauge_panel",
+    "apoc_facility:bunker_wall_clock",
 }
 
 FRONT_FACING_FURNITURE = {
@@ -322,7 +330,27 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             if bn != "apoc_facility:tall_locker_bottom" or bp.get("facing") != f:
                 errors.append(f"Tall locker top@{pos} facing={f} missing bottom below (got {bn} {bp})")
 
-        # 4. Doors & double-door hinge symmetry
+        # 4. Doors & double-door hinge symmetry (1x2) + multi-block bulkhead doors (2x3, 3x3)
+        elif name == "apoc_facility:hermetic_blast_door":
+            if props.get("hinge") == "left" and props.get("row") == "bottom":
+                dx, _, dz = DIR_VEC[CW[f]]
+                op = props.get("open", "false")
+                for r, rname in enumerate(("bottom", "middle", "top")):
+                    for c, hname in enumerate(("left", "right")):
+                        pn, pp = nb_cell(x + dx * c, y + r, z + dz * c)
+                        if (pn != name or pp.get("facing") != f or pp.get("hinge") != hname
+                                or pp.get("row") != rname or pp.get("open", "false") != op):
+                            errors.append(f"Hermetic blast door@{pos} f={f} mismatch at col={c},row={r}: got {pn} {pp}")
+        elif name == "apoc_facility:heavy_bulkhead_door":
+            if props.get("col") == "left" and props.get("row") == "bottom":
+                dx, _, dz = DIR_VEC[CW[f]]
+                op = props.get("open", "false")
+                for r, rname in enumerate(("bottom", "middle", "top")):
+                    for c, cname in enumerate(("left", "center", "right")):
+                        pn, pp = nb_cell(x + dx * c, y + r, z + dz * c)
+                        if (pn != name or pp.get("facing") != f or pp.get("col") != cname
+                                or pp.get("row") != rname or pp.get("open", "false") != op):
+                            errors.append(f"Heavy bulkhead door@{pos} f={f} mismatch at col={c},row={r}: got {pn} {pp}")
         elif name.endswith("_door") and name != "apoc_facility:fallen_door":
             if props.get("half") == "lower":
                 un, up = nb_cell(x, y + 1, z)

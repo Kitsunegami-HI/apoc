@@ -3,7 +3,9 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.military.BarrierGateBlock;
 import dev.apoc.facility.military.BarrierGatePoleBlock;
+import dev.apoc.facility.military.BulkheadDoorBlock;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
+import dev.apoc.facility.military.HeavyBunkerDoorBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
@@ -29,7 +31,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.properties.DoorHingeSide;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
@@ -110,6 +120,17 @@ public final class MilitaryBlockGameTests {
                 MilitaryBlocks.IV_STAND.get(),
                 MilitaryBlocks.STEEL_FOOTLOCKER.get(),
                 MilitaryBlocks.FIRST_AID_KIT.get(),
+                MilitaryBlocks.BUNKER_DADO_CONCRETE.get(),
+                MilitaryBlocks.BUNKER_DADO_CONCRETE_STAIRS.get(),
+                MilitaryBlocks.RUSTED_IRON_GRATE.get(),
+                MilitaryBlocks.HEAVY_BUNKER_DOOR.get(),
+                MilitaryBlocks.HERMETIC_BLAST_DOOR.get(),
+                MilitaryBlocks.HEAVY_BULKHEAD_DOOR.get(),
+                MilitaryBlocks.BUNKER_WALL_PIPES.get(),
+                MilitaryBlocks.BUNKER_CABLE_TRAY.get(),
+                MilitaryBlocks.BLAST_VENT_CLUSTER.get(),
+                MilitaryBlocks.SOVIET_GAUGE_PANEL.get(),
+                MilitaryBlocks.BUNKER_WALL_CLOCK.get(),
         };
         ItemStack pickaxe = new ItemStack(Items.NETHERITE_PICKAXE);
         for (Block block : noDropBlocks) {
@@ -190,6 +211,8 @@ public final class MilitaryBlockGameTests {
                     MilitaryBlocks.SURGICAL_LAMP.get(),
                     MilitaryBlocks.VITAL_MONITOR.get(),
                     MilitaryBlocks.FIELD_STOVE.get(),
+                    MilitaryBlocks.SOVIET_GAUGE_PANEL.get(),
+                    MilitaryBlocks.BUNKER_WALL_CLOCK.get(),
             };
             for (int i = 0; i < powerBlocks.length; i++) {
                 BlockPos rel = new BlockPos(1 + (i % 4), 2, 3 + (i / 4));
@@ -253,6 +276,90 @@ public final class MilitaryBlockGameTests {
             h.assertFalse(def.isValidSpawn(level, abs, EntityType.ZOMBIE),
                     weapon + " must disallow mob spawning");
         }
+        h.succeed();
+    }
+
+    @GameTest(template = "gametest/empty")
+    public static void bunkerDoorsAndMultiBlockBulkheads(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+
+        // 1. 1x2 -> 2x2 paired HeavyBunkerDoorBlock toggle sync
+        BlockPos leftBase = new BlockPos(2, 2, 3);
+        BlockPos rightBase = new BlockPos(3, 2, 3);
+        h.setBlock(leftBase, MilitaryBlocks.HEAVY_BUNKER_DOOR.get().defaultBlockState()
+                .setValue(HeavyBunkerDoorBlock.FACING, Direction.NORTH)
+                .setValue(HeavyBunkerDoorBlock.HINGE, DoorHingeSide.LEFT)
+                .setValue(HeavyBunkerDoorBlock.HALF, DoubleBlockHalf.LOWER));
+        h.setBlock(leftBase.above(), MilitaryBlocks.HEAVY_BUNKER_DOOR.get().defaultBlockState()
+                .setValue(HeavyBunkerDoorBlock.FACING, Direction.NORTH)
+                .setValue(HeavyBunkerDoorBlock.HINGE, DoorHingeSide.LEFT)
+                .setValue(HeavyBunkerDoorBlock.HALF, DoubleBlockHalf.UPPER));
+        h.setBlock(rightBase, MilitaryBlocks.HEAVY_BUNKER_DOOR.get().defaultBlockState()
+                .setValue(HeavyBunkerDoorBlock.FACING, Direction.NORTH)
+                .setValue(HeavyBunkerDoorBlock.HINGE, DoorHingeSide.RIGHT)
+                .setValue(HeavyBunkerDoorBlock.HALF, DoubleBlockHalf.LOWER));
+        h.setBlock(rightBase.above(), MilitaryBlocks.HEAVY_BUNKER_DOOR.get().defaultBlockState()
+                .setValue(HeavyBunkerDoorBlock.FACING, Direction.NORTH)
+                .setValue(HeavyBunkerDoorBlock.HINGE, DoorHingeSide.RIGHT)
+                .setValue(HeavyBunkerDoorBlock.HALF, DoubleBlockHalf.UPPER));
+
+        useBlock(h, player, leftBase, ItemStack.EMPTY);
+        h.assertTrue(h.getBlockState(leftBase).getValue(HeavyBunkerDoorBlock.OPEN), "Left bunker door leaf should open");
+        h.assertTrue(h.getBlockState(rightBase).getValue(HeavyBunkerDoorBlock.OPEN), "Paired right bunker door leaf must open together");
+
+        // 2. 2x3 HermeticBlastDoor placement, open/close collision toggle, and 6-block cleanup
+        h.setBlock(new BlockPos(5, 1, 7), Blocks.STONE.defaultBlockState());
+        h.setBlock(new BlockPos(6, 1, 7), Blocks.STONE.defaultBlockState());
+        player.setYRot(0f); // Facing south -> block places facing NORTH (opposite), columns expand +X (east)
+        BlockPos absSupport2x3 = h.absolutePos(new BlockPos(5, 1, 7));
+        ItemStack hermeticStack = new ItemStack(MilitaryBlocks.HERMETIC_BLAST_DOOR.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, hermeticStack);
+        hermeticStack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(absSupport2x3).add(0, 0.5, 0), Direction.UP, absSupport2x3, false)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        BlockPos hermeticOrigin = new BlockPos(5, 2, 7);
+        for (int dx = 0; dx < 2; dx++) {
+            for (int dy = 0; dy < 3; dy++) {
+                h.assertBlockPresent(MilitaryBlocks.HERMETIC_BLAST_DOOR.get(), hermeticOrigin.offset(dx, dy, 0));
+            }
+        }
+        h.assertFalse(h.getBlockState(hermeticOrigin.above()).getCollisionShape(level, h.absolutePos(hermeticOrigin.above())).isEmpty(),
+                "Closed hermetic blast door must have collision");
+        useBlock(h, player, hermeticOrigin.above(), ItemStack.EMPTY);
+        for (int dx = 0; dx < 2; dx++) {
+            for (int dy = 0; dy < 3; dy++) {
+                BlockPos cell = hermeticOrigin.offset(dx, dy, 0);
+                h.assertTrue(h.getBlockState(cell).getValue(BulkheadDoorBlock.OPEN), "Hermetic cell " + cell + " must open");
+                h.assertTrue(h.getBlockState(cell).getCollisionShape(level, h.absolutePos(cell)).isEmpty(),
+                        "Open hermetic cell " + cell + " must clear collision");
+            }
+        }
+        level.destroyBlock(h.absolutePos(hermeticOrigin), false);
+        h.assertBlockPresent(Blocks.AIR, hermeticOrigin.offset(1, 2, 0));
+
+        // 3. 3x3 HeavyBulkheadDoor placement, open/close toggle, and 9-block cleanup
+        for (int x = 10; x <= 12; x++) {
+            h.setBlock(new BlockPos(x, 1, 7), Blocks.STONE.defaultBlockState());
+        }
+        BlockPos absSupport3x3 = h.absolutePos(new BlockPos(10, 1, 7));
+        ItemStack bulkheadStack = new ItemStack(MilitaryBlocks.HEAVY_BULKHEAD_DOOR.get());
+        player.setItemInHand(InteractionHand.MAIN_HAND, bulkheadStack);
+        bulkheadStack.useOn(new UseOnContext(player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(absSupport3x3).add(0, 0.5, 0), Direction.UP, absSupport3x3, false)));
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+        BlockPos bulkheadOrigin = new BlockPos(10, 2, 7);
+        for (int dx = 0; dx < 3; dx++) {
+            for (int dy = 0; dy < 3; dy++) {
+                h.assertBlockPresent(MilitaryBlocks.HEAVY_BULKHEAD_DOOR.get(), bulkheadOrigin.offset(dx, dy, 0));
+            }
+        }
+        useBlock(h, player, bulkheadOrigin.offset(1, 1, 0), ItemStack.EMPTY);
+        h.assertTrue(h.getBlockState(bulkheadOrigin).getValue(BulkheadDoorBlock.OPEN), "3x3 bulkhead door must open together");
+        level.destroyBlock(h.absolutePos(bulkheadOrigin.offset(1, 1, 0)), false);
+        h.assertBlockPresent(Blocks.AIR, bulkheadOrigin.offset(2, 2, 0));
         h.succeed();
     }
 

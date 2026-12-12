@@ -152,15 +152,15 @@ public final class FacilityScenes {
             new Shot("apoc-facility-bunker-surface_desert.png", ORIGIN_BUNKER_DESERT, 6000L,
                     new Vec3(-8.0, 16.0, -10.0), new Vec3(16.0, 4.0, 16.0)),
             new Shot("apoc-facility-bunker-b1_corridor.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(15.5, -16.2, 34.5), new Vec3(15.5, -17.0, 48.0)),
-            new Shot("apoc-facility-bunker-b2_warehouse.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(46.5, -25.8, 28.5), new Vec3(46.5, -27.2, 12.0)),
-            new Shot("apoc-facility-bunker-b2_armory.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(8.5, -26.0, 50.5), new Vec3(18.0, -27.2, 56.5)),
-            new Shot("apoc-facility-bunker-b3_red_core.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(41.0, -37.0, 11.0), new Vec3(52.0, -38.8, 20.0)),
-            new Shot("apoc-facility-bunker-b3_purple_vault.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(39.0, -37.0, 40.0), new Vec3(50.0, -37.8, 49.0))
+                    new Vec3(16.5, -6.5, 25.0), new Vec3(16.5, -7.2, 33.0)),
+            new Shot("apoc-facility-bunker-b2_barracks.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(10.0, -13.5, 46.0), new Vec3(22.0, -14.2, 46.0)),
+            new Shot("apoc-facility-bunker-b3_armory.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(9.5, -20.5, 50.0), new Vec3(19.0, -21.5, 56.5)),
+            new Shot("apoc-facility-bunker-b4_power_hall.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(20.0, -26.8, 49.0), new Vec3(8.0, -29.0, 38.0)),
+            new Shot("apoc-facility-bunker-b5_purple_vault.png", ORIGIN_BUNKER_WOOD, 6000L,
+                    new Vec3(40.0, -37.0, 41.0), new Vec3(49.0, -39.0, 49.0))
     );
     private static List<Shot> shots = List.of();
 
@@ -373,9 +373,9 @@ public final class FacilityScenes {
             StructureTemplate tpl = level.getStructureManager().get(id)
                     .orElseThrow(() -> new IllegalStateException("Missing bunker jigsaw tile: " + id));
             int dy = switch (t[1]) {
-                case 3 -> -11;
-                case 2 -> -21;
-                case 1 -> -31;
+                case 3 -> -2;
+                case 2 -> -17;
+                case 1 -> -32;
                 default -> -43;
             };
             BlockPos at = origin.offset(t[0] * 32, dy, t[2] * 32);

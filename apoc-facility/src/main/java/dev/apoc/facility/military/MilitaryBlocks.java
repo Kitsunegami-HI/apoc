@@ -134,6 +134,28 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<PowerStateBlock> EXHAUST_FAN = reg("exhaust_fan",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_PLATE, true, false,
                     prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<Block> BUNKER_DADO_CONCRETE = reg("bunker_dado_concrete",
+            () -> new Block(material(MapColor.COLOR_CYAN, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<StairBlock> BUNKER_DADO_CONCRETE_STAIRS = reg("bunker_dado_concrete_stairs",
+            () -> new StairBlock(BUNKER_DADO_CONCRETE.get().defaultBlockState(),
+                    material(MapColor.COLOR_CYAN, 3.0f, 8.0f, SoundType.STONE)));
+    public static final DeferredBlock<WireMeshFenceBlock> RUSTED_IRON_GRATE = reg("rusted_iron_grate",
+            () -> new WireMeshFenceBlock(prop(MapColor.COLOR_BROWN, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<HeavyBunkerDoorBlock> HEAVY_BUNKER_DOOR = reg("heavy_bunker_door",
+            () -> new HeavyBunkerDoorBlock(prop(MapColor.METAL, 4.0f, 12.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
+    public static final DeferredBlock<BulkheadDoorBlock.TwoByThree> HERMETIC_BLAST_DOOR = reg("hermetic_blast_door",
+            () -> new BulkheadDoorBlock.TwoByThree(prop(MapColor.COLOR_CYAN, 5.0f, 16.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
+    public static final DeferredBlock<BulkheadDoorBlock.ThreeByThree> HEAVY_BULKHEAD_DOOR = reg("heavy_bulkhead_door",
+            () -> new BulkheadDoorBlock.ThreeByThree(prop(MapColor.METAL, 5.0f, 16.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> BUNKER_WALL_PIPES = reg("bunker_wall_pipes",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WALL_PIPES, true,
+                    prop(MapColor.METAL, 1.2f, 3.0f, SoundType.METAL).noCollission().noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> BUNKER_CABLE_TRAY = reg("bunker_cable_tray",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.CABLE_TRAY, false,
+                    prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noCollission().noOcclusion()));
+    public static final DeferredBlock<HorizontalPropBlock> BLAST_VENT_CLUSTER = reg("blast_vent_cluster",
+            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL, false,
+                    prop(MapColor.STONE, 3.0f, 8.0f, SoundType.METAL)));
 
     // --- 4. Power, comms, sensors & lighting (unified on/off/broken; zero NoiseEvent; constant light on beacon) ---
     public static final DeferredBlock<PowerStateBlock> FIELD_GENERATOR = reg("field_generator",
@@ -172,6 +194,12 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<PowerStateBlock> ELECTRIC_BREAKER = reg("electric_breaker",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.BREAKER, true, true,
                     prop(MapColor.METAL, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> SOVIET_GAUGE_PANEL = reg("soviet_gauge_panel",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_BOARD, true, true,
+                    litProp(MapColor.COLOR_GREEN, 1.5f, 3.0f, SoundType.METAL, 3).noOcclusion()));
+    public static final DeferredBlock<PowerStateBlock> BUNKER_WALL_CLOCK = reg("bunker_wall_clock",
+            () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_SIGN, true, true,
+                    prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noCollission().noOcclusion()));
 
     // --- 5. Command, barracks, storage & field medical (2-tall locker uses 2 distinct IDs) --------------------------
     public static final DeferredBlock<HorizontalPropBlock> TACTICAL_MAP_TABLE = reg("tactical_map_table",

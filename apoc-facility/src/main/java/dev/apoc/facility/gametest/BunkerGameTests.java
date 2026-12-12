@@ -3,6 +3,7 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityBlocks;
 import dev.apoc.facility.FacilityItems;
+import dev.apoc.facility.military.BulkheadDoorBlock;
 import dev.apoc.facility.military.HorizontalPropBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.worldgen.LevelGroundStructure;
@@ -45,9 +46,9 @@ import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 /**
- * Validates Soviet-style multi-level {@code bunker} and {@code bunker_desert} (13 Jigsaw tiles across 4 vertical
- * tiers), {@link LevelGroundStructure} placement, {@link RuinProcessor} vault preservation, walkability, and all
- * 4 key/keycard blast vaults.
+ * Validates Soviet-style 5-level {@code bunker} and {@code bunker_desert} (13 Jigsaw tiles across 4 vertical
+ * tiers), {@link LevelGroundStructure} placement, {@link RuinProcessor} vault preservation, walkability across
+ * Surface + B1-B5, heavy bulkhead doors, and all 4 key/keycard blast vaults.
  */
 @GameTestHolder(ApocFacility.MODID)
 @PrefixGameTestTemplate(false)
@@ -77,10 +78,10 @@ public final class BunkerGameTests {
     @GameTest(template = "gametest/empty_48", batch = "structures", timeoutTicks = 400)
     public static void bunkerVaultsSurviveRuinProcessor(GameTestHelper h) {
         for (String variant : List.of("woodland", "desert")) {
-            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_0_2_1", new BlockPos(15, 3, 20));
-            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_0_1_1", new BlockPos(15, 3, 20));
-            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_1_0_0", new BlockPos(10, 3, 16));
-            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_1_0_1", new BlockPos(10, 3, 15));
+            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_0_2_1", new BlockPos(14, 9, 20));
+            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_0_1_1", new BlockPos(14, 10, 20));
+            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_1_1_0", new BlockPos(12, 2, 13));
+            assertVaultTilePreserved(h, "bunker/" + variant + "/tile_1_0_1", new BlockPos(14, 3, 15));
         }
         h.succeed();
     }
@@ -91,9 +92,9 @@ public final class BunkerGameTests {
 
     private static int tileFloorOffset(int ty) {
         return switch (ty) {
-            case 3 -> 32; // Y=-11 -> ly=32
-            case 2 -> 22; // Y=-21 -> ly=22
-            case 1 -> 12; // Y=-31 -> ly=12
+            case 3 -> 41; // Y=-2 -> ly=41
+            case 2 -> 26; // Y=-17 -> ly=26
+            case 1 -> 11; // Y=-32 -> ly=11
             default -> 0; // Y=-43 -> ly=0
         };
     }
@@ -179,64 +180,83 @@ public final class BunkerGameTests {
                 }
             }
 
-            // Key multi-level landmarks
+            // Key multi-level Soviet bunker landmarks across Surface + B1-B5
             h.assertBlockPresent(expectedCamo, relBase.offset(gp(15, 10, 15)));
             h.assertBlockPresent(MilitaryBlocks.COMMS_ANTENNA.get(), relBase.offset(gp(21, 15, 20)));
-            h.assertBlockPresent(MilitaryBlocks.SURGICAL_LAMP.get(), relBase.offset(gp(54, -14, 16)));
-            h.assertBlockPresent(FacilityBlocks.ARMORY_GRATE_DOOR.get(), relBase.offset(gp(15, -18, 48)));
-            h.assertBlockPresent(MilitaryBlocks.TRAILER_GENERATOR.get(), relBase.offset(gp(36, -28, 52)));
-            h.assertBlockPresent(MilitaryBlocks.INDUSTRIAL_SHELF.get(), relBase.offset(gp(40, -28, 12)));
-            h.assertBlockPresent(FacilityBlocks.VAULT_STEEL_DOOR.get(), relBase.offset(gp(15, -28, 48)));
-            h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(35, -40, 16)));
-            h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(35, -40, 47)));
-            h.assertBlockPresent(MilitaryBlocks.MAGITECH_CONDUIT.get(), relBase.offset(gp(48, -39, 47)));
+            h.assertBlockPresent(MilitaryBlocks.BUNKER_DADO_CONCRETE.get(), relBase.offset(gp(12, 1, 8)));
+            h.assertBlockPresent(MilitaryBlocks.HEAVY_BULKHEAD_DOOR.get(), relBase.offset(gp(15, 2, 7)));
+            h.assertBlockPresent(MilitaryBlocks.HERMETIC_BLAST_DOOR.get(), relBase.offset(gp(15, 2, 13)));
+            h.assertBlockPresent(MilitaryBlocks.BLAST_VENT_CLUSTER.get(), relBase.offset(gp(15, 4, 13)));
+            h.assertBlockPresent(MilitaryBlocks.SOVIET_GAUGE_PANEL.get(), relBase.offset(gp(8, 2, 10)));
+            h.assertBlockPresent(MilitaryBlocks.BUNKER_WALL_CLOCK.get(), relBase.offset(gp(14, 3, 12)));
+            h.assertBlockPresent(MilitaryBlocks.HEAVY_BUNKER_DOOR.get(), relBase.offset(gp(12, 1, 10)));
+            h.assertBlockPresent(MilitaryBlocks.RUSTED_IRON_GRATE.get(), relBase.offset(gp(25, -9, 20)));
+            h.assertBlockPresent(MilitaryBlocks.BUNKER_WALL_PIPES.get(), relBase.offset(gp(12, -7, 31)));
+            h.assertBlockPresent(MilitaryBlocks.BUNKER_CABLE_TRAY.get(), relBase.offset(gp(12, -6, 32)));
+            h.assertBlockPresent(FacilityBlocks.ARMORY_GRATE_DOOR.get(), relBase.offset(gp(14, -8, 47)));
+            h.assertBlockPresent(MilitaryBlocks.SURGICAL_LAMP.get(), relBase.offset(gp(37, -19, 14)));
+            h.assertBlockPresent(FacilityBlocks.VAULT_STEEL_DOOR.get(), relBase.offset(gp(14, -22, 47)));
+            h.assertBlockPresent(MilitaryBlocks.TRAILER_GENERATOR.get(), relBase.offset(gp(7, -30, 36)));
+            h.assertBlockPresent(MilitaryBlocks.HEAVY_BULKHEAD_DOOR.get(), relBase.offset(gp(24, -29, 47)));
+            h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(37, -30, 13)));
+            h.assertBlockPresent(FacilityBlocks.BLAST_AIRLOCK_DOOR.get(), relBase.offset(gp(38, -40, 47)));
+            h.assertBlockPresent(MilitaryBlocks.MAGITECH_CONDUIT.get(), relBase.offset(gp(46, -39, 47)));
 
-            var bedHead = level.getBlockState(absBase.offset(gp(55, -18, 6)));
+            // Interactive heavy bulkhead door right-click toggle check
+            var player = h.makeMockPlayer(net.minecraft.world.level.GameType.SURVIVAL);
+            h.useBlock(relBase.offset(gp(15, 2, 7)), player);
+            h.assertTrue(level.getBlockState(absBase.offset(gp(15, 2, 7))).getValue(BulkheadDoorBlock.OPEN),
+                    "Surface 3x3 heavy_bulkhead_door must open on right-click");
+            h.useBlock(relBase.offset(gp(15, 2, 13)), player);
+            h.assertTrue(level.getBlockState(absBase.offset(gp(15, 2, 13))).getValue(BulkheadDoorBlock.OPEN),
+                    "Surface 2x3 hermetic_blast_door must open on right-click");
+
+            var bedHead = level.getBlockState(absBase.offset(gp(35, -8, 13)));
             h.assertTrue(bedHead.is(MilitaryBlocks.MILITARY_HOSPITAL_BED_HEAD.get())
-                    && bedHead.getValue(HorizontalPropBlock.FACING) == Direction.EAST,
-                    "B1 infirmary hospital bed head at (55,-18,6) must face EAST: " + bedHead);
-            var caseRight = level.getBlockState(absBase.offset(gp(11, -28, 53)));
-            var caseLeft = level.getBlockState(absBase.offset(gp(12, -28, 53)));
+                    && bedHead.getValue(HorizontalPropBlock.FACING) == Direction.SOUTH,
+                    "B1 triage hospital bed head at (35,-8,13) must face SOUTH: " + bedHead);
+            var caseRight = level.getBlockState(absBase.offset(gp(11, -22, 53)));
+            var caseLeft = level.getBlockState(absBase.offset(gp(12, -22, 53)));
             h.assertTrue(caseRight.is(MilitaryBlocks.WEAPON_CASE_RIGHT.get())
                     && caseRight.getValue(HorizontalPropBlock.FACING) == Direction.NORTH
                     && caseLeft.is(MilitaryBlocks.WEAPON_CASE_LEFT.get())
                     && caseLeft.getValue(HorizontalPropBlock.FACING) == Direction.NORTH,
-                    "B2 armory weapon case pair at (11..12,-28,53) must align facing NORTH: right=" + caseRight + " left=" + caseLeft);
+                    "B3 armory weapon case pair at (11..12,-22,53) must align facing NORTH: right=" + caseRight + " left=" + caseLeft);
 
             // Hermetic 2-layer seals on all 4 vaults
             for (BlockPos seed : List.of(
-                    gp(15, -18, 52), gp(15, -28, 52), gp(42, -40, 16), gp(42, -40, 47))) {
+                    gp(14, -8, 52), gp(14, -22, 52), gp(44, -30, 13), gp(46, -40, 47))) {
                 StructureTestHelper.assertLockedRoomSealed(h, relBase, BUNKER_SIZE, seed);
             }
 
-            // What gives off the radiation in the deepest vault: under its floor, as far as its walls
-            h.assertBlockPresent(FacilityBlocks.RADIATION_SOURCE.get(), relBase.offset(gp(48, -42, 47)));
-            h.assertTrue(level.getBlockEntity(absBase.offset(gp(48, -42, 47))).saveWithoutMetadata(registries).getDouble("radius") == 13,
+            // Deep radiation core under B5 containment vault floor: covers vault, zero leakage onto B4
+            h.assertBlockPresent(FacilityBlocks.RADIATION_SOURCE.get(), relBase.offset(gp(46, -42, 47)));
+            h.assertTrue(level.getBlockEntity(absBase.offset(gp(46, -42, 47))).saveWithoutMetadata(registries).getDouble("radius") == 11,
                     "The radiation does not reach as far as the deepest vault does");
 
-            // Walkability from surface entrance across all 3 stairs down to B1, B2, B3 rooms & all 4 locked entrances
-            StructureTestHelper.assertReachable(h, relBase, BUNKER_SIZE, gp(15, 1, 1), List.of(
-                    gp(15, 1, 8), gp(26, -18, 13), gp(6, -18, 22), gp(25, -18, 7), gp(38, -18, 8),
-                    gp(53, -18, 16), gp(15, -18, 40), gp(15, -18, 47), gp(40, -18, 53),
-                    gp(46, -28, 36), gp(42, -28, 52), gp(46, -28, 16), gp(15, -28, 40),
-                    gp(15, -28, 47), gp(12, -28, 8),
-                    gp(24, -40, 16), gp(32, -40, 15), gp(33, -40, 16),
-                    gp(25, -40, 46), gp(32, -40, 46), gp(33, -40, 47)
+            // Walkability from surface entrance across all 5 stairs down through B1..B5 & all 4 locked entrances
+            StructureTestHelper.assertReachable(h, relBase, BUNKER_SIZE, gp(15, 1, 2), List.of(
+                    gp(15, 1, 10), gp(10, 1, 10), gp(21, 1, 10),
+                    gp(16, -8, 27), gp(9, -8, 20), gp(26, -8, 22), gp(38, -8, 17), gp(50, -8, 18), gp(45, -8, 42), gp(14, -8, 44),
+                    gp(14, -15, 40), gp(44, -15, 39), gp(44, -15, 23), gp(44, -15, 10), gp(11, -15, 10),
+                    gp(24, -22, 18), gp(38, -22, 16), gp(51, -22, 42), gp(14, -22, 44),
+                    gp(15, -30, 44), gp(48, -30, 39), gp(35, -30, 13),
+                    gp(22, -40, 39), gp(44, -40, 18), gp(11, -40, 53), gp(35, -40, 47)
             ));
 
             // Key + Keycard doors & exit buttons
             StructureTestHelper.assertLockedDoorAndExitWork(
-                    h, relBase, gp(15, -18, 48), gp(14, -17, 49),
+                    h, relBase, gp(14, -8, 47), gp(13, -7, 48),
                     FacilityItems.STOREROOM_KEY.get(), FacilityItems.ARMORY_KEY.get(), false, BlockPos.ZERO);
             StructureTestHelper.assertLockedDoorAndExitWork(
-                    h, relBase, gp(15, -28, 48), gp(14, -27, 49),
+                    h, relBase, gp(14, -22, 47), gp(13, -21, 48),
                     FacilityItems.ARMORY_KEY.get(), FacilityItems.STOREROOM_KEY.get(), false, BlockPos.ZERO);
             StructureTestHelper.assertLockedDoorAndExitWork(
-                    h, relBase, gp(35, -40, 16), gp(36, -39, 15),
-                    FacilityItems.BUNKER_RED_KEYCARD.get(), FacilityItems.MILITARY_GREEN_KEYCARD.get(), true, gp(33, -39, 15));
+                    h, relBase, gp(37, -30, 13), gp(38, -29, 12),
+                    FacilityItems.BUNKER_RED_KEYCARD.get(), FacilityItems.MILITARY_GREEN_KEYCARD.get(), true, gp(35, -29, 12));
             StructureTestHelper.assertLockedDoorAndExitWork(
-                    h, relBase, gp(35, -40, 47), gp(36, -39, 46),
-                    FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get(), FacilityItems.BUNKER_RED_KEYCARD.get(), true, gp(33, -39, 46));
+                    h, relBase, gp(38, -40, 47), gp(39, -39, 46),
+                    FacilityItems.CONTAINMENT_PURPLE_KEYCARD.get(), FacilityItems.BUNKER_RED_KEYCARD.get(), true, gp(36, -39, 46));
         } finally {
             for (int y = 0; y < 59; y++) {
                 for (int z = 0; z < 64; z++) {
