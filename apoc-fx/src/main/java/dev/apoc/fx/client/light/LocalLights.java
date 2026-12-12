@@ -98,7 +98,7 @@ public final class LocalLights {
             data = MemoryUtil.memCalloc(LightField.MOST * COLUMNS * 16);
         }
         double seconds = (level.getGameTime() + (double) mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20;
-        boolean calm = mc.options.hideLightningFlash().get();
+        boolean calm = !Flicker.ON || mc.options.hideLightningFlash().get();
         List<LightField.Lamp> lamps = FIELD.lamps();
         for (int i = 0; i < lamps.size(); i++) {
             LightField.Lamp lamp = lamps.get(i);
@@ -120,7 +120,7 @@ public final class LocalLights {
         FIELD.clear();
     }
 
-    /** For a development scene: how bright all lamps that flicker are, or with -1 as bright as they are. */
+    /** For a development scene: how bright all lamps that flicker are, or with -1 as bright as they are; while {@link Flicker#ON}. */
     public static void hold(float brightness) {
         held = brightness;
     }
