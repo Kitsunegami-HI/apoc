@@ -10,7 +10,7 @@
   },
   "tiers": {
     "old": ["ww2:kar98k", "ww2:mosin*", "ww2:m1", "ww2:m1garand", "ww2:svt40", "ww2:g43", "ww2:g43s", "ww2:c96", "ww2:tt33", "ww2:auto5"],
-    "cold_war": ["ww2:*", "rainforest:*", "eft:akmn", "eft:ak74n", "eft:aks74un", "eft:aks74um", "eft:m9130*", "eft:toz106"],
+    "cold_war": ["ww2:*", "rainforest:*", "eft:akmn", "eft:akm_moe", "eft:ak74n", "eft:aks74un", "eft:aks74um", "eft:m9130*", "eft:toz106"],
     "modern": ["*"]
   },
   "feed": {
