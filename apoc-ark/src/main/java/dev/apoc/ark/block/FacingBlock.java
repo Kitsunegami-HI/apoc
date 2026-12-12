@@ -1,17 +1,22 @@
 package dev.apoc.ark.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.apoc.ark.chart.ChartTables;
 import dev.apoc.ark.ferry.FerryDesks;
+import dev.apoc.ark.voyage.Fuel;
 import dev.apoc.ark.warehouse.DeliveryMenu;
 import dev.apoc.ark.warehouse.Warehouse;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
@@ -117,6 +122,43 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
         @Override
         protected void open(ServerPlayer player, BlockPos pos) {
             FerryDesks.open(player, pos);
+        }
+    }
+
+    /**
+     * The chart table: used, it opens the chart ({@link ChartTables}); fuel used on it goes into the ark's tank
+     * ({@link Fuel#refuel}).
+     */
+    public static final class ChartTable extends FacingBlock {
+        public static final MapCodec<ChartTable> CODEC = simpleCodec(ChartTable::new);
+        private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 14, 16);
+
+        public ChartTable(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<ChartTable> codec() {
+            return CODEC;
+        }
+
+        /** Not quite a block tall: the model ark over it has no body. */
+        @Override
+        protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+            return SHAPE;
+        }
+
+        @Override
+        protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+                                                  BlockHitResult hit) {
+            if (Fuel.each(stack) <= 0) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            if (player instanceof ServerPlayer sp) Fuel.refuel(sp, hand);
+            return ItemInteractionResult.sidedSuccess(level.isClientSide());
+        }
+
+        @Override
+        protected void open(ServerPlayer player, BlockPos pos) {
+            ChartTables.open(player, pos);
         }
     }
 }

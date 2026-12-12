@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_ark:block/chart_table"
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/chart_table",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/chart_table",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/chart_table",
+      "y": 270
+    }
+  }
+}

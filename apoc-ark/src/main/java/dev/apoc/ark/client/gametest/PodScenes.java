@@ -66,7 +66,7 @@ import org.slf4j.Logger;
  * </ul>
  * {@code sights} is {@link SightScenes}, {@code warehouse} {@link WarehouseScenes}, {@code safehouse}
  * {@link SafehouseScenes}, {@code ferry} {@link FerryScenes}, {@code camp}
- * {@link CampScenes}.
+ * {@link CampScenes}, {@code chart} {@link ChartScenes}.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
 public final class PodScenes {
@@ -75,7 +75,7 @@ public final class PodScenes {
     private static final boolean ENABLED = MODE != null && !MODE.equals(SightScenes.MODE) && !MODE.equals(WarehouseScenes.MODE)
             && !MODE.equals(SafehouseScenes.MODE) && !MODE.equals(FerryScenes.MODE) && !MODE.equals(CampScenes.MODE)
             && !MODE.equals(TripScenes.HOST) && !MODE.equals(TripScenes.GUEST) && !MODE.startsWith(TakeOffScenes.SQUAD) && !MODE.startsWith(VoyageScenes.SQUAD)
-            && !MODE.equals(JumpScenes.MODE);
+            && !MODE.equals(JumpScenes.MODE) && !MODE.equals(ChartScenes.MODE);
     private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;

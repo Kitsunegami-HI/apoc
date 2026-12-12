@@ -25,6 +25,9 @@ public final class ArkItems {
     public static final DeferredItem<BlockItem> WAREHOUSE_CABINET = ITEMS.registerSimpleBlockItem(ArkBlocks.WAREHOUSE_CABINET);
     public static final DeferredItem<BlockItem> DELIVERY_MACHINE = ITEMS.registerSimpleBlockItem(ArkBlocks.DELIVERY_MACHINE);
     public static final DeferredItem<BlockItem> FERRY_DESK = ITEMS.registerSimpleBlockItem(ArkBlocks.FERRY_DESK);
+    public static final DeferredItem<BlockItem> CHART_TABLE = ITEMS.registerSimpleBlockItem(ArkBlocks.CHART_TABLE);
+    /** The ark's fuel ({@code #apoc_ark:fuel}): used on the chart table, it goes into the tank. */
+    public static final DeferredItem<Item> FUEL_CANISTER = ITEMS.registerSimpleItem("fuel_canister", new Item.Properties().stacksTo(16));
     /** Used up by a landing pod launched for a point of the player's choosing ({@code PodLaunches}). */
     public static final DeferredItem<Item> DROP_POD = ITEMS.registerSimpleItem("drop_pod");
 
@@ -37,6 +40,7 @@ public final class ArkItems {
 
     private static void addToTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(DROP_POD);
+        if (event.getTabKey() == CreativeModeTabs.INGREDIENTS) event.accept(FUEL_CANISTER);
         // A testing tool and fixtures for builders: in the operator items tab, not the survival ones.
         if (event.getTabKey() == CreativeModeTabs.OP_BLOCKS && event.hasPermissions()) {
             event.accept(ARK_BEACON);
@@ -45,6 +49,7 @@ public final class ArkItems {
             event.accept(WAREHOUSE_CABINET);
             event.accept(DELIVERY_MACHINE);
             event.accept(FERRY_DESK);
+            event.accept(CHART_TABLE);
         }
     }
 }

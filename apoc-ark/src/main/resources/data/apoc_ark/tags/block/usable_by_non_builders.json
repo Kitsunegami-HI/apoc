@@ -26,6 +26,7 @@
     "apoc_ark:landing_pod",
     "apoc_ark:warehouse_cabinet",
     "apoc_ark:delivery_machine",
-    "apoc_ark:ferry_desk"
+    "apoc_ark:ferry_desk",
+    "apoc_ark:chart_table"
   ]
 }

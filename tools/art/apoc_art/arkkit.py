@@ -1,4 +1,5 @@
-"""apoc-ark's fixtures: the berth desk (泊位台), the warehouse cabinet (仓库柜) and the delivery machine (送货机).
+"""apoc-ark's fixtures: the berth desk (泊位台), the warehouse cabinet (仓库柜), the delivery machine (送货机) and the chart
+table (航图台); and the ark's fuel, the fuel canister (燃料罐).
 
 The ferry's and the landing pod's kin: riveted copper going green, white-copper frames, a band of the office's navy
 between two white lines, brass for what hands touch, blue-violet mana for what works.
@@ -8,14 +9,18 @@ between two white lines, brass for what hands touch, blue-violet mana for what w
   warehouse cabinet  a wall of deposit boxes, one of them yours: navy, with a lit amethyst lock
   delivery machine   an open chamber with a parcel hanging in mana light, a tray and a coin slot under it, a crystal on
                      top to send it up by
+  chart table        a square table with the regions round the ark inked on its top, one of them marked, a model of the
+                     ark hanging over it in mana light, and the fuel tank's inlet and gauge on its front
+  fuel canister      a white-copper can with the office's navy band, a window on the mana fuel inside, a brass cap
 """
 from __future__ import annotations
 
 from . import palette as P
 from .blockmodel import Block, Painter, Tx
 from .ferry import AMBER, WHITE_COPPER
+from .icons import art as icon, write_items
 from .merchants import BRASS, MARINE
-from .px import Colour, h01, mix
+from .px import Canvas, Colour, h01, mix
 
 NS = 'apoc_ark:block/'
 GREEN = P.ramp('safe_green', '#0b2a18', '#12472a', '#1c7a41', '#2fb35f', '#5fe08b', '#b4ffd0')
@@ -295,10 +300,89 @@ def delivery_machine() -> Block:
     return b
 
 
-BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine}
+# --- The chart table -----------------------------------------------------------------------------------------------------
+
+REGIONS = [                            # the table's top from above, north at the top: regions in their ground's colours
+    'wwwwwwwwwwwwwwww',
+    'wggg:fff:sss:ggw',
+    'wgGg:fFf:sss:gGw',
+    'wggg:fff:sSs:ggw',
+    'w::::::::::::::w',
+    'wbbb:ggg:ggg:ffw',
+    'wbBb:gAA:gGg:fFw',
+    'wbbb:gAA:ggg:ffw',
+    'w::::::::::::::w',
+    'wbbb:bbb:ggg:ggw',
+    'wbbb:bbb:gGg:gxw',
+    'wbBb:bbb:ggg:ggw',
+    'w::::::::::::::w',
+    'wsss:ggg:fff:ffw',
+    'wsSs:ggg:fFf:ffw',
+    'wwwwwwwwwwwwwwww',
+]
+
+
+def chart_table() -> Block:
+    b = Block(NS + 'chart_table')
+    post = white()
+    # Foot, body with the navy band, four posts.
+    b.box((1, 0, 1), (15, 2, 15), {'side': iron(3), 'up': iron(4), 'down': iron(2)})
+    b.box((2, 2, 2), (14, 10, 14), banded(copper(), 6, 8), only=('north', 'south', 'west', 'east'))
+    for x in (1, 13):
+        for z in (1, 13):
+            b.box((x, 2, z), (x + 2, 10, z + 2), post, skip=('up', 'down'))
+    # The fuel tank's inlet on the front: a brass cap over a pipe, and its gauge beside it.
+    b.box((3.5, 3, 1.4), (8.5, 6.5, 2), {'north': art(['bbbbb', 'bpprb', 'bprpb', 'bbbbb'],
+                                                     {'b': BRASS[4], 'p': P.LINEN[5], 'r': P.RUST[3]}), 'all': brass(3)}, skip=('south',))
+    b.box((10, 2.5, 1.2), (12, 7, 2), iron(4), skip=('south',))
+    b.box((9.5, 7, 0.8), (12.5, 8.5, 2.5), brass(5), skip=('south',))
+    b.box((10.5, 8.5, 1.3), (11.5, 9, 2), flat(P.MANA[4]), lit=True, skip=('south', 'down'))
+    # The top: white-copper trim round the chart, the ark's region in the middle marked in amber.
+    legend = {'w': WHITE_COPPER[5], ':': P.LINEN[2], 'g': P.VERDIGRIS[4], 'G': P.VERDIGRIS[3], 'f': P.OLIVE[5], 'F': P.OLIVE[4],
+              's': P.LINEN[5], 'S': P.LINEN[4], 'b': MARINE[5], 'B': MARINE[4], 'A': AMBER[4], 'x': P.RUST[3]}
+    b.box((0, 10, 0), (16, 12, 16), {'up': art(REGIONS, legend), 'down': iron(2), 'side': white(5)})
+    # A pin on a corpse's region, lit.
+    b.box((13, 12, 10), (14, 12.6, 11), flat(P.RUST[5]), lit=True, skip=('down',))
+    # The ark's model on a brass rod, over the marked region: a round deck, grass in the middle, rooms round it, a glow under.
+    b.box((7.5, 12, 7.5), (8.5, 15.5, 8.5), brass(3), skip=('down',))
+    deck = {'up': lambda tx: GREEN[3] if abs(tx.x - 8) < 1.1 and abs(tx.z - 8) < 1.1 else P.CALCITE[4 + (tx.i + tx.j) % 2],
+            'down': flat(P.IRON[2]), 'side': white(4, notch=False)}
+    b.box((6.5, 15.5, 5.5), (9.5, 16.5, 10.5), deck)
+    b.box((5.5, 15.5, 6.5), (6.5, 16.5, 9.5), deck, skip=('east',))
+    b.box((9.5, 15.5, 6.5), (10.5, 16.5, 9.5), deck, skip=('west',))
+    for x, z in ((7.5, 5.5), (7.5, 9.5), (5.5, 7.5), (9.5, 7.5)):
+        b.box((x, 16.5, z), (x + 1, 17, z + 1), white(6, notch=False), skip=('down',))
+    b.plane((6.5, 15.3, 6.5), (9.5, 15.4, 9.5), 'down', lambda tx: P.MANA[5] if tx.edge > 0 else P.MANA[3], lit=True)
+    return b
+
+
+def fuel_canister() -> Canvas:
+    w, n, b, m = WHITE_COPPER, MARINE, BRASS, P.MANA
+    return icon("""
+................
+.....hhhhh......
+....h.....h.....
+....hTTTTTh.cc..
+...TTTTTTTTTCCc.
+...Twwwwwwwwwwt.
+...Twmmmmmmmmwt.
+...TwmMMMMMMmwt.
+...TwmMXXXXMmwt.
+...TwmMMMMMMmwt.
+...Twmmmmmmmmwt.
+...Tnnnnnnnnnnt.
+...Twwwwwwwwwwt.
+...Tttttttttttt.
+....tttttttttt..
+................
+""", {'h': b[3], 'T': w[5], 't': w[3], 'w': w[4], 'n': n[3], 'm': m[2], 'M': m[4], 'X': m[6], 'c': b[3], 'C': b[5]})
+
+
+BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine, 'chart_table': chart_table}
 
 
 def export(root) -> list:
     from .export import assets
     a = assets(root, 'ark', 'apoc_ark')
-    return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name == 'warehouse_cabinet' else name)]
+    return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name == 'warehouse_cabinet' else name)] \
+        + write_items(a, [('fuel_canister', fuel_canister)])

@@ -25,7 +25,7 @@ public final class ArkBlocks {
     public static final DeferredBlock<Block> LANDING_POD_BASE = BLOCKS.registerSimpleBlock("landing_pod_base",
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 6f).sound(SoundType.METAL));
     /**
-     * The warehouse cabinet, the delivery machine and the ferry desk. Fixtures of the hull, camps and safehouses: in
+     * The warehouse cabinet, the delivery machine, the ferry desk and the chart table. Fixtures of the hull, camps and safehouses: in
      * survival nobody breaks one or takes one along. None of their models fills the block, so they hide none of the faces
      * next to them ({@code noOcclusion}).
      */
@@ -35,6 +35,8 @@ public final class ArkBlocks {
             () -> new FacingBlock.DeliveryMachine(fixture()));
     public static final DeferredBlock<FacingBlock.FerryDesk> FERRY_DESK = BLOCKS.register("ferry_desk",
             () -> new FacingBlock.FerryDesk(fixture()));
+    public static final DeferredBlock<FacingBlock.ChartTable> CHART_TABLE = BLOCKS.register("chart_table",
+            () -> new FacingBlock.ChartTable(fixture()));
 
     private ArkBlocks() {}
 
