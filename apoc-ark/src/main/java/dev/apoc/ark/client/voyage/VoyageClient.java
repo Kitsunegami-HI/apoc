@@ -116,10 +116,7 @@ public final class VoyageClient {
 
     /** Where the hull's middle seems to hang over the surface now: where the plan has got to, or where it is moored. */
     public static Vec3 over(ArkPlace place) {
-        VoyagePlan p = plan;
-        if (p == null || !p.surface().equals(place.surface())) return Vec3.atLowerCornerOf(place.over());
-        VoyagePlan.Point at = p.at(time());
-        return new Vec3(at.x(), place.over().getY(), at.z());
+        return place.overAt(plan, time());
     }
 
     /**
