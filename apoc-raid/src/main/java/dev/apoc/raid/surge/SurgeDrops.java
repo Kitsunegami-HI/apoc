@@ -9,6 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
@@ -22,7 +23,7 @@ import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
  * What only a surge has to give (design doc: corpses and surges): a monster of a surge's waves ({@link Surges#SURGE})
  * drops from the loot table {@link #TABLE} as well as its own, rolled as an entity's death loot is. The table is data:
  * raid's own rolls one item of the item tag {@code #apoc_raid:surge_drops} (other mods' items in it, such as apoc-ark's
- * fuel, are optional), now and then, if a player killed it.
+ * fuel, are optional), now and then, if a player killed it. Nothing with {@code doMobLoot} off, as for any death loot.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class SurgeDrops {
@@ -40,7 +41,7 @@ public final class SurgeDrops {
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onDrops(LivingDropsEvent event) {
         if (event.isCanceled() || !(event.getEntity() instanceof Mob mob) || !(mob.level() instanceof ServerLevel level)) return;
-        if (!mob.hasData(Surges.SURGE) || mob.getData(Surges.SURGE) == 0) return;
+        if (!mob.hasData(Surges.SURGE) || mob.getData(Surges.SURGE) == 0 || !level.getGameRules().getBoolean(GameRules.RULE_DOMOBLOOT)) return;
         ResourceKey<LootTable> key = testTable != null ? testTable : TABLE;
         LootTable table = level.getServer().reloadableRegistries().getLootTable(key);
         DamageSource source = event.getSource();
