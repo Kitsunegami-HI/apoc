@@ -3,9 +3,11 @@ package dev.apoc.facility.medical;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -47,6 +49,12 @@ public class SteelScaffoldingBlock extends Block implements SimpleWaterloggedBlo
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return context.isAbove(TOP_DECK, pos, true) && !context.isDescending() ? TOP_DECK : Shapes.empty();
+    }
+
+    /** Like vanilla scaffolding, holding sneak inside it lets a player climb down instead of holding them in place. */
+    @Override
+    public boolean isScaffolding(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+        return true;
     }
 
     @Override

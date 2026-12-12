@@ -72,7 +72,7 @@ public final class MedicalBlocks {
                     prop(MapColor.COLOR_CYAN, 1.5f, 3.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> XRAY_LIGHTBOX = reg("xray_lightbox",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.WALL_BOARD, true, true,
-                    litProp(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.GLASS, 9).noOcclusion()));
+                    flickeringProp(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.GLASS, 9).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> SCRUB_SINK = reg("scrub_sink",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WASHBASIN,
                     prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
