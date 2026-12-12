@@ -18,6 +18,7 @@ import dev.apoc.ark.voyage.VoyageVote;
 import dev.apoc.ark.voyage.Votes;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.CorpseQuery;
+import dev.apoc.map.client.TerrainClient;
 import dev.apoc.map.client.TerrainMapWidget;
 import java.lang.reflect.Field;
 import java.util.List;
@@ -114,7 +115,9 @@ public final class ChartScenes {
                 next(Stage.OPEN);
             }
             case OPEN -> {
-                if (ticks < MAP_TICKS || !(MC.screen instanceof ChartScreen)) return;
+                // The estimated ground is worked out on the server's background thread: wait for every tile asked for.
+                if (ticks < MAP_TICKS || !(MC.screen instanceof ChartScreen) || TerrainClient.asking() > 0 && ticks < MAP_TICKS * 5) return;
+                LOG.info("apoc-ark chart scenes: the map's tiles took {} ticks; {} still asked for", ticks, TerrainClient.asking());
                 grab("open");
                 // The region east of the ark, as a player's click picks it.
                 TerrainMapWidget map = map();
