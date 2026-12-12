@@ -2,6 +2,7 @@ package dev.apoc.ark.travel;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.landing.Jumps;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.log.ViolationLog;
 import net.minecraft.network.chat.Component;
@@ -64,8 +65,10 @@ public final class TravelGate {
     static void onTravel(EntityTravelToDimensionEvent event) {
         Entity entity = event.getEntity();
         ResourceKey<Level> to = event.getDimension();
-        // A player who leaves with a permit (whether or not this trip spends it) takes their companions along.
-        boolean permitted = entity instanceof ServerPlayer && !entity.level().dimension().equals(to) && TravelPermit.holds(entity, to);
+        // A player who leaves with a permit (whether or not this trip spends it) takes their companions along; one who
+        // has jumped off the ark goes alone.
+        boolean permitted = entity instanceof ServerPlayer && !entity.level().dimension().equals(to) && TravelPermit.holds(entity, to)
+                && !Jumps.jumping(entity);
         if (!letThrough(entity, to)) {
             event.setCanceled(true);
         } else if (permitted) {

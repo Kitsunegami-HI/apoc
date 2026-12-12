@@ -49,7 +49,8 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  * The gate gathers them as the player leaves ({@link TravelGate}); once the player has arrived, each gets a permit of
  * its own and follows to where the player stands. A change of dimension rebuilds the entity from its saved data, so its
  * owner, inventory, attachments and lead come with it; the lead is tied again on the animal's first tick there. Players
- * without a permit (an operator's {@code /tp}, a portal) take nobody.
+ * without a permit (an operator's {@code /tp}, a portal) take nobody, nor does one who jumps off the ark
+ * ({@code Jumps}).
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class Companions {

@@ -1,0 +1,124 @@
+package dev.apoc.ark.landing;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.ship.ArkDimension;
+import dev.apoc.ark.ship.ArkHull;
+import dev.apoc.ark.ship.ArkPlace;
+import dev.apoc.ark.voyage.Voyages;
+import dev.apoc.lib.attach.TravelPermit;
+import dev.apoc.lib.event.LandingEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import javax.annotation.Nullable;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.border.WorldBorder;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+/**
+ * Jumping off the ark (decision 70). Someone whose feet are more than {@code [ark] jumpDepth} blocks below the bottom of
+ * the hull is taken down to the surface, to where they were seen to be: the same place over the ground shown below the
+ * ark ({@link ArkPlace#overAt}: moored, over the anchor; under way, where the voyage's plan has got to, as clients draw
+ * it). The same x, z and height, facing the same way, still falling as fast (as their client last said), the fall
+ * counted on. Past the surface's world border they come down just inside it. It counts as coming down: the lib's
+ * {@link LandingEvent} (kind {@link #JUMP}), where apoc-raid starts the sortie; no milestone.
+ *
+ * <p>It is a fall, not an action: nothing is asked ({@code PlayerActionEvent}), so it goes under way too, and for the
+ * downed. Nothing breaks the fall: whether they live is theirs to see. Only the player goes: no companion, no animal on
+ * a lead, no mount. Spectators and those flying (a builder in creative under the hull) are not taken. The line is never
+ * lower than {@value #BELOW_WORLD} blocks below the bottom of the world, so it is crossed well before the void hurts
+ * (from 64 below). Looked at every tick, after the players have moved.
+ */
+@EventBusSubscriber(modid = ApocArk.MODID)
+public final class Jumps {
+    /** The kind of landing posted with the {@link LandingEvent}, and who issues the travel permit for the fall. */
+    public static final ResourceLocation JUMP = ApocArk.id("jump");
+    /** How far below the bottom of the world the line may be at most: half way to where the void hurts. */
+    static final int BELOW_WORLD = 32;
+    private static final int PERMIT_TICKS = 20;
+
+    /** Who is being taken down right now: they go alone ({@code TravelGate} gathers no companions for them). */
+    private static @Nullable UUID jumping;
+
+    private Jumps() {}
+
+    /** Whether {@code entity} is being taken down off the ark right now, having jumped. */
+    public static boolean jumping(Entity entity) {
+        return entity.getUUID().equals(jumping);
+    }
+
+    /**
+     * The height feet must go below to be taken down: {@code depth} below the bottom of the hull, but no lower than
+     * {@value #BELOW_WORLD} below the bottom of the world.
+     */
+    public static int line(int hullBottom, int depth, int minBuildHeight) {
+        return Math.max(hullBottom - depth, minBuildHeight - BELOW_WORLD);
+    }
+
+    /** {@code at} moved just inside {@code border}, along x, z or both, if someone {@code halfWidth} wide there is not wholly inside it. */
+    public static Vec3 inside(WorldBorder border, Vec3 at, double halfWidth) {
+        return new Vec3(Mth.clamp(at.x, border.getMinX() + halfWidth, border.getMaxX() - halfWidth), at.y,
+                Mth.clamp(at.z, border.getMinZ() + halfWidth, border.getMaxZ() - halfWidth));
+    }
+
+    /** Whether {@code player}, below the line, falls: alive, not a spectator, not flying. */
+    static boolean falls(ServerPlayer player) {
+        return player.isAlive() && !player.isSpectator() && !player.getAbilities().flying;
+    }
+
+    @SubscribeEvent
+    static void onTick(ServerTickEvent.Post event) {
+        MinecraftServer server = event.getServer();
+        ServerLevel ark = ArkDimension.level(server);
+        if (ark == null || ark.players().isEmpty()) return;
+        Optional<BoundingBox> hull = ArkHull.box(server);
+        if (hull.isEmpty()) return;
+        int line = line(hull.get().minY(), ArkConfig.jumpDepth(), ark.getMinBuildHeight());
+        List<ServerPlayer> falling = new ArrayList<>(0);
+        for (ServerPlayer player : ark.players()) {
+            if (player.getY() < line && falls(player)) falling.add(player);
+        }
+        if (falling.isEmpty()) return;
+        ArkPlace place = ArkPlace.current(server).orElse(null);
+        ServerLevel surface = place == null ? null : server.getLevel(place.surface());
+        if (surface == null) return;
+        Vec3 over = place.overAt(Voyages.plan(server).orElse(null), Voyages.now(server));
+        for (ServerPlayer player : falling) takeDown(player, place, over, surface);
+    }
+
+    /**
+     * Takes {@code player} down to the surface, to where they are seen to be with the hull's middle over {@code over};
+     * unless another mod calls the change of dimension off, when they fall on aboard and are tried again next tick.
+     */
+    static void takeDown(ServerPlayer player, ArkPlace place, Vec3 over, ServerLevel surface) {
+        Vec3 to = inside(surface.getWorldBorder(), player.position().subtract(place.surfaceToAboard(over)), player.getBbWidth() / 2);
+        Vec3 velocity = player.getKnownMovement();
+        TravelPermit.grant(player, surface.dimension(), PERMIT_TICKS, JUMP);
+        jumping = player.getUUID();
+        try {
+            player.teleportTo(surface, to.x, to.y, to.z, Set.of(), player.getYRot(), player.getXRot());
+        } finally {
+            jumping = null;
+        }
+        if (player.level() != surface) return;
+        // The fall goes on counting by itself: a player keeps their fall distance through a change of dimension. The
+        // client, though, is a new player in a new world, standing still: told how fast they were falling, they fall on.
+        player.setDeltaMovement(velocity);
+        player.connection.send(new ClientboundSetEntityMotionPacket(player));
+        NeoForge.EVENT_BUS.post(new LandingEvent(player, player.blockPosition(), JUMP));
+    }
+}

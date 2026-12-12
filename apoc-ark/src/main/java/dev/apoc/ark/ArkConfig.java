@@ -103,6 +103,13 @@ public final class ArkConfig {
                     "is a dimension of its own. The default is above the build height, so nobody can climb up into it.")
             .defineInRange("hoverHeight", 400, 64, 1000);
 
+    private static final ModConfigSpec.IntValue JUMP_DEPTH = BUILDER
+            .comment("Server: how far below the bottom of the hull, in blocks, someone falling off the ark is taken down to the",
+                    "surface: to where they were seen to be, the same x, z and height over the ground shown below the ark, still",
+                    "falling. It counts as coming down (apoc-raid starts a sortie); whether they live through the fall is theirs to",
+                    "see. Never lower than 32 blocks below the bottom of the world, well before the void hurts.")
+            .defineInRange("jumpDepth", 16, 1, 128);
+
     static {
         BUILDER.pop();
         BUILDER.push("travelGate");
@@ -381,6 +388,25 @@ public final class ArkConfig {
     /** For GameTests: go by {@code storage} instead of the config until called again with null. */
     public static void overrideStorage(@Nullable Storage storage) {
         storageOverride = storage;
+    }
+
+    private static volatile @Nullable Integer jumpDepthOverride;
+
+    /** {@code [ark] jumpDepth}: how far below the bottom of the hull someone falling off is taken down. */
+    public static int jumpDepth() {
+        Integer o = jumpDepthOverride;
+        if (o != null) return o;
+        return SPEC.isLoaded() ? JUMP_DEPTH.getAsInt() : JUMP_DEPTH.getDefault();
+    }
+
+    /** For GameTests: go by {@code depth} instead of the config until called again with null. */
+    public static void overrideJumpDepth(@Nullable Integer depth) {
+        jumpDepthOverride = depth;
+    }
+
+    /** The jump depth a freshly written config gives. */
+    public static int defaultJumpDepth() {
+        return JUMP_DEPTH.getDefault();
     }
 
     @SubscribeEvent

@@ -149,6 +149,8 @@ public final class TravelGateTests {
         command(h, tp);
         h.assertTrue(player.level().dimension() == Level.NETHER, "/tp did not take a player with a permit into the ark");
         h.assertFalse(TravelPermit.holds(player, Level.NETHER), "the permit outlived the trip");
+        // Left in the nether, far below where the stand-in ark's hull goes, a later batch would take them down as a jumper.
+        TestPlayers.leave(player);
         h.succeed();
     }
 
