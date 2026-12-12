@@ -205,6 +205,9 @@ public final class FarTerrain {
     private static Vec3 drift = Vec3.ZERO;
     private static long movedAt;
     private static final FarMeshes MESHES = new FarMeshes();
+    /** The tiles {@link #MESHES} were made from; null once they are freed. */
+    @Nullable
+    private static TileSource madeFrom;
     /** Silhouettes shown, by id (drawn in their own dimension only). */
     private static final Map<ResourceLocation, SilhouetteView> SILHOUETTES = new LinkedHashMap<>();
     private static final FarSilhouettes SILHOUETTE_MESHES = new FarSilhouettes();
@@ -254,7 +257,8 @@ public final class FarTerrain {
     /**
      * Shows the terrain of a view (replacing the one shown), or nothing ({@code null}). Showing a view of the same tiles
      * again (a moved one, say) keeps everything made for it: cheap enough for every frame, though {@link #move} says
-     * more. Main thread.
+     * more. So does showing them again within the frame they were taken away in (by a change of dimension, say): what
+     * was made is freed only at the end of a frame that ends with nothing shown. Main thread.
      */
     public static void show(@Nullable FarView newView) {
         if (newView == null) {
@@ -265,8 +269,11 @@ public final class FarTerrain {
             return;
         }
         // Same tiles (by equals: FarView.of gives equal sources for the same summary): keep the meshes made.
-        if (view == null || !newView.tiles().equals(view.tiles())) {
+        if (!newView.tiles().equals(madeFrom)) {
             RenderSystem.recordRenderCall(MESHES::clear);
+            madeFrom = newView.tiles();
+        }
+        if (view == null || !newView.tiles().equals(view.tiles())) {
             velocity = null;
             drift = Vec3.ZERO;
         }
@@ -342,6 +349,7 @@ public final class FarTerrain {
             }
             if (view == null) {
                 MESHES.clear();
+                madeFrom = null;
                 if (far != null) {
                     far.destroyBuffers();
                     far = null;
