@@ -35,7 +35,7 @@ public final class MedicalBlocks {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
     private static final List<DeferredBlock<? extends Block>> TAB_ORDER = new ArrayList<>();
 
-    // --- 1. Hospital & clinic architecture, doors & clinical props (21 IDs) ------------------------------------------
+    // --- 1. Hospital & clinic architecture, doors & clinical props (19 IDs) ------------------------------------------
     public static final DeferredBlock<Block> HOSPITAL_DADO_TILE = reg("hospital_dado_tile",
             () -> new Block(material(MapColor.COLOR_CYAN, 2.5f, 6.0f, SoundType.STONE)));
     public static final DeferredBlock<StairBlock> HOSPITAL_DADO_TILE_STAIRS = reg("hospital_dado_tile_stairs",
@@ -84,15 +84,10 @@ public final class MedicalBlocks {
                     prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL)));
     public static final DeferredBlock<HospitalSignBlock> HOSPITAL_WAYFINDING_SIGN = reg("hospital_wayfinding_sign",
             () -> new HospitalSignBlock(prop(MapColor.COLOR_CYAN, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> AMBULANCE_FRONT = reg("ambulance_front",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.QUARTZ, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> AMBULANCE_MIDDLE = reg("ambulance_middle",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.QUARTZ, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> AMBULANCE_REAR = reg("ambulance_rear",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
-                    prop(MapColor.QUARTZ, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+    /** A whole wrecked ambulance, 2 x 3 x 5 cells, put up by one item. */
+    public static final DeferredBlock<AmbulanceBlock> AMBULANCE = reg("ambulance",
+            () -> new AmbulanceBlock(prop(MapColor.QUARTZ, 3.0f, 8.0f, SoundType.METAL).noOcclusion()
+                    .pushReaction(PushReaction.BLOCK)));
 
     // --- 2. Quarantine-wrapped building & decon tunnel kit (10 IDs) -------------------------------------------------
     public static final DeferredBlock<TentWallBlock> QUARANTINE_TARP = reg("quarantine_tarp",
