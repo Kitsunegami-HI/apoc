@@ -204,8 +204,8 @@ public final class VoyageFlightScenes {
 
     private static void shooting() {
         if (++logged % 100 == 0) {
-            LOG.info("apoc-ark voyage_flight: the ground below: {} pending nodes, {} quads last frame, shown afresh {} times; {}", FarTerrain.pendingNodes(),
-                    FarTerrain.lastQuads(), ArkSights.shows(), FarTerrain.meshStats());
+            LOG.info("apoc-ark voyage_flight: the ground below: {} of 17 points within 300 blocks uncovered, {} pending nodes, {} quads last frame, shown afresh {} times; {}",
+                    FarTerrain.uncoveredBelow(), FarTerrain.pendingNodes(), FarTerrain.lastQuads(), ArkSights.shows(), FarTerrain.meshStats());
         }
         Shot shot = SHOTS.get(index);
         MinecraftServer server = MC.getSingleplayerServer();
