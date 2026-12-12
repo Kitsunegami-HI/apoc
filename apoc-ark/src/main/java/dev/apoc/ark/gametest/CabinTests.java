@@ -925,7 +925,8 @@ public final class CabinTests {
      * any). As the server starts, the cabin stands still from then; when the owner comes back after a while, the calf
      * catches up on that while.
      */
-    @GameTest(template = ROOM, batch = CRASH, timeoutTicks = 400)
+    // The room is generated far out on first use, which takes a while when the machine is busy: 400 ticks was too few once.
+    @GameTest(template = ROOM, batch = CRASH, timeoutTicks = 1000)
     public static void afterACrashTheTimeFromStartUpIsCaughtUp(GameTestHelper h) {
         ServerPlayer owner = TestPlayers.join(h.getLevel(), name("crashed"), p -> {});
         h.assertTrue(Cabins.grow(owner, CabinTier.T2), "no cabin for the owner");

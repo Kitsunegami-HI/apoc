@@ -13,11 +13,11 @@
       "faces": {
         "north": {
           "uv": [0, 0, 16, 16],
-          "texture": "#apoc_facility:block/pharmacy_cabinet_empty"
+          "texture": "#f"
         },
         "south": {
           "uv": [0, 0, 16, 16],
-          "texture": "#apoc_facility:block/pharmacy_cabinet_empty"
+          "texture": "#f"
         },
         "east": {
           "uv": [0, 0, 16, 16],

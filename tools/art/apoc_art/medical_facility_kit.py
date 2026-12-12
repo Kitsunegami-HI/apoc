@@ -952,7 +952,7 @@ def export(root: Path) -> list[Path]:
 
     for cond in ('empty', 'stocked', 'collapsed'):
         tex_f = f'{BLK}pharmacy_cabinet_stocked' if cond == 'stocked' else f'{BLK}pharmacy_cabinet_empty'
-        els = ([box_el((0, 0, 0), (16, 8, 16), tex_f, 'w', 'm', 'm', uv=(0, 0, 16, 16))]
+        els = ([box_el((0, 0, 0), (16, 8, 16), 'f', 'w', 'm', 'm', uv=(0, 0, 16, 16))]
                if cond == 'collapsed'
                else [box_el((0, 0, 1), (16, 16, 16), 'f', 'w', 'w', 'm', uv=(0, 0, 16, 16))])
         write_json(f'models/block/pharmacy_glass_cabinet_{cond}.json', block_model(

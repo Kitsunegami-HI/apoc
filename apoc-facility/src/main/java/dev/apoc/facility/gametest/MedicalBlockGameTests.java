@@ -180,12 +180,14 @@ public final class MedicalBlockGameTests {
         h.setBlock(upper, MedicalBlocks.BIO_SPECIMEN_TANK.get().defaultBlockState().setValue(BioSpecimenTankBlock.HALF, DoubleBlockHalf.UPPER));
         StructureTemplate tpl = new StructureTemplate();
         tpl.fillFromWorld(level, h.absolutePos(lower), new Vec3i(1, 2, 1), false, null);
-        BlockPos dest = new BlockPos(6, 2, 2);
-        BlockPos absDest = h.absolutePos(dest);
+        // The ruin's dice come from where the template goes, so each try goes somewhere else; placed with known shapes, so
+        // the halves' own updates cannot even them out afterwards and only the processor keeps them alike.
         for (int seed = 1; seed <= 8; seed++) {
+            BlockPos dest = new BlockPos(6, 2 + 3 * (seed - 1), 2);
+            BlockPos absDest = h.absolutePos(dest);
             tpl.placeInWorld(level, absDest, absDest,
-                    new StructurePlaceSettings().addProcessor(new RuinProcessor(0)),
-                    RandomSource.create(seed), Block.UPDATE_CLIENTS);
+                    new StructurePlaceSettings().setKnownShape(true).addProcessor(new RuinProcessor(0)),
+                    RandomSource.create(seed), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
             PowerState loSt = h.getBlockState(dest).getValue(BioSpecimenTankBlock.STATE);
             PowerState hiSt = h.getBlockState(dest.above()).getValue(BioSpecimenTankBlock.STATE);
             h.assertTrue(loSt != PowerState.ON, "ruined tank must not remain ON (seed " + seed + ")");
@@ -221,6 +223,8 @@ public final class MedicalBlockGameTests {
         zombie.setPos(scafAbs.getX() + 0.5, scafAbs.getY() + 0.1, scafAbs.getZ() + 0.5);
         h.assertTrue(scaf.getCollisionShape(level, scafAbs, CollisionContext.of(zombie)).isEmpty(),
                 "entity inside or climbing laterally must have empty lateral collision");
+        // Without this a player holding sneak inside it hangs there, as on a ladder, and cannot get down.
+        h.assertTrue(scaf.isScaffolding(zombie), "steel_scaffolding must count as scaffolding, so sneaking climbs down it");
 
         // 2. quarantine_tarp has solid collision when closed and toggles OPEN
         BlockPos tarpRel = new BlockPos(3, 2, 1);
@@ -298,6 +302,9 @@ public final class MedicalBlockGameTests {
                 useBlock(h, player, rel, ItemStack.EMPTY);
                 h.assertTrue(h.getBlockState(rel).getValue(PowerState.STATE) == PowerState.BROKEN,
                         blk + " must stay BROKEN when clicked");
+                if (blk == MedicalBlocks.XRAY_LIGHTBOX.get() || blk == MedicalBlocks.CLEANROOM_LIGHT_PANEL.get()) {
+                    h.assertTrue(h.getBlockState(rel).getLightEmission() > 0, blk + " still glows when broken, so it can flicker");
+                }
             }
             h.assertTrue(noises.get() == 0, "medical power props must not emit NoiseEvents");
         } finally {
