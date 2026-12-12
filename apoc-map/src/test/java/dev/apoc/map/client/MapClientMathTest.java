@@ -88,5 +88,8 @@ class MapClientMathTest {
         assertEquals(0xFF, estimated >>> 24, "estimated ground is see-through");
         assertTrue((hatched >> 8 & 0xFF) < (estimated >> 8 & 0xFF), "the hatch line is not darker");
         assertEquals(0, MapShading.estimated(0, 3, 3), "unknown estimated ground is not transparent");
+        // The texture cache holds a whole map, both layers, with room to spare: drawing it never throws out what it draws.
+        assertTrue(TileTextures.MAX > 2 * TerrainMapWidget.MOST_DRAWN, "the texture cache is smaller than a map drawn whole");
+        assertEquals((int) Math.ceil(Math.sqrt(TerrainMapWidget.MAX_SHARDS) / 2), TerrainMapWidget.REACH, "the reach does not follow the shards allowed");
     }
 }

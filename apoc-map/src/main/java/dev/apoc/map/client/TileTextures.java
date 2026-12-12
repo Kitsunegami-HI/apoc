@@ -17,8 +17,12 @@ import net.minecraft.resources.ResourceLocation;
  * never pushes out a texture the same frame needs. Render thread only.
  */
 final class TileTextures {
-    /** At least as many as {@link TerrainMapWidget} draws at most (21 × 21 shards). */
-    static final int MAX = 512;
+    /**
+     * More than {@link TerrainMapWidget} draws at most in a frame, both layers (21 × 21 shards each, surveyed and
+     * estimated), so a map drawn whole never pushes out a texture it is drawing; most are small, at the coarse levels a
+     * wide map uses.
+     */
+    static final int MAX = 2 * TerrainMapWidget.MOST_DRAWN + 64;
 
     /** A texture ready to draw, and the side of the tile it shows. */
     record Ready(ResourceLocation id, int side) {}

@@ -45,6 +45,10 @@ public class TerrainMapWidget extends AbstractWidget implements MapView {
     static final int GRID = 0x70FFFFFF;
     /** More than this many shards in view and the map draws only the nearest ones to the centre. */
     static final int MAX_SHARDS = 400;
+    /** How many shards out from the middle it draws at most, each way: half the root of {@link #MAX_SHARDS}, rounded up. */
+    static final int REACH = 10;
+    /** The most shards it draws in a frame, each in up to two layers (the estimate under, the surveyed over). */
+    static final int MOST_DRAWN = (2 * REACH + 1) * (2 * REACH + 1);
     /** Textures made (or remade) per frame at most; the rest show another level of detail, or nothing, until then. */
     static final int NEW_TEXTURES_PER_FRAME = 8;
     /** A press that moves less than this (GUI pixels) is a click, not a drag. */
@@ -220,7 +224,7 @@ public class TerrainMapWidget extends AbstractWidget implements MapView {
         ShardPos from = ShardPos.ofBlock((int) Math.floor(minVisibleX()), (int) Math.floor(minVisibleZ()));
         ShardPos to = ShardPos.ofBlock((int) Math.floor(maxVisibleX()), (int) Math.floor(maxVisibleZ()));
         ShardPos middle = ShardPos.ofBlock((int) Math.floor(viewport.centerX()), (int) Math.floor(viewport.centerZ()));
-        int reach = (int) Math.ceil(Math.sqrt(MAX_SHARDS) / 2);
+        int reach = REACH;
         double size = ShardPos.SIZE_BLOCKS / viewport.blocksPerPixel();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
