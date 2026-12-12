@@ -54,7 +54,8 @@ import org.slf4j.Logger;
  * the side as it counts down, sets off, sails, holds over its destination (the ground there held back on purpose),
  * and moors; and once from the ground, the silhouette going over ({@code ./gradlew :apoc-ark:runClient
  * -ParkScenes=voyage_flight}). A default world (seed 1); the ark sails 1200 blocks east of the world spawn, then
- * 1800 further at 30 blocks a second, photographed straight down every 15 seconds: the ground must keep up. Pictures go
+ * 1800 further at 30 blocks a second, photographed straight down from under the clouds every 15 seconds: the ground
+ * must keep up, with no sky showing through it. Pictures go
  * to {@code screenshots/voyage_flight/}, each with the frame times before it and the server's tick time in the log;
  * the server's tick and the destination's preparation are logged every five seconds under way.
  */
@@ -106,7 +107,9 @@ public final class VoyageFlightScenes {
 
     private static Stage stage = Stage.TITLE;
     private static int index, settled, waited, logged;
-    private static boolean sent, shoot;
+    private static boolean sent, shoot, boarded;
+    /** Ticks aboard before it is ordered off, at least: for the ground below to come. */
+    private static final int WARM_UP = 900;
     private static volatile boolean ready, arrived;
     private static volatile @Nullable Vec3 eye;
     private static final long[] FRAME_NANOS = new long[FRAMES];
@@ -158,10 +161,17 @@ public final class VoyageFlightScenes {
             }
             case PREPARING -> {
                 MinecraftServer server = MC.getSingleplayerServer();
+                // Aboard at once, so the ground below (estimated beyond what is surveyed) has come by the time it sets off.
+                if (!boarded) {
+                    boarded = true;
+                    server.execute(() -> board(server));
+                }
                 server.execute(() -> ready = LandingArea.current(server).filter(a -> LandingPregen.done(server, a) && !Camps.coming(a.centerX(), a.centerZ())).isPresent());
-                if (!ready) return;
+                waited++;
+                if (!ready || waited < WARM_UP) return;
                 server.execute(() -> order(server));
                 stage = Stage.SHOOTING;
+                waited = 0;
             }
             case SHOOTING -> shooting();
             default -> {}
@@ -169,11 +179,14 @@ public final class VoyageFlightScenes {
     }
 
     /** Aboard, and off it goes: the ground there held back (one chunk a second) until it has been seen holding. */
-    private static void order(MinecraftServer server) {
+    private static void board(MinecraftServer server) {
         ServerPlayer player = server.getPlayerList().getPlayers().getFirst();
         ArkTravel.bringAboard(player, ArkState.get(server).spot(ArkPoint.ARRIVALS).orElseThrow(), ApocArk.id("scenes"));
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
+    }
+
+    private static void order(MinecraftServer server) {
         ArkConfig.overridePregen(null);
         LandingPregen.busyForTests(true);
         LandingArea home = LandingArea.current(server).orElseThrow();
@@ -236,8 +249,14 @@ public final class VoyageFlightScenes {
             level = ArkDimension.level(server);
             Vec3 hull = Vec3.atBottomCenterOf(place.hull());
             // The deck is the hull's bottom layer. Over it near the rim (a little above the glass), between the arrivals hall
-            // and the infirmary, looking out to the south-east; or out past the rim to the south, looking down.
-            from = hull.add(where == Where.DECK ? new Vec3(23, 4.6, 23) : new Vec3(0, 2, 58));
+            // and the infirmary, looking out to the south-east; or out past the rim to the south, under vanilla's clouds (8
+            // blocks under the deck: one right under the camera hides everything), looking down.
+            from = hull.add(switch (where) {
+                case DECK -> new Vec3(23, 4.6, 23);
+                // Under the clouds too, to see the ground itself: any hole in it shows the sky.
+                case DOWN -> new Vec3(0, -90, 58);
+                default -> new Vec3(0, -10, 58);
+            });
             to = hull.add(switch (where) {
                 case DECK -> new Vec3(100, -45, 100);
                 case DOWN -> new Vec3(0, -330, 58.5);
@@ -287,6 +306,8 @@ public final class VoyageFlightScenes {
         sent = false;
         if (shot.name().startsWith("08")) MC.getSingleplayerServer().execute(() -> LandingPregen.busyForTests(false));
         if (shot.name().startsWith("11")) MC.getSingleplayerServer().execute(() -> orderFast(MC.getSingleplayerServer()));
+        // Back aboard from the ground at once, to follow the ground below all the way.
+        if (shot.where() == Where.GROUND) MC.getSingleplayerServer().execute(() -> go(MC.getSingleplayerServer(), Where.DECK));
         if (++index >= SHOTS.size()) {
             stage = Stage.DONE;
             LOG.info("apoc-ark voyage_flight done: {} pictures in {}", SHOTS.size(), dir);
