@@ -20,6 +20,7 @@ import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.map.Silhouette;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.service.ArkQuery;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -300,9 +301,13 @@ public final class ArkCommands {
             return 0;
         }
         ArkState state = ArkState.get(source.getServer());
-        String points = state.points().keySet().stream().map(ArkPoint::serializedName).collect(Collectors.joining(", "));
+        // The berths as one entry, with how many there are.
+        int berths = state.berths().size();
+        String points = Arrays.stream(ArkPoint.values())
+                .filter(p -> p == ArkPoint.BERTH ? berths > 0 : state.points().containsKey(p))
+                .map(p -> p == ArkPoint.BERTH ? p.serializedName() + " ×" + berths : p.serializedName()).collect(Collectors.joining(", "));
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.hull.placed", state.hull().map(Object::toString).orElse("?"), points), true);
-        return state.points().size();
+        return state.points().size() + berths;
     }
 
     private static int sampleSilhouette(CommandSourceStack source) {

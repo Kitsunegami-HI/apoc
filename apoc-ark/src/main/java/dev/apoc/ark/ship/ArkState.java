@@ -1,8 +1,11 @@
 package dev.apoc.ark.ship;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -22,7 +25,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.saveddata.SavedData;
 
 /**
- * The ark as placed: which hull template, in which dimension and where, and where its points and infirmary are.
+ * The ark as placed: which hull template, in which dimension and where, and where its points, ferry berths and infirmary are.
  * Kept with the world ({@code data/apoc_ark_ship.dat} beside the overworld) and written only by apoc-ark, when it places the hull.
  */
 public final class ArkState extends SavedData {
@@ -32,10 +35,20 @@ public final class ArkState extends SavedData {
     /** A place to stand aboard, facing {@code yaw}. */
     public record Spot(BlockPos pos, float yaw) {}
 
+    /**
+     * The order the berths are numbered in, from 1: north to south; those as far north, west to east; then bottom to
+     * top.
+     */
+    public static final Comparator<Spot> BERTH_ORDER = Comparator.comparingInt((Spot s) -> s.pos().getZ())
+            .thenComparingInt(s -> s.pos().getX()).thenComparingInt(s -> s.pos().getY());
+
     private @Nullable ResourceLocation hull;
     private @Nullable ResourceKey<Level> dimension;
     private @Nullable BoundingBox box;
+    /** The points there is one of: all but {@link ArkPoint#BERTH}. */
     private final Map<ArkPoint, Spot> points = new EnumMap<>(ArkPoint.class);
+    /** The ferry berths' middles, in {@link #BERTH_ORDER}. */
+    private final List<Spot> berths = new ArrayList<>();
     private @Nullable BoundingBox infirmary;
     /**
      * Landing areas made ready (generated and surveyed, {@code LandingPregen}), as {@code <surface> <x> <z> <radius>}:
@@ -75,12 +88,19 @@ public final class ArkState extends SavedData {
         setDirty();
     }
 
+    /** Where {@code point} is; for {@link ArkPoint#BERTH}, of which there may be several ({@link #berths}), the first. */
     public Optional<Spot> spot(ArkPoint point) {
-        return Optional.ofNullable(points.get(point));
+        return point == ArkPoint.BERTH ? berths.stream().findFirst() : Optional.ofNullable(points.get(point));
     }
 
+    /** The points there is one of: {@link ArkPoint#BERTH} is not among them ({@link #berths}). */
     public Map<ArkPoint, Spot> points() {
         return Collections.unmodifiableMap(points);
+    }
+
+    /** The ferry berths' middles, berth 1 first ({@link #BERTH_ORDER}). */
+    public List<Spot> berths() {
+        return Collections.unmodifiableList(berths);
     }
 
     /** The infirmary's inside, where beds set a respawn point. */
@@ -117,13 +137,19 @@ public final class ArkState extends SavedData {
         if (camps.remove(key)) setDirty();
     }
 
-    /** Records a freshly placed hull, forgetting the last one's points. */
-    void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, @Nullable BoundingBox infirmaryBox) {
+    /** Records a freshly placed hull, forgetting the last one's points and berths. */
+    void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, List<Spot> berthSpots,
+                @Nullable BoundingBox infirmaryBox) {
         hull = template;
         dimension = where;
         box = hullBox;
         points.clear();
-        points.putAll(spots);
+        spots.forEach((point, spot) -> {
+            if (point != ArkPoint.BERTH) points.put(point, spot);
+        });
+        berths.clear();
+        berths.addAll(berthSpots);
+        berths.sort(BERTH_ORDER);
         infirmary = infirmaryBox;
         setDirty();
     }
@@ -133,13 +159,11 @@ public final class ArkState extends SavedData {
         if (hull != null) tag.putString("hull", hull.toString());
         if (dimension != null) tag.putString("dimension", dimension.location().toString());
         CompoundTag list = new CompoundTag();
-        points.forEach((point, spot) -> {
-            CompoundTag s = new CompoundTag();
-            s.putLong("pos", spot.pos().asLong());
-            s.putFloat("yaw", spot.yaw());
-            list.put(point.serializedName(), s);
-        });
+        points.forEach((point, spot) -> list.put(point.serializedName(), save(spot)));
         tag.put("points", list);
+        ListTag berthList = new ListTag();
+        berths.forEach(b -> berthList.add(save(b)));
+        tag.put("berths", berthList);
         ListTag ready = new ListTag();
         readyLandingAreas.forEach(a -> ready.add(StringTag.valueOf(a)));
         tag.put("ready_landing_areas", ready);
@@ -149,6 +173,17 @@ public final class ArkState extends SavedData {
         if (box != null) tag.putIntArray("box", ints(box));
         if (infirmary != null) tag.putIntArray("infirmary", ints(infirmary));
         return tag;
+    }
+
+    private static CompoundTag save(Spot spot) {
+        CompoundTag s = new CompoundTag();
+        s.putLong("pos", spot.pos().asLong());
+        s.putFloat("yaw", spot.yaw());
+        return s;
+    }
+
+    private static Spot spot(CompoundTag s) {
+        return new Spot(BlockPos.of(s.getLong("pos")), s.getFloat("yaw"));
     }
 
     private static int[] ints(BoundingBox b) {
@@ -169,9 +204,16 @@ public final class ArkState extends SavedData {
         }
         CompoundTag list = tag.getCompound("points");
         for (String key : list.getAllKeys()) {
-            CompoundTag s = list.getCompound(key);
-            ArkPoint.byName(key).ifPresent(p -> state.points.put(p, new Spot(BlockPos.of(s.getLong("pos")), s.getFloat("yaw"))));
+            Spot spot = spot(list.getCompound(key));
+            // Worlds from before there could be several berths kept their one among the points.
+            ArkPoint.byName(key).ifPresent(p -> {
+                if (p == ArkPoint.BERTH) state.berths.add(spot);
+                else state.points.put(p, spot);
+            });
         }
+        ListTag berthList = tag.getList("berths", Tag.TAG_COMPOUND);
+        for (int i = 0; i < berthList.size(); i++) state.berths.add(spot(berthList.getCompound(i)));
+        state.berths.sort(BERTH_ORDER);
         // Worlds from before #130 noted surveyed regions ("surveyed_regions"); the landing area replaced them, so they are dropped.
         ListTag ready = tag.getList("ready_landing_areas", Tag.TAG_STRING);
         for (int i = 0; i < ready.size(); i++) state.readyLandingAreas.add(ready.getString(i));
