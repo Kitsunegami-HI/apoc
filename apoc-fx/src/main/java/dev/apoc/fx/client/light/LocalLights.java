@@ -98,13 +98,14 @@ public final class LocalLights {
             data = MemoryUtil.memCalloc(LightField.MOST * COLUMNS * 16);
         }
         double seconds = (level.getGameTime() + (double) mc.getTimer().getGameTimeDeltaPartialTick(false)) / 20;
-        boolean calm = !Flicker.ON || mc.options.hideLightningFlash().get();
+        boolean calm = mc.options.hideLightningFlash().get();
         List<LightField.Lamp> lamps = FIELD.lamps();
         for (int i = 0; i < lamps.size(); i++) {
             LightField.Lamp lamp = lamps.get(i);
             LocalLight light = lamp.light;
             int color = light.color();
-            float bright = calm ? light.flicker().calm() : held >= 0 && light.flicker() != Flicker.STEADY ? held : light.flicker().at(lamp.seed, seconds);
+            // For now as bright as they are (Flicker.ON): dimmer, they would darken what they light below no lamp at all.
+            float bright = !Flicker.ON ? 1 : calm ? light.flicker().calm() : held >= 0 && light.flicker() != Flicker.STEADY ? held : light.flicker().at(lamp.seed, seconds);
             data.position(i * COLUMNS * 16);
             data.putFloat((color >> 16 & 255) / 255f).putFloat((color >> 8 & 255) / 255f).putFloat((color & 255) / 255f).putFloat(light.tint());
             data.putFloat(bright).putFloat(light.glow()).putFloat(light.reach()).putFloat(0);

@@ -6,9 +6,9 @@ import net.minecraft.util.Mth;
 /**
  * How bright a lamp is from one moment to the next. The same for everyone who sees it: it goes by the time and the place.
  *
- * <p>For now no lamp flickers ({@link #ON}): each is as bright as its {@link #calm()}, as for those who have vanilla
- * hide flashes. A lamp going out darkened what it lit below how it looks with no lamp there at all, and through goggles
- * all round it (the design doc, apoc-fx, scene lights: known issue).
+ * <p>For now no lamp flickers, nor is any dimmer than it is ({@link #ON}): a lamp that dims darkens what it lights
+ * below how it looks with no lamp there at all, and through goggles all round it (the design doc, apoc-fx, scene
+ * lights: known issue). A broken lamp looks like one that works until then.
  */
 public enum Flicker {
     /** Always as bright. */
@@ -57,7 +57,7 @@ public enum Flicker {
         }
     };
 
-    /** Whether lamps flicker at all; off until a lamp going out darkens no more than its own light. */
+    /** Whether lamps flicker, or are any dimmer than they are; off until a lamp that dims darkens no more than its own light. */
     static final boolean ON = false;
 
     abstract float at(long seed, double seconds);
