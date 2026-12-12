@@ -8,6 +8,7 @@ import dev.apoc.ark.cabin.CabinPlot;
 import dev.apoc.ark.cabin.CabinState;
 import dev.apoc.ark.cabin.CabinTier;
 import dev.apoc.ark.cabin.Cabins;
+import dev.apoc.ark.client.CabinScreen;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
@@ -56,7 +57,8 @@ import org.slf4j.Logger;
 
 /**
  * The cabin scenes ({@code ./gradlew :apoc-ark:runClient -ParkScenes=cabins}): the cabin lift in the arrivals hall and
- * its screen before one has a cabin; an empty T1 from its door; a T3 with things in it; the lift's screen in there.
+ * its screen before one has a cabin; an empty T1 from its door, its skylight and its lift; a T3 with things in it; the
+ * lift's screen in there, and its guest list.
  * Pictures at 1280 by 960, the screens at the smallest interface there is (320 by 240), at noon.
  */
 @EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
@@ -75,9 +77,11 @@ public final class CabinScenes {
             new Scene("cabin_lift_screen", CabinScenes::liftScreen, true),
             new Scene("cabin_t1", CabinScenes::t1, false),
             new Scene("cabin_t1_up", CabinScenes::t1Up, false),
+            new Scene("cabin_t1_lift", CabinScenes::t1Lift, false),
             new Scene("cabin_t3", CabinScenes::t3, false),
             new Scene("cabin_t3_floor", CabinScenes::t3Floor, false),
-            new Scene("cabin_t3_screen", CabinScenes::t3Screen, true));
+            new Scene("cabin_t3_screen", CabinScenes::t3Screen, true),
+            new Scene("cabin_t3_guests", p -> {}, true));
 
     private enum Stage { TITLE, LOADING, SCENES, DONE }
 
@@ -122,6 +126,8 @@ public final class CabinScenes {
                     mc.options.hideGui = !scene.gui();
                     if (!scene.gui() && mc.screen != null) mc.setScreen(null);
                     server.execute(() -> scene.set().accept(server.getPlayerList().getPlayers().getFirst()));
+                } else if (ticks == SETTLE_TICKS / 2 && SCENES.get(index).name().equals("cabin_t3_guests") && mc.screen instanceof CabinScreen screen) {
+                    screen.showTab(1);
                 } else if (ticks >= SETTLE_TICKS) {
                     String name = "apoc-ark-" + SCENES.get(index).name() + ".png";
                     Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-ark scene {}: {}", name, m.getString()));
@@ -183,6 +189,13 @@ public final class CabinScenes {
     private static void t1Up(ServerPlayer player) {
         BlockPos c = plot(player).centre();
         look(player, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() + 3.5), new Vec3(c.getX() + 0.5, c.getY() + 5, c.getZ() - 1), false);
+    }
+
+    /** The lift in the T1's south wall, from the middle of the room. */
+    private static void t1Lift(ServerPlayer player) {
+        CabinPlot plot = plot(player);
+        BlockPos c = plot.centre(), lift = plot.lift(CabinTier.T1);
+        look(player, new Vec3(c.getX() + 0.5, c.getY(), c.getZ() - 1.5), Vec3.atCenterOf(lift).add(0, -0.3, 0), false);
     }
 
     private static void standAt(ServerPlayer player, BlockPos lift) {

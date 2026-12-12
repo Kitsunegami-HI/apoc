@@ -239,9 +239,9 @@
   "apoc_ark.cabin_screen.home": "去我的舱室",
   "apoc_ark.cabin_screen.upgrade": "升级到 T%s",
   "apoc_ark.cabin_screen.upgrade_none": "升级",
-  "apoc_ark.cabin_screen.tab.visit": "拜访（%s）",
-  "apoc_ark.cabin_screen.tab.guests": "访客名单（%s）",
-  "apoc_ark.cabin_screen.tab.visitors": "舱室里的人（%s）",
+  "apoc_ark.cabin_screen.tab.visit": "拜访",
+  "apoc_ark.cabin_screen.tab.guests": "访客名单",
+  "apoc_ark.cabin_screen.tab.visitors": "舱里的人",
   "apoc_ark.cabin_screen.mine": "我的舱室",
   "apoc_ark.cabin_screen.none": "还没有舱室。第一次上去时免费给你一间 T1（%s×%s，高 %s）。",
   "apoc_ark.cabin_screen.tier": "T%s · %s×%s，高 %s",
@@ -252,7 +252,7 @@
   "apoc_ark.cabin_screen.free": "这里升级免费：这个世界没有货币",
   "apoc_ark.cabin_screen.price": "要 %s 币，你有 %s 币",
   "apoc_ark.cabin_screen.visit": "进去看看",
-  "apoc_ark.cabin_screen.no_cabins": "没有能进的舱室：舱主要在线，而且把你加进了访客名单，或和你同一个小队",
+  "apoc_ark.cabin_screen.no_cabins": "没有能进的舱室",
   "apoc_ark.cabin_screen.pick_one": "先选一个",
   "apoc_ark.cabin_screen.no_guests": "访客名单是空的",
   "apoc_ark.cabin_screen.name": "玩家名",
@@ -263,5 +263,6 @@
   "apoc_ark.command.cabin": "%s 的舱室：%s 号地块，地板中心在 %s；T%s；访客 %s 人：%s",
   "apoc_ark.command.cabin.none": "%s 还没有舱室",
   "apoc_ark.command.cabin.tier": "%s 的舱室现在是 T%s",
-  "apoc_ark.command.cabin.shrink": "舱室只能升级，不能缩小"
+  "apoc_ark.command.cabin.shrink": "舱室只能升级，不能缩小",
+  "apoc_ark.cabin_screen.visit_hint": "舱主在线时，他访客名单上的人和同一小队的人能进他的舱室。"
 }

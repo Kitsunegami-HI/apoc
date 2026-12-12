@@ -97,9 +97,8 @@ public final class CabinScreen extends UiScreen {
 
         // ---- The tabs.
         TabBar tabs = addRenderableWidget(new TabBar(right.top(skin.metric(UiSkin.TAB_HEIGHT))));
-        tabs.tabs(List.of(Component.translatable("apoc_ark.cabin_screen.tab.visit", view.cabins().size()),
-                Component.translatable("apoc_ark.cabin_screen.tab.guests", view.guests().size()),
-                Component.translatable("apoc_ark.cabin_screen.tab.visitors", view.visitors().size())));
+        tabs.tabs(List.of(Component.translatable("apoc_ark.cabin_screen.tab.visit"), Component.translatable("apoc_ark.cabin_screen.tab.guests"),
+                Component.translatable("apoc_ark.cabin_screen.tab.visitors")));
         tabs.select(tab);
         tabs.onSelect(i -> {
             tab = i;
@@ -165,7 +164,9 @@ public final class CabinScreen extends UiScreen {
 
     private void cabins(Rect page, int gap, int button) {
         Rect go = page.bottom(button);
-        ScrollList<Person> list = addRenderableWidget(list(page.withoutBottom(button + gap), view.cabins(), pickedCabin,
+        Rect hint = page.withoutBottom(button + gap).bottom(3 * (font.lineHeight + 1));
+        addRenderableWidget(new TextBlock(hint)).lines(List.of(TextBlock.Line.of(Component.translatable("apoc_ark.cabin_screen.visit_hint"), UiSkin.MUTED)));
+        ScrollList<Person> list = addRenderableWidget(list(page.withoutBottom(button + hint.height() + 2 * gap), view.cabins(), pickedCabin,
                 Component.translatable("apoc_ark.cabin_screen.no_cabins"), true));
         UiButton visit = addRenderableWidget(new UiButton(go, Component.translatable("apoc_ark.cabin_screen.visit"),
                 b -> go(Act.VISIT, Objects.requireNonNull(pickedCabin))));
@@ -211,6 +212,12 @@ public final class CabinScreen extends UiScreen {
             pickedVisitor = p.id();
             kick.enable();
         });
+    }
+
+    /** Shows tab {@code index} (0 the cabins to visit, 1 the guest list, 2 who is here): for the screenshot scenes. */
+    public void showTab(int index) {
+        tab = index;
+        rebuildWidgets();
     }
 
     private static boolean picked(List<Person> rows, @Nullable UUID id) {
