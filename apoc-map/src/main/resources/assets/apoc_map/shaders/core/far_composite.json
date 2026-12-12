@@ -14,6 +14,7 @@
     { "name": "UseDh", "type": "int", "count": 1, "values": [0] },
     { "name": "DhReverseZ", "type": "int", "count": 1, "values": [0] },
     { "name": "DhZeroToOne", "type": "int", "count": 1, "values": [0] },
-    { "name": "DhNearer", "type": "int", "count": 1, "values": [0] }
+    { "name": "DhNearer", "type": "int", "count": 1, "values": [0] },
+    { "name": "FillCracks", "type": "int", "count": 1, "values": [0] }
   ]
 }

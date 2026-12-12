@@ -16,6 +16,8 @@ neoForge {
             if (project.hasProperty('mapScenes')) systemProperty 'apoc.map.scenes', 'all'
             // -PmapScenesNoFar: the same scenes without the far view, to tell what it changes.
             if (project.hasProperty('mapScenesNoFar')) systemProperty 'apoc.map.scenes.noFar', 'true'
+            // -PmapScenesOnly=far: only the far view's pictures (and the flight), not the map's and the silhouette's.
+            if (project.hasProperty('mapScenesOnly')) systemProperty 'apoc.map.scenes.only', project.property('mapScenesOnly').toString()
             // -PmapScenesSize=1920x1080: the window size, for measuring at a given resolution.
             if (project.hasProperty('mapScenesSize')) {
                 def size = project.property('mapScenesSize').toString().split('x')
