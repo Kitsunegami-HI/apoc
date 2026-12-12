@@ -70,6 +70,8 @@ public final class FerryBerth {
     public static final int SAFEHOUSE_NEAR = 4;
     /** Ticks from picking where to until it leaves. */
     public static final int COUNTDOWN = 100;
+    /** Ticks from picking where to until they are set down there, if the ground there has loaded by then. */
+    public static final int SETS_DOWN = COUNTDOWN + 1 + FerryTakeOff.OVER;
     /** How far a ferry desk may be from the middle of the berth it sends off, in blocks, straight: it sends off the nearest. */
     public static final int DESK_REACH = 24;
     private static final int RADIUS = 3, SIDE = 2 * RADIUS + 1;
@@ -125,9 +127,14 @@ public final class FerryBerth {
         /** Once it has left: who is aboard, and since when. */
         final List<UUID> aboard = new ArrayList<>();
         long leftAt = -1;
-        /** The beacon of the pad they are set down on, if any; the way the ferry there faces; and whether it is this one that brings it. */
-        @Nullable BlockPos pad;
+        /** The way the first of them faced as it left: the way a ferry it brings faces. */
         Direction facing = Direction.NORTH;
+        /**
+         * The beacon of the pad they are set down on, if any; the way the ferry there faces, the trip's own unless it
+         * sits in one that is there already; and whether it is this one that brings it. Settled again as they are set down.
+         */
+        @Nullable BlockPos pad;
+        Direction padFacing = Direction.NORTH;
         boolean brings;
 
         Trip(ResourceKey<Level> surface, ResourceLocation to, BlockPos target, Component name, long leavesAt) {
@@ -200,7 +207,7 @@ public final class FerryBerth {
     private static void keepBerthed(ServerLevel ark, Berth berth) {
         if (Ferries.visiting(berth.ferry).isPresent()) return;
         long now = ark.getGameTime();
-        Ferries.visit(ark, berth.ferry.pos(), berth.spot.yaw(), FerryFlight.coming(now, berth.away ? now + BACK_IN : now));
+        Ferries.visit(ark, berth.ferry.pos(), berth.spot.yaw(), Ferries.Kind.BERTH, FerryFlight.coming(now, berth.away ? now + BACK_IN : now));
         berth.away = false;
     }
 
@@ -348,16 +355,16 @@ public final class FerryBerth {
         // First the ferry, so they have a floor to stand on; or, if one has brought others there, it waits for these too.
         if (trip.pad != null) {
             List<UUID> ids = passengers.stream().map(ServerPlayer::getUUID).toList();
-            if (trip.brings) Ferries.bring(surface, trip.pad, trip.facing.toYRot(), ids, STANDS);
+            if (trip.brings) Ferries.bring(surface, trip.pad, trip.padFacing.toYRot(), ids, STANDS);
             else Ferries.joined(surface, trip.pad, ids);
         }
         for (int i = 0; i < passengers.size(); i++) {
             ServerPlayer player = passengers.get(i);
             BlockPos place = places.get(i);
             // To the ramp.
-            if (trip.pad != null) player.setYRot(trip.facing.getOpposite().toYRot());
+            if (trip.pad != null) player.setYRot(trip.padFacing.getOpposite().toYRot());
             if (!PodLaunches.bringDown(player, surface, place)) continue;
-            if (trip.pad != null && Ferries.stands(GlobalPos.of(surface.dimension(), trip.pad), surface.getGameTime())) FerryArrival.show(player, trip.pad, trip.facing);
+            if (trip.pad != null && Ferries.stands(GlobalPos.of(surface.dimension(), trip.pad), surface.getGameTime())) FerryArrival.show(player, trip.pad, trip.padFacing);
             NeoForge.EVENT_BUS.post(new LandingEvent(player, place, trip.to));
             Milestones.grant(player, ArkMilestones.FERRY);
             if (trip.safehouse()) Milestones.grant(player, ArkMilestones.SAFEHOUSE);
@@ -418,11 +425,12 @@ public final class FerryBerth {
         trip.pad = null;
         pad(surface, trip).filter(p -> surface.hasChunksAt(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius()))).ifPresent(p -> {
             Optional<Direction> there = Ferries.holding(surface, p.beacon());
-            there.ifPresent(facing -> trip.facing = facing);
-            FerryHull.seats(p.beacon(), trip.facing).stream()
+            Direction facing = there.orElse(trip.facing);
+            trip.padFacing = facing;
+            FerryHull.seats(p.beacon(), facing).stream()
                     .filter(seat -> surface.noBlockCollision(null, EntityType.PLAYER.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(seat)))).forEach(places::add);
             BlockPos.betweenClosedStream(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius())).map(BlockPos::immutable)
-                    .filter(floor -> FerryHull.beside(floor, p.beacon(), trip.facing) && LandingSites.firm(surface, floor)).sorted(Comparator.comparingDouble(floor -> floor.distSqr(p.beacon())))
+                    .filter(floor -> FerryHull.beside(floor, p.beacon(), facing) && LandingSites.firm(surface, floor)).sorted(Comparator.comparingDouble(floor -> floor.distSqr(p.beacon())))
                     .map(BlockPos::above).forEach(places::add);
             if (!places.isEmpty()) trip.pad = p.beacon();
             trip.brings = there.isEmpty();
