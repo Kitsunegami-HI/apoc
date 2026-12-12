@@ -84,12 +84,16 @@ public final class Camps {
         }
     }
 
-    /** A chunk still being generated as the server closes may keep it from ever closing ({@link LandingPregen#finishAsked}). */
+    /**
+     * A chunk still being generated as the server closes may keep it from ever closing ({@link LandingPregen#finishAsked}).
+     * A camp not built yet is forgotten as placed, so it comes the next time the server starts.
+     */
     @SubscribeEvent
     static void onStopping(ServerStoppingEvent event) {
         for (Coming camp : COMING) {
             camp.chunks().forEach(c -> camp.level().getChunk(c.x, c.z));
             camp.letGo();
+            ArkState.get(event.getServer()).forgetCamp(camp.level().dimension().location() + " " + camp.middle().getX() + " " + camp.middle().getZ());
         }
         COMING.clear();
     }

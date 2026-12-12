@@ -6,6 +6,7 @@ import dev.apoc.ark.block.ArkBlocks;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.Safehouses;
+import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.service.ArkQuery;
 import dev.apoc.map.TerrainAccessEvent;
 import java.util.Optional;
@@ -42,6 +43,10 @@ public final class PodScreens {
     public static void open(ServerPlayer player, BlockPos pod) {
         if (!player.level().dimension().equals(ArkDimension.key())) {
             player.displayClientMessage(Component.translatable("apoc_ark.pod.not_aboard"), true);
+            return;
+        }
+        if (Voyages.underWay(player.server)) {
+            player.displayClientMessage(Component.translatable("apoc_ark.voyage.no_deploy"), true);
             return;
         }
         if (player.connection == null || !player.connection.hasChannel(PodPayloads.OpenPodScreen.TYPE)) return;

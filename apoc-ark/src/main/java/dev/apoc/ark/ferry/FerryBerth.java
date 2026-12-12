@@ -9,6 +9,7 @@ import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.Safehouses;
+import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.service.PickupQuery;
@@ -250,11 +251,12 @@ public final class FerryBerth {
         ServerLevel surface = PodLaunches.surface(server);
         LandingArea area = LandingArea.current(server).orElse(null);
         List<ServerPlayer> passengers = passengers(server, trip, FerryTakeOff.OVER);
-        // It may look different there by now.
-        List<BlockPos> places = surface == null || area == null ? List.of() : places(surface, area, trip, passengers.size());
+        // It may look different there by now; and the ark may have set off meanwhile.
+        boolean underWay = Voyages.underWay(server);
+        List<BlockPos> places = surface == null || area == null || underWay ? List.of() : places(surface, area, trip, passengers.size());
         if (places.isEmpty()) {
             passengers.forEach(ServerPlayer::stopRiding);
-            callOff(server, passengers.isEmpty() ? null : Component.translatable("apoc_ark.ferry.no_site"));
+            callOff(server, passengers.isEmpty() ? null : Component.translatable(underWay ? "apoc_ark.voyage.no_deploy" : "apoc_ark.ferry.no_site"));
             return;
         }
         // First the ferry, so they have a floor to stand on.

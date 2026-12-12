@@ -4,6 +4,8 @@ import com.mojang.logging.LogUtils;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ship.ArkState;
+import dev.apoc.ark.voyage.ArkVoyage;
+import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.map.SurveyReport;
 import dev.apoc.map.TerrainSummary;
 import java.util.ArrayDeque;
@@ -29,15 +31,17 @@ import org.slf4j.Logger;
 
 /**
  * Gets the landing area ready the first time the ark stops over it (#130): when the server starts, and whenever the
- * area moves (a new world spawn or anchor; sailing, in M3a). Three steps:
+ * area moves (a new world spawn or anchor). A voyage's destination is made ready while the ark sails there, from the
+ * moment it is ordered ({@link #target}); it moors only once that is done ({@code Voyages}). Three steps:
  *
  * <ol>
  *   <li><b>Survey</b>: apoc-map reads the chunks of the area that already exist, so ground generated before (perhaps
  *   before apoc-map was there) shows on the map. This never generates a chunk.</li>
  *   <li><b>Generate</b>: every chunk of the area not surveyed by then is asked for with a temporary ticket
  *   ({@code apoc_ark_pregen}), nearest the anchor first: up to {@code [pregen] chunksPerTick} each tick and
- *   {@value #MAX_WAITING} waiting at once. While the average tick is longer than {@code pauseAboveMspt} it slows to one
- *   chunk every {@value #BUSY_EVERY} ticks, so a server that is always that busy still gets there. A chunk wholly past
+ *   {@value #MAX_WAITING} waiting at once ({@value #AHEAD_WAITING} for a voyage's destination). While the average
+ *   tick is longer than {@code pauseAboveMspt} it slows to one chunk every {@value #BUSY_EVERY} ticks, so a server that
+ *   is always that busy still gets there. A chunk wholly past
  *   the world border, as the border is when its turn comes, is left out. The chunk is generated off the main thread;
  *   once it is a full chunk its ticket goes, and it unloads (and is saved) as any chunk nobody holds. Nothing stays
  *   loaded.</li>
@@ -58,6 +62,11 @@ public final class LandingPregen {
     private static final Logger LOG = LogUtils.getLogger();
     /** The most chunks asked for and not yet generated at once. */
     static final int MAX_WAITING = 64;
+    /**
+     * The same, for a voyage's destination: the ark takes minutes to get there, and people play on meanwhile, so it goes
+     * a few at a time.
+     */
+    public static final int AHEAD_WAITING = 8;
     /** While the server is busy, one chunk is asked for every this many ticks. */
     public static final int BUSY_EVERY = 20;
     private static final TicketType<ChunkPos> TICKET = TicketType.create("apoc_ark_pregen", Comparator.comparingLong(ChunkPos::toLong));
@@ -98,6 +107,8 @@ public final class LandingPregen {
 
     private static final class Job {
         final LandingArea area;
+        /** Whether it is a voyage's destination, prepared ahead of the ark ({@link #AHEAD_WAITING}). */
+        final boolean ahead;
         final long started = System.nanoTime();
         Phase phase = Phase.SURVEYING;
         @Nullable CompletableFuture<SurveyReport> survey;
@@ -112,8 +123,9 @@ public final class LandingPregen {
         long lastAsked = Long.MIN_VALUE / 2;
         long generationStarted, generationNanos, finished;
 
-        Job(LandingArea area) {
+        Job(LandingArea area, boolean ahead) {
             this.area = area;
+            this.ahead = ahead;
         }
 
         Progress progress() {
@@ -172,26 +184,34 @@ public final class LandingPregen {
      * generation on, or deleted ground. False without a landing area (no ark, or no surface).
      */
     public static boolean prepareAgain(MinecraftServer server) {
-        Optional<LandingArea> area = LandingArea.current(server);
+        Optional<LandingArea> area = target(server);
         if (area.isEmpty()) return false;
         ArkState.get(server).markLandingAreaReady(area.get().key(), false);
         stop(server);
         seen = area.get();
-        job = new Job(area.get());
+        job = new Job(area.get(), Voyages.destination(server).isPresent());
         return true;
+    }
+
+    /**
+     * The landing area to prepare: where the ark is bound, while a voyage is planned or under way (from the moment it is
+     * ordered); else where it is.
+     */
+    public static Optional<LandingArea> target(MinecraftServer server) {
+        return Voyages.destination(server).or(() -> LandingArea.current(server));
     }
 
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        LandingArea area = LandingArea.current(server).orElse(null);
+        LandingArea area = target(server).orElse(null);
         if (!Objects.equals(area, seen)) {
             seen = area;
             borderSeen = null;
             stop(server);
             if (area != null) {
-                warnIfMovedIn(area);
-                if (!ready(server, area)) job = new Job(area);
+                if (Voyages.destination(server).isEmpty() && ArkVoyage.get(server).moored(ArkConfig.ship()).isEmpty()) warnIfMovedIn(area);
+                if (!ready(server, area)) job = new Job(area, Voyages.destination(server).isPresent());
             }
         }
         if (area != null) checkBorder(server, area);
@@ -201,7 +221,7 @@ public final class LandingPregen {
             LOG.info("Generation is on again: carrying on with the landing area round {} {} on {}", j.area.centerX(), j.area.centerZ(),
                     j.area.surface().location());
             stop(server);
-            j = job = new Job(j.area);
+            j = job = new Job(j.area, j.ahead);
         }
         if (j != null && j.phase != Phase.READY) tick(server, j);
     }
@@ -271,7 +291,8 @@ public final class LandingPregen {
                 j.paused = busy(server, budget);
                 int allowed = !j.generating ? 0 : !j.paused ? budget.chunksPerTick() : now - j.lastAsked >= BUSY_EVERY ? 1 : 0;
                 WorldBorder border = surface.getWorldBorder();
-                for (int asked = 0; asked < allowed && j.waiting.size() < MAX_WAITING && !j.queue.isEmpty(); ) {
+                int most = j.ahead ? AHEAD_WAITING : MAX_WAITING;
+                for (int asked = 0; asked < allowed && j.waiting.size() < most && !j.queue.isEmpty(); ) {
                     ChunkPos pos = j.queue.poll();
                     if (!touches(border, pos)) {
                         j.pastBorder++;

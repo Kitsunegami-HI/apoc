@@ -1,0 +1,8 @@
+{
+  "particles": [
+    {"shape": "streak", "color": "#EEF2F7", "alpha": 0.32, "size": [0.012, 0.022], "count": 700, "radius": 16, "fall": 0, "wind": 1},
+    {"shape": "streak", "color": "#FFFFFF", "alpha": 0.16, "size": [0.02, 0.035], "count": 220, "radius": 24, "fall": 0.3, "wind": 1, "flutter": 0.2}
+  ],
+  "wind": {"direction": 0, "speed": 16, "gust": 0.25, "gust_period": 140, "shake": 0.4},
+  "night": 0.35
+}
