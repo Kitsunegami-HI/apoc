@@ -465,7 +465,8 @@ public final class MilitaryBlocks {
     }
 
     private static BlockBehaviour.Properties turretProp() {
-        return prop(MapColor.METAL, 4.0f, 12.0f, SoundType.COPPER).noOcclusion().dynamicShape().pushReaction(PushReaction.DESTROY);
+        // Solid to fluids: with a shape that changes, a cell would count as not solid, and water would take it and the turret.
+        return prop(MapColor.METAL, 4.0f, 12.0f, SoundType.COPPER).noOcclusion().dynamicShape().forceSolidOn().pushReaction(PushReaction.DESTROY);
     }
 
     private static <T extends Block> DeferredBlock<T> regWithItem(String name, Supplier<T> factory, Function<T, BlockItem> itemFactory) {

@@ -108,6 +108,32 @@ public final class BallTurretGameTests {
         h.succeed();
     }
 
+    /** Water walled in against the open rear doorway stays out: no cell is washed out, so the turret stands. */
+    @GameTest(template = RANGE, batch = "aa-upright", timeoutTicks = 200)
+    public static void waterDoesNotWashATurretAway(GameTestHelper h) {
+        ServerPlayer placer = player(h, new Vec3(24.5, 0, 44.5), 180, 0);
+        try {
+            BlockPos deck = h.absolutePos(new BlockPos(24, -1, 40));
+            BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(deck), Direction.UP, deck, false);
+            ItemStack stack = new ItemStack(MilitaryBlocks.ARK_AA_TURRET.get());
+            h.assertTrue(stack.useOn(new BlockPlaceContext(placer, InteractionHand.MAIN_HAND, stack, hit)).consumesAction(),
+                    "upright turret item failed to place on deck");
+        } finally {
+            leave(placer);
+        }
+        BlockPos doorway = CORE_UPRIGHT.south(), spring = doorway.south();
+        // Walled in but for the side toward the doorway: water goes where it can fall first, so give it nowhere else.
+        for (BlockPos wall : new BlockPos[] {spring.below(), spring.south(), spring.east(), spring.west()}) {
+            h.setBlock(wall, Blocks.STONE.defaultBlockState());
+        }
+        h.setBlock(spring, Blocks.WATER.defaultBlockState());
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(h.getBlockState(CORE_UPRIGHT).getBlock() instanceof BallTurretBlock, "water washed the turret away");
+            h.assertTrue(h.getBlockState(doorway).getBlock() instanceof BallTurretPartBlock, "water took the doorway");
+            h.succeed();
+        });
+    }
+
     /** Underslung placement bolts flush beneath a hull block, has a climbable hatch shaft, and solid glass floor. */
     @GameTest(template = RANGE, batch = "aa-underslung")
     public static void underslungPlacementFloorAndHatch(GameTestHelper h) {

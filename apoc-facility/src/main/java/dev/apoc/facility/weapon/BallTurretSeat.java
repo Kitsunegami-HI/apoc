@@ -43,7 +43,6 @@ public final class BallTurretSeat extends Entity {
     private static final EntityDataAccessor<Boolean> OVERHEATED = SynchedEntityData.defineId(BallTurretSeat.class, EntityDataSerializers.BOOLEAN);
 
     private boolean trigger;
-    private float wait;
     private long nextNoise;
 
     public BallTurretSeat(EntityType<? extends BallTurretSeat> type, Level level) {
@@ -123,7 +122,8 @@ public final class BallTurretSeat extends Entity {
             discard();
             return;
         }
-        wait = trigger ? wait - 1.0F : Math.max(0.0F, wait - 1.0F);
+        // The time to the next round is the turret's, not the gunner's: a new gunner does not start it afresh.
+        float wait = be.stepWait(trigger);
         while (trigger && wait <= 0.0F) {
             if (be.overheated()) {
                 trigger = false;
@@ -143,6 +143,7 @@ public final class BallTurretSeat extends Entity {
                 break;
             }
         }
+        be.setWait(wait);
         syncHeat(be.heat(), be.overheated());
     }
 

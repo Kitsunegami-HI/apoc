@@ -26,6 +26,8 @@ public class BallTurretBlockEntity extends BlockEntity {
     private boolean overheated;
     private boolean nextLeft = true;
     private boolean firedThisTick;
+    /** Ticks to the next round; below zero while the trigger is held, so a rate that is not a whole tick keeps up. */
+    private float wait;
 
     private float yaw;
     private float pitch;
@@ -64,6 +66,7 @@ public class BallTurretBlockEntity extends BlockEntity {
             be.setChanged();
         }
         be.firedThisTick = false;
+        if (active == null) be.wait = Math.max(0.0F, be.wait - 1.0F);
         if (active != null) {
             active.syncHeat(be.heat, be.overheated);
         }
@@ -83,6 +86,16 @@ public class BallTurretBlockEntity extends BlockEntity {
 
     public float heat() {
         return heat;
+    }
+
+    /** One tick off the time to the next round, as the seated gunner's tick asks; not below zero unless firing. */
+    float stepWait(boolean trigger) {
+        wait = trigger ? wait - 1.0F : Math.max(0.0F, wait - 1.0F);
+        return wait;
+    }
+
+    void setWait(float wait) {
+        this.wait = wait;
     }
 
     public boolean overheated() {
