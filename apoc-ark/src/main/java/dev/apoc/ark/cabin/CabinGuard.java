@@ -1,7 +1,6 @@
 package dev.apoc.ark.cabin;
 
 import dev.apoc.ark.ApocArk;
-import dev.apoc.ark.block.ArkBlocks;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -26,7 +25,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
-import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -312,11 +310,6 @@ public final class CabinGuard {
         Level level = event.getEntity().level();
         if (event.isCanceled() || !(level instanceof ServerLevel) || !inCabins(level)) return;
         Cabins.roomAt(level, event.getEntity().blockPosition()).ifPresent(room -> CONVERTING.put(room.plot().index(), level.getGameTime()));
-    }
-
-    /** For the GameTests: whether {@code state} is part of a cabin's boundary or its lift. */
-    public static boolean boundary(BlockState state) {
-        return state.is(ArkBlocks.CABIN_WALL.get()) || state.is(ArkBlocks.CABIN_SKYLIGHT.get()) || state.is(ArkBlocks.CABIN_LIFT.get());
     }
 
     /** The cabin {@code player} is standing in, if any. */
