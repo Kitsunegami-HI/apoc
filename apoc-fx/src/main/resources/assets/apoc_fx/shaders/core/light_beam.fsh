@@ -4,7 +4,8 @@
 
 // A beam of light in the air: a cone, brightest along its axis and at its lamp. Adds up the light along the line of
 // sight, as far as what the depth copied before translucent terrain holds (or the hand: the depth taken at the
-// insertion point, within NearHand blocks). Everything is relative to the camera.
+// insertion point, within NearHand blocks). Everything is relative to the camera, and the line of sight starts at the
+// eye, which is off the camera while the view bobs.
 
 uniform sampler2D DepthSampler;
 uniform sampler2D NearSampler;
@@ -15,6 +16,7 @@ uniform vec3 BeamFrom;
 uniform vec3 BeamAxis;   // unit length
 uniform vec3 BeamShape;  // its length, its radius at the lamp, its radius at the end
 uniform vec4 BeamColor;  // a: how bright
+uniform vec3 Eye;        // where the eye is: as the player walks, the view bobs it a tenth of a block off the camera
 
 out vec4 fragColor;
 
@@ -27,19 +29,21 @@ vec3 unproject(vec2 at, float depth) {
 
 void main() {
     vec2 at = gl_FragCoord.xy / ScreenSize;
-    vec3 dir = normalize(unproject(at, 0.5));
+    // From the eye, not the camera: a point this near (a tenth of a block) is as near the eye as the bob takes it.
+    vec3 dir = normalize(unproject(at, 0.5) - Eye);
     float depth = texture(DepthSampler, at).r;
-    float until = depth < 1.0 ? length(unproject(at, depth)) : 1e6;
+    float until = depth < 1.0 ? length(unproject(at, depth) - Eye) : 1e6;
     float nearDepth = texture(NearSampler, at).r;
     if (nearDepth < 1.0) {
-        float hand = length(unproject(at, nearDepth));
+        float hand = length(unproject(at, nearDepth) - Eye);
         if (hand < NearHand) until = min(until, hand);
     }
 
     // Where the line of sight is alongside the beam...
+    vec3 lamp = BeamFrom - Eye;
     float beamLength = BeamShape.x;
     float along = dot(dir, BeamAxis);
-    float offset = dot(BeamFrom, BeamAxis);
+    float offset = dot(lamp, BeamAxis);
     float start = 0.0;
     float stop = until;
     if (abs(along) > 1e-4) {
@@ -50,7 +54,7 @@ void main() {
     }
     // ...and inside it: where |across * t - away| < edge + widening * t. No wider than that, or the steps would miss a thin beam.
     vec3 across = dir - BeamAxis * along;
-    vec3 away = BeamFrom - BeamAxis * offset;
+    vec3 away = lamp - BeamAxis * offset;
     float taper = (BeamShape.z - BeamShape.y) / beamLength;
     float widening = taper * along;
     float edge = BeamShape.y - taper * offset;

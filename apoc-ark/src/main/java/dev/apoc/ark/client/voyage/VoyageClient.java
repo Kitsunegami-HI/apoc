@@ -39,6 +39,9 @@ public final class VoyageClient {
     private static double lastTime = Double.NaN;
     private static @Nullable WindSound wind;
     private static int sinceWind;
+    /** The surface's weather as the server last said, and as eased towards it for the clouds (0–1 each). */
+    private static float rainTold, thunderTold;
+    private static double rain, thunder;
     /** The voyage's clock ({@link #time}), and when it was last moved on. */
     private static double clock = Double.NaN;
     private static long clockNanos;
@@ -50,6 +53,22 @@ public final class VoyageClient {
         plan = voyage.orElse(null);
         percent = prepared;
         if (moored && aboard()) horn(0.5f);
+    }
+
+    /** The server says how hard it rains and storms on the surface below. */
+    public static void receiveWeather(float rainLevel, float thunderLevel) {
+        rainTold = rainLevel;
+        thunderTold = thunderLevel;
+    }
+
+    /** How hard it rains on the surface below, eased (0–1). */
+    public static double rain() {
+        return rain;
+    }
+
+    /** How hard it storms on the surface below, eased (0–1). */
+    public static double thunder() {
+        return thunder;
     }
 
     public static @Nullable VoyagePlan plan() {
@@ -77,6 +96,8 @@ public final class VoyageClient {
         long nanos = System.nanoTime();
         double seconds = clockNanos == 0 ? 0 : Math.min(0.25, (nanos - clockNanos) / 1e9);
         clockNanos = nanos;
+        rain = CloudCover.ease(rain, rainTold, seconds);
+        thunder = CloudCover.ease(thunder, thunderTold, seconds);
         if (mc.level == null) {
             clock = Double.NaN;
             return;
@@ -163,5 +184,7 @@ public final class VoyageClient {
         lastTime = Double.NaN;
         wind = null;
         clock = Double.NaN;
+        rainTold = thunderTold = 0;
+        rain = thunder = 0;
     }
 }

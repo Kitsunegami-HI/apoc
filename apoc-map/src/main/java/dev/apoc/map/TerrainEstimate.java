@@ -52,10 +52,12 @@ import org.slf4j.Logger;
  *     (or up) in steps of the noise cell's height until the density changes sign; the surface is where linear
  *     interpolation puts the zero, as the generator itself interpolates between those corners. Below sea level the
  *     surface is water (ice where it is cold enough to snow). The colour comes from the biome there
- *     ({@link BiomeSource#getNoiseBiome} with the level's climate sampler, one lookup per 16 blocks square on fine
- *     levels): grass, sand, snow, stone, red sand, mycelium;
- *     forests get canopies scattered over them at the biome's density, snow above the snow line. Structures, lakes above
- *     sea level and the surface rules' details are not there;</li>
+ *     ({@link BiomeSource#getNoiseBiome} with the level's climate sampler, looked up on a 16-block grid on fine levels;
+ *     each sample takes one of the four grid points round a place moved a little by a smooth noise, as likely as it is
+ *     near, so the edge between two biomes wanders and frays instead of running along the grid): grass, sand, snow,
+ *     stone, red sand, mycelium; forests get canopies scattered over them at the share of the ground their trees cover
+ *     seen from above (the same share at every level), snow above the snow line. Structures, lakes above sea level and
+ *     the surface rules' details are not there;</li>
  *     <li><b>flat</b> ({@link FlatLevelSource}): the layers' top, everywhere; nothing if there are no layers (the void);</li>
  *     <li>anything else (debug, other mods' own generators): nothing ({@link #available} false), the client draws only
  *     what was surveyed.</li>
@@ -73,7 +75,7 @@ import org.slf4j.Logger;
 final class TerrainEstimate {
     private static final Logger LOG = LogUtils.getLogger();
     /** Changes whenever the rules below change, so clients drop their copies. */
-    static final int FORMAT = 1;
+    static final int FORMAT = 2;
     /** The finest level estimated: 4 blocks a sample, the noise's own horizontal step. */
     static final int FINEST_LOD = 1;
     /** Encoded tiles kept per level. */
@@ -292,6 +294,17 @@ final class TerrainEstimate {
         return (h >>> 40) / (float) (1L << 24);
     }
 
+    /** A smooth noise 0–1 over blocks, its features about {@code scale} across. */
+    static float smooth(long seed, int x, int z, int salt, int scale) {
+        int x0 = Math.floorDiv(x, scale), z0 = Math.floorDiv(z, scale);
+        float fx = (x - x0 * scale) / (float) scale, fz = (z - z0 * scale) / (float) scale;
+        fx = fx * fx * (3 - 2 * fx);
+        fz = fz * fz * (3 - 2 * fz);
+        float a = hash(seed, x0, z0, salt), b = hash(seed, x0 + 1, z0, salt), c = hash(seed, x0, z0 + 1, salt), d = hash(seed, x0 + 1, z0 + 1, salt);
+        float north = a + (b - a) * fx, south = c + (d - c) * fx;
+        return north + (south - north) * fz;
+    }
+
     /** Where in its square a sample's column is read: on the noise's 4-block grid, as near the middle as it goes. */
     static int column(int squareMin, int step) {
         return squareMin + (step / 2 & ~3);
@@ -337,8 +350,13 @@ final class TerrainEstimate {
         private final Climate.Sampler sampler;
         private final long seed;
         private final Map<Holder<Biome>, Look> looks = new ConcurrentHashMap<>();
-        /** Blocks across the square one biome lookup stands for, on fine levels. */
+        /** Blocks between biome lookups, on fine levels. */
         static final int BIOME_SQUARE = 16;
+        /**
+         * How far a sample's place is moved, at most, before its biome is chosen, and over how many blocks the move
+         * turns: biomes' edges wander by that much instead of running straight along the lookups' grid.
+         */
+        static final int BIOME_WARP = 16, BIOME_WARP_SCALE = 96;
 
         NoiseColumns(NoiseGeneratorSettings settings, NoiseSettings noise, RandomState random, BiomeSource biomes, long seed) {
             this.density = random.router().finalDensity();
@@ -495,13 +513,60 @@ final class TerrainEstimate {
             return (int) Math.ceil(y + cell * low / (low - high));
         }
 
+        /**
+         * The biomes of one tile, looked up on a grid (every {@code spacing} blocks, at the height of the first sample
+         * that asks) and shared by the samples round each grid point.
+         */
+        private final class BiomeGrid {
+            private final int spacing, gx0, gz0, w;
+            private final Holder<Biome>[] grid;
+
+            @SuppressWarnings("unchecked")
+            BiomeGrid(ShardPos pos, int size, int spacing) {
+                this.spacing = spacing;
+                gx0 = Math.floorDiv(pos.minBlockX() - BIOME_WARP, spacing);
+                gz0 = Math.floorDiv(pos.minBlockZ() - BIOME_WARP, spacing);
+                w = Math.floorDiv(pos.minBlockX() + size + BIOME_WARP, spacing) + 2 - gx0;
+                int h = Math.floorDiv(pos.minBlockZ() + size + BIOME_WARP, spacing) + 2 - gz0;
+                grid = new Holder[w * h];
+            }
+
+            /**
+             * The biome of a sample: one of the four grid points round its place moved by a smooth noise, each as
+             * likely as the place is near it.
+             */
+            Holder<Biome> at(int x, int y, int z) {
+                float wx = x + BIOME_WARP * (2 * smooth(seed, x, z, 4, BIOME_WARP_SCALE) - 1);
+                float wz = z + BIOME_WARP * (2 * smooth(seed, x, z, 5, BIOME_WARP_SCALE) - 1);
+                int cx = Math.floorDiv((int) Math.floor(wx), spacing), cz = Math.floorDiv((int) Math.floor(wz), spacing);
+                float fx = (wx - cx * spacing) / spacing, fz = (wz - cz * spacing) / spacing;
+                float r = hash(seed, x, z, 6), w00 = (1 - fx) * (1 - fz), w10 = fx * (1 - fz), w01 = (1 - fx) * fz;
+                if (r >= w00) {
+                    if (r < w00 + w10) {
+                        cx++;
+                    } else if (r < w00 + w10 + w01) {
+                        cz++;
+                    } else {
+                        cx++;
+                        cz++;
+                    }
+                }
+                int k = (cz - gz0) * w + cx - gx0;
+                Holder<Biome> b = grid[k];
+                if (b == null) {
+                    b = biomes.getNoiseBiome(QuartPos.fromBlock(cx * spacing), QuartPos.fromBlock(y), QuartPos.fromBlock(cz * spacing), sampler);
+                    grid[k] = b;
+                }
+                return b;
+            }
+        }
+
         @Override
         public void fill(ShardPos pos, int lod, short[] heights, byte[] colours, byte[] depths, Stats stats) {
             int side = TerrainTile.side(lod), step = TerrainTile.step(lod);
             Probe probe = new Probe(wired.get());
-            // Biomes change over tens of blocks: on fine levels one is looked up per 16 blocks square and shared.
-            int biomeEvery = Math.max(1, BIOME_SQUARE / step);
-            @SuppressWarnings("unchecked") Holder<Biome>[] rowBiomes = new Holder[side];
+            // Biomes change over tens of blocks: on fine levels they are looked up on a 16-block grid and shared.
+            BiomeGrid grid = new BiomeGrid(pos, side * step, Math.max(BIOME_SQUARE, step));
             BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
             // The search starts near the last column's ground; a row starts near the ground at the start of the last row.
             int guess = seaLevel, rowStart = seaLevel;
@@ -520,13 +585,7 @@ final class TerrainEstimate {
                     guess = ground;
                     if (sx == 0) rowStart = ground;
                     int y = sea >= 0 ? Math.max(ground, seaLevel) : ground;
-                    Holder<Biome> biome;
-                    if (sx % biomeEvery == 0 && sz % biomeEvery == 0 || rowBiomes[sx - sx % biomeEvery] == null) {
-                        biome = biomes.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z), sampler);
-                        if (sx % biomeEvery == 0) rowBiomes[sx] = biome;
-                    } else {
-                        biome = rowBiomes[sx - sx % biomeEvery];
-                    }
+                    Holder<Biome> biome = grid.at(x, y, z);
                     Look look = looks.computeIfAbsent(biome, Look::of);
                     if (ground < seaLevel && sea >= 0) {
                         heights[i] = (short) seaLevel;
@@ -541,16 +600,11 @@ final class TerrainEstimate {
                     else if (look.stony > 0 && hash(seed, x, z, 1) < look.stony) colour = MapColor.STONE.id;
                     int top = ground;
                     if (look.trees > 0) {
-                        // Canopies: scattered where a sample is a few blocks across, averaged where it is wider.
-                        if (step <= 8) {
-                            if (hash(seed, x, z, 2) < look.trees) {
-                                top += look.canopy;
-                                colour = colour == MapColor.SNOW.id ? MapColor.SNOW.id : look.leaves;
-                            }
-                        } else {
-                            top += Math.round(look.canopy * look.trees);
-                            if (look.trees >= 0.5f) colour = colour == MapColor.SNOW.id ? MapColor.SNOW.id : look.leaves;
-                        }
+                        // Canopies: on as many samples as the trees cover at every level, so a forest looks the same near
+                        // and far; a sample a few blocks across stands a tree high, a wider one by the average over it.
+                        boolean canopy = hash(seed, x, z, 2) < look.trees;
+                        top += step <= 8 ? canopy ? look.canopy : 0 : Math.round(look.canopy * look.trees);
+                        if (canopy && colour != MapColor.SNOW.id) colour = hash(seed, x, z, 3) < 0.5f ? look.otherLeaves : look.leaves;
                     }
                     heights[i] = (short) Math.min(Short.MAX_VALUE, top);
                     depths[i] = 0;
@@ -562,13 +616,22 @@ final class TerrainEstimate {
 
     /**
      * How a biome looks from far above: its ground's map colour, whether snow settles on it, how much of it is bare
-     * stone, and its trees (how much of the ground their canopies cover, how high, of what colour). From the biome tags
-     * of vanilla and NeoForge, so modded biomes tagged the usual way look right too.
+     * stone, and its trees (how much of the ground their canopies cover, how high, of what colour: one, or two about half
+     * and half). Vanilla's biomes by name where they differ from their kind; the rest by the biome tags of vanilla and
+     * NeoForge, so modded biomes tagged the usual way look right too.
      */
-    record Look(int ground, boolean snowCovers, float stony, float trees, int canopy, int leaves) {
+    record Look(int ground, boolean snowCovers, float stony, float trees, int canopy, int leaves, int otherLeaves) {
+        /** Canopies all of one colour. */
+        Look(int ground, boolean snowCovers, float stony, float trees, int canopy, int leaves) {
+            this(ground, snowCovers, stony, trees, canopy, leaves, leaves);
+        }
+
+        // The share of the ground under leaves, and its colours, as surveyed ground shows them from above (the canopy
+        // bench of the development scenes, a world of seed 1); a canopy's height a little over what the survey shows,
+        // which is lower where leaves stand next to leaves.
         static Look of(Holder<Biome> b) {
             boolean snowy = b.is(Tags.Biomes.IS_SNOWY) || b.is(Tags.Biomes.IS_ICY);
-            int leaves = snowy ? MapColor.SNOW.id : MapColor.PLANT.id;
+            int leaves = snowy ? MapColor.SNOW.id : MapColor.PLANT.id, grass = MapColor.GRASS.id;
             if (b.is(BiomeTags.IS_BADLANDS)) return new Look(MapColor.COLOR_ORANGE.id, false, 0, b.is(Biomes.WOODED_BADLANDS) ? 0.2f : 0, 5, leaves);
             if (b.is(Tags.Biomes.IS_DESERT) || (b.is(BiomeTags.IS_BEACH) && !snowy) || b.is(Tags.Biomes.IS_SANDY) && !b.is(BiomeTags.IS_SAVANNA)) {
                 return new Look(MapColor.SAND.id, false, 0, 0, 0, leaves);
@@ -578,20 +641,34 @@ final class TerrainEstimate {
             if (b.is(BiomeTags.IS_NETHER)) return new Look(MapColor.NETHER.id, false, 0, 0, 0, leaves);
             if (b.is(BiomeTags.IS_END)) return new Look(MapColor.SAND.id, false, 0, 0, 0, leaves);
             if (snowy) {
-                float trees = b.is(BiomeTags.IS_TAIGA) || b.is(BiomeTags.IS_FOREST) ? 0.6f : b.is(Tags.Biomes.IS_MOUNTAIN) ? 0 : 0.02f;
+                // Spruces under snow show as snow standing over the ground.
+                float trees = b.is(Biomes.GROVE) ? 0.6f : b.is(BiomeTags.IS_TAIGA) || b.is(BiomeTags.IS_FOREST) ? 0.5f : b.is(Tags.Biomes.IS_MOUNTAIN) ? 0 : 0.05f;
                 return new Look(MapColor.SNOW.id, true, b.is(Tags.Biomes.IS_MOUNTAIN_PEAK) ? 0.15f : 0, trees, 8, leaves);
             }
             if (b.is(Tags.Biomes.IS_MOUNTAIN_PEAK)) return new Look(MapColor.STONE.id, true, 0, 0, 0, leaves);
-            float stony = b.is(Tags.Biomes.IS_WINDSWEPT) || b.is(Tags.Biomes.IS_MOUNTAIN_SLOPE) ? 0.35f : 0;
-            if (b.is(BiomeTags.IS_JUNGLE)) return new Look(MapColor.GRASS.id, true, stony, 0.9f, 12, leaves);
-            if (b.is(Biomes.DARK_FOREST) || b.is(Tags.Biomes.IS_OLD_GROWTH)) return new Look(MapColor.GRASS.id, true, stony, 0.9f, 10, leaves);
-            if (b.is(Tags.Biomes.IS_SWAMP)) return new Look(MapColor.GRASS.id, true, stony, 0.4f, 5, leaves);
-            if (b.is(BiomeTags.IS_FOREST) || b.is(BiomeTags.IS_TAIGA) || b.is(Tags.Biomes.IS_DENSE_VEGETATION)) {
-                return new Look(MapColor.GRASS.id, true, stony, 0.7f, b.is(BiomeTags.IS_TAIGA) ? 9 : 6, leaves);
-            }
-            if (b.is(BiomeTags.IS_SAVANNA)) return new Look(MapColor.GRASS.id, true, stony, 0.08f, 6, leaves);
-            if (b.is(Tags.Biomes.IS_PLAINS) || b.is(Tags.Biomes.IS_SPARSE_VEGETATION)) return new Look(MapColor.GRASS.id, true, stony, 0.03f, 5, leaves);
-            return new Look(MapColor.GRASS.id, true, stony, b.is(Tags.Biomes.IS_WINDSWEPT) ? 0.15f : 0.05f, 6, leaves);
+            // Stone and gravel show through on the windswept hills, not under their forests and savannas.
+            float stony = b.is(Tags.Biomes.IS_WINDSWEPT) && !b.is(Biomes.WINDSWEPT_FOREST) && !b.is(BiomeTags.IS_SAVANNA) ? 0.45f : 0;
+            // Cherry trees: pink leaves and the green under and among them, about half and half.
+            if (b.is(Biomes.CHERRY_GROVE)) return new Look(grass, true, 0, 0.65f, 7, MapColor.COLOR_PINK.id, MapColor.PLANT.id);
+            if (b.is(Biomes.SPARSE_JUNGLE)) return new Look(grass, true, stony, 0.42f, 7, leaves);
+            if (b.is(Biomes.BAMBOO_JUNGLE)) return new Look(MapColor.PODZOL.id, true, stony, 0.8f, 10, leaves);
+            if (b.is(BiomeTags.IS_JUNGLE)) return new Look(grass, true, stony, 0.95f, 10, leaves);
+            if (b.is(Biomes.DARK_FOREST)) return new Look(grass, true, stony, 0.75f, 8, leaves);
+            if (b.is(Biomes.OLD_GROWTH_BIRCH_FOREST)) return new Look(grass, true, stony, 0.5f, 9, leaves);
+            // The old-growth taigas: tall spruces over podzol and coarse dirt.
+            if (b.is(Tags.Biomes.IS_OLD_GROWTH)) return new Look(MapColor.PODZOL.id, true, stony, 0.68f, 12, leaves);
+            if (b.is(Biomes.MANGROVE_SWAMP)) return new Look(MapColor.TERRACOTTA_CYAN.id, true, stony, 0.85f, 10, leaves);
+            if (b.is(Tags.Biomes.IS_SWAMP)) return new Look(grass, true, stony, 0.33f, 6, leaves);
+            if (b.is(Biomes.BIRCH_FOREST)) return new Look(grass, true, stony, 0.55f, 7, leaves);
+            if (b.is(Biomes.WINDSWEPT_FOREST)) return new Look(grass, true, stony, 0.25f, 8, leaves);
+            if (b.is(BiomeTags.IS_TAIGA)) return new Look(grass, true, stony, 0.5f, 8, leaves);
+            if (b.is(BiomeTags.IS_FOREST)) return new Look(grass, true, stony, 0.45f, 6, leaves);
+            if (b.is(Tags.Biomes.IS_DENSE_VEGETATION)) return new Look(grass, true, stony, 0.6f, 7, leaves);
+            if (b.is(Biomes.WINDSWEPT_SAVANNA)) return new Look(grass, true, stony, 0.12f, 6, leaves);
+            if (b.is(BiomeTags.IS_SAVANNA)) return new Look(grass, true, stony, 0.22f, 6, leaves);
+            if (b.is(Biomes.MEADOW)) return new Look(grass, true, 0, 0.12f, 6, leaves);
+            if (b.is(Tags.Biomes.IS_PLAINS) || b.is(Tags.Biomes.IS_SPARSE_VEGETATION)) return new Look(grass, true, stony, 0.05f, 6, leaves);
+            return new Look(grass, true, stony, b.is(Tags.Biomes.IS_WINDSWEPT) ? 0.01f : 0.05f, 6, leaves);
         }
     }
 }

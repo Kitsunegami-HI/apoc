@@ -91,9 +91,9 @@ public final class KeycardGameTests {
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theBunkerLeadsFromRedToPurple(GameTestHelper h) {
         check(h, 1, "bunker", "bunker/woodland/start", "bunker_anchor", Map.of(
-                NONE, new Room(35, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
-                RED, new Room(4, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
-                PURPLE, room(3), STORAGE, room(11), ARMORY, room(4)));
+                NONE, new Room(53, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.02)),
+                RED, new Room(5, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
+                PURPLE, room(4), STORAGE, room(6), ARMORY, room(5)));
         h.succeed();
     }
 

@@ -9,8 +9,10 @@ import dev.apoc.map.TerrainTile;
 import dev.apoc.map.TestTiles;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.world.level.material.MapColor;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -88,29 +90,97 @@ class FarMeshTest {
         assertTrue(FarNodes.leaf(2, 0, 0, 64, FarNodes.SEA + FarNodes.LIFT_FREE + 600, 64), "600 higher: 8-block cells below");
     }
 
-    /** Surveyed where surveyed, estimated beyond; the estimate bends to meet the survey over a few cells. */
+    /**
+     * Surveyed where surveyed, estimated beyond; the estimate bends to meet the survey over a band whose outer edge
+     * wanders, and the node next door works out the same cells the same way.
+     */
     @Test
     void estimatedGroundBendsToMeetSurveyedGround() {
         int lod = 1;
-        Map<String, TerrainTile> surveyed = new HashMap<>(), estimated = new HashMap<>();
-        surveyed.put(at(0, 0, lod), TestTiles.tile(new ShardPos(0, 0), lod, (x, z) -> 80, MapColor.GRASS.id, 0, true));
-        for (int z = -1; z <= 1; z++) {
-            for (int x = -1; x <= 1; x++) estimated.put(at(x, z, lod), TestTiles.tile(new ShardPos(x, z), lod, (a, b) -> 70, MapColor.GRASS.id, 0, false));
-        }
-        FarTerrain.TileSource tiles = source(surveyed, estimated);
+        FarTerrain.TileSource tiles = surveyedWestOfEstimated(lod, (x, z) -> 80, (x, z) -> MapColor.GRASS.id);
         // Node 2 at level 1 starts where shard 0 ends (cell 128): its margin reaches back into the survey.
         FarField east = FarField.of(FarField.Tiles.collect(tiles, lod, 2, 0));
-        int m = FarField.MARGIN;
-        assertEquals(FarField.SURVEYED, east.source[FarField.index(m - 1, m)]);
-        assertEquals(FarField.ESTIMATED, east.source[FarField.index(m, m)]);
-        for (int d = 1; d <= FarField.BLEND + 2; d++) {
-            int expected = 70 + Math.round(10 * Math.max(0, 1 - d / (float) (FarField.BLEND + 1)));
-            assertEquals(expected, east.height[FarField.index(m - 1 + d, m + 20)], "estimated cell " + d + " from the survey");
+        int m = east.margin, blend = FarField.blend(lod);
+        assertTrue(blend >= 12, "a band of several dozen blocks at level 1: " + blend + " cells");
+        assertEquals(FarField.SURVEYED, east.source[east.index(m - 1, m)]);
+        assertEquals(FarField.ESTIMATED, east.source[east.index(m, m)]);
+        Set<Integer> ends = new HashSet<>();
+        for (int j = 0; j < FarNodes.CELLS; j++) {
+            assertTrue(east.height[east.index(m, m + j)] >= 78, "next to the survey the estimate is nearly up to it");
+            int end = 0;
+            for (int d = 1; d <= blend + 2; d++) {
+                int h = east.height[east.index(m - 1 + d, m + j)];
+                assertTrue(h >= 70 && h <= 80, "cell " + d + " out: " + h);
+                if (d > blend) assertEquals(70, h, "beyond the band the estimate is its own");
+                if (h > 70) end = d;
+            }
+            ends.add(end);
         }
+        assertTrue(ends.size() >= 4, "the band ends at " + ends + " cells out: it should wander, not run straight");
         // The node west of it sees the same estimated cells in its margin, bent the same way: no seam between them.
         FarField west = FarField.of(FarField.Tiles.collect(tiles, lod, 1, 0));
-        for (int d = 0; d < m; d++) {
-            assertEquals(east.height[FarField.index(m + d, m + 20)], west.height[FarField.index(m + FarNodes.CELLS + d, m + 20)], "cell " + d);
+        sameInBoth(west, east, 1, 0);
+        // And across the band, the node south of it.
+        sameInBoth(east, FarField.of(FarField.Tiles.collect(tiles, lod, 2, 1)), 0, 1);
+    }
+
+    /** Near the survey the estimate takes on the survey's own look, mirrored across the edge: its trees and fields. */
+    @Test
+    void theSurveysLookRunsOutIntoTheEstimate() {
+        int lod = 0;
+        // Trees on every fourth cell, 6 blocks over the grass.
+        FarTerrain.TileSource tiles = surveyedWestOfEstimated(lod, (x, z) -> x % 2 == 0 && z % 2 == 0 ? 86 : 80,
+                (x, z) -> x % 2 == 0 && z % 2 == 0 ? MapColor.PLANT.id : MapColor.GRASS.id);
+        // Node 4 at level 0 starts where shard 0 ends (cell 256).
+        FarField east = FarField.of(FarField.Tiles.collect(tiles, lod, 4, 0));
+        int m = east.margin, blend = FarField.blend(lod), near = 0, far = 0;
+        for (int j = 0; j < FarNodes.CELLS; j++) {
+            for (int d = 1; d <= blend + 2; d++) {
+                int o = east.index(m - 1 + d, m + j), h = east.height[o];
+                boolean tree = east.colour[o] == MapColor.PLANT.id;
+                if (tree && d <= 4) near++;
+                if (tree && d > blend / 2 && d <= blend / 2 + 4) far++;
+                if (d > blend) assertFalse(tree, "beyond the band");
+                // A tree stays a tree: it stands 6 over the bent ground, which is no higher than the survey's.
+                if (tree) assertTrue(h >= 76 && h <= 86, "a tree " + d + " out at " + h);
+                else assertTrue(h <= 80, "ground " + d + " out at " + h);
+            }
+        }
+        // A quarter of the survey is trees: about that share right by it (two columns of four, every other row), thinning out.
+        assertTrue(near > FarNodes.CELLS * 0.65, near + " trees within 4 cells");
+        assertTrue(far < near * 0.6, far + " trees 4 cells past the band's middle, " + near + " within 4 cells");
+        FarField west = FarField.of(FarField.Tiles.collect(tiles, lod, 3, 0));
+        sameInBoth(west, east, 1, 0);
+        sameInBoth(east, FarField.of(FarField.Tiles.collect(tiles, lod, 4, 1)), 0, 1);
+    }
+
+    /** A survey of shard 0 (heights and colours by sample), at the given level; the estimate flat grass at 70 round it. */
+    private static FarTerrain.TileSource surveyedWestOfEstimated(int lod, TestTiles.Heights heights, TestTiles.Heights colours) {
+        Map<String, TerrainTile> surveyed = new HashMap<>(), estimated = new HashMap<>();
+        surveyed.put(at(0, 0, lod), TestTiles.tile(new ShardPos(0, 0), lod, heights, colours, true));
+        int estimateLod = Math.max(lod, TerrainClient.ESTIMATED_FINEST);
+        for (int z = -1; z <= 1; z++) {
+            for (int x = -1; x <= 2; x++) {
+                estimated.put(at(x, z, estimateLod), TestTiles.tile(new ShardPos(x, z), estimateLod, (a, b) -> 70, MapColor.GRASS.id, 0, false));
+            }
+        }
+        return source(surveyed, estimated);
+    }
+
+    /**
+     * Two side-by-side nodes (b east or south of a by the step) agree on the cells either one draws or walls against:
+     * each one's own cells and the ring round them.
+     */
+    private static void sameInBoth(FarField a, FarField b, int dx, int dz) {
+        int ox = dx * FarNodes.CELLS, oz = dz * FarNodes.CELLS, m = b.margin, n = FarNodes.CELLS;
+        for (int j = m - 1; j <= m + n; j++) {
+            for (int i = m - 1; i <= m + n; i++) {
+                int ai = i + ox, aj = j + oz;
+                if (ai < m - 1 || aj < m - 1 || ai > m + n || aj > m + n) continue;
+                int p = a.index(ai, aj), q = b.index(i, j);
+                assertEquals(a.height[p], b.height[q], "height of shared cell " + i + "," + j);
+                assertEquals(a.colour[p], b.colour[q], "colour of shared cell " + i + "," + j);
+            }
         }
     }
 
@@ -121,9 +191,9 @@ class FarMeshTest {
         surveyed.put(at(0, 0, lod), TestTiles.tile(new ShardPos(0, 0), lod, (x, z) -> 90, MapColor.GRASS.id, 0, true));
         for (int x = -1; x <= 1; x++) estimated.put(at(x, 0, lod), TestTiles.tile(new ShardPos(x, 0), lod, (a, b) -> 63, MapColor.WATER.id, 5, false));
         FarField f = FarField.of(FarField.Tiles.collect(source(surveyed, estimated), lod, 1, 0));
-        int m = FarField.MARGIN;
-        assertEquals(63, f.height[FarField.index(m, m)], "estimated water next to the survey");
-        assertEquals(MapColor.WATER.id, f.colour[FarField.index(m, m)]);
+        int m = f.margin;
+        assertEquals(63, f.height[f.index(m, m)], "estimated water next to the survey");
+        assertEquals(MapColor.WATER.id, f.colour[f.index(m, m)]);
     }
 
     /** A level 0 node takes the estimate of level 1, a cell to each 2 × 2. */
@@ -132,12 +202,12 @@ class FarMeshTest {
         Map<String, TerrainTile> estimated = new HashMap<>();
         estimated.put(at(0, 0, 1), TestTiles.tile(new ShardPos(0, 0), 1, (x, z) -> 60 + x, MapColor.SAND.id, 0, false));
         FarField f = FarField.of(FarField.Tiles.collect(source(Map.of(), estimated), 0, 1, 0));
-        int m = FarField.MARGIN;
+        int m = f.margin;
         // Node 1 at level 0 starts at cell 64 (block 128): level 1's sample 32.
-        assertEquals(92, f.height[FarField.index(m, m)]);
-        assertEquals(92, f.height[FarField.index(m + 1, m)]);
-        assertEquals(93, f.height[FarField.index(m + 2, m)]);
-        assertEquals(FarField.ESTIMATED, f.source[FarField.index(m, m)]);
+        assertEquals(92, f.height[f.index(m, m)]);
+        assertEquals(92, f.height[f.index(m + 1, m)]);
+        assertEquals(93, f.height[f.index(m + 2, m)]);
+        assertEquals(FarField.ESTIMATED, f.source[f.index(m, m)]);
     }
 
     private record Quad(float[] xs, float[] ys, float[] zs, int rgb) {
@@ -226,8 +296,8 @@ class FarMeshTest {
     @Test
     void holesAreEdgedAndNothingIsNaN() {
         FarField f = field(3, (x, z) -> x >= 10 && x < 13 && z >= 10 && z < 13 ? TerrainTile.UNKNOWN : 64 + (x * 7 + z * 3) % 11, MapColor.GRASS.id);
-        int m = FarField.MARGIN;
-        assertEquals(FarField.NONE, f.source[FarField.index(m + 11, m + 11)]);
+        int m = f.margin;
+        assertEquals(FarField.NONE, f.source[f.index(m + 11, m + 11)]);
         List<Quad> q = quads(f);
         for (Quad quad : q) {
             for (int i = 0; i < 4; i++) {
@@ -243,10 +313,10 @@ class FarMeshTest {
     @Test
     void edgeSkirtsReachBelowTheNeighbours() {
         FarField f = field(1, (x, z) -> x == 64 ? 50 : 80, MapColor.GRASS.id);
-        int m = FarField.MARGIN, cell = FarNodes.cell(1);
+        int m = f.margin, cell = FarNodes.cell(1);
         // Cell 63 is the node's last; the cell beyond it, in the next node, is 30 lower.
-        assertEquals(80, f.height[FarField.index(m + 63, m)]);
-        assertEquals(50, f.height[FarField.index(m + 64, m)]);
+        assertEquals(80, f.height[f.index(m + 63, m)]);
+        assertEquals(50, f.height[f.index(m + 64, m)]);
         List<Quad> q = quads(f);
         Quad skirt = q.stream().filter(w -> !w.flat() && w.xs[0] == w.xs[2] && Math.abs(w.xs[0] - 64 * cell) < 0.1f)
                 .reduce((a, b) -> a.ys[1] < b.ys[1] ? a : b).orElseThrow();

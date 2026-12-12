@@ -19,6 +19,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 /**
  * Beams of light in the air (searchlights). A client feature {@link #register registers} a source; before each frame
@@ -27,7 +28,8 @@ import org.joml.Vector3f;
  *
  * <p>Each is the inside of a cone's hull, so one pixel is drawn once, with the camera outside it or in it; the
  * fragment adds up the light along the line of sight, as far as what the depth copied before translucent terrain
- * holds. A beam whose lamp is further than {@link LightBeam#FAR} is not drawn.
+ * holds. The line of sight starts at the {@link #eye eye}, which is off the camera while the view bobs. A beam whose
+ * lamp is further than {@link LightBeam#FAR} is not drawn.
  */
 public final class LightBeams {
     /** Says what beams there are, each frame, on the render thread. Cheap, please: what is hard to find out, keep. */
@@ -109,6 +111,8 @@ public final class LightBeams {
         sh.safeGetUniform("InvViewProjMat").set(invViewProj);
         sh.safeGetUniform("ScreenSize").set((float) main.width, (float) main.height);
         sh.safeGetUniform("NearHand").set(AtmosphereRenderer.NEAR_HAND);
+        Vector3f seeing = eye(invViewProj);
+        sh.safeGetUniform("Eye").set(seeing.x, seeing.y, seeing.z);
         AtmosphereRenderer.hazeUniforms(sh);
         for (Shown shown : SHOWN) {
             LightBeam beam = shown.beam();
@@ -127,6 +131,20 @@ public final class LightBeams {
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
         TIMER.end();
+    }
+
+    /**
+     * Where the eye is, relative to the camera, by the inverse of the view and projection: the point every line of sight
+     * goes through. Off the camera by as much as the view bobs (vanilla bobs the projection, Iris with a shader pack
+     * the model-view), up to a tenth of a block as the player walks; and a line of sight worked out from the camera
+     * instead, through a point as near as the one the shader takes, goes off by tens of degrees.
+     */
+    static Vector3f eye(Matrix4f invViewProj) {
+        // A perspective projection takes the eye, and nothing else, to x = y = w = 0.
+        Vector4f eye = invViewProj.transform(new Vector4f(0, 0, 1, 0));
+        if (!(Math.abs(eye.w) > 1e-12f)) return new Vector3f();
+        Vector3f out = new Vector3f(eye.x / eye.w, eye.y / eye.w, eye.z / eye.w);
+        return out.isFinite() ? out : new Vector3f();
     }
 
     /** The cone's hull, a little outside it, its faces turned inwards: what is drawn is the far side. */

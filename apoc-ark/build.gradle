@@ -16,6 +16,8 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // :apoc-ark:runGuest -ParkScenes=trip_guest beside it: going down by the ferry on a server (TripScenes).
 // -ParkScenes=takeoff, or takeoff_alone: the ferry's take-off, a picture every tick (TakeOffScenes).
 // -ParkScenes=voyage, or voyage_alone: down by the ferry and back, with apoc-raid in run/mods (VoyageScenes).
+// -ParkScenes=voyage_flight: a voyage of the ark, from the deck and over the side, then a fast one (VoyageFlightScenes).
+// -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
 neoForge {
     runs {
         client {

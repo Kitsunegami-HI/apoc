@@ -1,0 +1,73 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/hermetic_blast_panel",
+    "panel": "apoc_facility:block/hermetic_blast_panel",
+    "frame": "apoc_facility:block/hermetic_blast_frame",
+    "dark": "apoc_facility:block/dark_iron",
+    "haz": "apoc_facility:block/hazard",
+    "wheel": "apoc_facility:block/hermetic_wheel"
+  },
+  "elements": [
+    {
+      "from": [12.2, 0, 0],
+      "to": [16, 16, 15],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#panel"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#panel"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#frame"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#frame"
+        }
+      }
+    },
+    {
+      "from": [0, 13.5, 4.5],
+      "to": [16, 16, 11.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 2.5],
+          "texture": "#frame"
+        },
+        "south": {
+          "uv": [0, 0, 16, 2.5],
+          "texture": "#frame"
+        },
+        "east": {
+          "uv": [4.5, 0, 11.5, 2.5],
+          "texture": "#frame"
+        },
+        "west": {
+          "uv": [4.5, 0, 11.5, 2.5],
+          "texture": "#frame"
+        },
+        "up": {
+          "uv": [0, 4.5, 16, 11.5],
+          "texture": "#frame"
+        },
+        "down": {
+          "uv": [0, 4.5, 16, 11.5],
+          "texture": "#frame"
+        }
+      }
+    }
+  ]
+}

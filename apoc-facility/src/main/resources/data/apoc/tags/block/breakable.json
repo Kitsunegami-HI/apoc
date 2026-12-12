@@ -5,6 +5,7 @@
     "apoc_facility:razor_wire",
     "apoc_facility:wire_mesh_fence",
     "apoc_facility:wire_mesh_top",
+    "apoc_facility:rusted_iron_grate",
     "apoc_facility:traffic_barrier",
     "apoc_facility:warning_post",
     "apoc_facility:ballistic_shield_wall",

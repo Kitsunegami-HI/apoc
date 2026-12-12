@@ -67,6 +67,11 @@ public final class MapScenes {
     private static final boolean ENABLED = System.getProperty("apoc.map.scenes") != null;
     /** Only the far view's pictures, not the map's and the silhouette's ({@code -PmapScenesOnly=far}). */
     private static final boolean ONLY_FAR = "far".equals(System.getProperty("apoc.map.scenes.only"));
+    /**
+     * {@code -PmapScenesOnly=canopy}: no pictures; in a world of seed 1 (the ark's scenes' world), how the estimate's
+     * canopy compares with surveyed ground, biome by biome ({@link CanopyBench}).
+     */
+    private static final boolean CANOPY = "canopy".equals(System.getProperty("apoc.map.scenes.only"));
     private static final long SEED = 20261208L;
     /** Frames to let a scene settle before the picture is taken. */
     private static final int SETTLE_FRAMES = 20;
@@ -77,7 +82,7 @@ public final class MapScenes {
     /** Server time per tick spent generating the shard. */
     private static final long GENERATE_NANOS = 40_000_000L;
 
-    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, HULL, NETWORK, LEAVING, VOID_TITLE, VOID_LOADING, WARMING, FAR, FLIGHT, DONE }
+    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, HULL, NETWORK, LEAVING, VOID_TITLE, VOID_LOADING, WARMING, FAR, FLIGHT, CANOPY, DONE }
 
     private record Scene(String name, Consumer<TerrainMapWidget> setUp) {}
 
@@ -233,6 +238,11 @@ public final class MapScenes {
                         level.setWeatherParameters(6000, 0, false, false);
                         spawn = level.getSharedSpawnPos();
                         shard = ShardPos.ofBlock(spawn.getX(), spawn.getZ());
+                        if (CANOPY) {
+                            CanopyBench.start(level, spawn);
+                            stage = Stage.CANOPY;
+                            return;
+                        }
                         LOG.info("apoc-map scenes: generating shard {} around spawn {}", shard, spawn);
                         stage = Stage.GENERATING;
                     });
@@ -275,6 +285,12 @@ public final class MapScenes {
             }
             case SCENES -> ticks++;
             case FLIGHT -> flightTick(mc);
+            case CANOPY -> {
+                if (CanopyBench.done()) {
+                    stage = Stage.DONE;
+                    mc.stop();
+                }
+            }
             case NETWORK -> networkTick(mc);
             case FAR -> {
                 ticks++;
@@ -992,7 +1008,7 @@ public final class MapScenes {
         rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
         rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
         LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
-        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(SEED, false, false),
+        mc.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(CANOPY ? 1 : SEED, false, false),
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().createWorldDimensions(),
                 new TitleScreen());
     }

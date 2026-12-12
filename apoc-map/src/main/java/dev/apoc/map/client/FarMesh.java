@@ -70,20 +70,20 @@ final class FarMesh {
 
     /** Tops, greedily merged into rectangles of one height and colour. */
     private static void tops(FarField f, Sink out, int[] stats) {
-        int n = FarNodes.CELLS, m = FarField.MARGIN, cell = FarNodes.cell(f.lod);
+        int n = FarNodes.CELLS, m = f.margin, cell = FarNodes.cell(f.lod);
         boolean[] done = new boolean[n * n];
         for (int j = 0; j < n; j++) {
             for (int i = 0; i < n; i++) {
-                int o = FarField.index(m + i, m + j);
+                int o = f.index(m + i, m + j);
                 if (done[j * n + i] || f.source[o] == FarField.NONE) continue;
                 int h = f.height[o], rgb = topColour(f, o);
                 int w = 1;
-                while (i + w < n && !done[j * n + i + w] && same(f, FarField.index(m + i + w, m + j), h, rgb)) w++;
+                while (i + w < n && !done[j * n + i + w] && same(f, f.index(m + i + w, m + j), h, rgb)) w++;
                 int d = 1;
                 rows:
                 while (j + d < n) {
                     for (int k = 0; k < w; k++) {
-                        if (done[(j + d) * n + i + k] || !same(f, FarField.index(m + i + k, m + j + d), h, rgb)) break rows;
+                        if (done[(j + d) * n + i + k] || !same(f, f.index(m + i + k, m + j + d), h, rgb)) break rows;
                     }
                     d++;
                 }
@@ -111,7 +111,7 @@ final class FarMesh {
      * same top, bottom and colours are merged.
      */
     private static void walls(FarField f, Sink out, int[] stats) {
-        int n = FarNodes.CELLS, m = FarField.MARGIN, cell = FarNodes.cell(f.lod), skirt = skirt(f.lod);
+        int n = FarNodes.CELLS, m = f.margin, cell = FarNodes.cell(f.lod), skirt = skirt(f.lod);
         for (int dir = 0; dir < 4; dir++) {
             boolean alongX = DZ[dir] != 0;
             for (int line = 0; line < n; line++) {
@@ -121,9 +121,9 @@ final class FarMesh {
                     int top = 0, bottom = 0, colour = -1;
                     if (t < n) {
                         int i = alongX ? t : line, j = alongX ? line : t;
-                        int o = FarField.index(m + i, m + j);
+                        int o = f.index(m + i, m + j);
                         if (f.source[o] != FarField.NONE) {
-                            int ni = i + DX[dir], nj = j + DZ[dir], p = FarField.index(m + ni, m + nj);
+                            int ni = i + DX[dir], nj = j + DZ[dir], p = f.index(m + ni, m + nj);
                             boolean edge = ni < 0 || nj < 0 || ni >= n || nj >= n, neighbour = f.source[p] != FarField.NONE;
                             top = f.height[o];
                             if (!neighbour) bottom = top - skirt;
@@ -157,8 +157,8 @@ final class FarMesh {
         for (int b = -2; b <= 2; b++) {
             for (int a = -2; a <= 2; a++) {
                 int x = i + a, z = j + b;
-                if (x < 0 || z < 0 || x >= FarField.SIDE || z >= FarField.SIDE) continue;
-                int o = FarField.index(x, z);
+                if (x < 0 || z < 0 || x >= f.side || z >= f.side) continue;
+                int o = f.index(x, z);
                 if (f.source[o] != FarField.NONE) lo = Math.min(lo, f.height[o]);
             }
         }

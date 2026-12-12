@@ -1,6 +1,8 @@
 package dev.apoc.facility.gametest;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.military.BulkheadDoorBlock;
+import dev.apoc.facility.military.HeavyBunkerDoorBlock;
 import dev.apoc.facility.military.TentWallBlock;
 import dev.apoc.facility.security.AccessLock;
 import dev.apoc.facility.security.EmergencyExitButtonBlock;
@@ -250,6 +252,9 @@ public final class StructureTestHelper {
     private static boolean isPassable(ServerLevel level, BlockPos abs) {
         BlockState state = level.getBlockState(abs);
         if (state.getBlock() instanceof TentWallBlock && state.getValue(TentWallBlock.OPEN)) {
+            return true;
+        }
+        if (state.getBlock() instanceof HeavyBunkerDoorBlock || state.getBlock() instanceof BulkheadDoorBlock) {
             return true;
         }
         return state.getCollisionShape(level, abs).isEmpty();

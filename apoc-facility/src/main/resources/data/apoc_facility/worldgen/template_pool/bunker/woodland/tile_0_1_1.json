@@ -2,15 +2,6 @@
   "fallback": "minecraft:empty",
   "elements": [
     {
-      "weight": 2,
-      "element": {
-        "element_type": "minecraft:single_pool_element",
-        "location": "apoc_facility:bunker/woodland/tile_0_1_1",
-        "projection": "rigid",
-        "processors": "apoc_facility:ruined"
-      }
-    },
-    {
       "weight": 1,
       "element": {
         "element_type": "minecraft:single_pool_element",
