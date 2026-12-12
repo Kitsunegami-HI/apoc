@@ -11,30 +11,41 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.TraceableEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ArmorStandItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BoatItem;
 import net.minecraft.world.item.EndCrystalItem;
+import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.HangingEntityItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MinecartItem;
+import net.minecraft.world.item.MobBucketItem;
+import net.minecraft.world.item.ProjectileItem;
+import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.living.BabyEntitySpawnEvent;
 import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDestroyBlockEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -50,7 +61,9 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  *   in; the boundary's own blocks stop fluids, pistons, growing plants and contraptions.</li>
  *   <li>A room is its owner's. Others in it are visitors: they walk and look. They place and break nothing, use no item
  *   on a block or an entity, open nothing but what {@code #apoc_ark:usable_by_visitors} lists (doors, and the lift to
- *   leave by), hit no entity and pick nothing up. A mob in the room (a sheep eating grass) changes blocks there.</li>
+ *   leave by), shoot and throw nothing, hurt no entity but players (by any weapon, other mods' guns too) and pick
+ *   nothing up. Players hurting players is the server's rule, not the cabin's. A mob in the room (a sheep eating grass)
+ *   changes blocks there.</li>
  *   <li>Blocks in {@code #apoc_ark:not_in_cabins} (shulker boxes; the pack adds compressed storage) are placed by
  *   nobody.</li>
  *   <li>Explosions break no blocks (as anywhere aboard).</li>
@@ -113,10 +126,17 @@ public final class CabinGuard {
         return false;
     }
 
-    /** Items that put an entity down: at the cap they are not used up for nothing. */
+    /** Items that put an entity down (a fish or an axolotl in a bucket too): at the cap they are not used up for nothing. */
     static boolean placesEntity(ItemStack stack) {
-        return stack.getItem() instanceof SpawnEggItem || stack.getItem() instanceof ArmorStandItem || stack.getItem() instanceof HangingEntityItem
-                || stack.getItem() instanceof MinecartItem || stack.getItem() instanceof BoatItem || stack.getItem() instanceof EndCrystalItem;
+        Item item = stack.getItem();
+        return item instanceof SpawnEggItem || item instanceof ArmorStandItem || item instanceof HangingEntityItem || item instanceof MinecartItem
+                || item instanceof BoatItem || item instanceof EndCrystalItem || item instanceof MobBucketItem;
+    }
+
+    /** Items that shoot or throw: a visitor does not use them in somebody else's room. */
+    static boolean shoots(ItemStack stack) {
+        Item item = stack.getItem();
+        return item instanceof ProjectileItem || item instanceof ProjectileWeaponItem || item instanceof TridentItem || item instanceof FishingRodItem;
     }
 
     private static void tell(Player player, String key, Object... args) {
@@ -202,17 +222,21 @@ public final class CabinGuard {
         }
     }
 
-    /** An item used into the air (a boat on water, an egg into water): a visitor's that puts an entity down, or one at the cap, is not. */
+    /**
+     * An item used into the air (a boat on water, an egg into water, a bow): a visitor's that puts an entity down, shoots
+     * or throws is not used; nor, at the cap, the owner's that puts an entity down. Food and drink are used as anywhere.
+     */
     @SubscribeEvent
     static void onUseItem(PlayerInteractEvent.RightClickItem event) {
         Level level = event.getLevel();
-        if (!inCabins(level) || !placesEntity(event.getItemStack())) return;
+        ItemStack stack = event.getItemStack();
+        if (!inCabins(level) || !placesEntity(stack) && !shoots(stack)) return;
         Player player = event.getEntity();
         CabinState.Cabin room = Cabins.plotAt(level, player.blockPosition()).orElse(null);
         if (room == null || !room.owner().equals(player.getUUID())) {
             event.setCanceled(true);
             tell(player, "apoc_ark.cabin.visitor");
-        } else if (CabinRoom.counted(level, room.plot(), room.tier()).size() >= room.tier().cap()) {
+        } else if (placesEntity(stack) && CabinRoom.counted(level, room.plot(), room.tier()).size() >= room.tier().cap()) {
             event.setCanceled(true);
             tellFull(player, room);
         }
@@ -257,6 +281,25 @@ public final class CabinGuard {
         Entity target = event.getTarget();
         if (!inCabins(target.level()) || target instanceof Player) return;
         if (!owns(event.getEntity(), target.level(), target.blockPosition())) event.setCanceled(true);
+    }
+
+    /**
+     * Whatever weapon it was (another mod's gun too), a visitor hurts no entity in somebody else's room but players: the
+     * backstop behind the refused bows and throws, and the melee.
+     */
+    @SubscribeEvent
+    static void onHurt(LivingIncomingDamageEvent event) {
+        LivingEntity target = event.getEntity();
+        if (target instanceof Player || !inCabins(target.level())) return;
+        if (event.getSource().getEntity() instanceof Player player && !owns(player, target.level(), target.blockPosition())) event.setCanceled(true);
+    }
+
+    /** A visitor's projectile hits no entity but players in somebody else's room: frames, paintings and carts included. */
+    @SubscribeEvent
+    static void onImpact(ProjectileImpactEvent event) {
+        Projectile projectile = event.getProjectile();
+        if (!inCabins(projectile.level()) || !(event.getRayTraceResult() instanceof EntityHitResult hit) || hit.getEntity() instanceof Player) return;
+        if (projectile.getOwner() instanceof Player player && !owns(player, projectile.level(), hit.getEntity().blockPosition())) event.setCanceled(true);
     }
 
     @SubscribeEvent

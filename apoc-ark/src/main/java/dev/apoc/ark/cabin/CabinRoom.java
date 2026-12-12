@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.VehicleEntity;
@@ -53,12 +54,12 @@ public final class CabinRoom {
 
     /**
      * Whether {@code entity} counts against a cabin's entity cap: whatever lives (players aside: armour stands count), and
-     * what stays put once placed: item frames and paintings, minecarts and boats. Dropped items, XP, projectiles and the
-     * like do not.
+     * what stays put once placed: item frames and paintings, minecarts and boats, end crystals. Dropped items, XP,
+     * projectiles and the like do not.
      */
     public static boolean counts(Entity entity) {
         if (entity instanceof Player) return false;
-        return entity instanceof LivingEntity || entity instanceof HangingEntity || entity instanceof VehicleEntity;
+        return entity instanceof LivingEntity || entity instanceof HangingEntity || entity instanceof VehicleEntity || entity instanceof EndCrystal;
     }
 
     /** What counts against the cap in {@code plot}'s room at {@code tier}, as loaded. */
