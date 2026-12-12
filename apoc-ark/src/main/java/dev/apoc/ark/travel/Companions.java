@@ -3,6 +3,7 @@ package dev.apoc.ark.travel;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ArkMilestones;
+import dev.apoc.ark.landing.Jumps;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.data.Milestones;
 import dev.apoc.lib.tag.ApocTags;
@@ -68,12 +69,12 @@ public final class Companions {
 
     private Companions() {}
 
-    /** The player is leaving for {@code to} with a permit: picks who comes along. */
+    /** The player is leaving for {@code to} with a permit: picks who comes along (nobody with one who jumped off the ark). */
     static void gather(ServerPlayer player, ResourceKey<Level> to) {
         List<Entity> going = new ArrayList<>(2);
-        follower(player).ifPresent(going::add);
+        if (!Jumps.jumping(player)) follower(player).ifPresent(going::add);
         ArkConfig.Rules rules = ArkConfig.rules();
-        if (rules.isArk(to) && !rules.isArk(player.level().dimension())) {
+        if (!Jumps.jumping(player) && rules.isArk(to) && !rules.isArk(player.level().dimension())) {
             leashed(player).filter(e -> !going.contains(e)).ifPresent(going::add);
         }
         if (going.isEmpty()) GOING.remove(player.getUUID());

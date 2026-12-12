@@ -51,7 +51,7 @@ public final class Jumps {
     static final int BELOW_WORLD = 32;
     private static final int PERMIT_TICKS = 20;
 
-    /** Who is being taken down right now: they go alone ({@code TravelGate} gathers no companions for them). */
+    /** Who is being taken down right now: they go alone ({@code Companions} gathers nobody for them). */
     private static @Nullable UUID jumping;
 
     private Jumps() {}
@@ -97,12 +97,16 @@ public final class Jumps {
         ServerLevel surface = place == null ? null : server.getLevel(place.surface());
         if (surface == null) return;
         Vec3 over = place.overAt(Voyages.plan(server).orElse(null), Voyages.now(server));
-        for (ServerPlayer player : falling) takeDown(player, place, over, surface);
+        for (ServerPlayer player : falling) {
+            // Looked at again: what came of taking someone else down (the landing's listeners) may have moved them.
+            if (player.level() == ark && player.getY() < line && falls(player)) takeDown(player, place, over, surface);
+        }
     }
 
     /**
      * Takes {@code player} down to the surface, to where they are seen to be with the hull's middle over {@code over};
-     * unless another mod calls the change of dimension off, when they fall on aboard and are tried again next tick.
+     * unless another mod calls the change of dimension off, when they fall on aboard, the permit for the trip unspent is
+     * dropped, and they are tried again next tick.
      */
     static void takeDown(ServerPlayer player, ArkPlace place, Vec3 over, ServerLevel surface) {
         Vec3 to = inside(surface.getWorldBorder(), player.position().subtract(place.surfaceToAboard(over)), player.getBbWidth() / 2);
@@ -114,7 +118,10 @@ public final class Jumps {
         } finally {
             jumping = null;
         }
-        if (player.level() != surface) return;
+        if (player.level() != surface) {
+            TravelPermit.consume(player, surface.dimension());
+            return;
+        }
         // The fall goes on counting by itself: a player keeps their fall distance through a change of dimension. The
         // client, though, is a new player in a new world, standing still: told how fast they were falling, they fall on.
         player.setDeltaMovement(velocity);

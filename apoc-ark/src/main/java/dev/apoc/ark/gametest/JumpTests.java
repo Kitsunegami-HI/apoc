@@ -10,6 +10,7 @@ import dev.apoc.ark.protect.FreeBuildZone;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkHull;
 import dev.apoc.ark.ship.ArkPlace;
+import dev.apoc.ark.travel.Companions;
 import dev.apoc.ark.voyage.ArkVoyage;
 import dev.apoc.ark.voyage.VoyagePlan;
 import dev.apoc.ark.voyage.Voyages;
@@ -20,6 +21,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
@@ -42,7 +44,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityTravelToDimensionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -309,19 +313,26 @@ public final class JumpTests {
                 .thenSucceed();
     }
 
-    /** Only the player goes: their wolf, following them, stays aboard. */
+    /**
+     * Only the player goes: their wolf, following them (it hangs in the air beside them, and the test waits until it
+     * counts as following, its chunk loaded), stays aboard.
+     */
     @GameTest(template = ROOM, batch = MOORED)
     public static void companionsStayAboard(GameTestHelper h) {
-        Vec3 at = aboard(h, 20.5, line(h) - 1, -3.5);
-        ServerPlayer player = putAboard(h, at, 0, 0);
+        int line = line(h);
+        Vec3 above = aboard(h, 20.5, line + 2, -3.5), at = aboard(h, 20.5, line - 1, -3.5);
+        ServerPlayer player = putAboard(h, above, 0, 0);
         ServerLevel ark = ark(h), surface = surface(h);
         Wolf wolf = EntityType.WOLF.create(ark);
         if (wolf == null) throw new IllegalStateException("no wolf");
-        wolf.moveTo(at.x + 2, at.y, at.z, 0, 0);
+        wolf.moveTo(above.x + 2, above.y, above.z, 0, 0);
+        wolf.setNoGravity(true);
         wolf.tame(player);
         wolf.setOrderedToSit(false);
         ark.addFreshEntity(wolf);
         h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(Companions.follower(player).orElse(null) == wolf, "the wolf does not count as following the player yet"))
+                .thenExecute(() -> player.teleportTo(ark, at.x, at.y, at.z, Set.of(), 0, 0))
                 .thenWaitUntil(() -> h.assertTrue(player.level() == surface, "the player has not come down"))
                 .thenExecute(() -> h.assertTrue(!wolf.isRemoved() && wolf.level() == ark, "the wolf went along"))
                 // The arrival chunk loads for entities a few ticks after the player arrives.
@@ -330,6 +341,67 @@ public final class JumpTests {
                     h.assertTrue(there.isEmpty(), "a wolf came down with the player");
                     wolf.discard();
                     TestPlayers.leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Another mod calls the change of dimension off: the jumper falls on aboard holding no permit to the surface (a
+     * portal could use it), and is taken down once nothing calls it off.
+     */
+    @GameTest(template = ROOM, batch = MOORED)
+    public static void aJumpCalledOffLeavesNoPermit(GameTestHelper h) {
+        Vec3 at = aboard(h, -20.5, line(h) - 1.5, 6.5);
+        ServerPlayer player = putAboard(h, at, 0, 0);
+        AtomicBoolean refusing = new AtomicBoolean(true);
+        Consumer<EntityTravelToDimensionEvent> refuse = e -> {
+            if (e.getEntity() == player && refusing.get()) e.setCanceled(true);
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, refuse);
+        ServerLevel ark = ark(h), surface = surface(h);
+        h.startSequence()
+                .thenExecuteAfter(5, () -> {
+                    h.assertTrue(player.level() == ark, "a called-off jump went ahead");
+                    h.assertFalse(TravelPermit.holds(player, surface.dimension()), "a called-off jump left its permit to the surface");
+                    refusing.set(false);
+                })
+                .thenWaitUntil(() -> h.assertTrue(player.level() == surface, "the player was not taken down once nothing called it off"))
+                .thenExecute(() -> {
+                    NeoForge.EVENT_BUS.unregister(refuse);
+                    TestPlayers.leave(player);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * Two jump on the same tick, and the first one's landing sends the other back up above the line (a data pack's
+     * landing function could): the other stays where they were put.
+     */
+    @GameTest(template = ROOM, batch = MOORED)
+    public static void oneSentBackAboveTheLineStays(GameTestHelper h) {
+        int line = line(h);
+        Vec3 aAt = aboard(h, 25.5, line - 1, 20.5), bAt = aboard(h, 27.5, line - 1, 20.5);
+        ServerPlayer a = putAboard(h, aAt, 0, 0), b = putAboard(h, bAt, 0, 0);
+        ServerLevel ark = ark(h), surface = surface(h);
+        AtomicReference<ServerPlayer> sentBack = new AtomicReference<>();
+        Vec3 back = aboard(h, 26.5, line + 5, 20.5);
+        Consumer<LandingEvent> sendBack = e -> {
+            ServerPlayer other = e.player() == a ? b : e.player() == b ? a : null;
+            if (other == null || sentBack.get() != null) return;
+            sentBack.set(other);
+            other.teleportTo(ark, back.x, back.y, back.z, Set.of(), 0, 0);
+        };
+        NeoForge.EVENT_BUS.addListener(sendBack);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(sentBack.get() != null, "nobody has come down"))
+                .thenExecuteAfter(5, () -> {
+                    NeoForge.EVENT_BUS.unregister(sendBack);
+                    ServerPlayer stayed = sentBack.get(), went = stayed == a ? b : a;
+                    h.assertTrue(went.level() == surface, "the first jumper is not on the surface");
+                    h.assertTrue(stayed.level() == ark && stayed.position().equals(back),
+                            "one sent back above the line was taken down all the same, from " + back + ": at " + stayed.position() + " in " + stayed.level().dimension().location());
+                    TestPlayers.leave(a);
+                    TestPlayers.leave(b);
                 })
                 .thenSucceed();
     }
