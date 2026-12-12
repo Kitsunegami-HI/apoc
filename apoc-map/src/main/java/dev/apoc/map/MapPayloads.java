@@ -52,7 +52,9 @@ public final class MapPayloads {
 
         static Want read(FriendlyByteBuf buf) {
             ShardPos pos = ShardPos.STREAM_CODEC.decode(buf);
-            if (Math.abs(pos.x()) > MAX_SHARD || Math.abs(pos.z()) > MAX_SHARD) throw new IllegalArgumentException("no shard " + pos.x() + "," + pos.z());
+            if (pos.x() > MAX_SHARD || pos.x() < -MAX_SHARD || pos.z() > MAX_SHARD || pos.z() < -MAX_SHARD) {
+                throw new IllegalArgumentException("no shard " + pos.x() + "," + pos.z());
+            }
             int lod = buf.readUnsignedByte();
             if (lod >= TerrainTile.LEVELS) throw new IllegalArgumentException("no level of detail " + lod);
             return new Want(pos, lod, buf.readLong(), buf.readEnum(TerrainLayer.class));

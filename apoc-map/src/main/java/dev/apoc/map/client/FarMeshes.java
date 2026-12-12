@@ -195,11 +195,13 @@ final class FarMeshes {
     private static final int NOTHING = 0, PARTLY = 1, WHOLE = 2;
 
     /**
-     * Puts meshes on a node's ground and says how much ({@link #WHOLE}, {@link #PARTLY}, {@link #NOTHING}). A node the
-     * eye wants at its level draws its own mesh; not made yet, its four children if they are (they were drawn when the
-     * eye was nearer). A node the eye wants finer draws its children's; where they are not all made whole, its own mesh
-     * stands in for all four if it is made whole (or if they left a hole), else they draw what they have and this node
-     * is made too, coarse and quick, to stand in next time. Nothing out of the view's area or radius needs covering.
+     * Puts meshes on a node's ground and says how much: {@link #WHOLE} (all of it, by meshes made with all their tiles),
+     * {@link #PARTLY} (all of it, some by meshes made before their tiles all came), {@link #NOTHING} (some of it not at
+     * all). A whole mesh beats one that is not, at whatever level. A node the eye wants at its level draws its own mesh
+     * if whole; else its four children if they are made and cover better (they were drawn when the eye was nearer);
+     * else its own mesh if made at all. A node the eye wants finer draws its children's; where they are not all whole,
+     * its own mesh stands in for all four if it is whole (or if they left a hole), else they draw what they have and this
+     * node is made too, coarse and quick, to stand in next time. Nothing out of the view's area or radius needs covering.
      */
     private int cover(int lod, int nx, int nz) {
         long size = FarNodes.size(lod);
@@ -207,11 +209,20 @@ final class FarMeshes {
         if (FarNodes.across(lod, nx, nz, eyeX, eyeZ) > radius) return WHOLE;
         if (FarNodes.leaf(lod, nx, nz, eyeX, eyeY, eyeZ)) {
             Node own = want(lod, nx, nz);
+            if (own.made && own.complete) {
+                draw.add(own);
+                return WHOLE;
+            }
+            int children = lod > 0 ? childCover(lod, nx, nz) : NOTHING;
+            if (children == WHOLE || children == PARTLY && !own.made) {
+                drawChildren(lod, nx, nz);
+                return children;
+            }
             if (own.made) {
                 draw.add(own);
-                return own.complete ? WHOLE : PARTLY;
+                return PARTLY;
             }
-            return lod > 0 && madeChildren(lod, nx, nz) ? PARTLY : NOTHING;
+            return NOTHING;
         }
         Node own = nodes.get(FarNodes.key(lod, nx, nz));
         int mark = draw.size(), least = WHOLE;
@@ -226,18 +237,24 @@ final class FarMeshes {
         return least;
     }
 
-    /** Draws a node's four children instead of it if all four are made; whether they were. */
-    private boolean madeChildren(int lod, int nx, int nz) {
-        Node[] children = new Node[4];
+    /** How a node's four children would cover it: whole if all four are made whole, partly if all are made, else not. */
+    private int childCover(int lod, int nx, int nz) {
+        int cover = WHOLE;
         for (int k = 0; k < 4; k++) {
-            children[k] = nodes.get(FarNodes.key(lod - 1, 2 * nx + (k & 1), 2 * nz + (k >> 1)));
-            if (children[k] == null || !children[k].made) return false;
+            Node c = nodes.get(FarNodes.key(lod - 1, 2 * nx + (k & 1), 2 * nz + (k >> 1)));
+            if (c == null || !c.made) return NOTHING;
+            if (!c.complete) cover = PARTLY;
         }
-        for (Node c : children) {
+        return cover;
+    }
+
+    /** Draws a node's four (made) children instead of it. */
+    private void drawChildren(int lod, int nx, int nz) {
+        for (int k = 0; k < 4; k++) {
+            Node c = nodes.get(FarNodes.key(lod - 1, 2 * nx + (k & 1), 2 * nz + (k >> 1)));
             c.usedFrame = Math.max(c.usedFrame, frame);
             draw.add(c);
         }
-        return true;
     }
 
     /**

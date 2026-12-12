@@ -96,37 +96,45 @@ final class ShardStore {
 
     /**
      * Rewrites shards of the old format in the current one, each old sample standing for the 2 × 2 new samples it covers,
-     * and keeps their surveyed chunks to be surveyed again. Once, the first time the store opens after the update. The
-     * chunks to survey again are written down ({@code resurvey.bin}) before any old file is replaced, so a stop between
-     * the two loses nothing; a shard whose new file cannot be written keeps its old file, to be converted next time.
+     * and keeps their surveyed chunks to be surveyed again. Once, the first time the store opens after the update. In
+     * batches of {@link #CONVERT_BATCH}, each read and encoded in parallel (a shard on its own: its own file, immutable
+     * tiles), so no more than a batch is held at once (some 600 KB a shard). A batch's chunks to survey again are added
+     * to {@code resurvey.bin} before any of its old files is replaced, so a stop between the two loses nothing; a shard
+     * whose new file cannot be written keeps its old file, to be converted next time.
      */
     private void convert(List<ShardPos> legacy) {
         long start = System.nanoTime();
-        // Each shard on its own (its own file, immutable tiles), so in parallel: once, as the level opens.
-        List<Converted> done = legacy.parallelStream().map(this::readLegacy).toList();
-        it.unimi.dsi.fastutil.longs.LongArrayList chunks = new it.unimi.dsi.fastutil.longs.LongArrayList();
-        List<TerrainShard> read = new ArrayList<>();
-        for (Converted c : done) {
-            if (c.shard == null) {
-                // Not readable as an old shard: set aside, as any broken file.
-                forget(c.pos, file(c.pos), c.error);
-                continue;
+        int read = 0, written = 0, chunks = 0;
+        for (int from = 0; from < legacy.size(); from += CONVERT_BATCH) {
+            List<Converted> done = legacy.subList(from, Math.min(legacy.size(), from + CONVERT_BATCH)).parallelStream().map(this::readLegacy).toList();
+            it.unimi.dsi.fastutil.longs.LongArrayList batchChunks = new it.unimi.dsi.fastutil.longs.LongArrayList();
+            List<TerrainShard> batch = new ArrayList<>();
+            for (Converted c : done) {
+                if (c.shard == null) {
+                    // Not readable as an old shard: set aside, as any broken file.
+                    forget(c.pos, file(c.pos), c.error);
+                    continue;
+                }
+                batch.add(c.shard);
+                batchChunks.addElements(batchChunks.size(), c.chunks);
             }
-            read.add(c.shard);
-            chunks.addElements(chunks.size(), c.chunks);
+            if (!appendResurvey(batchChunks)) {
+                LOG.warn("apoc-map: {} terrain shards of the old format in {} are left as they are and converted next time", legacy.size() - from, dir);
+                break;
+            }
+            resurvey.addAll(batchChunks);
+            List<TerrainShard> ok = batch.parallelStream().filter(this::write).toList();
+            for (TerrainShard shard : ok) known(shard.pos(), shard.version());
+            read += batch.size();
+            written += ok.size();
+            chunks += batchChunks.size();
         }
-        resurvey.addAll(chunks);
-        if (!saveResurvey()) {
-            LOG.warn("apoc-map: the {} terrain shards of the old format in {} are left as they are and converted next time", read.size(), dir);
-            resurvey.removeElements(resurvey.size() - chunks.size(), resurvey.size());
-            return;
-        }
-        long readNanos = System.nanoTime() - start;
-        List<TerrainShard> written = read.parallelStream().filter(this::write).toList();
-        for (TerrainShard shard : written) known(shard.pos(), shard.version());
-        LOG.info("apoc-map: converted {} of {} terrain shards in {} to the finer format in {} ms ({} ms reading and encoding); their {} chunks are surveyed again",
-                written.size(), read.size(), dir, (System.nanoTime() - start) / 1_000_000, readNanos / 1_000_000, chunks.size());
+        LOG.info("apoc-map: converted {} of {} terrain shards in {} to the finer format in {} ms; their {} chunks are surveyed again",
+                written, read, dir, (System.nanoTime() - start) / 1_000_000, chunks);
     }
+
+    /** Old shards converted at once; each takes some 600 KB while converted. */
+    static final int CONVERT_BATCH = 64;
 
     private record Converted(ShardPos pos, @Nullable TerrainShard shard, long[] chunks, @Nullable Exception error) {}
 
@@ -156,17 +164,15 @@ final class ShardStore {
         return dir.resolve("resurvey.bin");
     }
 
-    /** Writes down the chunks to survey again; false if that could not be done (logged). */
-    private boolean saveResurvey() {
+    /** Adds chunks to survey again to {@code resurvey.bin} (a long each, to its end); false if that could not be done (logged). */
+    private boolean appendResurvey(it.unimi.dsi.fastutil.longs.LongList chunks) {
         Path file = resurveyFile();
         try {
             Files.createDirectories(dir);
-            Path tmp = file.resolveSibling("resurvey.bin.tmp");
-            try (DataOutputStream out = new DataOutputStream(Files.newOutputStream(tmp))) {
-                out.writeInt(resurvey.size());
-                for (long chunk : resurvey) out.writeLong(chunk);
+            try (DataOutputStream out = new DataOutputStream(new java.io.BufferedOutputStream(Files.newOutputStream(file,
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND)))) {
+                for (int i = 0; i < chunks.size(); i++) out.writeLong(chunks.getLong(i));
             }
-            Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             return true;
         } catch (IOException e) {
             LOG.error("apoc-map: could not keep the chunks to survey again in {}", file, e);
@@ -178,10 +184,10 @@ final class ShardStore {
     private void loadResurvey() {
         Path file = resurveyFile();
         if (!Files.isRegularFile(file)) return;
-        try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
-            int n = in.readInt();
-            if (n < 0 || n > 1 << 24) throw new IOException(n + " chunks");
-            for (int i = 0; i < n; i++) resurvey.add(in.readLong());
+        try (DataInputStream in = new DataInputStream(new java.io.BufferedInputStream(Files.newInputStream(file)))) {
+            // A stop while appending may leave part of a long at the end: whole ones only.
+            long n = Files.size(file) / Long.BYTES;
+            for (long i = 0; i < n; i++) resurvey.add(in.readLong());
         } catch (IOException e) {
             LOG.warn("apoc-map: the chunks to survey again could not be read from {}: {}", file, e.toString());
         }

@@ -81,4 +81,44 @@ class FarPlanTest {
         for (int k = 0; k < 4; k++) assertTrue(drawn.contains(m.node(0, k & 1, k >> 1)));
         assertEquals(0, m.toMake().stream().filter(n -> n.lod == 0 && n.nx >= 0 && n.nx < 2 && n.nz >= 0 && n.nz < 2).count(), "nothing of them to make");
     }
+
+    // Next to the level 2 node at 0,0 (512 wide), 300 blocks off: it is split, and its four level 1 children are wanted
+    // as they are (each at least 256 off).
+    private static final double NEAR_X = 812, NEAR_Z = 256;
+
+    /** A coarser node made before its tiles all came does not win over its four children made whole. */
+    @Test
+    void childrenMadeWholeBeatAnIncompleteCoarserNode() {
+        FarMeshes m = new FarMeshes(() -> 0);
+        made(m, 1, 1, 0, false);
+        for (int k = 0; k < 4; k++) made(m, 0, 2 + (k & 1), k >> 1, true);
+        made(m, 1, 0, 0, true);
+        made(m, 1, 0, 1, true);
+        made(m, 1, 1, 1, true);
+        m.plan(view(2000), 2000, NEAR_X, EYE_Y, NEAR_Z, null, 0);
+        List<FarMeshes.Node> drawn = m.drawn();
+        assertFalse(drawn.contains(m.node(1, 1, 0)), "the incomplete coarser node is not drawn");
+        for (int k = 0; k < 4; k++) assertTrue(drawn.contains(m.node(0, 2 + (k & 1), k >> 1)), "its whole child " + k + " is");
+        assertTrue(m.toMake().contains(m.node(1, 1, 0)), "and it is made again");
+    }
+
+    /**
+     * Four children made whole standing in for a node not made cover its ground wholly: a coarser node above does not
+     * replace them (and the siblings drawn beside them).
+     */
+    @Test
+    void childrenStandingInWholeCountAsCovered() {
+        FarMeshes m = new FarMeshes(() -> 0);
+        made(m, 2, 0, 0, true);
+        for (int k = 0; k < 4; k++) made(m, 0, 2 + (k & 1), k >> 1, true);
+        made(m, 1, 0, 0, true);
+        made(m, 1, 0, 1, true);
+        made(m, 1, 1, 1, true);
+        m.plan(view(2000), 2000, NEAR_X, EYE_Y, NEAR_Z, null, 0);
+        List<FarMeshes.Node> drawn = m.drawn();
+        assertFalse(drawn.contains(m.node(2, 0, 0)), "the coarser node above does not replace them");
+        for (int k = 0; k < 4; k++) assertTrue(drawn.contains(m.node(0, 2 + (k & 1), k >> 1)), "child " + k + " stands in");
+        assertTrue(drawn.contains(m.node(1, 0, 0)) && drawn.contains(m.node(1, 0, 1)) && drawn.contains(m.node(1, 1, 1)), "the siblings stay");
+        assertFalse(drawn.contains(m.node(1, 1, 0)), "not made: not drawn");
+    }
 }
