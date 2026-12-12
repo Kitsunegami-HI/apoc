@@ -1,0 +1,757 @@
+package dev.apoc.ark.gametest;
+
+import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.FacingBlock;
+import dev.apoc.ark.cabin.CabinGuard;
+import dev.apoc.ark.cabin.CabinLifts;
+import dev.apoc.ark.cabin.CabinPayloads;
+import dev.apoc.ark.cabin.CabinPayloads.Act;
+import dev.apoc.ark.cabin.CabinPlot;
+import dev.apoc.ark.cabin.CabinRoom;
+import dev.apoc.ark.cabin.CabinState;
+import dev.apoc.ark.cabin.CabinTier;
+import dev.apoc.ark.cabin.Cabins;
+import dev.apoc.ark.protect.FreeBuildZone;
+import dev.apoc.ark.ship.ArkDimension;
+import dev.apoc.ark.ship.ArkHull;
+import dev.apoc.ark.ship.ArkPoint;
+import dev.apoc.ark.ship.ArkState;
+import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.lib.service.Wallet;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.AfterBatch;
+import net.minecraft.gametest.framework.BeforeBatch;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.ServerScoreboard;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.BoneMealItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.FarmBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.dimension.DimensionType;
+import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/**
+ * The personal cabins (decision 73), in batch {@value #CABINS}. The GameTest server makes only vanilla's dimensions, so
+ * {@code apoc_ark:cabins} is checked as data, and the batch stands the flat test overworld in for it, with the nether as
+ * the ark and the placeholder hull on it (its cabin lift in the arrivals hall). The overworld has a sky, as the cabins
+ * do, and room to spare: the grid starts somewhere new each run, tens of millions of blocks out, because the GameTest
+ * server keeps its world from run to run and the plots given go on being numbered (the end, the other dimension to
+ * spare, has only some hundreds of blocks of empty sky between its dragon and its outer islands). Players join in the
+ * overworld too, at its spawn, which is on no plot. The GameTest server turns random ticks off ({@code randomTickSpeed}
+ * 0); the batch puts them back to vanilla's 3, which crops catch up by. Each test has players of its own, so cabins of
+ * its own; the batch's tests run side by side.
+ */
+@GameTestHolder(ApocArk.MODID)
+@PrefixGameTestTemplate(false)
+public final class CabinTests {
+    private static final String ROOM = "gametest/room";
+    static final String CABINS = "apoc_ark.cabins";
+    /** The stand-in's grid: eight plots a row. */
+    private static final int ROW = 8;
+    private static final AtomicInteger NAMES = new AtomicInteger();
+
+
+    private CabinTests() {}
+
+    @BeforeBatch(batch = CABINS)
+    public static void endIsTheCabins(ServerLevel level) {
+        MinecraftServer server = level.getServer();
+        ArkConfig.override(new ArkConfig.Rules(Set.of(Level.NETHER, Level.OVERWORLD), false, true, List.of(new FreeBuildZone(Level.NETHER, 0, 0, 20))));
+        ArkConfig.overrideShip(ArkConfig.Ship.DEFAULT.inDimension(Level.NETHER).over(Level.OVERWORLD, ArkDimensionTests.ANCHOR, ArkDimensionTests.ANCHOR,
+                ArkDimensionTests.LANDING_RADIUS));
+        ArkConfig.overridePregen(ArkConfig.Pregen.OFF);
+        RandomSource random = RandomSource.create();
+        int x = (random.nextBoolean() ? 1 : -1) * Math.floorDiv(25_000_000 + random.nextInt(3_000_000), 16) * 16;
+        int z = (random.nextBoolean() ? 1 : -1) * Math.floorDiv(25_000_000 + random.nextInt(3_000_000), 16) * 16;
+        ArkConfig.overrideCabins(ArkConfig.Cabins.DEFAULT.in(Level.OVERWORLD, x, z, ROW));
+        server.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(3, server);
+        if (!ArkHull.place(server)) throw new IllegalStateException("could not place the hull in the stand-in ark");
+    }
+
+    @AfterBatch(batch = CABINS)
+    public static void afterCabins(ServerLevel level) {
+        level.getServer().getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(0, level.getServer());
+        Cabins.setTestWallet(null);
+        ArkConfig.overrideCabins(null);
+        ArkConfig.overridePregen(null);
+        ArkConfig.overrideShip(null);
+        ArkConfig.override(null);
+    }
+
+    // ---- Helpers.
+
+    private static ServerLevel cabins(GameTestHelper h) {
+        ServerLevel level = Cabins.level(h.getLevel().getServer());
+        if (level == null) throw new IllegalStateException("no cabins' dimension");
+        return level;
+    }
+
+    private static ServerLevel ark(GameTestHelper h) {
+        ServerLevel ark = ArkDimension.level(h.getLevel().getServer());
+        if (ark == null) throw new IllegalStateException("no ark dimension");
+        return ark;
+    }
+
+    private static String name(String what) {
+        return what + "-" + NAMES.incrementAndGet();
+    }
+
+    /** The cabin lift in the arrivals hall. */
+    private static BlockPos hullLift(GameTestHelper h) {
+        BlockPos arrivals = ArkState.get(h.getLevel().getServer()).spot(ArkPoint.ARRIVALS).orElseThrow().pos();
+        for (BlockPos p : BlockPos.betweenClosed(arrivals.offset(-4, 0, -4), arrivals.offset(4, 3, 4))) {
+            if (ark(h).getBlockState(p).is(ArkBlocks.CABIN_LIFT.get())) return p.immutable();
+        }
+        throw new IllegalStateException("there is no cabin lift in the arrivals hall");
+    }
+
+    /** A new survival player aboard, standing at the arrivals hall's cabin lift. */
+    private static ServerPlayer aboard(GameTestHelper h, String name) {
+        ServerPlayer player = TestPlayers.join(h.getLevel(), name, p -> {});
+        ArkTravel.bringAboard(player, ArkState.get(h.getLevel().getServer()).spot(ArkPoint.ARRIVALS).orElseThrow(), ApocArk.id("gametest"));
+        standAt(player, hullLift(h));
+        return player;
+    }
+
+    /** Puts {@code player} in front of the lift at {@code lift}, in its level, facing away from it. */
+    private static void standAt(ServerPlayer player, BlockPos lift) {
+        Direction facing = player.level().getBlockState(lift).getValue(FacingBlock.FACING);
+        BlockPos front = lift.relative(facing);
+        player.teleportTo(player.serverLevel(), front.getX() + 0.5, front.getY(), front.getZ() + 0.5, Set.of(), facing.toYRot(), 0);
+    }
+
+    private static Optional<Component> press(ServerPlayer player, BlockPos lift, Act act) {
+        return CabinLifts.act(player, CabinPayloads.CabinAction.of(lift, act));
+    }
+
+    private static Optional<Component> visit(ServerPlayer player, BlockPos lift, ServerPlayer owner) {
+        return CabinLifts.act(player, new CabinPayloads.CabinAction(lift, Act.VISIT, owner.getUUID(), ""));
+    }
+
+    private static CabinState.Cabin cabin(GameTestHelper h, ServerPlayer owner) {
+        return CabinState.get(h.getLevel().getServer()).of(owner.getUUID()).orElseThrow(() -> new IllegalStateException(owner.getGameProfile().getName() + " has no cabin"));
+    }
+
+    /** {@code player}, aboard, takes the lift up to their own cabin (a new T1 the first time). */
+    private static CabinState.Cabin home(GameTestHelper h, ServerPlayer player) {
+        Optional<Component> refused = press(player, hullLift(h), Act.HOME);
+        h.assertTrue(refused.isEmpty(), "the lift did not take " + player.getGameProfile().getName() + " up: " + refused.map(Component::getString).orElse(""));
+        return cabin(h, player);
+    }
+
+    private static void use(ServerPlayer player, ItemStack stack, BlockPos pos, Direction face) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        player.gameMode.useItemOn(player, player.serverLevel(), stack, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(pos).relative(face, 0.5), face, pos, false));
+    }
+
+    /**
+     * {@code player}, standing at {@code feet}, pours a water bucket at the {@code face} of {@code target}, aiming at it as
+     * a client would: buckets work by the player's own aim.
+     */
+    private static void pour(ServerPlayer player, Vec3 feet, BlockPos target, Direction face) {
+        player.teleportTo(player.serverLevel(), feet.x, feet.y, feet.z, Set.of(), 0, 0);
+        player.lookAt(EntityAnchorArgument.Anchor.EYES, Vec3.atCenterOf(target).relative(face, 0.5));
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        player.setItemInHand(InteractionHand.MAIN_HAND, bucket);
+        player.gameMode.useItem(player, player.serverLevel(), bucket, InteractionHand.MAIN_HAND);
+    }
+
+    /** Whether every block of {@code plot}'s boundary at {@code tier} is there: walls and floor, the skylight, the lift. */
+    private static void assertBoundary(GameTestHelper h, ServerLevel level, CabinPlot plot, CabinTier tier) {
+        BoundingBox inside = plot.inside(tier), shell = plot.outside(tier);
+        for (BlockPos p : BlockPos.betweenClosed(shell.minX(), shell.minY(), shell.minZ(), shell.maxX(), shell.maxY(), shell.maxZ())) {
+            if (inside.isInside(p)) continue;
+            BlockState s = level.getBlockState(p);
+            boolean ceiling = p.getY() == shell.maxY() && p.getX() > shell.minX() && p.getX() < shell.maxX() && p.getZ() > shell.minZ() && p.getZ() < shell.maxZ();
+            if (p.equals(plot.lift(tier))) {
+                h.assertTrue(s.is(ArkBlocks.CABIN_LIFT.get()) && s.getValue(FacingBlock.FACING) == Direction.NORTH, "no lift facing into the room at " + p + ": " + s);
+            } else if (ceiling) {
+                h.assertTrue(s.is(ArkBlocks.CABIN_SKYLIGHT.get()), "the ceiling at " + p + " is " + s);
+            } else {
+                h.assertTrue(s.is(ArkBlocks.CABIN_WALL.get()), "the wall or floor at " + p + " is " + s);
+            }
+        }
+    }
+
+    /** A purse with {@code money} in it, for everyone. */
+    private static final class Purse implements Wallet {
+        long money;
+
+        Purse(long money) {
+            this.money = money;
+        }
+
+        @Override
+        public long balance(UUID player) {
+            return money;
+        }
+
+        @Override
+        public boolean withdraw(UUID player, long amount, ResourceLocation reason) {
+            if (amount > money) return false;
+            money -= amount;
+            return true;
+        }
+
+        @Override
+        public boolean deposit(UUID player, long amount, ResourceLocation reason) {
+            money += amount;
+            return true;
+        }
+    }
+
+    // ---- apoc_ark:cabins itself, as data.
+
+    @GameTest(template = ROOM)
+    public static void cabinDimensionIsWarmOpenSkyAndArk(GameTestHelper h) {
+        RegistryAccess registries = h.getLevel().registryAccess();
+        DimensionType type = registries.registryOrThrow(Registries.DIMENSION_TYPE).get(ApocArk.id("cabins"));
+        h.assertTrue(type != null, "no dimension type apoc_ark:cabins");
+        h.assertTrue(type.hasSkyLight() && !type.hasCeiling(), "the cabins have no sky light");
+        h.assertTrue(type.bedWorks() && !type.respawnAnchorWorks(), "beds explode in the cabins, or anchors work");
+        h.assertTrue(type.monsterSettings().monsterSpawnBlockLightLimit() == 0, "monsters spawn in the cabins");
+        LevelStem stem = h.getLevel().getServer().getResourceManager().getResource(ApocArk.id("dimension/cabins.json")).map(r -> {
+            try (Reader reader = r.openAsReader()) {
+                return LevelStem.CODEC.parse(RegistryOps.create(JsonOps.INSTANCE, registries), JsonParser.parseReader(reader)).getOrThrow();
+            } catch (IOException e) {
+                throw new UncheckedIOException(e);
+            }
+        }).orElse(null);
+        h.assertTrue(stem != null && stem.type().is(ApocArk.id("cabins")), "no level stem data/apoc_ark/dimension/cabins.json of type apoc_ark:cabins");
+        h.assertTrue(stem.generator().getBiomeSource().possibleBiomes().stream().allMatch(b -> b.is(ApocArk.id("sky"))),
+                "the cabins have biomes other than the warm apoc_ark:sky");
+        h.assertTrue(ArkConfig.defaultCabins().dimension().equals(ArkDimension.CABINS) && ArkConfig.defaultRules().isArk(ArkDimension.CABINS),
+                "the default cabins are not apoc_ark:cabins, one of the ark's dimensions");
+        h.succeed();
+    }
+
+    // ---- Plots.
+
+    /** A plot once given is the player's: saved and loaded, everyone has the same one, and the next goes elsewhere. */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void plotsStayPutAcrossSaveAndLoad(GameTestHelper h) {
+        CabinState state = CabinState.get(h.getLevel().getServer());
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID();
+        CabinState.Cabin ca = state.give(a, "plot-a"), cb = state.give(b, "plot-b");
+        h.assertTrue(ca.plot().index() != cb.plot().index(), "two players were given one plot");
+        h.assertTrue(state.give(a, "plot-a") == ca, "a player was given a second cabin");
+        state.setTier(cb, CabinTier.T2);
+        state.addGuest(ca, b, "plot-b");
+        state.seen(ca, 1234);
+        CabinState back = state.reloaded(h.getLevel().registryAccess());
+        CabinState.Cabin ra = back.of(a).orElseThrow(), rb = back.of(b).orElseThrow();
+        h.assertTrue(ra.plot().equals(ca.plot()) && rb.plot().equals(cb.plot()), "saved and loaded, the plots moved");
+        h.assertTrue(rb.tier() == CabinTier.T2 && ra.tier() == CabinTier.T1, "saved and loaded, the tiers changed");
+        h.assertTrue(ra.guests().containsKey(b) && ra.lastSeen() == 1234, "saved and loaded, the guest list or the time last seen went");
+        h.assertTrue(back.on(ca.plot()).orElse(null) == ra, "saved and loaded, the plot does not lead to its cabin");
+        List<Integer> taken = new ArrayList<>();
+        state.all().forEach(c -> taken.add(c.plot().index()));
+        CabinState.Cabin next = back.give(UUID.randomUUID(), "plot-c");
+        h.assertFalse(taken.contains(next.plot().index()), "a plot was given twice after loading: " + next.plot().index());
+        // And a real player: out and back in, the same plot.
+        ServerPlayer player = aboard(h, name("plot"));
+        CabinPlot plot = home(h, player).plot();
+        TestPlayers.leave(player);
+        ServerPlayer again = TestPlayers.rejoin(player);
+        h.assertTrue(cabin(h, again).plot().equals(plot), "out and back in, the player's plot moved");
+        TestPlayers.leave(again);
+        h.succeed();
+    }
+
+    // ---- The first lift: a T1.
+
+    /**
+     * The first time a player takes the lift up they get a T1 room, 7 by 7 and 5 high, walled, floored and roofed by
+     * the boundary, the lift in its wall; they stand at its door, the lift they came by noted. Its chunks tick while the
+     * owner is online and stop once they leave. A bed there sets no respawn point.
+     */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void theFirstLiftUpGivesAT1Room(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("first"));
+        BlockPos lift = hullLift(h);
+        h.assertTrue(CabinState.get(h.getLevel().getServer()).of(player.getUUID()).isEmpty(), "a cabin before taking the lift");
+        CabinState.Cabin cabin = home(h, player);
+        ServerLevel level = cabins(h);
+        CabinPlot plot = cabin.plot();
+        h.assertTrue(cabin.tier() == CabinTier.T1 && player.level() == level, "the first lift did not bring the player to a T1");
+        BoundingBox inside = plot.inside(CabinTier.T1);
+        h.assertTrue(inside.getXSpan() == 7 && inside.getZSpan() == 7 && inside.getYSpan() == 5, "a T1 is " + inside);
+        for (BlockPos p : BlockPos.betweenClosed(inside.minX(), inside.minY(), inside.minZ(), inside.maxX(), inside.maxY(), inside.maxZ())) {
+            h.assertTrue(level.getBlockState(p).isAir(), "a new room has " + level.getBlockState(p) + " at " + p);
+        }
+        assertBoundary(h, level, plot, CabinTier.T1);
+        h.assertTrue(player.blockPosition().equals(plot.door(CabinTier.T1)), "the player came up at " + player.blockPosition() + ", not the door");
+        h.assertTrue(player.getData(Cabins.CAME_FROM).equals(GlobalPos.of(Level.NETHER, lift)), "the lift they came by was not noted");
+        player.setRespawnPosition(level.dimension(), plot.door(CabinTier.T1), 0, false, false);
+        h.assertTrue(player.getRespawnPosition() == null, "a bed in a cabin set a respawn point");
+        for (ChunkPos chunk : plot.chunks()) h.assertTrue(Cabins.forcedTicking(level, chunk), "the room's chunk " + chunk + " does not tick while its owner is online");
+        TestPlayers.leave(player);
+        for (ChunkPos chunk : plot.chunks()) h.assertFalse(Cabins.forcedTicking(level, chunk), "the room's chunk " + chunk + " still ticks after its owner left");
+        h.succeed();
+    }
+
+    // ---- Growing.
+
+    /**
+     * Growing a cabin puts its walls out round the middle of its floor; the floor stays at its height; what is inside
+     * stays where it was. It costs money; without enough, nothing happens. With no money in the world it is free. Past T3
+     * it does not grow yet.
+     */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void growingPutsTheWallsOutAndCosts(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("grow"));
+        CabinState.Cabin cabin = home(h, player);
+        ServerLevel level = cabins(h);
+        CabinPlot plot = cabin.plot();
+        BlockPos c = plot.centre();
+        BlockPos corner = c.offset(-3, 0, -3);
+        level.setBlockAndUpdate(corner, Blocks.CHEST.defaultBlockState());
+        ((ChestBlockEntity) level.getBlockEntity(corner)).setItem(0, new ItemStack(Items.DIAMOND, 5));
+        BlockPos oldWall = c.offset(4, 1, 0);
+        h.assertTrue(level.getBlockState(oldWall).is(ArkBlocks.CABIN_WALL.get()), "no wall 4 east of the middle of a T1");
+        Purse purse = new Purse(2000);
+        try {
+            Cabins.setTestWallet(purse);
+            Optional<Component> refused = press(player, plot.lift(CabinTier.T1), Act.UPGRADE);
+            h.assertTrue(refused.isEmpty() && cabin.tier() == CabinTier.T2, "the cabin did not grow: " + refused.map(Component::getString).orElse(""));
+            h.assertTrue(purse.money == 2000 - ArkConfig.cabins().price(2), "growing to T2 left " + purse.money + " of 2000");
+            h.assertTrue(level.getBlockState(oldWall).isAir() && level.getBlockState(plot.lift(CabinTier.T1)).isAir(), "the old wall or lift is still there");
+            assertBoundary(h, level, plot, CabinTier.T2);
+            h.assertTrue(plot.inside(CabinTier.T2).minY() == CabinPlot.FLOOR_Y && plot.inside(CabinTier.T2).getYSpan() == 6, "a T2's floor moved, or it is not 6 high");
+            h.assertTrue(level.getBlockState(corner).is(Blocks.CHEST) && ((ChestBlockEntity) level.getBlockEntity(corner)).getItem(0).getCount() == 5,
+                    "the chest in the corner moved or lost its diamonds");
+            refused = press(player, plot.lift(CabinTier.T2), Act.UPGRADE);
+            h.assertTrue(refused.isPresent() && cabin.tier() == CabinTier.T2 && purse.money == 500, "the cabin grew without the money for it");
+            assertBoundary(h, level, plot, CabinTier.T2);
+        } finally {
+            Cabins.setTestWallet(null);
+        }
+        h.assertTrue(press(player, plot.lift(CabinTier.T2), Act.UPGRADE).isEmpty() && cabin.tier() == CabinTier.T3, "without money in the world, growing was not free");
+        assertBoundary(h, level, plot, CabinTier.T3);
+        h.assertTrue(plot.inside(CabinTier.T3).getXSpan() == 13 && plot.inside(CabinTier.T3).getYSpan() == 7, "a T3 is " + plot.inside(CabinTier.T3));
+        h.assertTrue(press(player, plot.lift(CabinTier.T3), Act.UPGRADE).isPresent() && cabin.tier() == CabinTier.T3, "the cabin grew past T3");
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    // ---- The boundary.
+
+    /** Pistons do not push the boundary, explosions break nothing in a cabin, and nobody breaks it, in survival or creative. */
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 100)
+    public static void theBoundaryOutlastsPistonsExplosionsAndPicks(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("hold"));
+        CabinPlot plot = home(h, player).plot();
+        ServerLevel level = cabins(h);
+        BlockPos c = plot.centre();
+        BlockPos sticky = c.offset(3, 1, 0), up = c.offset(-2, 4, -2), stone = c.offset(-2, 0, 2);
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(sticky, Blocks.STICKY_PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.EAST));
+        level.setBlockAndUpdate(sticky.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        level.setBlockAndUpdate(up, Blocks.PISTON.defaultBlockState().setValue(PistonBaseBlock.FACING, Direction.UP));
+        level.setBlockAndUpdate(up.below(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+        h.runAfterDelay(10, () -> {
+            h.assertFalse(level.getBlockState(sticky).getValue(PistonBaseBlock.EXTENDED), "a piston pushed into the wall");
+            h.assertFalse(level.getBlockState(up).getValue(PistonBaseBlock.EXTENDED), "a piston pushed into the skylight");
+            assertBoundary(h, level, plot, CabinTier.T1);
+            player.setGameMode(GameType.CREATIVE);
+            level.explode(null, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 6, Level.ExplosionInteraction.TNT);
+            assertBoundary(h, level, plot, CabinTier.T1);
+            h.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "an explosion broke a block in the cabin");
+            BlockPos wall = c.offset(4, 0, 0), roof = c.offset(0, 5, 0);
+            h.assertFalse(player.gameMode.destroyBlock(wall) || player.gameMode.destroyBlock(roof) || player.gameMode.destroyBlock(plot.lift(CabinTier.T1)),
+                    "the owner broke the boundary in creative");
+            player.setGameMode(GameType.SURVIVAL);
+            h.assertFalse(player.gameMode.destroyBlock(wall) || player.gameMode.destroyBlock(c.below()), "the owner broke the boundary in survival");
+            assertBoundary(h, level, plot, CabinTier.T1);
+            TestPlayers.leave(player);
+            h.succeed();
+        });
+    }
+
+    /**
+     * Water poured against a wall from inside stays inside; poured on the roof, outside any room, it is not poured at
+     * all. A tree bonemealed under the skylight leaves the skylight be.
+     */
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 100)
+    public static void fluidsAndGrowthStopAtTheBoundary(GameTestHelper h) {
+        ServerPlayer player = aboard(h, name("flow"));
+        CabinPlot plot = home(h, player).plot();
+        ServerLevel level = cabins(h);
+        BlockPos c = plot.centre();
+        BlockPos wall = c.offset(4, 0, 0);
+        pour(player, new Vec3(c.getX() + 2.5, c.getY(), c.getZ() + 0.5), wall, Direction.WEST);
+        h.assertTrue(level.getFluidState(wall.west()).isSource(), "a bucket poured against the wall from inside poured nothing");
+        BlockPos roof = c.offset(0, 5, -2);
+        pour(player, new Vec3(roof.getX() + 0.5, roof.getY() + 1, roof.getZ() + 1.5), roof, Direction.UP);
+        h.assertTrue(level.getBlockState(roof.above()).isAir(), "a bucket poured water on the roof, outside the room");
+        h.assertTrue(player.getMainHandItem().is(Items.WATER_BUCKET), "the bucket on the roof was emptied");
+        BlockPos sapling = c.offset(-2, 1, -2);
+        level.setBlockAndUpdate(sapling.below(), Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(sapling, Blocks.OAK_SAPLING.defaultBlockState());
+        for (int i = 0; i < 40; i++) BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), level, sapling);
+        h.runAfterDelay(40, () -> {
+            assertBoundary(h, level, plot, CabinTier.T1);
+            BoundingBox shell = plot.outside(CabinTier.T1);
+            for (BlockPos p : BlockPos.betweenClosed(shell.minX() - 2, shell.minY() - 2, shell.minZ() - 2, shell.maxX() + 2, shell.maxY() + 3, shell.maxZ() + 2)) {
+                if (shell.isInside(p)) continue;
+                h.assertTrue(level.getBlockState(p).isAir(), "outside the room, at " + p + ", there is " + level.getBlockState(p));
+            }
+            TestPlayers.leave(player);
+            h.succeed();
+        });
+    }
+
+    // ---- Visitors.
+
+    /**
+     * A guest, a squad mate and the owner go in; a stranger does not. The owner sends the guest back down, to the lift
+     * the guest came up by. When the owner leaves the game, the squad mate goes back down too, and nobody goes in.
+     */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void guestsAndSquadMatesVisitStrangersDoNot(GameTestHelper h) {
+        BlockPos lift = hullLift(h);
+        ServerPlayer owner = aboard(h, name("host")), guest = aboard(h, name("guest")), mate = aboard(h, name("mate")),
+                stranger = aboard(h, name("stranger"));
+        CabinState.Cabin cabin = home(h, owner);
+        ServerScoreboard scoreboard = h.getLevel().getServer().getScoreboard();
+        PlayerTeam team = scoreboard.addPlayerTeam(name("squad"));
+        try {
+            scoreboard.addPlayerToTeam(owner.getScoreboardName(), team);
+            scoreboard.addPlayerToTeam(mate.getScoreboardName(), team);
+            h.assertTrue(Cabins.addGuest(owner, guest.getGameProfile().getName()).isEmpty(), "the guest could not be put on the list");
+            h.assertTrue(Cabins.addGuest(owner, guest.getGameProfile().getName()).isPresent(), "the guest was put on the list twice");
+            h.assertTrue(Cabins.visitable(guest).contains(cabin) && Cabins.visitable(mate).contains(cabin), "the guest or the squad mate may not visit");
+            h.assertFalse(Cabins.visitable(stranger).contains(cabin), "a stranger may visit");
+            h.assertTrue(visit(stranger, lift, owner).isPresent() && stranger.level() == ark(h), "a stranger went in");
+            h.assertTrue(visit(guest, lift, owner).isEmpty() && CabinGuard.standingIn(guest).orElse(null) == cabin, "the guest did not go in");
+            h.assertTrue(visit(mate, lift, owner).isEmpty() && CabinGuard.standingIn(mate).orElse(null) == cabin, "the squad mate did not go in");
+            h.assertTrue(Cabins.visitors(h.getLevel().getServer(), cabin).containsAll(List.of(guest, mate)), "the owner does not see who is in");
+            h.assertTrue(Cabins.kick(owner, guest.getUUID()).isEmpty(), "the owner could not send the guest out");
+            h.assertTrue(guest.level() == ark(h) && guest.blockPosition().equals(lift.north()), "the guest went back down to " + guest.blockPosition() + ", not the lift they came by");
+            TestPlayers.leave(owner);
+            h.assertTrue(mate.level() == ark(h) && mate.blockPosition().equals(lift.north()), "the squad mate stayed in the cabin of an owner gone offline");
+            h.assertTrue(visit(guest, lift, owner).isPresent() && guest.level() == ark(h), "the guest went into the cabin of an owner gone offline");
+        } finally {
+            scoreboard.removePlayerTeam(team);
+        }
+        for (ServerPlayer p : List.of(guest, mate, stranger)) TestPlayers.leave(p);
+        h.succeed();
+    }
+
+    /** A visitor opens no chest, places and breaks nothing and pours no water; the owner does all of that. */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void visitorsLookButDoNotTouch(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("keeper")), visitor = aboard(h, name("caller"));
+        CabinState.Cabin cabin = home(h, owner);
+        Cabins.addGuest(owner, visitor.getGameProfile().getName());
+        h.assertTrue(visit(visitor, hullLift(h), owner).isEmpty(), "the guest did not go in");
+        ServerLevel level = cabins(h);
+        BlockPos c = cabin.plot().centre();
+        BlockPos chest = c.offset(-3, 0, -3), stone = c.offset(2, 0, -2), spot = c.offset(-1, 0, -1);
+        level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
+        level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+
+        use(visitor, ItemStack.EMPTY, chest, Direction.UP);
+        h.assertFalse(visitor.containerMenu instanceof ChestMenu, "a visitor opened the owner's chest");
+        use(visitor, new ItemStack(Items.COBBLESTONE, 4), spot.below(), Direction.UP);
+        h.assertTrue(level.getBlockState(spot).isAir() && visitor.getMainHandItem().getCount() == 4, "a visitor placed a block");
+        h.assertFalse(visitor.gameMode.destroyBlock(stone), "a visitor broke a block");
+        h.assertTrue(level.getBlockState(stone).is(Blocks.STONE), "the visitor's block is gone");
+        pour(visitor, new Vec3(spot.getX() + 0.5, spot.getY(), spot.getZ() + 1.5), spot.below(), Direction.UP);
+        h.assertTrue(level.getFluidState(spot).isEmpty() && visitor.getMainHandItem().is(Items.WATER_BUCKET), "a visitor poured water");
+
+        use(owner, ItemStack.EMPTY, chest, Direction.UP);
+        h.assertTrue(owner.containerMenu instanceof ChestMenu, "the owner could not open their chest");
+        owner.closeContainer();
+        use(owner, new ItemStack(Items.COBBLESTONE, 4), spot.below(), Direction.UP);
+        h.assertTrue(level.getBlockState(spot).is(Blocks.COBBLESTONE), "the owner could not place a block");
+        h.assertTrue(owner.gameMode.destroyBlock(stone) && level.getBlockState(stone).isAir(), "the owner could not break a block");
+        TestPlayers.leave(visitor);
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    // ---- The entity cap.
+
+    /**
+     * A T1 holds 8 entities. The ninth spawn egg is not used (nor used up); at the cap two cows breed no calf and an
+     * armour stand is not put down. Dropped items and XP do not count, nor the owner. Nothing comes in outside a room.
+     */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void aFullCabinTakesNoMore(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("herder"));
+        CabinState.Cabin cabin = home(h, owner);
+        ServerLevel level = cabins(h);
+        CabinPlot plot = cabin.plot();
+        BlockPos c = plot.centre();
+        // A new room's entities are read in a few ticks later: until then what is put in it is not yet seen, nor counted.
+        h.startSequence().thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, plot), "the new room is not loaded yet")).thenExecute(() -> {
+            ItemStack eggs = new ItemStack(Items.COW_SPAWN_EGG, 9);
+            owner.setItemInHand(InteractionHand.MAIN_HAND, eggs);
+            for (int i = 0; i < 9; i++) {
+                BlockPos floor = c.offset(i % 3 - 1, -1, i / 3 - 1);
+                owner.gameMode.useItemOn(owner, level, owner.getMainHandItem(), InteractionHand.MAIN_HAND,
+                        new BlockHitResult(Vec3.atCenterOf(floor).relative(Direction.UP, 0.5), Direction.UP, floor, false));
+            }
+            List<Entity> counted = CabinRoom.counted(level, plot, CabinTier.T1);
+            h.assertTrue(counted.size() == 8, "a T1 holds " + counted.size() + " entities, not 8");
+            h.assertTrue(owner.getMainHandItem().getCount() == 1, "the egg that found no room was used up: " + owner.getMainHandItem().getCount() + " left of 1");
+            h.assertTrue(level.addFreshEntity(new ItemEntity(level, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, new ItemStack(Items.WHEAT)))
+                    && level.addFreshEntity(new ExperienceOrb(level, c.getX() + 0.5, c.getY() + 1, c.getZ() + 0.5, 3)), "a full cabin took no dropped item or XP");
+            h.assertTrue(CabinRoom.counted(level, plot, CabinTier.T1).size() == 8, "a dropped item or XP counted");
+            List<Cow> cows = level.getEntities(EntityType.COW, AABB.of(plot.inside(CabinTier.T1)), e -> true);
+            cows.get(0).spawnChildFromBreeding(level, cows.get(1));
+            h.assertTrue(level.getEntities(EntityType.COW, AABB.of(plot.inside(CabinTier.T1)), e -> true).size() == 8, "two cows in a full cabin bred a calf");
+            h.assertFalse(level.addFreshEntity(new ArmorStand(level, c.getX() + 0.5, c.getY(), c.getZ() + 0.5)), "a full cabin took an armour stand");
+            BlockPos sky = plot.outside(CabinTier.T1).getCenter().above(8);
+            h.assertFalse(level.addFreshEntity(new ItemEntity(level, sky.getX(), sky.getY(), sky.getZ(), new ItemStack(Items.WHEAT))),
+                    "something came into the empty sky outside the rooms");
+            TestPlayers.leave(owner);
+        }).thenSucceed();
+    }
+
+    /** Livestock on the owner's lead comes up the lift to a cabin with room for it, and stays aboard when it is full. */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void livestockComesUpOnlyIntoRoom(GameTestHelper h) {
+        BlockPos lift = hullLift(h);
+        ServerPlayer owner = aboard(h, name("drover"));
+        CabinState.Cabin cabin = home(h, owner);
+        ServerLevel level = cabins(h), ark = ark(h);
+        CabinPlot plot = cabin.plot();
+        BlockPos c = plot.centre();
+        List<ArmorStand> stands = new ArrayList<>();
+        Cow cow = EntityType.COW.create(ark);
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, plot), "the new room is not loaded yet"))
+                .thenExecute(() -> {
+                    for (int i = 0; i < CabinTier.T1.cap(); i++) {
+                        ArmorStand stand = new ArmorStand(level, c.getX() - 2.5 + i % 4, c.getY(), c.getZ() - 1.5 + i / 4);
+                        h.assertTrue(level.addFreshEntity(stand), "an armour stand was refused before the cap");
+                        stands.add(stand);
+                    }
+                    h.assertTrue(press(owner, plot.lift(CabinTier.T1), Act.BACK).isEmpty() && owner.level() == ark, "the owner did not go back down");
+                    cow.moveTo(owner.getX() + 1, owner.getY(), owner.getZ());
+                    cow.setNoAi(true);
+                    ark.addFreshEntity(cow);
+                    cow.setLeashedTo(owner, true);
+                    h.assertTrue(press(owner, lift, Act.HOME).isEmpty() && owner.level() == level, "the owner did not go up");
+                    h.assertTrue(cow.level() == ark && !cow.isRemoved(), "the cow came up into a full cabin");
+                    stands.getFirst().discard();
+                    h.assertTrue(press(owner, plot.lift(CabinTier.T1), Act.BACK).isEmpty(), "the owner did not go back down");
+                    cow.moveTo(owner.getX() + 1, owner.getY(), owner.getZ());
+                    cow.setLeashedTo(owner, true);
+                    h.assertTrue(press(owner, lift, Act.HOME).isEmpty(), "the owner did not go up");
+                    h.assertTrue(cow.isRemoved(), "the cow did not come up into a cabin with room for it");
+                })
+                .thenWaitUntil(() -> h.assertTrue(level.getEntities(EntityType.COW, AABB.of(plot.inside(CabinTier.T1)), e -> true).size() == 1,
+                        "the cow that came up is not in the cabin"))
+                .thenExecute(() -> TestPlayers.leave(owner))
+                .thenSucceed();
+    }
+
+    /** Shulker boxes are placed in no cabin, not even the owner's; a chest is. */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void someBlocksStayOutOfCabins(GameTestHelper h) {
+        ServerPlayer owner = aboard(h, name("packer"));
+        CabinState.Cabin cabin = home(h, owner);
+        ServerLevel level = cabins(h);
+        BlockPos spot = cabin.plot().centre().offset(-2, 0, -2);
+        use(owner, new ItemStack(Items.SHULKER_BOX), spot.below(), Direction.UP);
+        h.assertTrue(level.getBlockState(spot).isAir() && owner.getMainHandItem().is(Items.SHULKER_BOX), "a shulker box went into a cabin");
+        use(owner, new ItemStack(Items.CHEST), spot.below(), Direction.UP);
+        h.assertTrue(level.getBlockState(spot).is(Blocks.CHEST), "a chest did not go into a cabin");
+        TestPlayers.leave(owner);
+        h.succeed();
+    }
+
+    // ---- Lifts.
+
+    /**
+     * Down from a cabin is to the lift one came up by: the arrivals hall's, or another; if that lift is gone, the arrivals
+     * hall.
+     */
+    @GameTest(template = ROOM, batch = CABINS)
+    public static void backDownIsToTheLiftOneCameBy(GameTestHelper h) {
+        ServerLevel ark = ark(h);
+        BlockPos hall = hullLift(h);
+        ServerPlayer player = aboard(h, name("rider"));
+        CabinPlot plot = home(h, player).plot();
+        BlockPos up = plot.lift(CabinTier.T1);
+        h.assertTrue(press(player, up, Act.BACK).isEmpty() && player.level() == ark && player.blockPosition().equals(hall.north())
+                && Mth.degreesDifferenceAbs(player.getYRot(), 180) < 1, "down from the cabin is not at the arrivals hall's lift, facing away from it");
+        // Out on the hull's deck, clear of its rooms and berths.
+        BlockPos other = ArkConfig.ship().hullCenter().offset(20, 1, 20);
+        try {
+            ark.setBlockAndUpdate(other, ArkBlocks.CABIN_LIFT.get().defaultBlockState().setValue(FacingBlock.FACING, Direction.WEST));
+            standAt(player, other);
+            h.assertTrue(press(player, other, Act.HOME).isEmpty() && player.getData(Cabins.CAME_FROM).pos().equals(other), "up by the other lift, it was not noted");
+            h.assertTrue(press(player, up, Act.BACK).isEmpty() && player.blockPosition().equals(other.west()), "down was not at the other lift, but " + player.blockPosition());
+            standAt(player, other);
+            h.assertTrue(press(player, other, Act.HOME).isEmpty(), "the other lift did not take the player up");
+            ark.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
+            h.assertTrue(press(player, up, Act.BACK).isEmpty(), "with the lift gone, there was no way down");
+            BlockPos arrivals = ArkState.get(h.getLevel().getServer()).spot(ArkPoint.ARRIVALS).orElseThrow().pos();
+            h.assertTrue(player.level() == ark && player.blockPosition().equals(arrivals), "with the lift gone, down was at " + player.blockPosition() + ", not the arrivals hall");
+            h.assertTrue(press(player, hall, Act.BACK).isPresent(), "the hull's lift took a player back down from nowhere");
+        } finally {
+            ark.setBlockAndUpdate(other, Blocks.AIR.defaultBlockState());
+        }
+        TestPlayers.leave(player);
+        h.succeed();
+    }
+
+    // ---- Catching up.
+
+    /**
+     * 24 wheat on wet farmland round water, lit, and the rest that must not catch up: a sapling, an adult. Put down
+     * without their neighbours' shapes being updated: wheat next to a block just put down checks its light, and the light
+     * of a room just built comes a few ticks later (it would pop off).
+     */
+    private static void farm(ServerLevel level, BlockPos c) {
+        int quietly = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+        for (int dx = -2; dx <= 2; dx += 2) level.setBlock(c.offset(dx, 3, 0), Blocks.LIGHT.defaultBlockState(), quietly);
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                BlockPos p = c.offset(dx, 0, dz);
+                if (dx == 0 && dz == 0) {
+                    level.setBlock(p, Blocks.WATER.defaultBlockState(), quietly);
+                    continue;
+                }
+                level.setBlock(p, Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE, 7), quietly);
+                level.setBlock(p.above(), Blocks.WHEAT.defaultBlockState(), quietly);
+            }
+        }
+        level.setBlock(c.offset(-3, 0, 3), Blocks.DIRT.defaultBlockState(), quietly);
+        level.setBlock(c.offset(-3, 1, 3), Blocks.OAK_SAPLING.defaultBlockState(), quietly);
+    }
+
+    private static int grown(ServerLevel level, BlockPos c) {
+        int stages = 0;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-2, 1, -2), c.offset(2, 1, 2))) {
+            BlockState s = level.getBlockState(p);
+            if (s.getBlock() instanceof CropBlock crop) stages += crop.getAge(s);
+        }
+        return stages;
+    }
+
+    /**
+     * The owner away for a long while: on coming back, the cabin's wheat grows (by its own rules, as many random ticks as
+     * it missed), its calf grows up, both at most a day's worth; the sapling does not grow, the adult does not change.
+     */
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 200)
+    public static void cropsAndYoungCatchUpOnTheTimeAway(GameTestHelper h) {
+        ServerPlayer owner = TestPlayers.join(h.getLevel(), name("farmer"), p -> {});
+        h.assertTrue(Cabins.grow(owner, CabinTier.T2), "no cabin for the farmer");
+        CabinState.Cabin cabin = cabin(h, owner);
+        ServerLevel level = cabins(h);
+        BlockPos c = cabin.plot().centre();
+        farm(level, c);
+        Cow calf = EntityType.COW.create(level), adult = EntityType.COW.create(level);
+        // Kept still: walking about, they would trample the wheat.
+        calf.moveTo(c.getX() + 3.5, c.getY(), c.getZ() - 3.5);
+        calf.setAge(-100_000);
+        calf.setNoAi(true);
+        adult.moveTo(c.getX() - 3.5, c.getY(), c.getZ() - 3.5);
+        adult.setAge(20_000);
+        adult.setNoAi(true);
+        level.addFreshEntity(calf);
+        level.addFreshEntity(adult);
+        UUID calfId = calf.getUUID(), adultId = adult.getUUID();
+        long day = ArkConfig.cabins().catchUpTicks();
+        h.startSequence()
+                .thenExecuteAfter(5, () -> TestPlayers.leave(owner))
+                .thenExecute(() -> CabinState.get(h.getLevel().getServer()).seen(cabin, level.getGameTime() - 1_000_000))
+                .thenExecuteAfter(2, () -> TestPlayers.rejoin(owner))
+                .thenWaitUntil(() -> {
+                    Entity back = level.getEntity(calfId);
+                    h.assertTrue(back instanceof Cow cow && cow.getAge() > -100_000 + day / 2, "the calf did not catch up");
+                })
+                .thenExecute(() -> {
+                    Cow back = (Cow) level.getEntity(calfId), grownUp = (Cow) level.getEntity(adultId);
+                    h.assertTrue(back.getAge() <= -100_000 + day + 200, "the calf caught up on more than a day: " + back.getAge());
+                    h.assertTrue(grownUp.getAge() > 20_000 - 200, "the adult caught up: " + grownUp.getAge());
+                    int stages = grown(level, c);
+                    h.assertTrue(stages >= 24, "the wheat grew only " + stages + " stages in all on catching up");
+                    h.assertTrue(stages <= 24 * 7 - 24, "the wheat grew " + stages + " stages: more than a day's worth");
+                    h.assertTrue(level.getBlockState(c.offset(-3, 1, 3)).is(Blocks.OAK_SAPLING), "the sapling caught up");
+                    ServerPlayer again = h.getLevel().getServer().getPlayerList().getPlayer(owner.getUUID());
+                    if (again != null) TestPlayers.leave(again);
+                })
+                .thenSucceed();
+    }
+
+    /** Back in at once, or the first time ever, nothing catches up: the room ticks only as it does with its owner online. */
+    @GameTest(template = ROOM, batch = CABINS, timeoutTicks = 120)
+    public static void nothingCatchesUpWithoutTimeAway(GameTestHelper h) {
+        ServerPlayer owner = TestPlayers.join(h.getLevel(), name("idler"), p -> {});
+        h.assertTrue(Cabins.grow(owner, CabinTier.T2), "no cabin for the idler");
+        CabinState.Cabin cabin = cabin(h, owner);
+        ServerLevel level = cabins(h);
+        BlockPos c = cabin.plot().centre();
+        farm(level, c);
+        h.startSequence()
+                .thenExecuteAfter(5, () -> TestPlayers.leave(owner))
+                .thenExecuteAfter(2, () -> TestPlayers.rejoin(owner))
+                .thenIdle(60)
+                .thenExecute(() -> {
+                    int stages = grown(level, c);
+                    h.assertTrue(stages <= 3, "the wheat grew " + stages + " stages with its owner away for two ticks");
+                    ServerPlayer again = h.getLevel().getServer().getPlayerList().getPlayer(owner.getUUID());
+                    if (again != null) TestPlayers.leave(again);
+                })
+                .thenSucceed();
+    }
+}
