@@ -1,7 +1,10 @@
 {
   "blocks": [
     "apoc_facility:first_aid_kit",
-    "apoc_facility:medicine_cabinet"
+    "apoc_facility:medicine_cabinet",
+    "apoc_facility:pharmacy_glass_cabinet[condition=stocked]",
+    "apoc_facility:medical_refrigerator",
+    "apoc_facility:crash_cart"
   ],
   "type": "apoc_raid:medical_cabinet"
 }

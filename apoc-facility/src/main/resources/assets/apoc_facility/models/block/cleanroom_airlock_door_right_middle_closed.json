@@ -1,0 +1,163 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/cleanroom_airlock_frame",
+    "fr": "apoc_facility:block/cleanroom_airlock_frame",
+    "gl": "apoc_facility:block/cleanroom_airlock_glass",
+    "al": "apoc_facility:block/brushed_aluminum",
+    "cy": "apoc_facility:block/bio_cyan_panel"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 5.5],
+      "to": [2, 16, 10.5],
+      "faces": {
+        "north": {
+          "uv": [14, 0, 16, 16],
+          "texture": "#fr"
+        },
+        "south": {
+          "uv": [0, 0, 2, 16],
+          "texture": "#fr"
+        },
+        "east": {
+          "uv": [5.5, 0, 10.5, 16],
+          "texture": "#fr"
+        },
+        "west": {
+          "uv": [5.5, 0, 10.5, 16],
+          "texture": "#fr"
+        },
+        "up": {
+          "uv": [0, 5.5, 2, 10.5],
+          "texture": "#fr"
+        },
+        "down": {
+          "uv": [0, 5.5, 2, 10.5],
+          "texture": "#fr"
+        }
+      }
+    },
+    {
+      "from": [14, 0, 5.5],
+      "to": [16, 16, 10.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 2, 16],
+          "texture": "#fr"
+        },
+        "south": {
+          "uv": [14, 0, 16, 16],
+          "texture": "#fr"
+        },
+        "east": {
+          "uv": [5.5, 0, 10.5, 16],
+          "texture": "#fr"
+        },
+        "west": {
+          "uv": [5.5, 0, 10.5, 16],
+          "texture": "#fr"
+        },
+        "up": {
+          "uv": [14, 5.5, 16, 10.5],
+          "texture": "#fr"
+        },
+        "down": {
+          "uv": [14, 5.5, 16, 10.5],
+          "texture": "#fr"
+        }
+      }
+    },
+    {
+      "from": [2, 0, 6],
+      "to": [14, 16, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#gl"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#gl"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#gl"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#gl"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#fr"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#fr"
+        }
+      }
+    },
+    {
+      "from": [2, 5, 5.1],
+      "to": [5, 11, 10.9],
+      "faces": {
+        "north": {
+          "uv": [11, 5, 14, 11],
+          "texture": "#al"
+        },
+        "south": {
+          "uv": [2, 5, 5, 11],
+          "texture": "#al"
+        },
+        "east": {
+          "uv": [5.1, 5, 10.9, 11],
+          "texture": "#al"
+        },
+        "west": {
+          "uv": [5.1, 5, 10.9, 11],
+          "texture": "#al"
+        },
+        "up": {
+          "uv": [2, 5.1, 5, 10.9],
+          "texture": "#al"
+        },
+        "down": {
+          "uv": [2, 5.1, 5, 10.9],
+          "texture": "#al"
+        }
+      }
+    },
+    {
+      "from": [2.5, 7, 5.0],
+      "to": [4.5, 9, 11.0],
+      "faces": {
+        "north": {
+          "uv": [11.5, 7, 13.5, 9],
+          "texture": "#cy"
+        },
+        "south": {
+          "uv": [2.5, 7, 4.5, 9],
+          "texture": "#cy"
+        },
+        "east": {
+          "uv": [5.0, 7, 11.0, 9],
+          "texture": "#cy"
+        },
+        "west": {
+          "uv": [5.0, 7, 11.0, 9],
+          "texture": "#cy"
+        },
+        "up": {
+          "uv": [2.5, 5.0, 4.5, 11.0],
+          "texture": "#cy"
+        },
+        "down": {
+          "uv": [2.5, 5.0, 4.5, 11.0],
+          "texture": "#cy"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

@@ -64,6 +64,10 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:bunker_wall_pipes",
     "apoc_facility:bunker_cable_tray",
     "apoc_facility:bunker_wall_clock",
+    "apoc_facility:ward_curtain",
+    "apoc_facility:decon_shower_frame",
+    "apoc_facility:quarantine_strip_curtain",
+    "apoc_facility:blood_decal",
 }
 
 OPEN_DELTA = {
@@ -105,6 +109,14 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:gun_workbench",
     "apoc_facility:ammo_shelf",
     "apoc_facility:server_rack",
+    "apoc_facility:hospital_dado_tile",
+    "apoc_facility:clinical_tile",
+    "apoc_facility:acoustic_ceiling_tile",
+    "apoc_facility:reception_counter",
+    "apoc_facility:morgue_locker",
+    "apoc_facility:cleanroom_wall_panel",
+    "apoc_facility:cleanroom_dado_panel",
+    "apoc_facility:cleanroom_floor_tile",
     "minecraft:gray_concrete",
     "minecraft:light_gray_concrete",
     "minecraft:white_concrete",
@@ -152,6 +164,9 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:bunker_wall_pipes",
     "apoc_facility:soviet_gauge_panel",
     "apoc_facility:bunker_wall_clock",
+    "apoc_facility:xray_lightbox",
+    "apoc_facility:hospital_wayfinding_sign",
+    "apoc_facility:quarantine_notice_board",
 }
 
 FRONT_FACING_FURNITURE = {
@@ -169,6 +184,12 @@ FRONT_FACING_FURNITURE = {
     "apoc_facility:autoclave_sterilizer",
     "apoc_facility:steel_footlocker",
     "apoc_facility:server_rack",
+    "apoc_facility:medical_refrigerator",
+    "apoc_facility:medical_file_cabinet",
+    "apoc_facility:biosafety_cabinet",
+    "apoc_facility:bio_incubator",
+    "apoc_facility:morgue_locker",
+    "apoc_facility:scrub_sink",
 }
 
 TABLE_BLOCKS = {
@@ -185,7 +206,7 @@ def is_sturdy_face(name: str, props: dict[str, str], side_towards_target: str) -
     """Whether the face of ``name`` pointing toward ``side_towards_target`` is a full sturdy square."""
     if name in FULL_CUBE_BLOCKS:
         return True
-    if name == "apoc_facility:industrial_shelf":
+    if name in ("apoc_facility:industrial_shelf", "apoc_facility:pharmacy_glass_cabinet"):
         return props.get("condition", "stocked") != "collapsed"
     if name.endswith("_slab"):
         return props.get("type") == "double"
@@ -279,6 +300,13 @@ def auto_connect_cells(cells: dict, in_bounds_fn) -> None:
             new_props = dict(props)
             new_props["half"] = new_props.get("half", "bottom")
             new_props["shape"] = _compute_stair_shape(cells, in_bounds_fn, x, y, z, new_props)
+            cells[(x, y, z)] = (name, new_props, nbt)
+        elif name == "apoc_facility:blood_decal":
+            new_props = dict(props)
+            new_props["amount"] = new_props.get("amount", "1")
+            for dname, dx, dz in dirs:
+                nb, _ = nb_cell(x + dx, y, z + dz)
+                new_props[dname] = "true" if nb == "apoc_facility:blood_decal" else "false"
             cells[(x, y, z)] = (name, new_props, nbt)
 
 

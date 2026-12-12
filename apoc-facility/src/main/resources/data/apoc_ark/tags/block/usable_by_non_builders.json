@@ -11,6 +11,9 @@
     "apoc_facility:military_tent_wall",
     "apoc_facility:heavy_bunker_door",
     "apoc_facility:hermetic_blast_door",
-    "apoc_facility:heavy_bulkhead_door"
+    "apoc_facility:heavy_bulkhead_door",
+    "apoc_facility:hospital_swing_door",
+    "apoc_facility:cleanroom_airlock_door",
+    "apoc_facility:quarantine_tarp"
   ]
 }

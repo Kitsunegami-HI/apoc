@@ -35,6 +35,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -197,7 +198,22 @@ public final class RuinProcessor extends StructureProcessor {
                 if (s.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER) door(i, s);
                 return;
             }
-            if (s.hasProperty(PowerState.STATE) && !s.is(FacilityBlocks.SAFEHOUSE_GENERATOR.get())) s = s.setValue(PowerState.STATE, chance(0.7) ? PowerState.BROKEN : PowerState.OFF);
+            if (s.hasProperty(PowerState.STATE) && !s.is(FacilityBlocks.SAFEHOUSE_GENERATOR.get())) {
+                if (s.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)) {
+                    if (s.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.LOWER) {
+                        PowerState ruined = chance(0.7) ? PowerState.BROKEN : PowerState.OFF;
+                        states[i] = s.setValue(PowerState.STATE, ruined);
+                        BlockPos above = at(i).above();
+                        BlockState aboveState = get(above);
+                        if (aboveState != null && aboveState.is(s.getBlock())
+                                && aboveState.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER) {
+                            states[index(above)] = aboveState.setValue(PowerState.STATE, ruined);
+                        }
+                    }
+                    return;
+                }
+                s = s.setValue(PowerState.STATE, chance(0.7) ? PowerState.BROKEN : PowerState.OFF);
+            }
             if (s.hasProperty(FixedWeaponBlock.BROKEN)) s = s.setValue(FixedWeaponBlock.BROKEN, chance(0.8));
             if (s.hasProperty(SandbagBlock.DAMAGED)) s = s.setValue(SandbagBlock.DAMAGED, chance(0.7));
             // A stocked one is a container, and those are left as they are.

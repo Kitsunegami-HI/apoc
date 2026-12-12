@@ -1,0 +1,233 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "amount": "1"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_a"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_a",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_a",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_a",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_b"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_b",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_b",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_b",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_c"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_c",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_c",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_1_c",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "amount": "2"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_a"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_a",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_a",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_a",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_b"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_b",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_b",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_b",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_c"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_c",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_c",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_2_c",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "amount": "3"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_a"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_a",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_a",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_a",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_b"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_b",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_b",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_b",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_c"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_c",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_c",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_core_3_c",
+          "y": 270
+        }
+      ]
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_edge_a"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_b"
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_c"
+        }
+      ]
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_edge_a",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_b",
+          "y": 90
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_c",
+          "y": 90
+        }
+      ]
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_edge_a",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_b",
+          "y": 180
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_c",
+          "y": 180
+        }
+      ]
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": [
+        {
+          "model": "apoc_facility:block/blood_decal_edge_a",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_b",
+          "y": 270
+        },
+        {
+          "model": "apoc_facility:block/blood_decal_edge_c",
+          "y": 270
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "variants": {
+    "facing=north,condition=empty": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_empty",
+      "y": 0
+    },
+    "facing=north,condition=stocked": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_stocked",
+      "y": 0
+    },
+    "facing=north,condition=collapsed": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_collapsed",
+      "y": 0
+    },
+    "facing=east,condition=empty": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_empty",
+      "y": 90
+    },
+    "facing=east,condition=stocked": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_stocked",
+      "y": 90
+    },
+    "facing=east,condition=collapsed": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_collapsed",
+      "y": 90
+    },
+    "facing=south,condition=empty": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_empty",
+      "y": 180
+    },
+    "facing=south,condition=stocked": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_stocked",
+      "y": 180
+    },
+    "facing=south,condition=collapsed": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_collapsed",
+      "y": 180
+    },
+    "facing=west,condition=empty": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_empty",
+      "y": 270
+    },
+    "facing=west,condition=stocked": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_stocked",
+      "y": 270
+    },
+    "facing=west,condition=collapsed": {
+      "model": "apoc_facility:block/pharmacy_glass_cabinet_collapsed",
+      "y": 270
+    }
+  }
+}
