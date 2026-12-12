@@ -65,13 +65,15 @@ public final class VoyageClouds {
         }
 
         /**
-         * As vanilla's translucent entities, but with the texture filtered smoothly: up close a texel of cloud is a block
-         * or so across, and vanilla's entity types draw it as a hard square.
+         * As vanilla's translucent items in the world: the texture filtered smoothly (up close a texel of cloud is a block
+         * or so across, and vanilla's entity types draw it as a hard square), and what is see-through once faded out
+         * (at the edges, coming and going) left out, depth and all: vanilla's translucent entities leave out only what
+         * the texture alone makes see-through, so a faded edge would still hide what is drawn behind it later.
          */
         RenderType renderType() {
             return RenderType.create(ApocArk.MODID + ":voyage_clouds_" + name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
                     RenderType.CompositeState.builder()
-                            .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                            .setShaderState(RenderStateShard.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL_SHADER)
                             .setTextureState(new RenderStateShard.TextureStateShard(texture(), true, false))
                             .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
                             .setCullState(RenderStateShard.NO_CULL)

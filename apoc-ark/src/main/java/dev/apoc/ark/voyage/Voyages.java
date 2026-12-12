@@ -184,6 +184,9 @@ public final class Voyages {
                 // Where it is now first, then that the voyage is over: clients never see it back where it set off from.
                 ArkPlaces.sendNow(server);
                 broadcast(server, Component.translatable("apoc_ark.voyage.moored", plan.toX(), plan.toZ()));
+                told = Optional.empty();
+                toldPercent = -1;
+                for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, Optional.empty(), -1, true);
                 plan = null;
             }
         }
@@ -282,7 +285,7 @@ public final class Voyages {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         WINDS.remove(player.getUUID());
         Optional<VoyagePlan> plan = plan(player.server);
-        send(player, plan, plan.map(p -> percent(player.server, destinationOf(p, ArkConfig.ship()))).orElse(-1));
+        send(player, plan, plan.map(p -> percent(player.server, destinationOf(p, ArkConfig.ship()))).orElse(-1), false);
     }
 
     /** A client drops its atmospheres on a change of dimension: the wind is put on again if they are aboard. */
@@ -306,12 +309,16 @@ public final class Voyages {
 
     // ---- Telling clients.
 
-    /** The voyage under way (none: moored), and how far its destination has been prepared (0–100; -1 with none). */
-    public record VoyagePayload(Optional<VoyagePlan> plan, int percent) implements CustomPacketPayload {
+    /**
+     * The voyage under way (none: moored), how far its destination has been prepared (0–100; -1 with none), and whether
+     * it has just moored at the end of one (not been called off or dropped).
+     */
+    public record VoyagePayload(Optional<VoyagePlan> plan, int percent, boolean moored) implements CustomPacketPayload {
         public static final Type<VoyagePayload> TYPE = new Type<>(ApocArk.id("voyage"));
         public static final StreamCodec<ByteBuf, VoyagePayload> STREAM_CODEC = StreamCodec.composite(
                 ByteBufCodecs.optional(VoyagePlan.STREAM_CODEC), VoyagePayload::plan,
                 ByteBufCodecs.VAR_INT, VoyagePayload::percent,
+                ByteBufCodecs.BOOL, VoyagePayload::moored,
                 VoyagePayload::new);
 
         @Override
@@ -328,7 +335,7 @@ public final class Voyages {
         @SubscribeEvent
         static void register(RegisterPayloadHandlersEvent event) {
             event.registrar("1").playToClient(VoyagePayload.TYPE, VoyagePayload.STREAM_CODEC,
-                    (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.voyage.VoyageClient.receive(p.plan(), p.percent())));
+                    (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.voyage.VoyageClient.receive(p.plan(), p.percent(), p.moored())));
         }
     }
 
@@ -336,12 +343,12 @@ public final class Voyages {
         int percent = plan.map(p -> percent(server, destinationOf(p, ArkConfig.ship()))).orElse(-1);
         told = plan;
         toldPercent = percent;
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, plan, percent);
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, plan, percent, false);
     }
 
-    private static void send(ServerPlayer player, Optional<VoyagePlan> plan, int percent) {
+    private static void send(ServerPlayer player, Optional<VoyagePlan> plan, int percent, boolean moored) {
         if (player.connection == null || !player.connection.hasChannel(VoyagePayload.TYPE)) return;
-        PacketDistributor.sendToPlayer(player, new VoyagePayload(plan, percent));
+        PacketDistributor.sendToPlayer(player, new VoyagePayload(plan, percent, moored));
     }
 
     /** For the GameTests: what the server last told clients about the voyage. */

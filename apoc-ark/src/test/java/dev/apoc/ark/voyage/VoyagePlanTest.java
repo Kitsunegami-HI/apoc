@@ -70,7 +70,7 @@ class VoyagePlanTest {
         VoyagePlan arriving = PLAN.spiralFrom(told);
         assertEquals(told, arriving.spiralStart());
         assertEquals(VoyagePlan.Phase.ARRIVING, arriving.phase(told + 1));
-        assertTrue(arriving.spiralTicks() >= VoyagePlan.MIN_SPIRAL_TICKS && arriving.spiralTicks() <= VoyagePlan.MAX_SPIRAL_TICKS);
+        assertTrue(arriving.spiralTicks() >= VoyagePlan.MIN_SPIRAL_TICKS);
         assertEquals(VoyagePlan.Phase.ARRIVED, arriving.phase(arriving.arrives()));
         VoyagePlan.Point end = arriving.at(arriving.arrives() - 0.01);
         assertEquals(3100, end.x(), 0.01);

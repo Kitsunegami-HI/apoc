@@ -35,8 +35,8 @@ public record VoyagePlan(ResourceKey<Level> surface, int fromX, int fromZ, int t
                          double holdRadius, int accelTicks, int spiralTicks, long spiralStart) {
     /** Ticks it takes to gather speed. */
     public static final int ACCEL_TICKS = 400;
-    /** The shortest and longest the spiral in may take. */
-    public static final int MIN_SPIRAL_TICKS = 400, MAX_SPIRAL_TICKS = 3000;
+    /** The shortest the spiral in takes. */
+    public static final int MIN_SPIRAL_TICKS = 400;
     /**
      * The spiral in takes this many times as long as it would take to cross the circle's radius at speed: long enough
      * that, as it turns in, it never goes faster than it did on the circle (2.45 or more does; the radius closes as a
@@ -84,7 +84,7 @@ public record VoyagePlan(ResourceKey<Level> surface, int fromX, int fromZ, int t
 
     /** How long the spiral in takes from a circle of {@code radius}, at {@code speed} blocks a tick. */
     static int spiralFor(double radius, double speed) {
-        return (int) Mth.clamp(Math.round(SPIRAL_RADII * radius / speed), MIN_SPIRAL_TICKS, MAX_SPIRAL_TICKS);
+        return (int) Math.max(MIN_SPIRAL_TICKS, Math.min(Integer.MAX_VALUE / 2, Math.round(SPIRAL_RADII * radius / speed)));
     }
 
     /** The same plan, spiralling in from {@code tick} on, or on reaching the circle if that is later. */

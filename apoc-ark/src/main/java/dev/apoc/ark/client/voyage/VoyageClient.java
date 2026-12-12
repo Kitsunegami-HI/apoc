@@ -45,13 +45,11 @@ public final class VoyageClient {
 
     private VoyageClient() {}
 
-    /** The server says what voyage is under way, and how far its destination has been prepared. */
-    public static void receive(Optional<VoyagePlan> voyage, int prepared) {
-        VoyagePlan before = plan;
+    /** The server says what voyage is under way, how far its destination has been prepared, and whether it has just moored. */
+    public static void receive(Optional<VoyagePlan> voyage, int prepared, boolean moored) {
         plan = voyage.orElse(null);
         percent = prepared;
-        // It has moored: not been called off, nor dropped by a change of config.
-        if (before != null && plan == null && before.arrives() >= 0 && time() >= before.arrives() - 40 && aboard()) horn(0.5f);
+        if (moored && aboard()) horn(0.5f);
     }
 
     public static @Nullable VoyagePlan plan() {
@@ -84,13 +82,15 @@ public final class VoyageClient {
             return;
         }
         double world = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        if (Double.isNaN(clock) || Math.abs(world - clock) > 40) {
+        if (Double.isNaN(clock) || world - clock > 200) {
             clock = world;
             return;
         }
+        // On with the frames, drawn towards the world's time; but never back: ahead of a server that has fallen behind,
+        // it slows down or waits.
         var rate = mc.level.tickRateManager();
-        if (!mc.isPaused() && rate.runsNormally()) clock += seconds * rate.tickrate();
-        clock += (world - clock) * Math.min(1, seconds * 2);
+        double next = clock + (!mc.isPaused() && rate.runsNormally() ? seconds * rate.tickrate() : 0);
+        clock = Math.max(clock, next + (world - next) * Math.min(1, seconds * 2));
     }
 
     /** Where the hull's middle seems to hang over the surface now: where the plan has got to, or where it is moored. */
