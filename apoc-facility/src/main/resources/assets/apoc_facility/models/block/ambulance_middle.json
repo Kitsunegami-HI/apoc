@@ -3,8 +3,11 @@
   "textures": {
     "particle": "apoc_facility:block/ambulance_body",
     "s": "apoc_facility:block/ambulance_body",
-    "w": "apoc_facility:block/clinical_tile",
-    "d": "apoc_facility:block/dark_iron"
+    "u": "apoc_facility:block/ambulance_roof",
+    "d": "apoc_facility:block/dark_iron",
+    "k": "apoc_facility:block/ambulance_wheel",
+    "t": "apoc_facility:block/dark_iron",
+    "e": "apoc_facility:block/ambulance_body_emblem"
   },
   "elements": [
     {
@@ -12,24 +15,24 @@
       "to": [16, 16, 16],
       "faces": {
         "north": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#w"
+          "uv": [0, 0, 16, 13],
+          "texture": "#s"
         },
         "south": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#w"
+          "uv": [0, 0, 16, 13],
+          "texture": "#s"
         },
         "east": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
+          "uv": [0, 0, 16, 13],
+          "texture": "#e"
         },
         "west": {
-          "uv": [0, 0, 16, 16],
-          "texture": "#s"
+          "uv": [0, 0, 16, 13],
+          "texture": "#e"
         },
         "up": {
           "uv": [0, 0, 16, 16],
-          "texture": "#w"
+          "texture": "#u"
         },
         "down": {
           "uv": [0, 0, 16, 16],
@@ -38,15 +41,15 @@
       }
     },
     {
-      "from": [2, 16, 4],
-      "to": [14, 17, 12],
+      "from": [3, 16, 4],
+      "to": [13, 17, 12],
       "faces": {
         "north": {
-          "uv": [2, 0, 14, 0],
+          "uv": [3, 0, 13, 0],
           "texture": "#d"
         },
         "south": {
-          "uv": [2, 0, 14, 0],
+          "uv": [3, 0, 13, 0],
           "texture": "#d"
         },
         "east": {
@@ -58,11 +61,11 @@
           "texture": "#d"
         },
         "up": {
-          "uv": [2, 4, 14, 12],
+          "uv": [3, 4, 13, 12],
           "texture": "#d"
         },
         "down": {
-          "uv": [2, 4, 14, 12],
+          "uv": [3, 4, 13, 12],
           "texture": "#d"
         }
       }
