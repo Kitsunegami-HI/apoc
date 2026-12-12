@@ -53,7 +53,8 @@ import org.slf4j.Logger;
  * Development only (not in the jar): a short voyage of the ark, at its true speed, photographed from the deck and over
  * the side as it counts down, sets off, sails, holds over its destination (the ground there held back on purpose),
  * and moors; and once from the ground, the silhouette going over ({@code ./gradlew :apoc-ark:runClient
- * -ParkScenes=voyage_flight}). A default world (seed 1); the ark sails 600 blocks east of the world spawn. Pictures go
+ * -ParkScenes=voyage_flight}). A default world (seed 1); the ark sails 1200 blocks east of the world spawn, then
+ * 1800 further at 30 blocks a second, photographed straight down every 15 seconds: the ground must keep up. Pictures go
  * to {@code screenshots/voyage_flight/}, each with the frame times before it and the server's tick time in the log;
  * the server's tick and the destination's preparation are logged every five seconds under way.
  */
@@ -64,12 +65,15 @@ public final class VoyageFlightScenes {
     private static final boolean ENABLED = MODE.equals(System.getProperty("apoc.ark.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
     /** How far east it sails; how long it counts down (shorter than the default, for the scene); at the default speed. */
-    private static final int EAST = 600, DEPART = 600;
+    private static final int EAST = 1200, DEPART = 600;
+    /** Then a fast voyage, to see the ground keep up: this far further east, at this speed (blocks a second). */
+    private static final int FAST_EAST = 1800;
+    private static final double FAST_SPEED = 30;
     /** Ticks to settle at a lookout before the picture; frames the times are taken over. */
     private static final int SETTLE = 50, FRAMES = 60;
 
     /** A lookout: aboard, relative to the hull's bottom middle; or on the ground, south of where the ark seems to be. */
-    private enum Where { DECK, SIDE, GROUND }
+    private enum Where { DECK, SIDE, DOWN, GROUND }
 
     /** A picture: when (the client's view of the voyage), from where, with the screen's line or without anything on it. */
     private record Shot(String name, Predicate<Double> when, Where where, boolean hud) {}
@@ -86,12 +90,22 @@ public final class VoyageFlightScenes {
             new Shot("09-arriving-side", t -> plan() != null && plan().phase(t) == VoyagePlan.Phase.ARRIVING && t >= plan().spiralStart() + plan().spiralTicks() / 2,
                     Where.SIDE, false),
             new Shot("10-moored-side", t -> plan() == null, Where.SIDE, false),
-            new Shot("11-moored-deck", t -> true, Where.DECK, true));
+            new Shot("11-moored-deck", t -> true, Where.DECK, true),
+            new Shot("12-fast-15s-down", t -> fast(t, 300), Where.DOWN, false),
+            new Shot("13-fast-30s-down", t -> fast(t, 600), Where.DOWN, false),
+            new Shot("14-fast-45s-down", t -> fast(t, 900), Where.DOWN, false),
+            new Shot("15-fast-60s-down", t -> fast(t, 1200), Where.DOWN, false));
+
+    /** Whether the fast voyage has been under way for {@code ticks}. */
+    private static boolean fast(double t, int ticks) {
+        VoyagePlan p = plan();
+        return p != null && p.speed() > 1 && t >= p.departs() + ticks;
+    }
 
     private enum Stage { TITLE, LOADING, PREPARING, SHOOTING, DONE }
 
     private static Stage stage = Stage.TITLE;
-    private static int index, settled, waited;
+    private static int index, settled, waited, logged;
     private static boolean sent, shoot;
     private static volatile boolean ready, arrived;
     private static volatile @Nullable Vec3 eye;
@@ -167,7 +181,19 @@ public final class VoyageFlightScenes {
         LOG.info("apoc-ark voyage_flight: ordered from {} {}: {}", home.centerX(), home.centerZ(), order.plan().map(Object::toString).orElse(String.valueOf(order.refusal())));
     }
 
+    /** Off again, fast, and further: the ground ahead must keep coming. */
+    private static void orderFast(MinecraftServer server) {
+        ArkConfig.overrideVoyage(new ArkConfig.Voyage(100, FAST_SPEED, 0, ArkConfig.Voyage.DEFAULT.holdRadius()));
+        LandingArea home = LandingArea.current(server).orElseThrow();
+        Voyages.Order order = Voyages.start(server, home.centerX() + FAST_EAST, home.centerZ());
+        LOG.info("apoc-ark voyage_flight: fast, from {} {}: {}", home.centerX(), home.centerZ(), order.plan().map(Object::toString).orElse(String.valueOf(order.refusal())));
+    }
+
     private static void shooting() {
+        if (++logged % 100 == 0) {
+            LOG.info("apoc-ark voyage_flight: the ground below: {} pending nodes, {} quads last frame, shown afresh {} times; {}", FarTerrain.pendingNodes(),
+                    FarTerrain.lastQuads(), ArkSights.shows(), FarTerrain.meshStats());
+        }
         Shot shot = SHOTS.get(index);
         MinecraftServer server = MC.getSingleplayerServer();
         double now = VoyageClient.time();
@@ -212,7 +238,11 @@ public final class VoyageFlightScenes {
             // The deck is the hull's bottom layer. Over it near the rim (a little above the glass), between the arrivals hall
             // and the infirmary, looking out to the south-east; or out past the rim to the south, looking down.
             from = hull.add(where == Where.DECK ? new Vec3(23, 4.6, 23) : new Vec3(0, 2, 58));
-            to = hull.add(where == Where.DECK ? new Vec3(100, -45, 100) : new Vec3(0, -330, 200));
+            to = hull.add(switch (where) {
+                case DECK -> new Vec3(100, -45, 100);
+                case DOWN -> new Vec3(0, -330, 58.5);
+                default -> new Vec3(0, -330, 200);
+            });
         }
         Vec3 d = to.subtract(from);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
@@ -256,6 +286,7 @@ public final class VoyageFlightScenes {
         }
         sent = false;
         if (shot.name().startsWith("08")) MC.getSingleplayerServer().execute(() -> LandingPregen.busyForTests(false));
+        if (shot.name().startsWith("11")) MC.getSingleplayerServer().execute(() -> orderFast(MC.getSingleplayerServer()));
         if (++index >= SHOTS.size()) {
             stage = Stage.DONE;
             LOG.info("apoc-ark voyage_flight done: {} pictures in {}", SHOTS.size(), dir);

@@ -101,6 +101,18 @@ public final class VoyageClient {
         return new Vec3(at.x(), place.over().getY(), at.z());
     }
 
+    /**
+     * How fast the hull's middle seems to be moving over the surface now, in blocks a second; null while it is not
+     * (moored, counting down, or over another surface).
+     */
+    public static @Nullable Vec3 velocity(ArkPlace place) {
+        VoyagePlan p = plan;
+        if (p == null || !p.surface().equals(place.surface())) return null;
+        VoyagePlan.Point at = p.at(time());
+        if (at.vx() == 0 && at.vz() == 0) return null;
+        return new Vec3(at.vx() * 20, 0, at.vz() * 20);
+    }
+
     /** Whether the player is aboard: in the ark's dimension. */
     static boolean aboard() {
         var level = Minecraft.getInstance().level;
