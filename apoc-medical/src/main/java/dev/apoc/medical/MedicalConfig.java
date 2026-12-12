@@ -94,6 +94,9 @@ public final class MedicalConfig {
     static final Setting<Integer> DOWNED_SECONDS = whole("downedSeconds", 180, 90, 60, 1, 3600,
             "How long a downed player lasts before bleeding out, in seconds (design doc: 90).");
 
+    static final Setting<Integer> UNCONSCIOUS_SECONDS = whole("unconsciousSeconds", 60, 30, 20, 1, 3600,
+            "How long a player knocked unconscious (head at zero) lasts before bleeding out, in seconds.");
+
     public static final Setting<Integer> RESCUE_SECONDS = whole("rescueSeconds", 3, 5, 5, 1, 600,
             "How long one rescuer holds the use key on a downed player to get them up, in seconds (design doc: 5).",
             "Several rescuers add up; the downed clock stands still while anyone is at it.");
@@ -142,6 +145,17 @@ public final class MedicalConfig {
             "With the chest heavily hurt, sprinting this many seconds in a row leaves the player out of breath.");
     public static final Setting<Integer> BREATHLESS_FOR = whole("breathlessSeconds", 2, 3, 4, 0, 600,
             "How long out of breath lasts, in seconds: no sprinting.");
+    public static final Setting<Double> PAIN_SHOCK_THRESHOLD = number("painShock", 10.0, 7.0, 6.0, 0.0, 100.0,
+            "Net pain from which the player blacks out in pain shock.");
+    public static final ModConfigSpec.IntValue PAIN_SHOCK_SECONDS = BUILDER
+            .comment("How long a pain shock blackout lasts, in seconds.")
+            .defineInRange("painShockSeconds", 10, 1, 120);
+    public static final ModConfigSpec.IntValue PAIN_SHOCK_COOLDOWN = BUILDER
+            .comment("Seconds after waking from a blackout before pain shock can strike again.")
+            .defineInRange("painShockCooldownSeconds", 30, 1, 600);
+    public static final ModConfigSpec.DoubleValue PAIN_SPREAD = BUILDER
+            .comment("Max degrees of extra gun spread from severe pain.")
+            .defineInRange("painSpread", 3.0, 0.0, 45.0);
 
     static {
         BUILDER.pop();
@@ -178,6 +192,12 @@ public final class MedicalConfig {
             "main one goes by the player's main hand setting.");
     public static final Setting<Double> DROP_BOTH_ARMS = number("dropBothArms", 0.2, 0.4, 0.4, 0.0, 1.0,
             "The same chance with both arms disabled.");
+    public static final ModConfigSpec.DoubleValue FRACTURE_FALL_FACTOR = BUILDER
+            .comment("Fall damage multiplier with an untreated leg fracture.")
+            .defineInRange("fractureFallFactor", 1.5, 1.0, 5.0);
+    public static final ModConfigSpec.DoubleValue FRACTURE_LOUDNESS = BUILDER
+            .comment("How loud a fractured leg shifting on a jump or fall is, in blocks.")
+            .defineInRange("fractureLoudness", 14.0, 0.0, 256.0);
 
     static {
         BUILDER.pop();
@@ -339,6 +359,11 @@ public final class MedicalConfig {
     /** How long a downed player lasts before bleeding out, in ticks. */
     public static int downedTicks() {
         return 20 * value(DOWNED_SECONDS);
+    }
+
+    /** How long an unconscious (head-at-zero) player lasts before bleeding out, in ticks. */
+    public static int unconsciousTicks() {
+        return 20 * value(UNCONSCIOUS_SECONDS);
     }
 
     public static boolean naturalRegeneration() {

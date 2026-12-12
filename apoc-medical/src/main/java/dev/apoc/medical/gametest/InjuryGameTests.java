@@ -146,12 +146,13 @@ public final class InjuryGameTests {
         h.succeed();
     }
 
-    /** Bleeding that empties the head kills, by bleeding. */
+    /** Bleeding that empties the head kills once lethal (or without downed), by bleeding. */
     @GameTest(template = EMPTY)
     public static void bleedingTheHeadKills(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         body.set(Part.HEAD, 0.1f);
+        body.setLethal(true);
         Bodies.apply(player, body);
         body.addWound(Part.HEAD, Injuries.HEAVY_BLEED, 1);
         Conditions.bleed(player);

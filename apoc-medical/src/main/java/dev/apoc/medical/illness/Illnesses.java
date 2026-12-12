@@ -4,6 +4,8 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Body;
+import dev.apoc.medical.drug.Drug;
+import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.radiation.Radiation;
@@ -78,6 +80,8 @@ public final class Illnesses {
     public static Map<Symptom, Integer> symptoms(Body body) {
         Map<Symptom, Integer> worst = new EnumMap<>(Symptom.class);
         byId.forEach((id, illness) -> illness.symptoms(stage(body, id)).forEach((symptom, level) -> worst.merge(symptom, level, Math::max)));
+        int drugNausea = Math.round(Drugs.level(body, Drug.EffectTypes.NAUSEA, null));
+        if (drugNausea > 0) worst.merge(Symptom.NAUSEA, Math.min(Symptom.BAD, drugNausea), Math::max);
         return worst;
     }
 

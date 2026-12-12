@@ -6,11 +6,13 @@ import dev.apoc.medical.ApocMedical;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
+import net.neoforged.neoforge.event.entity.EntityEvent;
 import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -54,6 +56,10 @@ public final class DownedRules {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (Downed.out(event.getEntity())) {
+            event.setCanceled(true);
+            return;
+        }
         if (!Downed.is(event.getEntity())) return;
         boolean block = event.getLevel().getBlockState(event.getPos()).is(ApocTags.Blocks.INTERACTABLE_WHILE_DOWNED);
         boolean item = event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED);
@@ -69,12 +75,14 @@ public final class DownedRules {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
-        if (Downed.is(event.getEntity()) && !event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED)) event.setCanceled(true);
+        Player player = event.getEntity();
+        if (Downed.out(player) || Downed.is(player) && !event.getItemStack().is(ApocTags.Items.USABLE_WHILE_DOWNED)) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void startUsing(LivingEntityUseItemEvent.Start event) {
-        if (event.getEntity() instanceof Player player && Downed.is(player) && !event.getItem().is(ApocTags.Items.USABLE_WHILE_DOWNED)) {
+        if (event.getEntity() instanceof Player player && (Downed.out(player)
+                || Downed.is(player) && !event.getItem().is(ApocTags.Items.USABLE_WHILE_DOWNED))) {
             event.setCanceled(true);
         }
     }
@@ -91,87 +99,96 @@ public final class DownedRules {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void attack(AttackEntityEvent event) {
-        if (Downed.is(event.getEntity())) event.setCanceled(true);
+        if (blocked(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void hitBlock(PlayerInteractEvent.LeftClickBlock event) {
-        if (Downed.is(event.getEntity())) event.setCanceled(true);
+        if (blocked(event.getEntity())) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void breakBlock(BlockEvent.BreakEvent event) {
-        if (Downed.is(event.getPlayer())) event.setCanceled(true);
+        if (blocked(event.getPlayer())) event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void placeBlock(BlockEvent.EntityPlaceEvent event) {
-        if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+        if (event.getEntity() instanceof Player player && blocked(player)) event.setCanceled(true);
     }
 
-    /** Swapping hands: never while downed. The client holds the key back as well. */
+    /** Swapping hands: never while downed or out cold. The client holds the key back as well. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void swapHands(LivingSwapItemsEvent.Hands event) {
-        if (event.getEntity() instanceof Player player && Downed.is(player)) event.setCanceled(true);
+        if (event.getEntity() instanceof Player player && blocked(player)) event.setCanceled(true);
     }
 
     /**
-     * No containers while downed. Opening one cannot be cancelled, so one that opens anyway (a whitelisted block, a
-     * mod's own screen) is shut at once. The player's own inventory is not a container here.
+     * No containers while downed or out cold. Opening one cannot be cancelled, so one that opens anyway (a whitelisted
+     * block, a mod's own screen) is shut at once. The player's own inventory is not a container here.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void openContainer(PlayerContainerEvent.Open event) {
-        if (event.getEntity() instanceof ServerPlayer player && Downed.is(player) && player.containerMenu != player.inventoryMenu) {
+        if (event.getEntity() instanceof ServerPlayer player && blocked(player) && player.containerMenu != player.inventoryMenu) {
             player.closeContainer();
         }
     }
 
     /**
-     * The crawl, on both sides and for every player a client can see, before the player's tick picks their pose: forced
-     * while downed or unable to stand ({@link Downed#crawls}), let go once up or dead.
+     * The crawl or flat lie, on both sides and for every player a client can see, before the player's tick picks their
+     * pose: forced while downed, out cold, or unable to stand, let go once up or dead.
      */
     @SubscribeEvent
     static void holdCrawl(PlayerTickEvent.Pre event) {
-        Player player = event.getEntity();
-        Downed.crawl(player, Downed.crawls(player) && player.isAlive());
+        Downed.pose(event.getEntity());
     }
 
     /**
-     * After the player's tick, on both sides: the crawl forced again (another mod's own crawl, such as TaCZ's, lets go of
-     * a forced crawling pose when it stops), no sprinting (a fallback: the crawl already keeps one from starting), and,
-     * for the downed, off any mount that does not carry the downed (one the rider steers would carry them about).
+     * After the player's tick, on both sides: the pose forced again (another mod's own crawl, such as TaCZ's, lets go
+     * of a forced pose when it stops), no sprinting, and, for the downed/fainted, off any mount that does not carry them.
      */
     @SubscribeEvent
     static void afterTick(PlayerTickEvent.Post event) {
         Player player = event.getEntity();
-        if (!Downed.crawls(player) || !player.isAlive()) return;
-        Downed.crawl(player, true);
-        if (player.isSprinting()) player.setSprinting(false);
-        if (player.isPassenger() && Downed.is(player)) player.stopRiding();
+        if (!player.isAlive()) return;
+        Downed.pose(player);
+        if ((Downed.crawls(player) || Downed.out(player)) && player.isSprinting()) player.setSprinting(false);
+        if (player.isPassenger() && blocked(player) && !Downed.carried(player)) player.stopRiding();
     }
 
-    /** No mounting while downed, on either side, but what carries the downed. Getting off is always allowed. */
+    @SubscribeEvent
+    static void flatSize(EntityEvent.Size event) {
+        if (event.getPose() == Pose.SLEEPING && event.getEntity() instanceof Player player && Downed.liesFlat(player)) {
+            event.setNewSize(Downed.FLAT_SIZE);
+        }
+    }
+
+    /** No mounting while downed or out cold, on either side, but what carries the downed. Getting off is always allowed. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void mount(EntityMountEvent event) {
-        if (event.isMounting() && event.getEntityMounting() instanceof Player player && Downed.is(player)
+        if (event.isMounting() && event.getEntityMounting() instanceof Player player && blocked(player)
                 && !event.getEntityBeingMounted().getType().is(ApocTags.Entities.CARRIES_DOWNED)) event.setCanceled(true);
     }
 
-    /** A final death lets go of the crawl before vanilla lays the player down to die. */
+    /** A final death lets go of any forced pose before vanilla lays the player down to die. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void died(LivingDeathEvent event) {
-        if (event.getEntity() instanceof Player player) Downed.crawl(player, false);
+        if (event.getEntity() instanceof Player player) Downed.pose(player);
     }
 
     /** Server side only: clients do not have the action whitelist, so a client-side post is left to the server. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void action(PlayerActionEvent event) {
-        if (event.player() instanceof ServerPlayer player && Downed.is(player) && !DownedActions.allowed(event.action())) {
+        if (event.player() instanceof ServerPlayer player && (Downed.out(player) || Downed.is(player) && !DownedActions.allowed(event.action()))) {
             event.deny(Component.translatable("apoc_medical.downed.refused"));
         }
     }
 
+    private static boolean blocked(Player player) {
+        return Downed.is(player) || Downed.out(player);
+    }
+
     private static boolean refusesEntity(Player player, Entity target) {
-        return Downed.is(player) && !target.getType().is(ApocTags.Entities.INTERACTABLE_WHILE_DOWNED);
+        return Downed.out(player) || Downed.is(player) && !target.getType().is(ApocTags.Entities.INTERACTABLE_WHILE_DOWNED);
     }
 }

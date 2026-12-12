@@ -54,19 +54,20 @@ public final class SurgeryGameTests {
     public static void kitOnAPart(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
-        ItemStack kits = new ItemStack(MedicalItems.SURGERY_KIT.get(), 2);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(kits.getCount() == 2, "a kit with nothing to operate on was spent");
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kit.getDamageValue() == 0, "a kit with nothing to operate on was spent");
         body.addWound(Part.LEFT_LEG, Injuries.HEAVY_BLEED, 1);
         body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
         body.wound(Part.LEFT_LEG, Injuries.FRACTURE).setTreated(true);
         body.addWound(Part.LEFT_LEG, Injuries.BURN, 1);
         body.addWound(Part.RIGHT_LEG, Injuries.FRACTURE, 0.5f);
-        kits.finishUsingItem(h.getLevel(), player);
+        kit.finishUsingItem(h.getLevel(), player);
         h.assertTrue(body.wounds(Part.LEFT_LEG).keySet().equals(java.util.Set.of(Injuries.BURN)), "the left leg should be left with a burn: " + body);
-        h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.FRACTURE) != null && kits.getCount() == 1, "one kit did two parts: " + body);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(body.wounds(Part.RIGHT_LEG).isEmpty() && kits.isEmpty(), "a second kit did not do the right leg: " + body);
+        h.assertTrue(body.wound(Part.RIGHT_LEG, Injuries.FRACTURE) != null && kit.getDamageValue() == 1, "one kit did two parts: " + body);
+        kit.setDamageValue(kit.getMaxDamage() - 1);
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wounds(Part.RIGHT_LEG).isEmpty() && kit.isEmpty(), "a second use did not do the right leg or spend the kit: " + body);
         leave(player);
         h.succeed();
     }
@@ -80,13 +81,13 @@ public final class SurgeryGameTests {
         Drugs.administer(player, player, KIT, Part.LEFT_LEG);
         h.assertTrue(body.wounds(Part.LEFT_LEG).isEmpty() && !body.stabilized(), "on the leg: " + body);
         body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
-        ItemStack kits = new ItemStack(MedicalItems.SURGERY_KIT.get(), 3);
-        kits.finishUsingItem(h.getLevel(), player);
+        ItemStack kit = new ItemStack(MedicalItems.SURGERY_KIT.get());
+        kit.finishUsingItem(h.getLevel(), player);
         h.assertTrue(body.stabilized() && !body.wounds(Part.LEFT_LEG).isEmpty(), "in hand, the lethal wound should come first: " + body);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(body.wounds(Part.LEFT_LEG).isEmpty() && kits.getCount() == 1, "in hand, the leg should come second: " + body);
-        kits.finishUsingItem(h.getLevel(), player);
-        h.assertTrue(kits.getCount() == 1, "a kit on a stopped lethal wound was spent");
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(body.wounds(Part.LEFT_LEG).isEmpty() && kit.getDamageValue() == 2, "in hand, the leg should come second: " + body);
+        kit.finishUsingItem(h.getLevel(), player);
+        h.assertTrue(kit.getDamageValue() == 2, "a kit on a stopped lethal wound was spent");
         leave(player);
         h.succeed();
     }

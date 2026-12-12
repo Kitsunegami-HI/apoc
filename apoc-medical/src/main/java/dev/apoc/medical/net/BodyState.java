@@ -38,22 +38,29 @@ public record BodyState(List<PartState> parts, Feel feel, DownState down) implem
     }
 
     /**
-     * Downed and the lethal wound. Clocks in whole seconds, so the state changes once a second rather than every tick.
+     * Downed, unconscious or blacked out, and the lethal wound. Clocks in whole seconds, so the state changes once a
+     * second rather than every tick.
      *
      * @param downedSeconds seconds left before bleeding out while down
+     * @param faintSeconds  seconds left before waking from a temporary blackout (0 when not fainted)
      * @param lethalSeconds seconds left before the lethal wound drains away once up (0 while down)
-     * @param rescue        how far along getting this player up is, 0–1
+     * @param rescue        how far along getting this player up or waking them is, 0–1
      */
-    public record DownState(boolean downed, int downedSeconds, boolean lethal, int lethalSeconds, boolean stabilized, float rescue) {
-        public static final DownState NONE = new DownState(false, 0, false, 0, false, 0);
-        static final StreamCodec<RegistryFriendlyByteBuf, DownState> STREAM_CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, DownState::downed,
-                ByteBufCodecs.VAR_INT, DownState::downedSeconds,
-                ByteBufCodecs.BOOL, DownState::lethal,
-                ByteBufCodecs.VAR_INT, DownState::lethalSeconds,
-                ByteBufCodecs.BOOL, DownState::stabilized,
-                ByteBufCodecs.FLOAT, DownState::rescue,
-                DownState::new);
+    public record DownState(boolean downed, boolean unconscious, int downedSeconds, int faintSeconds, boolean lethal, int lethalSeconds, boolean stabilized, float rescue) {
+        public static final DownState NONE = new DownState(false, false, 0, 0, false, 0, false, 0);
+        static final StreamCodec<RegistryFriendlyByteBuf, DownState> STREAM_CODEC = StreamCodec.of(
+                (buf, s) -> {
+                    buf.writeBoolean(s.downed);
+                    buf.writeBoolean(s.unconscious);
+                    buf.writeVarInt(s.downedSeconds);
+                    buf.writeVarInt(s.faintSeconds);
+                    buf.writeBoolean(s.lethal);
+                    buf.writeVarInt(s.lethalSeconds);
+                    buf.writeBoolean(s.stabilized);
+                    buf.writeFloat(s.rescue);
+                },
+                buf -> new DownState(buf.readBoolean(), buf.readBoolean(), buf.readVarInt(), buf.readVarInt(),
+                        buf.readBoolean(), buf.readVarInt(), buf.readBoolean(), buf.readFloat()));
     }
 
     /**

@@ -79,8 +79,8 @@ public final class MedicalScreen extends UiScreen {
     private final LocalPlayer player;
     private final AbstractClientPlayer patient;
     private final @Nullable Scan scan;
-    /** Whether the patient lies on a surgery bed, so can be operated on. */
-    private boolean onBed;
+    /** Whether the patient lies on a surgery bed, so can be operated on; whether the viewer is downed (give-up button). */
+    private boolean onBed, wasDown;
     private Part picked = Part.CHEST;
     private @Nullable Component notice;
     private long noticed;
@@ -97,6 +97,8 @@ public final class MedicalScreen extends UiScreen {
         this.player = player;
         this.patient = patient;
         this.scan = scan;
+        this.onBed = Lying.is(patient);
+        this.wasDown = patient == player && Downed.is(player);
         if (patient != player) PacketDistributor.sendToServer(new BodyWatch.Look(patient.getId()));
     }
 
@@ -147,11 +149,18 @@ public final class MedicalScreen extends UiScreen {
             operate = addRenderableWidget(new UiButton(below.bottom(BUTTON), Component.translatable("apoc_medical.screen.operate"),
                     b -> PacketDistributor.sendToServer(new TreatPackets.Operate(patient.getId(), picked.id()))));
             below = below.withoutBottom(BUTTON + gap);
+        } else if (wasDown) {
+            addRenderableWidget(new UiButton(below.bottom(BUTTON), Component.translatable("apoc_medical.screen.give_up"),
+                    b -> {
+                        PacketDistributor.sendToServer(new TreatPackets.GiveUp());
+                        onClose();
+                    }));
+            below = below.withoutBottom(BUTTON + gap);
         }
         details = addRenderableWidget(new TextBlock(below));
         addRenderableWidget(new PartList(list.withoutTop(HEADING), this::state, () -> picked, p -> picked = p));
         addRenderableWidget(ItemGrid.playerInventory(pack.x(), pack.y(), player.getInventory())
-                .draggable(!Downed.is(player))
+                .draggable(!Downed.is(player) && !Downed.out(player))
                 .dimmed(slot -> !player.getInventory().getItem(slot).isEmpty() && drug(player.getInventory().getItem(slot)) == null));
         whole = addRenderableWidget(new TextBlock(rest.withoutTop(HEADING).withoutBottom(MONITOR + gap)));
         addDrawn((g, x, y, t) -> draw(g));
@@ -314,7 +323,7 @@ public final class MedicalScreen extends UiScreen {
         UiDraw.fill(g, bar.withoutTop(2).top(1), skin.colour(UiSkin.DIVIDER));
         if (notice != null && Util.getMillis() - noticed < NOTICE) {
             UiDraw.textIn(g, notice, said, skin.colour(UiSkin.NEGATIVE), UiDraw.Align.RIGHT);
-        } else if (!Downed.is(player)) {
+        } else if (!Downed.is(player) && !Downed.out(player)) {
             UiDraw.textIn(g, Component.translatable("apoc_medical.screen.hint"), said, skin.colour(UiSkin.MUTED), UiDraw.Align.RIGHT);
         }
     }
@@ -378,7 +387,10 @@ public final class MedicalScreen extends UiScreen {
         List<TextBlock.Line> lines = new ArrayList<>();
         BodyState.DownState down = body.down();
         if (down.downed()) {
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.downed", HudMath.clock(down.downedSeconds())), UiSkin.NEGATIVE));
+            lines.add(TextBlock.Line.of(Component.translatable(down.unconscious() ? "apoc_medical.hud.unconscious" : "apoc_medical.hud.downed",
+                    HudMath.clock(down.downedSeconds())), UiSkin.NEGATIVE));
+        } else if (down.faintSeconds() > 0) {
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.hud.fainted", HudMath.clock(down.faintSeconds())), UiSkin.NEGATIVE));
         } else if (down.lethal()) {
             lines.add(TextBlock.Line.of(down.stabilized() ? Component.translatable("apoc_medical.hud.lethal.stabilized")
                     : Component.translatable("apoc_medical.hud.lethal", HudMath.clock(down.lethalSeconds())), UiSkin.NEGATIVE));
@@ -431,8 +443,11 @@ public final class MedicalScreen extends UiScreen {
     public void tick() {
         if (patient != player && (patient.isRemoved() || !patient.isAlive()
                 || player.distanceTo(patient) > MedicalConfig.value(MedicalConfig.TREAT_RANGE))) onClose();
-        if (Lying.is(patient) == onBed || state() == null) return;
-        onBed = !onBed;
+        boolean bed = Lying.is(patient);
+        boolean down = patient == player && Downed.is(player);
+        if ((bed == onBed && down == wasDown) || state() == null) return;
+        onBed = bed;
+        wasDown = down;
         rebuildWidgets();
         if (onBed) for (Part p : Part.ALL) if (operable(p)) {
             picked = p;

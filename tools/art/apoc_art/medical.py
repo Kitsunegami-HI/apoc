@@ -11,7 +11,8 @@ import math
 from pathlib import Path
 
 from . import palette as P
-from .icons import MEDICAL, RED, bandage, ink_outline, painkiller, tourniquet
+from .ferry import WHITE_COPPER
+from .icons import MEDICAL, RED, bandage, ink_outline, painkiller, tourniquet, write_items
 from .palette import ramp
 from .px import CLEAR, Canvas, mix
 
@@ -288,15 +289,287 @@ def herbal_tea() -> Canvas:
     return c
 
 
+def hemostatic_gel() -> Canvas:
+    """A pressurized applicator tube of clotting gel: white barrel, narrow nozzle, plunger rod, red label band."""
+    w, m, r, k = P.CALCITE, P.IRON, RED, P.CHARCOAL
+    c = Canvas(16, 16)
+    # Diagonal applicator tube from bottom-left (plunger) to top-right (nozzle).
+    for y in range(16):
+        for x in range(16):
+            a = x - y          # along axis: negative top-left? Wait: x-y positive is right-up (nozzle at top-right: x=13,y=2 -> a=11; bottom-left x=2,y=13 -> a=-11)
+            t = x + y - 15     # across axis: 0 on main anti-diagonal (Wait: nozzle at (13,2) has x+y=15 -> t=0; (2,13) has x+y=15 -> t=0!)
+            if abs(t) > 3:
+                continue
+            tone = 5 if t < -1 else 4 if t < 1 else 3 if t < 2 else 2
+            if a >= 9:
+                # Narrow nozzle tip
+                if abs(t) > 1 or a > 12:
+                    continue
+                col = r[tone] if a >= 11 else w[min(6, tone)]
+            elif a <= -9:
+                # Plunger handle at bottom-left
+                if abs(t) > 2 and a > -11:
+                    continue
+                if a <= -11 and abs(t) <= 2:
+                    col = k[tone]
+                elif abs(t) <= 1 and a >= -11:
+                    col = m[tone]
+                else:
+                    continue
+            elif -8 <= a <= 8:
+                if abs(t) == 3 and abs(a) == 8:
+                    continue
+                if -1 <= a <= 3:
+                    col = r[min(4, tone - 1)]
+                else:
+                    col = w[min(6, tone + 1)]
+            else:
+                continue
+            c.put(x, y, col)
+    ink_outline(c)
+    return c
+
+
+def suture_kit() -> Canvas:
+    """A makeshift linen roll tied with twine, open at one side to show a steel needle and clamp."""
+    l, t, m, r = P.LINEN, TWINE, P.IRON, RED
+    c = Canvas(16, 16)
+    # Steel needle & clamp poking out top-right.
+    for x, y, i in ((10, 2, 6), (11, 2, 5), (12, 3, 5), (13, 4, 4), (11, 3, 4), (12, 4, 3), (9, 3, 4)):
+        c.put(x, y, m[i])
+    x0, x1, y0, y1 = 2, 12, 4, 13
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            s = _pillow(x, y, x0, y0, x1, y1)
+            c.put(x, y, l[2 + round(s * 4)])
+    # Flap fold.
+    for x in range(x0 + 1, x1):
+        c.put(x, 7, l[2])
+        c.put(x, 6, l[5])
+    # Twine wrap & knot.
+    for y in range(y0, y1 + 1):
+        c.put(5, y, t[3] if y % 2 else t[2])
+    c.put(4, 9, t[2])
+    c.put(6, 9, t[2])
+    # Small red cloth tab.
+    for x in (8, 9, 10):
+        c.put(x, 10, r[3])
+        c.put(x, 11, r[2])
+    ink_outline(c)
+    return c
+
+
+def trauma_kit() -> Canvas:
+    """A precision steel-and-white-copper surgical hard case with twin latches and a wide red band."""
+    m, k, r = WHITE_COPPER, P.IRON, RED
+    c = Canvas(16, 16)
+    x0, x1, y0, y1 = 1, 14, 4, 14
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            i = 6 if y == y0 else 5 if y < 8 else 4 if y < 12 else 3
+            if x >= x1 - 1 and y > y0:
+                i -= 1
+            c.put(x, y, m[i])
+    # Lid seam and reinforced corner plates.
+    for x in range(x0, x1 + 1):
+        c.put(x, 8, k[2])
+    for x, y in ((x0 + 1, y0), (x1 - 1, y0), (x0 + 1, y1), (x1 - 1, y1)):
+        c.put(x, y, k[4])
+    # Wide red band.
+    for y in range(y0, y1 + 1):
+        for x in (7, 8):
+            c.put(x, y, r[3] if y < 8 else r[2])
+    # Heavy latches.
+    for x in (3, 4, 11, 12):
+        c.put(x, 8, k[6] if x in (3, 11) else k[4])
+        c.put(x, 9, k[3])
+    # Handle.
+    for x in range(5, 11):
+        c.put(x, 1, k[5] if x < 8 else k[4])
+    for y in (2, 3):
+        c.put(5, y, k[4])
+        c.put(10, y, k[3])
+    ink_outline(c)
+    return c
+
+
+def civilian_kit() -> Canvas:
+    """A small flat white plastic first-aid box with a thin red stripe."""
+    w, r, m = P.CALCITE, RED, P.IRON
+    c = Canvas(16, 16)
+    x0, x1, y0, y1 = 2, 13, 4, 13
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            t = _pillow(x, y, x0, y0, x1, y1)
+            c.put(x, y, w[3 + round(t * 3)])
+    # Seam & clasp.
+    for x in range(x0, x1 + 1):
+        c.put(x, 8, w[2])
+    c.put(7, 8, m[4])
+    c.put(8, 8, m[3])
+    # Thin red stripe across the front.
+    for x in range(x0 + 1, x1):
+        c.put(x, 10, r[3])
+    # Small handle slot at top.
+    for x in range(6, 10):
+        c.put(x, 3, w[4])
+    ink_outline(c)
+    return c
+
+
+def tactical_kit() -> Canvas:
+    """A compact charcoal nylon rip-away IFAK pouch with webbing and a bright red pull handle."""
+    k, l, r = P.CHARCOAL, P.LEATHER, RED
+    c = Canvas(16, 16)
+    x0, x1, y0, y1 = 3, 12, 3, 14
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            t = _pillow(x, y, x0, y0, x1, y1)
+            c.put(x, y, k[2 + round(t * 3)])
+    # Tan leather/webbing cross straps.
+    for x in range(x0 + 1, x1):
+        c.put(x, 7, l[3] if x % 2 else l[2])
+        c.put(x, 11, l[3] if x % 2 else l[2])
+    # Red rip-away handle loop at top.
+    for x in range(6, 10):
+        c.put(x, 1, r[4])
+    c.put(6, 2, r[3])
+    c.put(9, 2, r[2])
+    # Red band badge on the front.
+    for x in range(5, 11):
+        c.put(x, 5, r[3])
+        c.put(x, 6, r[2])
+    ink_outline(c)
+    return c
+
+
+def medic_bag() -> Canvas:
+    """A bulky olive-green medical satchel with two vertical straps and a carry strap."""
+    o, s, m, r = P.OLIVE, A['strap'], P.IRON, RED
+    c = Canvas(16, 16)
+    x0, x1, y0, y1 = 1, 14, 4, 14
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            t = _pillow(x, y, x0, y0, x1, y1)
+            c.put(x, y, o[2 + round(t * 4)])
+    # Flap shadow.
+    for x in range(x0 + 1, x1):
+        c.put(x, 8, o[1])
+    # Two vertical straps with buckles.
+    for x in (4, 11):
+        for y in range(y0, y1 + 1):
+            c.put(x, y, s[2] if y > 8 else s[3])
+        c.put(x, 9, m[5])
+        c.put(x, 10, m[3])
+    # Red patch in the center.
+    for x in range(6, 10):
+        c.put(x, 6, r[4])
+        c.put(x, 7, r[3])
+    # Carry strap arching over the top.
+    for x in range(4, 12):
+        c.put(x, 2, s[4] if x < 8 else s[3])
+    c.put(3, 3, s[3])
+    c.put(12, 3, s[2])
+    ink_outline(c)
+    return c
+
+
+def first_aid_case() -> Canvas:
+    """A large orange-brown engineering trauma case with dark latches and a bold red band."""
+    o, k, r, m = SAFETY, P.CHARCOAL, RED, P.IRON
+    c = Canvas(16, 16)
+    x0, x1, y0, y1 = 1, 14, 4, 14
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            t = _pillow(x, y, x0, y0, x1, y1)
+            c.put(x, y, o[2 + round(t * 3)])
+    # Ribs on the rugged lid.
+    for x in range(3, 13, 3):
+        for y in range(5, 8):
+            c.put(x, y, o[5])
+    # Lid seam.
+    for x in range(x0, x1 + 1):
+        c.put(x, 9, k[2])
+    # Heavy charcoal latches.
+    for x in (3, 12):
+        c.put(x, 8, k[4])
+        c.put(x, 9, m[5])
+        c.put(x, 10, k[3])
+    # Red identification strip.
+    for x in range(5, 11):
+        c.put(x, 11, r[3])
+        c.put(x, 12, r[2])
+    # Handle.
+    for x in range(5, 11):
+        c.put(x, 2, k[4])
+    c.put(5, 3, k[3])
+    c.put(10, 3, k[2])
+    ink_outline(c)
+    return c
+
+
+def wooden_splint() -> Canvas:
+    """A rough wooden board splint bound with two twine wraps."""
+    w, t = P.WOOD, TWINE
+    c = Canvas(16, 16)
+    half = 1.7
+    STRAPS = (-5.2, 3.4)
+    for y in range(16):
+        for x in range(16):
+            px, py = x + 0.5 - 8, y + 0.5 - 8
+            along = (px - py) / math.sqrt(2)
+            across = (px + py) / math.sqrt(2)
+            if abs(along) > 9.0 or abs(across) > half:
+                continue
+            i = 5 if across < -1.0 else 2 if across > 1.0 else 4
+            if i == 4 and abs(along) > 8.2:
+                i = 3
+            col = w[i]
+            for s0 in STRAPS:
+                if s0 <= along <= s0 + 1.4:
+                    col = t[2 if across > 1.0 else 3]
+            c.put(x, y, col)
+    for s0 in STRAPS:
+        for y in range(16):
+            for x in range(16):
+                px, py = x + 0.5 - 8, y + 0.5 - 8
+                along = (px - py) / math.sqrt(2)
+                across = (px + py) / math.sqrt(2)
+                if s0 <= along <= s0 + 1.4 and half < abs(across) <= half + 0.8:
+                    c.put(x, y, t[4 if across < 0 else 2])
+    ink_outline(c)
+    return c
+
+
 ICONS = (
     ('bandage', '绷带', lambda: bandage(A)),
     ('tourniquet', '止血带', lambda: tourniquet(A)),
     ('painkiller', '止痛片', lambda: painkiller(A)),
     ('hemostatic_dressing', '止血敷料', hemostatic_dressing),
+    ('hemostatic_gel', '凝血凝胶', hemostatic_gel),
     ('burn_dressing', '烧伤敷料', burn_dressing),
     ('splint', '夹板', splint),
+    ('wooden_splint', '简易木夹板', wooden_splint),
+    ('civilian_kit', '民用急救盒', civilian_kit),
+    ('tactical_kit', '战术急救包', tactical_kit),
     ('field_kit', '野战急救包', field_kit),
+    ('medic_bag', '医务兵医疗袋', medic_bag),
+    ('first_aid_case', '全能急救箱', first_aid_case),
+    ('suture_kit', '简易缝合包', suture_kit),
     ('surgery_kit', '手术包', surgery_kit),
+    ('trauma_kit', '精密外科箱', trauma_kit),
     ('herbal_dressing', '草药敷料', herbal_dressing),
     ('herbal_tea', '草药茶', herbal_tea),
 )
@@ -304,7 +577,6 @@ ICONS = (
 
 
 def export(root: Path) -> list[Path]:
-    """apoc-medical's item icons: ``textures/item/<item>.png``."""
+    """apoc-medical's item icons and models."""
     from .export import assets
-    out = assets(root, 'medical', 'apoc_medical') / 'textures/item'
-    return [draw().save(out / f'{name}.png') for name, _, draw in ICONS]
+    return write_items(assets(root, 'medical', 'apoc_medical'), [(name, draw) for name, _, draw in ICONS])

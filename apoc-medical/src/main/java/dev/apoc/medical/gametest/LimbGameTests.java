@@ -5,6 +5,7 @@ import static dev.apoc.medical.gametest.TestPlayers.hurt;
 import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
@@ -17,6 +18,9 @@ import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Limbs;
 import dev.apoc.medical.net.BodySync;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -233,6 +237,48 @@ public final class LimbGameTests {
         body.addWound(Part.RIGHT_ARM, Injuries.FRACTURE, 1);
         Conditions.applyDebuffs(player);
         expectModifier(h, player, Attributes.ATTACK_DAMAGE, Limbs.TREMOR, -4);
+        leave(player);
+        h.succeed();
+    }
+
+    /**
+     * Jumping or falling on a fractured leg strains the leg, multiplies fall damage, adds pain, and posts a fracture
+     * noise event; splinting lowers the fall multiplier and jump noise.
+     */
+    @GameTest(template = EMPTY)
+    public static void fracturedLegJumpAndFall(GameTestHelper h) {
+        ServerPlayer player = survivor(h);
+        Body body = Bodies.of(player);
+        body.addWound(Part.LEFT_LEG, Injuries.FRACTURE, 1);
+        List<NoiseEvent> heard = new ArrayList<>();
+        Consumer<NoiseEvent> listener = e -> {
+            if (e.source() == player && e.kind().equals(Limbs.FRACTURE_NOISE)) heard.add(e);
+        };
+        NeoForge.EVENT_BUS.addListener(listener);
+        try {
+            float legBefore = body.hp(Part.LEFT_LEG);
+            player.jumpFromGround();
+            h.assertTrue(body.hp(Part.LEFT_LEG) < legBefore, "jumping on a fractured leg did not hurt it");
+            h.assertTrue(body.wound(Part.LEFT_LEG, Injuries.PAIN) != null, "jumping on a fractured leg did not add pain");
+            h.assertTrue(heard.size() == 1 && heard.getFirst().loudness() >= 13f, "jump fracture noise missing: " + heard);
+
+            float hpBefore = body.hp(Part.LEFT_LEG);
+            hurt(player, player.damageSources().fall(), 4);
+            // 4 * 1.5 = 6 split evenly between both legs -> 3 on each leg.
+            expectPart(h, body, Part.LEFT_LEG, hpBefore - 3f);
+            h.assertTrue(heard.size() == 2, "fall fracture noise missing: " + heard);
+
+            body.removeWound(Part.RIGHT_LEG, Injuries.FRACTURE);
+            body.wound(Part.LEFT_LEG, Injuries.FRACTURE).setTreated(true);
+            float splintedBefore = body.hp(Part.LEFT_LEG);
+            hurt(player, player.damageSources().fall(), 4);
+            // Splinted: multiplier = 1 + 0.5 * 0.4 = 1.2 -> 4.8 split between both legs = 2.4 each.
+            expectPart(h, body, Part.LEFT_LEG, splintedBefore - 2.4f);
+            h.assertTrue(heard.size() == 3 && heard.getLast().loudness() < heard.getFirst().loudness(),
+                    "splinted fracture should be quieter: " + heard);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
         leave(player);
         h.succeed();
     }

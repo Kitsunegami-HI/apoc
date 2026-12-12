@@ -283,7 +283,64 @@ def warding_charm() -> Canvas:
 """, {'r': r[3], 'R': r[4], 'b': b[3], 'B': b[5], 'J': j[5], 'j': j[4], 'i': j[2]})
 
 
-ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, radiation_medicine, iv_bag,
+def rad_kit() -> Canvas:
+    """A compact orange-yellow pocket civil-defense case (AI-2 style), ajar to show colored pill tubes inside."""
+    z, k, w, r, b, g = HAZARD, P.CHARCOAL, P.CALCITE, RED, P.DENIM, HERB
+    c = Canvas(16, 16)
+    x0, x1, y0, y1 = 2, 13, 2, 13
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
+                continue
+            tone = 5 if x + y < 12 else 4 if x + y < 18 else 3
+            c.put(x, y, z[tone])
+    # Open lower compartment showing colorful tubes inside.
+    for y in range(6, 12):
+        for x in range(4, 12):
+            c.put(x, y, z[1])
+    for y in range(7, 11):
+        c.put(5, y, r[3] if y < 9 else r[2])
+        c.put(7, y, w[6] if y < 9 else w[4])
+        c.put(9, y, b[4] if y < 9 else b[3])
+        c.put(10, y, g[5] if y < 9 else g[3])
+    # Lid rib & black latch at bottom.
+    for x in range(4, 12):
+        c.put(x, 4, z[5])
+    c.put(7, 13, k[3])
+    c.put(8, 13, k[2])
+    ink_outline(c)
+    return c
+
+
+def chelating_injector() -> Canvas:
+    """A heavy-duty teal-and-charcoal chelating injector pen with an orange cap and hazard band."""
+    c = Canvas(16, 16)
+    t, k, s, z = P.TEAL, P.CHARCOAL, SAFETY, HAZARD
+    for y in range(16):
+        for x in range(16):
+            a, cr = x - y, x + y - 15
+            if not -13 <= a <= 13:
+                continue
+            wide = 3 if -8 <= a <= 8 else 2
+            if abs(cr) > wide or (abs(cr) == 3 and abs(a) == 8):
+                continue
+            tone = 5 if cr < -1 else 4 if cr < 1 else 3 if cr < 3 else 2
+            if a <= -9:
+                col = s[tone]
+            elif a <= -7:
+                col = s[tone - 1]
+            elif a >= 9:
+                col = k[tone]
+            elif -2 <= a <= 3:
+                col = z[min(5, tone)] if (a + 2) // 2 % 2 == 0 else k[1]
+            else:
+                col = t[min(6, tone + 1)]
+            c.put(x, y, col)
+    ink_outline(c)
+    return c
+
+
+ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag,
          antibiotics, disinfectant, health_scanner, inhibitor, purifying_core, warding_charm)
 
 

@@ -22,18 +22,29 @@ import net.minecraft.resources.ResourceLocation;
  * @param stabilizes it stops a lethal wound's drain: the chest is where it goes for that. Without anything else it is there
  *                   for, it is for that alone
  */
-public record PartRule(boolean anywhere, List<Part> parts, List<ResourceLocation> treats, List<ResourceLocation> seeks, List<ResourceLocation> cures, boolean stabilizes) {
-    static final StreamCodec<RegistryFriendlyByteBuf, PartRule> STREAM_CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, PartRule::anywhere,
-            ByteBufCodecs.<RegistryFriendlyByteBuf, Part>list().apply(ByteBufCodecs.idMapper(i -> Part.ALL[i], Part::ordinal).cast()), PartRule::parts,
-            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), PartRule::treats,
-            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), PartRule::seeks,
-            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list()), PartRule::cures,
-            ByteBufCodecs.BOOL, PartRule::stabilizes,
-            PartRule::new);
+public record PartRule(boolean anywhere, List<Part> parts, List<ResourceLocation> treats, List<ResourceLocation> seeks,
+        List<ResourceLocation> alsoTreats, List<ResourceLocation> cures, boolean stabilizes) {
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Part>> PART_LIST_CODEC =
+            ByteBufCodecs.<RegistryFriendlyByteBuf, Part>list().apply(ByteBufCodecs.idMapper(i -> Part.ALL[i], Part::ordinal).cast());
+    private static final StreamCodec<io.netty.buffer.ByteBuf, List<ResourceLocation>> ID_LIST_CODEC =
+            ResourceLocation.STREAM_CODEC.apply(ByteBufCodecs.list());
+
+    static final StreamCodec<RegistryFriendlyByteBuf, PartRule> STREAM_CODEC = StreamCodec.of(
+            (buf, rule) -> {
+                buf.writeBoolean(rule.anywhere);
+                PART_LIST_CODEC.encode(buf, rule.parts);
+                ID_LIST_CODEC.encode(buf, rule.treats);
+                ID_LIST_CODEC.encode(buf, rule.seeks);
+                ID_LIST_CODEC.encode(buf, rule.alsoTreats);
+                ID_LIST_CODEC.encode(buf, rule.cures);
+                buf.writeBoolean(rule.stabilizes);
+            },
+            buf -> new PartRule(buf.readBoolean(), PART_LIST_CODEC.decode(buf), ID_LIST_CODEC.decode(buf),
+                    ID_LIST_CODEC.decode(buf), ID_LIST_CODEC.decode(buf), ID_LIST_CODEC.decode(buf), buf.readBoolean()));
 
     static PartRule of(Drug drug) {
-        return new PartRule(drug.target() != Drug.Target.PART, drug.parts(), drug.treats(), drug.seeks(), drug.cures(), drug.has(Drug.EffectTypes.STABILIZE));
+        return new PartRule(drug.target() != Drug.Target.PART, drug.parts(), drug.treats(), drug.seeks(), drug.alsoTreats(), drug.cures(),
+                drug.has(Drug.EffectTypes.STABILIZE));
     }
 
     /** Whether it would stop a lethal wound's drain on {@code part}. */
@@ -56,6 +67,9 @@ public record PartRule(boolean anywhere, List<Part> parts, List<ResourceLocation
         }
         if (state.disabled()) return Component.translatable("apoc_medical.drug.part_disabled");
         if (part == Part.CHEST && lethal) return Component.translatable("apoc_medical.drug.lethal_chest");
+        for (BodyState.WoundState w : state.wounds()) {
+            if (alsoTreats.contains(w.injury()) && !w.treated()) return null;
+        }
         return state.hp() < state.max() ? null : Component.translatable("apoc_medical.drug.part_full");
     }
 }

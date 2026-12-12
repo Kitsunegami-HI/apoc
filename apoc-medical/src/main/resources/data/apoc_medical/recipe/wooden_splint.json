@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {"item": "minecraft:stick"},
+    {"item": "minecraft:stick"},
+    {"item": "minecraft:string"},
+    {"item": "minecraft:string"}
+  ],
+  "result": {"id": "apoc_medical:wooden_splint", "count": 1}
+}

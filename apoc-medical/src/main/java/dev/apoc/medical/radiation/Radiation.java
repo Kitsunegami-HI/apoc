@@ -51,8 +51,9 @@ public final class Radiation {
         body.setDose(RADIATION, dose(body) - amount);
     }
 
-    /** How sick of it the body is: 1–3, 0 for not yet. */
+    /** How sick of it the body is: 1–3, 0 for not yet or suppressed by a rad kit. */
     public static int stage(Body body) {
+        if (Drugs.level(body, Drug.EffectTypes.SUPPRESS_RADIATION, null) >= 0.5f) return 0;
         float dose = dose(body);
         if (dose <= 0) return 0;
         if (dose >= MedicalConfig.value(MedicalConfig.DOSE_SEVERE)) return 3;
@@ -78,7 +79,8 @@ public final class Radiation {
     public static void second(ServerPlayer player, Body body, double around) {
         if (!Subsystem.RADIATION.on()) body.setDose(RADIATION, 0);
         expose(player, (float) around);
-        if (!(dose(body) > 0) || dose(body) < MedicalConfig.value(MedicalConfig.DOSE_LETHAL) || player.getAbilities().invulnerable) return;
+        if (!(dose(body) > 0) || dose(body) < MedicalConfig.value(MedicalConfig.DOSE_LETHAL)
+                || Drugs.level(body, Drug.EffectTypes.SUPPRESS_RADIATION, null) >= 0.5f || player.getAbilities().invulnerable) return;
         DamagePipeline.kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DEATH)));
     }
 }

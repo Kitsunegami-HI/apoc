@@ -4,9 +4,11 @@ import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
+import dev.apoc.medical.drug.Lying;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
@@ -17,6 +19,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -49,6 +52,10 @@ public final class Downed {
     public static final ResourceKey<DamageType> BLEED_OUT = ResourceKey.create(Registries.DAMAGE_TYPE, ApocMedical.id("bleed_out"));
     /** No jumping: the crawling pose alone does not stop a jump in the open (in vanilla only a low ceiling does). */
     static final AttributeModifier NO_JUMP = new AttributeModifier(ApocMedical.id("downed_no_jump"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    /** No moving while unconscious or in shock. */
+    static final AttributeModifier NO_MOVE = new AttributeModifier(ApocMedical.id("downed_no_move"), -1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+    /** Hitbox while lying flat on the ground without a bed block: wide enough to be looked at and rescued. */
+    public static final EntityDimensions FLAT_SIZE = EntityDimensions.fixed(1, 0.5f).withEyeHeight(0.3f);
 
     /**
      * Players whose crawl apoc-medical forced, so that only that forced pose is ever let go: one set for each side. In
@@ -57,23 +64,33 @@ public final class Downed {
      */
     private static final Set<Player> CRAWLING_SERVER = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
     private static final Set<Player> CRAWLING_CLIENT = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<Player> SLEEPING_SERVER = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Set<Player> SLEEPING_CLIENT = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private Downed() {}
 
     /**
-     * Downs the player: the chest at zero, the lethal wound taken (afresh, if they had one: a new clock, any surgery kit's
-     * work undone), the mark set and sent to clients, the clock started, whatever they were using dropped (eating,
-     * drawing a bow, raising a shield), any open container shut and any mount left, {@link DownedEvent.Down} posted. Nothing if already
-     * down. Does not write vanilla health; the caller does.
+     * Downs the player (chest at zero, crawling): see {@link #enter(ServerPlayer, Body, DamageSource, boolean)}.
      */
     public static void enter(ServerPlayer player, Body body, DamageSource cause) {
+        enter(player, body, cause, false);
+    }
+
+    /**
+     * Downs the player: either chest-downed (crawling, 90s) or unconscious coma (head at zero, lying flat, 30s,
+     * immobilized). Gives a lethal wound, syncs clients, stops active item use and containers, and posts
+     * {@link DownedEvent.Down}. Nothing if already downed.
+     */
+    public static void enter(ServerPlayer player, Body body, DamageSource cause, boolean unconscious) {
         if (body.downed()) return;
-        body.set(Part.CHEST, 0);
+        if (!unconscious) body.set(Part.CHEST, 0);
         body.setDowned(true);
+        body.setUnconscious(unconscious);
+        body.setFaintTicks(0);
         body.setLethal(true);
         body.setStabilized(false);
-        body.setDownedTicks(MedicalConfig.downedTicks());
-        crawl(player, true);
+        body.setDownedTicks(unconscious ? MedicalConfig.unconsciousTicks() : MedicalConfig.downedTicks());
+        pose(player);
         Bodies.sync(player);
         player.stopUsingItem();
         if (player.containerMenu != player.inventoryMenu) player.closeContainer();
@@ -82,7 +99,31 @@ public final class Downed {
     }
 
     /**
-     * Gets the player up (a rescue, the command), with at least a tenth of the chest back; posts
+     * Temporarily knocks {@code player} out for {@code ticks} without downing them or giving a lethal wound.
+     * Nothing if already downed, dead, or {@link Subsystem#DOWNED} is off.
+     */
+    public static void faint(ServerPlayer player, Body body, int ticks) {
+        if (body.downed() || player.isDeadOrDying() || !Subsystem.DOWNED.on() || ticks <= 0) return;
+        body.setFaintTicks(Math.max(body.faintTicks(), ticks));
+        pose(player);
+        Bodies.sync(player);
+        player.stopUsingItem();
+        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+        if (player.isPassenger() && !carried(player)) player.stopRiding();
+    }
+
+    /** Wakes {@code player} from a temporary blackout and starts the pain shock cooldown. */
+    public static void wake(ServerPlayer player, Body body) {
+        if (body.downed()) return;
+        body.setFaintTicks(0);
+        body.setShockCooldown(20 * MedicalConfig.value(MedicalConfig.PAIN_SHOCK_COOLDOWN));
+        Rescue.forget(player);
+        pose(player);
+        Bodies.sync(player);
+    }
+
+    /**
+     * Gets the player up (a rescue, the command), with at least a tenth of the head and chest back; posts
      * {@link DownedEvent.Revive}. The lethal wound stays, its clock started afresh.
      *
      * @param rescuer who helped them up; null for on their own
@@ -91,12 +132,16 @@ public final class Downed {
         Body body = Bodies.of(player);
         if (!body.downed()) return;
         body.setDowned(false);
+        body.setUnconscious(false);
+        body.setFaintTicks(0);
         body.setDownedTicks(0);
         body.setLethalTicks(MedicalConfig.lethalWoundTicks());
         Rescue.forget(player);
-        body.set(Part.CHEST, Math.max(body.hp(Part.CHEST), body.max(Part.CHEST) * REVIVED_CHEST));
+        body.set(Part.HEAD, Math.max(body.hp(Part.HEAD), body.max(Part.HEAD) * REVIVED_CHEST));
+        float chestTarget = body.max(Part.CHEST) * REVIVED_CHEST;
+        if (body.hp(Part.CHEST) <= 0 || body.hp(Part.CHEST) > chestTarget) body.set(Part.CHEST, chestTarget);
         Bodies.apply(player, body);
-        crawl(player, crawls(player));
+        pose(player);
         Bodies.sync(player);
         NeoForge.EVENT_BUS.post(new DownedEvent.Revive(player, rescuer));
     }
@@ -107,18 +152,41 @@ public final class Downed {
         return body != null && body.downed();
     }
 
+    /** Whether the player is in a dying coma (downed with head at zero). Either side. */
+    public static boolean unconscious(Player player) {
+        Body body = Bodies.peek(player);
+        return body != null && body.unconscious();
+    }
+
+    /** Whether the player is temporarily blacked out without being downed. Either side. */
+    public static boolean fainted(Player player) {
+        Body body = Bodies.peek(player);
+        return body != null && body.fainted();
+    }
+
+    /** Whether the player is out cold (either dying coma or temporary blackout): lies flat, cannot move or act. Either side. */
+    public static boolean out(Player player) {
+        Body body = Bodies.peek(player);
+        return body != null && (body.unconscious() || body.fainted());
+    }
+
+    /** Whether the player should be forced into {@link Pose#SLEEPING} on the ground. Either side. */
+    public static boolean liesFlat(Player player) {
+        return out(player) && !carried(player) && !Lying.is(player);
+    }
+
     /** Whether the player rides something that carries the downed ({@code #apoc:carries_downed}). Either side. */
     public static boolean carried(Player player) {
         return player.getVehicle() != null && player.getVehicle().getType().is(ApocTags.Entities.CARRIES_DOWNED);
     }
 
     /**
-     * Whether the player crawls: downed, unless something carries them so ({@link #carried}), or unable to stand on two
-     * disabled legs (#112) while not riding anything (a mount or a seat carries them as it is). Either side; dead or alive.
+     * Whether the player crawls: downed (not unconscious), unless something carries them so ({@link #carried}), or unable
+     * to stand on two disabled legs (#112) while not riding anything (a mount or a seat carries them as it is). Either side; dead or alive.
      */
     public static boolean crawls(Player player) {
         Body body = Bodies.peek(player);
-        return body != null && (body.downed() ? !carried(player) : body.cannotStand() && !player.isPassenger());
+        return body != null && !out(player) && (body.downed() ? !carried(player) : body.cannotStand() && !player.isPassenger());
     }
 
     /**
@@ -151,10 +219,13 @@ public final class Downed {
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
-            crawl(player, crawls(player));
+            pose(player);
             if (body.downed()) {
                 if (Rescue.tick(player)) continue;
                 if (body.tickDowned()) bleedOut(player);
+            } else if (body.fainted()) {
+                if (Rescue.tickFainted(player)) continue;
+                if (body.tickFaint()) wake(player, body);
             } else if (body.lethal() && !body.stabilized()) {
                 drain(player, body);
             }
@@ -176,6 +247,36 @@ public final class Downed {
         }
     }
 
+    /** Updates crawl/flat-lying pose and immobilization modifiers for {@code player} on either side. */
+    public static void pose(Player player) {
+        boolean alive = player.isAlive();
+        boolean flat = alive && liesFlat(player);
+        boolean crawl = alive && !flat && crawls(player);
+        sleep(player, flat);
+        crawl(player, crawl);
+        if (!player.level().isClientSide) {
+            boolean out = alive && out(player);
+            hold(player.getAttribute(Attributes.MOVEMENT_SPEED), NO_MOVE, out);
+            hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, out || crawl);
+        }
+    }
+
+    /** Forces {@link Pose#SLEEPING} when lying flat unconscious/fainted, without touching surgery bed lying. */
+    private static void sleep(Player player, boolean on) {
+        Set<Player> sleeping = player.level().isClientSide ? SLEEPING_CLIENT : SLEEPING_SERVER;
+        if (on) {
+            if (player.getForcedPose() != Pose.SLEEPING) {
+                player.setForcedPose(Pose.SLEEPING);
+                sleeping.add(player);
+            }
+            if (!player.hasPose(Pose.SLEEPING)) player.setPose(Pose.SLEEPING);
+            if (player.isSprinting()) player.setSprinting(false);
+        } else if (sleeping.remove(player) && !Lying.is(player) && player.getForcedPose() == Pose.SLEEPING) {
+            player.setForcedPose(null);
+            if (player.hasPose(Pose.SLEEPING)) player.setPose(Pose.STANDING);
+        }
+    }
+
     /**
      * Puts the crawl on or takes it off, on either side: for the downed, and for players who cannot stand on two disabled
      * legs ({@link #crawls}). On: the forced crawling pose ({@link Pose#SWIMMING}, which on land is vanilla's one-block
@@ -194,10 +295,10 @@ public final class Downed {
             if (!player.hasPose(Pose.SWIMMING)) player.setPose(Pose.SWIMMING);
             if (player.isSprinting()) player.setSprinting(false);
         } else if (crawling.remove(player)) {
-            player.setForcedPose(null);
+            if (player.getForcedPose() == Pose.SWIMMING) player.setForcedPose(null);
             if (player.hasPose(Pose.SWIMMING)) player.setPose(Pose.STANDING);
         }
-        if (!player.level().isClientSide) hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, on);
+        if (!player.level().isClientSide && !out(player)) hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, on);
     }
 
     private static void hold(@Nullable AttributeInstance attribute, AttributeModifier modifier, boolean on) {

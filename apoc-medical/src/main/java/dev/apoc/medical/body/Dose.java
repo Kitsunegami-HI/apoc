@@ -13,6 +13,7 @@ public final class Dose {
     private final @Nullable Part part;
     private int age;
     private boolean treated;
+    private boolean aftermathStarted;
 
     public Dose(ResourceLocation drug, @Nullable Part part) {
         this.drug = drug;
@@ -48,6 +49,14 @@ public final class Dose {
         this.treated = treated;
     }
 
+    public boolean aftermathStarted() {
+        return aftermathStarted;
+    }
+
+    public void setAftermathStarted(boolean aftermathStarted) {
+        this.aftermathStarted = aftermathStarted;
+    }
+
     /** Whether this is {@code drug} on {@code part} (the same drug taken again refreshes it rather than adding up). */
     public boolean same(ResourceLocation drug, @Nullable Part part) {
         return this.drug.equals(drug) && this.part == part;
@@ -59,6 +68,7 @@ public final class Dose {
         if (part != null) tag.putString("part", part.id());
         tag.putInt("age", age);
         if (treated) tag.putBoolean("treated", true);
+        if (aftermathStarted) tag.putBoolean("aftermath", true);
         return tag;
     }
 
@@ -68,6 +78,7 @@ public final class Dose {
         Dose dose = new Dose(drug, tag.contains("part") ? Part.byId(tag.getString("part")) : null);
         dose.age = Math.max(0, tag.getInt("age"));
         dose.treated = tag.getBoolean("treated");
+        dose.aftermathStarted = tag.getBoolean("aftermath");
         return dose;
     }
 

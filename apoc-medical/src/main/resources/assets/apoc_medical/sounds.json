@@ -71,5 +71,27 @@
         "type": "event"
       }
     ]
+  },
+  "drug.inject": {
+    "subtitle": "subtitles.apoc_medical.drug.inject",
+    "sounds": [
+      {
+        "name": "minecraft:item.flintandsteel.use",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 1.6
+      }
+    ]
+  },
+  "fracture_strain": {
+    "subtitle": "subtitles.apoc_medical.fracture_strain",
+    "sounds": [
+      {
+        "name": "minecraft:entity.skeleton.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
   }
 }

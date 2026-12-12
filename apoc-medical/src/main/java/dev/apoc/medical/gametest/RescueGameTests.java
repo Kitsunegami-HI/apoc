@@ -5,6 +5,7 @@ import static dev.apoc.medical.gametest.TestPlayers.hurt;
 import static dev.apoc.medical.gametest.TestPlayers.leave;
 import static dev.apoc.medical.gametest.TestPlayers.survivor;
 
+import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.log.ViolationLog;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.Firsts;
@@ -16,6 +17,7 @@ import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.downed.Rescue;
+import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.net.BodyState;
@@ -23,13 +25,16 @@ import dev.apoc.medical.net.BodySync;
 import java.util.List;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.entity.vehicle.Minecart;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.core.BlockPos;
@@ -37,6 +42,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayerFactory;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -445,6 +451,7 @@ public final class RescueGameTests {
     public static void overturnedDeathStands(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         player.addTag(TestEvents.OVERTURN);
+        Bodies.of(player).setLethal(true);
         long logged = count();
         hurt(player, arrowAt(player, 1.6, 0, null), 10);
         h.assertFalse(player.isDeadOrDying(), "the stand-in totem did not keep the player alive");
@@ -461,6 +468,7 @@ public final class RescueGameTests {
     public static void overturnedDeathRefused(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         player.addTag(TestEvents.OVERTURN);
+        Bodies.of(player).setLethal(true);
         MedicalConfig.withPackRules(true, false, () -> hurt(player, arrowAt(player, 1.6, 0, null), 10));
         h.assertTrue(player.isDeadOrDying(), "with disableTotems a cancelled death still did not go ahead");
         leave(player);
@@ -485,6 +493,96 @@ public final class RescueGameTests {
         leave(saved);
         leave(refused);
         h.succeed();
+    }
+
+    /**
+     * Head at zero puts the player into a 30s unconscious coma (lying flat, immobilized, no whitelisted items); a second
+     * head hit kills, rescue revives head and chest to 10% with a lethal wound, and another hit to the head kills.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 160)
+    public static void headZeroEntersUnconsciousComa(GameTestHelper h) {
+        ServerPlayer execTarget = survivor(h), revived = survivor(h), rescuer = survivor(h);
+        hurt(execTarget, arrowAt(execTarget, 1.6, 0, null), 10);
+        Body execBody = Bodies.of(execTarget);
+        h.assertTrue(execBody.downed() && execBody.unconscious() && Downed.out(execTarget), "head=0 did not enter coma: " + execBody);
+        h.assertFalse(execTarget.isDeadOrDying(), "head=0 killed instead of entering coma");
+        h.assertTrue(execBody.downedTicks() == MedicalConfig.unconsciousTicks(), "coma clock wrong: " + execBody.downedTicks());
+        h.assertTrue(execTarget.getPose() == Pose.SLEEPING, "coma pose is not SLEEPING: " + execTarget.getPose());
+        h.assertTrue(execTarget.getAttributeValue(Attributes.MOVEMENT_SPEED) == 0, "coma did not immobilize");
+        execTarget.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MedicalItems.BANDAGE.get()));
+        h.assertTrue(NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickItem(execTarget, InteractionHand.MAIN_HAND)).isCanceled(),
+                "coma did not block usable_while_downed item");
+        h.assertTrue(PlayerActionEvent.check(execTarget, ResourceLocation.fromNamespaceAndPath("apoc_raid", "fire_signal")).isCanceled(),
+                "coma did not block downed action");
+        hurt(execTarget, arrowAt(execTarget, 0.25, 0, null), 5);
+        h.assertTrue(execTarget.isDeadOrDying(), "second head hit in coma did not kill");
+
+        hurt(revived, arrowAt(revived, 1.6, 0, null), 10);
+        holdUse(h, rescuer, revived);
+        h.succeedWhen(() -> {
+            Body body = Bodies.of(revived);
+            h.assertFalse(body.downed() || body.unconscious(), "coma player was not rescued");
+            h.assertTrue(body.lethal(), "revived coma player lacks lethal wound");
+            h.assertTrue(Math.abs(body.hp(Part.HEAD) - 0.7f) < 0.01f && Math.abs(body.hp(Part.CHEST) - 1.4f) < 0.01f,
+                    "revived coma head/chest not at 10%: " + body);
+            hurt(revived, arrowAt(revived, 1.6, 0, null), 1);
+            h.assertTrue(revived.isDeadOrDying(), "hitting revived lethal head did not kill outright");
+            leave(execTarget);
+            leave(revived);
+            leave(rescuer);
+        });
+    }
+
+    /** Give-up kills downed/coma players with bleed_out, and does nothing to a merely fainted player. */
+    @GameTest(template = EMPTY)
+    public static void giveUpKillsDownedOnly(GameTestHelper h) {
+        ServerPlayer fainted = survivor(h), coma = survivor(h);
+        Downed.faint(fainted, Bodies.of(fainted), 200);
+        h.assertTrue(Downed.fainted(fainted) && !Downed.is(fainted), "player did not faint");
+        if (Downed.is(fainted)) Downed.bleedOut(fainted);
+        h.assertFalse(fainted.isDeadOrDying(), "fainted player should not be downed for give-up");
+
+        hurt(coma, arrowAt(coma, 1.6, 0, null), 10);
+        h.assertTrue(Downed.is(coma) && Downed.unconscious(coma), "coma did not start");
+        Downed.bleedOut(coma);
+        h.assertTrue(coma.isDeadOrDying(), "bleedOut did not kill coma player");
+        TestEvents.Death death = TestEvents.death(coma);
+        h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.bleed_out"), "wrong death message: " + death);
+        leave(fainted);
+        leave(coma);
+        h.succeed();
+    }
+
+    /**
+     * Pain above the shock threshold puts the player in a 10s blackout (lying flat, no lethal wound) that wakes on its
+     * own with a cooldown, or wakes early when a teammate holds Use.
+     */
+    @GameTest(template = EMPTY, timeoutTicks = 120)
+    public static void painShockFaintsAndWakes(GameTestHelper h) {
+        ServerPlayer shocked = survivor(h), helped = survivor(h), helper = survivor(h);
+        Body sb = Bodies.of(shocked);
+        for (Part p : new Part[] {Part.LEFT_LEG, Part.RIGHT_LEG, Part.LEFT_ARM, Part.RIGHT_ARM}) sb.addWound(p, Injuries.FRACTURE, 1);
+        h.runAtTickTime(3, () -> {
+            h.assertTrue(sb.fainted() && !sb.downed() && !sb.lethal(), "severe pain did not trigger temporary faint: " + sb);
+            h.assertTrue(shocked.getPose() == Pose.SLEEPING, "fainted player not lying flat: " + shocked.getPose());
+            sb.removeWoundsIf((id, w) -> true);
+            sb.setFaintTicks(2);
+        });
+        h.runAtTickTime(7, () -> {
+            h.assertFalse(sb.fainted(), "fainted player did not wake up when timer ended");
+            h.assertTrue(sb.shockCooldown() > 0 && shocked.getPose() == Pose.STANDING, "waking did not set cooldown or stand up: " + shocked.getPose());
+        });
+
+        Downed.faint(helped, Bodies.of(helped), 200);
+        h.onEachTick(() -> {
+            if (h.getTick() % 4 == 0 && Downed.fainted(helped)) helper.interactOn(helped, InteractionHand.MAIN_HAND);
+        });
+        h.succeedWhen(() -> {
+            h.assertFalse(Downed.fainted(helped) || Bodies.of(helped).lethal(), "helper did not wake fainted player cleanly");
+            leave(shocked);
+            leave(helped);
+            leave(helper);
+        });
     }
 
     private static long count() {

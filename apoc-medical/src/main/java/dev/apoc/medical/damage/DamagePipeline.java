@@ -68,6 +68,7 @@ public final class DamagePipeline {
         DamageSource source = event.getSource();
         if (source.is(MedicalTags.PASSTHROUGH)) {
             body.fitTo(before - toBody);
+            if (before - toBody <= 0) body.setFatal(true);
         } else {
             Hits.Hit hit = Hits.of(player, event.getContainer());
             Infection.exposed(player, body, source, hit);
@@ -106,6 +107,7 @@ public final class DamagePipeline {
     public static void book(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
         if (!(amount > 0)) return;
         boolean wasDowned = body.downed();
+        boolean wasLethal = body.lethal();
         float[] perPart = new float[Part.COUNT];
         int most = 0;
         for (int i = 0; i < Part.COUNT; i++) {
@@ -116,16 +118,21 @@ public final class DamagePipeline {
         float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
                 : hitWhole(body, amount);
         if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, Gunfire.already(player, source, perPart), perPart, player.getRandom());
-        if (body.dead()) return;
+        if (body.dead() && (wasDowned || wasLethal || !Subsystem.DOWNED.on())) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
         boolean lingering = source.is(MedicalTags.LINGERING);
-        if (wasDowned && direct) {
-            body.setFatal(true);
-        } else if (body.lethal() && !wasDowned && toChest > 0 && !lingering) {
-            body.setFatal(true);
-        } else if (body.hp(Part.CHEST) <= 0 && !wasDowned) {
-            if (direct || body.lethal() || !Subsystem.DOWNED.on()) body.setFatal(true);
-            else Downed.enter(player, body, source);
+        boolean headDown = body.hp(Part.HEAD) <= 0;
+        boolean chestDown = body.hp(Part.CHEST) <= 0;
+        if (wasDowned) {
+            if (direct || headDown) body.setFatal(true);
+        } else if (wasLethal) {
+            if (headDown || chestDown || (toChest > 0 || perPart[Part.HEAD.ordinal()] > 0) && !lingering) body.setFatal(true);
+        } else if (headDown) {
+            if (direct || !Subsystem.DOWNED.on()) body.setFatal(true);
+            else Downed.enter(player, body, source, true);
+        } else if (chestDown) {
+            if (direct || !Subsystem.DOWNED.on()) body.setFatal(true);
+            else Downed.enter(player, body, source, false);
         }
     }
 
@@ -280,7 +287,7 @@ public final class DamagePipeline {
         event.setCanceled(true);
         ViolationLog.record(UNEXPLAINED_DEATH, "{} would have died of {} with the head still holding; downed instead",
                 player.getScoreboardName(), source.getMsgId());
-        Downed.enter(player, body, source);
+        Downed.enter(player, body, source, body.hp(Part.HEAD) <= 0);
         Bodies.apply(player, body);
     }
 

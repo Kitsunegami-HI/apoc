@@ -14,6 +14,7 @@ import dev.apoc.medical.body.Part;
 import dev.apoc.medical.body.Wound;
 import dev.apoc.medical.damage.DamagePipeline;
 import dev.apoc.medical.damage.Reconciler;
+import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
@@ -132,7 +133,7 @@ public final class Drugs {
         for (Part part : Part.ALL) {
             if (on(body, id, part) || whyNot(body, drug, part) != null) continue;
             float score = PartRule.of(drug).stops(part, body.lethal(), body.stabilized()) ? Float.POSITIVE_INFINITY
-                    : looks ? woundScore(body, drug, part) : -body.fraction(part);
+                    : looks ? woundScore(body, drug, part) : healScore(body, drug, part);
             if (score > bestScore) {
                 bestScore = score;
                 best = part;
@@ -177,6 +178,16 @@ public final class Drugs {
             }
         }
         return score;
+    }
+
+    /** Healing kits prefer missing health, with a bonus when the part also has an untreated wound in {@code alsoTreats}. */
+    private static float healScore(Body body, Drug drug, Part part) {
+        float bonus = 0;
+        for (ResourceLocation injury : drug.alsoTreats()) {
+            Wound w = body.wound(part, injury);
+            if (w != null && !w.treated()) bonus += 2f;
+        }
+        return -body.fraction(part) + bonus;
     }
 
     private static boolean on(Body body, ResourceLocation id, @Nullable Part part) {
@@ -228,6 +239,7 @@ public final class Drugs {
         for (Dose d : body.drugs()) if (d.same(id, on.part())) existing = d;
         if (existing != null) {
             if (existing.age() > drug.curve().full()) existing.setAge(drug.curve().full());
+            existing.setAftermathStarted(false);
         } else {
             body.drugs().add(new Dose(id, on.part()));
         }
@@ -280,12 +292,38 @@ public final class Drugs {
                 if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
                 float purged = drug.level(Drug.EffectTypes.PURGE_RADIATION) + drug.level(Drug.EffectTypes.DRIP);
                 if (purged > 0) Radiation.purge(body, purged);
+                float faint = drug.level(Drug.EffectTypes.FAINT);
+                if (faint > 0) Downed.faint(player, body, Math.round(faint));
                 drug.illnesses().forEach((illness, stage) -> Illnesses.cure(body, illness, stage));
                 if (infected && !body.infected() && !body.carrier()) Milestones.grant(player, Firsts.CURE);
             }
+            int curveEnd = drug.curve().length();
+            if (!drug.curve().indefinite() && dose.age() >= curveEnd + drug.aftermathTicks()) {
+                it.remove();
+                continue;
+            }
+            if (!drug.curve().indefinite() && dose.age() >= curveEnd) {
+                if (!dose.aftermathStarted()) {
+                    dose.setAftermathStarted(true);
+                    for (Drug.Aftermath a : drug.aftermath()) {
+                        if (a.type().equals(Drug.EffectTypes.FAINT)) Downed.faint(player, body, Math.round(a.level()));
+                        else if (a.type().equals(Drug.EffectTypes.PURGE_RADIATION)) Radiation.purge(body, a.level());
+                    }
+                }
+                int afterAge = dose.age() - curveEnd;
+                for (Drug.Aftermath a : drug.aftermath()) {
+                    if (afterAge >= a.ticks() || a.perSecond() <= 0) continue;
+                    float amount = a.perSecond() / 20f;
+                    if (a.type().equals(Drug.EffectTypes.HEAL)) {
+                        changed |= dose.part() != null && Subsystem.PARTS.on() ? body.treat(dose.part(), amount, false) > 0 : healBody(body, amount, false);
+                    } else if (a.type().equals(Drug.EffectTypes.DRAIN) && dose.part() != null && !body.downed()) {
+                        drains.add(new Drain(dose.part(), amount));
+                    }
+                }
+                continue;
+            }
             float strength = drug.curve().strength(dose.age());
-            if (dose.age() >= drug.curve().length()) it.remove();
-            else if (drug.curve().indefinite() && dose.part() != null && !needed(body, drug, dose.part())) {
+            if (drug.curve().indefinite() && dose.part() != null && !needed(body, drug, dose.part())) {
                 // A drug that stays on until taken off (a tourniquet) comes off once the wound it is there for is
                 // treated, and goes back to the player.
                 it.remove();
@@ -341,6 +379,15 @@ public final class Drugs {
                 Firsts.treated(patient, injury);
                 changed = true;
             }
+            for (ResourceLocation injury : drug.alsoTreats()) {
+                Wound wound = body.wound(p, injury);
+                if (wound == null || wound.treated()) continue;
+                Injury def = Injuries.get(injury);
+                if (def != null && def.treated().isPresent()) wound.setTreated(true);
+                else body.removeWound(p, injury);
+                Firsts.treated(patient, injury);
+                changed = true;
+            }
             for (ResourceLocation injury : drug.treats()) {
                 Wound wound = body.wound(p, injury);
                 if (wound == null || wound.treated()) continue;
@@ -381,6 +428,13 @@ public final class Drugs {
             if (part != null && dose.part() != null && dose.part() != part) continue;
             Drug drug = byId.get(dose.drug());
             if (drug == null) continue;
+            if (!drug.curve().indefinite() && dose.age() >= drug.curve().length()) {
+                int afterAge = dose.age() - drug.curve().length();
+                for (Drug.Aftermath a : drug.aftermath()) {
+                    if (a.type().equals(type) && afterAge < a.ticks()) sum += a.level();
+                }
+                continue;
+            }
             float strength = drug.curve().strength(dose.age());
             if (strength <= 0) continue;
             for (Drug.Effect e : drug.allEffects()) if (e.type().equals(type)) sum += e.level() * strength;

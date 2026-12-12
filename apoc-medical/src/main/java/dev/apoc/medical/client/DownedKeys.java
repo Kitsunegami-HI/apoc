@@ -19,10 +19,17 @@ public final class DownedKeys {
     /** From the mixin: whether {@code key} is held back right now. */
     public static boolean holdsBack(KeyMapping key) {
         LocalPlayer player = Minecraft.getInstance().player;
-        return player != null && Downed.is(player) && key != MedicalKeys.OPEN && !allowed(key.getName(), key.getCategory(), MedicalClientConfig.keysWhileDowned());
+        if (player == null || key == MedicalKeys.OPEN) return false;
+        if (Downed.out(player)) return !allowed(key.getName(), key.getCategory(), MedicalClientConfig.keysWhileDowned(), true);
+        return Downed.is(player) && !allowed(key.getName(), key.getCategory(), MedicalClientConfig.keysWhileDowned(), false);
     }
 
     static boolean allowed(String name, String category, List<? extends String> whitelist) {
+        return allowed(name, category, whitelist, false);
+    }
+
+    static boolean allowed(String name, String category, List<? extends String> whitelist, boolean out) {
+        if (out) return name.equals("key.chat") || name.equals("key.command") || name.equals("key.playerlist");
         return whitelist.contains(name) || whitelist.contains(category);
     }
 }

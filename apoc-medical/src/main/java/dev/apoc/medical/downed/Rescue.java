@@ -50,22 +50,23 @@ public final class Rescue {
 
     private Rescue() {}
 
-    /** A rescuer's use key on a downed player. Both sides, so the client does not also act with the held item. */
+    /** A rescuer's use key on a downed or fainted player. Both sides, so the client does not also act with the held item. */
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void interact(PlayerInteractEvent.EntityInteract event) {
-        if (!(event.getTarget() instanceof Player downed) || !Downed.is(downed)) return;
+        if (!(event.getTarget() instanceof Player target) || !(Downed.is(target) || Downed.fainted(target))) return;
         Player rescuer = event.getEntity();
-        if (!canRescue(rescuer, downed)) return;
+        if (!canRescue(rescuer, target)) return;
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
-        if (rescuer instanceof ServerPlayer r && downed instanceof ServerPlayer d) {
+        if (rescuer instanceof ServerPlayer r && target instanceof ServerPlayer d) {
             EFFORTS.computeIfAbsent(d, p -> new Effort()).rescuers.put(r, r.server.getTickCount());
         }
     }
 
     /** Whether {@code rescuer} may help {@code downed} up: up themselves, not a spectator, a squad mate if that is the rule. */
     public static boolean canRescue(Player rescuer, Player downed) {
-        if (rescuer == downed || rescuer instanceof FakePlayer || rescuer.isSpectator() || !rescuer.isAlive() || Downed.is(rescuer)) return false;
+        if (rescuer == downed || rescuer instanceof FakePlayer || rescuer.isSpectator() || !rescuer.isAlive()
+                || Downed.is(rescuer) || Downed.out(rescuer)) return false;
         return !MedicalConfig.value(MedicalConfig.RESCUE_SQUAD_ONLY) || SquadView.get().sameSquad(rescuer, downed);
     }
 
@@ -93,6 +94,27 @@ public final class Rescue {
         return true;
     }
 
+    /** Waking a temporarily fainted player takes half as long as a full rescue and grants no lethal wound or milestone. */
+    static boolean tickFainted(ServerPlayer fainted) {
+        Effort effort = EFFORTS.get(fainted);
+        if (effort == null) return false;
+        int now = fainted.server.getTickCount();
+        effort.rescuers.entrySet().removeIf(e -> !active(e.getKey(), e.getValue(), fainted, now));
+        if (effort.rescuers.isEmpty()) {
+            if (--effort.progress <= 0) EFFORTS.remove(fainted);
+            return false;
+        }
+        effort.progress += effort.rescuers.size();
+        if (effort.progress >= wakeTicks()) {
+            Downed.wake(fainted, dev.apoc.medical.body.Bodies.of(fainted));
+        }
+        return true;
+    }
+
+    public static int wakeTicks() {
+        return Math.max(20, MedicalConfig.rescueTicks() / 2);
+    }
+
     /** Whether a rescuer last seen at {@code seen} is still at it. */
     private static boolean active(ServerPlayer rescuer, int seen, ServerPlayer downed, int now) {
         return now - seen <= GRACE && canRescue(rescuer, downed) && !rescuer.isRemoved() && rescuer.level() == downed.level()
@@ -117,20 +139,22 @@ public final class Rescue {
         }
     }
 
-    /** How far along getting {@code downed} up is, 0–1 (wearing off once nobody is at it). */
+    /** How far along getting {@code downed} up (or waking a fainted player) is, 0–1 (wearing off once nobody is at it). */
     public static float progress(ServerPlayer downed) {
         Effort effort = EFFORTS.get(downed);
-        return effort == null ? 0 : Math.min(1, effort.progress / (float) MedicalConfig.rescueTicks());
+        int needed = Downed.fainted(downed) ? wakeTicks() : MedicalConfig.rescueTicks();
+        return effort == null ? 0 : Math.min(1, effort.progress / (float) needed);
     }
 
-    /** The downed player {@code rescuer} is helping up right now, if any. */
+    /** The downed or fainted player {@code rescuer} is helping up right now, if any. */
     public static @Nullable ServerPlayer helping(ServerPlayer rescuer) {
         int now = rescuer.server.getTickCount();
         synchronized (EFFORTS) {
             for (Map.Entry<ServerPlayer, Effort> e : EFFORTS.entrySet()) {
                 ServerPlayer downed = e.getKey();
                 Integer seen = e.getValue().rescuers.get(rescuer);
-                if (seen == null || now - seen > GRACE || downed.isRemoved() || downed.isDeadOrDying() || !Downed.is(downed)) continue;
+                if (seen == null || now - seen > GRACE || downed.isRemoved() || downed.isDeadOrDying()
+                        || !(Downed.is(downed) || Downed.fainted(downed))) continue;
                 return downed;
             }
         }
