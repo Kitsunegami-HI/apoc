@@ -211,5 +211,6 @@
   "apoc_ark.chart.vote_yes": "赞成",
   "apoc_ark.chart.vote_no": "反对",
   "apoc_ark.chart.where": "%s · %s",
-  "apoc_ark.chart.departing": "启航倒计时 %s · 前往 %s, %s"
+  "apoc_ark.chart.departing": "启航倒计时 %s · 前往 %s, %s",
+  "apoc_ark.vote.over": "那次投票已经结束了"
 }

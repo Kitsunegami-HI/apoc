@@ -9,6 +9,7 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.region.RegionPos;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
@@ -68,17 +69,27 @@ public final class Votes {
         return Fuel.cost(Math.hypot(to.x() - here.centerX(), to.z() - here.centerZ()), RegionPos.sizeBlocks(), ArkConfig.chart().fuelPerRegion());
     }
 
+    /**
+     * Whether {@code region} is on the chart round {@code home}: within the chart's reach along each axis. Worked out in
+     * longs, as a region a client sends may be anywhere an int goes, and the difference must not wrap round to near home.
+     */
+    static boolean onChart(RegionPos home, RegionPos region) {
+        int radius = ArkConfig.chart().radius();
+        return Math.abs((long) region.x() - home.x()) <= radius && Math.abs((long) region.z() - home.z()) <= radius;
+    }
+
     /** Why a voyage to {@code region} cannot be proposed now; null if it can. */
     public static @Nullable Component refusal(MinecraftServer server, RegionPos region) {
         LandingArea here = LandingArea.current(server).orElse(null);
         if (here == null) return Component.translatable("apoc_ark.command.landing.none");
+        // Before anything works with the region: off the chart, it may be anywhere at all.
+        RegionPos home = here.region();
+        if (!onChart(home, region)) return Component.translatable("apoc_ark.vote.out_of_range");
         if (Voyages.plan(server).isPresent()) return Component.translatable("apoc_ark.voyage.already");
         if (current(server).isPresent()) return Component.translatable("apoc_ark.vote.running");
         long stay = Voyages.stayLeft(server);
         if (stay > 0) return Component.translatable("apoc_ark.vote.staying", Voyages.duration(stay));
         // The engine, a hull module (later), will refuse here too while it is out of action.
-        RegionPos home = here.region();
-        if (home.distance(region) > ArkConfig.chart().radius()) return Component.translatable("apoc_ark.vote.out_of_range");
         if (region.equals(home)) return Component.translatable("apoc_ark.voyage.already_there");
         int cost = cost(here, destination(region)), fuel = ArkVoyage.get(server).fuel();
         if (cost > fuel) return Component.translatable("apoc_ark.vote.no_fuel", cost, fuel);
@@ -95,26 +106,27 @@ public final class Votes {
         LandingArea here = LandingArea.current(server).orElseThrow();
         ColumnPos to = destination(region);
         int cost = cost(here, to);
-        VoyageVote vote = VoyageVote.propose(player.getUUID(), player.getGameProfile().getName(), region.x(), region.z(), to.x(), to.z(), cost,
-                Voyages.now(server), ArkConfig.chart().voteTicks());
-        ArkVoyage.get(server).vote(vote);
+        ArkVoyage state = ArkVoyage.get(server);
+        VoyageVote vote = VoyageVote.propose(state.nextVoteNumber(), player.getUUID(), player.getGameProfile().getName(), region.x(), region.z(), to.x(),
+                to.z(), cost, Voyages.now(server), ArkConfig.chart().voteTicks());
+        state.vote(vote);
         LOG.info("{} proposes a voyage to region {} {} ({} {}, {} fuel); the vote runs {} s", vote.proposerName(), region.x(), region.z(), to.x(), to.z(),
                 cost, ArkConfig.chart().voteTicks() / 20);
         Bearing bearing = Bearing.of(to.x() - here.centerX(), to.z() - here.centerZ());
         Component proposed = Component.translatable("apoc_ark.vote.proposed", vote.proposerName(), region.x(), region.z(), bearing.text(), cost,
                 Voyages.duration(vote.ends() - vote.started()));
-        server.getPlayerList().broadcastSystemMessage(Component.empty().append(proposed).append(" ").append(buttons()), false);
+        server.getPlayerList().broadcastSystemMessage(Component.empty().append(proposed).append(" ").append(buttons(vote.number())), false);
         settle(server);
         return null;
     }
 
-    /** The buttons in chat: for and against. */
-    static Component buttons() {
-        return Component.empty().append(button("yes", ChatFormatting.GREEN)).append(" ").append(button("no", ChatFormatting.RED));
+    /** The buttons in chat: for and against vote {@code number}, which is all they count for. */
+    static Component buttons(int number) {
+        return Component.empty().append(button("yes", number, ChatFormatting.GREEN)).append(" ").append(button("no", number, ChatFormatting.RED));
     }
 
-    private static MutableComponent button(String which, ChatFormatting colour) {
-        String command = "/" + ApocArk.MODID + " vote " + which;
+    private static MutableComponent button(String which, int number, ChatFormatting colour) {
+        String command = "/" + ApocArk.MODID + " vote " + which + " " + number;
         return Component.translatable("apoc_ark.vote.button." + which).withStyle(s -> s.withColor(colour).withBold(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, command))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable("apoc_ark.vote.button." + which + ".hover"))));
@@ -123,12 +135,21 @@ public final class Votes {
     /** What came of a ballot: whether it was cast, and what to tell the voter. */
     public record Ballot(boolean cast, Component reply) {}
 
-    /** {@code player} votes for the voyage proposed, or against; a ballot cast before is replaced. */
+    /** {@code player} votes for the voyage proposed now, or against; a ballot cast before is replaced. */
     public static Ballot vote(ServerPlayer player, boolean yes) {
+        return vote(player, yes, OptionalInt.empty());
+    }
+
+    /**
+     * {@code player} votes for the voyage proposed, or against: the vote {@code number}, if given (the chat's buttons and
+     * the chart give it), which must be the one running; else whichever is. A ballot cast before is replaced.
+     */
+    public static Ballot vote(ServerPlayer player, boolean yes, OptionalInt number) {
         MinecraftServer server = player.server;
         ArkVoyage state = ArkVoyage.get(server);
         VoyageVote vote = state.vote().orElse(null);
         if (vote == null) return new Ballot(false, Component.translatable("apoc_ark.vote.none"));
+        if (number.isPresent() && number.getAsInt() != vote.number()) return new Ballot(false, Component.translatable("apoc_ark.vote.over"));
         PlayerActionEvent check = PlayerActionEvent.check(player, VOTE);
         if (check.isCanceled()) return new Ballot(false, check.reason() != null ? check.reason() : Component.translatable("apoc_ark.vote.refused"));
         vote = vote.with(player.getUUID(), yes);
@@ -169,12 +190,7 @@ public final class Votes {
                     VoyageVote.needed(tally.online())));
             return;
         }
-        // Nothing but an operator takes fuel out, but the tank is looked at again all the same.
-        if (state.fuel() < vote.fuel()) {
-            broadcast(server, Component.translatable("apoc_ark.vote.passed_but", tally.yes(), tally.online(),
-                    Component.translatable("apoc_ark.vote.no_fuel", vote.fuel(), state.fuel())));
-            return;
-        }
+        // Should the tank hold less than it did (only an operator takes fuel out), it still goes: setting off burns what there is.
         broadcast(server, Component.translatable("apoc_ark.vote.passed", vote.regionX(), vote.regionZ(), tally.yes(), tally.online()));
         Voyages.Order order = Voyages.start(server, vote.toX(), vote.toZ(), vote.fuel());
         if (order.plan().isEmpty()) broadcast(server, Component.translatable("apoc_ark.vote.passed_but", tally.yes(), tally.online(), order.refusal()));

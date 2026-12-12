@@ -28,6 +28,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
@@ -50,8 +51,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  * {@code /apoc_ark}: {@code vote} is everyone's, the rest for operators (permission level 2).
  *
  * <ul>
- *   <li>{@code vote yes|no}: for or against the voyage proposed at the chart table ({@link Votes}); the buttons in chat
- *   run it.</li>
+ *   <li>{@code vote yes|no [vote]}: for or against the voyage proposed at the chart table ({@link Votes}). The buttons
+ *   in chat run it with the vote's number, so a button from a vote that is over counts for no other; without one it is
+ *   the vote running.</li>
  *   <li>{@code fuel}: what the ark's tank holds; {@code fuel set <amount>} fills or empties it.</li>
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
@@ -91,9 +93,13 @@ public final class ArkCommands {
         dispatcher.register(Commands.literal(ApocArk.MODID)
                 .then(Commands.literal("vote")
                         .then(Commands.literal("yes")
-                                .executes(c -> vote(c.getSource(), true)))
+                                .executes(c -> vote(c.getSource(), true, OptionalInt.empty()))
+                                .then(Commands.argument("vote", IntegerArgumentType.integer(1))
+                                        .executes(c -> vote(c.getSource(), true, OptionalInt.of(IntegerArgumentType.getInteger(c, "vote"))))))
                         .then(Commands.literal("no")
-                                .executes(c -> vote(c.getSource(), false))))
+                                .executes(c -> vote(c.getSource(), false, OptionalInt.empty()))
+                                .then(Commands.argument("vote", IntegerArgumentType.integer(1))
+                                        .executes(c -> vote(c.getSource(), false, OptionalInt.of(IntegerArgumentType.getInteger(c, "vote")))))))
                 .then(Commands.literal("fuel").requires(ArkCommands::op)
                         .executes(c -> fuel(c.getSource()))
                         .then(Commands.literal("set")
@@ -157,8 +163,8 @@ public final class ArkCommands {
         return source.hasPermission(Commands.LEVEL_GAMEMASTERS);
     }
 
-    private static int vote(CommandSourceStack source, boolean yes) throws CommandSyntaxException {
-        Votes.Ballot ballot = Votes.vote(source.getPlayerOrException(), yes);
+    private static int vote(CommandSourceStack source, boolean yes, OptionalInt number) throws CommandSyntaxException {
+        Votes.Ballot ballot = Votes.vote(source.getPlayerOrException(), yes, number);
         if (!ballot.cast()) {
             source.sendFailure(ballot.reply());
             return 0;

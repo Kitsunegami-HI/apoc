@@ -16,6 +16,8 @@ import net.minecraft.nbt.Tag;
  * online for it ({@link #passes}), counted at its end. A ballot can be changed until then. Times are the world's game
  * time in ticks, as voyages' are.
  *
+ * @param number       which vote this is: each one proposed gets the next number, so a ballot cast for one that is over
+ *                     (a button in an old chat line) does not count for the next
  * @param proposer     who proposed it (their ballot is for it from the start)
  * @param proposerName their name, to tell everyone
  * @param regionX      the region proposed
@@ -27,22 +29,23 @@ import net.minecraft.nbt.Tag;
  * @param ends         the tick it is counted, if not everyone online has voted before
  * @param ballots      who has voted, and whether for it, in the order they first did
  */
-public record VoyageVote(UUID proposer, String proposerName, int regionX, int regionZ, int toX, int toZ, int fuel, long started, long ends,
+public record VoyageVote(int number, UUID proposer, String proposerName, int regionX, int regionZ, int toX, int toZ, int fuel, long started, long ends,
                          Map<UUID, Boolean> ballots) {
     public VoyageVote {
         ballots = Collections.unmodifiableMap(new LinkedHashMap<>(ballots));
     }
 
-    /** A new vote, its proposer's ballot for it. */
-    public static VoyageVote propose(UUID proposer, String proposerName, int regionX, int regionZ, int toX, int toZ, int fuel, long now, int ticks) {
-        return new VoyageVote(proposer, proposerName, regionX, regionZ, toX, toZ, fuel, now, now + ticks, Map.of(proposer, true));
+    /** A new vote, the {@code number}th, its proposer's ballot for it. */
+    public static VoyageVote propose(int number, UUID proposer, String proposerName, int regionX, int regionZ, int toX, int toZ, int fuel, long now,
+                                     int ticks) {
+        return new VoyageVote(number, proposer, proposerName, regionX, regionZ, toX, toZ, fuel, now, now + ticks, Map.of(proposer, true));
     }
 
     /** The same vote with {@code voter}'s ballot, for it or against, in place of any they cast before. */
     public VoyageVote with(UUID voter, boolean yes) {
         Map<UUID, Boolean> next = new LinkedHashMap<>(ballots);
         next.put(voter, yes);
-        return new VoyageVote(proposer, proposerName, regionX, regionZ, toX, toZ, fuel, started, ends, next);
+        return new VoyageVote(number, proposer, proposerName, regionX, regionZ, toX, toZ, fuel, started, ends, next);
     }
 
     /** How many must be for it out of {@code online} for it to pass: more than half. */
@@ -66,9 +69,12 @@ public record VoyageVote(UUID proposer, String proposerName, int regionX, int re
             return VoyageVote.passes(yes, online);
         }
 
-        /** Whether everyone online has voted: nothing but a newcomer can change it now. */
+        /**
+         * Whether everyone online has voted, and someone is: nothing but a newcomer can change it now. With nobody online
+         * (a server just restarted) it is not: the vote waits for its time.
+         */
         public boolean complete() {
-            return abstained() == 0;
+            return online > 0 && abstained() == 0;
         }
     }
 
@@ -92,6 +98,7 @@ public record VoyageVote(UUID proposer, String proposerName, int regionX, int re
 
     public CompoundTag save() {
         CompoundTag tag = new CompoundTag();
+        tag.putInt("number", number);
         tag.putUUID("proposer", proposer);
         tag.putString("proposer_name", proposerName);
         tag.putIntArray("region", new int[] {regionX, regionZ});
@@ -119,7 +126,7 @@ public record VoyageVote(UUID proposer, String proposerName, int regionX, int re
             CompoundTag b = (CompoundTag) t;
             if (b.hasUUID("voter")) ballots.put(b.getUUID("voter"), b.getBoolean("yes"));
         }
-        return new VoyageVote(tag.getUUID("proposer"), tag.getString("proposer_name"), region[0], region[1], to[0], to[1], tag.getInt("fuel"),
+        return new VoyageVote(tag.getInt("number"), tag.getUUID("proposer"), tag.getString("proposer_name"), region[0], region[1], to[0], to[1], tag.getInt("fuel"),
                 tag.getLong("started"), tag.getLong("ends"), ballots);
     }
 }

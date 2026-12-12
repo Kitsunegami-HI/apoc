@@ -237,7 +237,7 @@ public final class ChartScenes {
         LandingArea here = LandingArea.current(server).orElseThrow();
         RegionPos region = here.region().offset(-1, 1);
         ColumnPos to = Votes.destination(region);
-        ArkVoyage.get(server).voteForTests(VoyageVote.propose(UUID.randomUUID(), "Alice", region.x(), region.z(), to.x(), to.z(), Votes.cost(here, to),
+        ArkVoyage.get(server).voteForTests(VoyageVote.propose(1000, UUID.randomUUID(), "Alice", region.x(), region.z(), to.x(), to.z(), Votes.cost(here, to),
                 server.overworld().getGameTime(), ArkConfig.chart().voteTicks()));
     }
 }

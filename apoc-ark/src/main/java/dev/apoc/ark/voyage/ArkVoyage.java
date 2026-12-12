@@ -41,6 +41,8 @@ public final class ArkVoyage extends SavedData {
     /** What the voyage under way burns as it sets off; 0 once paid, or for an operator's order. */
     private int fuelDue;
     private @Nullable VoyageVote vote;
+    /** The number of the last vote proposed. */
+    private int votes;
     /** The fuel in the tank. */
     private int fuel;
 
@@ -82,6 +84,12 @@ public final class ArkVoyage extends SavedData {
     void vote(@Nullable VoyageVote next) {
         vote = next;
         setDirty();
+    }
+
+    /** The number the next vote proposed gets. */
+    int nextVoteNumber() {
+        setDirty();
+        return ++votes;
     }
 
     /** For the GameTests and the scenes: {@code vote} runs, as if proposed; null ends it, uncounted. */
@@ -179,6 +187,7 @@ public final class ArkVoyage extends SavedData {
     @Override
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("fuel", fuel);
+        tag.putInt("votes", votes);
         if (vote != null) tag.put("vote", vote.save());
         if (base == null) return tag;
         CompoundTag b = new CompoundTag();
@@ -199,6 +208,7 @@ public final class ArkVoyage extends SavedData {
     public static ArkVoyage load(CompoundTag tag, HolderLookup.Provider registries) {
         ArkVoyage voyage = new ArkVoyage();
         voyage.fuel = Math.max(0, tag.getInt("fuel"));
+        voyage.votes = tag.getInt("votes");
         if (tag.contains("vote")) voyage.vote = VoyageVote.load(tag.getCompound("vote"));
         CompoundTag b = tag.getCompound("base");
         ResourceLocation surface = ResourceLocation.tryParse(b.getString("surface"));

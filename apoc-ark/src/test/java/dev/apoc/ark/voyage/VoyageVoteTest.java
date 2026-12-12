@@ -31,7 +31,7 @@ class VoyageVoteTest {
     /** Everyone online counts, those who have not voted against; ballots of those gone do not count. */
     @Test
     void theTallyIsOfEveryoneOnline() {
-        VoyageVote vote = VoyageVote.propose(A, "a", 3, -2, 1792, -768, 8, 100, 1200).with(B, true).with(GONE, true).with(C, false);
+        VoyageVote vote = VoyageVote.propose(3, A, "a", 3, -2, 1792, -768, 8, 100, 1200).with(B, true).with(GONE, true).with(C, false);
         VoyageVote.Tally tally = vote.tally(List.of(A, B, C, D));
         assertEquals(2, tally.yes());
         assertEquals(1, tally.no());
@@ -44,10 +44,18 @@ class VoyageVoteTest {
         assertTrue(vote.tally(List.of(A, B, C)).passes(), "two of three, once the fourth has gone");
     }
 
+    /** With nobody online (a server just restarted) nothing is complete: the vote waits for its time, and fails then. */
+    @Test
+    void nobodyOnlineIsNotEveryoneHavingVoted() {
+        VoyageVote.Tally nobody = VoyageVote.propose(3, A, "a", 0, 1, 256, 768, 4, 0, 1200).tally(List.of());
+        assertFalse(nobody.complete());
+        assertFalse(nobody.passes());
+    }
+
     /** The proposer is for it from the start; a ballot cast again replaces the one before. */
     @Test
     void ballotsCanBeChanged() {
-        VoyageVote vote = VoyageVote.propose(A, "a", 0, 1, 256, 768, 4, 0, 1200);
+        VoyageVote vote = VoyageVote.propose(3, A, "a", 0, 1, 256, 768, 4, 0, 1200);
         assertEquals(Boolean.TRUE, vote.ballot(A));
         assertNull(vote.ballot(B));
         assertEquals(1200, vote.ends());
@@ -58,8 +66,9 @@ class VoyageVoteTest {
 
     @Test
     void itIsSavedAndReadBack() {
-        VoyageVote vote = VoyageVote.propose(A, "a", 3, -2, 1792, -768, 8, 100, 1200).with(B, false).with(C, true);
+        VoyageVote vote = VoyageVote.propose(3, A, "a", 3, -2, 1792, -768, 8, 100, 1200).with(B, false).with(C, true);
         assertEquals(vote, VoyageVote.load(vote.save()));
+        assertEquals(3, VoyageVote.load(vote.save()).number());
         assertEquals(List.of(A, B, C), List.copyOf(VoyageVote.load(vote.save()).ballots().keySet()), "the order of the ballots is lost");
     }
 }

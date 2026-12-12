@@ -211,5 +211,6 @@
   "apoc_ark.chart.vote_yes": "For",
   "apoc_ark.chart.vote_no": "Against",
   "apoc_ark.chart.where": "%s · %s",
-  "apoc_ark.chart.departing": "Setting off in %s · bound for %s, %s"
+  "apoc_ark.chart.departing": "Setting off in %s · bound for %s, %s",
+  "apoc_ark.vote.over": "That vote is over"
 }
