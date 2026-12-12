@@ -1,0 +1,28 @@
+{
+  "parent": "minecraft:block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "particle": "apoc_facility:block/ambulance_particle",
+    "a": "apoc_facility:block/ambulance"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 12, 16],
+      "faces": {
+        "south": {
+          "texture": "#a",
+          "uv": [12.375, 0.25, 13.375, 1.0]
+        },
+        "west": {
+          "texture": "#a",
+          "uv": [4.0, 0.25, 5.0, 1.0]
+        },
+        "up": {
+          "texture": "#a",
+          "uv": [0.0, 7.125, 1.0, 8.125]
+        }
+      }
+    }
+  ]
+}

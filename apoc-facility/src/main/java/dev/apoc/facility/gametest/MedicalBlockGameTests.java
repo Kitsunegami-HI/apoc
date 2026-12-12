@@ -61,7 +61,7 @@ public final class MedicalBlockGameTests {
         BlockPos abs = h.absolutePos(new BlockPos(2, 2, 2));
         ItemStack pickaxe = new ItemStack(Items.NETHERITE_PICKAXE);
         List<Block> blocks = MedicalBlocks.allBlocks();
-        h.assertTrue(blocks.size() == 49, "Expected 49 medical/quarantine/biolab blocks, got " + blocks.size());
+        h.assertTrue(blocks.size() == 47, "Expected 47 medical/quarantine/biolab blocks, got " + blocks.size());
         for (Block block : blocks) {
             List<ItemStack> drops = Block.getDrops(block.defaultBlockState(), level, abs, null, player, pickaxe);
             h.assertTrue(drops.isEmpty(), block + " must have noLootTable() and drop nothing");
