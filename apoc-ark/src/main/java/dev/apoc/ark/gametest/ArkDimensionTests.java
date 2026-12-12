@@ -158,12 +158,14 @@ public final class ArkDimensionTests {
         ServerLevel ark = ark(h);
         ArkState state = ArkState.get(h.getLevel().getServer());
         h.assertTrue(state.placedIn(Level.NETHER), "the hull was not placed in the stand-in ark");
+        h.assertTrue(state.berths().size() == 2, "the hull has " + state.berths().size() + " ferry berths, not 2");
         for (ArkPoint point : ArkPoint.values()) {
-            ArkState.Spot s = spot(h, point);
-            h.assertTrue(ark.getBlockState(s.pos()).isAir() && ark.getBlockState(s.pos().above()).isAir(),
-                    point.id() + " is not somewhere to stand (its marker was left, or it is in a wall)");
-            h.assertTrue(ark.getBlockState(s.pos().below()).isFaceSturdy(ark, s.pos().below(), Direction.UP),
-                    point.id() + " has no floor");
+            for (ArkState.Spot s : point == ArkPoint.BERTH ? state.berths() : List.of(spot(h, point))) {
+                h.assertTrue(ark.getBlockState(s.pos()).isAir() && ark.getBlockState(s.pos().above()).isAir(),
+                        point.id() + " at " + s.pos() + " is not somewhere to stand (its marker was left, or it is in a wall)");
+                h.assertTrue(ark.getBlockState(s.pos().below()).isFaceSturdy(ark, s.pos().below(), Direction.UP),
+                        point.id() + " at " + s.pos() + " has no floor");
+            }
         }
         h.assertTrue(state.infirmary().isPresent(), "the hull has no infirmary bounds");
         BlockPos infirmary = spot(h, ArkPoint.INFIRMARY).pos();

@@ -134,15 +134,15 @@ public final class TripScenes {
             FerryBerth.setTestPads(in -> in == surface ? List.of(new PickupQuery.Pad(beacon, 3)) : List.of());
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.setGameMode(GameType.SURVIVAL);
-                ArkTravel.bringAboard(p, FerryBerth.berth(server).orElseThrow(), ApocArk.id("scenes"));
+                ArkTravel.bringAboard(p, FerryBerth.berths(server).getFirst(), ApocArk.id("scenes"));
             }
         } else if (hosted == 100) {
-            BlockPos berth = FerryBerth.berth(server).orElseThrow().pos();
+            BlockPos berth = FerryBerth.berths(server).getFirst().pos();
             for (ServerPlayer p : server.getPlayerList().getPlayers()) {
                 p.teleportTo(p.serverLevel(), berth.getX() + 0.5, berth.getY() + 1, berth.getZ() + 0.5, Set.of(), 180, 0);
             }
         } else if (hosted == 140) {
-            LOG.info("apoc-ark trip: sent off: {}", FerryBerth.depart(guest, PodLaunches.CAMP, BlockPos.ZERO));
+            LOG.info("apoc-ark trip: sent off: {}", FerryBerth.depart(guest, 0, PodLaunches.CAMP, BlockPos.ZERO));
         }
         if (guest.serverLevel() != surface || hosted < 140) return;
         if (++watched > WATCHED) return;

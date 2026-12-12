@@ -11,6 +11,7 @@
   "apoc_ark.ferry_screen.hint": "5 秒后泊位上的人一起走",
   "apoc_ark.ferry_screen.go": "出发",
   "apoc_ark.ferry_screen.below": "方舟正下方",
+  "apoc_ark.ferry_screen.berth": "渡舟 · 泊位 %s",
   "apoc_ark.bearing": "%s %s 格",
   "apoc_ark.bearing.north": "北",
   "apoc_ark.bearing.northeast": "东北",
