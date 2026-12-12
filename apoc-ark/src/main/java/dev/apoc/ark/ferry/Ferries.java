@@ -33,7 +33,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * The ark's ferry (#222; decided item 53): it fetches people from the pads of camps and safehouses, and brings them
- * there from its berth ({@link FerryBerth}). The calling and the extracting are apoc-raid's; the ferry only does as
+ * there from its berths ({@link FerryBerth}). The calling and the extracting are apoc-raid's; the ferry only does as
  * {@link PickupEvent} tells, and says who is in it ({@link PickupCraft}). It comes down when it is called, stands on the pad in time, and leaves when the pickup
  * does; called off, it turns round.
  *
@@ -136,6 +136,20 @@ public final class Ferries {
         visit.arriving.addAll(passengers);
         visit.stays = stays;
         visit.until = now + MAX_ARRIVING;
+    }
+
+    /**
+     * {@code passengers} have been set down in the ferry that stands on the pad over the block at {@code beacon},
+     * having brought others there: if it has not opened its doors yet, it waits for them to see themselves arrive too,
+     * and as long again at most as for the first.
+     */
+    static void joined(ServerLevel level, BlockPos beacon, Collection<UUID> passengers) {
+        GlobalPos at = GlobalPos.of(level.dimension(), beacon);
+        for (Visit visit : VISITS) {
+            if (!visit.beacon.equals(at) || !visit.brought || visit.flight.leaves() != FerryFlight.STAYS) continue;
+            visit.arriving.addAll(passengers);
+            visit.until = level.getGameTime() + MAX_ARRIVING;
+        }
     }
 
     /** The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its way. */

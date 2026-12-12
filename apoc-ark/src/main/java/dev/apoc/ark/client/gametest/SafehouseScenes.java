@@ -83,7 +83,7 @@ public final class SafehouseScenes {
             new Step("started", SafehouseScenes::start, () -> true, 60,
                     p -> LOG.info("safehouses on: {}", Safehouses.query().active(p.server.overworld()))),
             new Step("berth", p -> {
-                ArkState.Spot berth = FerryBerth.berth(p.server).orElseThrow();
+                ArkState.Spot berth = FerryBerth.berths(p.server).getFirst();
                 ArkTravel.bringAboard(p, berth, ApocArk.id("scenes"));
                 // Off the corner of the berth, looking at the ferry.
                 p.teleportTo(p.serverLevel(), berth.pos().getX() - 7.5, berth.pos().getY(), berth.pos().getZ() + 9.5, Set.of(), -140, 0);
@@ -97,7 +97,7 @@ public final class SafehouseScenes {
                     scale(3);
                     deploy();
                 });
-                BlockPos berth = FerryBerth.berth(p.server).orElseThrow().pos();
+                BlockPos berth = FerryBerth.berths(p.server).getFirst().pos();
                 p.teleportTo(p.serverLevel(), berth.getX() + 0.5, berth.getY(), berth.getZ() + 2.5, Set.of(), 180, 0);
             }, () -> true, 60, null),
             new Step("landed", p -> {}, () -> in(Level.OVERWORLD), 50, p -> LOG.info("landed at {}, the beacon at {}", p.blockPosition(), beacon)),
@@ -128,9 +128,9 @@ public final class SafehouseScenes {
                     () -> in(ArkDimension.key()), 60, null),
             new Step("again", p -> {
                 MC.execute(() -> MC.setScreen(null));
-                BlockPos berth = FerryBerth.berth(p.server).orElseThrow().pos();
+                BlockPos berth = FerryBerth.berths(p.server).getFirst().pos();
                 p.teleportTo(p.serverLevel(), berth.getX() + 0.5, berth.getY(), berth.getZ() + 0.5, Set.of(), 180, 0);
-                LOG.info("left again: {}", FerryBerth.depart(p, FerryBerth.SAFEHOUSE, generator));
+                LOG.info("left again: {}", FerryBerth.depart(p, 0, FerryBerth.SAFEHOUSE, generator));
             }, () -> in(Level.OVERWORLD), 40, null),
             new Step("cabinet_again", p -> {
                 indoors(p);
@@ -234,7 +234,7 @@ public final class SafehouseScenes {
 
     /** The ferry desk by the berth. */
     private static BlockPos desk(ServerPlayer player) {
-        BlockPos berth = FerryBerth.berth(player.server).orElseThrow().pos();
+        BlockPos berth = FerryBerth.berths(player.server).getFirst().pos();
         for (BlockPos p : BlockPos.betweenClosed(berth.offset(-8, -1, -8), berth.offset(8, 2, 8))) {
             if (player.level().getBlockState(p).is(ArkBlocks.FERRY_DESK.get())) return p.immutable();
         }

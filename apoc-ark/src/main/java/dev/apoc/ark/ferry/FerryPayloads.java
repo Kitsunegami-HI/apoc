@@ -28,13 +28,15 @@ public final class FerryPayloads {
      * Opens the ferry screen.
      *
      * @param desk       the desk used, sent back with the choice
+     * @param berth      the number of the berth it sends off, to show; 0 when the ark has only the one
      * @param area       the landing area: the map is centred on its anchor, where the camp is
      * @param safehouses the safehouses it flies to, by their generators
      */
-    public record OpenFerryScreen(BlockPos desk, LandingArea area, List<BlockPos> safehouses) implements CustomPacketPayload {
+    public record OpenFerryScreen(BlockPos desk, int berth, LandingArea area, List<BlockPos> safehouses) implements CustomPacketPayload {
         public static final Type<OpenFerryScreen> TYPE = new Type<>(ApocArk.id("ferry_screen"));
         public static final StreamCodec<ByteBuf, OpenFerryScreen> STREAM_CODEC = StreamCodec.composite(
                 BlockPos.STREAM_CODEC, OpenFerryScreen::desk,
+                ByteBufCodecs.VAR_INT, OpenFerryScreen::berth,
                 LandingArea.STREAM_CODEC, OpenFerryScreen::area,
                 BlockPos.STREAM_CODEC.apply(ByteBufCodecs.list()), OpenFerryScreen::safehouses,
                 OpenFerryScreen::new);
@@ -45,7 +47,10 @@ public final class FerryPayloads {
         }
     }
 
-    /** Where the player sends the ferry: {@link PodLaunches#CAMP}, or {@link FerryBerth#SAFEHOUSE} with its generator. */
+    /**
+     * Where the player sends the ferry: {@link PodLaunches#CAMP}, or {@link FerryBerth#SAFEHOUSE} with its generator.
+     * Which ferry is the desk's: the server looks that up again ({@link FerryBerth#deskBerth}).
+     */
     public record FerryChoice(BlockPos desk, ResourceLocation to, BlockPos target) implements CustomPacketPayload {
         public static final Type<FerryChoice> TYPE = new Type<>(ApocArk.id("ferry_choice"));
         public static final StreamCodec<ByteBuf, FerryChoice> STREAM_CODEC = StreamCodec.composite(
@@ -63,7 +68,8 @@ public final class FerryPayloads {
     /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        // 2: the ferry screen says which berth.
+        PayloadRegistrar r = event.registrar("2");
         r.playToClient(OpenFerryScreen.TYPE, OpenFerryScreen.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.FerryScreen.open(p)));
         r.playToServer(FerryChoice.TYPE, FerryChoice.STREAM_CODEC,

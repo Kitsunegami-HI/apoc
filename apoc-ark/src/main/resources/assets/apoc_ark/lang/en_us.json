@@ -11,6 +11,7 @@
   "apoc_ark.ferry_screen.hint": "5 seconds later everyone on the berth goes",
   "apoc_ark.ferry_screen.go": "Take Off",
   "apoc_ark.ferry_screen.below": "under the ark",
+  "apoc_ark.ferry_screen.berth": "Ferry: Berth %s",
   "apoc_ark.bearing": "%s, %s blocks",
   "apoc_ark.bearing.north": "north",
   "apoc_ark.bearing.northeast": "north-east",

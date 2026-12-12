@@ -88,7 +88,7 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
         }
     }
 
-    /** Where the ferry at the berth is sent to the camp or a safehouse ({@link FerryDesks}). */
+    /** Where the ferry at the berth nearest it is sent to the camp or a safehouse ({@link FerryDesks}). */
     public static final class FerryDesk extends FacingBlock {
         public static final MapCodec<FerryDesk> CODEC = simpleCodec(FerryDesk::new);
         private static final VoxelShape NORTH = Block.box(0, 0, 2, 16, 14, 16), SOUTH = Block.box(0, 0, 0, 16, 14, 14),

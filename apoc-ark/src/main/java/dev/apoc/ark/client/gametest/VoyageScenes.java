@@ -150,9 +150,9 @@ public final class VoyageScenes {
         for (int i = 0; i < ALL.size(); i++) {
             ServerPlayer p = ALL.get(i);
             p.setGameMode(GameType.SURVIVAL);
-            ArkTravel.bringAboard(p, FerryBerth.berth(server).orElseThrow(), ApocArk.id("scenes"));
+            ArkTravel.bringAboard(p, FerryBerth.berths(server).getFirst(), ApocArk.id("scenes"));
             TakeOffScenes.dress(p, i);
-            BlockPos berth = FerryBerth.berth(server).orElseThrow().pos();
+            BlockPos berth = FerryBerth.berths(server).getFirst().pos();
             p.teleportTo(p.serverLevel(), berth.getX() - 2.5 + i, berth.getY(), berth.getZ() + 3.2, Set.of(), 0, 0);
         }
         return VoyageScenes::departs;
@@ -160,7 +160,7 @@ public final class VoyageScenes {
 
     private static Step departs(MinecraftServer server) {
         if (waited < SETTLE) return current();
-        departed = FerryBerth.depart(ALL.getFirst(), PodLaunches.CAMP, BlockPos.ZERO);
+        departed = FerryBerth.depart(ALL.getFirst(), 0, PodLaunches.CAMP, BlockPos.ZERO);
         LOG.info("apoc-ark voyage: off to the camp: {}", departed);
         return VoyageScenes::lands;
     }
