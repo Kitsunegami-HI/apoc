@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.Block;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +32,7 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 public final class MilitaryBlocks {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocFacility.MODID);
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocFacility.MODID);
+    private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocFacility.MODID);
     private static final List<DeferredBlock<? extends Block>> TAB_ORDER = new ArrayList<>();
 
     // --- 1. Field fortifications & checkpoints (13 blocks; ONLY sandbag drops itself) ------------------------------
@@ -69,20 +72,20 @@ public final class MilitaryBlocks {
                     prop(MapColor.COLOR_ORANGE, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
 
     // --- 2. Military containers (appearance & facing only; 2-long weapon_case uses 2 distinct IDs) -------------------
-    public static final DeferredBlock<HorizontalPropBlock> EQUIPMENT_CRATE = reg("equipment_crate",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+    public static final DeferredBlock<ContainerPropBlock> EQUIPMENT_CRATE = reg("equipment_crate",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL)));
-    public static final DeferredBlock<HorizontalPropBlock> AMMO_CRATE = reg("ammo_crate",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.AMMO_CRATE,
+    public static final DeferredBlock<ContainerPropBlock> AMMO_CRATE = reg("ammo_crate",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.AMMO_CRATE,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> WEAPON_CASE_LEFT = reg("weapon_case_left",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WEAPON_CASE,
+    public static final DeferredBlock<ContainerPropBlock> WEAPON_CASE_LEFT = reg("weapon_case_left",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.WEAPON_CASE,
                     prop(MapColor.COLOR_BLACK, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> WEAPON_CASE_RIGHT = reg("weapon_case_right",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WEAPON_CASE,
+    public static final DeferredBlock<ContainerPropBlock> WEAPON_CASE_RIGHT = reg("weapon_case_right",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.WEAPON_CASE,
                     prop(MapColor.COLOR_BLACK, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> TRANSIT_CASE = reg("transit_case",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.TRANSIT_CASE,
+    public static final DeferredBlock<ContainerPropBlock> TRANSIT_CASE = reg("transit_case",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.TRANSIT_CASE,
                     prop(MapColor.COLOR_BLACK, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
 
     // --- 3. Camp, shelter, cladding & ventilation (canopy & tents carry solid collision for ash-storm shelter) ------
@@ -196,11 +199,11 @@ public final class MilitaryBlocks {
             () -> new WeaponRackBlock(prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<IndustrialShelfBlock> INDUSTRIAL_SHELF = reg("industrial_shelf",
             () -> new IndustrialShelfBlock(prop(MapColor.METAL, 2.0f, 4.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> TALL_LOCKER_BOTTOM = reg("tall_locker_bottom",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
+    public static final DeferredBlock<ContainerPropBlock> TALL_LOCKER_BOTTOM = reg("tall_locker_bottom",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> TALL_LOCKER_TOP = reg("tall_locker_top",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
+    public static final DeferredBlock<ContainerPropBlock> TALL_LOCKER_TOP = reg("tall_locker_top",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> OIL_DRUM = reg("oil_drum",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.BARREL,
@@ -228,8 +231,8 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<HorizontalPropBlock> IV_STAND = reg("iv_stand",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.IV_STAND,
                     prop(MapColor.METAL, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> RATION_BOX = reg("ration_box",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.RATION_BOX,
+    public static final DeferredBlock<ContainerPropBlock> RATION_BOX = reg("ration_box",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.RATION_BOX,
                     prop(MapColor.WOOD, 0.6f, 1.5f, SoundType.WOOD).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> WATER_JERRYCAN = reg("water_jerrycan",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.JERRYCAN,
@@ -240,11 +243,11 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<HorizontalPropBlock> SLEEPING_BAG = reg("sleeping_bag",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.SLEEPING_BAG,
                     prop(MapColor.COLOR_GREEN, 0.5f, 1.0f, SoundType.WOOL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> FIRST_AID_KIT = reg("first_aid_kit",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FIRST_AID_KIT,
+    public static final DeferredBlock<ContainerPropBlock> FIRST_AID_KIT = reg("first_aid_kit",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FIRST_AID_KIT,
                     prop(MapColor.QUARTZ, 0.8f, 2.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> STEEL_FOOTLOCKER = reg("steel_footlocker",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FOOTLOCKER,
+    public static final DeferredBlock<ContainerPropBlock> STEEL_FOOTLOCKER = reg("steel_footlocker",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FOOTLOCKER,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
 
     // --- 5a. Fixed weapons & searchlight (4 IDs; multipart mount/head split) ---------------------------------------
@@ -264,8 +267,8 @@ public final class MilitaryBlocks {
             () -> new LampBlock(LampKind.MAST, litProp(MapColor.METAL, 2.0f, 5.0f, SoundType.METAL, 15).noOcclusion()));
 
     // --- 5b. Armory / ordnance warehouse props (4 IDs) --------------------------------------------------------------
-    public static final DeferredBlock<HorizontalPropBlock> AMMO_SHELF = reg("ammo_shelf",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.FULL,
+    public static final DeferredBlock<ContainerPropBlock> AMMO_SHELF = reg("ammo_shelf",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.FULL,
                     prop(MapColor.COLOR_GREEN, 2.5f, 6.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<HorizontalPropBlock> ORDNANCE_RACK = reg("ordnance_rack",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.ORDNANCE_RACK,
@@ -290,8 +293,8 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<PowerStateBlock> SURGICAL_LAMP = reg("surgical_lamp",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.SURGICAL_LAMP, false, true,
                     litProp(MapColor.METAL, 1.0f, 3.0f, SoundType.METAL, 14).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> MEDICINE_CABINET = reg("medicine_cabinet",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
+    public static final DeferredBlock<ContainerPropBlock> MEDICINE_CABINET = reg("medicine_cabinet",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.LOCKER,
                     prop(MapColor.COLOR_GREEN, 2.0f, 5.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<PowerStateBlock> VITAL_MONITOR = reg("vital_monitor",
             () -> new PowerStateBlock(HorizontalPropBlock.ShapePreset.VITAL_MONITOR, false, true,
@@ -325,8 +328,8 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<HorizontalPropBlock> MILITARY_BULLETIN_BOARD = reg("military_bulletin_board",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WALL_BOARD, true,
                     prop(MapColor.COLOR_GREEN, 1.0f, 2.0f, SoundType.METAL).noOcclusion()));
-    public static final DeferredBlock<HorizontalPropBlock> STEEL_WARDROBE = reg("steel_wardrobe",
-            () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WARDROBE,
+    public static final DeferredBlock<ContainerPropBlock> STEEL_WARDROBE = reg("steel_wardrobe",
+            () -> new ContainerPropBlock(HorizontalPropBlock.ShapePreset.WARDROBE,
                     prop(MapColor.COLOR_GREEN, 2.0f, 6.0f, SoundType.METAL).noOcclusion()));
 
     // --- 6. Overrun / fallen damage & decals (all decals are noCollission + replaceable + noLootTable) ---------------
@@ -344,11 +347,23 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<FloorDecalBlock> ASH_SCORCH_DECAL = reg("ash_scorch_decal",
             () -> new FloorDecalBlock(decalProp()));
 
+    /**
+     * The containers' block entity ({@link ContainerShellBlockEntity}): the props other mods search (apoc-raid, by its
+     * data in {@code apoc_raid/searchable_block/}), and the industrial shelf.
+     */
+    @SuppressWarnings("DataFlowIssue") // the block entity type's data fixer type is null, as for every modded one
+    public static final Supplier<BlockEntityType<ContainerShellBlockEntity>> CONTAINER_ENTITY = BLOCK_ENTITIES.register("container",
+            () -> BlockEntityType.Builder.of(ContainerShellBlockEntity::new, EQUIPMENT_CRATE.get(), AMMO_CRATE.get(), WEAPON_CASE_LEFT.get(),
+                    WEAPON_CASE_RIGHT.get(), TRANSIT_CASE.get(), TALL_LOCKER_BOTTOM.get(), TALL_LOCKER_TOP.get(), RATION_BOX.get(),
+                    FIRST_AID_KIT.get(), STEEL_FOOTLOCKER.get(), AMMO_SHELF.get(), MEDICINE_CABINET.get(), STEEL_WARDROBE.get(),
+                    INDUSTRIAL_SHELF.get()).build(null));
+
     private MilitaryBlocks() {}
 
     public static void register(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
     }
 
     /** Those registered from {@code first} up to {@code end} (null: all the rest), for a creative mode tab. */

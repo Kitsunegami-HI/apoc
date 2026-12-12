@@ -94,13 +94,30 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
 
     /** What sort of place {@code pos} is: the structure it is in, the best if several, or elsewhere. */
     public static Place at(ServerLevel level, BlockPos pos) {
+        return placed(level, pos).place();
+    }
+
+    /**
+     * The sort of place {@code pos} is, and the structure that makes it so.
+     *
+     * @param structure the structure it counts as being in; empty elsewhere
+     */
+    public record Placed(Optional<ResourceLocation> structure, Place place) {}
+
+    /** What sort of place {@code pos} is, and which structure makes it so: the best of those it is in, or none. */
+    public static Placed placed(ServerLevel level, BlockPos pos) {
         LootValues values = all;
         Place best = null;
+        Holder<Structure> in = null;
         for (Holder<Structure> structure : structures(level, pos)) {
             Place place = values.of(structure);
-            if (place != null && (best == null || place.value > best.value)) best = place;
+            if (place != null && (best == null || place.value > best.value)) {
+                best = place;
+                in = structure;
+            }
         }
-        return best != null ? best : values.elsewhere.orElse(new Place(1, LootPool.MILITARY));
+        if (best == null) return new Placed(Optional.empty(), values.elsewhere.orElse(new Place(1, LootPool.MILITARY)));
+        return new Placed(in.unwrapKey().map(key -> key.location()), best);
     }
 
     /** The structures {@code pos} is in. */
@@ -133,5 +150,15 @@ public record LootValues(Map<String, Place> structures, Optional<Place> elsewher
     /** How many times as much there is to be had behind {@code locks}: as much, behind none or ones nothing is said of. */
     public static double behind(Set<ResourceLocation> locks) {
         return locks.stream().mapToDouble(lock -> all.locks.getOrDefault(lock, 1.0)).max().orElse(1);
+    }
+
+    /** The lock of {@code locks} that counts: the one worth most, or the first by id of those alike; empty for none. */
+    public static Optional<ResourceLocation> best(Set<ResourceLocation> locks) {
+        return locks.stream().sorted().max(Comparator.comparingDouble(lock -> all.locks.getOrDefault(lock, 1.0)));
+    }
+
+    /** The lock categories the data says something of, by id: those a container may be marked with. */
+    public static List<ResourceLocation> lockCategories() {
+        return all.locks.keySet().stream().sorted().toList();
     }
 }

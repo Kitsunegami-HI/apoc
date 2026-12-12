@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -134,8 +135,13 @@ public class CorpseEntity extends Corpse {
             serverPlayer.displayClientMessage(Component.translatable("apoc_raid.corpse.private", ownerName(), (left + 1199) / 1200), true);
             return InteractionResult.CONSUME;
         }
-        SearchMenu.open(serverPlayer, this, Component.translatable("apoc_raid.corpse.title", ownerName()));
+        SearchMenu.open(serverPlayer, this, searchTitle(serverPlayer));
         return InteractionResult.CONSUME;
+    }
+
+    @Override
+    public @Nullable Component searchTitle(ServerPlayer player) {
+        return mayOpen(player) ? Component.translatable("apoc_raid.corpse.title", ownerName()) : null;
     }
 
     /** The owner takes everything back: each item to its own slot if that is free, the rest wherever it fits. */

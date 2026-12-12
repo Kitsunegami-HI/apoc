@@ -5,9 +5,12 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.loot.ContainerType;
+import dev.apoc.raid.loot.LootMarks;
 import dev.apoc.raid.loot.SearchContainerBlock;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
+import io.netty.buffer.ByteBuf;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -17,7 +20,11 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -29,6 +36,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.ChestBlock;
@@ -47,11 +55,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
+import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkEvent;
 import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.event.level.PistonEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
@@ -66,7 +77,12 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  * <p>As a fixture (decided item 29) it cannot be broken in survival, nor pushed by a piston; an explosion that breaks
  * blocks lets its loot out by {@code explosionDropChance}, and nothing rolls there again until the region resets: what
  * is left of a double chest keeps the emptied pile. A double chest is one container, twice as many rows (at most six),
- * kept on its left half; a player's chest set beside a world chest stays single, and so does the world chest.
+ * kept on its left half; a player's chest set beside a world chest stays single, and so does the world chest. A
+ * container data says is bigger ({@link SearchableBlock#parts}: a tall locker's top) opens from any of its blocks, and
+ * keeps its loot on its main block.
+ *
+ * <p>Clients learn the data (which blocks may be containers, not where), so they know what to ask about
+ * ({@code SearchHints}); its loot marks ({@link LootMarks}) are those of the first of its blocks that has any.
  */
 @EventBusSubscriber(modid = ApocRaid.MODID)
 public final class SearchableBlocks {
@@ -79,18 +95,55 @@ public final class SearchableBlocks {
     public static final CodecJsonLoader<SearchableBlock> LOADER = new CodecJsonLoader<>("apoc_raid/searchable_block", SearchableBlock.CODEC) {
         @Override
         protected void onLoaded(Map<ResourceLocation, SearchableBlock> entries) {
-            matchers = entries.entrySet().stream().sorted(Map.Entry.comparingByKey())
-                    .map(e -> SearchableBlock.Matcher.of(e.getValue())).toList();
+            List<SearchableBlock> sorted = entries.entrySet().stream().sorted(Map.Entry.comparingByKey()).map(Map.Entry::getValue).toList();
+            loaded = sorted;
+            matchers = sorted.stream().map(SearchableBlock.Matcher::of).toList();
         }
     };
 
-    /** The loaded entries by file id, read once per load. */
+    /** The loaded entries by file id, and read once per load. */
+    private static volatile List<SearchableBlock> loaded = List.of();
     private static volatile List<SearchableBlock.Matcher> matchers = List.of();
+    /** What the server said, on a client: which blocks may be containers there. */
+    private static volatile List<SearchableBlock.Matcher> clientMatchers = List.of();
+
+    /** The data's entries, as the server sends them to clients ({@code apoc_raid:searchable_blocks}): blocks and parts. */
+    public record Sync(List<SearchableBlock> entries) implements CustomPacketPayload {
+        public static final Type<Sync> TYPE = new Type<>(ApocRaid.id("searchable_blocks"));
+        static final StreamCodec<ByteBuf, Sync> STREAM_CODEC = SearchableBlock.STREAM_CODEC.apply(ByteBufCodecs.list()).map(Sync::new, Sync::entries);
+
+        @Override
+        public Type<Sync> type() {
+            return TYPE;
+        }
+    }
 
     private SearchableBlocks() {}
 
     public static void register(IEventBus modBus) {
         ATTACHMENTS.register(modBus);
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
+                .playToClient(Sync.TYPE, Sync.STREAM_CODEC, (sync, context) ->
+                        context.enqueueWork(() -> clientMatchers = sync.entries().stream().map(SearchableBlock.Matcher::of).toList())));
+    }
+
+    /** The data to the players who joined or whose server reloaded it, those whose client knows the payload. */
+    @SubscribeEvent
+    static void sync(OnDatapackSyncEvent event) {
+        Sync sync = new Sync(loaded);
+        event.getRelevantPlayers().forEach(player -> {
+            if (player.connection != null && player.connection.hasChannel(Sync.TYPE)) PacketDistributor.sendToPlayer(player, sync);
+        });
+    }
+
+    /**
+     * On a client: whether data makes blocks like {@code state} containers or parts of them anywhere (where, and whose,
+     * only the server knows).
+     */
+    public static boolean mayBeSearchable(BlockState state) {
+        if (excluded(state)) return false;
+        for (SearchableBlock.Matcher m : clientMatchers) if (m.matches(state) || m.part(state) != null) return true;
+        return false;
     }
 
     @SubscribeEvent
@@ -104,13 +157,92 @@ public final class SearchableBlocks {
         return block instanceof EnderChestBlock || block instanceof ShulkerBoxBlock || block instanceof SearchContainerBlock;
     }
 
-    /** The kind data gives {@code state} at {@code pos}, players or not. */
+    /**
+     * On a client: the blocks of the container more than one block big ({@link SearchableBlock#parts}) that the block
+     * {@code state} at {@code pos} is of, by the data the server sent: its main block, then its parts. Empty if it is
+     * of none such (where and whose it is only the server knows).
+     */
+    public static List<BlockPos> pairedOnClient(BlockGetter level, BlockPos pos, BlockState state) {
+        if (excluded(state)) return List.of();
+        for (SearchableBlock.Matcher m : clientMatchers) {
+            if (m.parts().isEmpty()) continue;
+            BlockPos main = null;
+            if (m.matches(state)) {
+                main = pos;
+            } else {
+                SearchableBlock.PartMatcher part = m.part(state);
+                if (part == null) continue;
+                for (BlockPos at : part.main().mains(pos, state)) {
+                    BlockState there = level.getBlockState(at);
+                    if (m.matches(there) && SearchableBlock.facing(there) == SearchableBlock.facing(state)) {
+                        main = at;
+                        break;
+                    }
+                }
+                if (main == null) continue;
+            }
+            List<BlockPos> blocks = new ArrayList<>(List.of(main));
+            BlockState mainState = level.getBlockState(main);
+            for (Direction side : Direction.values()) {
+                BlockPos next = main.relative(side);
+                BlockState nextState = level.getBlockState(next);
+                SearchableBlock.PartMatcher part = m.part(nextState);
+                if (part == null || SearchableBlock.facing(nextState) != SearchableBlock.facing(mainState)) continue;
+                // Its main block is this one: the first place it may be that holds one.
+                for (BlockPos at : part.main().mains(next, nextState)) {
+                    if (!m.matches(level.getBlockState(at))) continue;
+                    if (at.equals(main)) blocks.add(next);
+                    break;
+                }
+            }
+            if (blocks.size() > 1) return blocks;
+        }
+        return List.of();
+    }
+
+    /** The kind data gives {@code state} at {@code pos}, as a container or a part of one, players' or not. */
     private static Optional<ResourceLocation> mapped(ServerLevel level, BlockPos pos, BlockState state) {
         if (excluded(state)) return Optional.empty();
         for (SearchableBlock.Matcher m : matchers) {
-            if (m.matches(state) && m.appliesAt(level, pos)) return Optional.of(m.entry().type());
+            if ((m.matches(state) || m.part(state) != null) && m.appliesAt(level, pos)) return Optional.of(m.entry().type());
         }
         return Optional.empty();
+    }
+
+    /** Whether data makes {@code state} at {@code pos} the block that keeps a container's loot (not a part of one). */
+    private static boolean holdsLoot(ServerLevel level, BlockPos pos, BlockState state) {
+        if (excluded(state)) return false;
+        for (SearchableBlock.Matcher m : matchers) if (m.matches(state) && m.appliesAt(level, pos)) return true;
+        return false;
+    }
+
+    /** A world container's main block, of the kind {@code matcher} gives. */
+    private record Found(SearchableBlock.Matcher matcher, BlockPos main, BlockState mainState) {
+        ResourceLocation kind() {
+            return matcher.entry().type();
+        }
+    }
+
+    /**
+     * The container the block {@code state} at {@code pos} is of, where data maps it ({@code anywhere}: wherever it is):
+     * itself, or for a part its main block, if that is there and faces the same way. Null if none.
+     */
+    private static @Nullable Found find(ServerLevel level, BlockPos pos, BlockState state, boolean anywhere) {
+        if (excluded(state)) return null;
+        for (SearchableBlock.Matcher m : matchers) {
+            if (m.matches(state) && (anywhere || m.appliesAt(level, pos))) return new Found(m, pos.immutable(), state);
+        }
+        for (SearchableBlock.Matcher m : matchers) {
+            SearchableBlock.PartMatcher part = m.part(state);
+            if (part == null) continue;
+            for (BlockPos main : part.main().mains(pos, state)) {
+                if (!level.isLoaded(main)) continue;
+                BlockState mainState = level.getBlockState(main);
+                if (m.matches(mainState) && !excluded(mainState) && SearchableBlock.facing(mainState) == SearchableBlock.facing(state)
+                        && (anywhere || m.appliesAt(level, main))) return new Found(m, main.immutable(), mainState);
+            }
+        }
+        return null;
     }
 
     /** Whether any data reaches {@code pos} at all. */
@@ -149,14 +281,72 @@ public final class SearchableBlocks {
 
     /**
      * The kind the block {@code state} at {@code pos} searches as; empty if it does not (not in the data, a player placed
-     * it, or the other half of its double chest).
+     * it, the other half of its double chest or its main block; a part without its main block).
      */
     public static Optional<ResourceLocation> kindAt(ServerLevel level, BlockPos pos, BlockState state) {
-        Optional<ResourceLocation> kind = mapped(level, pos, state);
-        if (kind.isEmpty() || placedByPlayer(level, pos, state)) return Optional.empty();
-        BlockPos other = partner(pos, state);
-        if (other != null && level.isLoaded(other) && placedByPlayer(level, other, level.getBlockState(other))) return Optional.empty();
-        return kind;
+        Found found = find(level, pos, state, false);
+        return found != null && searchable(level, pos, state, found) ? Optional.of(found.kind()) : Optional.empty();
+    }
+
+    /** Whether the container {@code found}, of which {@code state} at {@code pos} is a block, is the world's. */
+    private static boolean searchable(ServerLevel level, BlockPos pos, BlockState state, Found found) {
+        if (placedByPlayer(level, pos, state)) return false;
+        if (!found.main().equals(pos) && placedByPlayer(level, found.main(), found.mainState())) return false;
+        BlockPos other = partner(found.main(), found.mainState());
+        return other == null || !level.isLoaded(other) || !placedByPlayer(level, other, level.getBlockState(other));
+    }
+
+    /**
+     * The kind the block {@code state} at {@code pos} would search as wherever it stood and whoever put it there: data
+     * makes such blocks containers (or it is part of one). For builders' tools ({@code /apoc_raid loot}, the creative
+     * hint), not for searching.
+     */
+    public static Optional<ResourceLocation> kindAnywhere(ServerLevel level, BlockPos pos, BlockState state) {
+        Found found = find(level, pos, state, true);
+        return found == null ? Optional.empty() : Optional.of(found.kind());
+    }
+
+    /**
+     * The blocks of the container the block {@code state} at {@code pos} is of, wherever it stands: the one that keeps its
+     * loot first, then a double chest's other half and the parts. Empty if data makes no container of it.
+     */
+    public static List<BlockPos> blocksOf(ServerLevel level, BlockPos pos, BlockState state) {
+        Found found = find(level, pos, state, true);
+        if (found == null) return List.of();
+        List<BlockPos> blocks = new ArrayList<>();
+        BlockPos kept = keptAt(level, found.main(), found.mainState());
+        blocks.add(kept);
+        if (!kept.equals(found.main())) blocks.add(found.main());
+        BlockPos other = partner(found.main(), found.mainState());
+        if (other != null && !blocks.contains(other) && level.isLoaded(other) && level.getBlockState(other).is(found.mainState().getBlock())) blocks.add(other);
+        for (Direction side : Direction.values()) {
+            BlockPos next = found.main().relative(side);
+            if (blocks.contains(next) || !level.isLoaded(next)) continue;
+            BlockState nextState = level.getBlockState(next);
+            if (found.matcher().part(nextState) == null) continue;
+            Found of = find(level, next, nextState, true);
+            if (of != null && of.main().equals(found.main())) blocks.add(next);
+        }
+        return blocks;
+    }
+
+    /** What the container the block {@code state} at {@code pos} is of is marked with: the first of its blocks that is. */
+    public static LootMarks marksAt(ServerLevel level, BlockPos pos, BlockState state) {
+        return LootMarks.first(level, blocksOf(level, pos, state));
+    }
+
+    /**
+     * Whether {@code player} has nothing left to search in the world container the block {@code state} at {@code pos} is
+     * of: it was rolled in this epoch of its region and they see into every slot. False if it is none.
+     */
+    public static boolean searchedBy(Player player, ServerLevel level, BlockPos pos, BlockState state) {
+        Found found = find(level, pos, state, false);
+        if (found == null) return false;
+        BlockPos at = keptAt(level, found.main(), found.mainState());
+        LevelChunk chunk = level.getChunkAt(at);
+        if (!chunk.hasData(DATA)) return false;
+        WorldContainers.Pile pile = chunk.getData(DATA).pile(at, level.getBlockState(at));
+        return pile != null && pile.searchedBy(player, found.kind(), RegionQuery.get().at(level, at));
     }
 
     /**
@@ -164,19 +354,19 @@ public final class SearchableBlocks {
      * container does), opens the search, and lifts a chest's lid or opens a barrel. False if it is not one.
      */
     public static boolean open(ServerPlayer player, ServerLevel level, BlockPos pos, BlockState state) {
-        Optional<ResourceLocation> kind = kindAt(level, pos, state);
-        if (kind.isEmpty()) return false;
-        BlockPos at = keptAt(level, pos, state);
+        Found found = find(level, pos, state, false);
+        if (found == null || !searchable(level, pos, state, found)) return false;
+        BlockPos at = keptAt(level, found.main(), found.mainState());
         BlockState atState = level.getBlockState(at);
         clearOwnLoot(level.getBlockEntity(at));
         BlockPos other = partner(at, atState);
         if (other != null) clearOwnLoot(level.getBlockEntity(other));
         LevelChunk chunk = level.getChunkAt(at);
         WorldContainers.Pile pile = chunk.getData(DATA).pileFor(at, atState);
-        pile.prepare(level, at, kind.get(), other != null ? 2 : 1, RegionQuery.get().at(level, at), player);
+        pile.prepare(level, at, found.kind(), other != null ? 2 : 1, RegionQuery.get().at(level, at), player, marksAt(level, pos, state));
         chunk.setUnsaved(true);
         boolean first = pile.search().searchers().isEmpty();
-        SearchMenu.open(player, new WorldContainer(level, at, atState.getBlock(), pile.search()), ContainerType.name(kind.get()));
+        SearchMenu.open(player, new WorldContainer(level, at, atState.getBlock(), pile.search()), ContainerType.name(found.kind()));
         if (first && !pile.search().searchers().isEmpty()) lid(level, at, true);
         return true;
     }
@@ -280,7 +470,8 @@ public final class SearchableBlocks {
             event.setCanceled(true);
             return;
         }
-        lose(level, pos, state, SearchState::revealed, pos::equals);
+        // A part going leaves the loot with its main block.
+        if (holdsLoot(level, pos, state)) lose(level, pos, state, SearchState::revealed, pos::equals);
     }
 
     /**
@@ -299,12 +490,12 @@ public final class SearchableBlocks {
         Set<BlockPos> blown = new HashSet<>(event.getAffectedBlocks());
         for (BlockPos pos : event.getAffectedBlocks()) {
             BlockState state = level.getBlockState(pos);
-            if (!worldContainer(level, pos, state)) continue;
+            if (!worldContainer(level, pos, state) || !holdsLoot(level, pos, state)) continue;
             lose(level, pos, state, (search, slot) -> random.nextDouble() < chance, blown::contains);
         }
     }
 
-    /** Pistons do not move world containers, nor players' blocks data maps (that would lose whose they are). */
+    /** Pistons do not move world containers or their parts, nor players' blocks data maps (that would lose whose they are). */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onPiston(PistonEvent.Pre event) {
         if (matchers.isEmpty() || !(event.getLevel() instanceof ServerLevel level)) return;

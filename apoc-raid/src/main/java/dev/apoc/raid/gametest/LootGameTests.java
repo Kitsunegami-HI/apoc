@@ -598,14 +598,15 @@ public final class LootGameTests {
         h.succeed();
     }
 
-    /** The client is sent the kind alone (for the name and creative pick-block), never what is inside. */
+    /** The client is sent the kind (for the name and creative pick-block) and the marks, never what is inside. */
     @GameTest(template = EMPTY)
     public static void clientGetsTheKindOnly(GameTestHelper h) {
         LootContainerBlockEntity container = container(h, ApocRaid.id("safe"));
         container.prepare(region(1, 0, 0), null);
         CompoundTag tag = container.getUpdateTag(h.getLevel().registryAccess());
         h.assertTrue(tag.getString("type").equals("apoc_raid:safe"), "the update tag's kind is " + tag.getString("type"));
-        h.assertTrue(tag.getAllKeys().equals(java.util.Set.of("type")), "the update tag carries more than the kind: " + tag.getAllKeys());
+        // And what it keeps of its item (its loot marks), never the contents.
+        h.assertTrue(java.util.Set.of("type", "components").containsAll(tag.getAllKeys()), "the update tag carries more than the kind: " + tag.getAllKeys());
         h.succeed();
     }
 

@@ -4,5 +4,8 @@
     "apoc_facility:steel_footlocker",
     "apoc_facility:steel_wardrobe"
   ],
-  "type": "apoc_raid:locker"
+  "type": "apoc_raid:locker",
+  "parts": [
+    { "block": "apoc_facility:tall_locker_top", "main": "down" }
+  ]
 }

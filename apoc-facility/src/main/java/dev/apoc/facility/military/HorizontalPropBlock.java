@@ -151,6 +151,10 @@ public class HorizontalPropBlock extends Block implements SimpleWaterloggedBlock
         return CODEC;
     }
 
+    public ShapePreset preset() {
+        return preset;
+    }
+
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return preset.shape(state.getValue(FACING));

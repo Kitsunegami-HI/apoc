@@ -3,5 +3,8 @@
     "apoc_facility:equipment_crate",
     "apoc_facility:weapon_case_left"
   ],
-  "type": "apoc_raid:weapon_crate"
+  "type": "apoc_raid:weapon_crate",
+  "parts": [
+    { "block": "apoc_facility:weapon_case_right", "main": "left" }
+  ]
 }

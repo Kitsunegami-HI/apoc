@@ -111,6 +111,12 @@ public final class SearchState {
         return placer != null && viewer instanceof ServerPlayer player && Squadmates.knows(player, placer);
     }
 
+    /** Whether {@code viewer} sees into every slot: there is nothing left for them to search. */
+    public boolean searchedFor(Player viewer) {
+        for (int i = 0; i < items.size(); i++) if (!visibleTo(i, viewer)) return false;
+        return true;
+    }
+
     /** Ticks it takes to search the slot. */
     public int ticksToReveal(int slot) {
         return Math.max(1, Math.round(Quality.of(items.get(slot)).ticks() * timeScale / (float) RaidConfig.searchSpeed()));

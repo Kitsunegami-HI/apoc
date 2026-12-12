@@ -5,6 +5,7 @@ import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.director.SpawnMarkers;
 import dev.apoc.raid.loot.ContainerLook;
 import dev.apoc.raid.loot.Loot;
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.SecureBoxMenu;
 import dev.apoc.raid.sortie.SortieSummary;
@@ -14,9 +15,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
-/** apoc-raid's client side: the screens for its menus, the sortie summary, how corpses look, and container items' looks. */
+/**
+ * apoc-raid's client side: the screens for its menus, the sortie summary, how corpses look, container items' looks, and
+ * the hint under the crosshair of what may be searched ({@link SearchHintHud}).
+ */
 @SuppressWarnings("removal") // Bus.MOD, as apoc-fx does: these are mod-bus events
 @EventBusSubscriber(modid = ApocRaid.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class RaidClient {
@@ -36,8 +42,14 @@ public final class RaidClient {
     }
 
     @SubscribeEvent
+    static void layers(RegisterGuiLayersEvent event) {
+        event.registerAbove(VanillaGuiLayers.CROSSHAIR, ApocRaid.id("search_hint"), SearchHintHud::render);
+    }
+
+    @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
         SortieSummary.clientHandler = SummaryPopups::receive;
+        SearchHints.clientHandler = SearchHintHud::receive;
         // A container item shows the look its block_state names: the item model's overrides go by the look's ordinal.
         event.enqueueWork(() -> ItemProperties.register(Loot.ITEM.get(), ApocRaid.id("look"), (stack, level, entity, seed) -> {
             ContainerLook look = Loot.look(stack);

@@ -18,7 +18,9 @@ import java.util.stream.IntStream;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
@@ -114,7 +116,7 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
             searchChanged();
             return false;
         } else {
-            search.fill(roll(serverLevel, worldPosition, kind, kind.rows(), region, opener), kind.searchTime());
+            search.fill(roll(serverLevel, worldPosition, kind, kind.rows(), region, opener, marks()), kind.searchTime());
         }
         rolled = true;
         rolledEpoch = region.epoch();
@@ -122,13 +124,34 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         return true;
     }
 
+    /** What the container is marked with ({@link LootMarks}): the first of its blocks that is, its own first. */
+    public LootMarks marks() {
+        if (level == null || !(getBlockState().getBlock() instanceof SearchContainerBlock block)) return LootMarks.of(this);
+        return LootMarks.first(level, block.blocksOf(level, worldPosition, getBlockState()));
+    }
+
     /**
-     * Rolls what a container of {@code kind}, of {@code rows} rows, holds at {@code pos}: what its budget buys
-     * ({@link LootByValue}) and its loot table, against {@code region}. Depletion leaves some of it out, and what it gave
-     * adds to the region's depletion ({@link RegionImpactEvent}). Also for blocks of other mods made searchable.
+     * Whether {@code player} has nothing left to search in it: it was rolled in {@code region}'s epoch, and every slot is
+     * one they see into. Opening it then would not roll it again.
      */
+    public boolean searchedBy(Player player, RegionQuery.Info region) {
+        return rolled && rolledEpoch == region.epoch() && search.searchedFor(player);
+    }
+
+    /** {@link #roll(ServerLevel, BlockPos, ContainerType, int, RegionQuery.Info, ServerPlayer, LootMarks)} unmarked. */
     public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int rows, RegionQuery.Info region,
                                        @Nullable ServerPlayer opener) {
+        return roll(level, pos, kind, rows, region, opener, LootMarks.NONE);
+    }
+
+    /**
+     * Rolls what a container of {@code kind}, of {@code rows} rows, marked {@code marks}, holds at {@code pos}: what its
+     * budget buys ({@link LootByValue}) and its loot table, against {@code region}. Depletion leaves some of it out, and
+     * what it gave adds to the region's depletion ({@link RegionImpactEvent}). Also for blocks of other mods made
+     * searchable.
+     */
+    public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int rows, RegionQuery.Info region,
+                                       @Nullable ServerPlayer opener, LootMarks marks) {
         LootTable table = level.getServer().reloadableRegistries().getLootTable(kind.lootTable());
         LootParams.Builder params = new LootParams.Builder(level).withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(pos));
         if (opener != null) params.withParameter(LootContextParams.THIS_ENTITY, opener).withLuck(opener.getLuck());
@@ -139,7 +162,7 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
             return null;
         });
         List<Integer> free = new ArrayList<>(IntStream.range(0, box.getContainerSize()).filter(slot -> box.getItem(slot).isEmpty()).boxed().toList());
-        for (ItemStack bought : LootByValue.roll(level, pos, kind, region.tier(), level.getRandom())) {
+        for (ItemStack bought : LootByValue.roll(level, pos, kind, region.tier(), marks, level.getRandom())) {
             if (!free.isEmpty()) box.setItem(free.remove(level.getRandom().nextInt(free.size())), bought);
         }
         float loss = region.depletion() / 100f * (float) RaidConfig.depletionLoss();
@@ -167,11 +190,16 @@ public class LootContainerBlockEntity extends BlockEntity implements Container, 
         searchChanged();
     }
 
-    /** What the client gets: the kind alone (for the name, and creative pick-block); never the contents. */
+    /**
+     * What the client gets: the kind (for the name, and creative pick-block) and what the block entity keeps of its item
+     * (its loot marks, so a creative pick-block with ctrl takes them along); never the contents.
+     */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putString("type", type.toString());
+        DataComponentMap.CODEC.encodeStart(registries.createSerializationContext(NbtOps.INSTANCE), components()).result()
+                .ifPresent(components -> tag.put("components", components));
         return tag;
     }
 

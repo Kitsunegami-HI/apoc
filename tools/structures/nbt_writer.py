@@ -542,6 +542,41 @@ def encode_root_compound(root_dict: dict) -> bytes:
     return bytes(buf)
 
 
+LOOT_LOCKS = {
+    "none",
+    "apoc_facility:military_storage",
+    "apoc_facility:military_armory",
+    "apoc_facility:military_common",
+    "apoc_facility:military_hospital",
+    "apoc_facility:modern_base",
+    "apoc_facility:bunker_core",
+    "apoc_facility:magitech_containment",
+}
+
+
+def loot_marks(base: int | None = None, lock: str | None = None) -> dict:
+    """The block-entity nbt that marks a searchable container for apoc-raid's loot budget (design doc, raid: "标记").
+
+    ``base``: the budget's base, a whole number 10-50; None leaves raid's config ``lootBudget`` (20).
+    ``lock``: the lock the container counts as behind, one of ``LOOT_LOCKS`` (``"none"``: behind none, even in a locked
+    room); None leaves it to the room it is in (apoc-facility's ``LockQuery``), as before.
+    Any block of a container more than one block big will do; raid reads the first that is marked. For example:
+
+        b.set(23, 1, 9, "apoc_facility:tall_locker_bottom", {"facing": "west"}, loot_marks(base=35, lock="apoc_facility:bunker_core"))
+
+    which writes ``{components: {"apoc_raid:loot": {base: 35, lock: "apoc_facility:bunker_core"}}}``.
+    """
+    marks: dict = {}
+    if base is not None:
+        assert isinstance(base, int) and 10 <= base <= 50, f"loot base {base!r} is not a whole number from 10 to 50"
+        marks["base"] = nbt_int(base)
+    if lock is not None:
+        assert lock in LOOT_LOCKS, f"loot lock {lock!r} is none of {sorted(LOOT_LOCKS)}"
+        marks["lock"] = nbt_string(lock)
+    assert marks, "loot_marks() with neither a base nor a lock marks nothing"
+    return {"components": nbt_compound({"apoc_raid:loot": nbt_compound(marks)})}
+
+
 def light_mast(b, x: int, y: int, z: int, poles: int, facing: str) -> None:
     """A light mast from (x, y, z) up: its poles, the lowest on a footing with its cabinet to ``facing``, and its head."""
     for k in range(poles):

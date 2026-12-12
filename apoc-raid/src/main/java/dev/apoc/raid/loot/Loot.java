@@ -3,6 +3,7 @@ package dev.apoc.raid.loot;
 import dev.apoc.raid.ApocRaid;
 import java.util.List;
 import java.util.function.Supplier;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -19,6 +20,7 @@ import net.minecraft.world.level.storage.loot.predicates.LootItemConditionType;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.registries.DeferredBlock;
+import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
@@ -28,6 +30,7 @@ public final class Loot {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocRaid.MODID);
     private static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, ApocRaid.MODID);
     private static final DeferredRegister<LootItemConditionType> CONDITIONS = DeferredRegister.create(Registries.LOOT_CONDITION_TYPE, ApocRaid.MODID);
+    private static final DeferredRegister.DataComponents COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, ApocRaid.MODID);
 
     /**
      * A fixture that rolls again every epoch (decided item 29): it cannot be mined in survival, but explosions break it as
@@ -44,6 +47,9 @@ public final class Loot {
     @SuppressWarnings("DataFlowIssue") // the block entity type's data fixer type is null, as for every modded one
     public static final Supplier<BlockEntityType<LootContainerBlockEntity>> BLOCK_ENTITY = BLOCK_ENTITIES.register("loot_container",
             () -> BlockEntityType.Builder.of(LootContainerBlockEntity::new, BLOCK.get(), WALL_BLOCK.get(), LARGE_BLOCK.get()).build(null));
+    /** A container's loot marks ({@link LootMarks}), on its item and, placed, in its block entity. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<LootMarks>> MARKS = COMPONENTS.registerComponentType("loot",
+            builder -> builder.persistent(LootMarks.CODEC).networkSynchronized(LootMarks.STREAM_CODEC));
     public static final Supplier<LootItemConditionType> REGION_CONDITION = CONDITIONS.register("region",
             () -> new LootItemConditionType(RegionLootCondition.CODEC));
 
@@ -84,6 +90,7 @@ public final class Loot {
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         CONDITIONS.register(modBus);
+        COMPONENTS.register(modBus);
         modBus.addListener(Loot::addToCreativeTab);
     }
 

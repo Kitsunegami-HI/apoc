@@ -58,6 +58,11 @@ public abstract class SearchContainerBlock extends BaseEntityBlock implements Si
         return property == null ? looks().getFirst() : state.getValue(property);
     }
 
+    /** The blocks of the container {@code pos} belongs to, the one that holds its loot first: its own, or a large one's four. */
+    public List<BlockPos> blocksOf(BlockGetter level, BlockPos pos, BlockState state) {
+        return List.of(pos);
+    }
+
     /** The container that opens when {@code pos} is used: its own block entity, or for a large one its main block's. */
     public @Nullable LootContainerBlockEntity container(Level level, BlockPos pos, BlockState state) {
         return level.getBlockEntity(pos) instanceof LootContainerBlockEntity container ? container : null;

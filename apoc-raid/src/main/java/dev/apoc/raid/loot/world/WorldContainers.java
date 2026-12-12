@@ -4,6 +4,7 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.loot.ContainerType;
 import dev.apoc.raid.loot.ContainerTypes;
 import dev.apoc.raid.loot.LootContainerBlockEntity;
+import dev.apoc.raid.loot.LootMarks;
 import dev.apoc.raid.search.SearchState;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
@@ -18,6 +19,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
 import net.neoforged.neoforge.attachment.IAttachmentSerializer;
@@ -125,9 +127,20 @@ public final class WorldContainers {
             return rolled;
         }
 
-        /** Rolls if it must: never rolled, another epoch, another kind; empty and unrolled while the kind is unknown. */
+        /**
+         * Whether {@code player} has nothing left to search in it as a container of {@code kindId}: it was rolled as
+         * one in {@code region}'s epoch, and every slot is one they see into. Opening it then would not roll it again.
+         */
+        boolean searchedBy(Player player, ResourceLocation kindId, RegionQuery.Info region) {
+            return rolled && epoch == region.epoch() && kindId.equals(type) && search.searchedFor(player);
+        }
+
+        /**
+         * Rolls if it must, as marked {@code marks}: never rolled, another epoch, another kind; empty and unrolled while
+         * the kind is unknown.
+         */
         boolean prepare(ServerLevel level, BlockPos pos, ResourceLocation kindId, int rowsTimes, RegionQuery.Info region,
-                        @Nullable ServerPlayer opener) {
+                        @Nullable ServerPlayer opener, LootMarks marks) {
             if (rolled && epoch == region.epoch() && kindId.equals(type)) return false;
             ContainerType kind = ContainerTypes.get(kindId).orElse(null);
             type = kindId;
@@ -137,7 +150,7 @@ public final class WorldContainers {
                 return false;
             }
             int rows = Math.min(SearchState.MAX_SLOTS / 9, kind.rows() * rowsTimes);
-            search.fill(LootContainerBlockEntity.roll(level, pos, kind, rows, region, opener), kind.searchTime());
+            search.fill(LootContainerBlockEntity.roll(level, pos, kind, rows, region, opener, marks), kind.searchTime());
             rolled = true;
             epoch = region.epoch();
             return true;
