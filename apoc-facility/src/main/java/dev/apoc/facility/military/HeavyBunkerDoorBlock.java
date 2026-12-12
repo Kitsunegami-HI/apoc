@@ -3,6 +3,7 @@ package dev.apoc.facility.military;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.lib.event.PlayerActionEvent;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.ResourceLocation;
@@ -10,6 +11,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -58,6 +60,13 @@ public class HeavyBunkerDoorBlock extends DoorBlock {
             case EAST -> closed ? EAST_THICK : (rightHinge ? NORTH_THICK : SOUTH_THICK);
             default -> SOUTH_THICK;
         };
+    }
+
+    /** Put up shut, whatever redstone is about: it pays redstone no heed, so nothing would ever shut it again. */
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState state = super.getStateForPlacement(context);
+        return state == null ? null : state.setValue(OPEN, false).setValue(POWERED, false);
     }
 
     @Override

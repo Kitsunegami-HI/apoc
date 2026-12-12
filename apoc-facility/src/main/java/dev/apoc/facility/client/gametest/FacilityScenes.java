@@ -13,6 +13,7 @@ import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -20,15 +21,21 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Difficulty;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.JigsawReplacementProcessor;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
@@ -65,6 +72,14 @@ public final class FacilityScenes {
     private static final BlockPos ORIGIN_BASE_DESERT = new BlockPos(300, -44, 130);
     private static final BlockPos ORIGIN_BUNKER_WOOD = new BlockPos(500, -10, 0);
     private static final BlockPos ORIGIN_BUNKER_DESERT = new BlockPos(500, -10, 100);
+    private static final BlockPos ORIGIN_BUNKER_RUINED = new BlockPos(600, -10, 0);
+    // In the bunker's own frame, ground level 0: the entrance from the front left, and on each level a corridor or room.
+    private static final Vec3 BUNKER_SURFACE_EYE = new Vec3(2.5, 6.5, -5.5), BUNKER_SURFACE_LOOK = new Vec3(15.5, 2.0, 9.0);
+    private static final Vec3 BUNKER_B1_EYE = new Vec3(7.5, -6.4, 32.5), BUNKER_B1_LOOK = new Vec3(25.0, -7.0, 32.0);
+    private static final Vec3 BUNKER_B2_EYE = new Vec3(6.6, -13.4, 34.6), BUNKER_B2_LOOK = new Vec3(18.0, -14.6, 42.0);
+    private static final Vec3 BUNKER_B3_EYE = new Vec3(24.5, -20.4, 22.8), BUNKER_B3_LOOK = new Vec3(21.5, -21.4, 11.0);
+    private static final Vec3 BUNKER_B4_EYE = new Vec3(20.0, -26.8, 49.0), BUNKER_B4_LOOK = new Vec3(8.0, -29.0, 38.0);
+    private static final Vec3 BUNKER_B5_EYE = new Vec3(53.5, -38.4, 25.5), BUNKER_B5_LOOK = new Vec3(35.0, -39.5, 11.0);
 
     private record Shot(String filename, BlockPos origin, long dayTime, Vec3 eyeOffset, Vec3 lookOffset) {}
 
@@ -146,21 +161,26 @@ public final class FacilityScenes {
             new Shot("apoc-facility-military_base-desert.png", ORIGIN_BASE_DESERT, 6000L,
                     new Vec3(-18.0, 44.0, -18.0), new Vec3(48.0, 4.0, 48.0)),
 
-            // Underground Bunker (Woodland + Desert, Soviet 4-tier 64x59x64 multi-tile complex)
-            new Shot("apoc-facility-bunker-surface_day.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(-8.0, 16.0, -10.0), new Vec3(16.0, 4.0, 16.0)),
-            new Shot("apoc-facility-bunker-surface_desert.png", ORIGIN_BUNKER_DESERT, 6000L,
-                    new Vec3(-8.0, 16.0, -10.0), new Vec3(16.0, 4.0, 16.0)),
-            new Shot("apoc-facility-bunker-b1_corridor.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(16.5, -6.5, 25.0), new Vec3(16.5, -7.2, 33.0)),
-            new Shot("apoc-facility-bunker-b2_barracks.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(10.0, -13.5, 46.0), new Vec3(22.0, -14.2, 46.0)),
-            new Shot("apoc-facility-bunker-b3_armory.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(9.5, -20.5, 50.0), new Vec3(19.0, -21.5, 56.5)),
-            new Shot("apoc-facility-bunker-b4_power_hall.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(20.0, -26.8, 49.0), new Vec3(8.0, -29.0, 38.0)),
-            new Shot("apoc-facility-bunker-b5_purple_vault.png", ORIGIN_BUNKER_WOOD, 6000L,
-                    new Vec3(40.0, -37.0, 41.0), new Vec3(49.0, -39.0, 49.0))
+            // Underground Bunker (64x59x64, 13 tiles): a whole one and a ruined one from the same spots, level by level
+            new Shot("apoc-facility-bunker-whole_surface.png", ORIGIN_BUNKER_WOOD, 6000L, BUNKER_SURFACE_EYE, BUNKER_SURFACE_LOOK),
+            new Shot("apoc-facility-bunker-ruined_surface.png", ORIGIN_BUNKER_RUINED, 6000L, BUNKER_SURFACE_EYE, BUNKER_SURFACE_LOOK),
+            new Shot("apoc-facility-bunker-desert_surface.png", ORIGIN_BUNKER_DESERT, 6000L, BUNKER_SURFACE_EYE, BUNKER_SURFACE_LOOK),
+            new Shot("apoc-facility-bunker-whole_b1.png", ORIGIN_BUNKER_WOOD, 6000L, BUNKER_B1_EYE, BUNKER_B1_LOOK),
+            new Shot("apoc-facility-bunker-ruined_b1.png", ORIGIN_BUNKER_RUINED, 6000L, BUNKER_B1_EYE, BUNKER_B1_LOOK),
+            new Shot("apoc-facility-bunker-whole_b2.png", ORIGIN_BUNKER_WOOD, 6000L, BUNKER_B2_EYE, BUNKER_B2_LOOK),
+            new Shot("apoc-facility-bunker-ruined_b2.png", ORIGIN_BUNKER_RUINED, 6000L, BUNKER_B2_EYE, BUNKER_B2_LOOK),
+            new Shot("apoc-facility-bunker-whole_b3.png", ORIGIN_BUNKER_WOOD, 6000L, BUNKER_B3_EYE, BUNKER_B3_LOOK),
+            new Shot("apoc-facility-bunker-ruined_b3.png", ORIGIN_BUNKER_RUINED, 6000L, BUNKER_B3_EYE, BUNKER_B3_LOOK),
+            new Shot("apoc-facility-bunker-whole_b4.png", ORIGIN_BUNKER_WOOD, 6000L, BUNKER_B4_EYE, BUNKER_B4_LOOK),
+            new Shot("apoc-facility-bunker-ruined_b4.png", ORIGIN_BUNKER_RUINED, 6000L, BUNKER_B4_EYE, BUNKER_B4_LOOK),
+            new Shot("apoc-facility-bunker-whole_b5.png", ORIGIN_BUNKER_WOOD, 6000L, BUNKER_B5_EYE, BUNKER_B5_LOOK),
+            new Shot("apoc-facility-bunker-ruined_b5.png", ORIGIN_BUNKER_RUINED, 6000L, BUNKER_B5_EYE, BUNKER_B5_LOOK),
+            // Locked doors from the corridors to them, the storeroom's on B1 and the red card core's on B4: a ruin leaves
+            // locked rooms as they are.
+            new Shot("apoc-facility-bunker-ruined_storeroom_door.png", ORIGIN_BUNKER_RUINED, 6000L,
+                    new Vec3(14.5, -6.4, 40.5), new Vec3(14.5, -7.4, 47.5)),
+            new Shot("apoc-facility-bunker-ruined_red_door.png", ORIGIN_BUNKER_RUINED, 6000L,
+                    new Vec3(32.5, -28.6, 12.2), new Vec3(37.6, -29.6, 13.5))
     );
     private static List<Shot> shots = List.of();
 
@@ -287,7 +307,12 @@ public final class FacilityScenes {
         Vec3 d = target.subtract(eye);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f;
         float pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+        // Underground, by its lamps alone, a ruined bunker is too dark to see what became of it: under the ground the
+        // bunker is seen with night vision, the whole one and the ruined one alike.
+        boolean dark = shot.filename().contains("-bunker-") && !shot.filename().contains("surface");
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            if (dark) player.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 600, 0, false, false));
+            else player.removeEffect(MobEffects.NIGHT_VISION);
             player.getAbilities().mayfly = true;
             player.getAbilities().flying = true;
             player.onUpdateAbilities();
@@ -340,38 +365,34 @@ public final class FacilityScenes {
             placeMultiTileBase(overworld, "desert", ORIGIN_BASE_DESERT);
         }
         if ("bunker".equals(MODE) || "all".equals(MODE)) {
-            for (int z = -20; z <= 80; z++) {
-                for (int x = 481; x <= 580; x++) {
+            for (int z = -20; z <= 180; z++) {
+                for (int x = 481; x <= 680; x++) {
+                    boolean desert = z > 80;
+                    // Stone where the bunker goes down, so that a hole in its walls shows the ground, not the void.
+                    for (int y = -60; y <= -14; y++) overworld.setBlock(new BlockPos(x, y, z), Blocks.STONE.defaultBlockState(), Block.UPDATE_CLIENTS);
                     for (int y = -13; y <= -11; y++) {
-                        overworld.setBlock(new BlockPos(x, y, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+                        overworld.setBlock(new BlockPos(x, y, z), (desert ? Blocks.SANDSTONE : Blocks.DIRT).defaultBlockState(), Block.UPDATE_CLIENTS);
                     }
-                    overworld.setBlock(new BlockPos(x, -10, z), Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    overworld.setBlock(new BlockPos(x, -10, z), (desert ? Blocks.SAND : Blocks.GRASS_BLOCK).defaultBlockState(), Block.UPDATE_CLIENTS);
                 }
             }
-            for (int z = 81; z <= 180; z++) {
-                for (int x = 481; x <= 580; x++) {
-                    for (int y = -13; y <= -11; y++) {
-                        overworld.setBlock(new BlockPos(x, y, z), Blocks.SANDSTONE.defaultBlockState(), Block.UPDATE_CLIENTS);
-                    }
-                    overworld.setBlock(new BlockPos(x, -10, z), Blocks.SAND.defaultBlockState(), Block.UPDATE_CLIENTS);
-                }
-            }
-            placeMultiTileBunker(overworld, "woodland", ORIGIN_BUNKER_WOOD);
-            placeMultiTileBunker(overworld, "desert", ORIGIN_BUNKER_DESERT);
+            placeMultiTileBunker(overworld, "woodland", ORIGIN_BUNKER_WOOD, false);
+            placeMultiTileBunker(overworld, "desert", ORIGIN_BUNKER_DESERT, false);
+            placeMultiTileBunker(overworld, "woodland", ORIGIN_BUNKER_RUINED, true);
         }
     }
 
-    private static void placeMultiTileBunker(ServerLevel level, String variant, BlockPos origin) {
+    /** As the world's generation does, tile by tile from the bunker's pools: as built, or those a ruined bunker uses. */
+    private static void placeMultiTileBunker(ServerLevel level, String variant, BlockPos origin, boolean ruined) {
         List<int[]> tiles = List.of(
                 new int[]{0, 3, 0},
                 new int[]{0, 2, 0}, new int[]{1, 2, 0}, new int[]{0, 2, 1}, new int[]{1, 2, 1},
                 new int[]{0, 1, 0}, new int[]{1, 1, 0}, new int[]{0, 1, 1}, new int[]{1, 1, 1},
                 new int[]{0, 0, 0}, new int[]{1, 0, 0}, new int[]{0, 0, 1}, new int[]{1, 0, 1});
-        StructurePlaceSettings settings = new StructurePlaceSettings().addProcessor(JigsawReplacementProcessor.INSTANCE);
+        Registry<StructureTemplatePool> pools = level.registryAccess().registryOrThrow(Registries.TEMPLATE_POOL);
         for (int[] t : tiles) {
-            ResourceLocation id = ApocFacility.id("bunker/" + variant + "/tile_" + t[0] + "_" + t[1] + "_" + t[2]);
-            StructureTemplate tpl = level.getStructureManager().get(id)
-                    .orElseThrow(() -> new IllegalStateException("Missing bunker jigsaw tile: " + id));
+            ResourceLocation id = ApocFacility.id("bunker/" + variant + "/" + (ruined ? "ruined/" : "") + "tile_" + t[0] + "_" + t[1] + "_" + t[2]);
+            StructureTemplatePool pool = pools.getOptional(id).orElseThrow(() -> new IllegalStateException("Missing bunker pool: " + id));
             int dy = switch (t[1]) {
                 case 3 -> -2;
                 case 2 -> -17;
@@ -379,7 +400,8 @@ public final class FacilityScenes {
                 default -> -43;
             };
             BlockPos at = origin.offset(t[0] * 32, dy, t[2] * 32);
-            tpl.placeInWorld(level, at, at, settings, level.random, Block.UPDATE_CLIENTS);
+            pool.getShuffledTemplates(level.random).getFirst().place(level.getStructureManager(), level, level.structureManager(),
+                    level.getChunkSource().getGenerator(), at, at, Rotation.NONE, BoundingBox.infinite(), level.random, LiquidSettings.IGNORE_WATERLOGGING, false);
         }
     }
 

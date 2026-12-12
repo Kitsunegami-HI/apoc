@@ -9,6 +9,7 @@
     "apoc_facility:broadcast_speaker",
     "apoc_facility:vent_grate",
     "apoc_facility:bunker_wall_pipes",
+    "apoc_facility:bunker_cable_tray",
     "apoc_facility:soviet_gauge_panel",
     "apoc_facility:bunker_wall_clock"
   ]

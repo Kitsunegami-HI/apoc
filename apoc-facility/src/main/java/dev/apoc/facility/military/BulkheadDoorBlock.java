@@ -123,21 +123,32 @@ public abstract class BulkheadDoorBlock extends Block {
         return state.getValue(OPEN);
     }
 
+    /**
+     * The door goes up only if every one of its cells could take a block of its own: inside the world and its border,
+     * where the player may build, with nothing there that would not give way, and nobody standing in it.
+     */
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
+        Player player = context.getPlayer();
+        CollisionContext collision = player == null ? CollisionContext.empty() : CollisionContext.of(player);
         BlockPos origin = context.getClickedPos();
         Direction facing = context.getHorizontalDirection().getOpposite();
         Direction colDir = facing.getClockWise();
+        BlockState bottomLeft = withColIndex(defaultBlockState().setValue(FACING, facing).setValue(OPEN, false).setValue(ROW, Row.BOTTOM), 0);
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < width; c++) {
                 BlockPos cell = origin.relative(colDir, c).above(r);
-                if (!level.isInWorldBounds(cell) || !level.getBlockState(cell).canBeReplaced(context)) {
+                BlockState part = withColIndex(bottomLeft, c).setValue(ROW, Row.values()[r]);
+                if (!level.isInWorldBounds(cell) || !level.getWorldBorder().isWithinBounds(cell)
+                        || player != null && !level.mayInteract(player, cell)
+                        || !level.getBlockState(cell).canBeReplaced(context)
+                        || !level.isUnobstructed(part, cell, collision)) {
                     return null;
                 }
             }
         }
-        return defaultBlockState().setValue(FACING, facing).setValue(OPEN, false).setValue(ROW, Row.BOTTOM);
+        return bottomLeft;
     }
 
     @Override
@@ -161,17 +172,15 @@ public abstract class BulkheadDoorBlock extends Block {
         if (!PlayerActionEvent.allowed(player, HeavyBunkerDoorBlock.ACTION_DOOR)) {
             return InteractionResult.CONSUME;
         }
-        Direction facing = state.getValue(FACING);
-        Direction colDir = facing.getClockWise();
-        BlockPos origin = pos.relative(facing.getCounterClockWise(), colIndex(state)).below(state.getValue(ROW).ordinal());
+        // What is left of a door, or a cell beside another door of the kind, moves nothing.
+        if (!isWhole(level, pos, state)) return InteractionResult.PASS;
+        Direction colDir = state.getValue(FACING).getClockWise();
+        BlockPos origin = origin(pos, state);
         boolean nextOpen = !state.getValue(OPEN);
         for (int r = 0; r < 3; r++) {
             for (int c = 0; c < width; c++) {
                 BlockPos cell = origin.relative(colDir, c).above(r);
-                BlockState existing = level.getBlockState(cell);
-                if (existing.is(this) && existing.getValue(FACING) == facing) {
-                    level.setBlock(cell, existing.setValue(OPEN, nextOpen), Block.UPDATE_ALL);
-                }
+                level.setBlock(cell, level.getBlockState(cell).setValue(OPEN, nextOpen), Block.UPDATE_ALL);
             }
         }
         level.playSound(null, pos, nextOpen ? SoundEvents.IRON_DOOR_OPEN : SoundEvents.IRON_DOOR_CLOSE,
@@ -186,22 +195,41 @@ public abstract class BulkheadDoorBlock extends Block {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             Direction facing = state.getValue(FACING);
             Direction colDir = facing.getClockWise();
-            BlockPos origin = pos.relative(facing.getCounterClockWise(), colIndex(state)).below(state.getValue(ROW).ordinal());
+            BlockPos origin = origin(pos, state);
             for (int r = 0; r < 3; r++) {
                 for (int c = 0; c < width; c++) {
                     BlockPos cell = origin.relative(colDir, c).above(r);
-                    if (cell.equals(pos)) continue;
-                    BlockState existing = level.getBlockState(cell);
-                    if (existing.is(this)
-                            && existing.getValue(FACING) == facing
-                            && colIndex(existing) == c
-                            && existing.getValue(ROW).ordinal() == r) {
+                    if (!cell.equals(pos) && isCell(level.getBlockState(cell), facing, c, r)) {
                         level.setBlock(cell, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
                     }
                 }
             }
         }
         super.onRemove(state, level, pos, newState, movedByPiston);
+    }
+
+    /** The bottom left cell of the door the cell at {@code pos} is part of, as it is seen from in front. */
+    private BlockPos origin(BlockPos pos, BlockState state) {
+        return pos.relative(state.getValue(FACING).getCounterClockWise(), colIndex(state)).below(state.getValue(ROW).ordinal());
+    }
+
+    /** Whether {@code state} is the cell of a door facing {@code facing} that is in column {@code col} and row {@code row}. */
+    private boolean isCell(BlockState state, Direction facing, int col, int row) {
+        return state.is(this) && state.getValue(FACING) == facing && colIndex(state) == col && state.getValue(ROW).ordinal() == row;
+    }
+
+    /** Whether the door the cell at {@code pos} ({@code state}) is part of is all there, each cell in its own row and column. */
+    public boolean isWhole(BlockGetter level, BlockPos pos, BlockState state) {
+        if (!state.is(this)) return false;
+        Direction facing = state.getValue(FACING);
+        Direction colDir = facing.getClockWise();
+        BlockPos origin = origin(pos, state);
+        for (int r = 0; r < 3; r++) {
+            for (int c = 0; c < width; c++) {
+                if (!isCell(level.getBlockState(origin.relative(colDir, c).above(r)), facing, c, r)) return false;
+            }
+        }
+        return true;
     }
 
     @Override
