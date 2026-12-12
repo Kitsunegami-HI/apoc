@@ -2,8 +2,10 @@ package dev.apoc.ark.ship;
 
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.voyage.VoyagePlan;
 import io.netty.buffer.ByteBuf;
 import java.util.Optional;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.StreamCodec;
@@ -61,5 +63,16 @@ public record ArkPlace(ResourceKey<Level> dimension, ResourceKey<Level> surface,
     /** As {@link #cornerOverSurface()}, with the hull's middle seeming to hang over {@code overAt} instead (under way). */
     public Vec3 cornerOverSurface(Vec3 overAt) {
         return Vec3.atLowerCornerOf(corner).subtract(surfaceToAboard(overAt));
+    }
+
+    /**
+     * Where the hull's middle seems to hang over the surface at {@code time} (game ticks, with a fraction for the frame):
+     * where {@code voyage} has got to, or {@link #over} with none (moored) or one over another surface. Clients draw the
+     * ground below by this; someone who jumps off comes down by it.
+     */
+    public Vec3 overAt(@Nullable VoyagePlan voyage, double time) {
+        if (voyage == null || !voyage.surface().equals(surface)) return Vec3.atLowerCornerOf(over);
+        VoyagePlan.Point at = voyage.at(time);
+        return new Vec3(at.x(), over.getY(), at.z());
     }
 }

@@ -79,10 +79,14 @@ public final class PodScreens {
         return false;
     }
 
-    /** Only players in an ark dimension download the terrain summary. */
+    /**
+     * Only players in an ark dimension download the terrain summary, and those falling from a jump off the ark
+     * ({@link Jumps#falling}): their client still draws the ground they saw from aboard.
+     */
     @SubscribeEvent
     static void onTerrainAccess(TerrainAccessEvent event) {
-        if (!ArkConfig.rules().isArk(event.getPlayer().level().dimension())) event.setCanceled(true);
+        ServerPlayer player = event.getPlayer();
+        if (!ArkConfig.rules().isArk(player.level().dimension()) && !Jumps.falling(player)) event.setCanceled(true);
     }
 
 }
