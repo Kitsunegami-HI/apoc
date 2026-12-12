@@ -32,7 +32,7 @@ final class WindSound extends AbstractTickableSoundInstance {
         VoyagePlan plan = VoyageClient.plan();
         float want = 0, throttle = 0;
         if (plan != null && mc.player != null && mc.level != null && VoyageClient.aboard()) {
-            throttle = (float) plan.throttle(VoyageClient.time(0));
+            throttle = (float) plan.throttle(VoyageClient.time());
             boolean open = mc.level.canSeeSky(BlockPos.containing(mc.player.getEyePosition()));
             want = LOUD * throttle * (open ? 1 : INDOORS);
         }

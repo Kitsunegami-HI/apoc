@@ -79,8 +79,13 @@ class VoyagePlanTest {
         VoyagePlan.Point moored = arriving.at(arriving.arrives() + 50);
         assertEquals(3100, moored.x(), 1e-9);
         assertEquals(-800, moored.z(), 1e-9);
-        // Slowing all the way in.
-        assertTrue(arriving.at(told + arriving.spiralTicks() * 0.9).speed() < arriving.at(told + arriving.spiralTicks() * 0.3).speed());
+        // Slowing all the way in: never faster than on the circle.
+        double last = arriving.speed() + 1e-9;
+        for (double t = told; t <= arriving.arrives(); t += 5) {
+            double speed = arriving.at(t).speed();
+            assertTrue(speed <= last + 1e-9, "sped up spiralling in, at " + (t - told) + " ticks: " + speed + " after " + last);
+            last = speed;
+        }
     }
 
     @Test
@@ -96,7 +101,7 @@ class VoyagePlanTest {
         VoyagePlan hop = VoyagePlan.of(Level.OVERWORLD, 0, 0, 60, 0, 0, 0, 3.4, 90 * 20, 128);
         assertTrue(hop.speed() < 3.4 / 20, "a short hop at " + hop.speed());
         VoyagePlan moored = hop.spiralFrom(0);
-        assertEquals(90 * 20, moored.arrives(), 1.0);
+        assertTrue(moored.arrives() >= 90 * 20, "a short hop moors after " + moored.arrives() + " ticks");
         assertEquals(30, hop.radius(), 1e-9);
         // A longer one is not slowed.
         assertEquals(3.4 / 20, VoyagePlan.of(Level.OVERWORLD, 0, 0, 400, 0, 0, 0, 3.4, 90 * 20, 128).speed(), 1e-12);

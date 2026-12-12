@@ -58,7 +58,7 @@ public final class ArkSights {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         ArkPlace p = place;
-        Vec3 over = p == null ? null : VoyageClient.over(p, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        Vec3 over = p == null ? null : VoyageClient.over(p);
         FarView below = p != null && p.dimension().equals(level.dimension()) ? ground(p, over) : null;
         FarView current = FarTerrain.shown();
         if (below != null ? !below.equals(current) : current != null && current == shown) {

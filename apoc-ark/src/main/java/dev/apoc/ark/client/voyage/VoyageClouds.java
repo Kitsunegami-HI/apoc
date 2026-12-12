@@ -81,7 +81,7 @@ public final class VoyageClouds {
         }
     }
 
-    /** The lower one first: the nearer is laid over it. */
+    /** The lower one, then the higher. */
     private static final List<Layer> LAYERS = List.of(
             new Layer("low", 0x5EA5L, 0.46f, 72, 640, 0.75f, 0.9f, -0.3, 0.2),
             new Layer("high", 0xC10DL, 0.40f, 28, 384, 0.92f, 1f, 0.4, 0.1));
@@ -99,8 +99,7 @@ public final class VoyageClouds {
         Minecraft mc = Minecraft.getInstance();
         ArkPlace place = ArkSights.place().orElse(null);
         if (mc.level == null || place == null || !place.dimension().equals(mc.level.dimension())) return;
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        double time = VoyageClient.time(partialTick);
+        double time = VoyageClient.time();
         float strength = VoyageClient.clouds(time);
         if (strength <= 0.002f) return;
         if (!made) {
@@ -108,11 +107,15 @@ public final class VoyageClouds {
             return;
         }
         Vec3 camera = event.getCamera().getPosition();
-        Vec3 over = VoyageClient.over(place, partialTick);
+        Vec3 over = VoyageClient.over(place);
         double reach = Mth.clamp(mc.gameRenderer.getRenderDistance(), 96, 384);
         PoseStack.Pose pose = event.getPoseStack().last();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        for (int i = 0; i < LAYERS.size(); i++) {
+        // The farther first, so the nearer lies over it: from the deck the lower, from under them both the higher.
+        double low = place.hull().getY() - LAYERS.get(0).depth(), high = place.hull().getY() - LAYERS.get(1).depth();
+        boolean lowFirst = Math.abs(camera.y - low) >= Math.abs(camera.y - high);
+        for (int n = 0; n < LAYERS.size(); n++) {
+            int i = lowFirst ? n : LAYERS.size() - 1 - n;
             Layer layer = LAYERS.get(i);
             double y = place.hull().getY() - layer.depth() - camera.y;
             // The pattern over the camera's column: the clouds lie still over the ground, which moves under the hull.
@@ -179,7 +182,7 @@ public final class VoyageClouds {
             return;
         }
         // Where the ark seems to be, so it carries on smoothly from moored to under way and back.
-        Vec3 over = VoyageClient.over(place, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        Vec3 over = VoyageClient.over(place);
         shiftX = over.x * STREAM;
         shiftZ = over.z * STREAM;
     }

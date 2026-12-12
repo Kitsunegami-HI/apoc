@@ -15,10 +15,12 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
 
 /**
  * The voyage under way, as this client knows it ({@code Voyages} sends the plan when it changes): where the ark seems
@@ -36,6 +38,10 @@ public final class VoyageClient {
     /** The time last ticked: the horn sounds as it passes the moment of setting off. */
     private static double lastTime = Double.NaN;
     private static @Nullable WindSound wind;
+    private static int sinceWind;
+    /** The voyage's clock ({@link #time}), and when it was last moved on. */
+    private static double clock = Double.NaN;
+    private static long clockNanos;
 
     private VoyageClient() {}
 
@@ -44,8 +50,8 @@ public final class VoyageClient {
         VoyagePlan before = plan;
         plan = voyage.orElse(null);
         percent = prepared;
-        // It has moored (not been called off: that is before it spirals in).
-        if (before != null && plan == null && before.spiralStart() >= 0 && aboard()) horn(0.5f);
+        // It has moored: not been called off, nor dropped by a change of config.
+        if (before != null && plan == null && before.arrives() >= 0 && time() >= before.arrives() - 40 && aboard()) horn(0.5f);
     }
 
     public static @Nullable VoyagePlan plan() {
@@ -57,17 +63,41 @@ public final class VoyageClient {
         return percent;
     }
 
-    /** The world's time now, in ticks, with the frame's fraction. */
-    public static double time(float partialTick) {
-        var level = Minecraft.getInstance().level;
-        return level == null ? 0 : level.getGameTime() + partialTick;
+    /**
+     * The world's time now, in ticks, with the frame's fraction, as the voyage goes by: it runs on smoothly with the
+     * frames and is drawn towards the world's time a little each frame. The world's time on the client is set back
+     * whenever the server says it has fallen behind (a server that cannot keep up), and the ground would jump back
+     * with it.
+     */
+    public static double time() {
+        return Double.isNaN(clock) ? 0 : clock;
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    static void frame(RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        long nanos = System.nanoTime();
+        double seconds = clockNanos == 0 ? 0 : Math.min(0.25, (nanos - clockNanos) / 1e9);
+        clockNanos = nanos;
+        if (mc.level == null) {
+            clock = Double.NaN;
+            return;
+        }
+        double world = mc.level.getGameTime() + event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        if (Double.isNaN(clock) || Math.abs(world - clock) > 40) {
+            clock = world;
+            return;
+        }
+        var rate = mc.level.tickRateManager();
+        if (!mc.isPaused() && rate.runsNormally()) clock += seconds * rate.tickrate();
+        clock += (world - clock) * Math.min(1, seconds * 2);
     }
 
     /** Where the hull's middle seems to hang over the surface now: where the plan has got to, or where it is moored. */
-    public static Vec3 over(ArkPlace place, float partialTick) {
+    public static Vec3 over(ArkPlace place) {
         VoyagePlan p = plan;
         if (p == null || !p.surface().equals(place.surface())) return Vec3.atLowerCornerOf(place.over());
-        VoyagePlan.Point at = p.at(time(partialTick));
+        VoyagePlan.Point at = p.at(time());
         return new Vec3(at.x(), place.over().getY(), at.z());
     }
 
@@ -91,13 +121,17 @@ public final class VoyageClient {
     static void tick(ClientTickEvent.Post event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused()) return;
-        double now = time(0);
+        double now = time();
         VoyagePlan p = plan;
+        sinceWind++;
         if (p != null && aboard()) {
             if (lastTime < p.departs() && p.departs() <= now) horn(0.45f);
-            if ((wind == null || wind.isStopped()) && p.throttle(now) > 0) {
+            // Gone if it stopped, or never started (a reload of resources drops the sounds playing).
+            boolean blowing = wind != null && !wind.isStopped() && (mc.getSoundManager().isActive(wind) || sinceWind < 20);
+            if (!blowing && p.throttle(now) > 0) {
                 wind = new WindSound();
                 mc.getSoundManager().queueTickingSound(wind);
+                sinceWind = 0;
             }
         }
         lastTime = now;
@@ -116,5 +150,6 @@ public final class VoyageClient {
         percent = -1;
         lastTime = Double.NaN;
         wind = null;
+        clock = Double.NaN;
     }
 }

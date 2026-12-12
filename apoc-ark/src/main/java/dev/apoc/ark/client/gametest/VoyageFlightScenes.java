@@ -170,7 +170,7 @@ public final class VoyageFlightScenes {
     private static void shooting() {
         Shot shot = SHOTS.get(index);
         MinecraftServer server = MC.getSingleplayerServer();
-        double now = VoyageClient.time(0);
+        double now = VoyageClient.time();
         if (!sent) {
             if (!shot.when().test(now)) return;
             sent = true;
@@ -241,10 +241,10 @@ public final class VoyageFlightScenes {
         long[] frames = Arrays.copyOf(FRAME_NANOS, Math.min(frameCount, FRAMES));
         double average = Arrays.stream(frames).average().orElse(0) / 1e6, worst = Arrays.stream(frames).max().orElse(0) / 1e6;
         VoyagePlan plan = plan();
-        double now = VoyageClient.time(0);
+        double now = VoyageClient.time();
         Component line = VoyageHud.line(0);
         LOG.info("apoc-ark voyage_flight {}: {} at {}; frames {} ms on average, {} ms at worst, over {}; the far view {} us ({} quads), the server's tick {} ms;"
-                        + " the line \"{}\"", shot.name(), plan == null ? "moored" : plan.phase(now), ArkSights.place().map(p -> VoyageClient.over(p, 0)).orElse(null),
+                        + " the line \"{}\"", shot.name(), plan == null ? "moored" : plan.phase(now), ArkSights.place().map(p -> VoyageClient.over(p)).orElse(null),
                 String.format("%.2f", average), String.format("%.2f", worst), frames.length, FarTerrain.lastMicros(), FarTerrain.lastQuads(),
                 String.format("%.1f", mspt / 1e6), line == null ? "" : line.getString());
         Path dir = MC.gameDirectory.toPath().resolve("screenshots").resolve(MODE);

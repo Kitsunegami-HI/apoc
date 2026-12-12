@@ -68,7 +68,9 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
      */
     public static Optional<LandingArea> of(MinecraftServer server, ArkConfig.Ship ship) {
         if (server.getLevel(ship.surface()) == null) return Optional.empty();
-        ColumnPos anchor = ArkVoyage.get(server).moored(ship).or(ship::anchor).orElseGet(() -> {
+        ArkVoyage voyage = ArkVoyage.get(server);
+        // Under way, still where it set off from (whatever the world spawn does meanwhile); then where it moored.
+        ColumnPos anchor = voyage.plan(ship).map(p -> new ColumnPos(p.fromX(), p.fromZ())).or(() -> voyage.moored(ship)).or(ship::anchor).orElseGet(() -> {
             BlockPos spawn = server.overworld().getSharedSpawnPos();
             return new ColumnPos(spawn.getX(), spawn.getZ());
         });

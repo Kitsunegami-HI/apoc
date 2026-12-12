@@ -95,7 +95,13 @@ public final class Voyages {
 
     /** The landing area it is bound for, while a voyage is planned or under way. */
     public static Optional<LandingArea> destination(MinecraftServer server) {
-        return plan(server).map(p -> new LandingArea(p.surface(), p.toX(), p.toZ(), ArkConfig.ship().landingRadius()));
+        ArkConfig.Ship ship = ArkConfig.ship();
+        return ArkVoyage.get(server).plan(ship).map(p -> destinationOf(p, ship));
+    }
+
+    /** The landing area {@code plan} is bound for, under {@code ship}'s config. */
+    public static LandingArea destinationOf(VoyagePlan plan, ArkConfig.Ship ship) {
+        return new LandingArea(plan.surface(), plan.toX(), plan.toZ(), ship.landingRadius());
     }
 
     /** How far the destination's landing area has been prepared, 0–100. */
@@ -118,7 +124,7 @@ public final class Voyages {
         ArkConfig.Ship ship = ArkConfig.ship();
         LandingArea here = LandingArea.current(server).orElse(null);
         if (here == null) return Order.refused("apoc_ark.command.landing.none");
-        if (plan(server).isPresent()) return Order.refused("apoc_ark.voyage.already");
+        if (ArkVoyage.get(server).plan(ship).isPresent()) return Order.refused("apoc_ark.voyage.already");
         LandingArea there = LandingArea.around(ship.surface(), x, z, ship.landingRadius());
         if (there.centerX() == here.centerX() && there.centerZ() == here.centerZ()) return Order.refused("apoc_ark.voyage.already_there");
         ArkConfig.Voyage config = ArkConfig.voyage();
@@ -129,6 +135,8 @@ public final class Voyages {
                 plan.surface().location(), Math.round(plan.length()), config.departTicks() / 20);
         broadcast(server, Component.translatable("apoc_ark.voyage.ordered", duration(config.departTicks()), plan.toX(), plan.toZ(),
                 Math.round(plan.length())));
+        // Setting off at once, at a tick already looked at: the tick will not tell of it.
+        if (lastTick != null && plan.departs() <= lastTick) broadcast(server, Component.translatable("apoc_ark.voyage.set_off", plan.toX(), plan.toZ()));
         sync(server, Optional.of(plan));
         return new Order(Optional.of(plan), null);
     }
@@ -154,14 +162,17 @@ public final class Voyages {
         if (state.staleFor(ship)) {
             LOG.warn("[ark] surface or anchor changed in the config: the ark is back where the config puts it, and a voyage under way is dropped");
             state.forget();
+            // Where it is first, then that there is no voyage: clients never see it back where it was.
+            ArkPlaces.sendNow(server);
         }
         long now = now(server);
         long last = lastTick == null ? now : lastTick;
         lastTick = now;
         VoyagePlan plan = state.plan(ship).orElse(null);
         if (plan != null) {
-            announce(server, plan, last, now);
-            if (plan.spiralStart() < 0 && LandingPregen.done(server, destination(server).orElseThrow())) {
+            LandingArea there = destinationOf(plan, ship);
+            announce(server, plan, there, last, now);
+            if (plan.spiralStart() < 0 && LandingPregen.done(server, there)) {
                 plan = plan.spiralFrom(now);
                 state.update(plan);
                 LOG.info("The landing area at {} {} is ready: the ark moors there at tick {}", plan.toX(), plan.toZ(), plan.arrives());
@@ -179,14 +190,13 @@ public final class Voyages {
         Optional<VoyagePlan> current = Optional.ofNullable(plan);
         if (!current.equals(told)) sync(server, current);
         else if (plan != null && server.getTickCount() % PROGRESS_EVERY == 0) {
-            int percent = percent(server, destination(server).orElseThrow());
-            if (percent != toldPercent) sync(server, current);
+            if (percent(server, destinationOf(plan, ship)) != toldPercent) sync(server, current);
         }
         if (server.getTickCount() % WIND_EVERY == 0) blow(server, plan, now);
     }
 
     /** Tells everyone what happened between {@code last} (not included) and {@code now}. */
-    private static void announce(MinecraftServer server, VoyagePlan plan, long last, long now) {
+    private static void announce(MinecraftServer server, VoyagePlan plan, LandingArea there, long last, long now) {
         for (int seconds : COUNTDOWN) {
             long at = plan.departs() - seconds * 20L;
             if (at > plan.ordered() && last < at && at <= now) broadcast(server, Component.translatable("apoc_ark.voyage.departing_in", duration(seconds * 20)));
@@ -197,7 +207,7 @@ public final class Voyages {
         }
         long holds = (long) Math.ceil(plan.holdFrom());
         if (last < holds && holds <= now && (plan.spiralStart() < 0 || plan.spiralStart() > holds)) {
-            int percent = percent(server, destination(server).orElseThrow());
+            int percent = percent(server, there);
             LOG.info("The ark is over {} {} and holds there until the landing area is ready ({}%)", plan.toX(), plan.toZ(), percent);
             tellAboard(server, Component.translatable("apoc_ark.voyage.holding", percent));
         }
@@ -272,7 +282,7 @@ public final class Voyages {
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         WINDS.remove(player.getUUID());
         Optional<VoyagePlan> plan = plan(player.server);
-        send(player, plan, plan.map(p -> percent(player.server, destination(player.server).orElseThrow())).orElse(-1));
+        send(player, plan, plan.map(p -> percent(player.server, destinationOf(p, ArkConfig.ship()))).orElse(-1));
     }
 
     /** A client drops its atmospheres on a change of dimension: the wind is put on again if they are aboard. */
@@ -323,7 +333,7 @@ public final class Voyages {
     }
 
     private static void sync(MinecraftServer server, Optional<VoyagePlan> plan) {
-        int percent = plan.isPresent() ? percent(server, destination(server).orElseThrow()) : -1;
+        int percent = plan.map(p -> percent(server, destinationOf(p, ArkConfig.ship()))).orElse(-1);
         told = plan;
         toldPercent = percent;
         for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, plan, percent);

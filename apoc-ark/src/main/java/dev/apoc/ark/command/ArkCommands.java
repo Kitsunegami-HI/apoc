@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.camp.Camps;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
@@ -265,7 +266,7 @@ public final class ArkCommands {
                     Voyages.duration(Math.max(0, plan.arrives() - now)));
         };
         source.sendSuccess(() -> line, false);
-        LandingArea there = Voyages.destination(server).orElseThrow();
+        LandingArea there = Voyages.destinationOf(plan, ArkConfig.ship());
         int percent = Voyages.percent(server, there);
         Optional<LandingPregen.Progress> progress = LandingPregen.progress().filter(p -> p.area().equals(there) && p.phase() != LandingPregen.Phase.READY);
         source.sendSuccess(() -> progress.map(p -> Component.translatable("apoc_ark.command.voyage.preparing", percent,

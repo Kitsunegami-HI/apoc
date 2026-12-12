@@ -112,6 +112,11 @@ public final class ArkState extends SavedData {
         if (camps.add(key)) setDirty();
     }
 
+    /** Forgets that a camp has been put at the anchor {@code key}: one comes there again. */
+    public void forgetCamp(String key) {
+        if (camps.remove(key)) setDirty();
+    }
+
     /** Records a freshly placed hull, forgetting the last one's points. */
     void placed(ResourceLocation template, ResourceKey<Level> where, BoundingBox hullBox, Map<ArkPoint, Spot> spots, @Nullable BoundingBox infirmaryBox) {
         hull = template;

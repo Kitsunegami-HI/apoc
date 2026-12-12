@@ -38,7 +38,7 @@ public final class VoyageHud {
     public static @Nullable Component line(float partialTick) {
         VoyagePlan plan = VoyageClient.plan();
         if (plan == null || !VoyageClient.aboard()) return null;
-        double now = VoyageClient.time(partialTick);
+        double now = VoyageClient.time();
         return switch (plan.phase(now)) {
             case DEPARTING -> {
                 long seconds = (long) Math.ceil((plan.departs() - now) / 20);

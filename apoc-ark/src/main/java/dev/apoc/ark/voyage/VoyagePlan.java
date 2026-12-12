@@ -36,7 +36,13 @@ public record VoyagePlan(ResourceKey<Level> surface, int fromX, int fromZ, int t
     /** Ticks it takes to gather speed. */
     public static final int ACCEL_TICKS = 400;
     /** The shortest and longest the spiral in may take. */
-    public static final int MIN_SPIRAL_TICKS = 400, MAX_SPIRAL_TICKS = 1800;
+    public static final int MIN_SPIRAL_TICKS = 400, MAX_SPIRAL_TICKS = 3000;
+    /**
+     * The spiral in takes this many times as long as it would take to cross the circle's radius at speed: long enough
+     * that, as it turns in, it never goes faster than it did on the circle (2.45 or more does; the radius closes as a
+     * smoothstep while it keeps turning as fast).
+     */
+    static final double SPIRAL_RADII = 3;
 
     public static final StreamCodec<ByteBuf, VoyagePlan> STREAM_CODEC = StreamCodec.of(VoyagePlan::write, VoyagePlan::read);
 
@@ -71,10 +77,14 @@ public record VoyagePlan(ResourceKey<Level> surface, int fromX, int fromZ, int t
         double cruise = blocksPerSecond / 20;
         double r = Math.min(holdRadius, length / 2);
         double leg = Math.sqrt(length * length - r * r);
-        int spiral = Mth.clamp((int) Math.round(1.5 * r / cruise), MIN_SPIRAL_TICKS, MAX_SPIRAL_TICKS);
-        double legTicks = Math.max(leg / cruise + ACCEL_TICKS / 2.0, Math.max(minFlightTicks - spiral, ACCEL_TICKS));
+        double legTicks = Math.max(leg / cruise + ACCEL_TICKS / 2.0, Math.max(minFlightTicks - spiralFor(r, cruise), ACCEL_TICKS));
         double speed = leg / (legTicks - ACCEL_TICKS / 2.0);
-        return new VoyagePlan(surface, fromX, fromZ, toX, toZ, now, now + departTicks, speed, holdRadius, ACCEL_TICKS, spiral, -1);
+        return new VoyagePlan(surface, fromX, fromZ, toX, toZ, now, now + departTicks, speed, holdRadius, ACCEL_TICKS, spiralFor(r, speed), -1);
+    }
+
+    /** How long the spiral in takes from a circle of {@code radius}, at {@code speed} blocks a tick. */
+    static int spiralFor(double radius, double speed) {
+        return (int) Mth.clamp(Math.round(SPIRAL_RADII * radius / speed), MIN_SPIRAL_TICKS, MAX_SPIRAL_TICKS);
     }
 
     /** The same plan, spiralling in from {@code tick} on, or on reaching the circle if that is later. */
