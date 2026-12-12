@@ -1,0 +1,105 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/blood_decal",
+    "b": "apoc_facility:block/blood_decal"
+  },
+  "elements": [
+    {
+      "from": [2.85, 0.02, 6.4],
+      "to": [9.11, 0.05, 11.57],
+      "faces": {
+        "up": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [5.98, 0.02, 8.99],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [6.8, 0.035, 6.33],
+      "to": [12.3, 0.065, 10.65],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [9.55, 0.035, 8.49],
+        "axis": "y",
+        "angle": 45.0
+      }
+    },
+    {
+      "from": [6.54, 0.05, 8.3],
+      "to": [11.31, 0.08, 14.84],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [8.92, 0.05, 11.57],
+        "axis": "y",
+        "angle": -45.0
+      }
+    },
+    {
+      "from": [1.43, 0.065, 7.07],
+      "to": [7.01, 0.095, 11.89],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [4.22, 0.065, 9.48],
+        "axis": "y",
+        "angle": 45.0
+      }
+    },
+    {
+      "from": [4.69, 0.08, 7.43],
+      "to": [9.51, 0.11, 13.79],
+      "faces": {
+        "up": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [7.1, 0.08, 10.61],
+        "axis": "y",
+        "angle": 22.5
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

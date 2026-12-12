@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/morgue_locker",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/morgue_locker",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/morgue_locker",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/morgue_locker",
+      "y": 270
+    }
+  }
+}

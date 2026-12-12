@@ -1,0 +1,71 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/quarantine_strip_curtain",
+    "s": "apoc_facility:block/quarantine_strip_curtain",
+    "m": "apoc_facility:block/brushed_aluminum"
+  },
+  "elements": [
+    {
+      "from": [0, 15, 6.5],
+      "to": [16, 16, 9.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 1],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [0, 0, 16, 1],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [6.5, 0, 9.5, 1],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [6.5, 0, 9.5, 1],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [0, 6.5, 16, 9.5],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 6.5, 16, 9.5],
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 7.5],
+      "to": [16, 15, 8.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:translucent"
+}

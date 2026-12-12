@@ -1,0 +1,100 @@
+{
+  "variants": {
+    "facing=north,half=lower,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_on",
+      "y": 0
+    },
+    "facing=north,half=lower,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_off",
+      "y": 0
+    },
+    "facing=north,half=lower,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_broken",
+      "y": 0
+    },
+    "facing=north,half=upper,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_on",
+      "y": 0
+    },
+    "facing=north,half=upper,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_off",
+      "y": 0
+    },
+    "facing=north,half=upper,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_broken",
+      "y": 0
+    },
+    "facing=east,half=lower,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_on",
+      "y": 90
+    },
+    "facing=east,half=lower,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_off",
+      "y": 90
+    },
+    "facing=east,half=lower,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_broken",
+      "y": 90
+    },
+    "facing=east,half=upper,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_on",
+      "y": 90
+    },
+    "facing=east,half=upper,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_off",
+      "y": 90
+    },
+    "facing=east,half=upper,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_broken",
+      "y": 90
+    },
+    "facing=south,half=lower,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_on",
+      "y": 180
+    },
+    "facing=south,half=lower,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_off",
+      "y": 180
+    },
+    "facing=south,half=lower,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_broken",
+      "y": 180
+    },
+    "facing=south,half=upper,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_on",
+      "y": 180
+    },
+    "facing=south,half=upper,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_off",
+      "y": 180
+    },
+    "facing=south,half=upper,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_broken",
+      "y": 180
+    },
+    "facing=west,half=lower,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_on",
+      "y": 270
+    },
+    "facing=west,half=lower,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_off",
+      "y": 270
+    },
+    "facing=west,half=lower,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_lower_broken",
+      "y": 270
+    },
+    "facing=west,half=upper,state=on": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_on",
+      "y": 270
+    },
+    "facing=west,half=upper,state=off": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_off",
+      "y": 270
+    },
+    "facing=west,half=upper,state=broken": {
+      "model": "apoc_facility:block/bio_specimen_tank_upper_broken",
+      "y": 270
+    }
+  }
+}

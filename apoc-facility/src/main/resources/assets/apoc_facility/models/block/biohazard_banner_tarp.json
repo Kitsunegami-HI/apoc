@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/biohazard_banner_tarp",
+    "w": "apoc_facility:block/biohazard_banner_tarp",
+    "p": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 6.5],
+      "to": [16, 16, 9.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        }
+      }
+    },
+    {
+      "from": [0, 14.5, 6],
+      "to": [16, 16, 10],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 1.5],
+          "texture": "#p"
+        },
+        "south": {
+          "uv": [0, 0, 16, 1.5],
+          "texture": "#p"
+        },
+        "east": {
+          "uv": [6, 0, 10, 1.5],
+          "texture": "#p"
+        },
+        "west": {
+          "uv": [6, 0, 10, 1.5],
+          "texture": "#p"
+        },
+        "up": {
+          "uv": [0, 6, 16, 10],
+          "texture": "#p"
+        },
+        "down": {
+          "uv": [0, 6, 16, 10],
+          "texture": "#p"
+        }
+      }
+    }
+  ]
+}

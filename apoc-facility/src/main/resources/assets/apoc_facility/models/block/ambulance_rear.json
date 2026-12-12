@@ -1,0 +1,102 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ambulance_rear",
+    "r": "apoc_facility:block/ambulance_rear",
+    "s": "apoc_facility:block/ambulance_body",
+    "w": "apoc_facility:block/clinical_tile",
+    "d": "apoc_facility:block/dark_iron"
+  },
+  "elements": [
+    {
+      "from": [0, 3, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#r"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [0, 0, 4],
+      "to": [3, 4, 11],
+      "faces": {
+        "north": {
+          "uv": [13, 12, 16, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [0, 12, 3, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [5, 12, 12, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [4, 12, 11, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 4, 3, 11],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [0, 5, 3, 12],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "from": [13, 0, 4],
+      "to": [16, 4, 11],
+      "faces": {
+        "north": {
+          "uv": [0, 12, 3, 16],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [13, 12, 16, 16],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [5, 12, 12, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [4, 12, 11, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [13, 4, 16, 11],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [13, 5, 16, 12],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

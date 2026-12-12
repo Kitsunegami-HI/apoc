@@ -11,6 +11,10 @@
     "apoc_facility:bunker_wall_pipes",
     "apoc_facility:bunker_cable_tray",
     "apoc_facility:soviet_gauge_panel",
-    "apoc_facility:bunker_wall_clock"
+    "apoc_facility:bunker_wall_clock",
+    "apoc_facility:xray_lightbox",
+    "apoc_facility:hospital_wayfinding_sign",
+    "apoc_facility:quarantine_notice_board",
+    "apoc_facility:cleanroom_light_panel"
   ]
 }
