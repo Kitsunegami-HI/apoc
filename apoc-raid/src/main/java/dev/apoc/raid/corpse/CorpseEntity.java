@@ -175,6 +175,18 @@ public class CorpseEntity extends Corpse {
         else super.tick();
     }
 
+    /**
+     * Its contents changed (someone took or put something): emptied, it is off the list of corpses at once, though it goes
+     * only when the one looking in closes it; filled again before that, it is back on.
+     */
+    @Override
+    public void searchChanged() {
+        super.searchChanged();
+        if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+        if (search().isEmpty()) CorpseRegistry.get(server.getServer()).remove(getUUID());
+        else CorpseRegistry.get(server.getServer()).put(this);
+    }
+
     /** Wherever it comes to rest, the list of corpses has it there. */
     @Override
     void laidOut() {

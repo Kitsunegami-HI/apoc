@@ -98,4 +98,30 @@ public final class CorpseListGameTests {
         }
         h.succeed();
     }
+
+    /**
+     * Emptied by someone looking in, a corpse stays until they close it, but is off the list at once; filled again before
+     * that, it is back on.
+     */
+    @GameTest(template = EMPTY)
+    public static void anEmptiedCorpseIsOffTheListWhileItIsStillOpen(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        try {
+            CorpseEntity corpse = die(player);
+            h.assertTrue(corpse != null, "no corpse");
+            h.assertTrue(listed(server, corpse).isPresent(), "the corpse is not listed");
+            for (int i = 0; i < corpse.search().size(); i++) corpse.search().setItem(i, ItemStack.EMPTY);
+            corpse.searchChanged();
+            h.assertFalse(corpse.isRemoved(), "the corpse went while still open");
+            h.assertTrue(listed(server, corpse).isEmpty(), "the emptied corpse is still listed");
+            corpse.search().setItem(0, new ItemStack(Items.DIRT));
+            corpse.searchChanged();
+            h.assertTrue(listed(server, corpse).isPresent(), "filled again, the corpse is not listed");
+            corpse.kill();
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
 }

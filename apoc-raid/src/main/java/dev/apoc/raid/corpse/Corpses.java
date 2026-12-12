@@ -203,11 +203,15 @@ public final class Corpses {
         PENDING.clear();
     }
 
-    /** A corpse from before the list of corpses ({@link CorpseRegistry}) joins it as its chunk loads. */
+    /**
+     * A corpse from before the list of corpses ({@link CorpseRegistry}) joins it as its chunk loads; an empty one (saved
+     * emptied, its screen still open) does not, and goes off it.
+     */
     @SubscribeEvent
     static void onLoaded(EntityJoinLevelEvent event) {
         if (event.loadedFromDisk() && event.getEntity() instanceof CorpseEntity corpse && event.getLevel() instanceof ServerLevel level) {
-            CorpseRegistry.get(level.getServer()).put(corpse);
+            if (corpse.search().isEmpty()) CorpseRegistry.get(level.getServer()).remove(corpse.getUUID());
+            else CorpseRegistry.get(level.getServer()).put(corpse);
         }
     }
 
