@@ -4,13 +4,16 @@ import dev.apoc.ark.ApocArk;
 import java.util.Optional;
 import net.minecraft.resources.ResourceLocation;
 
-/** The named places aboard, read from the hull template's data markers ({@code apoc_ark:<name>}). */
+/**
+ * The named places aboard, read from the hull template's data markers ({@code apoc_ark:<name>}). There is one of each,
+ * but for {@link #BERTH}: there may be any number of those ({@link ArkState#berths}).
+ */
 public enum ArkPoint {
     /** Where people come aboard: extractions, the beacon. */
     ARRIVALS("arrivals"),
     /** Where the landing pods are. */
     POD_BAY("pod_bay"),
-    /** The middle of the ferry's berth, 7 by 7; the ferry stands there facing the way the marker does. */
+    /** The middle of a ferry berth, 7 by 7; a ferry stands there facing the way the marker does. There may be several. */
     BERTH("berth"),
     /** Where casualties are brought; its beds are the only ones that set a respawn point. */
     INFIRMARY("infirmary"),

@@ -23,7 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 /**
  * The ferry screen: the map, and beside it the places the ferry flies to: the camp, and each safehouse under the ark,
  * with which way and how far from the camp it is. Picking one and pressing the button (or a double click) sends it off;
- * the server checks again.
+ * the server checks again. With more than one berth aboard, its title says which the desk sends off.
  */
 public final class FerryScreen extends UiScreen {
     /** Somewhere the ferry flies to. */
@@ -34,7 +34,7 @@ public final class FerryScreen extends UiScreen {
     private Place chosen;
 
     private FerryScreen(FerryPayloads.OpenFerryScreen open) {
-        super(Component.translatable("apoc_ark.ferry_screen.title"));
+        super(open.berth() > 0 ? Component.translatable("apoc_ark.ferry_screen.berth", open.berth()) : Component.translatable("apoc_ark.ferry_screen.title"));
         this.open = open;
         places.add(new Place(LandingMap.camp(), Component.translatable("apoc_ark.ferry_screen.below"), PodLaunches.CAMP, BlockPos.ZERO));
         for (int i = 0; i < open.safehouses().size(); i++) {

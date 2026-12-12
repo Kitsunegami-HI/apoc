@@ -91,7 +91,7 @@ public final class TakeOffScenes {
                 if (++ticks < SETTLE) return;
                 ticks = 0;
                 stage = Stage.FILMING;
-                onServer(p -> LOG.info("apoc-ark take-off: {}", FerryBerth.depart(p, PodLaunches.CAMP, BlockPos.ZERO)));
+                onServer(p -> LOG.info("apoc-ark take-off: {}", FerryBerth.depart(p, 0, PodLaunches.CAMP, BlockPos.ZERO)));
             }
             case FILMING -> {
                 // From the last second of the countdown.
@@ -134,8 +134,8 @@ public final class TakeOffScenes {
             ServerPlayer one = squad.get(i);
             dress(one, i);
             one.setGameMode(GameType.SURVIVAL);
-            ArkTravel.bringAboard(one, FerryBerth.berth(server).orElseThrow(), ApocArk.id("scenes"));
-            BlockPos berth = FerryBerth.berth(server).orElseThrow().pos();
+            ArkTravel.bringAboard(one, FerryBerth.berths(server).getFirst(), ApocArk.id("scenes"));
+            BlockPos berth = FerryBerth.berths(server).getFirst().pos();
             // The player, outside, looks at the ferry; the squad stands about.
             one.teleportTo(one.serverLevel(), berth.getX() + 0.5 + (i == 0 ? 3 : i % 2 == 0 ? 3 : -2), berth.getY(), berth.getZ() + 3.2 - (i == 0 ? 0 : i), Set.of(), i == 0 ? 110 : 45 * i, 0);
         }

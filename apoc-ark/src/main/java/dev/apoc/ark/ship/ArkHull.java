@@ -34,8 +34,9 @@ import org.slf4j.Logger;
 /**
  * Places the hull: a structure template ({@code [ark] hullTemplate}), once, the first time the server starts with the
  * ark, or again on {@code /apoc_ark hull place}. Its data markers (structure blocks in data mode, metadata
- * {@code apoc_ark:<point> [facing]}) give the {@link ArkPoint}s; two {@code apoc_ark:infirmary_bounds} give the
- * infirmary's corners. The markers are removed once read. M1 places a placeholder; the real city is moved in for M3a.
+ * {@code apoc_ark:<point> [facing]}) give the {@link ArkPoint}s, one each but for the ferry berths, of which there may
+ * be any number; two {@code apoc_ark:infirmary_bounds} give the infirmary's corners. The markers are removed once read.
+ * M1 places a placeholder; the real city is moved in for M3a.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class ArkHull {
@@ -106,6 +107,7 @@ public final class ArkHull {
         template.placeInWorld(ark, corner, corner, settings, ark.getRandom(), Block.UPDATE_CLIENTS);
 
         Map<ArkPoint, ArkState.Spot> spots = new EnumMap<>(ArkPoint.class);
+        List<ArkState.Spot> berths = new ArrayList<>();
         List<BlockPos> bounds = new ArrayList<>();
         for (StructureTemplate.StructureBlockInfo info : markers) {
             CompoundTag nbt = info.nbt();
@@ -123,13 +125,19 @@ public final class ArkHull {
                 continue;
             }
             float yaw = marker.facing() == null ? 0 : marker.facing().toYRot();
-            spots.put(point.get(), new ArkState.Spot(info.pos(), yaw));
+            ArkState.Spot spot = new ArkState.Spot(info.pos(), yaw);
+            if (point.get() == ArkPoint.BERTH) {
+                berths.add(spot);
+            } else if (spots.putIfAbsent(point.get(), spot) != null) {
+                LOG.warn("Hull template {} has more than one {} marker: the one at {} counts, not the one at {}", templateId, point.get().id(),
+                        spots.get(point.get()).pos(), info.pos());
+            }
         }
         if (!spots.containsKey(ArkPoint.ARRIVALS)) LOG.warn("Hull template {} has no {} marker: nobody can come aboard", templateId, ArkPoint.ARRIVALS.id());
         if (bounds.size() == 1) LOG.warn("Hull template {} has one {} marker; it needs two corners", templateId, INFIRMARY_BOUNDS);
         BoundingBox infirmary = bounds.size() >= 2 ? BoundingBox.encapsulatingPositions(bounds).orElse(null) : null;
-        ArkState.get(server).placed(templateId, where, box(size, center), spots, infirmary);
-        LOG.info("Placed the ark's hull {} in {} at {} with {}", templateId, where.location(), corner, spots.keySet());
+        ArkState.get(server).placed(templateId, where, box(size, center), spots, berths, infirmary);
+        LOG.info("Placed the ark's hull {} in {} at {} with {} and {} ferry berths", templateId, where.location(), corner, spots.keySet(), berths.size());
         sampleSilhouette(server);
         return true;
     }

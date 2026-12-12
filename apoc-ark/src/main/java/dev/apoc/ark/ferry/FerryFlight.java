@@ -58,6 +58,11 @@ public record FerryFlight(long setOut, long down, long opens, long leaves, long 
         return new FerryFlight(setOut, down, now, leaves, liftsOff, turns);
     }
 
+    /** This flight, with the ferry not told to leave after all: it stands on. */
+    public FerryFlight staying() {
+        return new FerryFlight(setOut, down, opens, STAYS, STAYS, turns);
+    }
+
     /** This flight, with the ferry leaving at {@code now}. */
     public FerryFlight leaving(long now, boolean turns) {
         return new FerryFlight(setOut, down, opens, now, now >= down ? now + SHUTTING : now, turns);
