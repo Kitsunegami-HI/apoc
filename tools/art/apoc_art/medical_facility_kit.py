@@ -412,55 +412,133 @@ def export(root: Path) -> list[Path]:
     write_state_bs('hospital_wayfinding_sign', 'symbol', ('clinic', 'pharmacy', 'biohazard', 'biolab'))
     write_json('models/item/hospital_wayfinding_sign.json', item_block(f'{BLK}hospital_wayfinding_sign_clinic'))
 
-    # ambulance_front / _middle / _rear (3-block modular wrecked ambulance with blue Star-of-Life stripe)
-    amb_side = Canvas(16, 16)
-    metal(amb_side, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-s', base=4, scratches=0.05)
-    amb_side.hline(0, 15, 8, SCRUB_BLUE[3])
-    amb_side.hline(0, 15, 9, SCRUB_BLUE[2])
-    amb_side.hline(0, 15, 10, MED_RED[3])
-    # Star-of-life emblem in center
-    amb_side.vline(7, 3, 6, SCRUB_BLUE[3])
-    amb_side.hline(6, 9, 4, SCRUB_BLUE[3])
-    amb_side.line(6, 3, 9, 6, SCRUB_BLUE[3])
-    amb_side.rect(0, 13, 15, 15, P.CHARCOAL[1])
+    # ambulance_front / _middle / _rear: a 3-block wrecked ambulance, nose to the north (front, middle, rear going south).
+    # Every side and end face uses its own pixels (no uv squeezing), so the stripes line up from block to block: the
+    # body stands y 3..16 (texture rows 0..12), the hood y 3..10 (rows 6..12), the cab over it y 10..16 (rows 0..5).
+    AMB_SKIRT, AMB_STRIPES = 12, ((8, SCRUB_BLUE[3]), (9, SCRUB_BLUE[2]), (10, MED_RED[3]))
+
+    def amb_sheet(seed: str) -> Canvas:
+        c = Canvas(16, 16)
+        metal(c, CLINICAL_WHITE, 0, 0, 15, 15, seed, base=4, scratches=0.04)
+        c.hline(0, 15, 0, CLINICAL_WHITE[2])
+        for row, col in AMB_STRIPES:
+            c.hline(0, 15, row, col)
+        c.hline(0, 15, AMB_SKIRT, P.CHARCOAL[2])
+        c.rect(0, AMB_SKIRT + 1, 15, 15, P.CHARCOAL[1])
+        # road grime along the bottom
+        for x in range(16):
+            if h01(seed, 'grime', x) < 0.45:
+                c.put(x, AMB_SKIRT - 1, CLINICAL_WHITE[1])
+        return c
+
+    amb_side = amb_sheet('amb-s')
     write_tex('block/ambulance_body', amb_side)
 
+    # The box's sides carry the Star of Life: six blue arms round a centre, above the stripes.
+    amb_emblem = amb_sheet('amb-e')
+    for d in range(-3, 4):
+        for dx, dy in ((0, d), (d, d), (d, -d)):
+            amb_emblem.put(7 + dx, 4 + dy, SCRUB_BLUE[2])
+    for dx, dy in ((-1, 0), (1, 0)):
+        amb_emblem.put(7 + dx, 4 + dy, SCRUB_BLUE[3])
+    write_tex('block/ambulance_body_emblem', amb_emblem)
+
+    # Cab side, mapped whole onto the cab's 11 x 6 sides: a door window, the same on both sides.
+    amb_cab_side = Canvas(16, 16)
+    metal(amb_cab_side, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-cs', base=4, scratches=0.04)
+    amb_cab_side.hline(0, 10, 0, CLINICAL_WHITE[2])
+    amb_cab_side.rect(2, 1, 8, 4, P.CHARCOAL[0])
+    amb_cab_side.rect(3, 1, 7, 4, AIRLOCK_GLASS)
+    amb_cab_side.put(3, 1, CLINICAL_WHITE[5])
+    amb_cab_side.vline(9, 1, 5, CLINICAL_WHITE[2])
+    write_tex('block/ambulance_cab_side', amb_cab_side)
+
+    # Windshield, the cab's north face (rows 0..5), cracked across.
     amb_cab = Canvas(16, 16)
-    metal(amb_cab, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-c', base=4, scratches=0.05)
-    amb_cab.rect(2, 2, 13, 7, P.CHARCOAL[0])
-    amb_cab.rect(3, 3, 12, 6, AIRLOCK_GLASS)
-    amb_cab.rect(1, 9, 3, 11, PVC_YELLOW[4])
-    amb_cab.rect(12, 9, 14, 11, PVC_YELLOW[4])
-    amb_cab.rect(0, 12, 15, 15, P.CHARCOAL[1])
+    metal(amb_cab, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-c', base=4, scratches=0.03)
+    amb_cab.hline(0, 15, 0, CLINICAL_WHITE[2])
+    amb_cab.rect(1, 1, 14, 4, P.CHARCOAL[0])
+    amb_cab.rect(2, 1, 13, 4, AIRLOCK_GLASS)
+    amb_cab.hline(2, 4, 1, CLINICAL_WHITE[5])
+    amb_cab.line(9, 1, 11, 4, CLINICAL_WHITE[4])
+    amb_cab.line(10, 2, 13, 2, CLINICAL_WHITE[4])
+    amb_cab.hline(0, 15, 5, CLINICAL_WHITE[3])
     write_tex('block/ambulance_cab', amb_cab)
 
-    amb_rear = Canvas(16, 16)
-    metal(amb_rear, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-r', base=4, scratches=0.05)
-    amb_rear.rect(1, 2, 6, 13, CLINICAL_WHITE[3])
-    amb_rear.rect(9, 2, 14, 13, CLINICAL_WHITE[3])
-    amb_rear.rect(2, 3, 5, 6, P.CHARCOAL[1])
-    amb_rear.rect(10, 3, 13, 6, P.CHARCOAL[1])
-    amb_rear.rect(0, 10, 2, 12, MED_RED[4])
-    amb_rear.rect(13, 10, 15, 12, MED_RED[4])
-    amb_rear.rect(0, 13, 15, 15, P.CHARCOAL[1])
+    # Nose, the hood's north face (rows 6..12): headlights, indicators, grille, bumper.
+    amb_nose = Canvas(16, 16)
+    metal(amb_nose, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-n', base=4, scratches=0.03)
+    amb_nose.hline(0, 15, 6, CLINICAL_WHITE[2])
+    for x0, outer in ((1, 1), (12, 14)):
+        amb_nose.rect(x0, 7, x0 + 2, 7, (250, 244, 214, 255))
+        amb_nose.rect(x0, 8, x0 + 2, 8, P.CHARCOAL[2])
+        amb_nose.put(outer, 8, PVC_YELLOW[4])
+    amb_nose.rect(5, 7, 10, 10, P.CHARCOAL[0])
+    for y in (8, 10):
+        amb_nose.hline(6, 9, y, P.CHARCOAL[3])
+    amb_nose.hline(0, 15, 11, P.CHARCOAL[3])
+    amb_nose.hline(0, 15, 12, P.CHARCOAL[1])
+    write_tex('block/ambulance_nose', amb_nose)
+
+    # Back doors, the rear's south face (rows 0..12): two doors with windows, the stripes going round, tail lights.
+    amb_rear = amb_sheet('amb-r')
+    amb_rear.vline(7, 1, 11, P.CHARCOAL[2])
+    amb_rear.vline(8, 1, 11, CLINICAL_WHITE[2])
+    for x0 in (2, 9):
+        amb_rear.rect(x0, 2, x0 + 4, 4, P.CHARCOAL[0])
+        amb_rear.rect(x0 + 1, 2, x0 + 3, 4, AIRLOCK_GLASS)
+    amb_rear.put(6, 6, BRUSHED_ALU[2])
+    amb_rear.put(9, 6, BRUSHED_ALU[2])
+    for x in (0, 15):
+        amb_rear.vline(x, 5, 7, MED_RED[4])
+        amb_rear.put(x, 4, PVC_YELLOW[4])
     write_tex('block/ambulance_rear', amb_rear)
 
-    write_hblock('ambulance_front', {'f': f'{BLK}ambulance_cab', 's': f'{BLK}ambulance_body',
-                                     'w': f'{BLK}clinical_tile', 'd': f'{BLK}dark_iron', 'b': f'{BLK}beacon_blue_led'},
-                 [box_el((0, 3, 0), (16, 10, 16), 'f', 's', 'w', 'd', uv=(0, 0, 16, 16)),
-                  box_el((0, 10, 5), (16, 16, 16), 'f', 's', 'w', 'w', uv=(0, 0, 16, 16)),
-                  box_el((0, 0, 4), (3, 4, 11), 'd', 'd', 'd', 'd'),
-                  box_el((13, 0, 4), (16, 4, 11), 'd', 'd', 'd', 'd'),
-                  box_el((2, 16, 7), (6, 18, 10), 'b', 'b', 'b', 'b'),
-                  box_el((10, 16, 7), (14, 18, 10), 'b', 'b', 'b', 'b')])
-    write_hblock('ambulance_middle', {'s': f'{BLK}ambulance_body', 'w': f'{BLK}clinical_tile', 'd': f'{BLK}dark_iron'},
-                 [box_el((0, 3, 0), (16, 16, 16), 'w', 's', 'w', 'd', uv=(0, 0, 16, 16)),
-                  box_el((2, 16, 4), (14, 17, 12), 'd', 'd', 'd', 'd')])
-    write_hblock('ambulance_rear', {'r': f'{BLK}ambulance_rear', 's': f'{BLK}ambulance_body',
-                                    'w': f'{BLK}clinical_tile', 'd': f'{BLK}dark_iron'},
-                 [box_el((0, 3, 0), (16, 16, 16), 'r', 's', 'w', 'd', uv=(0, 0, 16, 16)),
-                  box_el((0, 0, 4), (3, 4, 11), 'd', 'd', 'd', 'd'),
-                  box_el((13, 0, 4), (16, 4, 11), 'd', 'd', 'd', 'd')])
+    amb_roof = Canvas(16, 16)
+    metal(amb_roof, CLINICAL_WHITE, 0, 0, 15, 15, 'amb-t', base=4, scratches=0.03)
+    for x in (0, 15):
+        amb_roof.vline(x, 0, 15, CLINICAL_WHITE[2])
+    write_tex('block/ambulance_roof', amb_roof)
+
+    # A wheel is 6 x 6 pixels, cut out round: tyre, rim, hub.
+    amb_wheel = Canvas(16, 16, fill=P.CHARCOAL[0])
+    for x, y in ((0, 0), (5, 0), (0, 5), (5, 5)):
+        amb_wheel.put(x, y, (0, 0, 0, 0))
+    amb_wheel.rect(1, 1, 4, 4, P.CHARCOAL[1])
+    amb_wheel.rect(2, 1, 3, 4, BRUSHED_ALU[1])
+    amb_wheel.rect(1, 2, 4, 3, BRUSHED_ALU[1])
+    amb_wheel.rect(2, 2, 3, 3, BRUSHED_ALU[3])
+    write_tex('block/ambulance_wheel', amb_wheel)
+
+    r_led = Canvas(16, 16, fill=MED_RED[3])
+    r_led.rect(3, 3, 12, 12, MED_RED[4])
+    write_tex('block/beacon_red_led', r_led)
+
+    def amb_wheels(z0: float) -> list[dict]:
+        out = []
+        for x0, x1 in ((-0.5, 2.5), (13.5, 16.5)):
+            out.append(box_el((x0, 0, z0), (x1, 6, z0 + 6), 't', 'k', 't', 't', uv=(0, 0, 6, 6)))
+        return out
+
+    amb_tex = {'s': f'{BLK}ambulance_body', 'u': f'{BLK}ambulance_roof', 'd': f'{BLK}dark_iron',
+               'k': f'{BLK}ambulance_wheel', 't': f'{BLK}dark_iron'}
+    write_hblock('ambulance_front', {**amb_tex, 'n': f'{BLK}ambulance_nose', 'f': f'{BLK}ambulance_cab',
+                                     'c': f'{BLK}ambulance_cab_side', 'b': f'{BLK}beacon_blue_led',
+                                     'r': f'{BLK}beacon_red_led'},
+                 [box_el((0, 3, 0), (16, 10, 16), 'n', 's', 'u', 'd'),
+                  box_el((0, 10, 5), (16, 16, 16), 'f', 'c', 'u', 'd', uv_side=(0, 0, 11, 6)),
+                  *amb_wheels(3),
+                  box_el((3, 16, 7), (13, 16.5, 10), 'd', 'd', 'd', 'd'),
+                  box_el((3, 16.5, 7), (7, 18, 10), 'r', 'r', 'r', 'r', uv=(4, 4, 12, 12)),
+                  box_el((9, 16.5, 7), (13, 18, 10), 'b', 'b', 'b', 'b', uv=(4, 4, 12, 12))],
+                 render_type='minecraft:cutout')
+    write_hblock('ambulance_middle', {**amb_tex, 'e': f'{BLK}ambulance_body_emblem'},
+                 [box_el((0, 3, 0), (16, 16, 16), 's', 'e', 'u', 'd'),
+                  box_el((3, 16, 4), (13, 17, 12), 'd', 'd', 'd', 'd')])
+    write_hblock('ambulance_rear', {**amb_tex, 'r': f'{BLK}ambulance_rear'},
+                 [box_el((0, 3, 0), (16, 16, 16), 's', 's', 'u', 'd', back='r'),
+                  *amb_wheels(8)],
+                 render_type='minecraft:cutout')
 
     b_led = Canvas(16, 16, fill=SCRUB_BLUE[4])
     b_led.rect(3, 3, 12, 12, SCRUB_BLUE[5])
