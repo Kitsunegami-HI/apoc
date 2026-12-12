@@ -91,6 +91,51 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Ark twin anti-aircraft ball turrets.").push("arkAaTurret");
+    }
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_DAMAGE = BUILDER
+            .comment("Direct hit damage per autocannon round.")
+            .defineInRange("damage", 14.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_SPLASH_DAMAGE = BUILDER
+            .comment("Maximum flak splash damage near the impact point.")
+            .defineInRange("splashDamage", 6.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_SPLASH_RADIUS = BUILDER
+            .comment("Flak splash damage radius on impact, in blocks.")
+            .defineInRange("splashRadius", 2.5, 0.0, 16.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_RATE = BUILDER
+            .comment("Combined alternating rounds a second across both barrels.")
+            .defineInRange("rate", 10.0, 0.5, 40.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_RANGE = BUILDER
+            .comment("How far each round reaches, in blocks.")
+            .defineInRange("range", 160.0, 16.0, 256.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_HEAT_PER_SHOT = BUILDER
+            .comment("Heat added per round out of 100.")
+            .defineInRange("heatPerShot", 2.8, 0.1, 100.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_COOL_PER_SECOND = BUILDER
+            .comment("Heat dissipated per second while not firing.")
+            .defineInRange("coolPerSecond", 22.0, 1.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_OVERHEAT_COOL_PER_SECOND = BUILDER
+            .comment("Heat dissipated per second while overheated.")
+            .defineInRange("overheatCoolPerSecond", 20.0, 1.0, 100.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_RECOIL = BUILDER
+            .comment("How far each round kicks the gunner's view up, in degrees.")
+            .defineInRange("recoil", 0.25, 0.0, 45.0);
+
+    public static final ModConfigSpec.DoubleValue ARK_AA_TURRET_NOISE = BUILDER
+            .comment("How far the turret is heard as it fires, in blocks.")
+            .defineInRange("noise", 80.0, 0.0, 256.0);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Safehouses: the place round a safehouse generator that is on.").push("safehouse");
     }
 
@@ -209,6 +254,46 @@ public final class FacilityConfig {
 
     public static float machineGunNoise() {
         return (float) (SPEC.isLoaded() ? MACHINE_GUN_NOISE.get() : 64.0);
+    }
+
+    public static float arkAaTurretDamage() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_DAMAGE.get() : 14.0);
+    }
+
+    public static float arkAaTurretSplashDamage() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_SPLASH_DAMAGE.get() : 6.0);
+    }
+
+    public static float arkAaTurretSplashRadius() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_SPLASH_RADIUS.get() : 2.5);
+    }
+
+    public static float arkAaTurretRate() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_RATE.get() : 10.0);
+    }
+
+    public static double arkAaTurretRange() {
+        return SPEC.isLoaded() ? ARK_AA_TURRET_RANGE.get() : 160.0;
+    }
+
+    public static float arkAaTurretHeatPerShot() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_HEAT_PER_SHOT.get() : 2.8);
+    }
+
+    public static float arkAaTurretCoolPerSecond() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_COOL_PER_SECOND.get() : 22.0);
+    }
+
+    public static float arkAaTurretOverheatCoolPerSecond() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_OVERHEAT_COOL_PER_SECOND.get() : 20.0);
+    }
+
+    public static float arkAaTurretRecoil() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_RECOIL.get() : 0.25);
+    }
+
+    public static float arkAaTurretNoise() {
+        return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_NOISE.get() : 80.0);
     }
 
     public static int safehouseGeneratorDurability() {

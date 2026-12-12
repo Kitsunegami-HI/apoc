@@ -4,14 +4,19 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.light.LampBlock;
 import dev.apoc.facility.light.LampKind;
 import dev.apoc.facility.medical.MedicalBlocks;
+import dev.apoc.facility.weapon.BallTurretBlock;
+import dev.apoc.facility.weapon.BallTurretItem;
+import dev.apoc.facility.weapon.BallTurretPartBlock;
 import dev.apoc.facility.weapon.HeavyMachineGunBlock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
@@ -283,6 +288,12 @@ public final class MilitaryBlocks {
     // --- 5a. Fixed weapons & searchlight (4 IDs; multipart mount/head split) ---------------------------------------
     public static final DeferredBlock<FixedWeaponBlock> HEAVY_MACHINE_GUN = reg("heavy_machine_gun",
             () -> new HeavyMachineGunBlock(prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<BallTurretBlock> ARK_AA_TURRET = regWithItem("ark_aa_turret",
+            () -> new BallTurretBlock(false, turretProp()), b -> new BallTurretItem(b, new Item.Properties()));
+    public static final DeferredBlock<BallTurretBlock> ARK_AA_TURRET_UNDERSLUNG = regWithItem("ark_aa_turret_underslung",
+            () -> new BallTurretBlock(true, turretProp()), b -> new BallTurretItem(b, new Item.Properties()));
+    public static final DeferredBlock<BallTurretPartBlock> ARK_AA_TURRET_PART = regBlockOnly("ark_aa_turret_part",
+            () -> new BallTurretPartBlock(turretProp()));
     public static final DeferredBlock<FixedWeaponBlock> MORTAR = reg("mortar",
             () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.MORTAR,
                     prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
@@ -451,5 +462,21 @@ public final class MilitaryBlocks {
         DeferredItem<BlockItem> ignored = ITEMS.registerSimpleBlockItem(block);
         TAB_ORDER.add(block);
         return block;
+    }
+
+    private static BlockBehaviour.Properties turretProp() {
+        // Solid to fluids: with a shape that changes, a cell would count as not solid, and water would take it and the turret.
+        return prop(MapColor.METAL, 4.0f, 12.0f, SoundType.COPPER).noOcclusion().dynamicShape().forceSolidOn().pushReaction(PushReaction.DESTROY);
+    }
+
+    private static <T extends Block> DeferredBlock<T> regWithItem(String name, Supplier<T> factory, Function<T, BlockItem> itemFactory) {
+        DeferredBlock<T> block = BLOCKS.register(name, factory);
+        DeferredItem<BlockItem> ignored = ITEMS.register(name, () -> itemFactory.apply(block.get()));
+        TAB_ORDER.add(block);
+        return block;
+    }
+
+    private static <T extends Block> DeferredBlock<T> regBlockOnly(String name, Supplier<T> factory) {
+        return BLOCKS.register(name, factory);
     }
 }

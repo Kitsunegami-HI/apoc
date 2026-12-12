@@ -152,6 +152,9 @@
   "block.apoc_facility.first_aid_kit": "便携急救箱",
   "block.apoc_facility.steel_footlocker": "营房床尾铁皮箱",
   "block.apoc_facility.heavy_machine_gun": "三脚架重机枪",
+  "block.apoc_facility.ark_aa_turret": "方舟双联防空球形炮台",
+  "block.apoc_facility.ark_aa_turret_underslung": "方舟倒挂双联防空球形炮台",
+  "block.apoc_facility.ark_aa_turret_part": "方舟防空球形炮台",
   "block.apoc_facility.mortar": "野战迫击炮",
   "block.apoc_facility.auto_turret": "自动警戒炮台",
   "block.apoc_facility.searchlight": "重型探照灯",
@@ -228,5 +231,13 @@
   "death.attack.apoc_facility.machine_gun.item": "%1$s被%2$s用重机枪扫倒了",
   "entity.apoc_facility.gun_seat": "重机枪",
   "subtitles.apoc_facility.machine_gun.fire": "重机枪开火",
-  "subtitles.apoc_facility.machine_gun.empty": "重机枪空响"
+  "subtitles.apoc_facility.machine_gun.empty": "重机枪空响",
+  "apoc_facility.aa_turret.heat": "热量 %s%%",
+  "apoc_facility.aa_turret.overheat": "过热锁定",
+  "death.attack.apoc_facility.aa_turret": "%1$s 被防空炮火撕碎了",
+  "death.attack.apoc_facility.aa_turret.player": "%1$s 被 %2$s 用防空炮击落了",
+  "death.attack.apoc_facility.aa_turret.item": "%1$s 被 %2$s 用防空炮击落了",
+  "entity.apoc_facility.ball_turret_seat": "方舟防空炮座",
+  "subtitles.apoc_facility.aa_turret.fire": "防空炮开火",
+  "subtitles.apoc_facility.aa_turret.overheat": "防空炮过热"
 }

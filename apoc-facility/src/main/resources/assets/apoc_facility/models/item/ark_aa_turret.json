@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_facility:block/ark_aa_turret_base"
+  },
+  "children": {
+    "ark_aa_turret_base": {
+      "parent": "apoc_facility:block/ark_aa_turret_base"
+    },
+    "ark_aa_turret_ball": {
+      "parent": "apoc_facility:block/ark_aa_turret_ball"
+    },
+    "ark_aa_turret_trunnion": {
+      "parent": "apoc_facility:block/ark_aa_turret_trunnion"
+    },
+    "ark_aa_turret_barrel_l": {
+      "parent": "apoc_facility:block/ark_aa_turret_barrel_l"
+    },
+    "ark_aa_turret_barrel_r": {
+      "parent": "apoc_facility:block/ark_aa_turret_barrel_r"
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [0.0, 0.43, 0],
+      "scale": [0.2, 0.2, 0.2]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 3.21, 0.0],
+      "scale": [0.08, 0.08, 0.08]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.0, 0.42, 0.0],
+      "scale": [0.17, 0.17, 0.17]
+    }
+  }
+}

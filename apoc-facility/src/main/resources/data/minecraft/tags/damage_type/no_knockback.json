@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_facility:machine_gun"
+    "apoc_facility:machine_gun",
+    "apoc_facility:aa_turret"
   ]
 }

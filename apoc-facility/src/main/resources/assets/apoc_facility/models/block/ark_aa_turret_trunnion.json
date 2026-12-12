@@ -1,0 +1,312 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ark_aa_turret_trunnion_cradle",
+    "cradle": "apoc_facility:block/ark_aa_turret_trunnion_cradle"
+  },
+  "elements": [
+    {
+      "from": [-8, 6.8, 6.8],
+      "to": [24, 9.2, 9.2],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 6, 8.25, 6.6],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [0.25, 7.25, 8.25, 7.85],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [8.75, 9.75, 9.35, 10.35],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [10, 9.75, 10.6, 10.35],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [0.25, 8.5, 8.25, 9.1],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [0.25, 9.75, 8.25, 10.35],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [-6, 6.2, 6.2],
+      "to": [-0.5, 9.8, 9.8],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [7.5, 4, 8.4, 4.9],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [7.5, 4, 8.4, 4.9],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [16.5, 6.2, 6.2],
+      "to": [22, 9.8, 9.8],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [7.5, 4, 8.4, 4.9],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [7.5, 4, 8.4, 4.9],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [5.5, 4, 6.875, 4.9],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [-5.6, 5.2, 1.5],
+      "to": [-0.4, 10.8, 14.5],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 4, 1.55, 5.4],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [2.25, 4, 3.55, 5.4],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [7.25, 0.25, 10.5, 1.65],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [11, 0.25, 14.25, 1.65],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [0.25, 0.25, 1.55, 3.5],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [2.25, 0.25, 3.55, 3.5],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [-5, 10.8, 4],
+      "to": [-1, 12.2, 12.5],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [3, 11, 4, 11.35],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [4.5, 11, 5.5, 11.35],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [11.25, 9.75, 13.375, 10.1],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [0.25, 11, 2.375, 11.35],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [4.25, 0.25, 5.25, 2.375],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [5.75, 0.25, 6.75, 2.375],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [-4.2, 12.2, 6],
+      "to": [-1.8, 13, 11.5],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [8, 11, 8.6, 11.2],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [8, 11, 8.6, 11.2],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [6, 11, 7.375, 11.2],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [6, 11, 7.375, 11.2],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [4.25, 4, 4.85, 5.375],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [4.25, 4, 4.85, 5.375],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [16.4, 5.2, 1.5],
+      "to": [21.6, 10.8, 14.5],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 4, 1.55, 5.4],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [2.25, 4, 3.55, 5.4],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [7.25, 0.25, 10.5, 1.65],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [11, 0.25, 14.25, 1.65],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [0.25, 0.25, 1.55, 3.5],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [2.25, 0.25, 3.55, 3.5],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [17, 10.8, 4],
+      "to": [21, 12.2, 12.5],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [3, 11, 4, 11.35],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [4.5, 11, 5.5, 11.35],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [11.25, 9.75, 13.375, 10.1],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [0.25, 11, 2.375, 11.35],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [4.25, 0.25, 5.25, 2.375],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [5.75, 0.25, 6.75, 2.375],
+          "texture": "#cradle"
+        }
+      }
+    },
+    {
+      "from": [17.8, 12.2, 6],
+      "to": [20.2, 13, 11.5],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [8, 11, 8.6, 11.2],
+          "texture": "#cradle"
+        },
+        "south": {
+          "uv": [8, 11, 8.6, 11.2],
+          "texture": "#cradle"
+        },
+        "west": {
+          "uv": [6, 11, 7.375, 11.2],
+          "texture": "#cradle"
+        },
+        "east": {
+          "uv": [6, 11, 7.375, 11.2],
+          "texture": "#cradle"
+        },
+        "up": {
+          "uv": [4.25, 4, 4.85, 5.375],
+          "texture": "#cradle"
+        },
+        "down": {
+          "uv": [4.25, 4, 4.85, 5.375],
+          "texture": "#cradle"
+        }
+      }
+    }
+  ]
+}

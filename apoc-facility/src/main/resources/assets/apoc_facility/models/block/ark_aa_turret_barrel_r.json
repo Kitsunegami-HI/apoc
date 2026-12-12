@@ -1,0 +1,207 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ark_aa_turret_barrel_r_barrel",
+    "barrel": "apoc_facility:block/ark_aa_turret_barrel_r_barrel"
+  },
+  "elements": [
+    {
+      "from": [17.4, 6.4, 3],
+      "to": [20.6, 9.6, 12],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [12, 0.25, 12.8, 1.05],
+          "texture": "#barrel"
+        },
+        "south": {
+          "uv": [13.5, 0.25, 14.3, 1.05],
+          "texture": "#barrel"
+        },
+        "west": {
+          "uv": [6.5, 0.25, 8.75, 1.05],
+          "texture": "#barrel"
+        },
+        "east": {
+          "uv": [9.25, 0.25, 11.5, 1.05],
+          "texture": "#barrel"
+        },
+        "up": {
+          "uv": [0.25, 0.25, 1.05, 2.5],
+          "texture": "#barrel"
+        },
+        "down": {
+          "uv": [1.75, 0.25, 2.55, 2.5],
+          "texture": "#barrel"
+        }
+      }
+    },
+    {
+      "from": [17.1, 6.1, 2.2],
+      "to": [20.9, 9.9, 3.4],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 3, 1.2, 3.95],
+          "texture": "#barrel"
+        },
+        "south": {
+          "uv": [0.25, 3, 1.2, 3.95],
+          "texture": "#barrel"
+        },
+        "west": {
+          "uv": [1.75, 3, 2.05, 3.95],
+          "texture": "#barrel"
+        },
+        "east": {
+          "uv": [1.75, 3, 2.05, 3.95],
+          "texture": "#barrel"
+        },
+        "up": {
+          "uv": [2.5, 4.5, 3.45, 4.8],
+          "texture": "#barrel"
+        },
+        "down": {
+          "uv": [2.5, 4.5, 3.45, 4.8],
+          "texture": "#barrel"
+        }
+      }
+    },
+    {
+      "from": [17.5, 6.5, -6],
+      "to": [20.5, 9.5, 2.2],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [6.25, 3, 7, 3.75],
+          "texture": "#barrel"
+        },
+        "south": {
+          "uv": [6.25, 3, 7, 3.75],
+          "texture": "#barrel"
+        },
+        "west": {
+          "uv": [3.5, 3, 5.55, 3.75],
+          "texture": "#barrel"
+        },
+        "east": {
+          "uv": [3.5, 3, 5.55, 3.75],
+          "texture": "#barrel"
+        },
+        "up": {
+          "uv": [3.25, 0.25, 4, 2.3],
+          "texture": "#barrel"
+        },
+        "down": {
+          "uv": [3.25, 0.25, 4, 2.3],
+          "texture": "#barrel"
+        }
+      }
+    },
+    {
+      "from": [17.2, 6.2, -6.8],
+      "to": [20.8, 9.8, -5.8],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.25, 3, 1.15, 3.9],
+          "texture": "#barrel"
+        },
+        "south": {
+          "uv": [0.25, 3, 1.15, 3.9],
+          "texture": "#barrel"
+        },
+        "west": {
+          "uv": [2.75, 3, 3, 3.9],
+          "texture": "#barrel"
+        },
+        "east": {
+          "uv": [2.75, 3, 3, 3.9],
+          "texture": "#barrel"
+        },
+        "up": {
+          "uv": [6, 4.5, 6.9, 4.75],
+          "texture": "#barrel"
+        },
+        "down": {
+          "uv": [6, 4.5, 6.9, 4.75],
+          "texture": "#barrel"
+        }
+      }
+    },
+    {
+      "from": [18, 7, -13.8],
+      "to": [20, 9, -6.8],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [4, 4.5, 4.5, 5],
+          "texture": "#barrel"
+        },
+        "south": {
+          "uv": [5, 4.5, 5.5, 5],
+          "texture": "#barrel"
+        },
+        "west": {
+          "uv": [12.5, 3, 14.25, 3.5],
+          "texture": "#barrel"
+        },
+        "east": {
+          "uv": [0.25, 4.5, 2, 5],
+          "texture": "#barrel"
+        },
+        "up": {
+          "uv": [4.5, 0.25, 5, 2],
+          "texture": "#barrel"
+        },
+        "down": {
+          "uv": [5.5, 0.25, 6, 2],
+          "texture": "#barrel"
+        }
+      }
+    },
+    {
+      "from": [17.5, 6.5, -16],
+      "to": [20.5, 9.5, -13.8],
+      "neoforge_data": {
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [7.5, 3, 8.25, 3.75],
+          "texture": "#barrel"
+        },
+        "south": {
+          "uv": [8.75, 3, 9.5, 3.75],
+          "texture": "#barrel"
+        },
+        "west": {
+          "uv": [10, 3, 10.55, 3.75],
+          "texture": "#barrel"
+        },
+        "east": {
+          "uv": [11.25, 3, 11.8, 3.75],
+          "texture": "#barrel"
+        },
+        "up": {
+          "uv": [11.25, 3, 12, 3.55],
+          "texture": "#barrel"
+        },
+        "down": {
+          "uv": [7.5, 3, 8.25, 3.55],
+          "texture": "#barrel"
+        }
+      }
+    }
+  ]
+}
