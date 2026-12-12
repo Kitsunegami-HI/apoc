@@ -18,6 +18,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=voyage, or voyage_alone: down by the ferry and back, with apoc-raid in run/mods (VoyageScenes).
 // -ParkScenes=voyage_flight: a voyage of the ark, from the deck and over the side, then a fast one (VoyageFlightScenes).
 // -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
+// -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
 neoForge {
     runs {
         client {

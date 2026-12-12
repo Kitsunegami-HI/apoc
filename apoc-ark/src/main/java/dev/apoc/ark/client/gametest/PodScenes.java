@@ -74,7 +74,8 @@ public final class PodScenes {
     private static final @Nullable String MODE = System.getProperty("apoc.ark.scenes");
     private static final boolean ENABLED = MODE != null && !MODE.equals(SightScenes.MODE) && !MODE.equals(WarehouseScenes.MODE)
             && !MODE.equals(SafehouseScenes.MODE) && !MODE.equals(FerryScenes.MODE) && !MODE.equals(CampScenes.MODE)
-            && !MODE.equals(TripScenes.HOST) && !MODE.equals(TripScenes.GUEST) && !MODE.startsWith(TakeOffScenes.SQUAD) && !MODE.startsWith(VoyageScenes.SQUAD);
+            && !MODE.equals(TripScenes.HOST) && !MODE.equals(TripScenes.GUEST) && !MODE.startsWith(TakeOffScenes.SQUAD) && !MODE.startsWith(VoyageScenes.SQUAD)
+            && !MODE.equals(JumpScenes.MODE);
     private static final boolean LANDING = "landing".equals(MODE);
     /** Frames to let a scene settle before the picture. */
     private static final int SETTLE_FRAMES = 30;
