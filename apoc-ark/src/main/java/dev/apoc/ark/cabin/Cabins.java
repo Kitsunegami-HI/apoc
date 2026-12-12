@@ -54,6 +54,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
 import net.neoforged.neoforge.common.world.chunk.TicketController;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -483,6 +484,25 @@ public final class Cabins {
         for (Entity e : level.getEntities((Entity) null, AABB.of(inside), e -> e instanceof AgeableMob mob && mob.getAge() < 0)) {
             AgeableMob mob = (AgeableMob) e;
             mob.setAge((int) Math.min(0, mob.getAge() + ticks));
+        }
+    }
+
+    /**
+     * The server has started, nobody online, and every room stands still from now (its tickets were dropped). A cabin
+     * that owes no time (its owner was online when the server last went down, a crash) starts owing it from now; the
+     * others owe it from when their owners left.
+     */
+    @SubscribeEvent
+    static void onStarted(ServerStartedEvent event) {
+        standingStill(event.getServer());
+    }
+
+    /** Notes that every cabin owing no time stands still from now: what {@link #onStarted} does, for the GameTests too. */
+    public static void standingStill(MinecraftServer server) {
+        CabinState state = CabinState.get(server);
+        long now = server.overworld().getGameTime();
+        for (CabinState.Cabin cabin : state.all()) {
+            if (cabin.lastSeen() == CabinState.NEVER) state.seen(cabin, now);
         }
     }
 
