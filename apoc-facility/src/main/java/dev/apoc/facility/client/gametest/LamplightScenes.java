@@ -43,8 +43,9 @@ import org.slf4j.Logger;
  * Development only, with {@code -PfacilityScenes=lamplight}: the lamps as a player meets them, at night and in the dark
  * apoc-optics brings. A broken beacon by a doorway a floodlight lights, by eye and through goggles (apoc-fx's view
  * {@code apoc_fx:quad}, which apoc-optics' goggles of that name show), each with no beacon, with its flicker held at its
- * lowest, and as it goes; then a searchlight's beam while the player walks on the ground, and once they stand. Logs how
- * bright the doorway is from frame to frame, and how much of each picture the beam is while walking and while standing.
+ * lowest (while no lamp flickers {@link LocalLights#hold} does nothing, and that picture is as it goes), and as it goes;
+ * then a searchlight's beam while the player walks on the ground, and once they stand. Logs how bright the doorway is
+ * from frame to frame, and how much of each picture the beam is while walking and while standing.
  */
 @EventBusSubscriber(modid = ApocFacility.MODID, value = Dist.CLIENT)
 public final class LamplightScenes {
@@ -215,8 +216,9 @@ public final class LamplightScenes {
         if (!measuring && !walk && !stood) return;
         RenderTarget main = mc.getMainRenderTarget();
         read(main);
-        // The middle of the picture, as the screenshots have it: 320 by 200 pixels, 300 from the top.
-        if (measuring) measured.add(brightness(main.width, main.width / 2 - 160, main.height - 500, 320, 200));
+        // The middle of the picture: at 1280 by 720, 320 by 200 pixels, 300 from the top.
+        int x = Math.max(0, main.width / 2 - 160), y = Math.max(0, main.height / 2 - 140);
+        if (measuring) measured.add(brightness(main.width, x, y, Math.min(320, main.width - x), Math.min(200, main.height - y)));
         if (walk && mc.player != null && mc.player.bob > 0.05f) walking.add(beam(main.width * main.height));
         if (stood) standing.add(beam(main.width * main.height));
     }
