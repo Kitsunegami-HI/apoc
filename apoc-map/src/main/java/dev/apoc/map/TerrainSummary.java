@@ -82,6 +82,32 @@ public final class TerrainSummary {
         return shard == null ? null : shard.tile(lod);
     }
 
+    /**
+     * The estimated terrain of a shard at a level of detail ({@link TerrainEstimate#FINEST_LOD} or coarser): worked out
+     * from the level's world generator on apoc-map's background thread, generating nothing. Completes on that thread;
+     * fails if the level's terrain is not estimated (a generator that is neither noise nor flat).
+     */
+    public static CompletableFuture<TerrainTile> estimate(ServerLevel level, ShardPos pos, int lod) {
+        TerrainTile.checkLod(lod);
+        if (lod < TerrainEstimate.FINEST_LOD) throw new IllegalArgumentException("level of detail " + lod + " is not estimated");
+        return TerrainServer.estimate(level).tile(pos, lod);
+    }
+
+    /**
+     * As {@link #estimate}, worked out now on the calling thread (any thread: everything it reads is safe off the main
+     * thread). For tests and tools; clients' estimates go through the background thread and its budget.
+     */
+    public static TerrainTile estimateNow(ServerLevel level, ShardPos pos, int lod) {
+        TerrainTile.checkLod(lod);
+        return TerrainServer.estimate(level).compute(pos, lod);
+    }
+
+    /** What estimating has cost in a level so far, for logs: tiles, columns, density samples and time. */
+    public static String estimateCosts(ServerLevel level) {
+        TerrainEstimate e = TerrainServer.estimate(level);
+        return e.kind() + ": " + e.costs();
+    }
+
     /** Chunks waiting to be surveyed in a level (queued or being read). */
     public static int pending(ServerLevel level) {
         return TerrainServer.survey(level).pending();

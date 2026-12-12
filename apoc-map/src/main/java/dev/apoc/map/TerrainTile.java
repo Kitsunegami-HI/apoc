@@ -14,16 +14,22 @@ import java.util.Arrays;
  *     <li>the depth of water (or another fluid) under that surface, in blocks, averaged and capped at 255.</li>
  * </ul>
  * A sample in a chunk that has not been surveyed is unknown ({@link #known}). Level of detail 0 has a sample every
- * {@value #FINEST_STEP} blocks (128 by 128 per shard); each further level halves the side, up to
- * {@value #LEVELS}{@code - 1} (32 blocks a sample, 16 by 16).
+ * {@value #FINEST_STEP} blocks (256 by 256 per shard); each further level doubles the step and halves the side, up to
+ * {@value #LEVELS}{@code - 1} (128 blocks a sample, 4 by 4).
+ *
+ * <p>The same form carries the estimated terrain ({@code TerrainEstimate}): there every sample is "known", and no chunk
+ * is surveyed. Which of the two a tile is, is told by where it came from, not by the tile.
  */
 public final class TerrainTile {
-    /** Blocks between samples at level of detail 0. */
-    public static final int FINEST_STEP = 4;
+    /**
+     * Blocks between samples at level of detail 0: two, so that from the ark's deck, some 340 blocks up, a sample is a
+     * few pixels across and reads as a block.
+     */
+    public static final int FINEST_STEP = 2;
     /** Samples along one side of a shard at level of detail 0. */
     public static final int FINEST_SIDE = ShardPos.SIZE_BLOCKS / FINEST_STEP;
-    /** The levels of detail: 0 (4 blocks a sample) to 3 (32 blocks). */
-    public static final int LEVELS = 4;
+    /** The levels of detail: 0 (2 blocks a sample) to 6 (128 blocks). */
+    public static final int LEVELS = 7;
     /** The height of a sample nobody has surveyed. */
     public static final short UNKNOWN = Short.MIN_VALUE;
     /** Longs in the bitset of surveyed chunks (32 × 32 bits). */

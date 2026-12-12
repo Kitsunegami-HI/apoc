@@ -74,6 +74,7 @@ final class LevelSurvey {
         this.store = new ShardStore(folder.resolve("data").resolve(ApocMap.MODID).resolve("terrain"));
         this.regions = folder.resolve("region");
         for (long chunk : store.takePending()) queue.add(chunk);
+        for (long chunk : store.takeResurvey()) queue.add(chunk);
     }
 
     ServerLevel level() {

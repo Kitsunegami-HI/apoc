@@ -33,14 +33,20 @@ import org.slf4j.Logger;
  *     </li>
  *     <li><b>Memory</b>: at most {@link #MAX_RESIDENT} shards whole (a changed one is written before it goes), plus a
  *     cache of encoded levels up to {@link #MAX_CACHED_BYTES}.</li>
+ *     <li><b>Older files</b> ({@link #LEGACY_FILE_FORMAT}, a sample every 4 blocks) are converted when the store opens:
+ *     each old sample stands for the four new ones it covers, and the shard's surveyed chunks are surveyed again
+ *     ({@link #takeResurvey}) for the full detail.</li>
  * </ul>
  */
 final class ShardStore {
     private static final Logger LOG = LogUtils.getLogger();
     /** 'APMS': apoc-map shard. */
     private static final int MAGIC = 0x41504D53;
-    static final int FILE_FORMAT = 2;
-    static final int MAX_RESIDENT = 128;
+    static final int FILE_FORMAT = 3;
+    /** Files of apoc-map 0.1: four levels from a sample every 4 blocks. Converted when the store opens. */
+    static final int LEGACY_FILE_FORMAT = 2;
+    /** A whole shard takes 256 KB at the finest level. */
+    static final int MAX_RESIDENT = 64;
     static final long MAX_CACHED_BYTES = 16L << 20;
     private static final String SUFFIX = ".shard";
 
@@ -50,6 +56,8 @@ final class ShardStore {
     private final LinkedHashMap<Cached, byte[]> cache = new LinkedHashMap<>(64, 0.75f, true);
     private long cachedBytes;
     private int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
+    /** Chunks of converted shards, to be surveyed again for the finer samples. */
+    private final it.unimi.dsi.fastutil.longs.LongArrayList resurvey = new it.unimi.dsi.fastutil.longs.LongArrayList();
 
     private record Cached(long pos, int lod, long version) {}
 
@@ -62,16 +70,19 @@ final class ShardStore {
         return dir;
     }
 
-    /** Reads every shard file's header once: which shards exist, and their versions. */
+    /** Reads every shard file's header once: which shards exist, and their versions. Converts files of the old format. */
     private void index() {
         if (!Files.isDirectory(dir)) return;
+        List<ShardPos> legacy = new ArrayList<>();
         try (DirectoryStream<Path> files = Files.newDirectoryStream(dir, "*" + SUFFIX)) {
             for (Path file : files) {
                 ShardPos pos = parse(file.getFileName().toString());
                 if (pos == null) continue;
                 try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
-                    if (in.readInt() != MAGIC || in.readInt() != FILE_FORMAT) throw new IOException("not a terrain shard of format " + FILE_FORMAT);
-                    known(pos, in.readLong());
+                    int format = in.readInt() == MAGIC ? in.readInt() : -1;
+                    if (format == LEGACY_FILE_FORMAT) legacy.add(pos);
+                    else if (format == FILE_FORMAT) known(pos, in.readLong());
+                    else throw new IOException("not a terrain shard of format " + FILE_FORMAT);
                 } catch (IOException e) {
                     setAside(file, e);
                 }
@@ -79,6 +90,50 @@ final class ShardStore {
         } catch (IOException e) {
             LOG.error("apoc-map: could not list the terrain shards in {}", dir, e);
         }
+        if (!legacy.isEmpty()) convert(legacy);
+    }
+
+    /**
+     * Rewrites shards of the old format in the current one, each old sample standing for the 2 × 2 new samples it covers,
+     * and keeps their surveyed chunks to be surveyed again. Once, the first time the store opens after the update.
+     */
+    private void convert(List<ShardPos> legacy) {
+        long start = System.nanoTime();
+        int converted = 0;
+        for (ShardPos pos : legacy) {
+            Path file = file(pos);
+            try {
+                TerrainTile finest;
+                // Read and closed before it is written over (Windows will not replace a file that is open).
+                try (DataInputStream in = new DataInputStream(Files.newInputStream(file))) {
+                    in.readInt();
+                    in.readInt();
+                    long version = in.readLong();
+                    finest = TileCodec.decodeLegacyFinest(pos, blob(in));
+                    if (finest.version() != version) throw new IOException("the finest level does not match the header");
+                }
+                TerrainShard shard = new TerrainShard(finest, new byte[0][]);
+                if (!write(shard)) throw new IOException("could not be written in the new format");
+                known(pos, shard.version());
+                for (int z = 0; z < ShardPos.SIZE_CHUNKS; z++) {
+                    for (int x = 0; x < ShardPos.SIZE_CHUNKS; x++) {
+                        if (finest.surveyed(x, z)) resurvey.add(net.minecraft.world.level.ChunkPos.asLong(pos.minChunkX() + x, pos.minChunkZ() + z));
+                    }
+                }
+                converted++;
+            } catch (IOException | RuntimeException e) {
+                forget(pos, file, e);
+            }
+        }
+        LOG.info("apoc-map: converted {} terrain shards in {} to the finer format in {} ms; their {} chunks are surveyed again",
+                converted, dir, (System.nanoTime() - start) / 1_000_000, resurvey.size());
+    }
+
+    /** The chunks of shards converted from the old format, once: to be surveyed again for the finer samples. */
+    long[] takeResurvey() {
+        long[] chunks = resurvey.toLongArray();
+        resurvey.clear();
+        return chunks;
     }
 
     @Nullable
@@ -261,7 +316,8 @@ final class ShardStore {
         }
     }
 
-    private void write(TerrainShard shard) {
+    /** Writes a shard's file (all levels); false if it could not be written (logged). */
+    private boolean write(TerrainShard shard) {
         Path file = file(shard.pos());
         try {
             ByteArrayOutputStream bytes = new ByteArrayOutputStream(16 * 1024);
@@ -280,8 +336,10 @@ final class ShardStore {
             Files.write(tmp, bytes.toByteArray());
             Files.move(tmp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             shard.clean();
+            return true;
         } catch (IOException e) {
             LOG.error("apoc-map: could not write terrain shard {}", file, e);
+            return false;
         }
     }
 

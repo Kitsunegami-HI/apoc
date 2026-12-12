@@ -35,24 +35,29 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
- * The server's side of apoc-map: one {@link LevelSurvey} per summarised dimension, the passive survey (chunks as they
- * first load and whenever they are saved), saving, and answering clients. Server thread only.
+ * The server's side of apoc-map: one {@link LevelSurvey} and one {@link TerrainEstimate} per summarised dimension, the
+ * passive survey (chunks as they first load and whenever they are saved), saving, and answering clients. Server thread
+ * only.
  *
  * <p>Answering is bounded on every side, since a modified client can ask for anything: a player's asks per tick
  * ({@link #MAX_ASKS_PER_TICK}, the rest dropped) and waiting at once ({@link #MAX_WAITING}, the oldest dropped); asks
- * outside the world border or far from anything surveyed are dropped; "nothing there" and "unchanged" come from the
- * store's index without loading a shard; and sending stops each tick at a time budget and a byte budget for the whole
- * server, taking players in turn. A dropped ask gets no reply: the client asks again after its time-out.
+ * outside the world border, or for surveyed tiles far from anything surveyed, are answered "nothing there" at once;
+ * "nothing there" and "unchanged" come from the store's index without loading a shard; estimated tiles are worked out in
+ * the background, within a budget of their own ({@link TerrainEstimate}), and wait in the player's queue till then; and
+ * sending stops each tick at a time budget and a byte budget for the whole server, taking players in turn. A dropped ask
+ * gets no reply: the client asks again after its time-out.
  */
 @EventBusSubscriber(modid = ApocMap.MODID)
 final class TerrainServer {
     private static final Map<ResourceKey<Level>, LevelSurvey> SURVEYS = new HashMap<>();
+    /** Any thread may ask for a level's estimate ({@link TerrainSummary#estimateNow}). */
+    private static final Map<ResourceKey<Level>, TerrainEstimate> ESTIMATES = new java.util.concurrent.ConcurrentHashMap<>();
     /** Dimensions mods asked for in code, on top of the config's list. */
     private static final Set<ResourceKey<Level>> EXTRA = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** What each player still has coming, oldest first; asking again for the same tile replaces the older ask. */
     private static final Map<UUID, LinkedHashMap<Asked, Long>> OUTBOX = new HashMap<>();
 
-    private record Asked(ResourceKey<Level> dimension, ShardPos pos, int lod) {}
+    private record Asked(ResourceKey<Level> dimension, ShardPos pos, int lod, TerrainLayer layer) {}
 
     /** Asks a player may have waiting at once; past it, the oldest is dropped. */
     static final int MAX_WAITING = 512;
@@ -92,6 +97,16 @@ final class TerrainServer {
         return survey;
     }
 
+    /** How the level's terrain is estimated, worked out on first use (it only reads the level's generator). */
+    static TerrainEstimate estimate(ServerLevel level) {
+        return ESTIMATES.computeIfAbsent(level.dimension(), d -> {
+            TerrainEstimate estimate = TerrainEstimate.of(level);
+            com.mojang.logging.LogUtils.getLogger().info("apoc-map: terrain of {} beyond what is surveyed: estimated from its generator ({})",
+                    d.location(), estimate.kind());
+            return estimate;
+        });
+    }
+
     @Nullable
     static TerrainShard shard(ServerLevel level, ShardPos pos) {
         return survey(level).store().get(pos, false);
@@ -102,6 +117,7 @@ final class TerrainServer {
         ASKED_THIS_TICK.clear();
         long deadline = System.nanoTime() + MapConfig.surveyBudgetNanos();
         for (LevelSurvey survey : SURVEYS.values()) survey.tick(deadline);
+        for (TerrainEstimate estimate : ESTIMATES.values()) estimate.tick();
         send(event.getServer());
     }
 
@@ -146,6 +162,8 @@ final class TerrainServer {
     static void stopped(ServerStoppedEvent event) {
         SURVEYS.values().forEach(LevelSurvey::close);
         SURVEYS.clear();
+        ESTIMATES.values().forEach(TerrainEstimate::close);
+        ESTIMATES.clear();
         OUTBOX.clear();
         ASKED_THIS_TICK.clear();
     }
@@ -165,27 +183,34 @@ final class TerrainServer {
             if (asked >= MAX_ASKS_PER_TICK) break;
             asked++;
             if (!known) {
-                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), Reply.DENIED, 0));
+                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.DENIED, 0));
                 continue;
             }
-            if (!worthAnswering(level, want.pos())) continue;
-            if (NeoForge.EVENT_BUS.post(new TerrainAccessEvent(player, request.dimension(), want.pos(), want.lod())).isCanceled()) {
-                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), Reply.DENIED, 0));
+            if (!worthAnswering(level, want.pos(), want.lod(), want.layer())) {
+                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.EMPTY, 0));
                 continue;
             }
-            enqueue(box, new Asked(request.dimension(), want.pos(), want.lod()), want.known());
+            if (NeoForge.EVENT_BUS.post(new TerrainAccessEvent(player, request.dimension(), want.pos(), want.lod(), want.layer())).isCanceled()) {
+                PacketDistributor.sendToPlayer(player, TileReply.without(request.dimension(), want.pos(), want.lod(), want.layer(), Reply.DENIED, 0));
+                continue;
+            }
+            enqueue(box, new Asked(request.dimension(), want.pos(), want.lod(), want.layer()), want.known());
         }
         ASKED_THIS_TICK.put(player.getUUID(), asked);
         if (box.isEmpty()) OUTBOX.remove(player.getUUID());
     }
 
-    /** Inside the world border and near something surveyed; anything else is dropped unanswered. */
-    private static boolean worthAnswering(ServerLevel level, ShardPos pos) {
+    /**
+     * Inside the world border and, for the surveyed layer, near something surveyed; for the estimated layer, a level whose
+     * terrain is estimated and a level of detail that is. Anything else has nothing there, answered at once.
+     */
+    private static boolean worthAnswering(ServerLevel level, ShardPos pos, int lod, TerrainLayer layer) {
         var border = level.getWorldBorder();
         if (pos.minBlockX() + ShardPos.SIZE_BLOCKS <= border.getMinX() || pos.minBlockX() >= border.getMaxX()
                 || pos.minBlockZ() + ShardPos.SIZE_BLOCKS <= border.getMinZ() || pos.minBlockZ() >= border.getMaxZ()) {
             return false;
         }
+        if (layer == TerrainLayer.ESTIMATED) return lod >= TerrainEstimate.FINEST_LOD && estimate(level).available();
         return survey(level).store().near(pos, NEAR_SHARDS);
     }
 
@@ -216,6 +241,8 @@ final class TerrainServer {
                 if (System.nanoTime() >= deadline) break;
                 Map.Entry<Asked, Long> ask = it.next();
                 TileReply reply = answer(server, ask.getKey(), ask.getValue());
+                // An estimate still being worked out waits in the queue.
+                if (reply == null) continue;
                 // One large tile may go over a budget, but only as the first thing sent.
                 if (sent > 0 && sent + reply.data().length > Math.min(perPlayer, all)) break;
                 it.remove();
@@ -227,19 +254,36 @@ final class TerrainServer {
         }
     }
 
+    /** The reply to an ask, or null while its estimate is being worked out. */
+    @Nullable
     private static TileReply answer(MinecraftServer server, Asked asked, long known) {
         ServerLevel level = server.getLevel(asked.dimension());
-        if (level == null) return TileReply.without(asked.dimension(), asked.pos(), asked.lod(), Reply.DENIED, 0);
+        if (level == null) return TileReply.without(asked.dimension(), asked.pos(), asked.lod(), asked.layer(), Reply.DENIED, 0);
+        if (asked.layer() == TerrainLayer.ESTIMATED) return answer(asked.dimension(), estimate(level), asked.pos(), asked.lod(), known);
         return answer(asked.dimension(), survey(level).store(), asked.pos(), asked.lod(), known);
     }
 
     /** The reply for one shard from a store and the version the client has (also what the tests check). */
     static TileReply answer(ResourceKey<Level> dimension, ShardStore store, ShardPos pos, int lod, long known) {
+        TerrainLayer layer = TerrainLayer.SURVEYED;
         OptionalLong version = store.version(pos);
-        if (version.isEmpty()) return TileReply.without(dimension, pos, lod, Reply.EMPTY, 0);
-        if (version.getAsLong() == known) return TileReply.without(dimension, pos, lod, Reply.UNCHANGED, known);
+        if (version.isEmpty()) return TileReply.without(dimension, pos, lod, layer, Reply.EMPTY, 0);
+        if (version.getAsLong() == known) return TileReply.without(dimension, pos, lod, layer, Reply.UNCHANGED, known);
         byte[] bytes = store.encoded(pos, lod);
-        if (bytes == null) return TileReply.without(dimension, pos, lod, Reply.EMPTY, 0);
-        return new TileReply(dimension, pos, lod, Reply.DATA, version.getAsLong(), bytes);
+        if (bytes == null) return TileReply.without(dimension, pos, lod, layer, Reply.EMPTY, 0);
+        return new TileReply(dimension, pos, lod, layer, Reply.DATA, version.getAsLong(), bytes);
+    }
+
+    /**
+     * The reply for one estimated shard, or null while it is being worked out (it is queued by asking). The estimate never
+     * changes, so a client holding its version is told "unchanged" without working anything out.
+     */
+    @Nullable
+    static TileReply answer(ResourceKey<Level> dimension, TerrainEstimate estimate, ShardPos pos, int lod, long known) {
+        TerrainLayer layer = TerrainLayer.ESTIMATED;
+        if (!estimate.available() || lod < TerrainEstimate.FINEST_LOD) return TileReply.without(dimension, pos, lod, layer, Reply.EMPTY, 0);
+        if (estimate.version() == known) return TileReply.without(dimension, pos, lod, layer, Reply.UNCHANGED, known);
+        byte[] bytes = estimate.encoded(pos, lod);
+        return bytes == null ? null : new TileReply(dimension, pos, lod, layer, Reply.DATA, estimate.version(), bytes);
     }
 }

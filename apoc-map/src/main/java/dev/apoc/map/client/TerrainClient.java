@@ -7,6 +7,7 @@ import dev.apoc.map.MapPayloads.RequestTiles;
 import dev.apoc.map.MapPayloads.TileReply;
 import dev.apoc.map.MapPayloads.Want;
 import dev.apoc.map.ShardPos;
+import dev.apoc.map.TerrainLayer;
 import dev.apoc.map.TerrainTile;
 import dev.apoc.map.TileCodec;
 import java.io.IOException;
@@ -33,10 +34,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.slf4j.Logger;
 
 /**
- * The client's copy of the terrain summary: the tiles it has asked for, kept in memory (least recently used go first
- * past {@link #MAX_BYTES}) until the player leaves the server. Asking is lazy: {@link #tile} returns what is here and,
- * if that is nothing or has not been checked for {@link #RECHECK_MILLIS}, asks the server, which sends the tile only if
- * it changed. Asks are gathered and sent once a tick. Main thread only.
+ * The client's copy of the terrain summary: the tiles it has asked for, surveyed ({@link #tile}) and estimated
+ * ({@link #estimate}), kept in memory (least recently used go first past {@link #MAX_BYTES}) until the player leaves the
+ * server. Asking is lazy: {@link #tile} returns what is here and, if that is nothing or has not been checked for
+ * {@link #RECHECK_MILLIS}, asks the server, which sends the tile only if it changed. Asks are gathered and sent once a
+ * tick. Main thread only.
  *
  * <p>For a mod's own renderers (the 3D chart, the terrain below the ark) as well as the map widget.
  */
@@ -50,13 +52,21 @@ public final class TerrainClient {
      * now (too many, or too busy) without a reply, so this is also how long a dropped ask takes to be made again.
      */
     static final long ASK_TIMEOUT_MILLIS = 10_000;
-    /** Asks this client may have unanswered at once; past it, {@link #tile} waits for answers before asking more. */
+    /**
+     * Asks this client may have unanswered at once, per layer; past it, {@link #tile} waits for answers before asking
+     * more. Estimated tiles are worked out before they are answered, so they wait apart and do not hold up the others.
+     */
     static final int MAX_ASKING = 192;
     /** Memory the cached tiles may take. */
     static final long MAX_BYTES = 48L << 20;
 
-    /** One tile: which dimension's summary, which shard, which level of detail. */
-    public record Key(ResourceKey<Level> dimension, ShardPos pos, int lod) {}
+    /** One tile: which dimension's summary, which shard, which level of detail, surveyed or estimated. */
+    public record Key(ResourceKey<Level> dimension, ShardPos pos, int lod, TerrainLayer layer) {
+        /** A surveyed tile. */
+        public Key(ResourceKey<Level> dimension, ShardPos pos, int lod) {
+            this(dimension, pos, lod, TerrainLayer.SURVEYED);
+        }
+    }
 
     /** Where a tile stands on this client. */
     public enum Status {
@@ -87,19 +97,43 @@ public final class TerrainClient {
     private static final Map<ResourceKey<Level>, LinkedHashSet<Key>> TO_ASK = new HashMap<>();
     private static final List<Consumer<Key>> LISTENERS = new CopyOnWriteArrayList<>();
     private static long bytes;
-    private static int asking;
+    /** Asks unanswered, per layer. */
+    private static final int[] ASKING = new int[TerrainLayer.values().length];
 
     private TerrainClient() {}
 
     /** The tile if this client has it (asking for it, or for a fresher one, as needed); null while there is none. */
     @Nullable
     public static TerrainTile tile(ResourceKey<Level> dimension, ShardPos pos, int lod) {
-        Key key = new Key(dimension, pos, lod);
+        return get(new Key(dimension, pos, lod, TerrainLayer.SURVEYED));
+    }
+
+    /**
+     * The estimated tile (land worked out from the world generator, for drawing beyond what is surveyed) if this client
+     * has it, asking as {@link #tile} does; null while there is none, or for level of detail 0, which is not estimated.
+     */
+    @Nullable
+    public static TerrainTile estimate(ResourceKey<Level> dimension, ShardPos pos, int lod) {
+        return lod < ESTIMATED_FINEST ? null : get(new Key(dimension, pos, lod, TerrainLayer.ESTIMATED));
+    }
+
+    /** The finest level of detail estimated (the server's {@code TerrainEstimate.FINEST_LOD}). */
+    public static final int ESTIMATED_FINEST = 1;
+
+    @Nullable
+    private static TerrainTile get(Key key) {
         Entry e = entry(key);
         long now = Util.getMillis();
-        if (e.asking && now - e.askedAt > ASK_TIMEOUT_MILLIS) stopAsking(e);
-        if (!e.asking && now - e.checkedAt > RECHECK_MILLIS && asking < MAX_ASKING) ask(key, e, now);
+        if (e.asking && now - e.askedAt > ASK_TIMEOUT_MILLIS) stopAsking(key, e);
+        if (!e.asking && now - e.checkedAt > RECHECK_MILLIS && ASKING[key.layer().ordinal()] < MAX_ASKING) ask(key, e, now);
         return e.tile;
+    }
+
+    /** Asks this client has made and not had answered, both layers: zero once everything asked for is here. */
+    public static int asking() {
+        int n = 0;
+        for (int a : ASKING) n += a;
+        return n;
     }
 
     /** The tile if this client has it, without asking. */
@@ -110,7 +144,11 @@ public final class TerrainClient {
     }
 
     public static Status status(ResourceKey<Level> dimension, ShardPos pos, int lod) {
-        Entry e = ENTRIES.get(new Key(dimension, pos, lod));
+        return status(new Key(dimension, pos, lod));
+    }
+
+    public static Status status(Key key) {
+        Entry e = ENTRIES.get(key);
         if (e == null) return Status.UNKNOWN;
         return e.asking && e.tile == null ? Status.WAITING : e.status;
     }
@@ -131,15 +169,15 @@ public final class TerrainClient {
         LISTENERS.remove(listener);
     }
 
-    private static void stopAsking(Entry e) {
+    private static void stopAsking(Key key, Entry e) {
         if (e.asking) {
             e.asking = false;
-            asking--;
+            ASKING[key.layer().ordinal()]--;
         }
     }
 
     private static void ask(Key key, Entry e, long now) {
-        asking++;
+        ASKING[key.layer().ordinal()]++;
         e.asking = true;
         e.askedAt = now;
         if (e.status == Status.UNKNOWN) e.status = Status.WAITING;
@@ -158,7 +196,7 @@ public final class TerrainClient {
             for (Key key : d.getValue()) {
                 Entry e = ENTRIES.get(key);
                 long known = e != null && e.tile != null ? e.tile.version() : 0;
-                wants.add(new Want(key.pos(), key.lod(), known));
+                wants.add(new Want(key.pos(), key.lod(), known, key.layer()));
                 if (wants.size() == MapPayloads.MAX_WANTS) {
                     PacketDistributor.sendToServer(new RequestTiles(d.getKey(), wants));
                     wants = new ArrayList<>();
@@ -171,10 +209,10 @@ public final class TerrainClient {
 
     /** A reply from the server. */
     public static void receive(TileReply reply) {
-        Key key = new Key(reply.dimension(), reply.pos(), reply.lod());
+        Key key = new Key(reply.dimension(), reply.pos(), reply.lod(), reply.layer());
         Entry e = entry(key);
         bytes -= e.bytes();
-        stopAsking(e);
+        stopAsking(key, e);
         e.checkedAt = Util.getMillis();
         switch (reply.reply()) {
             case DATA -> {
@@ -231,7 +269,7 @@ public final class TerrainClient {
         ENTRIES.clear();
         TO_ASK.clear();
         bytes = 0;
-        asking = 0;
+        java.util.Arrays.fill(ASKING, 0);
         TileTextures.clear();
     }
 

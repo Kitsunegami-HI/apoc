@@ -7,9 +7,10 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 
 /**
- * apoc-map: the surface's terrain summary, a coarse grid of heights and map colours scanned from chunks that already
- * exist, and the maps and distant views drawn from it (the landing map, the bridge's 3D map, the terrain below the ark,
- * the ark's silhouette seen from the ground). Embedded (Jar-in-Jar) in the mods that use it. Design: docs/design,
+ * apoc-map: the surface's terrain summary, a grid of heights and map colours scanned from chunks that already exist
+ * (and, beyond them, estimated from the world generator: {@link TerrainEstimate}), and the maps and distant views drawn
+ * from it (the landing map, the bridge's 3D map, the terrain below the ark out to the horizon, the ark's silhouette seen
+ * from the ground). Embedded (Jar-in-Jar) in the mods that use it. Design: docs/design,
  * decisions 19 and 26, and issue #29.
  *
  * <p>The server keeps the summary ({@link TerrainSummary}); clients ask for the parts they draw
@@ -22,6 +23,8 @@ public final class ApocMap {
 
     public ApocMap(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, MapConfig.SPEC);
+        // Read on the client only; a dedicated server never loads it.
+        container.registerConfig(ModConfig.Type.CLIENT, dev.apoc.map.client.MapClientConfig.SPEC);
         modBus.addListener(MapPayloads::register);
     }
 

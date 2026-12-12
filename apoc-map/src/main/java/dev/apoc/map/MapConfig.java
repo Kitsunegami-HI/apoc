@@ -28,6 +28,12 @@ public final class MapConfig {
             .comment("Terrain summary sent to one player per server tick, in kilobytes (one finest shard is about 10-30 KB).")
             .defineInRange("sendBudgetKilobytes", 32, 1, 1024);
 
+    static final ModConfigSpec.IntValue ESTIMATE_BUDGET_MICROS = BUILDER
+            .comment("Time per server tick (50 ms), in microseconds, that one background thread may spend estimating the terrain of",
+                    "land nobody has surveyed from the world generator's noise (no chunk is made), so the terrain seen far below the",
+                    "ark goes on to the horizon. 25000 is half a core. 0: no estimates, only surveyed terrain is drawn.")
+            .defineInRange("estimateBudgetMicros", 25_000, 0, 50_000);
+
     public static final ModConfigSpec SPEC = BUILDER.build();
 
     private MapConfig() {}
@@ -43,6 +49,10 @@ public final class MapConfig {
 
     static long surveyBudgetNanos() {
         return 1000L * (SPEC.isLoaded() ? SURVEY_BUDGET_MICROS.getAsInt() : SURVEY_BUDGET_MICROS.getDefault());
+    }
+
+    static long estimateBudgetNanos() {
+        return 1000L * (SPEC.isLoaded() ? ESTIMATE_BUDGET_MICROS.getAsInt() : ESTIMATE_BUDGET_MICROS.getDefault());
     }
 
     static int sendBudgetBytes() {

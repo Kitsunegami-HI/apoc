@@ -1,0 +1,15 @@
+{
+  "vertex": "apoc_map:far_blocks",
+  "fragment": "apoc_map:far_blocks",
+  "samplers": [],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "SkyLight", "type": "float", "count": 1, "values": [1.0] },
+    { "name": "SkyTint", "type": "float", "count": 3, "values": [1.0, 1.0, 1.0] },
+    { "name": "Jitter", "type": "float", "count": 1, "values": [0.05] },
+    { "name": "CellOrigin", "type": "int", "count": 2, "values": [0, 0] },
+    { "name": "CellSize", "type": "float", "count": 1, "values": [2.0] },
+    { "name": "MarkEstimated", "type": "int", "count": 1, "values": [0] }
+  ]
+}

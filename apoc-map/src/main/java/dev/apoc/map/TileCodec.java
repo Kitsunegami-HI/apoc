@@ -14,7 +14,7 @@ import java.util.zip.InflaterInputStream;
 /**
  * The one byte format of a tile, for the shard files on the server and for the network alike. Deflate-compressed:
  * <pre>
- *   byte    format (1)
+ *   byte    format (2; 1 was the same with a sample every 4 blocks at level of detail 0, and four levels)
  *   byte    level of detail
  *   long    version
  *   long×16 surveyed chunks (bit z*32+x)
@@ -26,7 +26,9 @@ import java.util.zip.InflaterInputStream;
  * Heights change little from one sample to the next, so the differences are mostly small and compress well.
  */
 public final class TileCodec {
-    static final int FORMAT = 1;
+    static final int FORMAT = 2;
+    /** The first format: a sample every 4 blocks at level of detail 0 (128 by 128 a shard), four levels. Read only. */
+    static final int LEGACY_FORMAT = 1;
     private static final int UNKNOWN_COLOUR = 0xFF;
 
     private TileCodec() {}
@@ -64,16 +66,50 @@ public final class TileCodec {
      * @throws IOException if the bytes are not a tile in this format
      */
     public static TerrainTile decode(ShardPos pos, byte[] data) throws IOException {
+        Raw raw = read(data, FORMAT);
+        if (raw.lod >= TerrainTile.LEVELS) throw new IOException("no level of detail " + raw.lod);
+        return new TerrainTile(pos, raw.lod, raw.version, raw.heights, raw.colours, raw.depths, raw.surveyed);
+    }
+
+    /**
+     * The finest level of a shard stored in {@link #LEGACY_FORMAT} (a sample every 4 blocks), made a tile of the current
+     * finest level: each old sample stands for the 2 × 2 new ones it covers, until the chunks are surveyed again.
+     *
+     * @throws IOException if the bytes are not the finest level in the old format
+     */
+    static TerrainTile decodeLegacyFinest(ShardPos pos, byte[] data) throws IOException {
+        Raw raw = read(data, LEGACY_FORMAT);
+        if (raw.lod != 0) throw new IOException("level of detail " + raw.lod + " is not the finest");
+        int oldSide = raw.side, side = TerrainTile.FINEST_SIDE, k = side / oldSide;
+        short[] h = new short[side * side];
+        byte[] c = new byte[side * side], d = new byte[side * side];
+        for (int z = 0; z < side; z++) {
+            for (int x = 0; x < side; x++) {
+                int from = z / k * oldSide + x / k, to = z * side + x;
+                h[to] = raw.heights[from];
+                c[to] = raw.colours[from];
+                d[to] = raw.depths[from];
+            }
+        }
+        return new TerrainTile(pos, 0, raw.version, h, c, d, raw.surveyed);
+    }
+
+    private record Raw(int lod, int side, long version, long[] surveyed, short[] heights, byte[] colours, byte[] depths) {}
+
+    /** Reads exactly what a tile of its level needs in the given format (the formats differ only in their sides). */
+    private static Raw read(byte[] data, int expected) throws IOException {
         Inflater inflater = new Inflater();
         try (DataInputStream in = new DataInputStream(new InflaterInputStream(new ByteArrayInputStream(data), inflater, 8192))) {
             int format = in.readUnsignedByte();
-            if (format != FORMAT) throw new IOException("unknown terrain tile format " + format);
+            if (format != expected) throw new IOException("unknown terrain tile format " + format);
             int lod = in.readUnsignedByte();
-            if (lod >= TerrainTile.LEVELS) throw new IOException("no level of detail " + lod);
+            // Format 1 had four levels from 128 samples a side, format 2 seven from 256.
+            int levels = format == LEGACY_FORMAT ? 4 : TerrainTile.LEVELS, finest = format == LEGACY_FORMAT ? 128 : TerrainTile.FINEST_SIDE;
+            if (lod >= levels) throw new IOException("no level of detail " + lod);
             long version = in.readLong();
             long[] surveyed = new long[TerrainTile.SURVEY_LONGS];
             for (int i = 0; i < surveyed.length; i++) surveyed[i] = in.readLong();
-            int side = TerrainTile.side(lod), n = side * side;
+            int side = finest >> lod, n = side * side;
             byte[] colours = new byte[n];
             in.readFully(colours);
             byte[] depths = new byte[n];
@@ -86,7 +122,7 @@ public final class TileCodec {
                 if (heights[i] == TerrainTile.UNKNOWN) colours[i] = 0;
                 else if ((colours[i] & 0xFF) > 63) throw new IOException("no map colour " + (colours[i] & 0xFF));
             }
-            return new TerrainTile(pos, lod, version, heights, colours, depths, surveyed);
+            return new Raw(lod, side, version, surveyed, heights, colours, depths);
         } finally {
             inflater.end();
         }

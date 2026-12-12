@@ -20,6 +20,7 @@ uniform int UseDh;
 uniform int DhReverseZ;       // Distant Horizons' depth runs 1 near to 0 far
 uniform int DhZeroToOne;      // and its clip-space depth runs 0 to 1, not -1 to 1
 uniform int DhNearer;         // DH's projection is not known: wherever DH drew, it counts as nearer
+uniform int FillCracks;       // a pixel the far view missed between drawn ones takes their colour (where faces meet)
 
 in vec2 texCoord;
 
@@ -53,6 +54,25 @@ void main() {
     } else {
         farColour = texture(FarColor, texCoord);
         farDepth = texture(FarDepth, texCoord).r;
+        if (FillCracks == 1 && farDepth >= 1.0) {
+            // A pixel of sky with drawn ground on three or four sides is a crack where faces meet, not sky: fill it.
+            vec4 sum = vec4(0.0);
+            float near = 1.0, drawn = 0.0;
+            vec2 d[4] = vec2[](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0));
+            for (int i = 0; i < 4; i++) {
+                vec2 uv = texCoord + d[i] * SourceTexel;
+                float depth = texture(FarDepth, uv).r;
+                if (depth < 1.0) {
+                    drawn += 1.0;
+                    sum += texture(FarColor, uv);
+                    near = min(near, depth);
+                }
+            }
+            if (drawn >= 3.0) {
+                farColour = sum / drawn;
+                farDepth = near;
+            }
+        }
     }
     if (farDepth >= 1.0 || farColour.a <= 0.0) discard;
     float dist = viewDistance(InvFarProj, texCoord, farDepth, false);

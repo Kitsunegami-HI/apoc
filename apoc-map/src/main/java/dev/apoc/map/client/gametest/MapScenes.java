@@ -54,14 +54,19 @@ import org.slf4j.Logger;
  * ({@code screenshots/apoc-map-<scene>.png} in the run directory). Next, from the ground of that world, the silhouette of
  * a hull built out of sight: behind a ridge, high up, overhead. Then it leaves for a second, empty world (the void
  * preset: sky all round, as around the ark) and photographs the far view ({@code FarTerrain}) there from a few eyes,
- * as from an ark's deck: the surveyed shard laid out 5 × 5 times about {@link #FAR_DROP} blocks below, with real blocks
- * in the scene to see what covers what. It logs how each picture was composited, how many shards and quads were drawn
- * and what that cost each frame (render thread and GPU), and quits.
+ * as from an ark's deck: the surveyed shard's middle under the eye, the sea {@link #FAR_SEA_BELOW} blocks below, and
+ * round it to the horizon the terrain estimated from the first world's generator (worked out there before leaving),
+ * with real blocks in the scene to see what covers what. Before leaving, it also shows the far view in the first world
+ * the way a mod does, through the network, and logs how long that takes to settle. It logs how each picture was
+ * composited, how many nodes and quads were drawn and what that cost each frame (render thread and GPU); then flies the
+ * view for a minute over estimated and surveyed land, logging frame times and hitches; and quits.
  */
 @EventBusSubscriber(modid = ApocMap.MODID, value = Dist.CLIENT)
 public final class MapScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ENABLED = System.getProperty("apoc.map.scenes") != null;
+    /** Only the far view's pictures, not the map's and the silhouette's ({@code -PmapScenesOnly=far}). */
+    private static final boolean ONLY_FAR = "far".equals(System.getProperty("apoc.map.scenes.only"));
     private static final long SEED = 20261208L;
     /** Frames to let a scene settle before the picture is taken. */
     private static final int SETTLE_FRAMES = 20;
@@ -72,7 +77,7 @@ public final class MapScenes {
     /** Server time per tick spent generating the shard. */
     private static final long GENERATE_NANOS = 40_000_000L;
 
-    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, HULL, LEAVING, VOID_TITLE, VOID_LOADING, WARMING, FAR, DONE }
+    private enum Stage { TITLE, LOADING, STARTING, GENERATING, UNLOADING, SURVEYING, SCENES, HULL, NETWORK, LEAVING, VOID_TITLE, VOID_LOADING, WARMING, FAR, FLIGHT, DONE }
 
     private record Scene(String name, Consumer<TerrainMapWidget> setUp) {}
 
@@ -88,10 +93,13 @@ public final class MapScenes {
 
     /** Render distance for every picture, in chunks: vanilla's terrain fog ends at 192 blocks. */
     private static final int RENDER_DISTANCE = 12;
-    /** How much lower the far view lies than the terrain it was surveyed from: about 230 blocks below the eyes. */
-    private static final int FAR_DROP = 150;
-    /** Shards each way of the surveyed one that repeat it: 5 × 5 copies, 2560 blocks across. */
-    private static final int FAR_REPEAT = 2;
+    /**
+     * How far below the eye the sea lies in the far pictures: as from the ark's deck at the default hover height (the
+     * hull's bottom at y 400 over the surface), about 340 blocks above the land.
+     */
+    private static final int FAR_SEA_BELOW = 350;
+    /** Sea level of the surveyed world. */
+    private static final int SEA_LEVEL = 63;
     /**
      * Ticks in the void world before the first far picture: Iris rebuilds its pipeline on joining; Distant Horizons
      * needs longer to build its level of detail of the far tower.
@@ -106,28 +114,47 @@ public final class MapScenes {
      * Horizons draws it, as a level of detail). The orange tower stands from the world's floor, below the far view's
      * terrain, up past the eye: where the terrain is nearer it covers the tower's foot, above that the tower covers the
      * terrain. Around the tower's foot, a yellow slab 41 blocks across at y -60, which only Distant Horizons draws: it
-     * shows where the far view's terrain lies lower (valleys, water) and is hidden under its hills. West of the eye, a
-     * wall of light blue glass 4 blocks away.
+     * shows where the far view's terrain lies lower (valleys, water) and is hidden under its hills. South of the eye
+     * (behind it in the pictures looking north and west), a wall of light blue glass 5 blocks away.
      */
     private static final BlockPos DECK = new BlockPos(0, 172, 40), TOWER = new BlockPos(0, 130, -90), FAR_TOWER = new BlockPos(60, -64, -290), FAR_SLAB = new BlockPos(60, -60, -290),
-            GLASS = new BlockPos(-4, 170, 40);
+            GLASS = new BlockPos(4, 170, 46);
     private static final Vec3 EYE = new Vec3(0.5, 180, 40.5);
     private static final List<FarScene> FAR_SCENES = List.of(
-            // Down past the deck's edge, as from an ark: the terrain below fills the view; the hand in front.
-            new FarScene("far_below", EYE, 180, 50, 6000),
+            // Down past the deck's edge, as from an ark: the surveyed ground right below; the hand and the deck in front.
+            new FarScene("far_below", EYE, 180, 65, 6000),
             // Out to the horizon: the far view fades into the sky; the red tower in front of it, the orange one far off.
-            new FarScene("far_horizon", EYE, 180, 8, 6000),
-            // West through the glass wall: without a shader pack the terrain shows through it.
-            new FarScene("far_glass", EYE, 90, 35, 6000),
-            // Sunset: the terrain darker, its far edge fading into the sunset sky.
-            new FarScene("far_dusk", EYE, 180, 20, 12600),
+            new FarScene("far_horizon", EYE, 180, 6, 6000),
+            // Where the surveyed shard ends, about 256 blocks out: what lies beyond it; and the same with the estimated
+            // ground tinted, to see where the survey ends.
+            new FarScene("far_edge", EYE, 180, 30, 6000),
+            new FarScene("far_edge_marked", EYE, 180, 30, 6000),
+            // South through the glass wall: without a shader pack the terrain shows through it.
+            new FarScene("far_glass", EYE, 0, 35, 6000),
+            // Sunset, looking west into it: the terrain darker, its far edge fading into the sunset sky.
+            new FarScene("far_dusk", EYE, 90, 8, 12700),
             // In a surge's fog: as faint as the sky is.
             new FarScene("far_fog", EYE, 180, 50, 6000));
-    /** Pictures named so are taken in fog as thick as a surge's ({@link #FOG} blocks), or blinded. */
-    private static final String IN_FOG = "_fog", BLIND = "_blind";
+    /** Pictures named so are taken in fog as thick as a surge's ({@link #FOG} blocks), or blinded, or with estimated ground tinted. */
+    private static final String IN_FOG = "_fog", BLIND = "_blind", MARKED = "_marked";
     private static final float FOG = 40;
     /** The shard's tiles by level of detail, kept from the first world for the far pictures in the second. */
     private static final java.util.Map<Integer, TerrainTile> captured = new java.util.concurrent.ConcurrentHashMap<>();
+    /** The estimated tiles round it ({@link #key}), likewise. */
+    private static final java.util.Map<Long, TerrainTile> estimated = new java.util.concurrent.ConcurrentHashMap<>();
+    @Nullable
+    private static volatile CompletableFuture<Void> estimating;
+    /**
+     * The flight: the ground slides under the eye from {@link #FLIGHT_HALF} blocks east of the surveyed shard's middle to
+     * as far west, at {@link #FLIGHT_SPEED} blocks a second, set once a tick with its velocity as the ark would.
+     */
+    private static final double FLIGHT_HALF = 900, FLIGHT_SPEED = 30;
+    private static final int FLIGHT_TICKS = (int) (2 * FLIGHT_HALF / FLIGHT_SPEED * 20);
+    /** Pictures during the flight, at these ticks. */
+    private static final int[] FLIGHT_PICTURES = {200, 600, 1000};
+    private static int flightTick;
+    private static long lastFrameNanos;
+    private static final List<long[]> flightFrames = new ArrayList<>();
     /** The far pictures being taken: first from the ground, then in the void world. */
     private static List<FarScene> pictures = List.of();
     private static int farIndex = -1, taken;
@@ -222,7 +249,11 @@ public final class MapScenes {
                 }
             }
             case SURVEYING -> {
-                if (survey != null && survey.isDone()) {
+                if (survey == null || !survey.isDone() || estimating == null || !estimating.isDone()) return;
+                if (ONLY_FAR) {
+                    // -Dapoc.map.scenes.only=far: straight on to the view from the ark (after the check of the real path).
+                    startNetworkCheck(mc);
+                } else {
                     map = new TerrainMapWidget(0, 0, 100, 100, Level.OVERWORLD)
                             .grid(128)
                             .addOverlay(MapOverlays.cells(128, (cx, cz) -> tinted(cx, cz) ? 0x40FF3030 : 0))
@@ -241,6 +272,8 @@ public final class MapScenes {
                 }
             }
             case SCENES -> ticks++;
+            case FLIGHT -> flightTick(mc);
+            case NETWORK -> networkTick(mc);
             case FAR -> {
                 ticks++;
                 keepFlying(mc);
@@ -280,16 +313,11 @@ public final class MapScenes {
                         box(level, FAR_TOWER, 3, 300, 3, net.minecraft.world.level.block.Blocks.ORANGE_CONCRETE.defaultBlockState());
                         box(level, FAR_SLAB, 20, 1, 20, net.minecraft.world.level.block.Blocks.YELLOW_CONCRETE.defaultBlockState());
                         box(level, DECK.offset(0, 0, 4), 6, 1, 5, net.minecraft.world.level.block.Blocks.LIME_CONCRETE.defaultBlockState());
-                        box(level, GLASS, 0, 17, 8, net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
+                        box(level, GLASS, 6, 17, 0, net.minecraft.world.level.block.Blocks.LIGHT_BLUE_STAINED_GLASS.defaultBlockState());
                     });
-                    // The surveyed shard, repeated 5 × 5 times, centred under the eye and FAR_DROP blocks lower
-                    // (-Dapoc.map.scenes.noFar leaves it out: the same pictures without the far view, to compare).
-                    int r = FAR_REPEAT * ShardPos.SIZE_BLOCKS;
-                    if (System.getProperty("apoc.map.scenes.noFar") == null) dev.apoc.map.client.FarTerrain.show(new dev.apoc.map.client.FarTerrain.FarView(
-                            (pos, lod) -> Math.abs(pos.x() - shard.x()) <= FAR_REPEAT && Math.abs(pos.z() - shard.z()) <= FAR_REPEAT ? captured.get(lod) : null,
-                            Level.OVERWORLD, shard.minBlockX() - r, shard.minBlockZ() - r, shard.minBlockX() + ShardPos.SIZE_BLOCKS + r - 1,
-                            shard.minBlockZ() + ShardPos.SIZE_BLOCKS + r - 1, new Vec3(-shard.minBlockX() - 256, -FAR_DROP, -shard.minBlockZ() - 256),
-                            dev.apoc.map.client.FarTerrain.FarView.DEFAULT_RADIUS));
+                    // The surveyed shard, its middle under the eye and the sea FAR_SEA_BELOW blocks lower (-Dapoc.map.scenes.noFar
+                    // leaves it out: the same pictures without the far view, to compare).
+                    if (System.getProperty("apoc.map.scenes.noFar") == null) dev.apoc.map.client.FarTerrain.show(farView());
                     startPictures(FAR_SCENES);
                 }
             }
@@ -303,6 +331,163 @@ public final class MapScenes {
             }
             default -> {}
         }
+    }
+
+    /** Where the summary goes in the void world: the surveyed shard's middle under the eye, the sea far below it. */
+    private static Vec3 farOffset() {
+        return new Vec3(EYE.x - (shard.minBlockX() + ShardPos.SIZE_BLOCKS / 2.0), EYE.y - FAR_SEA_BELOW - SEA_LEVEL,
+                EYE.z - (shard.minBlockZ() + ShardPos.SIZE_BLOCKS / 2.0));
+    }
+
+    /** The surveyed shard and the estimates round it, as the client's cache would hold them; equal to itself only. */
+    private static final dev.apoc.map.client.FarTerrain.TileSource CAPTURED = new dev.apoc.map.client.FarTerrain.TileSource() {
+        @Override
+        public TerrainTile tile(ShardPos pos, int lod) {
+            return pos.equals(shard) ? captured.get(lod) : null;
+        }
+
+        @Override
+        public TerrainTile estimate(ShardPos pos, int lod) {
+            return estimated.get(key(pos, lod));
+        }
+    };
+
+    private static dev.apoc.map.client.FarTerrain.FarView farView() {
+        int all = 1 << 30;
+        return new dev.apoc.map.client.FarTerrain.FarView(CAPTURED, Level.OVERWORLD, -all, -all, all, all, farOffset(),
+                dev.apoc.map.client.FarTerrain.FarView.DEFAULT_RADIUS);
+    }
+
+    private static int networkTicks, networkQuiet;
+
+    /**
+     * The far view the way a mod shows it, through the client's cache and the network: the summary of this world drawn
+     * where it is ({@code FarView.of}, surveyed tiles and the server's estimates, asked for and sent), seen from above
+     * spawn. Logs how long until every node it wants is made and what came over, and photographs it
+     * ({@code apoc-map-net_ground.png}; near, vanilla's own terrain and fog cover it).
+     */
+    private static void startNetworkCheck(Minecraft mc) {
+        stage = Stage.NETWORK;
+        networkTicks = 0;
+        networkQuiet = 0;
+        mc.options.hideGui = true;
+        sendToEye(mc, new FarScene("net_ground", new Vec3(spawn.getX() + 0.5, spawn.getY() + 120, spawn.getZ() + 0.5), 180, 12, 6000));
+        dev.apoc.map.client.FarTerrain.show(dev.apoc.map.client.FarTerrain.FarView.of(Level.OVERWORLD, Level.OVERWORLD, Vec3.ZERO));
+        LOG.info("apoc-map scene net_ground: the summary over the network, estimates from the server");
+    }
+
+    private static void networkTick(Minecraft mc) {
+        keepFlying(mc);
+        networkTicks++;
+        // Settled: after ten seconds, every node wanted made from what came, for two seconds running. (Asks are never all
+        // answered for long: the client asks again after 30 seconds whether anything changed.)
+        boolean quiet = networkTicks > 200 && dev.apoc.map.client.FarTerrain.pendingNodes() == 0 && dev.apoc.map.client.FarTerrain.lastQuads() > 0;
+        networkQuiet = quiet ? networkQuiet + 1 : 0;
+        boolean settled = networkQuiet >= 40;
+        if (!settled && networkTicks < 1800) return;
+        int present = 0, asked = 0;
+        for (int dz = -4; dz <= 4; dz++) {
+            for (int dx = -4; dx <= 4; dx++) {
+                var key = new TerrainClient.Key(Level.OVERWORLD, new ShardPos(shard.x() + dx, shard.z() + dz), 3, dev.apoc.map.TerrainLayer.ESTIMATED);
+                asked++;
+                if (TerrainClient.status(key) == TerrainClient.Status.PRESENT) present++;
+            }
+        }
+        if (!settled) LOG.warn("apoc-map scene net_ground: not settled after {} ticks ({} nodes waiting)", networkTicks, dev.apoc.map.client.FarTerrain.pendingNodes());
+        LOG.info("apoc-map scene net_ground: settled in {} ticks, {} asks open; {} nodes, {} quads, {} KB of meshes; estimated tiles at level 3 here: {} of {}; {}",
+                networkTicks, TerrainClient.asking(), dev.apoc.map.client.FarTerrain.lastShards(), dev.apoc.map.client.FarTerrain.lastQuads(),
+                dev.apoc.map.client.FarTerrain.meshBytes() / 1024, present, asked, TerrainSummary.estimateCosts(mc.getSingleplayerServer().overworld()));
+        taken++;
+        Screenshot.grab(mc.gameDirectory, "apoc-map-net_ground.png", mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene net_ground: {}", m.getString()));
+        dev.apoc.map.client.FarTerrain.show(null);
+        stage = Stage.LEAVING;
+    }
+
+    /** Where the summary goes during the flight: the eye from east of the shard's middle to as far west of it. */
+    private static Vec3 flightOffset(double ticksGone) {
+        return farOffset().add(-FLIGHT_HALF + FLIGHT_SPEED * ticksGone / 20.0, 0, 0);
+    }
+
+    /**
+     * The flight: the eye hovers looking west and a little down while the ground slides east under it, the offset set
+     * once a tick with its velocity (as the ark would), for {@link #FLIGHT_TICKS} ticks. Every frame's render-thread time
+     * for the far view and the whole frame's time are kept, and summed up in the log at the end.
+     */
+    private static void startFlight(Minecraft mc) {
+        stage = Stage.FLIGHT;
+        flightTick = -100;
+        flightFrames.clear();
+        lastFrameNanos = 0;
+        mc.options.hideGui = true;
+        FarScene eye = new FarScene("flight", EYE, 90, 30, 6000);
+        sendToEye(mc, eye);
+        dev.apoc.map.client.FarTerrain.move(flightOffset(0));
+        LOG.info("apoc-map scene flight: {} blocks west at {} blocks a second, over estimated and surveyed land", 2 * FLIGHT_HALF, FLIGHT_SPEED);
+    }
+
+    private static void flightTick(Minecraft mc) {
+        keepFlying(mc);
+        // A hundred ticks to get there and let the start settle, then the flight.
+        if (++flightTick < 0) {
+            dev.apoc.map.client.FarTerrain.move(flightOffset(0));
+            return;
+        }
+        dev.apoc.map.client.FarTerrain.move(flightOffset(flightTick), new Vec3(FLIGHT_SPEED, 0, 0));
+        for (int at : FLIGHT_PICTURES) {
+            if (flightTick == at) {
+                String name = "apoc-map-flight_" + at / 20 + "s.png";
+                taken++;
+                Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
+            }
+        }
+        if (flightTick >= FLIGHT_TICKS) {
+            reportFlight(mc);
+            LOG.info("apoc-map flight: meshes held by level of detail at the end: {}", dev.apoc.map.client.FarTerrain.meshStats());
+            nextFar();
+        }
+    }
+
+    private static void flightFrame() {
+        long now = System.nanoTime();
+        if (flightTick >= 0 && lastFrameNanos != 0) {
+            flightFrames.add(new long[]{now - lastFrameNanos, dev.apoc.map.client.FarTerrain.lastMicros(), dev.apoc.map.client.FarTerrain.lastUploads(),
+                    dev.apoc.map.client.FarTerrain.pendingNodes(), dev.apoc.map.client.FarTerrain.meshBytes(), dev.apoc.map.client.FarTerrain.lastQuads()});
+        }
+        lastFrameNanos = now;
+    }
+
+    /** Frame times during the flight: the far view's render-thread share, the whole frame, hitches; meshes made. */
+    private static void reportFlight(Minecraft mc) {
+        int n = flightFrames.size();
+        if (n == 0) return;
+        long[] far = new long[n], whole = new long[n];
+        long uploads = 0, pendingMax = 0, bytesMax = 0, quadsMax = 0;
+        for (int i = 0; i < n; i++) {
+            long[] f = flightFrames.get(i);
+            whole[i] = f[0];
+            far[i] = f[1];
+            uploads += f[2];
+            pendingMax = Math.max(pendingMax, f[3]);
+            bytesMax = Math.max(bytesMax, f[4]);
+            quadsMax = Math.max(quadsMax, f[5]);
+        }
+        java.util.Arrays.sort(far);
+        java.util.Arrays.sort(whole);
+        long median = whole[n / 2];
+        int hitches = 0;
+        for (long[] f : flightFrames) if (f[0] > Math.max(2 * median, 33_000_000L)) hitches++;
+        long farSum = 0, wholeSum = 0;
+        for (int i = 0; i < n; i++) {
+            farSum += far[i];
+            wholeSum += whole[i];
+        }
+        LOG.info("apoc-map flight: {} frames in {} s; far view per frame (render thread) mean {} us, median {} us, 95% {} us, 99% {} us, max {} us; "
+                        + "whole frame mean {} ms, median {} ms, 99% {} ms, max {} ms; {} hitches (over twice the median and 33 ms); "
+                        + "{} meshes uploaded; at most {} nodes waiting, {} KB of meshes, {} quads drawn; render distance {}; GPU {}",
+                n, String.format(java.util.Locale.ROOT, "%.1f", wholeSum / 1e9), farSum / n, far[n / 2], far[n * 95 / 100], far[n * 99 / 100], far[n - 1],
+                String.format(java.util.Locale.ROOT, "%.2f", wholeSum / 1e6 / n), String.format(java.util.Locale.ROOT, "%.2f", median / 1e6),
+                String.format(java.util.Locale.ROOT, "%.2f", whole[n * 99 / 100] / 1e6), String.format(java.util.Locale.ROOT, "%.2f", whole[n - 1] / 1e6),
+                hitches, uploads, pendingMax, bytesMax / 1024, quadsMax, mc.options.getEffectiveRenderDistance(), com.mojang.blaze3d.platform.GlUtil.getRenderer());
     }
 
     private static void startPictures(List<FarScene> list) {
@@ -322,7 +507,11 @@ public final class MapScenes {
             if (pictures != FAR_SCENES) {
                 // On to the view from the ark, in a world of its own with nothing below.
                 dev.apoc.map.client.FarTerrain.hideSilhouette(HULL_ID);
-                stage = Stage.LEAVING;
+                startNetworkCheck(mc);
+                return;
+            }
+            if (stage != Stage.FLIGHT && System.getProperty("apoc.map.scenes.noFar") == null) {
+                startFlight(mc);
                 return;
             }
             stage = Stage.DONE;
@@ -332,6 +521,9 @@ public final class MapScenes {
         }
         FarScene scene = pictures.get(farIndex);
         LOG.info("apoc-map scene {}", scene.name());
+        // The pictures of the far view without the hotbar and the hand, but for two that check the hand stays in front.
+        mc.options.hideGui = pictures == FAR_SCENES && !scene.name().equals("far_glass") && !scene.name().endsWith(IN_FOG);
+        dev.apoc.map.client.FarTerrain.markEstimated(scene.name().endsWith(MARKED));
         cpuSum = gpuSum = cpuFrames = gpuFrames = 0;
         if (scene.silhouette() != null && System.getProperty("apoc.map.scenes.noFar") == null) {
             dev.apoc.map.client.FarTerrain.showSilhouette(dev.apoc.map.client.FarTerrain.SilhouetteView.of(HULL_ID, Level.OVERWORLD, scene.silhouette()));
@@ -521,12 +713,115 @@ public final class MapScenes {
             if (tile != null) LOG.info("apoc-map bench: level of detail {} ({} x {} samples): {} bytes compressed", lod, tile.side(), tile.side(),
                     dev.apoc.map.TileCodec.encode(tile).length);
         }
+        estimating = estimate(level);
+    }
+
+    /**
+     * Estimates the terrain the far pictures and the flight will want, from this world's generator, at the levels of
+     * detail the far view asks for at each distance from the flight's line (and coarser, for stand-ins): kept for the
+     * void world, where nothing can be estimated.
+     */
+    private static CompletableFuture<Void> estimate(ServerLevel level) {
+        double cx = shard.minBlockX() + ShardPos.SIZE_BLOCKS / 2.0, cz = shard.minBlockZ() + ShardPos.SIZE_BLOCKS / 2.0;
+        double reach = dev.apoc.map.client.FarTerrain.FarView.DEFAULT_RADIUS + ShardPos.SIZE_BLOCKS;
+        List<CompletableFuture<?>> all = new ArrayList<>();
+        long start = System.nanoTime();
+        int[] perLevel = new int[TerrainTile.LEVELS];
+        int r = (int) Math.ceil((reach + FLIGHT_HALF) / ShardPos.SIZE_BLOCKS);
+        for (int dz = -r; dz <= r; dz++) {
+            for (int dx = -r; dx <= r; dx++) {
+                ShardPos pos = new ShardPos(shard.x() + dx, shard.z() + dz);
+                // Blocks from the shard to the flight's line, west to east through the shard's middle.
+                double ex = Math.max(Math.max(cx - FLIGHT_HALF - (pos.minBlockX() + ShardPos.SIZE_BLOCKS), 0), pos.minBlockX() - (cx + FLIGHT_HALF));
+                double ez = Math.max(Math.max(cz - (pos.minBlockZ() + ShardPos.SIZE_BLOCKS), 0), pos.minBlockZ() - cz);
+                double d = Math.sqrt(ex * ex + ez * ez);
+                if (d > reach) continue;
+                int leaf = (int) Math.max(0, Math.min(TerrainTile.LEVELS - 1, Math.floor(Math.log(Math.max(d, 1) / 128) / Math.log(2))));
+                for (int lod = Math.max(1, leaf - 1); lod < TerrainTile.LEVELS; lod++) {
+                    int l = lod;
+                    perLevel[l]++;
+                    // On four threads of the scene's own, without the background thread's budget: the same work, sooner.
+                    all.add(CompletableFuture.runAsync(() -> estimated.put(key(pos, l), TerrainSummary.estimateNow(level, pos, l)), ESTIMATORS));
+                }
+            }
+        }
+        LOG.info("apoc-map bench: estimating {} tiles round the flight (per level of detail {})", all.size(), java.util.Arrays.toString(perLevel));
+        return CompletableFuture.allOf(all.toArray(CompletableFuture[]::new)).whenComplete((v, e) -> {
+            if (e != null) LOG.warn("apoc-map bench: estimating failed", e);
+            LOG.info("apoc-map bench: estimated {} tiles in {} ms of wall time on 4 threads; {}", estimated.size(), (System.nanoTime() - start) / 1_000_000,
+                    TerrainSummary.estimateCosts(level));
+            int bytes = 0;
+            for (TerrainTile t : estimated.values()) bytes += dev.apoc.map.TileCodec.encode(t).length;
+            LOG.info("apoc-map bench: the estimated tiles take {} KB compressed (as sent)", bytes / 1024);
+            // Worked out again on this one thread, a few tiles come out the same as on the four: nothing shared changed.
+            int same = 0, checked = 0;
+            for (int lod = 1; lod < TerrainTile.LEVELS; lod++) {
+                ShardPos pos = new ShardPos(shard.x() + 1, shard.z() - 1);
+                TerrainTile again = TerrainSummary.estimateNow(level, pos, lod), first = estimated.get(key(pos, lod));
+                if (first == null) continue;
+                checked++;
+                if (sameSamples(again, first)) same++;
+            }
+            LOG.info("apoc-map bench: {} of {} tiles estimated again on another thread came out the same", same, checked);
+            compareWithSurvey(level);
+        });
+    }
+
+    private static final java.util.concurrent.ExecutorService ESTIMATORS = java.util.concurrent.Executors.newFixedThreadPool(4, r -> {
+        Thread t = new Thread(r, "apoc-map scenes estimate");
+        t.setDaemon(true);
+        return t;
+    });
+
+    private static boolean sameSamples(TerrainTile a, TerrainTile b) {
+        for (int z = 0; z < a.side(); z++) {
+            for (int x = 0; x < a.side(); x++) {
+                if (a.known(x, z) != b.known(x, z) || a.known(x, z) && (a.height(x, z) != b.height(x, z) || a.colour(x, z) != b.colour(x, z))) return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * How the estimate of the surveyed shard compares with what was surveyed there, at 4 blocks a sample: heights where
+     * the survey saw bare ground (no leaves, no water), and how often the colour is the same.
+     */
+    private static void compareWithSurvey(ServerLevel level) {
+        TerrainTile surveyed = captured.get(1), guess = estimated.get(key(shard, 1));
+        if (surveyed == null || guess == null) return;
+        int ground = 0, within2 = 0, within5 = 0, colours = 0, sameColour = 0;
+        long error = 0;
+        for (int z = 0; z < surveyed.side(); z++) {
+            for (int x = 0; x < surveyed.side(); x++) {
+                if (!surveyed.known(x, z) || !guess.known(x, z)) continue;
+                colours++;
+                if (surveyed.colour(x, z) == guess.colour(x, z)) sameColour++;
+                if (surveyed.depth(x, z) > 0 || surveyed.colour(x, z) == net.minecraft.world.level.material.MapColor.PLANT.id
+                        || guess.colour(x, z) == net.minecraft.world.level.material.MapColor.PLANT.id) continue;
+                int d = Math.abs(surveyed.height(x, z) - guess.height(x, z));
+                ground++;
+                error += d;
+                if (d <= 2) within2++;
+                if (d <= 5) within5++;
+            }
+        }
+        LOG.info("apoc-map bench: estimate against survey in shard {}: bare ground {} samples, {}% within 2 blocks, {}% within 5, mean error {} blocks; "
+                        + "same colour in {}% of {} samples", shard, ground, ground == 0 ? 0 : within2 * 100 / ground, ground == 0 ? 0 : within5 * 100 / ground,
+                String.format(java.util.Locale.ROOT, "%.1f", ground == 0 ? 0 : error / (double) ground), colours == 0 ? 0 : sameColour * 100 / colours, colours);
+    }
+
+    private static long key(ShardPos pos, int lod) {
+        return pos.asLong() * TerrainTile.LEVELS + lod;
     }
 
     @SubscribeEvent
     static void frame(RenderFrameEvent.Post event) {
         if (ENABLED && stage == Stage.FAR) {
             farFrame();
+            return;
+        }
+        if (ENABLED && stage == Stage.FLIGHT) {
+            flightFrame();
             return;
         }
         if (!ENABLED || stage != Stage.SCENES || map == null) return;
@@ -551,6 +846,9 @@ public final class MapScenes {
             if (ticks >= TILE_TIMEOUT) throw new IllegalStateException("apoc-map scene " + scene.name() + ": the silhouette never arrived");
             return;
         }
+        // Settled: the far view has nothing left to make (or a while has passed), then the frames to measure.
+        if (frames < FAR_SETTLE_FRAMES && ++frames < FAR_SETTLE_FRAMES) return;
+        if (frames == FAR_SETTLE_FRAMES && dev.apoc.map.client.FarTerrain.pendingNodes() > 0 && ticks < TILE_TIMEOUT) return;
         if (++frames <= FAR_SETTLE_FRAMES) return;
         if (frames <= FAR_SETTLE_FRAMES + FAR_MEASURE_FRAMES) {
             cpuSum += dev.apoc.map.client.FarTerrain.lastMicros();
@@ -564,11 +862,12 @@ public final class MapScenes {
         if (frames < FAR_SETTLE_FRAMES + FAR_MEASURE_FRAMES) return;
         String name = "apoc-map-" + scene.name() + ".png";
         taken++;
-        LOG.info("apoc-map scene {}: composited {}; {} shards, {} quads, {} KB of meshes, {} silhouette quads; per frame {} us render thread, {} us GPU (mean of {} frames); "
+        LOG.info("apoc-map scene {}: composited {}; {} nodes, {} quads, {} KB of meshes, {} silhouette quads; per frame {} us render thread, {} us GPU (mean of {} frames); "
                         + "render distance {}; GPU {}", name, dev.apoc.map.client.FarTerrain.lastTiming(), dev.apoc.map.client.FarTerrain.lastShards(),
                 dev.apoc.map.client.FarTerrain.lastQuads(), dev.apoc.map.client.FarTerrain.meshBytes() / 1024, dev.apoc.map.client.FarTerrain.lastSilhouetteQuads(), cpuSum / cpuFrames,
                 gpuFrames == 0 ? -1 : gpuSum / gpuFrames, cpuFrames, mc.options.getEffectiveRenderDistance(),
                 com.mojang.blaze3d.platform.GlUtil.getRenderer());
+        LOG.info("apoc-map scene {}: meshes held by level of detail: {}", name, dev.apoc.map.client.FarTerrain.meshStats());
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), m -> LOG.info("apoc-map scene {}: {}", name, m.getString()));
         nextFar();
     }

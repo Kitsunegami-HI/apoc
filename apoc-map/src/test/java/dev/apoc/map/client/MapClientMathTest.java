@@ -55,13 +55,16 @@ class MapClientMathTest {
     void theLevelOfDetailFollowsThePixels() {
         MapViewport v = new MapViewport(0, 0, 100, 100);
         v.zoom(1);
-        assertEquals(0, v.lod(2), "close in: finest");
+        assertEquals(MapViewport.FINEST_LOD, v.lod(2), "close in: the finest a map draws (4 blocks a sample)");
         v.zoom(8);
-        assertEquals(0, v.lod(2), "8 blocks a GUI pixel at scale 2 is 4 a physical pixel: still finest");
+        assertEquals(1, v.lod(2), "8 blocks a GUI pixel at scale 2 is 4 a physical pixel: still 4-block samples");
         v.zoom(16);
-        assertEquals(1, v.lod(2));
+        assertEquals(2, v.lod(2));
         v.zoom(64);
-        assertEquals(3, v.lod(1));
+        assertEquals(5, v.lod(1), "64 blocks a pixel: 64-block samples");
+        v.zoomRange(0.25, 1024);
+        v.zoom(1024);
+        assertEquals(TerrainTile.LEVELS - 1, v.lod(1), "no coarser than the coarsest");
     }
 
     @Test

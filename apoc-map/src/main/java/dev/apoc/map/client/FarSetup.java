@@ -16,8 +16,8 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
 /**
- * The far view's programs (compiled with every resource reload) and its optional interop: Iris's public API and Distant
- * Horizons' API, each only when that mod is loaded.
+ * The far view's programs (compiled with every resource reload): the ground as blocks, the silhouettes, and the
+ * composite; and its optional interop: Iris's public API and Distant Horizons' API, each only when that mod is loaded.
  */
 @EventBusSubscriber(modid = ApocMap.MODID, bus = EventBusSubscriber.Bus.MOD, value = Dist.CLIENT)
 public final class FarSetup {
@@ -34,7 +34,7 @@ public final class FarSetup {
     /** DH's API matched what this was built against and its listeners are bound. */
     private static volatile boolean distantHorizonsReady;
     @Nullable
-    static ShaderInstance terrain, composite;
+    static ShaderInstance terrain, blocks, composite;
 
     private static final Logger LOG = LogUtils.getLogger();
 
@@ -44,6 +44,8 @@ public final class FarSetup {
     static void shaders(RegisterShadersEvent event) throws IOException {
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocMap.id("far_terrain"), DefaultVertexFormat.POSITION_COLOR_NORMAL),
                 s -> terrain = s);
+        event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocMap.id("far_blocks"), DefaultVertexFormat.POSITION_COLOR),
+                s -> blocks = s);
         event.registerShader(new ShaderInstance(event.getResourceProvider(), ApocMap.id("far_composite"), DefaultVertexFormat.POSITION),
                 s -> composite = s);
     }
