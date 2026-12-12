@@ -16,8 +16,10 @@ Vertical architecture (preserved 64x59x64 envelope across 13 Jigsaw tiles <= 48^
   Cryo-Bio Lab, Hazmat Equipment Bunker, Deep Security Control,
   6-high Vault #4 (PURPLE keycard + central radiation_source r=11).
 
-Outputs INTACT templates only (template_pool uses minecraft:empty weight=1); RuinProcessor generates
-damaged variants at worldgen/testing time using #apoc_facility:ruin/walls and #ruin/mounted tags.
+Outputs intact templates only. Each template pool is written twice, as built and ruined (ruined/, with the
+apoc_facility:ruin processor and the #apoc_facility:ruin/* tags); the structure's pool_aliases pick one or the other for
+the whole bunker. Raid's spawn markers (SPAWN_MARKERS) are put in by apoc_facility:other_mods in both, from the processor
+lists written to worldgen/processor_list/bunker/.
 """
 from __future__ import annotations
 
@@ -28,6 +30,7 @@ from pathlib import Path
 from nbt_writer import (
     DATA_VERSION,
     FORBIDDEN_BLOCKS,
+    FULL_CUBE_BLOCKS,
     INDESTRUCTIBLE_BLOCKS,
     NON_COLLIDING_PASSABLE,
     OPEN_DELTA,
@@ -45,6 +48,19 @@ from nbt_writer import (
 ROOT = Path(__file__).resolve().parents[2]
 STRUCT_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/structure/bunker"
 POOL_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/template_pool/bunker"
+PROCESSOR_BASE = ROOT / "apoc-facility/src/main/resources/data/apoc_facility/worldgen/processor_list/bunker"
+
+# Where raid's spawn markers go, in the bunker's frame: apoc_facility:other_mods puts them in the air the template has
+# there, on the floor of a corridor or room, 3-4 a level. No pool: they draw on their region's (infected).
+SPAWN_MARKERS = [
+    (10, -8, 32), (26, -8, 24), (43, -8, 20), (46, -8, 44),      # B1
+    (14, -15, 38), (29, -15, 26), (46, -15, 39), (45, -15, 23),  # B2
+    (24, -22, 17), (38, -22, 18), (52, -22, 44),                 # B3
+    (15, -30, 44), (27, -30, 28), (48, -30, 40),                 # B4
+    (12, -40, 36), (22, -40, 39), (44, -40, 18), (13, -40, 54),  # B5
+]
+# How many holes a ruin knocks in each tile's walls.
+RUIN_BREACHES = 3
 
 MIN_X, MAX_X = 0, 63
 MIN_Y, MAX_Y = -43, 15
@@ -1053,8 +1069,58 @@ def _write_sparse_nbt(out_path: Path, sx: int, sy: int, sz: int, cells: dict, en
     return len(blocks)
 
 
-def _write_pool(variant: str, pool_name: str, templates: list[str]) -> None:
-    path = POOL_BASE / variant / f"{pool_name}.json"
+def _tile_of(x: int, y: int, z: int) -> tuple[int, int, int]:
+    if y >= -2:
+        ty = 3
+    elif y >= -17:
+        ty = 2
+    elif y >= -32:
+        ty = 1
+    else:
+        ty = 0
+    return x // 32, ty, z // 32
+
+
+def _spawn_markers(b: BunkerWorld) -> dict[str, list[tuple[int, int, int]]]:
+    """The markers by tile, where each tile has them: on a floor, with room to stand."""
+    by_tile: dict[str, list[tuple[int, int, int]]] = {}
+    for x, y, z in SPAWN_MARKERS:
+        assert b.get(x, y, z)[0] == "minecraft:air", f"Spawn marker {(x, y, z)} is not in the air: {b.get(x, y, z)[0]}"
+        assert b.get(x, y + 1, z)[0] == "minecraft:air", f"No headroom over spawn marker {(x, y, z)}: {b.get(x, y + 1, z)[0]}"
+        floor = b.get(x, y - 1, z)[0]
+        assert floor in FULL_CUBE_BLOCKS and floor not in INDESTRUCTIBLE_BLOCKS, f"Spawn marker {(x, y, z)} stands on {floor}"
+        tk = _tile_of(x, y, z)
+        ox, oy, oz, _, _, _ = _tile_bounds(*tk)
+        by_tile.setdefault(f"tile_{tk[0]}_{tk[1]}_{tk[2]}", []).append((x - ox, y - oy, z - oz))
+    return by_tile
+
+
+def _processors(tile: str, markers: dict[str, list[tuple[int, int, int]]], ruined: bool) -> str:
+    """The processor list a tile's pool uses: the ruin, if it is the ruined one, and its spawn markers, if it has any."""
+    if tile not in markers:
+        return "apoc_facility:ruined" if ruined else "minecraft:empty"
+    return f"apoc_facility:bunker/{tile}" + ("_ruined" if ruined else "")
+
+
+def _write_processor_lists(markers: dict[str, list[tuple[int, int, int]]]) -> None:
+    PROCESSOR_BASE.mkdir(parents=True, exist_ok=True)
+    for f in PROCESSOR_BASE.glob("*.json"):
+        f.unlink()
+    # Laid out as the hand-written lists are: a line for each block.
+    line = lambda d: json.dumps(d, separators=(", ", ": "))
+    for tile, places in sorted(markers.items()):
+        swaps = ",\n".join("      " + line({"at": list(p), "state": {"Name": "apoc_raid:spawn_marker"}}) for p in places)
+        other_mods = '    {"processor_type": "apoc_facility:other_mods", "blocks": [\n' + swaps + "\n    ]}"
+        for ruined in (False, True):
+            ruin = "    " + line({"processor_type": "apoc_facility:ruin", "breaches": RUIN_BREACHES}) + ",\n" if ruined else ""
+            name = tile + ("_ruined" if ruined else "")
+            text = '{\n  "processors": [\n' + ruin + other_mods + "\n  ]\n}\n"
+            json.loads(text)
+            (PROCESSOR_BASE / f"{name}.json").write_text(text, encoding="utf-8")
+
+
+def _write_pool(variant: str, pool_name: str, templates: list[str], processors: str, ruined: bool = False) -> None:
+    path = POOL_BASE / variant / ("ruined" if ruined else "") / f"{pool_name}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     # Start tile bottom is Y=-2; ground Y=0 sits at local y=2 (ground_level=2).
     kind = (
@@ -1069,7 +1135,7 @@ def _write_pool(variant: str, pool_name: str, templates: list[str]) -> None:
                 **kind,
                 "location": f"apoc_facility:bunker/{variant}/{tpl}",
                 "projection": "rigid",
-                "processors": "minecraft:empty",
+                "processors": processors,
             },
         }
         for tpl in templates
@@ -1199,32 +1265,45 @@ def export_jigsaw_tiles(b: BunkerWorld, variant: str) -> list[dict]:
     # Root anchor at local (15, 2, 15) = global (15, 0, 15) flush at Y=0 concrete floor under stairwell head
     put_jigsaw(raw[root][0], raw[root][1], (15, 2, 15), "up", "bunker_anchor", "none", "empty")
 
+    markers = _spawn_markers(b)
+    for tile, places in markers.items():
+        tk = tuple(int(n) for n in tile.split("_")[1:])
+        for p in places:
+            assert raw[tk][0].get(p, ("minecraft:structure_void", {}))[0] == "minecraft:air", f"Spawn marker {tile} {p} is not air in the tile"
+
     out_dir = STRUCT_BASE / variant
     pool_dir = POOL_BASE / variant
     if out_dir.exists():
         for f in out_dir.glob("*.nbt"):
             f.unlink()
-    if pool_dir.exists():
-        for f in pool_dir.glob("*.json"):
-            f.unlink()
+    for d in (pool_dir, pool_dir / "ruined"):
+        if d.exists():
+            for f in d.glob("*.json"):
+                f.unlink()
 
+    # Each pool twice: as built, and ruined. The structure picks one or the other for all of them at once (its
+    # pool_aliases), so a bunker is whole or a ruin throughout.
     meta = []
     for tk in order:
         cells_d, ent_d, (sx, sy, sz) = raw[tk]
         tname = f"tile_{tk[0]}_{tk[1]}_{tk[2]}"
         n_blocks = _write_sparse_nbt(out_dir / f"{tname}.nbt", sx, sy, sz, cells_d, ent_d)
-        _write_pool(variant, tname, [tname])
+        for ruined in (False, True):
+            _write_pool(variant, tname, [tname], _processors(tname, markers, ruined), ruined)
         ox, oy, oz, _, _, _ = _tile_bounds(*tk)
         meta.append({"tile": tname, "offset": [ox, oy, oz], "size": [sx, sy, sz], "blocks": n_blocks})
-    _write_pool(variant, "start", ["tile_0_3_0"])
+    for ruined in (False, True):
+        _write_pool(variant, "start", ["tile_0_3_0"], _processors("tile_0_3_0", markers, ruined), ruined)
     return meta
 
 
 def main() -> None:
     for variant in ("woodland", "desert"):
-        _world, tiles, counts = build_variant(variant)
+        world, tiles, counts = build_variant(variant)
         total = sum(m["blocks"] for m in tiles)
         print(f"Wrote {variant}: {len(tiles)} jigsaw tiles, {total} total non-void blocks. Containers={counts}")
+    # The two have one plan, so the markers are in the same places and both use the same lists.
+    _write_processor_lists(_spawn_markers(world))
 
 
 if __name__ == "__main__":

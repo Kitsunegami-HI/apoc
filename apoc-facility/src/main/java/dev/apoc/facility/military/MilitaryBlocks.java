@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -144,9 +145,9 @@ public final class MilitaryBlocks {
     public static final DeferredBlock<HeavyBunkerDoorBlock> HEAVY_BUNKER_DOOR = reg("heavy_bunker_door",
             () -> new HeavyBunkerDoorBlock(prop(MapColor.METAL, 4.0f, 12.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
     public static final DeferredBlock<BulkheadDoorBlock.TwoByThree> HERMETIC_BLAST_DOOR = reg("hermetic_blast_door",
-            () -> new BulkheadDoorBlock.TwoByThree(prop(MapColor.COLOR_CYAN, 5.0f, 16.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
+            () -> new BulkheadDoorBlock.TwoByThree(bulkheadDoor(MapColor.COLOR_CYAN)));
     public static final DeferredBlock<BulkheadDoorBlock.ThreeByThree> HEAVY_BULKHEAD_DOOR = reg("heavy_bulkhead_door",
-            () -> new BulkheadDoorBlock.ThreeByThree(prop(MapColor.METAL, 5.0f, 16.0f, SoundType.NETHERITE_BLOCK).noOcclusion()));
+            () -> new BulkheadDoorBlock.ThreeByThree(bulkheadDoor(MapColor.METAL)));
     public static final DeferredBlock<HorizontalPropBlock> BUNKER_WALL_PIPES = reg("bunker_wall_pipes",
             () -> new HorizontalPropBlock(HorizontalPropBlock.ShapePreset.WALL_PIPES, true,
                     prop(MapColor.METAL, 1.2f, 3.0f, SoundType.METAL).noCollission().noOcclusion()));
@@ -412,6 +413,11 @@ public final class MilitaryBlocks {
     /** What stands in them: nothing spawns on it, or the director would put infected on the crates in a locked room. */
     private static BlockBehaviour.Properties prop(MapColor color, float hardness, float blast, SoundType sound) {
         return material(color, hardness, blast, sound).isValidSpawn((state, level, pos, type) -> false);
+    }
+
+    /** A door of several blocks: a piston breaks the cell it pushes, and with it the whole door, rather than push one away. */
+    private static BlockBehaviour.Properties bulkheadDoor(MapColor color) {
+        return prop(color, 5.0f, 16.0f, SoundType.NETHERITE_BLOCK).noOcclusion().pushReaction(PushReaction.DESTROY);
     }
 
     private static BlockBehaviour.Properties litProp(

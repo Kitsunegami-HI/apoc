@@ -13,5 +13,30 @@
   },
   "project_start_to_heightmap": "WORLD_SURFACE_WG",
   "max_distance_from_center": 116,
-  "use_expansion_hack": false
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging",
+  "pool_aliases": [
+    {
+      "type": "minecraft:random_group",
+      "groups": [
+        {"weight": 1, "data": []},
+        {"weight": 2, "data": [
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/start", "target": "apoc_facility:bunker/desert/ruined/start"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_3_0", "target": "apoc_facility:bunker/desert/ruined/tile_0_3_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_2_0", "target": "apoc_facility:bunker/desert/ruined/tile_0_2_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_1_2_0", "target": "apoc_facility:bunker/desert/ruined/tile_1_2_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_2_1", "target": "apoc_facility:bunker/desert/ruined/tile_0_2_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_1_2_1", "target": "apoc_facility:bunker/desert/ruined/tile_1_2_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_1_0", "target": "apoc_facility:bunker/desert/ruined/tile_0_1_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_1_1_0", "target": "apoc_facility:bunker/desert/ruined/tile_1_1_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_1_1", "target": "apoc_facility:bunker/desert/ruined/tile_0_1_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_1_1_1", "target": "apoc_facility:bunker/desert/ruined/tile_1_1_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_0_0", "target": "apoc_facility:bunker/desert/ruined/tile_0_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_1_0_0", "target": "apoc_facility:bunker/desert/ruined/tile_1_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_0_0_1", "target": "apoc_facility:bunker/desert/ruined/tile_0_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:bunker/desert/tile_1_0_1", "target": "apoc_facility:bunker/desert/ruined/tile_1_0_1"}
+        ]}
+      ]
+    }
+  ]
 }

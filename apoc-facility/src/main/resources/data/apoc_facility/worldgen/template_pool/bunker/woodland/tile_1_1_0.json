@@ -7,7 +7,7 @@
         "element_type": "minecraft:single_pool_element",
         "location": "apoc_facility:bunker/woodland/tile_1_1_0",
         "projection": "rigid",
-        "processors": "minecraft:empty"
+        "processors": "apoc_facility:bunker/tile_1_1_0"
       }
     }
   ]
