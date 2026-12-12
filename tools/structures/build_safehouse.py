@@ -133,7 +133,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     # Safehouse Generator on 1st floor at (8, 1, 11)
     b.set(8, 1, 11, "apoc_facility:safehouse_generator", {"facing": "west", "state": "off"})
 
-    # Hall props (keeping (7, 1..2, 7..11), (4..8, 1..2, 10), and south-wall ark slots (7..8, 1..2, 14..15) clear)
+    # Hall props (keeping (7, 1..2, 7..11), (4..8, 1..2, 10), east-wall bed (9..10, 1..2, 9..10), and south-wall ark (7..8, 1..2, 14..15) clear)
     b.set(4, 1, 7, "apoc_facility:field_stove", {"facing": "east", "state": "on"})
     b.set(4, 1, 8, "apoc_facility:water_dispenser_military", {"facing": "east"})
     b.set(4, 1, 11, "apoc_facility:first_aid_kit", {"facing": "east"})
@@ -145,8 +145,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.set(9, 1, 7, "apoc_facility:mess_bench", {"facing": "east"})
     b.set(10, 1, 8, "apoc_facility:tall_locker_bottom", {"facing": "west"})
     b.set(10, 2, 8, "apoc_facility:tall_locker_top", {"facing": "west"})
-    b.set(10, 1, 9, "apoc_facility:sleeping_bag", {"facing": "west"})
-    b.set(10, 2, 10, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
+    b.set(10, 2, 11, "apoc_facility:electric_breaker", {"facing": "west", "state": "on"})
     b.set(10, 1, 12, "apoc_facility:steel_footlocker", {"facing": "west"})
     b.set(10, 1, 15, "apoc_facility:transit_case", {"facing": "north"})
     b.set(6, 4, 8, "apoc_facility:industrial_lamp", {"facing": "north", "state": "on"})
