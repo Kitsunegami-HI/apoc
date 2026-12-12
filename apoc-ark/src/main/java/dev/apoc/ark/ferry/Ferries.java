@@ -140,21 +140,34 @@ public final class Ferries {
 
     /**
      * {@code passengers} have been set down in the ferry that stands on the pad over the block at {@code beacon},
-     * having brought others there: if it has not opened its doors yet, it waits for them to see themselves arrive too,
-     * and as long again at most as for the first.
+     * having brought others there and not yet shutting its doors: it waits for them to see themselves arrive too, as
+     * long again at most as for the first, and stays its while from then; open already, it stays open.
      */
     static void joined(ServerLevel level, BlockPos beacon, Collection<UUID> passengers) {
         GlobalPos at = GlobalPos.of(level.dimension(), beacon);
+        long now = level.getGameTime();
         for (Visit visit : VISITS) {
-            if (!visit.beacon.equals(at) || !visit.brought || visit.flight.leaves() != FerryFlight.STAYS) continue;
+            if (!visit.beacon.equals(at) || !joinable(visit, now)) continue;
             visit.arriving.addAll(passengers);
-            visit.until = level.getGameTime() + MAX_ARRIVING;
+            visit.until = now + MAX_ARRIVING;
+            if (visit.flight.leaves() != FerryFlight.STAYS) visit.fly(visit.flight.staying());
         }
     }
 
-    /** The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its way. */
-    static Optional<Direction> holding(GlobalPos beacon) {
-        return VISITS.stream().filter(v -> v.beacon.equals(beacon) && v.flight.leaves() == FerryFlight.STAYS).findFirst().map(v -> Direction.fromYRot(v.facing));
+    /** Whether others can be set down in {@code visit}'s ferry and have it wait for them: it brought people, and stands with its doors not shutting yet. */
+    private static boolean joinable(Visit visit, long now) {
+        return visit.brought && visit.flight.stands(now) && now < visit.flight.leaves();
+    }
+
+    /**
+     * The way a ferry faces that has the pad over the block at {@code beacon} to itself: it stands there, or is on its
+     * way; or it has brought people there and its doors are not shutting yet.
+     */
+    static Optional<Direction> holding(ServerLevel level, BlockPos beacon) {
+        GlobalPos at = GlobalPos.of(level.dimension(), beacon);
+        long now = level.getGameTime();
+        return VISITS.stream().filter(v -> v.beacon.equals(at) && (v.flight.leaves() == FerryFlight.STAYS || joinable(v, now))).findFirst()
+                .map(v -> Direction.fromYRot(v.facing));
     }
 
     /** Whether a ferry stands on the pad over the block at {@code beacon}. */
@@ -242,7 +255,10 @@ public final class Ferries {
     private static void await(ServerLevel level, Visit visit) {
         long now = level.getGameTime();
         visit.arriving.removeIf(id -> level.getPlayerByUUID(id) == null);
-        if (visit.arriving.isEmpty() || now >= visit.until) visit.fly(visit.flight.opening(now).leaving(now + visit.stays, false));
+        if (!visit.arriving.isEmpty() && now < visit.until) return;
+        // Open already, if others came in it before.
+        FerryFlight open = visit.flight.opens() == FerryFlight.STAYS ? visit.flight.opening(now) : visit.flight;
+        visit.fly(open.leaving(now + visit.stays, false));
     }
 
     /**

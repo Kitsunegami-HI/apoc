@@ -80,6 +80,7 @@ public final class FerryBerthTests {
     private static final String ROOM = "gametest/room";
     static final String CAMP = "apoc_ark.ferry_camp", SAFEHOUSE = "apoc_ark.ferry_safehouse";
     static final String BERTHS = "apoc_ark.ferry_berths", SHARED_PAD = "apoc_ark.ferry_shared_pad";
+    static final String LEFT_SEAT = "apoc_ark.ferry_left_seat", OPEN_PAD = "apoc_ark.ferry_open_pad";
     private static final int TIMEOUT = 2400;
     /** The flat overworld's ground: where one's feet are, standing on it. */
     private static final int FEET = -60;
@@ -152,6 +153,26 @@ public final class FerryBerthTests {
 
     @AfterBatch(batch = SHARED_PAD)
     public static void afterSharedPad(ServerLevel level) {
+        afterCamp(level);
+    }
+
+    @BeforeBatch(batch = LEFT_SEAT)
+    public static void beforeLeftSeat(ServerLevel level) {
+        beforeCamp(level);
+    }
+
+    @AfterBatch(batch = LEFT_SEAT)
+    public static void afterLeftSeat(ServerLevel level) {
+        afterCamp(level);
+    }
+
+    @BeforeBatch(batch = OPEN_PAD)
+    public static void beforeOpenPad(ServerLevel level) {
+        beforeCamp(level);
+    }
+
+    @AfterBatch(batch = OPEN_PAD)
+    public static void afterOpenPad(ServerLevel level) {
         afterCamp(level);
     }
 
@@ -647,8 +668,7 @@ public final class FerryBerthTests {
     @GameTest(template = ROOM, batch = SHARED_PAD, timeoutTicks = TIMEOUT)
     public static void twoTripsShareAPad(GameTestHelper h) {
         ServerLevel surface = surface(h);
-        // Raised, clear of anyone set down at the camp before.
-        BlockPos beacon = new BlockPos(ArkDimensionTests.ANCHOR, FEET + 5, ArkDimensionTests.ANCHOR);
+        BlockPos beacon = CAMP_PAD;
         GlobalPos pad = GlobalPos.of(Level.OVERWORLD, beacon);
         List<ServerPlayer> first = new ArrayList<>(), second = new ArrayList<>();
         h.startSequence()
@@ -658,9 +678,7 @@ public final class FerryBerthTests {
                 })
                 .thenExecute(() -> {
                     clearBerths(h);
-                    surface.getChunk(SectionPos.blockToSectionCoord(beacon.getX()), SectionPos.blockToSectionCoord(beacon.getZ()));
-                    for (BlockPos p : BlockPos.betweenClosed(beacon.offset(-3, 0, -3), beacon.offset(3, 0, 3))) surface.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
-                    PADS.add(new PickupQuery.Pad(beacon, 3));
+                    campPad(surface, true);
                     for (int i = 0; i < 6; i++) first.add(atBerth(h, 0, i % 3 - 1, i / 3));
                     for (int i = 0; i < 6; i++) second.add(atBerth(h, 1, i / 3, i % 3 - 1));
                     h.assertTrue(FerryBerth.depart(first.getFirst(), 0, PodLaunches.CAMP, BlockPos.ZERO), "berth 1 did not leave");
@@ -689,10 +707,136 @@ public final class FerryBerthTests {
                 })
                 .thenExecuteAfter(2, () -> h.assertTrue(Ferries.visiting(pad).orElseThrow().leaves() != FerryFlight.STAYS, "all arrived, it does not open"))
                 .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(pad).isEmpty(), "the ferry is still at the pad"))
-                .thenExecute(() -> {
-                    PADS.clear();
-                    for (BlockPos p : BlockPos.betweenClosed(beacon.offset(-3, 0, -3), beacon.offset(3, 0, 3))) surface.setBlock(p, Blocks.AIR.defaultBlockState(), 2);
+                .thenExecute(() -> campPad(surface, false))
+                .thenWaitUntil(() -> {
+                    waitsAt(h, 0);
+                    waitsAt(h, 1);
                 })
+                .thenSucceed();
+    }
+
+    /** A pad at the camp, raised, clear of anyone set down there before. */
+    private static final BlockPos CAMP_PAD = new BlockPos(ArkDimensionTests.ANCHOR, FEET + 5, ArkDimensionTests.ANCHOR);
+
+    /**
+     * Builds the pad at {@link #CAMP_PAD} and has it be one, those left standing on it by tests before logging out; or
+     * takes it away again.
+     */
+    private static void campPad(ServerLevel surface, boolean there) {
+        surface.getChunk(SectionPos.blockToSectionCoord(CAMP_PAD.getX()), SectionPos.blockToSectionCoord(CAMP_PAD.getZ()));
+        for (ServerPlayer p : List.copyOf(surface.players())) {
+            boolean on = Math.abs(p.getX() - CAMP_PAD.getX() - 0.5) <= 3.5 && Math.abs(p.getZ() - CAMP_PAD.getZ() - 0.5) <= 3.5
+                    && p.getY() >= CAMP_PAD.getY() && p.getY() <= CAMP_PAD.getY() + 4;
+            if (there && on) TestPlayers.leave(p);
+        }
+        BlockState floor = (there ? Blocks.STONE : Blocks.AIR).defaultBlockState();
+        for (BlockPos p : BlockPos.betweenClosed(CAMP_PAD.offset(-3, 0, -3), CAMP_PAD.offset(3, 0, 3))) surface.setBlock(p, floor, 2);
+        PADS.clear();
+        if (there) PADS.add(new PickupQuery.Pad(CAMP_PAD, 3));
+    }
+
+    /**
+     * A second trip to the pad where the ferry the first brought stands open, about to leave: those from it are set
+     * down in that ferry and no other comes; it stays open until they too have seen themselves arrive, and then its
+     * while again before it shuts.
+     */
+    @GameTest(template = ROOM, batch = OPEN_PAD, timeoutTicks = TIMEOUT)
+    public static void aLaterTripSitsInTheFerryAboutToLeave(GameTestHelper h) {
+        ServerLevel surface = surface(h);
+        GlobalPos pad = GlobalPos.of(Level.OVERWORLD, CAMP_PAD);
+        List<ServerPlayer> first = new ArrayList<>(), second = new ArrayList<>();
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    waitsAt(h, 0);
+                    waitsAt(h, 1);
+                })
+                .thenExecute(() -> {
+                    clearBerths(h);
+                    campPad(surface, true);
+                    for (int i = 0; i < 3; i++) first.add(atBerth(h, 0, i - 1, 0));
+                    for (int i = 0; i < 3; i++) second.add(atBerth(h, 1, 0, i - 1));
+                    h.assertTrue(FerryBerth.depart(first.getFirst(), 0, PodLaunches.CAMP, BlockPos.ZERO), "berth 1 did not leave");
+                })
+                .thenExecuteAfter(40, () -> h.assertTrue(FerryBerth.depart(second.getFirst(), 1, PodLaunches.CAMP, BlockPos.ZERO), "berth 2 did not leave"))
+                .thenWaitUntil(() -> {
+                    for (ServerPlayer p : first) landedAt(h, p, PodLaunches.CAMP);
+                })
+                .thenExecute(() -> {
+                    for (ServerPlayer p : second) h.assertFalse(LANDED.containsKey(p), "berth 2's landed with berth 1's: the test shows nothing");
+                    first.forEach(Ferries::arrived);
+                })
+                .thenExecuteAfter(2, () -> {
+                    FerryFlight there = Ferries.visiting(pad).orElseThrow();
+                    h.assertTrue(there.leaves() != FerryFlight.STAYS && there.leaves() > surface.getGameTime(), "the ferry is not about to leave: the test shows nothing");
+                })
+                .thenWaitUntil(() -> {
+                    for (ServerPlayer p : second) landedAt(h, p, PodLaunches.CAMP);
+                })
+                .thenExecute(() -> {
+                    h.assertTrue(surface.getEntitiesOfClass(Ferry.class, new AABB(CAMP_PAD).inflate(2)).size() == 1, "not one ferry stands on the pad");
+                    FerryFlight there = Ferries.visiting(pad).orElseThrow();
+                    h.assertTrue(there.leaves() == FerryFlight.STAYS && there.at(surface.getGameTime()).doors() == 1, "it does not stay open for those from berth 2");
+                    List<ServerPlayer> all = Stream.concat(first.stream(), second.stream()).toList();
+                    h.assertTrue(all.stream().map(ServerPlayer::blockPosition).distinct().count() == all.size(), "two of them stand on one block");
+                    for (ServerPlayer p : second) {
+                        BlockPos off = p.blockPosition().subtract(CAMP_PAD);
+                        h.assertTrue(off.getY() == 2 && Math.abs(off.getX()) <= 1 && Math.abs(off.getZ()) <= 2, "not aboard the ferry that is there, but " + off + " from the beacon");
+                    }
+                })
+                .thenExecuteAfter(10, () -> {
+                    h.assertTrue(Ferries.visiting(pad).orElseThrow().leaves() == FerryFlight.STAYS, "it leaves though those from berth 2 have yet to arrive");
+                    second.forEach(Ferries::arrived);
+                })
+                .thenExecuteAfter(2, () -> {
+                    FerryFlight there = Ferries.visiting(pad).orElseThrow();
+                    long leaves = there.leaves() - surface.getGameTime();
+                    h.assertTrue(leaves > 100 && leaves < 130, "all arrived, it leaves in " + leaves);
+                    h.assertTrue(there.at(surface.getGameTime()).doors() == 1, "its doors shut and open again");
+                })
+                .thenWaitUntil(() -> h.assertTrue(Ferries.visiting(pad).isEmpty(), "the ferry is still at the pad"))
+                .thenExecute(() -> campPad(surface, false))
+                .thenWaitUntil(() -> {
+                    waitsAt(h, 0);
+                    waitsAt(h, 1);
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * One who leaves their seat as berth 1's ferry takes off and steps onto berth 2 goes with berth 2's ferry, while
+     * berth 1's is still on its way; and not with berth 1's.
+     */
+    @GameTest(template = ROOM, batch = LEFT_SEAT, timeoutTicks = TIMEOUT)
+    public static void oneWhoLeftTheirSeatGoesFromAnotherBerth(GameTestHelper h) {
+        List<ServerPlayer> first = new ArrayList<>();
+        ServerPlayer[] off = new ServerPlayer[1];
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    waitsAt(h, 0);
+                    waitsAt(h, 1);
+                })
+                .thenExecute(() -> {
+                    clearBerths(h);
+                    for (int i = 0; i < 3; i++) first.add(atBerth(h, 0, i - 1, 0));
+                    h.assertTrue(FerryBerth.depart(first.getFirst(), 0, PodLaunches.CAMP, BlockPos.ZERO), "berth 1 did not leave");
+                })
+                .thenWaitUntil(() -> areSeated(h, 0, first))
+                .thenExecute(() -> {
+                    off[0] = first.removeLast();
+                    off[0].stopRiding();
+                    BlockPos two = berth(h, 1).pos();
+                    off[0].teleportTo(two.getX() + 0.5, two.getY(), two.getZ() + 0.5);
+                    h.assertTrue(FerryBerth.depart(off[0], 1, PodLaunches.CAMP, BlockPos.ZERO), "berth 2 did not leave");
+                })
+                .thenWaitUntil(() -> areSeated(h, 1, List.of(off[0])))
+                .thenExecute(() -> {
+                    for (ServerPlayer p : first) h.assertFalse(LANDED.containsKey(p), "berth 1's landed before berth 2 left: the test shows nothing");
+                })
+                .thenWaitUntil(() -> {
+                    for (ServerPlayer p : first) landedAt(h, p, PodLaunches.CAMP);
+                })
+                .thenExecute(() -> h.assertFalse(LANDED.containsKey(off[0]), "the one who left their seat landed with berth 1's"))
+                .thenWaitUntil(() -> landedAt(h, off[0], PodLaunches.CAMP))
                 .thenWaitUntil(() -> {
                     waitsAt(h, 0);
                     waitsAt(h, 1);

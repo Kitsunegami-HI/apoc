@@ -109,9 +109,13 @@ public final class FerryBerth {
         }
     }
 
-    /** Going to the camp ({@link PodLaunches#CAMP}) or to the safehouse ({@link #SAFEHOUSE}) whose generator stands at {@code target}. */
+    /**
+     * Going to the camp ({@link PodLaunches#CAMP}) or to the safehouse ({@link #SAFEHOUSE}) whose generator stands at
+     * {@code target}, on {@code surface}: the dimension under the ark when it was called, where it holds its chunks.
+     */
     private static final class Trip {
         final long number = ++trips;
+        final ResourceKey<Level> surface;
         final ResourceLocation to;
         final BlockPos target;
         final Component name;
@@ -126,7 +130,8 @@ public final class FerryBerth {
         Direction facing = Direction.NORTH;
         boolean brings;
 
-        Trip(ResourceLocation to, BlockPos target, Component name, long leavesAt) {
+        Trip(ResourceKey<Level> surface, ResourceLocation to, BlockPos target, Component name, long leavesAt) {
+            this.surface = surface;
             this.to = to;
             this.target = target;
             this.name = name;
@@ -238,7 +243,7 @@ public final class FerryBerth {
             player.displayClientMessage(no, true);
             return false;
         }
-        Trip trip = new Trip(to, to.equals(SAFEHOUSE) ? target : new BlockPos(area.centerX(), 0, area.centerZ()), name, server.getTickCount() + COUNTDOWN);
+        Trip trip = new Trip(surface.dimension(), to, to.equals(SAFEHOUSE) ? target : new BlockPos(area.centerX(), 0, area.centerZ()), name, server.getTickCount() + COUNTDOWN);
         from.trip = trip;
         hold(surface, trip, trip.target, trip.reach());
         pad(surface, trip).ifPresent(p -> hold(surface, trip, p.beacon(), p.radius()));
@@ -271,7 +276,7 @@ public final class FerryBerth {
             if (trip.leftAt >= 0) {
                 int tick = (int) (now - trip.leftAt);
                 if (tick >= FerryTakeOff.OVER) setDown(server, berth, trip);
-                else Ferries.ferry(berth.ferry).ifPresent(ferry -> FerryTakeOff.tick(ferry, passengers(server, trip, tick), tick));
+                else Ferries.ferry(berth.ferry).ifPresent(ferry -> FerryTakeOff.tick(ferry, passengers(server, berth, trip, tick), tick));
             } else if (now >= trip.leavesAt) {
                 leave(server, berth, trip, now);
             } else if ((trip.leavesAt - now) % 20 == 0) {
@@ -282,7 +287,7 @@ public final class FerryBerth {
 
     /** The countdown is over: takes everyone on the berth, once the ground there has loaded. */
     private static void leave(MinecraftServer server, Berth berth, Trip trip, long now) {
-        ServerLevel surface = PodLaunches.surface(server);
+        ServerLevel surface = surface(server, trip);
         LandingArea area = LandingArea.current(server).orElse(null);
         if (surface == null || area == null || name(server, trip.to, trip.target) == null) {
             callOff(server, berth, Component.translatable("apoc_ark.pod.safehouse_down"));
@@ -292,8 +297,9 @@ public final class FerryBerth {
         if (waits && now - trip.leavesAt <= MAX_WAIT) return;
         List<ServerPlayer> going = new ArrayList<>();
         for (ServerPlayer player : onBerth(server, berth)) {
-            // On two berths at once, and gone from the other.
-            if (BERTHS.stream().anyMatch(b -> b.trip != null && b.trip.aboard.contains(player.getUUID()))) continue;
+            // On two berths at once, and still aboard the other's ferry.
+            if (BERTHS.stream().anyMatch(b -> b != berth && b.trip != null && b.trip.leftAt >= 0 && b.trip.aboard.contains(player.getUUID())
+                    && aboard(b, player, (int) (now - b.trip.leftAt)))) continue;
             Component refused = PodLaunches.refusal(player);
             if (refused != null) player.displayClientMessage(refused, true);
             else going.add(player);
@@ -310,17 +316,27 @@ public final class FerryBerth {
         berth.away = true;
     }
 
-    /** Those still aboard, {@code tick} ticks after it has left: from when they sit, those in their seats. */
-    private static List<ServerPlayer> passengers(MinecraftServer server, Trip trip, int tick) {
-        return trip.aboard.stream().map(server.getPlayerList()::getPlayer)
-                .filter(p -> p != null && p.isAlive() && (tick > FerryTakeOff.SITS ? p.getVehicle() instanceof FerrySeat : p.level().dimension().equals(ArkDimension.key()))).toList();
+    /** Those of its trip still aboard the ferry from {@code berth}, {@code tick} ticks after it has left. */
+    private static List<ServerPlayer> passengers(MinecraftServer server, Berth berth, Trip trip, int tick) {
+        return trip.aboard.stream().map(server.getPlayerList()::getPlayer).filter(p -> p != null && aboard(berth, p, tick)).toList();
+    }
+
+    /**
+     * Whether {@code player}, one of those who went, is still aboard the ferry from {@code berth}, {@code tick} ticks
+     * after it has left: alive, and until they sit aboard the ark; from then on in their seat in that ferry.
+     */
+    private static boolean aboard(Berth berth, ServerPlayer player, int tick) {
+        if (!player.isAlive()) return false;
+        if (tick <= FerryTakeOff.SITS) return player.level().dimension().equals(ArkDimension.key());
+        Ferry ferry = Ferries.ferry(berth.ferry).orElse(null);
+        return ferry != null && player.getVehicle() instanceof FerrySeat seat && seat.in(ferry);
     }
 
     /** The passengers' screens are white: down they go, and a ferry stands on the pad there. */
     private static void setDown(MinecraftServer server, Berth berth, Trip trip) {
-        ServerLevel surface = PodLaunches.surface(server);
+        ServerLevel surface = surface(server, trip);
         LandingArea area = LandingArea.current(server).orElse(null);
-        List<ServerPlayer> passengers = passengers(server, trip, FerryTakeOff.OVER);
+        List<ServerPlayer> passengers = passengers(server, berth, trip, FerryTakeOff.OVER);
         // It may look different there by now; and the ark may have set off meanwhile.
         boolean underWay = Voyages.underWay(server);
         List<BlockPos> places = surface == null || area == null || underWay ? List.of() : places(surface, area, trip, passengers.size());
@@ -354,13 +370,21 @@ public final class FerryBerth {
         end(server, berth);
     }
 
+    /** Lets go of the chunks {@code berth}'s trip holds, where it holds them, and forgets it. */
     private static void end(MinecraftServer server, Berth berth) {
         Trip trip = berth.trip;
-        ServerLevel surface = PodLaunches.surface(server);
-        if (trip != null && surface != null) trip.held.forEach(c -> surface.getChunkSource().removeRegionTicket(TICKET, c, 0, trip.number));
+        ServerLevel held = trip == null ? null : server.getLevel(trip.surface);
+        if (held != null) trip.held.forEach(c -> held.getChunkSource().removeRegionTicket(TICKET, c, 0, trip.number));
         berth.trip = null;
     }
 
+    /** The dimension under the ark, if it is still the one {@code trip} was called to; null if not, and it goes nowhere. */
+    private static @Nullable ServerLevel surface(MinecraftServer server, Trip trip) {
+        ServerLevel surface = PodLaunches.surface(server);
+        return surface != null && surface.dimension().equals(trip.surface) ? surface : null;
+    }
+
+    /** Holds the chunks round {@code round} loaded on {@code surface}, which is {@code trip}'s. */
     private static void hold(ServerLevel surface, Trip trip, BlockPos round, int reach) {
         ChunkPos from = new ChunkPos(round.offset(-reach, 0, -reach)), to = new ChunkPos(round.offset(reach, 0, reach));
         ChunkPos.rangeClosed(from, to).filter(trip.held::add).forEach(c -> surface.getChunkSource().addRegionTicket(TICKET, c, 0, trip.number));
@@ -393,7 +417,7 @@ public final class FerryBerth {
         List<BlockPos> places = new ArrayList<>();
         trip.pad = null;
         pad(surface, trip).filter(p -> surface.hasChunksAt(p.beacon().offset(-p.radius(), 0, -p.radius()), p.beacon().offset(p.radius(), 0, p.radius()))).ifPresent(p -> {
-            Optional<Direction> there = Ferries.holding(GlobalPos.of(surface.dimension(), p.beacon()));
+            Optional<Direction> there = Ferries.holding(surface, p.beacon());
             there.ifPresent(facing -> trip.facing = facing);
             FerryHull.seats(p.beacon(), trip.facing).stream()
                     .filter(seat -> surface.noBlockCollision(null, EntityType.PLAYER.getDimensions().makeBoundingBox(Vec3.atBottomCenterOf(seat)))).forEach(places::add);
