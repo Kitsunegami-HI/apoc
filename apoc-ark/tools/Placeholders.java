@@ -21,7 +21,9 @@ import java.util.zip.GZIPOutputStream;
  * default {@code freeBuildZones} entry), a stone-brick ring marking its edge, the hull around it, and a glass rim. Four
  * rooms stand on the hull, doors towards the middle: the arrivals hall (south, with a warehouse cabinet), the pod bay
  * (north), the infirmary (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each
- * on a pod base. East of the pod bay is the ferry's berth, with its desk.
+ * on a pod base. Two ferry berths, each with its desk, lie between the pod bay and the infirmary: berth 1 east of the
+ * pod bay, its ferry facing north, and berth 2 north of the infirmary, facing east. One mirrors the other across the
+ * diagonal between them, so a desk there, halfway, is as near the one as the other.
  *
  * <p>{@code camp/placeholder_camp}, the camp under the ark: {@value #CAMP} blocks square, its bottom layer the floor. In
  * the middle is the ferry's pad; the ferry needs five blocks round the pad's middle free. Two merchants keep the counter
@@ -100,13 +102,9 @@ public final class Placeholders {
         }
         // The warehouse cabinet against the arrivals hall's south wall.
         set(C, 1, C + 33, state("apoc_ark:warehouse_cabinet", "facing", "north"));
-        // The ferry's berth, 7 by 7, its edge marked: the ferry faces out, so its ramp comes down towards the middle.
-        int bx = C + 14, bz = C - 28;
-        for (int dx = -3; dx <= 3; dx++) {
-            for (int dz = -3; dz <= 3; dz++) set(bx + dx, 0, bz + dz, state(Math.abs(dx) == 3 || Math.abs(dz) == 3 ? "yellow_concrete" : "gray_concrete"));
-        }
-        marker(bx, 1, bz, "apoc_ark:berth north");
-        set(bx - 4, 1, bz + 4, state("apoc_ark:ferry_desk", "facing", "south"));
+        // The ferry berths, each with its desk off the corner towards the middle; the second mirrors the first.
+        berth(C + 14, C - 28, "north", C + 10, C - 24, "south");
+        berth(C + 28, C - 14, "east", C + 24, C - 10, "west");
         // Two beds against the infirmary's east wall, heads to the east.
         bed(C + 33, C - 2);
         bed(C + 33, C + 2);
@@ -215,6 +213,18 @@ public final class Placeholders {
         String facing = switch (doorSide) { case "north" -> "south"; case "south" -> "north"; case "east" -> "west"; default -> "east"; };
         set(cx + dx, 1, cz + dz, state("spruce_door", "facing", facing, "half", "lower", "hinge", "left", "open", "false", "powered", "false"));
         set(cx + dx, 2, cz + dz, state("spruce_door", "facing", facing, "half", "upper", "hinge", "left", "open", "false", "powered", "false"));
+    }
+
+    /**
+     * A ferry berth, 7 by 7 round {@code x, z}, its edge marked: the ferry faces out ({@code facing}), so its ramp comes
+     * down towards the middle. Its desk stands at {@code deskX, deskZ}, facing {@code deskFacing}.
+     */
+    void berth(int x, int z, String facing, int deskX, int deskZ, String deskFacing) {
+        for (int dx = -3; dx <= 3; dx++) {
+            for (int dz = -3; dz <= 3; dz++) set(x + dx, 0, z + dz, state(Math.abs(dx) == 3 || Math.abs(dz) == 3 ? "yellow_concrete" : "gray_concrete"));
+        }
+        marker(x, 1, z, "apoc_ark:berth " + facing);
+        set(deskX, 1, deskZ, state("apoc_ark:ferry_desk", "facing", deskFacing));
     }
 
     void bed(int headX, int z) {
