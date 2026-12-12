@@ -7,6 +7,7 @@ import dev.apoc.ark.client.voyage.VoyageHud;
 import dev.apoc.ark.landing.Bearing;
 import dev.apoc.ark.voyage.Fuel;
 import dev.apoc.ark.voyage.VoyagePlan;
+import dev.apoc.ark.voyage.VoyageVote;
 import dev.apoc.map.client.MapOverlay;
 import dev.apoc.map.client.MapOverlays;
 import dev.apoc.map.client.MapPick;
@@ -304,7 +305,7 @@ public final class ChartScreen extends UiScreen {
             ChartPayloads.VoteView v = status.vote().get();
             lines.add(TextBlock.Line.gap());
             lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote", v.proposer(), v.regionX(), v.regionZ(), v.fuel()), UiSkin.TITLE));
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote_count", v.yes().size(), v.online(), v.online() / 2 + 1, clock(v.ticksLeft()))));
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote_count", v.yes().size(), v.online(), VoyageVote.needed(v.online()), clock(v.ticksLeft()))));
             lines.add(TextBlock.Line.of(Component.translatable(v.mine() > 0 ? "apoc_ark.chart.vote_mine_yes" : v.mine() < 0 ? "apoc_ark.chart.vote_mine_no"
                     : "apoc_ark.chart.vote_mine_none"), v.mine() == 0 ? UiSkin.WARNING : UiSkin.MUTED));
         } else if (status.underWay() && plan != null) {
