@@ -19,7 +19,7 @@ import java.util.zip.GZIPOutputStream;
  *
  * <p>{@code ark/placeholder_hull}, the ark: a round deck {@value #R} blocks in radius: the free-build zone in the middle (grass, radius {@value #FREE}, the
  * default {@code freeBuildZones} entry), a stone-brick ring marking its edge, the hull around it, and a glass rim. Four
- * rooms stand on the hull, doors towards the middle: the arrivals hall (south, with a warehouse cabinet), the pod bay
+ * rooms stand on the hull, doors towards the middle: the arrivals hall (south, with a warehouse cabinet and the cabin lift), the pod bay
  * (north), the infirmary (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each
  * on a pod base. Two ferry berths, each with its desk, lie between the pod bay and the infirmary: berth 1 east of the
  * pod bay, its ferry facing north, and berth 2 north of the infirmary, facing east. One mirrors the other across the
@@ -101,8 +101,9 @@ public final class Placeholders {
             set(C + dx, 2, C - 33, state("apoc_ark:landing_pod", "facing", "south", "half", "lower"));
             set(C + dx, 3, C - 33, state("apoc_ark:landing_pod", "facing", "south", "half", "upper"));
         }
-        // The warehouse cabinet against the arrivals hall's south wall.
+        // The warehouse cabinet against the arrivals hall's south wall, and the cabin lift two blocks east of it.
         set(C, 1, C + 33, state("apoc_ark:warehouse_cabinet", "facing", "north"));
+        set(C + 2, 1, C + 33, state("apoc_ark:cabin_lift", "facing", "north"));
         // The ferry berths, each with its desk off the corner towards the middle; the second mirrors the first.
         berth(C + 14, C - 28, "north", C + 10, C - 24, "south");
         berth(C + 28, C - 14, "east", C + 24, C - 10, "west");

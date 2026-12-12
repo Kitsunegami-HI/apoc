@@ -6,6 +6,9 @@ import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.cabin.CabinState;
+import dev.apoc.ark.cabin.CabinTier;
+import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.camp.Camps;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
@@ -37,6 +40,7 @@ import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
@@ -75,6 +79,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   is placed and every time the server starts).</li>
  *   <li>{@code builder add|remove <players>}: who may build on the ark's hull; works for players who are offline.</li>
  *   <li>{@code builder list}</li>
+ *   <li>{@code cabin <player>}: the player's cabin: its plot, tier and guests.</li>
+ *   <li>{@code cabin <player> tier <tier>}: grows it to that tier for free (gives one first if they have none); it never
+ *   shrinks.</li>
  * </ul>
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -156,7 +163,37 @@ public final class ArkCommands {
                                 .then(Commands.argument("players", GameProfileArgument.gameProfile())
                                         .executes(c -> removeBuilders(c.getSource(), GameProfileArgument.getGameProfiles(c, "players")))))
                         .then(Commands.literal("list")
-                                .executes(c -> listBuilders(c.getSource())))));
+                                .executes(c -> listBuilders(c.getSource()))))
+                .then(Commands.literal("cabin").requires(ArkCommands::op)
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(c -> cabin(c.getSource(), EntityArgument.getPlayer(c, "player")))
+                                .then(Commands.literal("tier")
+                                        .then(Commands.argument("tier", IntegerArgumentType.integer(1, CabinTier.TOP.number()))
+                                                .executes(c -> cabinTier(c.getSource(), EntityArgument.getPlayer(c, "player"),
+                                                        IntegerArgumentType.getInteger(c, "tier"))))))));
+    }
+
+    private static int cabin(CommandSourceStack source, ServerPlayer player) {
+        Optional<CabinState.Cabin> found = CabinState.get(source.getServer()).of(player.getUUID());
+        if (found.isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.cabin.none", player.getDisplayName()));
+            return 0;
+        }
+        CabinState.Cabin cabin = found.get();
+        BlockPos at = cabin.plot().centre();
+        String guests = cabin.guests().values().stream().sorted().collect(Collectors.joining(", "));
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.cabin", player.getDisplayName(), cabin.plot().index(),
+                at.getX() + " " + at.getY() + " " + at.getZ(), cabin.tier().number(), cabin.guests().size(), guests), false);
+        return cabin.tier().number();
+    }
+
+    private static int cabinTier(CommandSourceStack source, ServerPlayer player, int tier) {
+        if (!Cabins.grow(player, CabinTier.of(tier).orElseThrow())) {
+            source.sendFailure(Component.translatable("apoc_ark.command.cabin.shrink"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.cabin.tier", player.getDisplayName(), tier), true);
+        return tier;
     }
 
     private static boolean op(CommandSourceStack source) {

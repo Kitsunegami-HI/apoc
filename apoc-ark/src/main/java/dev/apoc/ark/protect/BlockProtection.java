@@ -2,6 +2,8 @@ package dev.apoc.ark.protect;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
+import dev.apoc.ark.cabin.CabinGuard;
+import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkState;
 import java.util.function.BooleanSupplier;
 import javax.annotation.Nullable;
@@ -44,6 +46,9 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
  * projectiles, item frames, and Logos's player casts); {@code Level#destroyBlock} when an entity is named as the
  * breaker (withers, ravagers, Logos's non-player casters). And since a free-build zone borders the hull, what a
  * non-builder sets going there must not reach across: pistons, fluids and dispensers outside the hull may not change it.
+ *
+ * <p>The cabins' dimension is one of the ark's, but none of it is hull: each cabin is its owner's ({@link CabinGuard},
+ * which the mixins' questions are passed on to there).
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class BlockProtection {
@@ -62,7 +67,12 @@ public final class BlockProtection {
     public static boolean protects(LevelAccessor level, BlockPos pos) {
         if (level.isClientSide() || !(level instanceof Level l)) return false;
         ArkConfig.Rules rules = ArkConfig.rules();
-        return rules.protectBlocks() && rules.isArk(l.dimension()) && !rules.inFreeBuildZone(l.dimension(), pos);
+        return rules.protectBlocks() && rules.isArk(l.dimension()) && !ArkDimension.isCabins(l.dimension()) && !rules.inFreeBuildZone(l.dimension(), pos);
+    }
+
+    /** Whether {@code level} is the cabins' dimension, on the server: there {@link CabinGuard} answers. */
+    private static boolean cabins(Level level) {
+        return !level.isClientSide() && ArkDimension.isCabins(level.dimension());
     }
 
     /**
@@ -77,9 +87,21 @@ public final class BlockProtection {
         return who instanceof Player player && ArkBuilders.isBuilder(player);
     }
 
-    /** {@code mayInteract} as the mixin answers it: false for a non-builder at a protected block. */
+    /**
+     * {@code mayInteract} as the mixin answers it: false for a non-builder at a protected block. In the cabins, false
+     * but in the player's own room and its walls.
+     */
     public static boolean refusesInteract(Player player, Level level, BlockPos pos) {
-        return !USE_PACKET.get() && !mayEdit(player, level, pos);
+        if (USE_PACKET.get()) return false;
+        return cabins(level) ? !CabinGuard.mayTouch(player, level, pos) : !mayEdit(player, level, pos);
+    }
+
+    /**
+     * {@code mayUseItemAt} as the mixin answers it: the spot next to the block clicked, where a bucket's fluid or a
+     * spawn egg's mob would go. As {@link #refusesInteract}, but in the cabins only inside the player's own room.
+     */
+    public static boolean refusesUseAt(Player player, Level level, BlockPos pos) {
+        return cabins(level) ? !CabinGuard.mayEdit(player, level, pos) : refusesInteract(player, level, pos);
     }
 
     /**
@@ -98,6 +120,7 @@ public final class BlockProtection {
 
     /** {@code Level#destroyBlock} with an entity named as the breaker, as the mixin answers it. Fire may always go out. */
     public static boolean refusesDestroy(Level level, BlockPos pos, Entity breaker) {
+        if (cabins(level)) return !level.getBlockState(pos).is(BlockTags.FIRE) && !CabinGuard.mayEdit(breaker, level, pos);
         return protects(level, pos) && !level.getBlockState(pos).is(BlockTags.FIRE) && !mayEdit(breaker, level, pos);
     }
 
@@ -126,6 +149,7 @@ public final class BlockProtection {
 
     /** A dispenser outside the hull acting on the hull block in front of it (placing, pouring, lighting, shearing). */
     public static boolean refusesDispense(Level level, BlockPos dispenser, Direction facing) {
+        if (cabins(level)) return CabinGuard.refusesDispense(level, dispenser);
         return mayGuard(level) && protects(level, dispenser.relative(facing)) && !protects(level, dispenser);
     }
 

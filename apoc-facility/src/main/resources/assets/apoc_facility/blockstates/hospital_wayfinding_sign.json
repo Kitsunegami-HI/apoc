@@ -1,0 +1,68 @@
+{
+  "variants": {
+    "facing=north,symbol=clinic": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_clinic",
+      "y": 0
+    },
+    "facing=north,symbol=pharmacy": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_pharmacy",
+      "y": 0
+    },
+    "facing=north,symbol=biohazard": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biohazard",
+      "y": 0
+    },
+    "facing=north,symbol=biolab": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biolab",
+      "y": 0
+    },
+    "facing=east,symbol=clinic": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_clinic",
+      "y": 90
+    },
+    "facing=east,symbol=pharmacy": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_pharmacy",
+      "y": 90
+    },
+    "facing=east,symbol=biohazard": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biohazard",
+      "y": 90
+    },
+    "facing=east,symbol=biolab": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biolab",
+      "y": 90
+    },
+    "facing=south,symbol=clinic": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_clinic",
+      "y": 180
+    },
+    "facing=south,symbol=pharmacy": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_pharmacy",
+      "y": 180
+    },
+    "facing=south,symbol=biohazard": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biohazard",
+      "y": 180
+    },
+    "facing=south,symbol=biolab": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biolab",
+      "y": 180
+    },
+    "facing=west,symbol=clinic": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_clinic",
+      "y": 270
+    },
+    "facing=west,symbol=pharmacy": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_pharmacy",
+      "y": 270
+    },
+    "facing=west,symbol=biohazard": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biohazard",
+      "y": 270
+    },
+    "facing=west,symbol=biolab": {
+      "model": "apoc_facility:block/hospital_wayfinding_sign_biolab",
+      "y": 270
+    }
+  }
+}

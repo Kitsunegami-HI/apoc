@@ -1,0 +1,138 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/blood_decal",
+    "b": "apoc_facility:block/blood_decal"
+  },
+  "elements": [
+    {
+      "from": [6.89, 0.02, 2.72],
+      "to": [12.73, 0.05, 8.87],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [9.81, 0.02, 5.79],
+        "axis": "y",
+        "angle": -45.0
+      }
+    },
+    {
+      "from": [5.97, 0.035, 5.1],
+      "to": [11.67, 0.065, 9.53],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [8.82, 0.035, 7.32],
+        "axis": "y",
+        "angle": 45.0
+      }
+    },
+    {
+      "from": [3.72, 0.05, 2.12],
+      "to": [8.22, 0.08, 6.61],
+      "faces": {
+        "up": {
+          "uv": [0, 0, 8, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [0, 0, 8, 8],
+          "texture": "#b"
+        }
+      }
+    },
+    {
+      "from": [3.88, 0.065, 9.08],
+      "to": [9.64, 0.095, 14.14],
+      "faces": {
+        "up": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [6.76, 0.065, 11.61],
+        "axis": "y",
+        "angle": 45.0
+      }
+    },
+    {
+      "from": [3.72, 0.08, 7.16],
+      "to": [9.16, 0.11, 13.69],
+      "faces": {
+        "up": {
+          "uv": [0, 8, 8, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [0, 8, 8, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [6.44, 0.08, 10.42],
+        "axis": "y",
+        "angle": -22.5
+      }
+    },
+    {
+      "from": [5.47, 0.095, 1.7],
+      "to": [10.67, 0.125, 8.3],
+      "faces": {
+        "up": {
+          "uv": [0, 0, 8, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [0, 0, 8, 8],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [8.07, 0.095, 5.0],
+        "axis": "y",
+        "angle": 22.5
+      }
+    },
+    {
+      "from": [4.32, 0.11, 1.42],
+      "to": [11.34, 0.14, 8.28],
+      "faces": {
+        "up": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 0, 16, 8],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [7.83, 0.11, 4.85],
+        "axis": "y",
+        "angle": -22.5
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

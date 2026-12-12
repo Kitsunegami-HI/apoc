@@ -1,5 +1,6 @@
-"""apoc-ark's fixtures: the berth desk (泊位台), the warehouse cabinet (仓库柜), the delivery machine (送货机) and the chart
-table (航图台); and the ark's fuel, the fuel canister (燃料罐).
+"""apoc-ark's fixtures: the berth desk (泊位台), the warehouse cabinet (仓库柜), the delivery machine (送货机), the chart
+table (航图台) and the cabin lift (舱室电梯); a cabin's walls (舱室墙板) and skylight (舱室天窗); and the ark's fuel, the
+fuel canister (燃料罐).
 
 The ferry's and the landing pod's kin: riveted copper going green, white-copper frames, a band of the office's navy
 between two white lines, brass for what hands touch, blue-violet mana for what works.
@@ -11,6 +12,10 @@ between two white lines, brass for what hands touch, blue-violet mana for what w
                      top to send it up by
   chart table        a square table with the regions round the ark inked on its top, one of them marked, a model of the
                      ark hanging over it in mana light, and the fuel tank's inlet and gauge on its front
+  cabin lift         a white-copper door frame round a dark shaft, mana light rising from below, a brass folding gate
+                     across it, and over it the floor dial with its needle up
+  cabin wall         white-copper plating, a plate a block, brass rivets in its corners: a cabin's floor and walls
+  cabin skylight     a white-copper frame round each block of glass, faintly blue: a cabin's ceiling
   fuel canister      a white-copper can with the office's navy band, a window on the mana fuel inside, a brass cap
 """
 from __future__ import annotations
@@ -356,6 +361,74 @@ def chart_table() -> Block:
     return b
 
 
+# --- The cabin lift and the cabin's boundary ---------------------------------------------------------------------------
+
+def cabin_lift() -> Block:
+    b = Block(NS + 'cabin_lift')
+    post = white()
+    # The body: the shaft behind, copper with the navy band round the sides and back.
+    b.box((0, 0, 1.5), (16, 16, 16), {'side': banded(copper(), 6, 8), 'up': white(4), 'down': iron(2),
+                                      'north': lambda tx: P.MANA[2] if tx.j >= tx.h - 3 else P.IRON[0 if tx.j < 4 else 1]})
+    # Mana light rising from the bottom of the shaft.
+    b.plane((2, 1, 1.4), (14, 4, 1.4), 'north', lambda tx: P.MANA[3 + min(3, tx.j)], lit=True)
+    # The door frame: two posts, the sill, the lintel with the dial on it.
+    b.box((0, 0, 0), (2, 16, 1.5), post, skip=('south',))
+    b.box((14, 0, 0), (16, 16, 1.5), post, skip=('south',))
+    b.box((2, 0, 0), (14, 1, 1.5), {'up': brass(4), 'all': brass(3)}, skip=('south',))
+    dial = ['nnbbbbbbbbnn',
+            'nbaaaaaaaaab',
+            'baaaakkaaaab',
+            'baaaakaaaaab']
+    b.box((2, 12, 0), (14, 16, 1.5), {'north': art(dial, {'n': MARINE[3], 'b': BRASS[4], 'a': AMBER[4], 'k': P.IRON[0]}),
+                                      'up': white(5), 'down': white(2), 'side': white(4)}, skip=('south',))
+    b.box((7.5, 15, -0.3), (8.5, 16, 0), flat(AMBER[5]), lit=True, skip=('south',))
+
+    # The folding gate: brass lattice over the shaft, see-through between its bars.
+    def gate(tx: Tx) -> Colour | None:
+        i, j = tx.i, tx.j
+        if i in (0, tx.w - 1) or j in (0, tx.h - 1):
+            return BRASS[4] if j > 0 else BRASS[5]
+        if (i + j) % 4 == 1 or (i - j) % 4 == 1:
+            return BRASS[5] if (i + j) % 8 == 1 else BRASS[3]
+        return None
+    b.plane((2, 1, 0.6), (14, 12, 0.6), 'north', gate)
+    b.plane((2, 1, 0.6), (14, 12, 0.6), 'south', gate)
+    # The call button on the right post.
+    b.box((14.5, 7, -0.4), (15.5, 8, 0), flat(P.MANA[5]), lit=True, skip=('south',))
+    return b
+
+
+def cabin_wall() -> Block:
+    b = Block(NS + 'cabin_wall')
+
+    def plate(tx: Tx) -> Colour:
+        i = 4 + bevelled(tx)
+        if tx.i in (1, tx.w - 2) and tx.j in (1, tx.h - 2):
+            return BRASS[5] if (tx.i, tx.j) == (1, 1) else BRASS[3]
+        if h01('kit', 'cw', tx.face, tx.i, tx.j) < 0.05:
+            i -= 1
+        return WHITE_COPPER[i] if spot(tx, 'cw', 4.0) < 0.78 else mix(WHITE_COPPER[i], P.LINEN[i], 0.35)
+    b.box((0, 0, 0), (16, 16, 16), plate)
+    return b
+
+
+def cabin_skylight() -> Block:
+    b = Block(NS + 'cabin_skylight')
+
+    def frame(tx: Tx) -> Colour | None:
+        if tx.edge == 0:
+            return WHITE_COPPER[5] if tx.i == 0 or tx.j == 0 else WHITE_COPPER[3]
+        return None
+    b.box((0, 0, 0), (16, 16, 16), frame)
+    glass = b.sheet('glass', layer='minecraft:translucent')
+
+    def pane(tx: Tx) -> Colour:
+        streak = (tx.i + tx.j) % 9 in (0, 1) and 3 < tx.i < 12
+        return (214, 232, 255, 70) if streak else (180, 205, 240, 38)
+    b.box((1, 7.95, 1), (15, 8.05, 15), pane, only=('up', 'down'), sheet=glass)
+    return b
+
+
 def fuel_canister() -> Canvas:
     w, n, b, m = WHITE_COPPER, MARINE, BRASS, P.MANA
     return icon("""
@@ -378,11 +451,14 @@ def fuel_canister() -> Canvas:
 """, {'h': b[3], 'T': w[5], 't': w[3], 'w': w[4], 'n': n[3], 'm': m[2], 'M': m[4], 'X': m[6], 'c': b[3], 'C': b[5]})
 
 
-BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine, 'chart_table': chart_table}
+BLOCKS = {'ferry_desk': ferry_desk, 'warehouse_cabinet': warehouse_cabinet, 'delivery_machine': delivery_machine, 'chart_table': chart_table,
+          'cabin_lift': cabin_lift, 'cabin_wall': cabin_wall, 'cabin_skylight': cabin_skylight}
+# Blocks with no item model of their own here: the warehouse cabinet's is written by hand; a cabin's walls and skylight have no item.
+NO_ITEM = {'warehouse_cabinet', 'cabin_wall', 'cabin_skylight'}
 
 
 def export(root) -> list:
     from .export import assets
     a = assets(root, 'ark', 'apoc_ark')
-    return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name == 'warehouse_cabinet' else name)] \
+    return [f for name, draw in BLOCKS.items() for f in draw().write(a, name, item='' if name in NO_ITEM else name)] \
         + write_items(a, [('fuel_canister', fuel_canister)])

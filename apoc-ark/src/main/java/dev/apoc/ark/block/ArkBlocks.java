@@ -3,6 +3,7 @@ package dev.apoc.ark.block;
 import dev.apoc.ark.ApocArk;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
@@ -37,8 +38,24 @@ public final class ArkBlocks {
             () -> new FacingBlock.FerryDesk(fixture()));
     public static final DeferredBlock<FacingBlock.ChartTable> CHART_TABLE = BLOCKS.register("chart_table",
             () -> new FacingBlock.ChartTable(fixture()));
+    /** The cabin lift: on the hull it takes players up to the cabins; in each cabin's wall, back down. */
+    public static final DeferredBlock<FacingBlock.CabinLift> CABIN_LIFT = BLOCKS.register("cabin_lift",
+            () -> new FacingBlock.CabinLift(fixture()));
+    /**
+     * A cabin's own walls and floor, and its ceiling, a skylight: nobody breaks them, pistons do not move them,
+     * explosions and withers leave them, nothing grows or spawns on them. They have no item: the room puts them there.
+     */
+    public static final DeferredBlock<Block> CABIN_WALL = BLOCKS.registerSimpleBlock("cabin_wall", boundary().sound(SoundType.METAL));
+    public static final DeferredBlock<TransparentBlock> CABIN_SKYLIGHT = BLOCKS.register("cabin_skylight",
+            () -> new TransparentBlock(boundary().sound(SoundType.GLASS).noOcclusion().isRedstoneConductor((s, l, p) -> false)
+                    .isSuffocating((s, l, p) -> false).isViewBlocking((s, l, p) -> false)));
 
     private ArkBlocks() {}
+
+    private static BlockBehaviour.Properties boundary() {
+        return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3_600_000f).pushReaction(PushReaction.BLOCK).noLootTable()
+                .isValidSpawn((s, l, p, type) -> false);
+    }
 
     private static BlockBehaviour.Properties fixture() {
         return BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(-1f, 3_600_000f).sound(SoundType.METAL)

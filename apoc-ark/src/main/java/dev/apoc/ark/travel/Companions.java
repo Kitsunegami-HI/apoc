@@ -3,6 +3,7 @@ package dev.apoc.ark.travel;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ArkMilestones;
+import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.landing.Jumps;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.data.Milestones;
@@ -43,9 +44,12 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent;
  *   <li>one companion: the nearest entity in {@code #apoc:companion} that the player owns, within {@value #FOLLOW_RANGE}
  *   blocks and following them: on their lead, or else neither told to sit nor kept to a home area (a maid in home
  *   mode);</li>
- *   <li>coming back aboard (into an ark dimension from outside it), also one animal on the player's lead, within
- *   {@value #LEASH_RANGE} blocks: livestock for the cabins ({@link #CABIN_LIVESTOCK}, not somebody else's, no chest).</li>
+ *   <li>coming back aboard (into an ark dimension from outside it), and going home to one's own cabin by lift, also one
+ *   animal on the player's lead, within {@value #LEASH_RANGE} blocks: livestock for the cabins
+ *   ({@link #CABIN_LIVESTOCK}, not somebody else's, no chest).</li>
  * </ul>
+ *
+ * Into a cabin whose room is full ({@code CabinTier#cap}), nobody follows: they stay where they were.
  *
  * The gate gathers them as the player leaves ({@link TravelGate}); once the player has arrived, each gets a permit of
  * its own and follows to where the player stands. A change of dimension rebuilds the entity from its saved data, so its
@@ -74,7 +78,7 @@ public final class Companions {
         List<Entity> going = new ArrayList<>(2);
         if (!Jumps.jumping(player)) follower(player).ifPresent(going::add);
         ArkConfig.Rules rules = ArkConfig.rules();
-        if (!Jumps.jumping(player) && rules.isArk(to) && !rules.isArk(player.level().dimension())) {
+        if (!Jumps.jumping(player) && (rules.isArk(to) && !rules.isArk(player.level().dimension()) || Cabins.leadsLivestock(player, to))) {
             leashed(player).filter(e -> !going.contains(e)).ifPresent(going::add);
         }
         if (going.isEmpty()) GOING.remove(player.getUUID());
@@ -129,6 +133,8 @@ public final class Companions {
         ServerLevel there = player.serverLevel();
         for (Entity entity : going.entities) {
             if (entity.isRemoved() || !entity.isAlive() || entity.level() == there) continue;
+            // A full cabin turns it away at the door, and it would be lost on the way (the old one is gone by then).
+            if (!Cabins.hasRoomFor(there, player.blockPosition())) continue;
             TravelPermit.grant(entity, there.dimension(), PERMIT_TICKS, ISSUER);
             Entity arrived = entity.changeDimension(new DimensionTransition(there, player.position(), Vec3.ZERO, entity.getYRot(), entity.getXRot(),
                     DimensionTransition.DO_NOTHING));

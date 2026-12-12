@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_facility:block/hospital_ward_bed_foot",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_facility:block/hospital_ward_bed_foot",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_facility:block/hospital_ward_bed_foot",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_facility:block/hospital_ward_bed_foot",
+      "y": 270
+    }
+  }
+}

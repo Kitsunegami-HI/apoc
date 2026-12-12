@@ -18,6 +18,8 @@ import net.minecraft.world.level.Level;
 public final class ArkDimension {
     /** apoc-ark's own sky dimension. */
     public static final ResourceKey<Level> ARK = ResourceKey.create(Registries.DIMENSION, ApocArk.id("ark"));
+    /** apoc-ark's own dimension for the personal cabins: one room for each player, on a grid ({@code CabinPlot}). */
+    public static final ResourceKey<Level> CABINS = ResourceKey.create(Registries.DIMENSION, ApocArk.id("cabins"));
 
     private ArkDimension() {}
 
@@ -29,6 +31,16 @@ public final class ArkDimension {
     /** The level the hull is placed in, or null if that dimension is missing (its data pack turned off). */
     public static @Nullable ServerLevel level(MinecraftServer server) {
         return server.getLevel(key());
+    }
+
+    /** The dimension the personal cabins are in ({@code [cabins] dimension}). */
+    public static ResourceKey<Level> cabinsKey() {
+        return ArkConfig.cabins().dimension();
+    }
+
+    /** Whether {@code dimension} is the one the personal cabins are in. */
+    public static boolean isCabins(ResourceKey<Level> dimension) {
+        return dimension.equals(cabinsKey());
     }
 
     /** Whether {@code level} is one of the ark's dimensions ({@code arkDimensions}): no fire spreads there. */

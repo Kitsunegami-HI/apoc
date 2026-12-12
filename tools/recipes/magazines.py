@@ -45,20 +45,25 @@ TIMES = {"standard": 1, "extended": 0.3, "drum": 0.1}
 # ---- the guns -------------------------------------------------------------------------------------------------------
 
 NAME = re.compile(rf"(?:^|/)data/({PART})/(index|data)/guns/({PART}(?:/{PART})*)\.json$")
+DISPLAY = re.compile(rf"(?:^|/)assets/({PART})/display/guns/({PART}(?:/{PART})*)\.json$")
 ID = re.compile(rf"{PART}:{PART}(?:/{PART})*")
 
 
 def read_guns(packs):
-    """The guns there are, and what their packs say of them, by id."""
-    index, data = {}, {}
+    """The guns there are, and what their packs say of them, by id. A gun with no display is not there: nobody would see it."""
+    index, data, shown = {}, {}, set()
     for path in packs:
         with zipfile.ZipFile(path) as pack:
             for entry in sorted(pack.namelist(), key=lambda n: "compat_1_21_1/" in n):
+                if ELSEWHERE.search(entry):
+                    continue
+                if m := DISPLAY.search(entry):
+                    shown.add(f"{m[1]}:{m[2]}")
                 m = NAME.search(entry)
-                if not m or ELSEWHERE.search(entry) or pack.getinfo(entry).file_size > BIGGEST:
+                if not m or pack.getinfo(entry).file_size > BIGGEST:
                     continue
                 (index if m[2] == "index" else data)[f"{m[1]}:{m[3]}"] = read_json(pack.read(entry).decode("utf-8-sig"))
-    return {gun: (of["type"], data[of["data"]]) for gun, of in index.items() if of.get("data") in data}
+    return {gun: (of["type"], data[of["data"]]) for gun, of in index.items() if of.get("data") in data and of.get("display") in shown}
 
 
 def middle(numbers):

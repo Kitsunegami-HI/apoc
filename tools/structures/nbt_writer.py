@@ -64,6 +64,10 @@ NON_COLLIDING_PASSABLE = {
     "apoc_facility:bunker_wall_pipes",
     "apoc_facility:bunker_cable_tray",
     "apoc_facility:bunker_wall_clock",
+    "apoc_facility:ward_curtain",
+    "apoc_facility:decon_shower_frame",
+    "apoc_facility:quarantine_strip_curtain",
+    "apoc_facility:blood_decal",
 }
 
 OPEN_DELTA = {
@@ -105,6 +109,14 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:gun_workbench",
     "apoc_facility:ammo_shelf",
     "apoc_facility:server_rack",
+    "apoc_facility:hospital_dado_tile",
+    "apoc_facility:clinical_tile",
+    "apoc_facility:acoustic_ceiling_tile",
+    "apoc_facility:reception_counter",
+    "apoc_facility:morgue_locker",
+    "apoc_facility:cleanroom_wall_panel",
+    "apoc_facility:cleanroom_dado_panel",
+    "apoc_facility:cleanroom_floor_tile",
     "minecraft:gray_concrete",
     "minecraft:light_gray_concrete",
     "minecraft:white_concrete",
@@ -152,6 +164,9 @@ WALL_MOUNTED_BLOCKS = {
     "apoc_facility:bunker_wall_pipes",
     "apoc_facility:soviet_gauge_panel",
     "apoc_facility:bunker_wall_clock",
+    "apoc_facility:xray_lightbox",
+    "apoc_facility:hospital_wayfinding_sign",
+    "apoc_facility:quarantine_notice_board",
 }
 
 FRONT_FACING_FURNITURE = {
@@ -169,6 +184,12 @@ FRONT_FACING_FURNITURE = {
     "apoc_facility:autoclave_sterilizer",
     "apoc_facility:steel_footlocker",
     "apoc_facility:server_rack",
+    "apoc_facility:medical_refrigerator",
+    "apoc_facility:medical_file_cabinet",
+    "apoc_facility:biosafety_cabinet",
+    "apoc_facility:bio_incubator",
+    "apoc_facility:morgue_locker",
+    "apoc_facility:scrub_sink",
 }
 
 TABLE_BLOCKS = {
@@ -185,7 +206,7 @@ def is_sturdy_face(name: str, props: dict[str, str], side_towards_target: str) -
     """Whether the face of ``name`` pointing toward ``side_towards_target`` is a full sturdy square."""
     if name in FULL_CUBE_BLOCKS:
         return True
-    if name == "apoc_facility:industrial_shelf":
+    if name in ("apoc_facility:industrial_shelf", "apoc_facility:pharmacy_glass_cabinet"):
         return props.get("condition", "stocked") != "collapsed"
     if name.endswith("_slab"):
         return props.get("type") == "double"
@@ -280,6 +301,13 @@ def auto_connect_cells(cells: dict, in_bounds_fn) -> None:
             new_props["half"] = new_props.get("half", "bottom")
             new_props["shape"] = _compute_stair_shape(cells, in_bounds_fn, x, y, z, new_props)
             cells[(x, y, z)] = (name, new_props, nbt)
+        elif name == "apoc_facility:blood_decal":
+            new_props = dict(props)
+            new_props["amount"] = new_props.get("amount", "1")
+            for dname, dx, dz in dirs:
+                nb, _ = nb_cell(x + dx, y, z + dz)
+                new_props[dname] = "true" if nb == "apoc_facility:blood_decal" else "false"
+            cells[(x, y, z)] = (name, new_props, nbt)
 
 
 def audit_blockstates(cells: dict, in_bounds_fn) -> None:
@@ -329,9 +357,15 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             bn, bp = nb_cell(x, y - 1, z)
             if bn != "apoc_facility:tall_locker_bottom" or bp.get("facing") != f:
                 errors.append(f"Tall locker top@{pos} facing={f} missing bottom below (got {bn} {bp})")
+        elif name == "apoc_facility:bio_specimen_tank":
+            lower = props.get("half", "lower") == "lower"
+            on, op = nb_cell(x, y + 1 if lower else y - 1, z)
+            if (on != name or op.get("half", "lower") != ("upper" if lower else "lower") or op.get("facing", "north") != f
+                    or op.get("state", "on") != props.get("state", "on")):
+                errors.append(f"Specimen tank@{pos} half={props.get('half', 'lower')} facing={f} has no matching other half (got {on} {op})")
 
         # 4. Doors & double-door hinge symmetry (1x2) + multi-block bulkhead doors (2x3, 3x3)
-        elif name == "apoc_facility:hermetic_blast_door":
+        elif name in ("apoc_facility:hermetic_blast_door", "apoc_facility:cleanroom_airlock_door"):
             if props.get("hinge") == "left" and props.get("row") == "bottom":
                 dx, _, dz = DIR_VEC[CW[f]]
                 op = props.get("open", "false")
@@ -340,7 +374,7 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
                         pn, pp = nb_cell(x + dx * c, y + r, z + dz * c)
                         if (pn != name or pp.get("facing") != f or pp.get("hinge") != hname
                                 or pp.get("row") != rname or pp.get("open", "false") != op):
-                            errors.append(f"Hermetic blast door@{pos} f={f} mismatch at col={c},row={r}: got {pn} {pp}")
+                            errors.append(f"2x3 door {name}@{pos} f={f} mismatch at col={c},row={r}: got {pn} {pp}")
         elif name == "apoc_facility:heavy_bulkhead_door":
             if props.get("col") == "left" and props.get("row") == "bottom":
                 dx, _, dz = DIR_VEC[CW[f]]
@@ -374,14 +408,14 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             if props.get("shape", "straight") == "straight":
                 if en not in NON_COLLIDING_PASSABLE or en_up not in NON_COLLIDING_PASSABLE:
                     errors.append(f"Stair@{pos} f={f} entry blocked by {en}/{en_up} at {(x-dx, y, z-dz)}")
-                if en_dn in AIR_LIKE and not (y == 1 and en_dn == "minecraft:structure_void"):
+                if en_dn in NON_COLLIDING_PASSABLE and not (y == 1 and en_dn == "minecraft:structure_void"):
                     errors.append(f"Stair@{pos} f={f} entry lacks floor support at {(x-dx, y-1, z-dz)} (got {en_dn})")
             nxt_up_n, _ = nb_cell(x + dx, y + 1, z + dz)
             nxt_same_n, _ = nb_cell(x + dx, y, z + dz)
             if nxt_up_n.endswith("_stairs"):
                 if nb_cell(x, y + 3, z)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 2, z + dz)[0] not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 3, z + dz)[0] not in NON_COLLIDING_PASSABLE:
                     errors.append(f"Stair@{pos} f={f} lacks climbing headroom into {(x+dx, y+1, z+dz)}")
-            elif nxt_same_n not in AIR_LIKE and not nxt_same_n.endswith("_stairs"):
+            elif nxt_same_n not in NON_COLLIDING_PASSABLE and not nxt_same_n.endswith("_stairs"):
                 if nxt_up_n not in NON_COLLIDING_PASSABLE or nb_cell(x + dx, y + 2, z + dz)[0] not in NON_COLLIDING_PASSABLE:
                     errors.append(f"Stair@{pos} f={f} top landing blocked at {(x+dx, y+1, z+dz)}..{(x+dx, y+2, z+dz)}")
             else:

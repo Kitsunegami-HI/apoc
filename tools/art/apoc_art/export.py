@@ -12,11 +12,11 @@ import re
 from pathlib import Path
 
 from . import (arkkit, ball_turret, bench, bunker_kit, containers, drugs, emplacements, facility, facility_military, ferry, generator, goods, hazmat, hud, infected,
-               loot, mags, medical, merchants, optics, pad, pod, rounds, suit, surgery, trade, ui)
+               loot, mags, medical, medical_facility_kit, merchants, optics, pad, pod, rounds, suit, surgery, trade, ui)
 
 SOURCES = {
     'ark': (pod, ferry, arkkit),
-    'facility': (facility, facility_military, bunker_kit, generator, hazmat, emplacements, ball_turret),
+    'facility': (facility, facility_military, bunker_kit, medical_facility_kit, generator, hazmat, emplacements, ball_turret),
     'guns': (bench, rounds, mags),
     'medical': (medical, drugs, suit, hud, surgery),
     'mobs': (infected,),

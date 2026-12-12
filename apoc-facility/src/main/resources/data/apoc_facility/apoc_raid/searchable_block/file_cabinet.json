@@ -1,0 +1,6 @@
+{
+  "blocks": [
+    "apoc_facility:medical_file_cabinet"
+  ],
+  "type": "apoc_raid:file_cabinet"
+}

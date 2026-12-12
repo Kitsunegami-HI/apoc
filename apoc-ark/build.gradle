@@ -20,6 +20,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=voyage_weather: the clouds under the deck in clear weather, rain and a storm (VoyageWeatherScenes).
 // -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
+// -ParkScenes=cabins: the cabin lift and its screen, an empty T1, a T3 with things in it (CabinScenes).
 neoForge {
     runs {
         client {

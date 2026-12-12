@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "apoc_facility:block/clinical_tile_slab"
+    },
+    "type=double": {
+      "model": "apoc_facility:block/clinical_tile"
+    },
+    "type=top": {
+      "model": "apoc_facility:block/clinical_tile_slab_top"
+    }
+  }
+}

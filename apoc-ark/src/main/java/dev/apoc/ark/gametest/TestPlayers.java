@@ -30,6 +30,11 @@ public final class TestPlayers {
         return join(level, new GameProfile(UUID.randomUUID(), "test-player"), beforeJoining);
     }
 
+    /** As {@link #join(ServerLevel, Consumer)}, under {@code name}: for tests that find players by name. */
+    public static ServerPlayer join(ServerLevel level, String name, Consumer<ServerPlayer> beforeJoining) {
+        return join(level, new GameProfile(UUID.randomUUID(), name), beforeJoining);
+    }
+
     private static ServerPlayer join(ServerLevel level, GameProfile profile, Consumer<ServerPlayer> beforeJoining) {
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(profile, false);
         ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());

@@ -1,0 +1,79 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_ark:block/cabin_skylight"
+  },
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_ark:block/cabin_skylight",
+        "all": "apoc_ark:block/cabin_skylight"
+      },
+      "render_type": "minecraft:cutout",
+      "elements": [
+        {
+          "from": [0, 0, 0],
+          "to": [16, 16, 16],
+          "faces": {
+            "north": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#all",
+              "cullface": "north"
+            },
+            "south": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#all",
+              "cullface": "south"
+            },
+            "west": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#all",
+              "cullface": "west"
+            },
+            "east": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#all",
+              "cullface": "east"
+            },
+            "up": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#all",
+              "cullface": "up"
+            },
+            "down": {
+              "uv": [0, 0, 16, 16],
+              "texture": "#all",
+              "cullface": "down"
+            }
+          }
+        }
+      ]
+    },
+    "glass": {
+      "parent": "minecraft:block/block",
+      "render_type": "minecraft:translucent",
+      "textures": {
+        "particle": "apoc_ark:block/cabin_skylight",
+        "glass": "apoc_ark:block/cabin_skylight_glass"
+      },
+      "elements": [
+        {
+          "from": [1, 7.95, 1],
+          "to": [15, 8.05, 15],
+          "faces": {
+            "up": {
+              "uv": [1, 1, 15, 15],
+              "texture": "#glass"
+            },
+            "down": {
+              "uv": [1, 1, 15, 15],
+              "texture": "#glass"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

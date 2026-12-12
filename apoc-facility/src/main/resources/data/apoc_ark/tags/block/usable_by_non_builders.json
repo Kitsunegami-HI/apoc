@@ -12,6 +12,9 @@
     "apoc_facility:heavy_bunker_door",
     "apoc_facility:hermetic_blast_door",
     "apoc_facility:heavy_bulkhead_door",
+    "apoc_facility:hospital_swing_door",
+    "apoc_facility:cleanroom_airlock_door",
+    "apoc_facility:quarantine_tarp",
     "apoc_facility:ark_aa_turret",
     "apoc_facility:ark_aa_turret_underslung",
     "apoc_facility:ark_aa_turret_part"

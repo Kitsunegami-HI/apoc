@@ -1,6 +1,7 @@
 package dev.apoc.ark;
 
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.ship.ArkQueryImpl;
@@ -32,6 +33,7 @@ public final class ApocArk {
         Ferries.register(modBus);
         ArkRespawns.register(modBus);
         Warehouse.register(modBus);
+        Cabins.register(modBus);
         StorageMenu.register(modBus);
         modBus.addListener(Fuel::register);
         ApocServices.provide(ArkQuery.KEY, new ArkQueryImpl(), MODID);
