@@ -20,7 +20,8 @@ import net.minecraft.world.phys.Vec3;
  * @param dimension the ark's dimension
  * @param surface   the dimension it flies over
  * @param hull      the hull's bottom middle, aboard ({@code [ark] hullCenter} when it was placed)
- * @param over      where that is over the surface: the landing area's anchor, {@code [ark] hoverHeight} up
+ * @param over      where that is over the surface: the landing area's anchor, {@code [ark] hoverHeight} up; under way,
+ *                  where it set off from until it moors (clients follow the voyage's plan meanwhile)
  * @param corner    the hull's north-west bottom corner, aboard: where its silhouette starts
  */
 public record ArkPlace(ResourceKey<Level> dimension, ResourceKey<Level> surface, BlockPos hull, BlockPos over, BlockPos corner) {
@@ -44,11 +45,21 @@ public record ArkPlace(ResourceKey<Level> dimension, ResourceKey<Level> surface,
 
     /** Added to a place on the surface, where it shows aboard. */
     public Vec3 surfaceToAboard() {
-        return Vec3.atLowerCornerOf(hull.subtract(over));
+        return surfaceToAboard(Vec3.atLowerCornerOf(over));
     }
 
     /** Where the hull's corner shows over the surface. */
     public Vec3 cornerOverSurface() {
-        return Vec3.atLowerCornerOf(corner).subtract(surfaceToAboard());
+        return cornerOverSurface(Vec3.atLowerCornerOf(over));
+    }
+
+    /** As {@link #surfaceToAboard()}, with the hull's middle seeming to hang over {@code overAt} instead (under way). */
+    public Vec3 surfaceToAboard(Vec3 overAt) {
+        return Vec3.atLowerCornerOf(hull).subtract(overAt);
+    }
+
+    /** As {@link #cornerOverSurface()}, with the hull's middle seeming to hang over {@code overAt} instead (under way). */
+    public Vec3 cornerOverSurface(Vec3 overAt) {
+        return Vec3.atLowerCornerOf(corner).subtract(surfaceToAboard(overAt));
     }
 }

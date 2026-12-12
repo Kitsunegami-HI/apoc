@@ -18,6 +18,9 @@
     "ServerLevelWeatherMixin",
     "ServerPlayerMixin"
   ],
+  "client": [
+    "LevelRendererCloudsMixin"
+  ],
   "injectors": {
     "defaultRequire": 1
   }

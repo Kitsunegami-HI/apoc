@@ -55,6 +55,16 @@ class ArkConfigTest {
         assertTrue(ArkConfig.defaultPregen().chunksPerTick() > 0);
     }
 
+    /** Three minutes' warning, 2.5 minutes a region (512 blocks), a minute and a half at least, a circle of 128 to hold on. */
+    @Test
+    void voyagesGoAtTheDesignsPace() {
+        assertEquals(ArkConfig.Voyage.DEFAULT, ArkConfig.defaultVoyage());
+        assertEquals(180 * 20, ArkConfig.defaultVoyage().departTicks());
+        assertEquals(150, 512 / ArkConfig.defaultVoyage().speed(), 1);
+        assertEquals(90 * 20, ArkConfig.defaultVoyage().minFlightTicks());
+        assertEquals(128, ArkConfig.defaultVoyage().holdRadius());
+    }
+
     @Test
     void theHullDimensionIsAlwaysTheArk() {
         ResourceKey<Level> hull = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("apoc_ark:ark"));

@@ -1,0 +1,245 @@
+package dev.apoc.ark.client.voyage;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.client.ArkSights;
+import dev.apoc.ark.ship.ArkPlace;
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderStateShard;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.joml.Matrix4f;
+
+/**
+ * Two layers of cloud under the deck while the ark sails, streaming past the way the ground below does, faster
+ * ({@link #STREAM} times: they are much nearer). They come in as it is about to set off and thin out as it slows to
+ * moor ({@link VoyageClient#clouds}), so moored the sky is as before.
+ *
+ * <p>Vanilla's clouds, just under the deck, stream past the same way ({@code LevelRendererCloudsMixin}).
+ *
+ * <p>Each layer is a flat grid round the camera, fading out towards the render distance (beyond it vanilla's fog would
+ * turn it into patches of sky over the ground far below), textured with soft cloud made here (tiling noise). It is drawn
+ * as translucent entities are, into vanilla's buffers right after the entities (as apoc-fx draws its ghosts, so a shader
+ * pack draws it with its entities), and sent at once, before the translucent blocks: the hull hides it, and the stained
+ * glass round the deck lies over it. apoc-map's ground far below is composited before the world without a pack, so the
+ * clouds lie over it; with a pack it is composited after, only where nothing nearer was drawn, so it shows between the
+ * clouds.
+ */
+@EventBusSubscriber(modid = ApocArk.MODID, value = Dist.CLIENT)
+public final class VoyageClouds {
+    /** How much faster than the ground below the clouds stream past. */
+    static final double STREAM = 3;
+    /** Grid cells along each side of a layer. */
+    private static final int CELLS = 24;
+    private static final int TEXTURE_SIZE = 512;
+
+    /**
+     * A cloud layer.
+     *
+     * @param depth  blocks below the hull's bottom
+     * @param repeat blocks over which its pattern repeats
+     * @param alpha  how thick it is at most
+     * @param shade  its colour (RGB, 0–1)
+     * @param driftX the way it drifts by itself, blocks a second, moored or not
+     */
+    private record Layer(String name, long seed, float coverage, double depth, double repeat, float alpha, float shade, double driftX, double driftZ) {
+        ResourceLocation texture() {
+            return ApocArk.id("dynamic/voyage_clouds_" + name);
+        }
+
+        /**
+         * As vanilla's translucent entities, but with the texture filtered smoothly: up close a texel of cloud is a block
+         * or so across, and vanilla's entity types draw it as a hard square.
+         */
+        RenderType renderType() {
+            return RenderType.create(ApocArk.MODID + ":voyage_clouds_" + name, DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 1536, true, true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(RenderStateShard.RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                            .setTextureState(new RenderStateShard.TextureStateShard(texture(), true, false))
+                            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
+                            .setCullState(RenderStateShard.NO_CULL)
+                            .setLightmapState(RenderStateShard.LIGHTMAP)
+                            .setOverlayState(RenderStateShard.OVERLAY)
+                            .createCompositeState(false));
+        }
+    }
+
+    /** The lower one first: the nearer is laid over it. */
+    private static final List<Layer> LAYERS = List.of(
+            new Layer("low", 0x5EA5L, 0.46f, 72, 640, 0.75f, 0.9f, -0.3, 0.2),
+            new Layer("high", 0xC10DL, 0.40f, 28, 384, 0.92f, 1f, 0.4, 0.1));
+
+    /** Whether the textures are made, and whether they are wanted (made before the next frame, not while the world draws). */
+    private static boolean made, wanted;
+    /** Each layer's render type, in {@link #LAYERS}' order. */
+    private static final List<RenderType> TYPES = LAYERS.stream().map(Layer::renderType).toList();
+
+    private VoyageClouds() {}
+
+    @SubscribeEvent
+    static void afterEntities(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        Minecraft mc = Minecraft.getInstance();
+        ArkPlace place = ArkSights.place().orElse(null);
+        if (mc.level == null || place == null || !place.dimension().equals(mc.level.dimension())) return;
+        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        double time = VoyageClient.time(partialTick);
+        float strength = VoyageClient.clouds(time);
+        if (strength <= 0.002f) return;
+        if (!made) {
+            wanted = true;
+            return;
+        }
+        Vec3 camera = event.getCamera().getPosition();
+        Vec3 over = VoyageClient.over(place, partialTick);
+        double reach = Mth.clamp(mc.gameRenderer.getRenderDistance(), 96, 384);
+        PoseStack.Pose pose = event.getPoseStack().last();
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        for (int i = 0; i < LAYERS.size(); i++) {
+            Layer layer = LAYERS.get(i);
+            double y = place.hull().getY() - layer.depth() - camera.y;
+            // The pattern over the camera's column: the clouds lie still over the ground, which moves under the hull.
+            double u0 = (camera.x + over.x * STREAM + layer.driftX() * time / 20) / layer.repeat();
+            double v0 = (camera.z + over.z * STREAM + layer.driftZ() * time / 20) / layer.repeat();
+            RenderType type = TYPES.get(i);
+            draw(buffers.getBuffer(type), pose, layer, y, reach, u0 - Math.floor(u0), v0 - Math.floor(v0), layer.alpha() * strength);
+            // Now, before the translucent blocks: the stained glass round the deck is laid over the clouds, not cut out of them.
+            buffers.endBatch(type);
+        }
+    }
+
+    private static void draw(VertexConsumer out, PoseStack.Pose pose, Layer layer, double y, double reach, double u0, double v0, float alpha) {
+        Matrix4f matrix = pose.pose();
+        int light = LightTexture.pack(0, 15);
+        float step = (float) (2 * reach / CELLS);
+        for (int i = 0; i < CELLS; i++) {
+            for (int j = 0; j < CELLS; j++) {
+                float x0 = (float) -reach + i * step, z0 = (float) -reach + j * step, x1 = x0 + step, z1 = z0 + step;
+                vertex(out, matrix, pose, layer, x0, y, z0, reach, u0, v0, alpha, light);
+                vertex(out, matrix, pose, layer, x0, y, z1, reach, u0, v0, alpha, light);
+                vertex(out, matrix, pose, layer, x1, y, z1, reach, u0, v0, alpha, light);
+                vertex(out, matrix, pose, layer, x1, y, z0, reach, u0, v0, alpha, light);
+            }
+        }
+    }
+
+    private static void vertex(VertexConsumer out, Matrix4f matrix, PoseStack.Pose pose, Layer layer, float x, double y, float z, double reach, double u0,
+                               double v0, float alpha, int light) {
+        double d = Math.sqrt(x * x + z * z) / reach;
+        float edge = (float) (1 - smoothstep(0.5, 1.0, d));
+        out.addVertex(matrix, x, (float) y, z)
+                .setColor(layer.shade(), layer.shade(), Math.min(1, layer.shade() + 0.03f), alpha * edge)
+                .setUv((float) (u0 + x / layer.repeat()), (float) (v0 + z / layer.repeat()))
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(light)
+                .setNormal(pose, 0, 1, 0);
+    }
+
+    private static double smoothstep(double from, double to, double x) {
+        double t = Mth.clamp((x - from) / (to - from), 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    /** How far vanilla's clouds are moved under the camera this frame: zero but aboard. */
+    private static double shiftX, shiftZ;
+
+    /** For {@code LevelRendererCloudsMixin}: how far to move the camera vanilla's clouds are drawn round, along x. */
+    public static double vanillaShiftX() {
+        return shiftX;
+    }
+
+    public static double vanillaShiftZ() {
+        return shiftZ;
+    }
+
+    @SubscribeEvent
+    static void beforeFrame(RenderFrameEvent.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (wanted && !made) make(mc);
+        ArkPlace place = ArkSights.place().orElse(null);
+        if (mc.level == null || place == null || !place.dimension().equals(mc.level.dimension())) {
+            shiftX = shiftZ = 0;
+            return;
+        }
+        // Where the ark seems to be, so it carries on smoothly from moored to under way and back.
+        Vec3 over = VoyageClient.over(place, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        shiftX = over.x * STREAM;
+        shiftZ = over.z * STREAM;
+    }
+
+    /** Makes the layers' textures: soft white cloud on nothing, tiling. */
+    private static void make(Minecraft mc) {
+        made = true;
+        for (Layer layer : LAYERS) {
+            mc.getTextureManager().register(layer.texture(), new DynamicTexture(cloud(layer.seed(), layer.coverage())));
+        }
+    }
+
+    /** A tiling square of cloud: where the noise is over {@code coverage} it is cloud, thicker and whiter the more over. */
+    static NativeImage cloud(long seed, float coverage) {
+        float[] noise = noise(TEXTURE_SIZE, seed);
+        NativeImage image = new NativeImage(NativeImage.Format.RGBA, TEXTURE_SIZE, TEXTURE_SIZE, false);
+        for (int y = 0; y < TEXTURE_SIZE; y++) {
+            for (int x = 0; x < TEXTURE_SIZE; x++) {
+                // Stretched: averaged octaves of noise bunch up round the middle.
+                float n = Mth.clamp((noise[y * TEXTURE_SIZE + x] - 0.5f) * 2.2f + 0.5f, 0, 1);
+                float a = (float) smoothstep(coverage, coverage + 0.15, n);
+                float shade = 0.78f + 0.22f * (float) smoothstep(coverage, 1, n);
+                int grey = Math.round(shade * 255), blue = Math.min(255, grey + 6);
+                // NativeImage takes ABGR.
+                image.setPixelRGBA(x, y, Math.round(a * 255) << 24 | blue << 16 | grey << 8 | grey);
+            }
+        }
+        return image;
+    }
+
+    /** Tiling fractal value noise, 0–1, {@code size} by {@code size}. */
+    static float[] noise(int size, long seed) {
+        RandomSource random = RandomSource.create(seed);
+        float[] out = new float[size * size];
+        float total = 0;
+        float weight = 1;
+        for (int cells = 8; cells <= 128; cells *= 2) {
+            float[] lattice = new float[cells * cells];
+            for (int i = 0; i < lattice.length; i++) lattice[i] = random.nextFloat();
+            for (int y = 0; y < size; y++) {
+                float fy = (float) y * cells / size;
+                int y0 = (int) fy, y1 = (y0 + 1) % cells;
+                float ty = fade(fy - y0);
+                for (int x = 0; x < size; x++) {
+                    float fx = (float) x * cells / size;
+                    int x0 = (int) fx, x1 = (x0 + 1) % cells;
+                    float tx = fade(fx - x0);
+                    float top = Mth.lerp(tx, lattice[y0 * cells + x0], lattice[y0 * cells + x1]);
+                    float bottom = Mth.lerp(tx, lattice[y1 * cells + x0], lattice[y1 * cells + x1]);
+                    out[y * size + x] += weight * Mth.lerp(ty, top, bottom);
+                }
+            }
+            total += weight;
+            weight *= 0.5f;
+        }
+        for (int i = 0; i < out.length; i++) out[i] /= total;
+        return out;
+    }
+
+    private static float fade(float t) {
+        return t * t * (3 - 2 * t);
+    }
+}

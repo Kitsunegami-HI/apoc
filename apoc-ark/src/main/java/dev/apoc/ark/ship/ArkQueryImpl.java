@@ -14,8 +14,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
- * apoc-ark's answer to the lib's {@link ArkQuery}. In M1 the ark stays anchored over one point ({@code [ark] anchor},
- * the world spawn by default), the middle of its {@link LandingArea}; sailing and votes come in M3a. Its modules are
+ * apoc-ark's answer to the lib's {@link ArkQuery}. The ark is anchored over one point, the middle of its
+ * {@link LandingArea}: {@code [ark] anchor} (the world spawn by default) until it sails, then where it last moored. Under
+ * way it is still the anchor it left, until it moors at the next ({@code Voyages}). Its modules are
  * the rooms the hull has: {@link #POD_BAY} and {@link #INFIRMARY} are available when the hull has that room (module
  * damage comes in M3a).
  */

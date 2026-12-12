@@ -14,6 +14,8 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.ark.voyage.VoyagePlan;
+import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.map.Silhouette;
 import dev.apoc.lib.attach.TravelPermit;
 import dev.apoc.lib.service.ArkQuery;
@@ -30,6 +32,7 @@ import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.GameProfileArgument;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -52,6 +55,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   got.</li>
  *   <li>{@code landing prepare}: prepares the landing area again from the start, ready or not.</li>
  *   <li>{@code camp place}: puts a camp under the ark again, over what is there.</li>
+ *   <li>{@code voyage to <x> <z>}: sails the ark there ({@link Voyages}): it sets off after the countdown.</li>
+ *   <li>{@code voyage status}: where it is bound, how far it has got, and how far the landing area there has been
+ *   prepared.</li>
+ *   <li>{@code voyage cancel}: calls the voyage off, while it has not set off yet.</li>
  *   <li>{@code hull place}: places the hull template again, over what is there, and rereads its points.</li>
  *   <li>{@code hull silhouette}: takes the hull's silhouette again, after building on it (it is also taken when the hull
  *   is placed and every time the server starts).</li>
@@ -103,6 +110,14 @@ public final class ArkCommands {
                 .then(Commands.literal("camp")
                         .then(Commands.literal("place")
                                 .executes(c -> placeCamp(c.getSource()))))
+                .then(Commands.literal("voyage")
+                        .then(Commands.literal("to")
+                                .then(Commands.argument("destination", ColumnPosArgument.columnPos())
+                                        .executes(c -> voyageTo(c.getSource(), ColumnPosArgument.getColumnPos(c, "destination")))))
+                        .then(Commands.literal("status")
+                                .executes(c -> voyageStatus(c.getSource())))
+                        .then(Commands.literal("cancel")
+                                .executes(c -> voyageCancel(c.getSource()))))
                 .then(Commands.literal("hull")
                         .then(Commands.literal("place")
                                 .executes(c -> placeHull(c.getSource())))
@@ -165,7 +180,7 @@ public final class ArkCommands {
     }
 
     private static int landing(CommandSourceStack source) {
-        Optional<LandingArea> found = LandingArea.current(source.getServer());
+        Optional<LandingArea> found = LandingPregen.target(source.getServer());
         if (found.isEmpty()) {
             source.sendFailure(Component.translatable("apoc_ark.command.landing.none"));
             return 0;
@@ -204,12 +219,67 @@ public final class ArkCommands {
     }
 
     private static int prepareLanding(CommandSourceStack source) {
-        Optional<LandingArea> area = LandingArea.current(source.getServer());
+        Optional<LandingArea> area = LandingPregen.target(source.getServer());
         if (area.isEmpty() || !LandingPregen.prepareAgain(source.getServer())) {
             source.sendFailure(Component.translatable("apoc_ark.command.landing.none"));
             return 0;
         }
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.landing.prepare", area.get().centerX(), area.get().centerZ()), true);
+        return 1;
+    }
+
+    private static int voyageTo(CommandSourceStack source, ColumnPos destination) {
+        Voyages.Order order = Voyages.start(source.getServer(), destination.x(), destination.z());
+        if (order.plan().isEmpty()) {
+            source.sendFailure(order.refusal());
+            return 0;
+        }
+        VoyagePlan plan = order.plan().get();
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.voyage.ordered", plan.toX(), plan.toZ(), Math.round(plan.length()),
+                Voyages.duration(plan.departs() - plan.ordered()), Voyages.duration((long) Math.ceil(plan.holdFrom()) - plan.departs() + plan.spiralTicks())), true);
+        return 1;
+    }
+
+    private static int voyageStatus(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        Optional<VoyagePlan> found = Voyages.plan(server);
+        if (found.isEmpty()) {
+            Optional<LandingArea> here = LandingArea.current(server);
+            if (here.isEmpty()) {
+                source.sendFailure(Component.translatable("apoc_ark.command.landing.none"));
+                return 0;
+            }
+            source.sendSuccess(() -> Component.translatable("apoc_ark.command.voyage.moored", here.get().centerX(), here.get().centerZ()), false);
+            return 0;
+        }
+        VoyagePlan plan = found.get();
+        long now = Voyages.now(server);
+        long holds = (long) Math.ceil(plan.holdFrom());
+        Component line = switch (plan.phase(now)) {
+            case DEPARTING -> Component.translatable("apoc_ark.command.voyage.departing", plan.toX(), plan.toZ(), Math.round(plan.length()),
+                    Voyages.duration(plan.departs() - now));
+            case FLYING -> Component.translatable("apoc_ark.command.voyage.flying", plan.toX(), plan.toZ(), Math.round(plan.remaining(now)),
+                    Voyages.duration((plan.arrives() >= 0 ? plan.arrives() : holds + plan.spiralTicks()) - now));
+            case HOLDING -> Component.translatable("apoc_ark.command.voyage.holding", plan.toX(), plan.toZ(), Voyages.duration(now - holds));
+            case ARRIVING, ARRIVED -> Component.translatable("apoc_ark.command.voyage.arriving", plan.toX(), plan.toZ(),
+                    Voyages.duration(Math.max(0, plan.arrives() - now)));
+        };
+        source.sendSuccess(() -> line, false);
+        LandingArea there = Voyages.destination(server).orElseThrow();
+        int percent = Voyages.percent(server, there);
+        Optional<LandingPregen.Progress> progress = LandingPregen.progress().filter(p -> p.area().equals(there) && p.phase() != LandingPregen.Phase.READY);
+        source.sendSuccess(() -> progress.map(p -> Component.translatable("apoc_ark.command.voyage.preparing", percent,
+                        p.existing() + p.generated() + p.pastBorder(), p.total(), p.paused() ? Component.translatable("apoc_ark.command.voyage.busy") : Component.empty()))
+                .orElseGet(() -> Component.translatable(percent >= 100 ? "apoc_ark.command.voyage.prepared" : "apoc_ark.command.voyage.preparing_soon")), false);
+        return percent;
+    }
+
+    private static int voyageCancel(CommandSourceStack source) {
+        if (!Voyages.cancel(source.getServer())) {
+            source.sendFailure(Component.translatable("apoc_ark.command.voyage.cannot_cancel"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.voyage.cancelled"), true);
         return 1;
     }
 

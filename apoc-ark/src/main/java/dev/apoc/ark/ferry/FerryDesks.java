@@ -5,6 +5,7 @@ import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.PodScreens;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.Safehouses;
+import dev.apoc.ark.voyage.Voyages;
 import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -25,6 +26,10 @@ public final class FerryDesks {
         boolean aboard = player.level().dimension().equals(ArkDimension.key());
         if (!aboard || FerryBerth.berth(player.server).isEmpty() || area.isEmpty()) {
             player.displayClientMessage(Component.translatable("apoc_ark.ferry.no_berth"), true);
+            return;
+        }
+        if (Voyages.underWay(player.server)) {
+            player.displayClientMessage(Component.translatable("apoc_ark.voyage.no_deploy"), true);
             return;
         }
         if (player.connection == null || !player.connection.hasChannel(FerryPayloads.OpenFerryScreen.TYPE)) return;

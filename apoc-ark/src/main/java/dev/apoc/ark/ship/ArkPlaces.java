@@ -18,7 +18,9 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
  * Tells clients where the ark hangs over the surface ({@link ArkPlace}): on logging in, and whenever it changes (the
- * config reloaded, the world spawn moved, the hull placed), noticed within {@value #CHECK_TICKS} ticks.
+ * config reloaded, the world spawn moved, the hull placed), noticed within {@value #CHECK_TICKS} ticks; at once when it
+ * moors after a voyage. While it sails, clients work out where it seems to be from the voyage's plan
+ * ({@code Voyages}).
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class ArkPlaces {
@@ -60,7 +62,11 @@ public final class ArkPlaces {
     @SubscribeEvent
     static void onTick(ServerTickEvent.Post event) {
         MinecraftServer server = event.getServer();
-        if (server.getTickCount() % CHECK_TICKS != 0) return;
+        if (server.getTickCount() % CHECK_TICKS == 0) sendNow(server);
+    }
+
+    /** Tells everyone where the ark is now if that is not what they were told: at once, as when it moors after a voyage. */
+    public static void sendNow(MinecraftServer server) {
         Optional<ArkPlace> now = ArkPlace.current(server);
         if (now.equals(told)) return;
         told = now;

@@ -2,6 +2,7 @@ package dev.apoc.ark.landing;
 
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.ship.ArkDimension;
+import dev.apoc.ark.voyage.ArkVoyage;
 import dev.apoc.lib.region.RegionPos;
 import io.netty.buffer.ByteBuf;
 import java.util.HashSet;
@@ -21,8 +22,9 @@ import net.minecraft.world.level.Level;
 
 /**
  * Where landing pods set people down (#130): the square round the ark's anchor on the surface, {@code radius} blocks
- * from it each way along x and along z, both edges included. The anchor is {@code [ark] anchor}, or the world spawn
- * when that is empty, so the ground players first see is in the middle of it. Both kinds of pod land only inside it,
+ * from it each way along x and along z, both edges included. The anchor is where the ark last moored after a voyage
+ * ({@link ArkVoyage}); until it has sailed, {@code [ark] anchor}, or the world spawn when that is empty, so the ground
+ * players first see is in the middle of it. Both kinds of pod land only inside it,
  * and inside the surface's world border. An anchor too near the edge of the world for the radius is moved in
  * ({@link #around}).
  *
@@ -60,10 +62,13 @@ public record LandingArea(ResourceKey<Level> surface, int centerX, int centerZ, 
         return of(server, ArkConfig.ship());
     }
 
-    /** The landing area {@code ship} has on this server: round its anchor, or the world spawn. Empty without its surface. */
+    /**
+     * The landing area {@code ship} has on this server: round where the ark last moored ({@link ArkVoyage}), or else its
+     * anchor, or the world spawn. Empty without its surface.
+     */
     public static Optional<LandingArea> of(MinecraftServer server, ArkConfig.Ship ship) {
         if (server.getLevel(ship.surface()) == null) return Optional.empty();
-        ColumnPos anchor = ship.anchor().orElseGet(() -> {
+        ColumnPos anchor = ArkVoyage.get(server).moored(ship).or(ship::anchor).orElseGet(() -> {
             BlockPos spawn = server.overworld().getSharedSpawnPos();
             return new ColumnPos(spawn.getX(), spawn.getZ());
         });

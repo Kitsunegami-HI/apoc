@@ -58,8 +58,9 @@ public final class ArkConfig {
 
     private static final ModConfigSpec.ConfigValue<String> ANCHOR = BUILDER
             .comment("Server: the point on the surface the ark is anchored over, \"<x> <z>\" in blocks; empty (the default) is the",
-                    "world spawn. Landing pods set people down round it (landingRadius), and apoc-raid's camp is here. Until the ark",
-                    "can sail, it stays here.")
+                    "world spawn. Landing pods set people down round it (landingRadius), and apoc-raid's camp is here. Once the ark",
+                    "has sailed (/apoc_ark voyage), it is where it last moored, kept with the world; changing this (or surface) puts",
+                    "it back here.")
             .define("anchor", "", ArkConfig::isAnchor);
 
     private static final ModConfigSpec.IntValue LANDING_RADIUS = BUILDER
@@ -146,6 +147,29 @@ public final class ArkConfig {
             .comment("Server: while the server's average tick takes longer than this, in milliseconds, pre-generation slows to one",
                     "chunk a second, so a server that is always busy still gets there. 0: it never slows.")
             .defineInRange("pauseAboveMspt", 25, 0, 1000);
+
+    static {
+        BUILDER.pop();
+        BUILDER.push("voyage");
+    }
+
+    private static final ModConfigSpec.IntValue VOYAGE_DEPART_SECONDS = BUILDER
+            .comment("Server: how long after a voyage is ordered the ark sets off, in seconds. Everyone is told at once, and again",
+                    "as it nears, so those on the ground can come back (a pickup by the ferry takes less).")
+            .defineInRange("departSeconds", 180, 0, 3600);
+
+    private static final ModConfigSpec.DoubleValue VOYAGE_SPEED = BUILDER
+            .comment("Server: how fast the ark sails, in blocks a second. The default crosses a region (512 blocks) in 2.5 minutes.")
+            .defineInRange("speed", 3.4, 0.5, 100.0);
+
+    private static final ModConfigSpec.IntValue VOYAGE_MIN_FLIGHT_SECONDS = BUILDER
+            .comment("Server: the shortest a voyage takes, from setting off to mooring, in seconds: a short hop sails slower.")
+            .defineInRange("minFlightSeconds", 90, 0, 3600);
+
+    private static final ModConfigSpec.IntValue VOYAGE_HOLD_RADIUS = BUILDER
+            .comment("Server: the radius, in blocks, of the circle the ark sails round its destination while the landing area there",
+                    "is still being generated ([pregen]); it moors once that is done.")
+            .defineInRange("holdRadius", 128, 16, 1024);
 
     static {
         BUILDER.pop();
@@ -253,6 +277,18 @@ public final class ArkConfig {
     }
 
     /**
+     * Sailing the ark somewhere else.
+     *
+     * @param departTicks    ticks from ordering a voyage to setting off
+     * @param speed          blocks a second
+     * @param minFlightTicks the shortest a voyage takes from setting off to mooring
+     * @param holdRadius     the circle it sails round its destination while the landing area there is not ready
+     */
+    public record Voyage(int departTicks, double speed, int minFlightTicks, int holdRadius) {
+        public static final Voyage DEFAULT = new Voyage(180 * 20, 3.4, 90 * 20, 128);
+    }
+
+    /**
      * The pack's rules for coming aboard (both off on their own).
      *
      * @param respawnAboard a player with no valid respawn point respawns aboard
@@ -278,6 +314,8 @@ public final class ArkConfig {
     private static volatile @Nullable Ship shipOverride;
     private static volatile Pregen loadedPregen = Pregen.DEFAULT;
     private static volatile @Nullable Pregen pregenOverride;
+    private static volatile Voyage loadedVoyage = Voyage.DEFAULT;
+    private static volatile @Nullable Voyage voyageOverride;
     private static volatile Aboard loadedAboard = Aboard.DEFAULT;
     private static volatile @Nullable Aboard aboardOverride;
     private static volatile Storage loadedStorage = Storage.DEFAULT;
@@ -313,6 +351,16 @@ public final class ArkConfig {
     /** For GameTests: go by {@code pregen} instead of the config until called again with null. */
     public static void overridePregen(@Nullable Pregen pregen) {
         pregenOverride = pregen;
+    }
+
+    public static Voyage voyage() {
+        Voyage o = voyageOverride;
+        return o != null ? o : loadedVoyage;
+    }
+
+    /** For GameTests: go by {@code voyage} instead of the config until called again with null. */
+    public static void overrideVoyage(@Nullable Voyage voyage) {
+        voyageOverride = voyage;
     }
 
     public static Aboard aboard() {
@@ -351,6 +399,7 @@ public final class ArkConfig {
             loaded = Rules.DEFAULT;
             loadedShip = Ship.DEFAULT;
             loadedPregen = Pregen.DEFAULT;
+            loadedVoyage = Voyage.DEFAULT;
             loadedAboard = Aboard.DEFAULT;
             loadedStorage = Storage.DEFAULT;
         }
@@ -361,6 +410,7 @@ public final class ArkConfig {
         loadedShip = shipFrom(DIMENSION.get(), SURFACE.get(), ANCHOR.get(), LANDING_RADIUS.get(), HULL_TEMPLATE.get(), HULL_CENTER.get(), HOVER_HEIGHT.get(),
                 CAMP_TEMPLATE.get());
         loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
+        loadedVoyage = new Voyage(VOYAGE_DEPART_SECONDS.get() * 20, VOYAGE_SPEED.get(), VOYAGE_MIN_FLIGHT_SECONDS.get() * 20, VOYAGE_HOLD_RADIUS.get());
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
         String region = RETIRED_REGION.get();
@@ -390,6 +440,12 @@ public final class ArkConfig {
     /** The pre-generation budget a freshly written config gives. */
     public static Pregen defaultPregen() {
         return new Pregen(PREGEN_CHUNKS_PER_TICK.getDefault(), PREGEN_PAUSE_ABOVE_MSPT.getDefault());
+    }
+
+    /** The voyage settings a freshly written config gives. */
+    public static Voyage defaultVoyage() {
+        return new Voyage(VOYAGE_DEPART_SECONDS.getDefault() * 20, VOYAGE_SPEED.getDefault(), VOYAGE_MIN_FLIGHT_SECONDS.getDefault() * 20,
+                VOYAGE_HOLD_RADIUS.getDefault());
     }
 
     /** The rules for coming aboard a freshly written config gives: both off, for the pack to turn on. */

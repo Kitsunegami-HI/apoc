@@ -6,6 +6,7 @@ import dev.apoc.ark.ArkMilestones;
 import dev.apoc.ark.item.ArkItems;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkQueryImpl;
+import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.CameraShots;
@@ -72,7 +73,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  *   <li>Landed: the lib's {@link LandingEvent}, where apoc-raid starts the sortie.</li>
  * </ol>
  *
- * All of them land only inside the surface's world border too ({@link #landable}).
+ * All of them land only inside the surface's world border too ({@link #landable}), and none while the ark is under way
+ * ({@link #refusal}).
  *
  * Followers come along by the companion rules. Someone who dies, logs out or leaves the ark before the drop is not
  * launched.
@@ -202,8 +204,12 @@ public final class PodLaunches {
         return true;
     }
 
-    /** Why another mod refuses to let {@code player} launch now (a downed player, a safe zone), or null if nobody does. */
+    /**
+     * Why {@code player} may not go down now, or null if they may: the ark is under way ({@link Voyages#underWay}), or
+     * another mod refuses it (a downed player, a safe zone).
+     */
     public static @Nullable Component refusal(ServerPlayer player) {
+        if (Voyages.underWay(player.server)) return Component.translatable("apoc_ark.voyage.no_deploy");
         PlayerActionEvent check = PlayerActionEvent.check(player, LAUNCH_ACTION);
         if (!check.isCanceled()) return null;
         Component reason = check.reason();
