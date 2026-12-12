@@ -1,0 +1,6 @@
+{
+  "blocks": ["minecraft:beehive"],
+  "type": "apoc_raid:junk",
+  "dimensions": ["minecraft:overworld"],
+  "parts": [{ "block": "minecraft:lectern", "main": "minecraft:furnace", "side": "down" }]
+}

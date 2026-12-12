@@ -3,6 +3,7 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.military.BarrierGateBlock;
 import dev.apoc.facility.military.BarrierGatePoleBlock;
+import dev.apoc.facility.military.ContainerShellBlockEntity;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.facility.military.PowerStateBlock;
@@ -19,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
@@ -30,6 +32,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -220,10 +224,12 @@ public final class MilitaryBlockGameTests {
                 BuiltInRegistries.BLOCK.getKey(MilitaryBlocks.TALL_LOCKER_BOTTOM.get())
                         .equals(BuiltInRegistries.BLOCK.getKey(MilitaryBlocks.TALL_LOCKER_TOP.get())),
                 "2-tall locker must use two distinct block IDs");
-        h.assertFalse(MilitaryBlocks.TALL_LOCKER_BOTTOM.get().defaultBlockState().hasBlockEntity(),
-                "decorative container/locker appearance blocks should have no BlockEntity");
-        h.assertFalse(MilitaryBlocks.EQUIPMENT_CRATE.get().defaultBlockState().hasBlockEntity(),
-                "military container appearance blocks should have no BlockEntity");
+        // They hold nothing of their own: their block entity is only somewhere for other mods' data (raid's loot marks).
+        for (Block block : List.of(MilitaryBlocks.TALL_LOCKER_BOTTOM.get(), MilitaryBlocks.EQUIPMENT_CRATE.get())) {
+            BlockEntity entity = block instanceof EntityBlock holder ? holder.newBlockEntity(BlockPos.ZERO, block.defaultBlockState()) : null;
+            h.assertTrue(entity instanceof ContainerShellBlockEntity && !(entity instanceof Container),
+                    block + " should have a shell block entity holding nothing, not " + entity);
+        }
         h.succeed();
     }
 

@@ -1,6 +1,7 @@
 package dev.apoc.facility.military;
 
 import com.mojang.serialization.MapCodec;
+import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.StringRepresentable;
@@ -8,9 +9,11 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -24,8 +27,11 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** Heavy steel storage rack supporting {@code empty / stocked / collapsed} variants. */
-public class IndustrialShelfBlock extends Block implements SimpleWaterloggedBlock {
+/**
+ * Heavy steel storage rack supporting {@code empty / stocked / collapsed} variants. A stocked one is a container to other
+ * mods, so it has a {@link ContainerShellBlockEntity} as the container props do.
+ */
+public class IndustrialShelfBlock extends Block implements SimpleWaterloggedBlock, EntityBlock {
     public enum Condition implements StringRepresentable {
         EMPTY("empty"),
         STOCKED("stocked"),
@@ -60,6 +66,11 @@ public class IndustrialShelfBlock extends Block implements SimpleWaterloggedBloc
     @Override
     protected MapCodec<? extends Block> codec() {
         return CODEC;
+    }
+
+    @Override
+    public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new ContainerShellBlockEntity(pos, state);
     }
 
     @Override

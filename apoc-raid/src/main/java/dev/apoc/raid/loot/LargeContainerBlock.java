@@ -1,6 +1,7 @@
 package dev.apoc.raid.loot;
 
 import com.mojang.serialization.MapCodec;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -112,6 +113,26 @@ public class LargeContainerBlock extends SearchContainerBlock {
     }
 
     @Override
+    public List<BlockPos> reach(BlockPos pos, BlockState state) {
+        BlockPos main = mainPos(pos, state);
+        Direction facing = state.getValue(FACING);
+        return List.of(main, partPos(main, facing, 1), partPos(main, facing, 2), partPos(main, facing, 3));
+    }
+
+    /** The main block, then the others that are there. */
+    @Override
+    public List<BlockPos> blocksOf(BlockGetter level, BlockPos pos, BlockState state) {
+        BlockPos main = mainPos(pos, state);
+        Direction facing = state.getValue(FACING);
+        List<BlockPos> blocks = new ArrayList<>(4);
+        for (int part = 0; part < 4; part++) {
+            BlockPos at = partPos(main, facing, part);
+            if (isPart(level.getBlockState(at), facing, part)) blocks.add(at);
+        }
+        return blocks;
+    }
+
+    @Override
     public @Nullable LootContainerBlockEntity container(Level level, BlockPos pos, BlockState state) {
         if (!whole(level, pos, state)) return null;
         return level.getBlockEntity(mainPos(pos, state)) instanceof LootContainerBlockEntity container ? container : null;
@@ -170,12 +191,14 @@ public class LargeContainerBlock extends SearchContainerBlock {
         shareKind(level, pos, state);
     }
 
-    /** Gives every block of the crate the main block's kind. */
+    /** Gives every block of the crate the main block's kind and loot marks. */
     public static void shareKind(Level level, BlockPos main, BlockState state) {
         if (!(level.getBlockEntity(main) instanceof LootContainerBlockEntity container)) return;
+        LootMarks marks = LootMarks.of(container);
         for (int part = 1; part < 4; part++) {
             if (level.getBlockEntity(partPos(main, state.getValue(FACING), part)) instanceof LootContainerBlockEntity other) {
                 other.setType(container.type());
+                if (!marks.isEmpty()) LootMarks.set(other, marks);
             }
         }
     }

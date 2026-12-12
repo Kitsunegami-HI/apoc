@@ -21,6 +21,7 @@ import dev.apoc.raid.loot.MilitaryGoods;
 import dev.apoc.raid.loot.world.SearchableBlocks;
 import dev.apoc.raid.region.RegionType;
 import dev.apoc.raid.region.RaidRegionQuery;
+import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.OpenSecureBox;
 import dev.apoc.raid.secure.SecureBox;
@@ -47,9 +48,11 @@ public final class ApocRaid {
 
     public ApocRaid(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, RaidConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, RaidClientConfig.SPEC);
         GunMods.init();
         SpawnGate.register(modBus);
         SearchMenu.register(modBus);
+        SearchHints.register(modBus);
         Loot.register(modBus);
         MilitaryGoods.register(modBus);
         SearchableBlocks.register(modBus);

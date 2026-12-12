@@ -12,6 +12,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -111,9 +112,16 @@ public class MobCorpse extends Corpse {
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (dying() || player.isSpectator()) return InteractionResult.PASS;
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-        Component name = hasCustomName() ? getCustomName() : mob().map(EntityType::getDescription).orElse(getName());
-        SearchMenu.open(serverPlayer, this, Component.translatable("apoc_raid.corpse.title", name));
+        SearchMenu.open(serverPlayer, this, searchTitle(serverPlayer));
         return InteractionResult.CONSUME;
+    }
+
+    /** Anyone may, once it has stopped dying. */
+    @Override
+    public @Nullable Component searchTitle(ServerPlayer player) {
+        if (dying()) return null;
+        Component name = hasCustomName() ? getCustomName() : mob().map(EntityType::getDescription).orElse(getName());
+        return Component.translatable("apoc_raid.corpse.title", name);
     }
 
     @Override

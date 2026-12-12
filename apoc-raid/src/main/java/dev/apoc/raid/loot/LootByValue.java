@@ -22,7 +22,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * What a container holds, by what it is worth (decided item 55). It has a budget: a base, so many times as much by the
  * place it is in, by the lock it is behind, by the kind of container it is and by how dangerous it is there. That buys
- * up to {@link #MOST} things of the sorts the kind holds: a bigger budget buys dearer ones, not more.
+ * up to {@link #MOST} things of the sorts the kind holds: a bigger budget buys dearer ones, not more. The base and the
+ * lock are as whoever put the container there marked it ({@link LootMarks}), else the config's and the place's.
  */
 public final class LootByValue {
     /** The most things in a container. */
@@ -44,14 +45,62 @@ public final class LootByValue {
         GUNS.add(of);
     }
 
-    /** The budget of a container of {@code kind} at {@code pos}, in a region of {@code tier}. */
+    /** The budget of an unmarked container of {@code kind} at {@code pos}, in a region of {@code tier}. */
     public static double budget(ServerLevel level, BlockPos pos, ContainerType kind, int tier) {
-        return budget(level, pos, tier) * LootValues.behind(LockQuery.get().locksRound(level, pos)) * kind.value();
+        return budget(level, pos, kind, tier, LootMarks.NONE);
     }
 
-    /** What the place alone makes the budget at {@code pos}, in a region of {@code tier}. */
+    /** The budget of a container of {@code kind} at {@code pos} marked {@code marks}, in a region of {@code tier}. */
+    public static double budget(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks) {
+        return Budget.of(level, pos, kind, tier, marks).total();
+    }
+
+    /** What the place alone makes the budget at {@code pos}, in a region of {@code tier}, from the config's base (a corpse's). */
     static double budget(ServerLevel level, BlockPos pos, int tier) {
-        return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * danger(level, pos) * (1 + PER_TIER * (tier - 1));
+        return RaidConfig.lootBudget() * LootValues.at(level, pos).value() * danger(level, pos) * tierTerm(tier);
+    }
+
+    private static double tierTerm(int tier) {
+        return 1 + PER_TIER * (tier - 1);
+    }
+
+    /**
+     * A container's budget and what makes it: base × structure × lock × container × danger × tier term.
+     *
+     * @param base       the base, as marked or the config's
+     * @param baseMarked whether it is marked
+     * @param locks      the locks it is behind, as marked or as the place's
+     * @param lockMarked whether the lock is marked
+     * @param lock       what the best of {@code locks} makes it worth
+     * @param placed     the structure it is in, and what that makes it worth
+     * @param kind       what its kind makes it worth
+     * @param danger     what the danger there makes it worth
+     * @param tier       the region's tier, and {@code tierTerm} what that makes it worth
+     */
+    public record Budget(double base, boolean baseMarked, Set<ResourceLocation> locks, boolean lockMarked, double lock,
+                         LootValues.Placed placed, double kind, double danger, int tier, double tierTerm) {
+        public static Budget of(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks) {
+            Set<ResourceLocation> locks = marks.locks(level, pos);
+            return new Budget(marks.budgetBase(), marks.base().isPresent(), locks, marks.lock().isPresent(), LootValues.behind(locks),
+                    LootValues.placed(level, pos), kind.value(), LootByValue.danger(level, pos), tier, LootByValue.tierTerm(tier));
+        }
+
+        public double total() {
+            return base * placed.place().value() * lock * kind * danger * tierTerm;
+        }
+    }
+
+    /** What the GameTests ask instead (there is no apoc-facility there); null for the real one. */
+    private static @Nullable LockQuery testLocks;
+
+    /** For the GameTests: {@code query} in place of apoc-facility's; null to take it away. */
+    public static void setTestLocks(@Nullable LockQuery query) {
+        testLocks = query;
+    }
+
+    /** Who says which locks shut a place in: apoc-facility, or the GameTests' stand-in. */
+    static LockQuery lockQuery() {
+        return testLocks != null ? testLocks : LockQuery.get();
     }
 
     /** What the GameTests ask instead (there is no apoc-facility there); null for the real one. */
@@ -76,11 +125,11 @@ public final class LootByValue {
         return LootValues.radiated(radiation.at(level, Vec3.atCenterOf(pos)));
     }
 
-    /** What a container of {@code kind} at {@code pos} holds. */
-    static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, RandomSource random) {
+    /** What a container of {@code kind} at {@code pos}, marked {@code marks}, holds: what its budget buys, and prizes behind its lock. */
+    public static List<ItemStack> roll(ServerLevel level, BlockPos pos, ContainerType kind, int tier, LootMarks marks, RandomSource random) {
         if (kind.value() <= 0 || kind.sorts().isEmpty()) return List.of();
-        List<ItemStack> all = new ArrayList<>(roll(level, pos, budget(level, pos, kind, tier), kind.sorts(), random));
-        all.addAll(prizes(kind.sorts(), LockQuery.get().locksRound(level, pos), random));
+        List<ItemStack> all = new ArrayList<>(roll(level, pos, budget(level, pos, kind, tier, marks), kind.sorts(), random));
+        all.addAll(prizes(kind.sorts(), marks.locks(level, pos), random));
         return all;
     }
 

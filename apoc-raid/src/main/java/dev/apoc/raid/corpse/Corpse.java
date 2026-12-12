@@ -6,6 +6,7 @@ import dev.apoc.raid.search.Searchable;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -108,6 +109,9 @@ public abstract class Corpse extends Entity implements Searchable {
     public SearchState search() {
         return search;
     }
+
+    /** What its search is called for {@code player}; null if they may not open it now. */
+    public abstract @Nullable Component searchTitle(ServerPlayer player);
 
     @Override
     public boolean stillValid(Player player) {
