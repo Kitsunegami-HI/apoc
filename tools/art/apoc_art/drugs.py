@@ -17,6 +17,7 @@ from .px import Canvas, mix
 
 GOLD = ramp('holy', '#6b4a12', '#a3761f', '#d6a83a', '#f2d06b', '#fbe9a6', '#fffbe6')
 JADE = ramp('jade', '#1f3d33', '#33604f', '#4f8a70', '#79b394', '#a9d6ba', '#d7f0de')
+AI2 = ramp('ai2_orange', '#4a1906', '#7d2e08', '#b2470c', '#df6612', '#f5821c', '#ffa43b', '#ffc973')
 
 
 def over(c: Canvas, cells: dict, edge) -> None:
@@ -284,32 +285,25 @@ def warding_charm() -> Canvas:
 
 
 def rad_kit() -> Canvas:
-    """A compact orange-yellow pocket civil-defense case (AI-2 style), ajar to show colored pill tubes inside."""
-    z, k, w, r, b, g = HAZARD, P.CHARCOAL, P.CALCITE, RED, P.DENIM, HERB
-    c = Canvas(16, 16)
-    x0, x1, y0, y1 = 2, 13, 2, 13
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
-                continue
-            tone = 5 if x + y < 12 else 4 if x + y < 18 else 3
-            c.put(x, y, z[tone])
-    # Open lower compartment showing colorful tubes inside.
-    for y in range(6, 12):
-        for x in range(4, 12):
-            c.put(x, y, z[1])
-    for y in range(7, 11):
-        c.put(5, y, r[3] if y < 9 else r[2])
-        c.put(7, y, w[6] if y < 9 else w[4])
-        c.put(9, y, b[4] if y < 9 else b[3])
-        c.put(10, y, g[5] if y < 9 else g[3])
-    # Lid rib & black latch at bottom.
-    for x in range(4, 12):
-        c.put(x, 4, z[5])
-    c.put(7, 13, k[3])
-    c.put(8, 13, k[2])
-    ink_outline(c)
-    return c
+    """Soviet AI-2 pocket civil-defense medkit: safety-orange clamshell with embossed circle-cross, text and clasp."""
+    return art("""
+................
+...6666666654...
+..655411144432..
+..654136314432..
+..544166513332..
+..544135313332..
+..544411133332..
+..544444333332..
+..544121212332..
+..544433333332..
+..542323223232..
+..433334533321..
+...1113641111...
+...2222222221...
+................
+................
+""", {str(i): AI2[i] for i in range(len(AI2))})
 
 
 def chelating_injector() -> Canvas:
