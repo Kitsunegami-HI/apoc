@@ -2,7 +2,6 @@ package dev.apoc.ark.voyage;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
-import dev.apoc.ark.ship.ArkDimension;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -19,10 +18,11 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 
 /**
- * Tells the players aboard the weather on the surface below ({@code [ark] surface}): how hard it rains and storms there,
- * as vanilla's levels (0–1). The clouds under the deck follow it ({@code VoyageClouds}); a client aboard cannot read
- * another dimension's weather. Sent when either has changed by {@value #STEP} or more (vanilla eases them, so a change
- * of weather comes as a few small steps), when it reaches clear or full, and to a player logging in or coming aboard.
+ * Tells every player the weather on the surface below ({@code [ark] surface}): how hard it rains and storms there, as
+ * vanilla's levels (0–1). The clouds under the deck follow it ({@code VoyageClouds}); a client aboard cannot read
+ * another dimension's weather. Sent to everyone, wherever they are (two numbers), when either has changed by
+ * {@value #STEP} or more (vanilla eases them, so a change of weather comes as a few small steps) or reaches clear or
+ * full, and to a player logging in: so whoever comes aboard, by whatever way, has it already.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class SurfaceWeather {
@@ -79,19 +79,13 @@ public final class SurfaceWeather {
         if (!worthSending(toldRain, now.rain()) && !worthSending(toldThunder, now.thunder())) return;
         toldRain = now.rain();
         toldThunder = now.thunder();
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (player.level().dimension().equals(ArkDimension.key())) send(player, now);
-        }
+        // Everyone, wherever they are: someone on the ground may come aboard by a respawn, which tells nobody.
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) send(player, now);
     }
 
     @SubscribeEvent
     static void onLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) send(player, now(player.server));
-    }
-
-    @SubscribeEvent
-    static void onChangedDimension(PlayerEvent.PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && event.getTo().equals(ArkDimension.key())) send(player, now(player.server));
     }
 
     @SubscribeEvent
