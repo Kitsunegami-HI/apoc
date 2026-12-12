@@ -27,6 +27,7 @@ import dev.apoc.lib.service.CorpseQuery;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -43,6 +44,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ColumnPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -77,7 +79,8 @@ public final class ChartTests {
     private static final Logger LOG = LogUtils.getLogger();
     private static final String ROOM = "gametest/room";
     static final String REFUSALS = "apoc_ark.chart_refusals", MAJORITY = "apoc_ark.chart_majority", FLIGHT = "apoc_ark.chart_flight",
-            STAY = "apoc_ark.chart_stay", FUEL = "apoc_ark.chart_fuel", SAVED = "apoc_ark.chart_saved", LISTS = "apoc_ark.chart_lists";
+            STAY = "apoc_ark.chart_stay", FUEL = "apoc_ark.chart_fuel", SAVED = "apoc_ark.chart_saved", LISTS = "apoc_ark.chart_lists",
+            RESTART = "apoc_ark.chart_restart", SHORT = "apoc_ark.chart_short";
     private static final int RADIUS = 64, PER_REGION = 4;
     /** Votes of 60 ticks, no wait after mooring, 4 fuel a region, two regions out each way. */
     private static final ArkConfig.Chart CHART = new ArkConfig.Chart(60, 0, PER_REGION, 2);
@@ -178,6 +181,26 @@ public final class ChartTests {
         tearDown(level);
     }
 
+    @BeforeBatch(batch = RESTART)
+    public static void beforeRestart(ServerLevel level) {
+        setUp(level, SLOW, CHART);
+    }
+
+    @AfterBatch(batch = RESTART)
+    public static void afterRestart(ServerLevel level) {
+        tearDown(level);
+    }
+
+    @BeforeBatch(batch = SHORT)
+    public static void beforeShort(ServerLevel level) {
+        setUp(level, new ArkConfig.Voyage(40, 100, 0, 16), CHART);
+    }
+
+    @AfterBatch(batch = SHORT)
+    public static void afterShort(ServerLevel level) {
+        tearDown(level);
+    }
+
     @BeforeBatch(batch = LISTS)
     public static void beforeLists(ServerLevel level) {
         setUp(level, SLOW, CHART);
@@ -257,6 +280,10 @@ public final class ChartTests {
         h.assertTrue("apoc_ark.vote.no_fuel".equals(key(Votes.refusal(server, diagonal))), "a diagonal region costs no more than one next door");
         h.assertTrue("apoc_ark.vote.out_of_range".equals(key(Votes.refusal(server, from(server, 3, 0)))), "proposed off the chart");
         h.assertTrue("apoc_ark.voyage.already_there".equals(key(Votes.refusal(server, home(server)))), "proposed where the ark is");
+        // A region as far off as an int goes: the difference from home wraps round in int, not in long.
+        RegionPos wrapped = new RegionPos(home(server).x() + Integer.MIN_VALUE, home(server).z());
+        h.assertTrue("apoc_ark.vote.out_of_range".equals(key(Votes.refusal(server, wrapped))), "a region whose distance wraps round is on the chart: "
+                + key(Votes.refusal(server, wrapped)));
         h.assertTrue(Votes.propose(a, east) == null, "not proposed");
         h.assertTrue(vote(server).map(v -> v.fuel() == PER_REGION && v.ballot(a.getUUID()) == Boolean.TRUE).orElse(false),
                 "the vote is " + vote(server) + ", not one for " + PER_REGION + " fuel with its proposer for it");
@@ -301,7 +328,12 @@ public final class ChartTests {
                     h.assertTrue(Voyages.plan(server).isEmpty(), "two of four for, exactly half, set the ark off");
                     h.assertTrue(Votes.propose(a, east) == null, "not proposed again");
                     h.assertTrue(Votes.vote(b, false).cast() && Votes.vote(b, true).cast(), "b could not change their ballot");
-                    h.assertTrue(Votes.vote(c, true).cast(), "c's ballot was not cast");
+                    // A button from the first vote counts for no other.
+                    Votes.Ballot stale = Votes.vote(c, true, OptionalInt.of(first.get().number()));
+                    h.assertTrue(!stale.cast() && "apoc_ark.vote.over".equals(key(stale.reply())), "a ballot for the vote that is over counted");
+                    h.assertTrue(vote(server).orElseThrow().ballot(c.getUUID()) == null, "the stale ballot was counted in the new vote");
+                    h.assertTrue(vote(server).orElseThrow().number() != first.get().number(), "the second vote has the first one's number");
+                    h.assertTrue(Votes.vote(c, true, OptionalInt.of(vote(server).orElseThrow().number())).cast(), "c's ballot was not cast");
                     h.assertTrue(vote(server).isPresent() && Voyages.plan(server).isEmpty(), "counted before everyone had voted");
                     h.assertTrue(Votes.vote(d, false).cast(), "d's ballot was not cast");
                     h.assertTrue(vote(server).isEmpty(), "not counted once everyone online had voted");
@@ -365,6 +397,10 @@ public final class ChartTests {
                 .thenWaitUntil(() -> h.assertTrue(Voyages.plan(server).isEmpty(), "not moored"))
                 .thenExecute(() -> {
                     back.set(from(server, -1, 0));
+                    LandingArea here = LandingArea.current(server).orElseThrow();
+                    ChartPayloads.ChartStatus moored = ChartTables.status(a, BlockPos.ZERO);
+                    h.assertTrue(moored.anchorX() == here.centerX() && moored.anchorZ() == here.centerZ(),
+                            "the chart's status has the anchor at " + moored.anchorX() + " " + moored.anchorZ() + ", not where it moored");
                     long left = Voyages.stayLeft(server);
                     h.assertTrue(left > 0 && left <= 200, "the stay left after mooring is " + left);
                     h.assertTrue("apoc_ark.vote.staying".equals(key(Votes.propose(a, back.get()))), "proposed during the stay");
@@ -436,6 +472,50 @@ public final class ChartTests {
     }
 
     /**
+     * A vote kept over a restart, with nobody online yet (the server just started): nobody has voted, but that is not
+     * everyone online having voted, so it runs on to its time.
+     */
+    @GameTest(template = ROOM, batch = RESTART, timeoutTicks = TIMEOUT)
+    public static void aVoteRunsOnWithNobodyOnline(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        h.assertTrue(server.getPlayerList().getPlayerCount() == 0, "someone is online");
+        RegionPos east = from(server, 1, 0);
+        ColumnPos to = Votes.destination(east);
+        VoyageVote vote = VoyageVote.propose(41, UUID.randomUUID(), "gone", east.x(), east.z(), to.x(), to.z(), PER_REGION, Voyages.now(server), 300);
+        ArkVoyage.get(server).voteForTests(vote);
+        ArkVoyage.reloadForTests(server);
+        h.startSequence()
+                .thenIdle(40)
+                .thenExecute(() -> h.assertTrue(vote(server).equals(Optional.of(vote)), "the vote ended with nobody online: " + vote(server)))
+                .thenWaitUntil(() -> h.assertTrue(vote(server).isEmpty(), "the vote outlived its time"))
+                .thenExecute(() -> {
+                    h.assertTrue(Voyages.now(server) >= vote.ends(), "counted before its time");
+                    h.assertTrue(Voyages.plan(server).isEmpty(), "nobody for it, and the ark set off");
+                })
+                .thenSucceed();
+    }
+
+    /**
+     * A vote passes even if the tank holds less than its fuel by then (only an operator takes fuel out): it sets off, and
+     * setting off burns what there is.
+     */
+    @GameTest(template = ROOM, batch = SHORT, timeoutTicks = TIMEOUT)
+    public static void aPassedVoteGoesWithTheFuelThereIs(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ArkVoyage.get(server).setFuel(PER_REGION);
+        List<ServerPlayer> players = join(h, 2);
+        h.assertTrue(Votes.propose(players.get(0), from(server, 1, 0)) == null, "not proposed");
+        ArkVoyage.get(server).setFuel(1);
+        h.assertTrue(Votes.vote(players.get(1), true).cast(), "the ballot was not cast");
+        h.assertTrue(Voyages.plan(server).isPresent(), "a vote passed with less fuel in the tank than it takes did not set the ark off");
+        h.assertTrue(ArkVoyage.get(server).fuelDue() == PER_REGION, "the voyage is due " + ArkVoyage.get(server).fuelDue());
+        h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(Voyages.underWay(server) && fuel(server) == 0 && ArkVoyage.get(server).fuelDue() == 0,
+                        "not set off burning what there was: " + fuel(server)))
+                .thenSucceed();
+    }
+
+    /**
      * The chart shows who is down on the surface (not those aboard, nor spectators), and whose corpses lie there: none
      * without apoc-raid, and what its query says with it (here a stand-in), only those on the surface.
      */
@@ -482,15 +562,17 @@ public final class ChartTests {
         try {
             loaded.setStartForStructure(village, new StructureStart(village, chunk, 0, new PiecesContainer(List.of(piece))));
             loaded.setStartForStructure(mineshaft, new StructureStart(mineshaft, chunk, 0, new PiecesContainer(List.of(piece))));
-            ChartStructures.note(level, loaded);
+            ChartStructures.loaded(level, loaded);
             List<ChartStructures.Mark> marks = ChartStructures.of(level).in(RegionPos.of(chunk));
             int x = (piece.getBoundingBox().minX() + piece.getBoundingBox().maxX()) / 2, z = (piece.getBoundingBox().minZ() + piece.getBoundingBox().maxZ()) / 2;
             h.assertTrue(marks.contains(new ChartStructures.Mark(BuiltinStructures.VILLAGE_PLAINS.location(), x, z)), "the village is not noted: " + marks);
             h.assertFalse(marks.stream().anyMatch(m -> m.structure().equals(BuiltinStructures.MINESHAFT.location())), "the mineshaft is noted: " + marks);
             LOG.info("GameTest: structures noted in region {}: {}", RegionPos.of(chunk), marks);
         } finally {
+            // Loaded again with none: what was noted there goes.
+            loaded.setAllStarts(Map.of());
+            ChartStructures.loaded(level, loaded);
             loaded.setAllStarts(had);
-            ChartStructures.note(level, loaded);
         }
         int x = (piece.getBoundingBox().minX() + piece.getBoundingBox().maxX()) / 2, z = (piece.getBoundingBox().minZ() + piece.getBoundingBox().maxZ()) / 2;
         h.assertFalse(ChartStructures.of(level).in(RegionPos.of(chunk)).contains(new ChartStructures.Mark(BuiltinStructures.VILLAGE_PLAINS.location(), x, z)),
