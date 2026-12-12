@@ -179,11 +179,11 @@
   "apoc_ark.chart.under_way": "方舟在航行，前往 %s, %s",
   "apoc_ark.chart.staying": "停泊中 · 还要停 %s 才能提议",
   "apoc_ark.chart.free": "停泊中 · 可以提议下一次航行",
-  "apoc_ark.chart.vote": "投票：%s 提议开往区域 %s, %s（燃料 %s）",
+  "apoc_ark.chart.vote": "%s 提议开往区域 %s, %s（燃料 %s）",
   "apoc_ark.chart.vote_count": "%s/%s 人赞成，要 %s 人 · 还剩 %s",
   "apoc_ark.chart.vote_mine_yes": "你投了赞成",
   "apoc_ark.chart.vote_mine_no": "你投了反对",
-  "apoc_ark.chart.vote_mine_none": "你还没投：没投的算反对",
+  "apoc_ark.chart.vote_mine_none": "你还没投（没投的算反对）",
   "apoc_ark.command.fuel": "方舟的燃料：%s（每跨一个区域烧 %s）",
   "apoc_ark.command.fuel.set": "方舟的燃料设为 %s",
   "apoc_ark.structure.minecraft.village_plains": "平原村庄",
@@ -207,5 +207,9 @@
   "apoc_ark.structure.minecraft.ruined_portal_jungle": "废弃传送门",
   "apoc_ark.structure.minecraft.ruined_portal_mountain": "废弃传送门",
   "apoc_ark.structure.minecraft.ruined_portal_ocean": "废弃传送门",
-  "apoc_ark.structure.minecraft.ruined_portal_swamp": "废弃传送门"
+  "apoc_ark.structure.minecraft.ruined_portal_swamp": "废弃传送门",
+  "apoc_ark.chart.vote_yes": "赞成",
+  "apoc_ark.chart.vote_no": "反对",
+  "apoc_ark.chart.where": "%s · %s",
+  "apoc_ark.chart.departing": "启航倒计时 %s · 前往 %s, %s"
 }

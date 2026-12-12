@@ -19,11 +19,13 @@ import dev.apoc.ark.voyage.Votes;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.map.client.TerrainMapWidget;
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
@@ -74,6 +76,7 @@ public final class ChartScenes {
     static void tick(ClientTickEvent.Post event) {
         if (!ENABLED) return;
         ticks++;
+        if (MC.screen != null && stage.ordinal() > Stage.TABLE.ordinal()) cursorAside();
         switch (stage) {
             case TITLE -> {
                 if (MC.screen instanceof AccessibilityOnboardingScreen) {
@@ -160,7 +163,24 @@ public final class ChartScenes {
     private static void next(Stage to) {
         stage = to;
         ticks = 0;
+
         LOG.info("apoc-ark chart scenes: {}", to);
+    }
+
+    /**
+     * Has the game take the cursor to be in the window's corner, where no tooltip comes up: a screen opening puts it in
+     * the middle, over the map, and the window may not have the focus for the system to move it.
+     */
+    private static void cursorAside() {
+        try {
+            for (String name : new String[] {"xpos", "ypos"}) {
+                Field f = MouseHandler.class.getDeclaredField(name);
+                f.setAccessible(true);
+                f.setDouble(MC.mouseHandler, 2);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("could not move the cursor aside", e);
+        }
     }
 
     private static TerrainMapWidget map() {
@@ -194,7 +214,7 @@ public final class ChartScenes {
             if (ark.getBlockState(p).is(ArkBlocks.CHART_TABLE.get())) table = p.immutable();
         }
         if (table == null) throw new IllegalStateException("no chart table on the hull");
-        ArkVoyage.get(server).setFuel(6);
+        ArkVoyage.get(server).setFuel(20);
         player.getInventory().setItem(0, new ItemStack(ArkItems.FUEL_CANISTER.get(), 9));
         player.getInventory().setItem(1, new ItemStack(ArkItems.CHART_TABLE.get()));
         BlockPos spawn = server.overworld().getSharedSpawnPos();

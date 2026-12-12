@@ -179,11 +179,11 @@
   "apoc_ark.chart.under_way": "The ark is sailing for %s, %s",
   "apoc_ark.chart.staying": "Moored · proposals in %s",
   "apoc_ark.chart.free": "Moored · a voyage may be proposed",
-  "apoc_ark.chart.vote": "Vote: %s proposes region %s, %s (%s fuel)",
+  "apoc_ark.chart.vote": "%s proposes region %s, %s (%s fuel)",
   "apoc_ark.chart.vote_count": "%s of %s for, %s needed · %s left",
   "apoc_ark.chart.vote_mine_yes": "You voted for",
   "apoc_ark.chart.vote_mine_no": "You voted against",
-  "apoc_ark.chart.vote_mine_none": "You have not voted: not voting counts against",
+  "apoc_ark.chart.vote_mine_none": "You have not voted (counts against)",
   "apoc_ark.command.fuel": "The ark's tank holds %s fuel (%s burnt for each region crossed)",
   "apoc_ark.command.fuel.set": "The ark's tank now holds %s fuel",
   "apoc_ark.structure.minecraft.village_plains": "Plains village",
@@ -207,5 +207,9 @@
   "apoc_ark.structure.minecraft.ruined_portal_jungle": "Ruined portal",
   "apoc_ark.structure.minecraft.ruined_portal_mountain": "Ruined portal",
   "apoc_ark.structure.minecraft.ruined_portal_ocean": "Ruined portal",
-  "apoc_ark.structure.minecraft.ruined_portal_swamp": "Ruined portal"
+  "apoc_ark.structure.minecraft.ruined_portal_swamp": "Ruined portal",
+  "apoc_ark.chart.vote_yes": "For",
+  "apoc_ark.chart.vote_no": "Against",
+  "apoc_ark.chart.where": "%s · %s",
+  "apoc_ark.chart.departing": "Setting off in %s · bound for %s, %s"
 }

@@ -3,6 +3,7 @@ package dev.apoc.ark.client;
 import dev.apoc.ark.chart.ChartPayloads;
 import dev.apoc.ark.chart.ChartStructures;
 import dev.apoc.ark.client.voyage.VoyageClient;
+import dev.apoc.ark.client.voyage.VoyageHud;
 import dev.apoc.ark.landing.Bearing;
 import dev.apoc.ark.voyage.Fuel;
 import dev.apoc.ark.voyage.VoyagePlan;
@@ -44,7 +45,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
  */
 public final class ChartScreen extends UiScreen {
     private static final int WIDTH = 480, HEIGHT = 300, BESIDE = 150, ASK_EVERY = 20;
-    private static final int ARK = 0xFFE8F4FF, DESTINATION = 0xFFFFB040, PERSON = 0xFF60B0FF, CORPSE = 0xFFE04040, STRUCTURE = 0xFFE8C860;
+    private static final int ARK = 0xFFE8F4FF, DESTINATION = 0xFFFFB040, PERSON = 0xFF60B0FF, CORPSE = 0xFFE04040, STRUCTURE = 0xFFC8A0FF;
     private static final int RANGE = 0xFFE8F4FF, HOME = 0x5060B0FF, PICKED = 0x50FFFFFF, VOTED = 0x60FFB040, OUT = 0x90000000;
 
     /** A line of the list beside the map: someone on the surface, or a corpse. */
@@ -168,21 +169,21 @@ public final class ChartScreen extends UiScreen {
             if (picked != null) PacketDistributor.sendToServer(new ChartPayloads.Propose(chart.table(), picked.x(), picked.z()));
         }));
         int half = (buttons.width() - skin.gap()) / 2;
-        yes = addRenderableWidget(new UiButton(buttons.left(half), Component.translatable("apoc_ark.vote.button.yes"),
+        yes = addRenderableWidget(new UiButton(buttons.left(half), Component.translatable("apoc_ark.chart.vote_yes"),
                 b -> PacketDistributor.sendToServer(new ChartPayloads.Ballot(chart.table(), true))));
-        no = addRenderableWidget(new UiButton(buttons.right(half), Component.translatable("apoc_ark.vote.button.no"),
+        no = addRenderableWidget(new UiButton(buttons.right(half), Component.translatable("apoc_ark.chart.vote_no"),
                 b -> PacketDistributor.sendToServer(new ChartPayloads.Ballot(chart.table(), false))));
         Rect rest = beside.withoutBottom(buttons.height() + skin.gap());
         int line = font.lineHeight + 1;
-        Rect top = rest.top(Math.min(rest.height() / 2, 6 * line));
+        Rect top = rest.top(Math.min(rest.height() * 2 / 5, 7 * line));
         state = addRenderableWidget(new TextBlock(top));
         Rect below = rest.withoutTop(top.height() + skin.gap());
-        Rect list = below.bottom(Math.min(below.height() / 2, 4 * skin.rowHeight()));
+        Rect list = below.bottom(Math.min(below.height() / 2, 3 * skin.rowHeight()));
         details = addRenderableWidget(new TextBlock(below.withoutBottom(list.height() + skin.gap())));
         people = addRenderableWidget(new ScrollList<Row>(list)
                 .columns(List.of(
-                        ScrollList.Column.text(Component.empty(), 3, Row::name),
-                        ScrollList.Column.text(Component.empty(), 2, UiDraw.Align.RIGHT, Row::where)))
+                        ScrollList.Column.text(Component.empty(), 4, Row::name),
+                        ScrollList.Column.text(Component.empty(), 5, UiDraw.Align.RIGHT, Row::where)))
                 .header(false)
                 .emptyText(Component.translatable("apoc_ark.chart.nobody_down")));
         show();
@@ -211,8 +212,10 @@ public final class ChartScreen extends UiScreen {
             int side = chart.regionBlocks();
             int fromX = (int) Math.floor(view.minVisibleX() / side), toX = (int) Math.floor(view.maxVisibleX() / side);
             int fromZ = (int) Math.floor(view.minVisibleZ() / side), toZ = (int) Math.floor(view.maxVisibleZ() / side);
-            int votedX = status.vote().map(ChartPayloads.VoteView::regionX).orElse(Integer.MIN_VALUE);
-            int votedZ = status.vote().map(ChartPayloads.VoteView::regionZ).orElse(Integer.MIN_VALUE);
+            // The region voted on, or the one the ark is bound for.
+            VoyagePlan plan = VoyageClient.plan();
+            int votedX = status.vote().map(ChartPayloads.VoteView::regionX).orElse(plan == null ? Integer.MIN_VALUE : Math.floorDiv(plan.toX(), side));
+            int votedZ = status.vote().map(ChartPayloads.VoteView::regionZ).orElse(plan == null ? Integer.MIN_VALUE : Math.floorDiv(plan.toZ(), side));
             for (int cz = fromZ; cz <= toZ; cz++) {
                 for (int cx = fromX; cx <= toX; cx++) {
                     int argb = !regions.containsKey(key(cx, cz)) ? OUT
@@ -232,7 +235,8 @@ public final class ChartScreen extends UiScreen {
             if (r == null) return List.of();
             List<Component> lines = new ArrayList<>();
             lines.add(Component.translatable("apoc_ark.chart.region", r.x(), r.z(), biome(r.biome())));
-            lines.add(surveyed(r));
+            // The map says itself where nothing has been surveyed.
+            if (r.surveyed() > 0) lines.add(surveyed(r));
             if (chart.raid() && r.tier() > 0) lines.add(Component.translatable("apoc_ark.chart.tier", r.tier(), Math.round(r.miasma())));
             if (!r.structures().isEmpty()) lines.add(Component.translatable("apoc_ark.chart.structures_count", r.structures().size()));
             return lines;
@@ -286,16 +290,29 @@ public final class ChartScreen extends UiScreen {
         propose.enabledUnless(refusal());
     }
 
+    /** Which way and how far from the ark, short: "north-west · 215 m". */
     private Component where(ChartPayloads.Person p) {
-        return Bearing.of(p.x() - chart.anchorX(), p.z() - chart.anchorZ()).text();
+        Bearing b = Bearing.of(p.x() - chart.anchorX(), p.z() - chart.anchorZ());
+        return Component.translatable("apoc_ark.chart.where", b.direction(), VoyageHud.distance(b.blocks()));
     }
 
     private List<TextBlock.Line> stateLines() {
         List<TextBlock.Line> lines = new ArrayList<>();
         lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.fuel", status.fuel(), status.fuelPerRegion())));
         VoyagePlan plan = VoyageClient.plan();
-        if (status.underWay() && plan != null) {
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.under_way", plan.toX(), plan.toZ()), UiSkin.WARNING));
+        if (status.vote().isPresent()) {
+            ChartPayloads.VoteView v = status.vote().get();
+            lines.add(TextBlock.Line.gap());
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote", v.proposer(), v.regionX(), v.regionZ(), v.fuel()), UiSkin.TITLE));
+            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote_count", v.yes().size(), v.online(), v.online() / 2 + 1, clock(v.ticksLeft()))));
+            lines.add(TextBlock.Line.of(Component.translatable(v.mine() > 0 ? "apoc_ark.chart.vote_mine_yes" : v.mine() < 0 ? "apoc_ark.chart.vote_mine_no"
+                    : "apoc_ark.chart.vote_mine_none"), v.mine() == 0 ? UiSkin.WARNING : UiSkin.MUTED));
+        } else if (status.underWay() && plan != null) {
+            double now = VoyageClient.time();
+            Component line = plan.phase(now) == VoyagePlan.Phase.DEPARTING
+                    ? Component.translatable("apoc_ark.chart.departing", clock((long) Math.ceil(plan.departs() - now)), plan.toX(), plan.toZ())
+                    : Component.translatable("apoc_ark.chart.under_way", plan.toX(), plan.toZ());
+            lines.add(TextBlock.Line.of(line, UiSkin.WARNING));
         } else if (status.underWay()) {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.voyage.already"), UiSkin.WARNING));
         } else if (status.stayLeft() > 0) {
@@ -303,13 +320,6 @@ public final class ChartScreen extends UiScreen {
         } else {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.free"), UiSkin.MUTED));
         }
-        status.vote().ifPresent(v -> {
-            lines.add(TextBlock.Line.gap());
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote", v.proposer(), v.regionX(), v.regionZ(), v.fuel()), UiSkin.TITLE));
-            lines.add(TextBlock.Line.of(Component.translatable("apoc_ark.chart.vote_count", v.yes().size(), v.online(), v.online() / 2 + 1, clock(v.ticksLeft()))));
-            lines.add(TextBlock.Line.of(Component.translatable(v.mine() > 0 ? "apoc_ark.chart.vote_mine_yes" : v.mine() < 0 ? "apoc_ark.chart.vote_mine_no"
-                    : "apoc_ark.chart.vote_mine_none"), v.mine() == 0 ? UiSkin.WARNING : UiSkin.MUTED));
-        });
         return lines;
     }
 

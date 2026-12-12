@@ -52,7 +52,7 @@ public final class VoyageHud {
     }
 
     /** A distance in blocks, as metres or, from a kilometre on, kilometres to a tenth. */
-    static Component distance(double blocks) {
+    public static Component distance(double blocks) {
         if (blocks < 1000) return Component.translatable("apoc_ark.voyage.hud.metres", Math.round(blocks));
         return Component.translatable("apoc_ark.voyage.hud.kilometres", String.format(Locale.ROOT, "%.1f", blocks / 1000));
     }
