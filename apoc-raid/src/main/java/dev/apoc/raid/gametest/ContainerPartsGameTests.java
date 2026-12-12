@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -33,6 +34,7 @@ import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.BlockHitResult;
@@ -208,6 +210,115 @@ public final class ContainerPartsGameTests {
         h.assertTrue(SearchableBlocks.kindAt(level, alone, furnace).isEmpty(), "a blast furnace on a smoker facing another way searches");
         level.setBlock(alone.below(), smoker, Block.UPDATE_ALL);
         h.assertTrue(FIXED.equals(SearchableBlocks.kindAt(level, alone, furnace).orElse(null)), "a blast furnace on its smoker does not search");
+        h.succeed();
+    }
+
+    /**
+     * A part is of its main block's kind, whatever rule named the part: a lectern on a furnace, which one GameTest rule
+     * makes {@code gametest/fixed} and another names the lectern of as junk. Used by turns, the two halves open the one
+     * search, never cleared and rolled again.
+     */
+    @GameTest(template = EMPTY)
+    public static void aPartIsOfItsMainBlocksKind(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos furnace = new BlockPos(1, 1, 1), lectern = new BlockPos(1, 2, 1);
+        h.setBlock(furnace, Blocks.FURNACE.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.setBlock(lectern, Blocks.LECTERN.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.assertTrue(FIXED.equals(SearchableBlocks.kindAt(level, h.absolutePos(lectern), h.getBlockState(lectern)).orElse(null)),
+                "the lectern searches as " + SearchableBlocks.kindAt(level, h.absolutePos(lectern), h.getBlockState(lectern)));
+        SearchState search = opened(h, List.of(h.absolutePos(furnace))).getFirst();
+        h.assertTrue(search != null && search.size() > 0, "the furnace opened " + search);
+        // A mark a new roll would wipe out.
+        search.setItem(0, new ItemStack(Items.SPONGE));
+        List<SearchState> opened = opened(h, List.of(h.absolutePos(lectern), h.absolutePos(furnace), h.absolutePos(lectern)));
+        h.assertTrue(opened.stream().allMatch(o -> o == search), "the halves opened " + opened);
+        h.assertTrue(search.item(0).is(Items.SPONGE), "using the halves by turns rolled it again");
+        h.succeed();
+    }
+
+    /** A part goes only with the main block its data names: a stonecutter beside a smoker (another container) is nothing. */
+    @GameTest(template = EMPTY)
+    public static void aLoneHalfGoesWithNothing(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        // Facing north, a stonecutter's main block is east of it.
+        BlockPos cutter = new BlockPos(1, 1, 1);
+        h.setBlock(cutter, Blocks.STONECUTTER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.setBlock(new BlockPos(2, 1, 1), Blocks.SMOKER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.setBlock(new BlockPos(0, 1, 1), Blocks.SMOKER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.assertTrue(SearchableBlocks.kindAt(level, h.absolutePos(cutter), h.getBlockState(cutter)).isEmpty(), "a stonecutter between smokers searches");
+        h.assertTrue(opened(h, List.of(h.absolutePos(cutter))).getFirst() == null, "a stonecutter between smokers opened a search");
+        h.succeed();
+    }
+
+    /**
+     * Two pairs side by side in a row (stonecutter, loom, stonecutter, loom) pair as built, also put up as a structure
+     * turned and mirrored every way, which puts each loom on the other side of its stonecutter.
+     */
+    @GameTest(template = ARENA, timeoutTicks = 200)
+    public static void aRowOfPairsPairsAsBuilt(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockState cutter = Blocks.STONECUTTER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        BlockState loom = Blocks.LOOM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        // Facing north, each stonecutter's loom is east of it.
+        for (int x = 0; x < 4; x++) h.setBlock(new BlockPos(x, 1, 1), x % 2 == 0 ? cutter : loom);
+        StructureTemplate template = template(h, new BlockPos(0, 1, 1), new Vec3i(4, 1, 1));
+        BlockPos at = h.absolutePos(new BlockPos(8, 1, 8));
+        for (Mirror mirror : Mirror.values()) {
+            for (Rotation rotation : Rotation.values()) {
+                // Each in the middle of a cleared arena, so no other row runs on into it.
+                for (BlockPos p : BlockPos.betweenClosed(h.absolutePos(new BlockPos(0, 1, 0)), h.absolutePos(new BlockPos(16, 1, 16)))) {
+                    level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                }
+                StructurePlaceSettings settings = new StructurePlaceSettings().setMirror(mirror).setRotation(rotation);
+                template.placeInWorld(level, at, at, settings, RandomSource.create(0), Block.UPDATE_CLIENTS);
+                String how = mirror + ", " + rotation;
+                for (int pair = 0; pair < 2; pair++) {
+                    BlockPos part = StructureTemplate.calculateRelativePosition(settings, new BlockPos(2 * pair, 0, 0)).offset(at);
+                    BlockPos main = StructureTemplate.calculateRelativePosition(settings, new BlockPos(2 * pair + 1, 0, 0)).offset(at);
+                    SearchState opened = opened(h, List.of(part)).getFirst();
+                    WorldContainers.Pile pile = level.getChunkAt(main).getData(SearchableBlocks.DATA).pile(main, level.getBlockState(main));
+                    h.assertTrue(pile != null && opened == pile.search(), "after " + how + " stonecutter " + pair + " opened " + opened + ", not its loom's");
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    /**
+     * A part opens its main block's search only where the player may use the main block too: not past the world border.
+     * Raid's 2x2 crate likewise. In a batch of its own, as it moves the world border.
+     */
+    @GameTest(template = ARENA, batch = "apoc_raid_world_border")
+    public static void partsOpenOnlyWhereTheMainBlockMayBeUsed(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        // Facing north: a stonecutter's loom is east of it; a crate's part 1 is west of its main block.
+        BlockPos loom = new BlockPos(8, 1, 4), cutter = new BlockPos(7, 1, 4), crate = new BlockPos(8, 1, 10);
+        h.setBlock(loom, Blocks.LOOM.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        h.setBlock(cutter, Blocks.STONECUTTER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH));
+        BlockState large = Loot.LARGE_BLOCK.get().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.NORTH);
+        BlockPos main = h.absolutePos(crate);
+        for (int part = 0; part < 4; part++) level.setBlock(LargeContainerBlock.partPos(main, Direction.NORTH, part), large.setValue(LargeContainerBlock.PART, part), Block.UPDATE_ALL);
+        WorldBorder border = level.getWorldBorder();
+        double x = border.getCenterX(), z = border.getCenterZ(), size = border.getSize();
+        ServerPlayer player = RaidTestPlayers.at(h, 7.5, 1, 7.5);
+        try {
+            player.setGameMode(GameType.SURVIVAL);
+            h.assertTrue(click(player, level, h.absolutePos(cutter)) != null, "inside the border the stonecutter did not open");
+            player.closeContainer();
+            // The border runs between the stonecutter and the loom, and between the crate's part 1 and main block.
+            BlockPos edge = h.absolutePos(loom);
+            border.setCenter(edge.getX() - 32, edge.getZ() + 0.5);
+            border.setSize(64);
+            h.assertFalse(border.isWithinBounds(edge) || !border.isWithinBounds(h.absolutePos(cutter)), "the border is not between them");
+            h.assertTrue(click(player, level, h.absolutePos(cutter)) == null, "the stonecutter opened its loom's search past the border");
+            h.assertFalse(SearchableBlocks.mayOpen(player, level, h.absolutePos(cutter), h.getBlockState(cutter)), "past the border it may be opened");
+            BlockPos side = LargeContainerBlock.partPos(main, Direction.NORTH, 1);
+            h.assertTrue(click(player, level, side) == null, "the crate opened past the border");
+        } finally {
+            border.setCenter(x, z);
+            border.setSize(size);
+            RaidTestPlayers.leave(player);
+        }
         h.succeed();
     }
 

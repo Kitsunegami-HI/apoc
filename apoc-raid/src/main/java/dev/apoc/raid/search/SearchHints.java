@@ -10,7 +10,10 @@ import dev.apoc.raid.loot.SearchContainerBlock;
 import dev.apoc.raid.loot.world.SearchableBlocks;
 import io.netty.buffer.ByteBuf;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -24,9 +27,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.entity.PartEntity;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
@@ -36,8 +43,10 @@ import net.neoforged.neoforge.network.handling.IPayloadContext;
  * what it is called, whether they have searched it all; to a creative player, also a container's loot marks. The server
  * knows: what data makes searchable, where (the risk zone), whose it is, how far it has been searched. The client asks
  * once when the crosshair comes onto something that may be searchable ({@link Ask}), and draws the answer
- * ({@link Answer}); nothing is sent while it stays.
+ * ({@link Answer}); nothing is sent while it stays. A player asking more than {@link #ASKS_PER_TICK} times in a tick is
+ * not answered, and answering reads only loaded chunks.
  */
+@EventBusSubscriber(modid = ApocRaid.MODID)
 public final class SearchHints {
     /** How much farther than they can reach a player may ask about. */
     private static final double SLACK = 2;
@@ -121,7 +130,35 @@ public final class SearchHints {
                 .playToClient(Answer.TYPE, Answer.STREAM_CODEC, (answer, context) -> context.enqueueWork(() -> clientHandler.accept(answer))));
     }
 
+    /** The most questions a player may ask in a server tick; the rest are dropped unanswered. */
+    public static final int ASKS_PER_TICK = 4;
+    /** By player: the tick they last asked in, and how many times then. */
+    private static final Map<UUID, long[]> ASKED = new ConcurrentHashMap<>();
+
+    /**
+     * Whether {@code player} may ask once more this tick (counting it): at most {@link #ASKS_PER_TICK}. Asked on the
+     * network thread, before any work is queued. Public for the GameTests.
+     */
+    public static boolean mayAsk(Player player) {
+        if (player.getServer() == null) return false;
+        long tick = player.getServer().getTickCount();
+        long[] asked = ASKED.computeIfAbsent(player.getUUID(), id -> new long[] {tick, 0});
+        synchronized (asked) {
+            if (asked[0] != tick) {
+                asked[0] = tick;
+                asked[1] = 0;
+            }
+            return ++asked[1] <= ASKS_PER_TICK;
+        }
+    }
+
+    @SubscribeEvent
+    static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        ASKED.remove(event.getEntity().getUUID());
+    }
+
     private static void ask(Ask ask, IPayloadContext context) {
+        if (!mayAsk(context.player())) return;
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
             Target target = ask.target();
@@ -137,15 +174,17 @@ public final class SearchHints {
         BlockState state = level.getBlockState(pos);
         boolean creative = player.isCreative();
         if (state.getBlock() instanceof SearchContainerBlock block) {
-            // A crate left without its partners is none: it goes when used.
+            // Nothing beyond loaded chunks is read. A crate left without its partners is none: it goes when used.
+            if (!block.reach(pos, state).stream().allMatch(level::isLoaded)) return Hint.NONE;
             LootContainerBlockEntity container = block.container(level, pos, state);
-            if (container == null) return Hint.NONE;
+            if (container == null || !level.mayInteract(player, container.getBlockPos())) return Hint.NONE;
             BlockPos at = container.getBlockPos();
             State searched = container.searchedBy(player, RegionQuery.get().at(level, at)) ? State.SEARCHED : State.SEARCH;
             return new Hint(searched, Optional.of(ContainerType.name(container.type())),
                     creative ? Optional.of(container.marks().describe(level, at)) : Optional.empty());
         }
-        Optional<ResourceLocation> here = SearchableBlocks.kindAt(level, pos, state);
+        // As a use would: only what this player may open here (SearchableBlocks reads loaded chunks only).
+        Optional<ResourceLocation> here = SearchableBlocks.mayOpen(player, level, pos, state) ? SearchableBlocks.kindAt(level, pos, state) : Optional.empty();
         Optional<ResourceLocation> kind = here.isPresent() ? here : creative ? SearchableBlocks.kindAnywhere(level, pos, state) : Optional.empty();
         if (kind.isEmpty()) return Hint.NONE;
         State searched = here.isEmpty() ? State.ELSEWHERE : SearchableBlocks.searchedBy(player, level, pos, state) ? State.SEARCHED : State.SEARCH;

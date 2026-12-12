@@ -1,0 +1,5 @@
+{
+  "blocks": ["minecraft:furnace"],
+  "type": "apoc_raid:gametest/fixed",
+  "dimensions": ["minecraft:overworld"]
+}

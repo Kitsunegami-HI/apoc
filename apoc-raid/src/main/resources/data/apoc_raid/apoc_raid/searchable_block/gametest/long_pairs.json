@@ -2,5 +2,5 @@
   "blocks": ["minecraft:loom"],
   "type": "apoc_raid:gametest/fixed",
   "dimensions": ["minecraft:overworld"],
-  "parts": [{ "block": "minecraft:stonecutter", "main": "left" }]
+  "parts": [{ "block": "minecraft:stonecutter", "main": "minecraft:loom", "side": "left" }]
 }

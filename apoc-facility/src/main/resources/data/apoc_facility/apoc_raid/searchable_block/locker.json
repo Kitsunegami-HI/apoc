@@ -6,6 +6,6 @@
   ],
   "type": "apoc_raid:locker",
   "parts": [
-    { "block": "apoc_facility:tall_locker_top", "main": "down" }
+    { "block": "apoc_facility:tall_locker_top", "main": "apoc_facility:tall_locker_bottom", "side": "down" }
   ]
 }

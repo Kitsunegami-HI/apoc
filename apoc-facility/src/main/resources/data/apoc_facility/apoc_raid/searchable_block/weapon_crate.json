@@ -5,6 +5,6 @@
   ],
   "type": "apoc_raid:weapon_crate",
   "parts": [
-    { "block": "apoc_facility:weapon_case_right", "main": "left" }
+    { "block": "apoc_facility:weapon_case_right", "main": "apoc_facility:weapon_case_left", "side": "left" }
   ]
 }

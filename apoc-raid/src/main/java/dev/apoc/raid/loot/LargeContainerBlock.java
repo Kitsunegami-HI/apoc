@@ -112,6 +112,13 @@ public class LargeContainerBlock extends SearchContainerBlock {
         return state.is(this) && state.getValue(FACING) == facing && state.getValue(PART) == part;
     }
 
+    @Override
+    public List<BlockPos> reach(BlockPos pos, BlockState state) {
+        BlockPos main = mainPos(pos, state);
+        Direction facing = state.getValue(FACING);
+        return List.of(main, partPos(main, facing, 1), partPos(main, facing, 2), partPos(main, facing, 3));
+    }
+
     /** The main block, then the others that are there. */
     @Override
     public List<BlockPos> blocksOf(BlockGetter level, BlockPos pos, BlockState state) {

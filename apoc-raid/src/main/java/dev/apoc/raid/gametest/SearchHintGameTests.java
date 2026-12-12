@@ -193,6 +193,38 @@ public final class SearchHintGameTests {
         h.succeed();
     }
 
+    /** A player is answered a few times a tick at most; the rest go unanswered, and the next tick they may ask again. */
+    @GameTest(template = EMPTY)
+    public static void asksAreRationed(GameTestHelper h) {
+        ServerPlayer player = survivor(h, 1.5, 1, 1.5);
+        for (int i = 0; i < SearchHints.ASKS_PER_TICK; i++) h.assertTrue(SearchHints.mayAsk(player), "ask " + i + " was dropped");
+        h.assertFalse(SearchHints.mayAsk(player), "one ask too many was answered");
+        h.runAfterDelay(1, () -> {
+            try {
+                h.assertTrue(SearchHints.mayAsk(player), "the next tick the player may not ask");
+            } finally {
+                RaidTestPlayers.leave(player);
+            }
+            h.succeed();
+        });
+    }
+
+    /** Asked of a block in a chunk not loaded, the answer is nothing, and the chunk stays unloaded. */
+    @GameTest(template = EMPTY)
+    public static void nothingUnloadedIsLoaded(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ServerPlayer player = survivor(h, 1.5, 1, 1.5);
+        try {
+            BlockPos far = h.absolutePos(new BlockPos(1, 1, 1)).offset(20_000, 0, 0);
+            h.assertFalse(level.isLoaded(far), "the far block is loaded already");
+            h.assertTrue(SearchHints.at(player, far).state() == SearchHints.State.NONE, "a block not loaded is told of");
+            h.assertFalse(level.isLoaded(far), "asking loaded the far block's chunk");
+        } finally {
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
     /** A monster's corpse is to search, then searched; nothing once it is gone. */
     @GameTest(template = EMPTY)
     public static void mobCorpses(GameTestHelper h) {

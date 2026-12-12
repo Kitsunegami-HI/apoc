@@ -63,6 +63,14 @@ public abstract class SearchContainerBlock extends BaseEntityBlock implements Si
         return List.of(pos);
     }
 
+    /**
+     * Where the container {@code state} at {@code pos} is of may have blocks, from the state alone (nothing is read):
+     * its own; a large one's four. Who must not load chunks checks these are loaded before asking any more.
+     */
+    public List<BlockPos> reach(BlockPos pos, BlockState state) {
+        return List.of(pos);
+    }
+
     /** The container that opens when {@code pos} is used: its own block entity, or for a large one its main block's. */
     public @Nullable LootContainerBlockEntity container(Level level, BlockPos pos, BlockState state) {
         return level.getBlockEntity(pos) instanceof LootContainerBlockEntity container ? container : null;
@@ -73,7 +81,8 @@ public abstract class SearchContainerBlock extends BaseEntityBlock implements Si
         if (player.isSpectator()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         LootContainerBlockEntity container = container(level, pos, state);
-        if (player instanceof ServerPlayer serverPlayer && container != null) container.open(serverPlayer);
+        // A large one's main block may stand where the player may not use things (past the world border).
+        if (player instanceof ServerPlayer serverPlayer && container != null && level.mayInteract(player, container.getBlockPos())) container.open(serverPlayer);
         return InteractionResult.CONSUME;
     }
 

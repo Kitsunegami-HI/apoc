@@ -120,7 +120,8 @@ public final class ContainerPropGameTests {
 
     /**
      * Every part facility's searchable-block data names stands, in every structure facility has, where the data says its
-     * main block is: one of the blocks of the same file, facing the same way.
+     * main block is ({@code side}, as written): the block its {@code main} names, which is one of the blocks of the same
+     * file, facing the same way.
      */
     @GameTest(template = EMPTY, timeoutTicks = 200)
     public static void pairsStandAsTheDataSays(GameTestHelper h) throws IOException {
@@ -147,7 +148,9 @@ public final class ContainerPropGameTests {
             for (JsonElement p : entry.getAsJsonArray("parts")) {
                 parts++;
                 Block part = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("block").getAsString()));
-                String side = p.getAsJsonObject().get("main").getAsString();
+                Block named = BuiltInRegistries.BLOCK.get(ResourceLocation.parse(p.getAsJsonObject().get("main").getAsString()));
+                String side = p.getAsJsonObject().get("side").getAsString();
+                h.assertTrue(mains.contains(named), part + "'s main block " + named + " is none of its file's blocks " + mains);
                 for (StructureTemplate template : templates) {
                     Map<BlockPos, BlockState> states = new HashMap<>();
                     for (Block block : mains.contains(part) ? mains : java.util.stream.Stream.concat(mains.stream(), java.util.stream.Stream.of(part)).toList()) {
@@ -161,7 +164,7 @@ public final class ContainerPropGameTests {
                         Direction facing = e.getValue().getValue(BlockStateProperties.HORIZONTAL_FACING);
                         BlockPos main = main(e.getKey(), facing, side);
                         BlockState there = main == null ? null : states.get(main);
-                        h.assertTrue(there != null && mains.contains(there.getBlock())
+                        h.assertTrue(there != null && there.is(named)
                                 && there.getValue(BlockStateProperties.HORIZONTAL_FACING) == facing, part + " at " + e.getKey() + " facing " + facing
                                 + " has no main block " + side + " of it, but " + there);
                     }

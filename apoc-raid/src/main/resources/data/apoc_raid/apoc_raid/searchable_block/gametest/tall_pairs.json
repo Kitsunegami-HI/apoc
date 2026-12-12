@@ -2,5 +2,5 @@
   "blocks": ["minecraft:smoker"],
   "type": "apoc_raid:gametest/fixed",
   "dimensions": ["minecraft:overworld"],
-  "parts": [{ "block": "minecraft:blast_furnace", "main": "down" }]
+  "parts": [{ "block": "minecraft:blast_furnace", "main": "minecraft:smoker", "side": "down" }]
 }
