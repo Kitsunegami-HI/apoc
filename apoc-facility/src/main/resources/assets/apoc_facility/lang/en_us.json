@@ -104,6 +104,9 @@
   "block.apoc_facility.first_aid_kit": "Portable First-Aid Kit",
   "block.apoc_facility.steel_footlocker": "Barracks Steel Footlocker",
   "block.apoc_facility.heavy_machine_gun": "Tripod Heavy Machine Gun",
+  "block.apoc_facility.ark_aa_turret": "Ark Twin AA Ball Turret",
+  "block.apoc_facility.ark_aa_turret_underslung": "Ark Underslung AA Ball Turret",
+  "block.apoc_facility.ark_aa_turret_part": "Ark AA Ball Turret",
   "block.apoc_facility.mortar": "Field Mortar Emplacement",
   "block.apoc_facility.auto_turret": "Automated Sentry Turret",
   "block.apoc_facility.searchlight": "Heavy Watchtower Searchlight",
@@ -180,5 +183,13 @@
   "death.attack.apoc_facility.machine_gun.item": "%1$s was cut down by %2$s with a heavy machine gun",
   "entity.apoc_facility.gun_seat": "Heavy Machine Gun",
   "subtitles.apoc_facility.machine_gun.fire": "Heavy machine gun fires",
-  "subtitles.apoc_facility.machine_gun.empty": "Heavy machine gun clicks"
+  "subtitles.apoc_facility.machine_gun.empty": "Heavy machine gun clicks",
+  "apoc_facility.aa_turret.heat": "HEAT %s%%",
+  "apoc_facility.aa_turret.overheat": "OVERHEAT",
+  "death.attack.apoc_facility.aa_turret": "%1$s was shredded by anti-aircraft fire",
+  "death.attack.apoc_facility.aa_turret.player": "%1$s was shot down by %2$s",
+  "death.attack.apoc_facility.aa_turret.item": "%1$s was shot down by %2$s",
+  "entity.apoc_facility.ball_turret_seat": "Ark AA Turret Seat",
+  "subtitles.apoc_facility.aa_turret.fire": "AA turret fires",
+  "subtitles.apoc_facility.aa_turret.overheat": "AA turret overheats"
 }

@@ -40,6 +40,10 @@ public final class MachineGunClient {
 
     private MachineGunClient() {}
 
+    static SpriteSet flash() {
+        return flash;
+    }
+
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(FixedWeapons.SEAT.get(), NoopRenderer::new);

@@ -28,17 +28,28 @@ public final class FixedWeapons {
     public static final ResourceLocation ACTION = ApocFacility.id("use_fixed_weapon");
     /** What its noise is ({@link dev.apoc.lib.event.NoiseEvent}). */
     public static final ResourceLocation NOISE = ApocFacility.id("machine_gun");
+    public static final ResourceLocation AA_NOISE = ApocFacility.id("aa_turret");
     public static final ResourceKey<DamageType> MACHINE_GUN_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("machine_gun"));
+    public static final ResourceKey<DamageType> AA_TURRET_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("aa_turret"));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<MachineGunBlockEntity>> MACHINE_GUN = BLOCK_ENTITIES.register("heavy_machine_gun",
             () -> BlockEntityType.Builder.of(MachineGunBlockEntity::new, MilitaryBlocks.HEAVY_MACHINE_GUN.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<BallTurretBlockEntity>> BALL_TURRET = BLOCK_ENTITIES.register("ark_aa_turret",
+            () -> BlockEntityType.Builder.of(BallTurretBlockEntity::new,
+                    MilitaryBlocks.ARK_AA_TURRET.get(), MilitaryBlocks.ARK_AA_TURRET_UNDERSLUNG.get()).build(null));
     public static final Supplier<EntityType<GunSeat>> SEAT = ENTITIES.register("gun_seat",
             () -> EntityType.Builder.<GunSeat>of(GunSeat::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
                     .clientTrackingRange(10).build(ApocFacility.MODID + ":gun_seat"));
+    public static final Supplier<EntityType<BallTurretSeat>> BALL_TURRET_SEAT = ENTITIES.register("ball_turret_seat",
+            () -> EntityType.Builder.<BallTurretSeat>of(BallTurretSeat::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(10).build(ApocFacility.MODID + ":ball_turret_seat"));
     public static final DeferredHolder<SoundEvent, SoundEvent> FIRE = sound("machine_gun.fire");
     /** The trigger pulled with nothing in it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> EMPTY = sound("machine_gun.empty");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AA_FIRE = sound("aa_turret.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> AA_OVERHEAT = sound("aa_turret.overheat");
     public static final Supplier<SimpleParticleType> MUZZLE_FLASH = PARTICLES.register("muzzle_flash", () -> new SimpleParticleType(true));
 
     private FixedWeapons() {}

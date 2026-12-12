@@ -47,13 +47,38 @@ public final class WeaponPayloads {
         }
     }
 
+    /**
+     * An AA ball turret round was fired.
+     *
+     * @param seat  the {@link BallTurretSeat} of who fired it
+     * @param block whether a block stopped it at {@code end}
+     * @param flak  whether a flak burst should be shown at {@code end}
+     * @param left  whether the left barrel fired
+     */
+    public record TurretShot(int seat, Vec3 muzzle, Vec3 end, boolean block, boolean flak, boolean left) implements CustomPacketPayload {
+        public static final Type<TurretShot> TYPE = new Type<>(ApocFacility.id("turret_shot"));
+        public static final StreamCodec<FriendlyByteBuf, TurretShot> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, TurretShot::seat, VEC3, TurretShot::muzzle, VEC3, TurretShot::end,
+                ByteBufCodecs.BOOL, TurretShot::block, ByteBufCodecs.BOOL, TurretShot::flak, ByteBufCodecs.BOOL, TurretShot::left,
+                TurretShot::new);
+
+        @Override
+        public Type<TurretShot> type() {
+            return TYPE;
+        }
+    }
+
     /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("1");
         r.playToServer(Trigger.TYPE, Trigger.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> {
-            if (ctx.player() instanceof ServerPlayer gunner && gunner.getVehicle() instanceof GunSeat seat) seat.pull(gunner, p.held());
+            if (!(ctx.player() instanceof ServerPlayer gunner)) return;
+            if (gunner.getVehicle() instanceof GunSeat seat) seat.pull(gunner, p.held());
+            else if (gunner.getVehicle() instanceof BallTurretSeat seat) seat.pull(gunner, p.held());
         }));
         r.playToClient(Shot.TYPE, Shot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.facility.client.weapon.MachineGunClient.shot(p)));
+        r.playToClient(TurretShot.TYPE, TurretShot.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.facility.client.weapon.BallTurretClient.shot(p)));
     }
 }

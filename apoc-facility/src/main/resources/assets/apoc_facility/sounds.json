@@ -6,5 +6,16 @@
   "machine_gun.empty": {
     "subtitle": "subtitles.apoc_facility.machine_gun.empty",
     "sounds": [{"name": "minecraft:block.dispenser.fail", "type": "event"}]
+  },
+  "aa_turret.fire": {
+    "subtitle": "subtitles.apoc_facility.aa_turret.fire",
+    "sounds": [
+      {"name": "minecraft:entity.firework_rocket.blast", "type": "event", "pitch": 0.7},
+      {"name": "minecraft:block.anvil.place", "type": "event", "pitch": 0.55, "volume": 0.4}
+    ]
+  },
+  "aa_turret.overheat": {
+    "subtitle": "subtitles.apoc_facility.aa_turret.overheat",
+    "sounds": [{"name": "minecraft:block.fire.extinguish", "type": "event", "pitch": 0.85}]
   }
 }
