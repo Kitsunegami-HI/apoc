@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "apoc_facility:block/hospital_dado_tile"
+    }
+  }
+}

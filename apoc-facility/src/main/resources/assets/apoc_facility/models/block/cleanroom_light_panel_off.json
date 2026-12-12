@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/cleanroom_light_panel_off",
+    "f": "apoc_facility:block/cleanroom_light_panel_off",
+    "m": "apoc_facility:block/brushed_aluminum"
+  },
+  "elements": [
+    {
+      "from": [1, 14, 1],
+      "to": [15, 16, 15],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#f"
+        }
+      }
+    }
+  ]
+}

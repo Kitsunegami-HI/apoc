@@ -1,6 +1,7 @@
 package dev.apoc.facility.client;
 
 import dev.apoc.facility.ApocFacility;
+import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
 import dev.apoc.fx.client.light.Flicker;
@@ -23,6 +24,9 @@ public final class LampLights {
             lamp(MilitaryBlocks.EMERGENCY_BEACON.get(), 0xFF3020, 0.92f, 0.6f);
             lamp(MilitaryBlocks.INDUSTRIAL_LAMP.get(), 0xFFFFFF, 0, 0);
             lamp(MilitaryBlocks.FLOODLIGHT.get(), 0xFFFFFF, 0, 0);
+            lamp(MedicalBlocks.CLEANROOM_LIGHT_PANEL.get(), 0xE8FAFF, 0.18f, 0.15f);
+            lamp(MedicalBlocks.BIO_SPECIMEN_TANK.get(), 0x20F0D8, 0.78f, 0.55f);
+            lamp(MedicalBlocks.XRAY_LIGHTBOX.get(), 0xB8ECFF, 0.45f, 0.25f);
         });
     }
 

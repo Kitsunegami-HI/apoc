@@ -1,0 +1,41 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/pharmacy_cabinet_empty",
+    "f": "apoc_facility:block/pharmacy_cabinet_empty",
+    "w": "apoc_facility:block/cleanroom_wall_panel",
+    "m": "apoc_facility:block/brushed_aluminum"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 8, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#apoc_facility:block/pharmacy_cabinet_empty"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#apoc_facility:block/pharmacy_cabinet_empty"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#w"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#m"
+        }
+      }
+    }
+  ]
+}

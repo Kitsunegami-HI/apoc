@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "apoc_facility:block/clinical_tile",
+    "side": "apoc_facility:block/clinical_tile",
+    "top": "apoc_facility:block/clinical_tile"
+  }
+}

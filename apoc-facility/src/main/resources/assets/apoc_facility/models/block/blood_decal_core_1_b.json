@@ -1,0 +1,62 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/blood_decal",
+    "b": "apoc_facility:block/blood_decal"
+  },
+  "elements": [
+    {
+      "from": [6.85, 0.02, 5.85],
+      "to": [11.4, 0.05, 11.45],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [9.12, 0.02, 8.65],
+        "axis": "y",
+        "angle": -45.0
+      }
+    },
+    {
+      "from": [1.69, 0.035, 6.37],
+      "to": [8.66, 0.065, 10.95],
+      "faces": {
+        "up": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [8, 8, 16, 16],
+          "texture": "#b"
+        }
+      },
+      "rotation": {
+        "origin": [5.17, 0.035, 8.66],
+        "axis": "y",
+        "angle": 45.0
+      }
+    },
+    {
+      "from": [8.15, 0.05, 7.78],
+      "to": [14.66, 0.08, 12.27],
+      "faces": {
+        "up": {
+          "uv": [0, 0, 8, 8],
+          "texture": "#b"
+        },
+        "down": {
+          "uv": [0, 0, 8, 8],
+          "texture": "#b"
+        }
+      }
+    }
+  ],
+  "render_type": "minecraft:cutout"
+}

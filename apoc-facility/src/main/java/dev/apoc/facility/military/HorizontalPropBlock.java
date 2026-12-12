@@ -102,7 +102,11 @@ public class HorizontalPropBlock extends Block implements SimpleWaterloggedBlock
         TOILET("toilet", Block.box(3, 0, 2, 13, 15, 16)),
         WARDROBE("wardrobe", Block.box(0, 0, 1, 16, 16, 16)),
         WALL_PIPES("wall_pipes", Block.box(0, 1, 13.5, 16, 15, 16)),
-        CABLE_TRAY("cable_tray", Block.box(0, 11, 9, 16, 16, 16));
+        CABLE_TRAY("cable_tray", Block.box(0, 11, 9, 16, 16, 16)),
+        GURNEY("gurney", Block.box(1, 0, 0, 15, 13, 16)),
+        A_FRAME("a_frame", Block.box(2, 0, 3, 14, 14, 13)),
+        CEILING_PANEL("ceiling_panel", Block.box(1, 14, 1, 15, 16, 15)),
+        DECON_ARCH("decon_arch", Shapes.or(Block.box(0, 0, 4, 2, 16, 12), Block.box(14, 0, 4, 16, 16, 12), Block.box(0, 14, 4, 16, 16, 12)));
 
         public static final Codec<ShapePreset> CODEC = StringRepresentable.fromEnum(ShapePreset::values);
         private final String name;

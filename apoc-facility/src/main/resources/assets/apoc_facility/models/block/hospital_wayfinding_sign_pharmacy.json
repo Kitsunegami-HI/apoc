@@ -1,0 +1,40 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/hospital_wayfinding_sign_pharmacy",
+    "s": "apoc_facility:block/hospital_wayfinding_sign_pharmacy",
+    "d": "apoc_facility:block/brushed_aluminum"
+  },
+  "elements": [
+    {
+      "from": [1, 2, 15],
+      "to": [15, 14, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#s"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#d"
+        }
+      }
+    }
+  ]
+}

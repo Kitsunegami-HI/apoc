@@ -3,6 +3,7 @@ package dev.apoc.facility.military;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.light.LampBlock;
 import dev.apoc.facility.light.LampKind;
+import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.weapon.HeavyMachineGunBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -385,7 +386,9 @@ public final class MilitaryBlocks {
             () -> BlockEntityType.Builder.of(ContainerShellBlockEntity::new, EQUIPMENT_CRATE.get(), AMMO_CRATE.get(), WEAPON_CASE_LEFT.get(),
                     WEAPON_CASE_RIGHT.get(), TRANSIT_CASE.get(), TALL_LOCKER_BOTTOM.get(), TALL_LOCKER_TOP.get(), RATION_BOX.get(),
                     FIRST_AID_KIT.get(), STEEL_FOOTLOCKER.get(), AMMO_SHELF.get(), MEDICINE_CABINET.get(), STEEL_WARDROBE.get(),
-                    INDUSTRIAL_SHELF.get()).build(null));
+                    INDUSTRIAL_SHELF.get(),
+                    MedicalBlocks.PHARMACY_GLASS_CABINET.get(), MedicalBlocks.MEDICAL_REFRIGERATOR.get(),
+                    MedicalBlocks.CRASH_CART.get(), MedicalBlocks.MEDICAL_FILE_CABINET.get()).build(null));
 
     private MilitaryBlocks() {}
 

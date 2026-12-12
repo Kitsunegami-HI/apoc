@@ -25,6 +25,15 @@
     "apoc_facility:searchlight",
     "apoc_facility:mast_pole",
     "apoc_facility:mast_head",
-    "apoc_facility:surgical_lamp"
+    "apoc_facility:surgical_lamp",
+    "apoc_facility:quarantine_tarp",
+    "apoc_facility:quarantine_tarp_roof",
+    "apoc_facility:biohazard_banner_tarp",
+    "apoc_facility:ward_curtain",
+    "apoc_facility:quarantine_strip_curtain",
+    "apoc_facility:retractable_belt_post",
+    "apoc_facility:caution_a_frame",
+    "apoc_facility:cleanroom_light_panel",
+    "apoc_facility:xray_lightbox"
   ]
 }

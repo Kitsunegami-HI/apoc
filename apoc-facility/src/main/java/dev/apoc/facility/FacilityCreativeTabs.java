@@ -1,5 +1,6 @@
 package dev.apoc.facility;
 
+import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.military.MilitaryBlocks;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -65,6 +66,9 @@ public final class FacilityCreativeTabs {
         MilitaryBlocks.accept(output, MilitaryBlocks.TACTICAL_MAP_TABLE, MilitaryBlocks.HEAVY_MACHINE_GUN);
         MilitaryBlocks.accept(output, MilitaryBlocks.AMMO_SHELF, MilitaryBlocks.FALLEN_DOOR);
     });
+    /** Medical clinics, quarantine containment, and underground bio-laboratories. */
+    public static final Supplier<CreativeModeTab> MEDICAL = tab("medical", () -> MedicalBlocks.BIO_SPECIMEN_TANK.get(),
+            MedicalBlocks::acceptAll);
 
     private static Supplier<CreativeModeTab> tab(String name, Supplier<ItemLike> icon, Consumer<CreativeModeTab.Output> items) {
         return TABS.register(name, () -> CreativeModeTab.builder()

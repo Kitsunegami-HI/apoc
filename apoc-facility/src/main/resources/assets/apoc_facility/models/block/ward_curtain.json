@@ -1,0 +1,70 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_facility:block/ward_curtain",
+    "c": "apoc_facility:block/ward_curtain",
+    "m": "apoc_facility:block/brushed_aluminum"
+  },
+  "elements": [
+    {
+      "from": [0, 15, 7],
+      "to": [16, 16, 9],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 1],
+          "texture": "#m"
+        },
+        "south": {
+          "uv": [0, 0, 16, 1],
+          "texture": "#m"
+        },
+        "east": {
+          "uv": [7, 0, 9, 1],
+          "texture": "#m"
+        },
+        "west": {
+          "uv": [7, 0, 9, 1],
+          "texture": "#m"
+        },
+        "up": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#m"
+        },
+        "down": {
+          "uv": [0, 7, 16, 9],
+          "texture": "#m"
+        }
+      }
+    },
+    {
+      "from": [0, 2, 7.5],
+      "to": [16, 15, 8.5],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "up": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#c"
+        }
+      }
+    }
+  ]
+}
