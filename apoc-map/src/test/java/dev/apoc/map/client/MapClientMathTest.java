@@ -82,5 +82,14 @@ class MapClientMathTest {
         assertTrue((MapShading.argb(deep, 1, 1) & 0xFF) < (MapShading.argb(shallow, 1, 1) & 0xFF), "deep water is darker");
         assertEquals(0, MapShading.argb(TestTiles.unknown(new ShardPos(0, 0)), 0, 0), "unknown is transparent");
         assertEquals(0xFF332211, MapShading.abgr(0xFF112233));
+        // Estimated ground: darker and greyer than surveyed, hatched, and unknown stays transparent.
+        int green = 0xFF40A040, estimated = MapShading.estimated(green, 1, 1), hatched = MapShading.estimated(green, 0, 0);
+        assertTrue((estimated >> 8 & 0xFF) < 0xA0 && (estimated >> 16 & 0xFF) > 0x40 * MapShading.ESTIMATE_BRIGHTNESS, "estimated green is not faded towards grey");
+        assertEquals(0xFF, estimated >>> 24, "estimated ground is see-through");
+        assertTrue((hatched >> 8 & 0xFF) < (estimated >> 8 & 0xFF), "the hatch line is not darker");
+        assertEquals(0, MapShading.estimated(0, 3, 3), "unknown estimated ground is not transparent");
+        // The texture cache holds a whole map, both layers, with room to spare: drawing it never throws out what it draws.
+        assertTrue(TileTextures.MAX > 2 * TerrainMapWidget.MOST_DRAWN, "the texture cache is smaller than a map drawn whole");
+        assertEquals((int) Math.ceil(Math.sqrt(TerrainMapWidget.MAX_SHARDS) / 2), TerrainMapWidget.REACH, "the reach does not follow the shards allowed");
     }
 }

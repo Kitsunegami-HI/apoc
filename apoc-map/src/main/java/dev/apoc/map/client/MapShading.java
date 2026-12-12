@@ -58,6 +58,29 @@ public final class MapShading {
         return Math.max(0, Math.min(255, Math.round(channel * factor)));
     }
 
+    /** How much of its colour estimated ground keeps, and how much of it goes grey. */
+    static final float ESTIMATE_BRIGHTNESS = 0.6f, ESTIMATE_GREY = 0.45f;
+    /** Every this many samples along the diagonal a hatch line runs over estimated ground, this much darker. */
+    static final int HATCH = 4;
+    static final float HATCH_DARKER = 0.82f;
+
+    /**
+     * The ARGB colour of an estimated sample ({@code argb}, as {@link #argb} gave it for the estimated tile): faded
+     * towards grey and darker, with a diagonal hatch, so ground worked out from the world generator is never taken for
+     * ground surveyed. Unknown stays transparent.
+     */
+    public static int estimated(int argb, int sx, int sz) {
+        if (argb >>> 24 == 0) return 0;
+        int r = argb >> 16 & 0xFF, g = argb >> 8 & 0xFF, b = argb & 0xFF;
+        float grey = (r * 0.3f + g * 0.59f + b * 0.11f);
+        float factor = ESTIMATE_BRIGHTNESS * (Math.floorMod(sx + sz, HATCH) == 0 ? HATCH_DARKER : 1);
+        return 0xFF000000 | fade(r, grey, factor) << 16 | fade(g, grey, factor) << 8 | fade(b, grey, factor);
+    }
+
+    private static int fade(int channel, float grey, float factor) {
+        return scale(Math.round(channel + (grey - channel) * ESTIMATE_GREY), factor);
+    }
+
     /** ARGB to the ABGR order {@code NativeImage} keeps its pixels in. */
     static int abgr(int argb) {
         return argb & 0xFF00FF00 | (argb & 0xFF) << 16 | argb >> 16 & 0xFF;

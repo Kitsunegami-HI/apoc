@@ -175,6 +175,37 @@ public class CorpseEntity extends Corpse {
         else super.tick();
     }
 
+    /**
+     * Its contents changed (someone took or put something): emptied, it is off the list of corpses at once, though it goes
+     * only when the one looking in closes it; filled again before that, it is back on.
+     */
+    @Override
+    public void searchChanged() {
+        super.searchChanged();
+        if (!(level() instanceof ServerLevel server) || isRemoved()) return;
+        if (search().isEmpty()) CorpseRegistry.get(server.getServer()).remove(getUUID());
+        else CorpseRegistry.get(server.getServer()).put(this);
+    }
+
+    /** Wherever it comes to rest, the list of corpses has it there. */
+    @Override
+    void laidOut() {
+        if (level() instanceof ServerLevel server) CorpseRegistry.get(server.getServer()).moved(this);
+    }
+
+    @Override
+    public void backdate(long ticks) {
+        super.backdate(ticks);
+        if (level() instanceof ServerLevel server) CorpseRegistry.get(server.getServer()).moved(this);
+    }
+
+    /** Gone for good (emptied, its time up, destroyed), it leaves the list of corpses; unloaded with its chunk, it stays. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (reason.shouldDestroy() && level() instanceof ServerLevel server) CorpseRegistry.get(server.getServer()).remove(getUUID());
+        super.remove(reason);
+    }
+
     @Override
     boolean timeUp(ServerLevel level) {
         return age(level.getServer()) >= RaidConfig.corpseLifetimeMinutes() * 60L * 20L;

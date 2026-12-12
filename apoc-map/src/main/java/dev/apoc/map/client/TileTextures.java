@@ -2,6 +2,7 @@ package dev.apoc.map.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.apoc.map.ApocMap;
+import dev.apoc.map.TerrainLayer;
 import dev.apoc.map.TerrainTile;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -16,8 +17,12 @@ import net.minecraft.resources.ResourceLocation;
  * never pushes out a texture the same frame needs. Render thread only.
  */
 final class TileTextures {
-    /** At least as many as {@link TerrainMapWidget} draws at most (21 × 21 shards). */
-    static final int MAX = 512;
+    /**
+     * More than {@link TerrainMapWidget} draws at most in a frame, both layers (21 × 21 shards each, surveyed and
+     * estimated), so a map drawn whole never pushes out a texture it is drawing; most are small, at the coarse levels a
+     * wide map uses.
+     */
+    static final int MAX = 2 * TerrainMapWidget.MOST_DRAWN + 64;
 
     /** A texture ready to draw, and the side of the tile it shows. */
     record Ready(ResourceLocation id, int side) {}
@@ -62,7 +67,7 @@ final class TileTextures {
         Ready ready = ready(key, tile);
         if (ready != null) return ready.id();
         Held held = HELD.get(key);
-        NativeImage image = paint(tile);
+        NativeImage image = paint(tile, key.layer() == TerrainLayer.ESTIMATED);
         if (held != null && held.texture.getPixels() != null && held.texture.getPixels().getWidth() == tile.side()) {
             held.texture.setPixels(image);
             held.texture.upload();
@@ -82,11 +87,15 @@ final class TileTextures {
         return id;
     }
 
-    static NativeImage paint(TerrainTile tile) {
+    /** The tile's picture; {@code estimated}: faded and hatched ({@link MapShading#estimated}). */
+    static NativeImage paint(TerrainTile tile, boolean estimated) {
         int side = tile.side();
         NativeImage image = new NativeImage(side, side, true);
         for (int z = 0; z < side; z++) {
-            for (int x = 0; x < side; x++) image.setPixelRGBA(x, z, MapShading.abgr(MapShading.argb(tile, x, z)));
+            for (int x = 0; x < side; x++) {
+                int argb = MapShading.argb(tile, x, z);
+                image.setPixelRGBA(x, z, MapShading.abgr(estimated ? MapShading.estimated(argb, x, z) : argb));
+            }
         }
         return image;
     }

@@ -178,6 +178,28 @@ public final class ArkConfig {
                     "is still being generated ([pregen]); it moors once that is done.")
             .defineInRange("holdRadius", 128, 16, 1024);
 
+    private static final ModConfigSpec.IntValue VOTE_SECONDS = BUILDER
+            .comment("Server: how long a vote on a voyage proposed at the chart table runs, in seconds. Everyone online counts, and",
+                    "those who do not vote count against: more than half of them for it and the ark sets off ([voyage] departSeconds",
+                    "later). It ends sooner once everyone online has voted.")
+            .defineInRange("voteSeconds", 60, 10, 600);
+
+    private static final ModConfigSpec.IntValue MIN_STAY_MINUTES = BUILDER
+            .comment("Server: how long the ark stays where it has moored before anyone may propose another voyage, in minutes of",
+                    "game time. An operator's order (/apoc_ark voyage to) does not wait.")
+            .defineInRange("minStayMinutes", 10, 0, 240);
+
+    private static final ModConfigSpec.IntValue FUEL_PER_REGION = BUILDER
+            .comment("Server: the fuel a voyage burns for each region it crosses: each region's width of the way (512 blocks by",
+                    "default) or part of it. It comes out of the ark's tank as the ark sets off; a voyage the tank cannot pay for",
+                    "cannot be proposed. 0: voyages burn nothing. An operator's order burns nothing either.")
+            .defineInRange("fuelPerRegion", 4, 0, 10_000);
+
+    private static final ModConfigSpec.IntValue CHART_RADIUS = BUILDER
+            .comment("Server: how many regions out from the one the ark is over the chart table shows, each way: the regions a",
+                    "voyage may be proposed to. 3 shows 7 by 7.")
+            .defineInRange("chartRadius", 3, 1, 8);
+
     static {
         BUILDER.pop();
         BUILDER.push("aboard");
@@ -296,6 +318,18 @@ public final class ArkConfig {
     }
 
     /**
+     * Voting where the ark goes next, at the chart table, and what it costs.
+     *
+     * @param voteTicks     how long a vote runs
+     * @param minStayTicks  how long after mooring before another voyage may be proposed
+     * @param fuelPerRegion fuel burnt for each region a voyage crosses
+     * @param radius        how many regions out from the ark's the chart shows and a voyage may go
+     */
+    public record Chart(int voteTicks, int minStayTicks, int fuelPerRegion, int radius) {
+        public static final Chart DEFAULT = new Chart(60 * 20, 10 * 60 * 20, 4, 3);
+    }
+
+    /**
      * The pack's rules for coming aboard (both off on their own).
      *
      * @param respawnAboard a player with no valid respawn point respawns aboard
@@ -323,6 +357,8 @@ public final class ArkConfig {
     private static volatile @Nullable Pregen pregenOverride;
     private static volatile Voyage loadedVoyage = Voyage.DEFAULT;
     private static volatile @Nullable Voyage voyageOverride;
+    private static volatile Chart loadedChart = Chart.DEFAULT;
+    private static volatile @Nullable Chart chartOverride;
     private static volatile Aboard loadedAboard = Aboard.DEFAULT;
     private static volatile @Nullable Aboard aboardOverride;
     private static volatile Storage loadedStorage = Storage.DEFAULT;
@@ -368,6 +404,16 @@ public final class ArkConfig {
     /** For GameTests: go by {@code voyage} instead of the config until called again with null. */
     public static void overrideVoyage(@Nullable Voyage voyage) {
         voyageOverride = voyage;
+    }
+
+    public static Chart chart() {
+        Chart o = chartOverride;
+        return o != null ? o : loadedChart;
+    }
+
+    /** For GameTests: go by {@code chart} instead of the config until called again with null. */
+    public static void overrideChart(@Nullable Chart chart) {
+        chartOverride = chart;
     }
 
     public static Aboard aboard() {
@@ -426,6 +472,7 @@ public final class ArkConfig {
             loadedShip = Ship.DEFAULT;
             loadedPregen = Pregen.DEFAULT;
             loadedVoyage = Voyage.DEFAULT;
+            loadedChart = Chart.DEFAULT;
             loadedAboard = Aboard.DEFAULT;
             loadedStorage = Storage.DEFAULT;
         }
@@ -437,6 +484,7 @@ public final class ArkConfig {
                 CAMP_TEMPLATE.get());
         loadedPregen = new Pregen(PREGEN_CHUNKS_PER_TICK.get(), PREGEN_PAUSE_ABOVE_MSPT.get());
         loadedVoyage = new Voyage(VOYAGE_DEPART_SECONDS.get() * 20, VOYAGE_SPEED.get(), VOYAGE_MIN_FLIGHT_SECONDS.get() * 20, VOYAGE_HOLD_RADIUS.get());
+        loadedChart = new Chart(VOTE_SECONDS.get() * 20, MIN_STAY_MINUTES.get() * 60 * 20, FUEL_PER_REGION.get(), CHART_RADIUS.get());
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
         String region = RETIRED_REGION.get();
@@ -472,6 +520,11 @@ public final class ArkConfig {
     public static Voyage defaultVoyage() {
         return new Voyage(VOYAGE_DEPART_SECONDS.getDefault() * 20, VOYAGE_SPEED.getDefault(), VOYAGE_MIN_FLIGHT_SECONDS.getDefault() * 20,
                 VOYAGE_HOLD_RADIUS.getDefault());
+    }
+
+    /** The voting and fuel settings a freshly written config gives. */
+    public static Chart defaultChart() {
+        return new Chart(VOTE_SECONDS.getDefault() * 20, MIN_STAY_MINUTES.getDefault() * 60 * 20, FUEL_PER_REGION.getDefault(), CHART_RADIUS.getDefault());
     }
 
     /** The rules for coming aboard a freshly written config gives: both off, for the pack to turn on. */

@@ -19,6 +19,11 @@ public record Bearing(int way, int blocks) {
 
     /** Such as "north-east, 180 blocks". */
     public Component text() {
-        return Component.translatable("apoc_ark.bearing", Component.translatable("apoc_ark.bearing." + WAYS[way]), blocks);
+        return Component.translatable("apoc_ark.bearing", direction(), blocks);
+    }
+
+    /** Which way alone, such as "north-east". */
+    public Component direction() {
+        return Component.translatable("apoc_ark.bearing." + WAYS[way]);
     }
 }

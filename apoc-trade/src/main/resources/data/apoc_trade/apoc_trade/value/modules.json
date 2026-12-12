@@ -36,6 +36,7 @@
     "apoc_medical:surgery_bed": 80,
     "apoc_medical:folding_surgery_bed": 250,
     "apoc_medical:purifying_core": 120,
+    "apoc_ark:fuel_canister": 15,
     "apoc_raid:ash_crystal": 20,
     "apoc_raid:signal_flare": 15,
     "apoc_raid:field_notes": 40,

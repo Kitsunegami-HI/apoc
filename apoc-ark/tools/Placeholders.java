@@ -23,7 +23,8 @@ import java.util.zip.GZIPOutputStream;
  * (north), the infirmary (east, two beds) and the quarantine deck (west); three landing pods stand in the pod bay, each
  * on a pod base. Two ferry berths, each with its desk, lie between the pod bay and the infirmary: berth 1 east of the
  * pod bay, its ferry facing north, and berth 2 north of the infirmary, facing east. One mirrors the other across the
- * diagonal between them, so a desk there, halfway, is as near the one as the other.
+ * diagonal between them, so a desk there, halfway, is as near the one as the other. The bridge stands north-west of the
+ * middle, its door to the south, with the chart table in it.
  *
  * <p>{@code camp/placeholder_camp}, the camp under the ark: {@value #CAMP} blocks square, its bottom layer the floor. In
  * the middle is the ferry's pad; the ferry needs five blocks round the pad's middle free. Two merchants keep the counter
@@ -105,6 +106,9 @@ public final class Placeholders {
         // The ferry berths, each with its desk off the corner towards the middle; the second mirrors the first.
         berth(C + 14, C - 28, "north", C + 10, C - 24, "south");
         berth(C + 28, C - 14, "east", C + 24, C - 10, "west");
+        // The bridge, north-west of the middle: the chart table in the room's middle, its front to the door.
+        room(C - 22, C - 22, "south");
+        set(C - 22, 1, C - 22, state("apoc_ark:chart_table", "facing", "south"));
         // Two beds against the infirmary's east wall, heads to the east.
         bed(C + 33, C - 2);
         bed(C + 33, C + 2);

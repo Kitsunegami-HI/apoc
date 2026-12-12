@@ -98,7 +98,11 @@ public abstract class Corpse extends Entity implements Searchable {
         setYRot(lie.yaw());
         laidAt = position();
         placeParts();
+        laidOut();
     }
+
+    /** It has just been laid out where it now rests. */
+    void laidOut() {}
 
     private void placeParts() {
         List<CorpsePose.Piece> pieces = pose().pieces();

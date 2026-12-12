@@ -8,6 +8,13 @@
       "category": "sortie"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_ark"}],
+      "id": "fuel_canister",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_ark:fuel_canister"}},
+      "limit": 8,
+      "category": "materials"
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_raid"}],
       "id": "signal_flare",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_raid:signal_flare"}},
