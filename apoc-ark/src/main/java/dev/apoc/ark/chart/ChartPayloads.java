@@ -70,10 +70,11 @@ public final class ChartPayloads {
      * @param regionBlocks the side of a region in blocks, as the server has it
      * @param radius       how many regions out from the ark's the chart shows
      * @param raid         whether apoc-raid is there to say each region's tier and miasma
+     * @param redraw       sent in answer to an open screen asking for the chart again: dropped if it is closed by then
      * @param regions      the regions shown, row by row
      */
     public record OpenChart(BlockPos table, ResourceKey<Level> surface, int anchorX, int anchorZ, int regionBlocks, int radius, boolean raid,
-                            List<Region> regions) implements CustomPacketPayload {
+                            boolean redraw, List<Region> regions) implements CustomPacketPayload {
         public static final Type<OpenChart> TYPE = new Type<>(ApocArk.id("chart"));
         public static final StreamCodec<ByteBuf, OpenChart> STREAM_CODEC = StreamCodec.of((buf, o) -> {
             FriendlyByteBuf out = new FriendlyByteBuf(buf);
@@ -84,11 +85,12 @@ public final class ChartPayloads {
             out.writeVarInt(o.regionBlocks);
             out.writeVarInt(o.radius);
             out.writeBoolean(o.raid);
+            out.writeBoolean(o.redraw);
             Region.STREAM_CODEC.apply(ByteBufCodecs.list()).encode(buf, o.regions);
         }, buf -> {
             FriendlyByteBuf in = new FriendlyByteBuf(buf);
             return new OpenChart(in.readBlockPos(), in.readResourceKey(Registries.DIMENSION), in.readVarInt(), in.readVarInt(), in.readVarInt(),
-                    in.readVarInt(), in.readBoolean(), Region.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
+                    in.readVarInt(), in.readBoolean(), in.readBoolean(), Region.STREAM_CODEC.apply(ByteBufCodecs.list()).decode(buf));
         });
 
         @Override
@@ -241,8 +243,8 @@ public final class ChartPayloads {
     /** The client handlers reach the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        // 2: votes have numbers, and the status says where the ark is.
-        PayloadRegistrar r = event.registrar("2");
+        // 3: a chart sent again says so.
+        PayloadRegistrar r = event.registrar("3");
         r.playToClient(OpenChart.TYPE, OpenChart.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ChartScreen.open(p)));
         r.playToClient(ChartStatus.TYPE, ChartStatus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.ark.client.ChartScreen.receive(p)));
         r.playToServer(Ask.TYPE, Ask.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> ChartTables.ask((ServerPlayer) ctx.player(), p.table(), p.whole())));

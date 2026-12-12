@@ -57,8 +57,10 @@ public final class ChartScreen extends UiScreen {
     private ChartPayloads.ChartStatus status;
     private @Nullable ChartPayloads.Region picked;
     private int ticks;
-    /** Whether the chart has been asked for again, the ark having moved since it was drawn. */
-    private boolean redrawing;
+    /** The tick ({@link #ticks}) the chart was last asked for again, the ark having moved since it was drawn. */
+    private int redrawAsked = Integer.MIN_VALUE / 2;
+    /** Ticks before asking for the chart again when none has come: the server may not have answered (out of reach). */
+    private static final int REDRAW_AGAIN = 60;
     private @Nullable TextBlock state, details;
     private @Nullable ScrollList<Row> people;
     private @Nullable UiButton propose, yes, no;
@@ -77,11 +79,12 @@ public final class ChartScreen extends UiScreen {
 
     /** Opens the chart the server sent. */
     public static void open(ChartPayloads.OpenChart chart) {
+        ChartScreen was = Minecraft.getInstance().screen instanceof ChartScreen open && open.chart.table().equals(chart.table()) ? open : null;
+        // Sent again for a screen that asked: if that screen has been closed meanwhile, nothing opens.
+        if (chart.redraw() && was == null) return;
         ChartScreen opened = new ChartScreen(chart);
         // Drawn afresh round a new anchor: the region picked stays picked if it is still on the chart.
-        if (Minecraft.getInstance().screen instanceof ChartScreen was && was.chart.table().equals(chart.table()) && was.picked != null) {
-            opened.picked = opened.regions.get(key(was.picked.x(), was.picked.z()));
-        }
+        if (was != null && was.picked != null) opened.picked = opened.regions.get(key(was.picked.x(), was.picked.z()));
         Minecraft.getInstance().setScreen(opened);
     }
 
@@ -92,8 +95,8 @@ public final class ChartScreen extends UiScreen {
             // The ark has moored somewhere else (or the surface changed) since the chart was drawn: it is drawn again.
             boolean moved = !status.dimension().equals(screen.chart.surface()) || status.anchorX() != screen.chart.anchorX()
                     || status.anchorZ() != screen.chart.anchorZ();
-            if (moved && !screen.redrawing) {
-                screen.redrawing = true;
+            if (moved && screen.ticks - screen.redrawAsked >= REDRAW_AGAIN) {
+                screen.redrawAsked = screen.ticks;
                 PacketDistributor.sendToServer(new ChartPayloads.Ask(screen.chart.table(), true));
             }
             screen.show();

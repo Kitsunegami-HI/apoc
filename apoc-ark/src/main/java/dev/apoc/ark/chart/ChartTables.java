@@ -35,6 +35,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -49,6 +50,22 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class ChartTables {
     /** The biome in the middle of each region, as worked out once (it never changes): dimension, region size, region. */
     private static final Map<String, ResourceLocation> BIOMES = new HashMap<>();
+    /** A chart worked out is used again for this many ticks: however often it is asked for, the work is done once. */
+    static final int REUSE_TICKS = 100;
+    /** A player gets a whole chart again at most this often when their screen asks for one. */
+    public static final int WHOLE_EVERY = 20;
+
+    /** The regions worked out for one chart, and the tick they were. */
+    private record Worked(String key, long tick, List<ChartPayloads.Region> regions) {}
+
+    private static @Nullable Worked worked;
+
+    /** The whole chart a player was last sent: at which table, drawn round which anchor, and when. */
+    private record Sent(BlockPos table, ResourceKey<Level> surface, int anchorX, int anchorZ, long tick) {}
+
+    private static final Map<UUID, Sent> SENT = new HashMap<>();
+    /** For the GameTests: how many whole charts have gone out. */
+    private static int wholeCharts;
     /** For the GameTests: corpses from this instead of the lib's query (there is no apoc-raid there); null for the query. */
     private static volatile @Nullable CorpseQuery testCorpses;
 
@@ -61,18 +78,59 @@ public final class ChartTables {
 
     /** {@code player} used the table at {@code table}: opens the chart on their client, if it has apoc-ark to show it. */
     public static void open(ServerPlayer player, BlockPos table) {
-        MinecraftServer server = player.server;
-        LandingArea here = LandingArea.current(server).orElse(null);
-        ServerLevel surface = here == null ? null : server.getLevel(here.surface());
-        if (here == null || surface == null) {
+        if (LandingArea.current(player.server).isEmpty()) {
             player.displayClientMessage(Component.translatable("apoc_ark.command.landing.none"), true);
             return;
         }
+        sendWhole(player, table, false);
+    }
+
+    /**
+     * Sends {@code player} the whole chart at {@code table} and how things stand; {@code redraw}: in answer to their open
+     * screen, which their client drops if that screen has been closed meanwhile.
+     */
+    private static void sendWhole(ServerPlayer player, BlockPos table, boolean redraw) {
+        MinecraftServer server = player.server;
+        LandingArea here = LandingArea.current(server).orElse(null);
+        ServerLevel surface = here == null ? null : server.getLevel(here.surface());
+        if (here == null || surface == null) return;
+        wholeCharts++;
+        SENT.put(player.getUUID(), new Sent(table, here.surface(), here.centerX(), here.centerZ(), server.getTickCount()));
         if (player.connection == null || !player.connection.hasChannel(ChartPayloads.OpenChart.TYPE)) return;
         int radius = ArkConfig.chart().radius();
         PacketDistributor.sendToPlayer(player, new ChartPayloads.OpenChart(table, here.surface(), here.centerX(), here.centerZ(), RegionPos.sizeBlocks(),
-                radius, ApocServices.present(RegionQuery.KEY), regions(surface, here.region(), radius)));
+                radius, ApocServices.present(RegionQuery.KEY), redraw, chart(server, surface, here.region(), radius)));
         PacketDistributor.sendToPlayer(player, status(player, table));
+    }
+
+    /**
+     * Whether a screen at {@code table} asking for the whole chart gets it: only when what {@code player} was last sent is
+     * drawn round another anchor (or another table's, or none), and not again within {@value #WHOLE_EVERY} ticks. The
+     * server decides; a client asking over and over gets how things stand.
+     */
+    static boolean wholeDue(ServerPlayer player, BlockPos table) {
+        LandingArea here = LandingArea.current(player.server).orElse(null);
+        if (here == null) return false;
+        Sent sent = SENT.get(player.getUUID());
+        if (sent == null) return true;
+        boolean current = sent.table().equals(table) && sent.surface().equals(here.surface()) && sent.anchorX() == here.centerX()
+                && sent.anchorZ() == here.centerZ();
+        return !current && player.server.getTickCount() - sent.tick() >= WHOLE_EVERY;
+    }
+
+    /** The regions of the chart round {@code home}: worked out again only once {@value #REUSE_TICKS} ticks have passed. */
+    private static List<ChartPayloads.Region> chart(MinecraftServer server, ServerLevel surface, RegionPos home, int radius) {
+        String key = surface.dimension().location() + " " + home.asLong() + " " + radius + " " + RegionPos.sizeBlocks() + " " + ApocServices.present(RegionQuery.KEY);
+        Worked w = worked;
+        if (w != null && w.key().equals(key) && server.getTickCount() - w.tick() < REUSE_TICKS) return w.regions();
+        List<ChartPayloads.Region> regions = regions(surface, home, radius);
+        worked = new Worked(key, server.getTickCount(), regions);
+        return regions;
+    }
+
+    /** For the GameTests: how many whole charts have gone out so far (to clients able to show them or not). */
+    public static int wholeChartsForTests() {
+        return wholeCharts;
     }
 
     /** Whether {@code player} stands at a chart table at {@code table}; told so if not. */
@@ -92,8 +150,8 @@ public final class ChartTables {
         Level level = player.level();
         if (!table.getCenter().closerThan(player.position(), PodScreens.REACH) || !level.isLoaded(table)
                 || !level.getBlockState(table).is(ArkBlocks.CHART_TABLE.get())) return;
-        if (whole) {
-            open(player, table);
+        if (whole && wholeDue(player, table)) {
+            sendWhole(player, table, true);
             return;
         }
         if (player.connection != null && player.connection.hasChannel(ChartPayloads.ChartStatus.TYPE)) PacketDistributor.sendToPlayer(player, status(player, table));
@@ -199,7 +257,14 @@ public final class ChartTables {
     }
 
     @SubscribeEvent
+    static void onLoggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
+        SENT.remove(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
     static void onStopped(ServerStoppedEvent event) {
         BIOMES.clear();
+        SENT.clear();
+        worked = null;
     }
 }
