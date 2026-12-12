@@ -76,11 +76,25 @@ class ArkConfigTest {
     }
 
     @Test
-    void theHullDimensionIsAlwaysTheArk() {
+    void theHullAndCabinDimensionsAreAlwaysTheArk() {
         ResourceKey<Level> hull = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("apoc_ark:ark"));
-        assertEquals(Set.of(hull), ArkConfig.arkDimensions(List.of(), hull));
-        assertEquals(Set.of(hull, Level.END), ArkConfig.arkDimensions(List.of("minecraft:the_end"), hull));
-        assertEquals(Set.of(hull), ArkConfig.arkDimensions(List.of("apoc_ark:ark"), hull));
+        ResourceKey<Level> cabins = ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("apoc_ark:cabins"));
+        assertEquals(Set.of(hull, cabins), ArkConfig.arkDimensions(List.of(), hull, cabins));
+        assertEquals(Set.of(hull, cabins, Level.END), ArkConfig.arkDimensions(List.of("minecraft:the_end"), hull, cabins));
+        assertEquals(Set.of(hull, cabins), ArkConfig.arkDimensions(List.of("apoc_ark:ark"), hull, cabins));
+    }
+
+    /** The cabins are in apoc_ark:cabins, an ark dimension; T1 is free, T2 costs 1500, T3 4500; a day's catching up. */
+    @Test
+    void cabinsAreAnArkDimensionAndCostMoney() {
+        ArkConfig.Cabins cabins = ArkConfig.defaultCabins();
+        assertEquals(ArkConfig.Cabins.DEFAULT, cabins);
+        assertEquals(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse("apoc_ark:cabins")), cabins.dimension());
+        assertTrue(ArkConfig.defaultRules().isArk(cabins.dimension()), "the cabins are not one of the ark's dimensions");
+        assertEquals(0, cabins.price(1));
+        assertEquals(1500, cabins.price(2));
+        assertEquals(4500, cabins.price(3));
+        assertEquals(24000, cabins.catchUpTicks());
     }
 
     @Test

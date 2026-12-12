@@ -1,0 +1,7 @@
+{
+  "values": [
+    "apoc_ark:cabin_wall",
+    "apoc_ark:cabin_skylight",
+    "apoc_ark:cabin_lift"
+  ]
+}

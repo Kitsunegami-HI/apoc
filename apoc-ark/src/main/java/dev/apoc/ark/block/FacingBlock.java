@@ -1,6 +1,7 @@
 package dev.apoc.ark.block;
 
 import com.mojang.serialization.MapCodec;
+import dev.apoc.ark.cabin.CabinLifts;
 import dev.apoc.ark.chart.ChartTables;
 import dev.apoc.ark.ferry.FerryDesks;
 import dev.apoc.ark.voyage.Fuel;
@@ -159,6 +160,28 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
         @Override
         protected void open(ServerPlayer player, BlockPos pos) {
             ChartTables.open(player, pos);
+        }
+    }
+
+    /**
+     * The cabin lift ({@link CabinLifts}): used, it opens the lift's screen, to go up to one's own cabin or a friend's,
+     * back down, grow the cabin and keep its guest list.
+     */
+    public static final class CabinLift extends FacingBlock {
+        public static final MapCodec<CabinLift> CODEC = simpleCodec(CabinLift::new);
+
+        public CabinLift(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<CabinLift> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void open(ServerPlayer player, BlockPos pos) {
+            CabinLifts.open(player, pos);
         }
     }
 }

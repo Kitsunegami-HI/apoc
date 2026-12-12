@@ -20,4 +20,13 @@ abstract class ServerLevelWeatherMixin {
     private boolean apoc_ark$noThunder(WritableLevelData data, Operation<Boolean> original) {
         return !ArkDimension.isArk((ServerLevel) (Object) this) && original.call(data);
     }
+
+    /**
+     * No weather shows in the cabins (decision 73; a cabin's own weather comes later, decision 24): its rain level never
+     * rises, so its sky never greys and no rain falls on its skylights.
+     */
+    @WrapOperation(method = "advanceWeatherCycle", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/storage/WritableLevelData;isRaining()Z", ordinal = 1))
+    private boolean apoc_ark$noRainInCabins(WritableLevelData data, Operation<Boolean> original) {
+        return !ArkDimension.isCabins(((ServerLevel) (Object) this).dimension()) && original.call(data);
+    }
 }
