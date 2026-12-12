@@ -84,9 +84,12 @@ public final class MedicalBlocks {
                     prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL)));
     public static final DeferredBlock<HospitalSignBlock> HOSPITAL_WAYFINDING_SIGN = reg("hospital_wayfinding_sign",
             () -> new HospitalSignBlock(prop(MapColor.COLOR_CYAN, 0.5f, 2.0f, SoundType.METAL).noOcclusion()));
-    /** A whole wrecked ambulance, 2 x 3 x 5 cells, put up by one item. */
+    /**
+     * A whole wrecked ambulance, 2 x 3 x 5 cells, put up by one item. Solid to fluids: otherwise water would wash out a
+     * cell that is mostly air (over the hood), and the whole vehicle with it.
+     */
     public static final DeferredBlock<AmbulanceBlock> AMBULANCE = reg("ambulance",
-            () -> new AmbulanceBlock(prop(MapColor.QUARTZ, 3.0f, 8.0f, SoundType.METAL).noOcclusion()
+            () -> new AmbulanceBlock(prop(MapColor.QUARTZ, 3.0f, 8.0f, SoundType.METAL).noOcclusion().forceSolidOn()
                     .pushReaction(PushReaction.BLOCK)));
 
     // --- 2. Quarantine-wrapped building & decon tunnel kit (10 IDs) -------------------------------------------------

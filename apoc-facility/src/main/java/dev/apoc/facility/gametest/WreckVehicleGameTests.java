@@ -82,6 +82,25 @@ public final class WreckVehicleGameTests {
         h.succeed();
     }
 
+    /** Water poured against the air over the hood runs off it: no cell is washed out, so the vehicle stands. */
+    @GameTest(template = ROOM, timeoutTicks = 200)
+    public static void waterDoesNotWashAnAmbulanceAway(GameTestHelper h) {
+        AmbulanceBlock block = MedicalBlocks.AMBULANCE.get();
+        BlockPos origin = new BlockPos(4, 2, 4);
+        putDown(h, origin);
+        BlockPos noseTop = origin.above(2), spring = noseTop.north();
+        // Walled in but for the side toward the hood: water goes where it can fall first, so give it nowhere else.
+        for (BlockPos wall : new BlockPos[] {spring.below(), spring.north(), spring.east(), spring.west()}) {
+            h.setBlock(wall, Blocks.STONE.defaultBlockState());
+        }
+        h.setBlock(spring, Blocks.WATER.defaultBlockState());
+        h.runAfterDelay(100, () -> {
+            h.assertTrue(block.isWhole(h.getLevel(), h.absolutePos(origin), h.getBlockState(origin)), "water washed the ambulance away");
+            h.assertTrue(h.getBlockState(noseTop).is(block), "water took the cell over the hood");
+            h.succeed();
+        });
+    }
+
     /** One cell in the way, and none of it goes up. */
     @GameTest(template = ROOM)
     public static void anAmbulanceNeedsRoomForEveryCell(GameTestHelper h) {
