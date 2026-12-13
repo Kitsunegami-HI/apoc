@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -49,7 +50,10 @@ public final class GunsClient {
         BenchRenderer.register(modBus);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.MODERN_KINETIC_GUN.get(), GunsClient::bar));
-        modBus.addListener((RegisterItemDecorationsEvent event) -> ApocGuns.ARMOUR.forEach(item -> event.register(item.get(), GunsClient::bar)));
+        // Anything else that wears as guns do (armour of the data, of any mod) shows it too: the bar is drawn only where it is worn.
+        modBus.addListener((RegisterItemDecorationsEvent event) -> BuiltInRegistries.ITEM.forEach(item -> {
+            if (item != ModItems.MODERN_KINETIC_GUN.get()) event.register(item, GunsClient::bar);
+        }));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(Calibres.LISTENER));
@@ -66,14 +70,21 @@ public final class GunsClient {
         if (parts.contains(BodyPart.CHEST) && parts.contains(BodyPart.ABDOMEN)) names.add("torso");
         else if (parts.contains(BodyPart.CHEST)) names.add("chest");
         else if (parts.contains(BodyPart.ABDOMEN)) names.add("abdomen");
-        if (parts.contains(BodyPart.LEFT_ARM) || parts.contains(BodyPart.RIGHT_ARM)) names.add("arms");
-        if (parts.contains(BodyPart.LEFT_LEG) || parts.contains(BodyPart.RIGHT_LEG)) names.add("legs");
+        pair(parts, BodyPart.LEFT_ARM, BodyPart.RIGHT_ARM, "arms", "left_arm", "right_arm", names);
+        pair(parts, BodyPart.LEFT_LEG, BodyPart.RIGHT_LEG, "legs", "left_leg", "right_leg", names);
         MutableComponent all = Component.empty();
         for (int i = 0; i < names.size(); i++) {
             if (i > 0) all.append(Component.translatable("gui.apoc_guns.armor.and"));
             all.append(Component.translatable("gui.apoc_guns.armor." + names.get(i)));
         }
         return all;
+    }
+
+    /** Both sides as one, or the one side. */
+    private static void pair(Set<BodyPart> parts, BodyPart left, BodyPart right, String both, String leftName, String rightName, List<String> names) {
+        if (parts.contains(left) && parts.contains(right)) names.add(both);
+        else if (parts.contains(left)) names.add(leftName);
+        else if (parts.contains(right)) names.add(rightName);
     }
 
     private static String percent(double share) {

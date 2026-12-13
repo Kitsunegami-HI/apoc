@@ -7,50 +7,93 @@ import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.tacz.GunEvents;
 import dev.apoc.guns.tacz.Tacz;
 import dev.apoc.lib.body.BodyPart;
+import java.util.Collections;
+import java.util.Map;
 import java.util.Optional;
+import java.util.WeakHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
+import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 
 /**
- * A bullet against armour (design doc, guns, M3.5 plan). Bullets no longer ask the armour value at all; what covers the
- * part a bullet strikes ({@link BodyPart#struck}, where apoc-medical books it) is asked instead: by its class, worn as it
- * is, against the bullet's penetration ({@link Penetrations}), the bullet gets through or is stopped. Through, it does all
- * its damage; stopped, only a blow of the armour's {@code blunt} share of it, as {@link #BLUNT}. Either way the armour
- * wears, more for one it stopped.
+ * A bullet against armour (design doc, guns, M3.5). Bullets ({@code #tacz:bullets}) no longer ask the armour value at all;
+ * what covers the part a bullet strikes ({@link BodyPart#struck}, where apoc-medical books it) is asked instead: by its
+ * class, worn as it is, against the bullet's penetration ({@link Penetrations}), the bullet gets through or is stopped.
+ * Through, it does all its damage; stopped, only a blow of the armour's {@code blunt} share of it, as {@link #BLUNT}. A
+ * raised shield that would block the bullet takes it first, as before. The armour wears, more for one it stopped, once the
+ * hit has landed: a hit that is refused (no PvP, say) wears nothing.
  */
 public final class Ballistics {
     /** A bullet the armour stopped: a blow, not a wound. */
     public static final ResourceKey<DamageType> BLUNT = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("blunt_impact"));
+    public static final TagKey<DamageType> BULLETS = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("tacz", "bullets"));
+
+    /** What a bullet did to the armour of what it struck, till the hit lands. Weak: a bullet whose hit never lands goes. */
+    private record Pending(LivingEntity target, Armours.Cover cover, float damage, boolean stopped) {}
+
+    private static final Map<Entity, Pending> PENDING = Collections.synchronizedMap(new WeakHashMap<>());
 
     private Ballistics() {}
 
-    /** After the gun's own changes to the damage ({@link GunEvents}), and before medical's. */
+    /** After the gun's own changes to the damage ({@link GunEvents}). */
     public static void listen() {
         Tacz.listen(EventPriority.LOW, EntityHurtByGunEvent.Pre.class, Ballistics::hits);
+        // After apoc-medical's, which works out the armour of each part: for bullets there is none.
+        Tacz.listen(EventPriority.LOW, LivingIncomingDamageEvent.class, Ballistics::incoming);
+        Tacz.listen(EventPriority.NORMAL, LivingDamageEvent.Post.class, Ballistics::landed);
     }
 
     private static void hits(EntityHurtByGunEvent.Pre event) {
         if (event.getLogicalSide().isClient() || !(event.getHurtEntity() instanceof LivingEntity target) || !(event.getBullet() instanceof EntityKineticBullet bullet)) return;
-        // What TaCZ lets armour reduce goes through it as the rest does: the class is asked instead.
-        event.setDamageSource(GunDamageSourcePart.NON_ARMOR_PIERCING, event.getDamageSource(GunDamageSourcePart.ARMOR_PIERCING));
+        DamageSource plain = event.getDamageSource(GunDamageSourcePart.NON_ARMOR_PIERCING);
+        // TaCZ makes some hits something else (magic on endermen, that they do not dodge): those are not bullets to armour.
+        if (!plain.is(BULLETS)) return;
+        if (target.isDamageSourceBlocked(plain)) return; // the shield takes it, before any armour
         Optional<Armours.Cover> cover = Armours.covering(target, BodyPart.struck(target, bullet));
         if (cover.isEmpty()) return;
         double penetration = Penetrations.of(bullet.getAmmoId(), GunEvents.round(bullet));
         boolean stopped = target.getRandom().nextDouble() >= Armours.chance(penetration, Armours.effective(cover.get()));
         float damage = event.getBaseAmount();
-        Armours.wear(target, cover.get(), damage, stopped);
+        PENDING.put(bullet, new Pending(target, cover.get(), damage, stopped));
         if (!stopped) return;
         event.setBaseAmount((float) (damage * cover.get().protection().blunt()));
         event.setHeadshot(false);
         DamageSource blow = new DamageSource(target.registryAccess().holderOrThrow(BLUNT), bullet, event.getAttacker());
         event.setDamageSource(GunDamageSourcePart.NON_ARMOR_PIERCING, blow);
         event.setDamageSource(GunDamageSourcePart.ARMOR_PIERCING, blow);
-        target.level().playSound(null, target.getX(), target.getEyeY() - 0.3, target.getZ(), ApocGuns.ARMOUR_STOPPED.get(), SoundSource.PLAYERS, 1.0F,
-                0.9F + target.getRandom().nextFloat() * 0.2F);
+    }
+
+    /** The armour value takes nothing off a bullet: its class has been asked instead. Vanilla armour still wears as vanilla's does. */
+    private static void incoming(LivingIncomingDamageEvent event) {
+        DamageSource source = event.getSource();
+        if (source.is(BULLETS) && !source.is(DamageTypeTags.BYPASSES_ARMOR)) {
+            event.addReductionModifier(DamageContainer.Reduction.ARMOR, (container, reduction) -> 0);
+        }
+    }
+
+    /** The hit has landed: the armour it was on wears, once for the bullet's two halves; a stopped one rings. */
+    private static void landed(LivingDamageEvent.Post event) {
+        Entity bullet = event.getSource().getDirectEntity();
+        if (bullet == null) return;
+        Pending pending = PENDING.get(bullet);
+        if (pending == null || pending.target() != event.getEntity()) return;
+        PENDING.remove(bullet);
+        LivingEntity target = pending.target();
+        Armours.wear(target, pending.cover(), pending.damage(), pending.stopped());
+        if (pending.stopped()) {
+            target.level().playSound(null, target.getX(), target.getEyeY() - 0.3, target.getZ(), ApocGuns.ARMOUR_STOPPED.get(), SoundSource.PLAYERS, 1.0F,
+                    0.9F + target.getRandom().nextFloat() * 0.2F);
+        }
     }
 }

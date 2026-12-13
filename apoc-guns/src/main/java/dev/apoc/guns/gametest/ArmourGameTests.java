@@ -29,11 +29,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -51,7 +52,6 @@ public final class ArmourGameTests {
     private static final double CHEST = 0.65, HEAD = 0.85;
     /** Out to the side, on an arm: past 0.225 of the middle, in the box's 0.3. */
     private static final double ARM = 0.27;
-    private static final ResourceLocation BULLET_THROUGH = ResourceLocation.fromNamespaceAndPath("tacz", "bullet_ignore_armor");
 
     private ArmourGameTests() {}
 
@@ -59,6 +59,11 @@ public final class ArmourGameTests {
     private record Hit(float lost, Set<ResourceLocation> kinds) {
         boolean only(ResourceLocation kind) {
             return kinds.equals(Set.of(kind));
+        }
+
+        /** It came as TaCZ's bullets, as it does with no armour in the way. */
+        boolean bullet() {
+            return !kinds.isEmpty() && kinds.stream().allMatch(kind -> kind.getNamespace().equals("tacz") && kind.getPath().startsWith("bullet"));
         }
     }
 
@@ -70,11 +75,16 @@ public final class ArmourGameTests {
 
     /** A bullet of {@code gun}'s, just fired, into a husk wearing {@code worn}, a step ahead, {@code height} up it and {@code side} to its right. */
     private static Hit shoot(GameTestHelper h, String gun, double height, double side, Map<EquipmentSlot, ItemStack> worn) {
+        return shoot(h, gun, height, side, worn, EntityType.HUSK, false);
+    }
+
+    /** As above, into one of {@code type}; one whose every hit is {@code refused}, too. */
+    private static Hit shoot(GameTestHelper h, String gun, double height, double side, Map<EquipmentSlot, ItemStack> worn, EntityType<? extends Mob> type, boolean refused) {
         Shooter s = new Shooter(h, gun, 0, true);
         s.fire(1);
         EntityKineticBullet bullet = s.bullets.getFirst();
         s.bullets.clear();
-        Husk husk = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 1));
+        Mob husk = h.spawnWithNoFreeWill(type, new BlockPos(1, 1, 1));
         husk.getAttribute(Attributes.MAX_HEALTH).setBaseValue(1000); // each hit comes in two, and neither is to be its last
         husk.setHealth(1000);
         worn.forEach(husk::setItemSlot);
@@ -90,9 +100,11 @@ public final class ArmourGameTests {
         husk.setYHeadRot(yaw);
         Set<ResourceLocation> kinds = new HashSet<>();
         Consumer<LivingIncomingDamageEvent> hear = event -> {
-            if (event.getEntity() == husk) kinds.add(event.getSource().typeHolder().unwrapKey().orElseThrow().location());
+            if (event.getEntity() != husk) return;
+            kinds.add(event.getSource().typeHolder().unwrapKey().orElseThrow().location());
+            if (refused) event.setCanceled(true);
         };
-        NeoForge.EVENT_BUS.addListener(hear);
+        NeoForge.EVENT_BUS.addListener(EventPriority.HIGHEST, hear);
         try {
             bullet.tick();
         } finally {
@@ -129,7 +141,7 @@ public final class ArmourGameTests {
         Hit bare = shoot(h, NINE, CHEST, 0, BARE);
         ItemStack carrier = piece(CARRIER);
         Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier));
-        h.assertTrue(bare.only(BULLET_THROUGH), "bare, it took " + bare.kinds());
+        h.assertTrue(bare.bullet(), "bare, it took " + bare.kinds());
         h.assertTrue(hit.only(Ballistics.BLUNT.location()), "in a plate carrier, it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost() * 0.25);
         near(h, "the plate has left", Wears.of(carrier).left(), 1 - bare.lost() / 65.0);
@@ -142,7 +154,7 @@ public final class ArmourGameTests {
         Hit bare = shoot(h, RIFLE, CHEST, 0, BARE);
         ItemStack vest = piece(SOFT);
         Hit hit = shoot(h, RIFLE, CHEST, 0, wearing(EquipmentSlot.CHEST, vest));
-        h.assertTrue(hit.only(BULLET_THROUGH), "it took " + hit.kinds());
+        h.assertTrue(hit.bullet(), "it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost());
         near(h, "the vest has left", Wears.of(vest).left(), 1 - 0.5 * bare.lost() / 40.0);
         done(h, bare, hit);
@@ -154,7 +166,7 @@ public final class ArmourGameTests {
         Hit bare = shoot(h, NINE, CHEST, ARM, BARE);
         ItemStack carrier = piece(CARRIER);
         Hit hit = shoot(h, NINE, CHEST, ARM, wearing(EquipmentSlot.CHEST, carrier));
-        h.assertTrue(hit.only(BULLET_THROUGH), "it took " + hit.kinds());
+        h.assertTrue(hit.bullet(), "it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost());
         h.assertTrue(!carrier.has(ApocGuns.WEAR), "the plate wore");
         Hit abdomen = shoot(h, NINE, 0.45, 0, wearing(EquipmentSlot.CHEST, carrier));
@@ -171,7 +183,7 @@ public final class ArmourGameTests {
         h.assertTrue(head.only(Ballistics.BLUNT.location()), "on the head it took " + head.kinds());
         near(h, "it lost", head.lost(), body.lost() * 0.3);
         Hit chest = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.HEAD, piece(COMBAT)));
-        h.assertTrue(chest.only(BULLET_THROUGH), "on the chest it took " + chest.kinds());
+        h.assertTrue(chest.bullet(), "on the chest it took " + chest.kinds());
         near(h, "on the chest it lost", chest.lost(), body.lost());
         done(h, body, head, chest);
     }
@@ -183,14 +195,14 @@ public final class ArmourGameTests {
         ItemStack carrier = piece(CARRIER);
         carrier.set(ApocGuns.WEAR, new Wear(0, 1));
         Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier));
-        h.assertTrue(hit.only(BULLET_THROUGH), "it took " + hit.kinds());
+        h.assertTrue(hit.bullet(), "it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost());
         done(h, bare, hit);
     }
 
     /**
      * Vanilla armour is class 1 against bullets, over what medical has it cover (a chestplate the arms too), and its armour
-     * value takes nothing off them: a 5.56 bullet through a diamond chestplate does all its damage, and wears it.
+     * value takes nothing off them: a 5.56 bullet through a diamond chestplate does all its damage.
      */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void vanillaIsClassOne(GameTestHelper h) {
@@ -198,12 +210,51 @@ public final class ArmourGameTests {
         ItemStack diamond = new ItemStack(Items.DIAMOND_CHESTPLATE);
         Hit hit = shoot(h, RIFLE, CHEST, 0, wearing(EquipmentSlot.CHEST, diamond));
         near(h, "through diamond it lost", hit.lost(), bare.lost());
-        h.assertTrue(diamond.getDamageValue() == Math.max(1, (int) (0.5 * bare.lost() / 4)), "it wore by " + diamond.getDamageValue());
+        // Through, it wears as vanilla wears armour by the hit: a player's would, a mob's does not.
+        h.assertTrue(diamond.getDamageValue() == 0, "a husk's wore by " + diamond.getDamageValue());
         Optional<Armours.Protection> plain = Armours.worn(diamond, EquipmentSlot.CHEST);
         h.assertTrue(plain.isPresent() && plain.get().level() == 1, "a diamond chestplate is " + plain);
         h.assertTrue(plain.get().covers(EquipmentSlot.CHEST).contains(dev.apoc.lib.body.BodyPart.LEFT_ARM), "it does not cover the arms");
         h.assertTrue(Armours.worn(new ItemStack(Items.STICK), EquipmentSlot.CHEST).isEmpty(), "a stick is armour");
         done(h, bare, hit);
+    }
+
+    /** A hit that is refused (no PvP, say) wears no armour, and does not ring. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void aRefusedHitWearsNothing(GameTestHelper h) {
+        ItemStack carrier = piece(CARRIER);
+        Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier), EntityType.HUSK, true);
+        h.assertTrue(hit.lost() == 0 && hit.only(Ballistics.BLUNT.location()), "it lost " + hit.lost() + " to " + hit.kinds());
+        h.assertTrue(!carrier.has(ApocGuns.WEAR), "the plate wore");
+        h.succeed();
+    }
+
+    /** What TaCZ hits as something else than a bullet (an enderman, by magic, which it does not dodge) armour has nothing to do with. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void notABulletToIt(GameTestHelper h) {
+        ItemStack carrier = piece(CARRIER);
+        Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier), EntityType.ENDERMAN, false);
+        h.assertTrue(!hit.kinds().contains(Ballistics.BLUNT.location()) && hit.lost() > 0, "it lost " + hit.lost() + " to " + hit.kinds());
+        h.assertTrue(!carrier.has(ApocGuns.WEAR), "the plate wore");
+        h.succeed();
+    }
+
+    /**
+     * Of what covers a part, the best as it is now: worn-through leggings (class 5 here, in test data) leave the boots
+     * (class 4) to stop it. A piece at its last point is worn through.
+     */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void theBestThatIsLeft(GameTestHelper h) {
+        ItemStack leggings = new ItemStack(Items.DIAMOND_LEGGINGS), boots = new ItemStack(Items.IRON_BOOTS);
+        leggings.setDamageValue(leggings.getMaxDamage() - 1);
+        near(h, "at its last point it has left", Armours.left(leggings), 0);
+        Map<EquipmentSlot, ItemStack> worn = new EnumMap<>(EquipmentSlot.class);
+        worn.put(EquipmentSlot.LEGS, leggings);
+        worn.put(EquipmentSlot.FEET, boots);
+        Hit hit = shoot(h, NINE, 0.2, 0.1, worn, EntityType.HUSK, false);
+        h.assertTrue(hit.only(Ballistics.BLUNT.location()), "on the leg it took " + hit.kinds());
+        h.assertTrue(boots.getDamageValue() > 0 && leggings.getDamageValue() == leggings.getMaxDamage() - 1, "the boots have " + boots.getDamageValue() + ", the leggings " + leggings.getDamageValue());
+        h.succeed();
     }
 
     // --- the numbers

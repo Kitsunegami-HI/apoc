@@ -151,22 +151,27 @@ public final class Armours {
         return armour[0] > 0;
     }
 
-    /** The best of what covers {@code part} of {@code target}, if anything does. */
+    /** The best of what covers {@code part} of {@code target} as it is now, if anything does that is not worn through. */
     public static Optional<Cover> covering(LivingEntity target, BodyPart part) {
         Cover best = null;
         for (EquipmentSlot slot : slots(part)) {
             ItemStack stack = target.getItemBySlot(slot);
             Optional<Protection> protection = worn(stack, slot);
             if (protection.isEmpty() || !protection.get().covers(slot).contains(part)) continue;
-            if (best == null || protection.get().level() > best.protection().level()) best = new Cover(slot, stack, protection.get());
+            Cover cover = new Cover(slot, stack, protection.get());
+            if (effective(cover) > 0 && (best == null || effective(cover) > effective(best))) best = cover;
         }
         return Optional.ofNullable(best);
     }
 
-    /** How much of it is left, 0–1: as guns wear, or by vanilla durability. */
+    /**
+     * How much of it is left, 0–1: as guns wear, or by vanilla durability. One at its last point is worn through: so are
+     * pieces that stop there and are kept (apoc-medical's hazmat suit).
+     */
     public static double left(ItemStack stack) {
-        if (stack.isDamageableItem()) return 1 - stack.getDamageValue() / (double) Math.max(1, stack.getMaxDamage());
-        return Wears.of(stack).left();
+        if (!stack.isDamageableItem()) return Wears.of(stack).left();
+        int most = Math.max(1, stack.getMaxDamage());
+        return stack.getDamageValue() >= most - 1 ? 0 : 1 - stack.getDamageValue() / (double) most;
     }
 
     /** What it is worth against a bullet's penetration now: less the more it is worn, nothing worn through. */
@@ -189,13 +194,17 @@ public final class Armours {
         return !stack.isDamageableItem() && of(stack).filter(p -> p.points() > 0).isPresent();
     }
 
-    /** Wears {@code cover} down for a bullet of {@code damage}, stopped or not. Creative players' does not wear. */
+    /**
+     * Wears {@code cover} down for a bullet of {@code damage}, stopped or not. Creative players' does not wear. A piece of
+     * vanilla durability a bullet got through wears as vanilla wears armour, by the hit itself; one that stopped it, here,
+     * as vanilla would.
+     */
     static void wear(LivingEntity wearer, Cover cover, float damage, boolean stopped) {
         if (wearer instanceof Player player && player.hasInfiniteMaterials()) return;
         double much = damage * (stopped ? GunsConfig.stoppedWear() : GunsConfig.piercedWear());
         if (cover.wearsLikeGuns()) {
             if (cover.protection().points() > 0) Wears.wearDown(cover.stack(), much / cover.protection().points());
-        } else {
+        } else if (stopped) {
             cover.stack().hurtAndBreak((int) Math.max(1, much / 4), wearer, cover.slot());
         }
     }
