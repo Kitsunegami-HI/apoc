@@ -1,5 +1,6 @@
 package dev.apoc.medical.body;
 
+import dev.apoc.lib.body.BodyPart;
 import javax.annotation.Nullable;
 
 /**
@@ -52,6 +53,15 @@ public enum Part {
      */
     public boolean limb() {
         return this == LEFT_ARM || this == RIGHT_ARM || this == LEFT_LEG || this == RIGHT_LEG;
+    }
+
+    /** The same part as lib's, which lists them in the same order. */
+    public static Part of(BodyPart part) {
+        return ALL[part.ordinal()];
+    }
+
+    public BodyPart body() {
+        return BodyPart.values()[ordinal()];
     }
 
     public static @Nullable Part byId(String id) {
