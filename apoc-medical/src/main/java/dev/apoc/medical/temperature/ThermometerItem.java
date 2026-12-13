@@ -24,6 +24,11 @@ public final class ThermometerItem extends ScannerItem {
     }
 
     @Override
+    public String usingKey() {
+        return "apoc_medical.hud.measuring";
+    }
+
+    @Override
     protected int seconds() {
         return SECONDS;
     }

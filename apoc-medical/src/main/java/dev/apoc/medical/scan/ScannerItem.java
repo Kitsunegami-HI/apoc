@@ -82,6 +82,11 @@ public class ScannerItem extends Item {
         BodySync.sendTo(user, Scan.of(patient.getId(), body, Temperature.felt(patient, body).total()));
     }
 
+    /** What the bar over the hotbar says while it is in use. */
+    public String usingKey() {
+        return "apoc_medical.hud.scanning";
+    }
+
     /** How long it takes, in seconds. */
     protected int seconds() {
         return MedicalConfig.value(MedicalConfig.SCAN_SECONDS);

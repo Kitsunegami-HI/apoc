@@ -185,6 +185,7 @@
   "item.apoc_medical.health_scanner": "Health Scanner",
   "item.apoc_medical.health_scanner.desc": "Scans whoever you look at, or yourself",
   "apoc_medical.hud.scanning": "Scanning",
+  "apoc_medical.hud.measuring": "Taking temperature",
   "apoc_medical.scan": "Scan results",
   "apoc_medical.scan.load": "Drug load %s",
   "apoc_medical.scan.overdose.1": "Mild overdose, load %s",

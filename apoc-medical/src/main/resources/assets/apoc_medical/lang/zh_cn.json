@@ -185,6 +185,7 @@
   "item.apoc_medical.health_scanner": "健康扫描仪",
   "item.apoc_medical.health_scanner.desc": "看着谁就扫谁，否则扫自己",
   "apoc_medical.hud.scanning": "正在扫描",
+  "apoc_medical.hud.measuring": "正在量体温",
   "apoc_medical.scan": "扫描结果",
   "apoc_medical.scan.load": "药物负荷 %s",
   "apoc_medical.scan.overdose.1": "轻度药物过量，负荷 %s",

@@ -251,9 +251,9 @@ public final class BodyHud {
             if (down.rescue() > 0) bar(g, cx, y + 11, down.rescue(), Component.translatable("apoc_medical.hud.being_rescued"));
         } else if (state.rescuing() > 0) {
             bar(g, cx, y, state.rescuing(), Component.translatable("apoc_medical.hud.rescuing"));
-        } else if (player.getUseItem().getItem() instanceof ScannerItem) {
+        } else if (player.getUseItem().getItem() instanceof ScannerItem scanner) {
             float done = player.getTicksUsingItem() + delta.getGameTimeDeltaPartialTick(false);
-            bar(g, cx, y, done / player.getUseItem().getUseDuration(player), Component.translatable("apoc_medical.hud.scanning"));
+            bar(g, cx, y, done / player.getUseItem().getUseDuration(player), Component.translatable(scanner.usingKey()));
         }
     }
 
