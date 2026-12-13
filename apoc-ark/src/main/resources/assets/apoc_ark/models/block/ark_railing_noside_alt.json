@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/ark_railing_noside_alt",
+    "all": "apoc_ark:block/ark_railing_noside_alt"
+  },
+  "elements": [
+    {
+      "from": [7.5, 0, 7.5],
+      "to": [8.5, 16, 8.5],
+      "faces": {
+        "east": {
+          "uv": [0, 0, 1, 16],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_all",
+  "textures": {
+    "all": "apoc_ark:block/ark_glass"
+  },
+  "render_type": "minecraft:cutout"
+}

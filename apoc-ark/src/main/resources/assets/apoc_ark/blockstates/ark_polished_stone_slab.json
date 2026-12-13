@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "apoc_ark:block/ark_polished_stone_slab"
+    },
+    "type=double": {
+      "model": "apoc_ark:block/ark_polished_stone"
+    },
+    "type=top": {
+      "model": "apoc_ark:block/ark_polished_stone_slab_top"
+    }
+  }
+}

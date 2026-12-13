@@ -1,0 +1,164 @@
+package dev.apoc.ark.gametest;
+
+import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.block.ArkStyleBlocks;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+@GameTestHolder(ApocArk.MODID)
+@PrefixGameTestTemplate(false)
+public final class ArkStyleBlockTests {
+    private static final String ROOM = "gametest/room";
+
+    private ArkStyleBlockTests() {}
+
+    @GameTest(template = ROOM)
+    public static void buildersCanFindEveryMaterial(GameTestHelper h) {
+        CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.get(ApocArk.id("ark_building"));
+        h.assertTrue(tab != null, "missing building tab");
+        tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()));
+        h.assertTrue(tab.getIconItem().is(ArkStyleBlocks.RUNE_PANEL.get().asItem()), "wrong building tab icon");
+        h.assertTrue(ArkStyleBlocks.BUILDING_BLOCKS.size() == 19, "expected 19 building materials and cuts");
+        for (var entry : ArkStyleBlocks.BUILDING_BLOCKS) {
+            Block block = entry.get();
+            h.assertTrue(block.asItem() instanceof BlockItem item && item.getBlock() == block, "missing block item for " + entry.getId());
+            h.assertTrue(tab.getDisplayItems().stream().anyMatch(stack -> stack.is(block.asItem())), "missing from building tab: " + entry.getId());
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void diamondPickRecoversMaterials(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        ItemStack pick = new ItemStack(Items.DIAMOND_PICKAXE);
+        ItemStack silk = pick.copy();
+        silk.enchant(level.registryAccess().registryOrThrow(Registries.ENCHANTMENT).getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+        for (var entry : ArkStyleBlocks.BUILDING_BLOCKS) {
+            BlockState state = entry.get().defaultBlockState();
+            h.assertTrue(state.is(BlockTags.MINEABLE_WITH_PICKAXE) && pick.isCorrectToolForDrops(state), "pickaxe tag missing for " + state);
+            if (state.is(ArkStyleBlocks.GLASS.get()) || state.is(ArkStyleBlocks.GLASS_PANE.get())) {
+                checkDrop(h, state, pick, 0);
+                checkDrop(h, state, silk, 1);
+            } else {
+                checkDrop(h, state, pick, 1);
+            }
+            if (entry.get() instanceof SlabBlock) {
+                checkDrop(h, state.setValue(SlabBlock.TYPE, SlabType.TOP), pick, 1);
+                checkDrop(h, state.setValue(SlabBlock.TYPE, SlabType.DOUBLE), pick, 2);
+            }
+        }
+        h.succeed();
+    }
+
+    private static void checkDrop(GameTestHelper h, BlockState state, ItemStack tool, int expected) {
+        List<ItemStack> drops = Block.getDrops(state, h.getLevel(), h.absolutePos(new BlockPos(2, 1, 2)), null, null, tool);
+        boolean matches = expected == 0 ? drops.isEmpty()
+                : drops.size() == 1 && drops.getFirst().is(state.getBlock().asItem()) && drops.getFirst().getCount() == expected;
+        h.assertTrue(matches, state + " dropped " + drops + " with " + tool + ", expected " + expected);
+    }
+
+    @GameTest(template = ROOM)
+    public static void fixturesGiveLightAndWindowsPassIt(GameTestHelper h) {
+        BlockPos pos = h.absolutePos(new BlockPos(2, 1, 2));
+        record Light(Block block, int level) {}
+        for (Light light : List.of(new Light(ArkStyleBlocks.RUNE_PANEL.get(), 6), new Light(ArkStyleBlocks.LIGHT_PANEL.get(), 15),
+                new Light(ArkStyleBlocks.LAMP.get(), 14))) {
+            BlockState state = light.block().defaultBlockState();
+            h.assertTrue(state.getLightEmission(h.getLevel(), pos) == light.level(), "wrong light emission for " + state);
+        }
+        for (Block glass : List.of(ArkStyleBlocks.GLASS.get(), ArkStyleBlocks.GLASS_PANE.get())) {
+            BlockState state = glass.defaultBlockState();
+            h.assertTrue(!state.canOcclude() && state.getLightBlock(h.getLevel(), pos) == 0, glass + " blocks the light");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void panesAndRailsConnectOnPlacement(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos floor = h.absolutePos(new BlockPos(2, 0, 2));
+        for (Block block : List.of(ArkStyleBlocks.GLASS_PANE.get(), ArkStyleBlocks.RAILING.get())) {
+            level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(floor.east(), Blocks.STONE.defaultBlockState());
+            place(h, player, block, floor, Direction.UP);
+            place(h, player, block, floor.east(), Direction.UP);
+            BlockPos first = floor.above();
+            h.assertTrue(level.getBlockState(first).getValue(IronBarsBlock.EAST), block + " did not join its new neighbour");
+            h.assertTrue(level.getBlockState(first.east()).getValue(IronBarsBlock.WEST), block + " was placed without its connection");
+            level.removeBlock(first.east(), false);
+            h.assertFalse(level.getBlockState(first).getValue(IronBarsBlock.EAST), block + " kept a removed connection");
+            level.removeBlock(first, false);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void standingLampRestsOnFloorOrTabletop(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = h.absolutePos(new BlockPos(2, 1, 2));
+        for (BlockState top : List.of(ArkStyleBlocks.STONE_TILES.get().defaultBlockState(),
+                ArkStyleBlocks.POLISHED_STONE_SLAB.get().defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP))) {
+            level.setBlockAndUpdate(support, top);
+            place(h, player, ArkStyleBlocks.LAMP.get(), support, Direction.UP);
+            level.removeBlock(support, false);
+            h.assertTrue(level.getBlockState(support.above()).isAir(), "lamp stayed in the air without its support");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void pillarAndDiffuserFollowTheClickedFace(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = h.absolutePos(new BlockPos(3, 2, 3));
+        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+        for (Direction face : Direction.values()) {
+            BlockPos placed = support.relative(face);
+            place(h, player, ArkStyleBlocks.PILLAR.get(), support, face);
+            h.assertTrue(level.getBlockState(placed).getValue(RotatedPillarBlock.AXIS) == face.getAxis(), "wrong pillar axis on " + face);
+            level.removeBlock(placed, false);
+            place(h, player, ArkStyleBlocks.LIGHT_PANEL.get(), support, face);
+            h.assertTrue(level.getBlockState(placed).getValue(DirectionalBlock.FACING) == face, "wrong diffuser face on " + face);
+            level.removeBlock(placed, false);
+        }
+        h.succeed();
+    }
+
+    private static void place(GameTestHelper h, Player player, Block block, BlockPos support, Direction face) {
+        ItemStack stack = new ItemStack(block);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(support).relative(face, 0.5), face, support, false);
+        BlockPlaceContext context = new BlockPlaceContext(player, InteractionHand.MAIN_HAND, stack, hit);
+        h.assertTrue(((BlockItem) stack.getItem()).place(context).consumesAction(), "could not place " + block + " on " + face);
+        h.assertTrue(h.getLevel().getBlockState(support.relative(face)).is(block), "missing placed " + block);
+    }
+}

@@ -68,7 +68,7 @@ def _ceramic_grid(c: Canvas, base_ramp, grout, x0: int, y0: int, x1: int, y1: in
             c.put(x, y, ramp_at(base_ramp, tone))
 
 
-def _export_stairs(write_json, name: str, tex_map: dict[str, str]) -> None:
+def _export_stairs(write_json, name: str, tex_map: dict[str, str], prefix: str = BLK) -> None:
     for suffix, parent in (('', 'minecraft:block/stairs'),
                            ('_inner', 'minecraft:block/inner_stairs'),
                            ('_outer', 'minecraft:block/outer_stairs')):
@@ -84,7 +84,7 @@ def _export_stairs(write_json, name: str, tex_map: dict[str, str]) -> None:
         else:
             sub = '_inner' if shape == 'inner_right' else '_outer'
             y = (base_y + (0 if half == 'bottom' else 90)) % 360
-        entry = {'model': f'{BLK}{name}{sub}'}
+        entry = {'model': f'{prefix}{name}{sub}'}
         if half == 'top':
             entry['x'] = 180
         if y:
@@ -101,20 +101,20 @@ def _export_stairs(write_json, name: str, tex_map: dict[str, str]) -> None:
             for sh in ('straight', 'inner_left', 'inner_right', 'outer_left', 'outer_right')
         }
     })
-    write_json(f'models/item/{name}.json', item_block(f'{BLK}{name}'))
+    write_json(f'models/item/{name}.json', item_block(f'{prefix}{name}'))
 
 
-def _export_slab(write_json, name: str, full_model: str, tex_map: dict[str, str]) -> None:
+def _export_slab(write_json, name: str, full_model: str, tex_map: dict[str, str], prefix: str = BLK) -> None:
     write_json(f'models/block/{name}.json', {'parent': 'minecraft:block/slab', 'textures': tex_map})
     write_json(f'models/block/{name}_top.json', {'parent': 'minecraft:block/slab_top', 'textures': tex_map})
     write_json(f'blockstates/{name}.json', {
         'variants': {
-            'type=bottom': {'model': f'{BLK}{name}'},
-            'type=double': {'model': f'{BLK}{full_model}'},
-            'type=top': {'model': f'{BLK}{name}_top'},
+            'type=bottom': {'model': f'{prefix}{name}'},
+            'type=double': {'model': f'{prefix}{full_model}'},
+            'type=top': {'model': f'{prefix}{name}_top'},
         }
     })
-    write_json(f'models/item/{name}.json', item_block(f'{BLK}{name}'))
+    write_json(f'models/item/{name}.json', item_block(f'{prefix}{name}'))
 
 
 def export(root: Path) -> list[Path]:

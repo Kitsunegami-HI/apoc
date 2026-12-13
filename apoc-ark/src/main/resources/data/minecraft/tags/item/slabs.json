@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_ark:ark_ivory_panel_slab",
+    "apoc_ark:ark_stone_tiles_slab",
+    "apoc_ark:ark_polished_stone_slab"
+  ]
+}

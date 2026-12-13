@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_ark:ark_ivory_panel_stairs",
+    "apoc_ark:ark_stone_tiles_stairs"
+  ]
+}

@@ -11,11 +11,11 @@ import json
 import re
 from pathlib import Path
 
-from . import (arkkit, ball_turret, bench, bunker_kit, containers, drugs, emplacements, facility, facility_military, ferry, generator, goods, hazmat, hud, infected,
+from . import (arkkit, arkstyle, ball_turret, bench, bunker_kit, containers, drugs, emplacements, facility, facility_military, ferry, generator, goods, hazmat, hud, infected,
                loot, mags, medical, medical_facility_kit, merchants, optics, pad, pod, rounds, suit, surgery, trade, ui)
 
 SOURCES = {
-    'ark': (pod, ferry, arkkit),
+    'ark': (pod, ferry, arkkit, arkstyle),
     'facility': (facility, facility_military, bunker_kit, medical_facility_kit, generator, hazmat, emplacements, ball_turret),
     'guns': (bench, rounds, mags),
     'medical': (medical, drugs, suit, hud, surgery),
