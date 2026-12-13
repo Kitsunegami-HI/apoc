@@ -1,6 +1,9 @@
 package dev.apoc.raid.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.body.Cold;
@@ -798,6 +801,20 @@ public final class DisasterGameTests {
             ClimateEvent roofed = NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition()));
             h.assertTrue(roofed.terms().isEmpty(), "wet under a roof " + roofed.terms());
             h.setBlock(1, 4, 1, Blocks.AIR);
+
+            // A moment under the roof only stops the count: nine seconds out, one in, one out is ten out (at full strength).
+            if (strength >= 1) {
+                was = sword.getDamageValue();
+                for (int i = 0; i < 9; i++) aSecond(server, player);
+                h.setBlock(1, 4, 1, Blocks.STONE);
+                aSecond(server, player);
+                h.setBlock(1, 4, 1, Blocks.AIR);
+                h.assertTrue(sword.getDamageValue() == was, "worn within nine seconds out: " + was + " -> " + sword.getDamageValue());
+                aSecond(server, player);
+                h.assertTrue(sword.getDamageValue() == was + 1, "a moment under the roof started the count over: " + sword.getDamageValue());
+            }
+            JsonObject tooOften = JsonParser.parseString("{\"type\": \"apoc_raid:corrosion\", \"every\": 0.5}").getAsJsonObject();
+            h.assertTrue(DisasterEffect.CODEC.parse(JsonOps.INSTANCE, tooOften).isError(), "corrosion every half second was let through");
         } finally {
             stop(server);
             RaidTestPlayers.leave(player);

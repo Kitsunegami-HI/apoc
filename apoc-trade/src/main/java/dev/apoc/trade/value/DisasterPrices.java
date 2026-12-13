@@ -7,6 +7,7 @@ import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.trade.ApocTrade;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -20,7 +21,7 @@ import net.neoforged.neoforge.event.server.ServerStoppedEvent;
  * warning until it has cleared, what it makes wanted costs more, wherever on the map it is. Data,
  * {@code apoc_trade/disaster_price}: the disaster's id (the lib's {@link DisasterEvent}, apoc-raid's), the factor, and
  * the goods. Of several on at once, the highest counts. Known from the disaster's phases as they come: a server started
- * in the middle of one prices as usual until it is over.
+ * in the middle of one prices as usual until its next phase.
  */
 @EventBusSubscriber(modid = ApocTrade.MODID)
 public final class DisasterPrices {
@@ -36,6 +37,8 @@ public final class DisasterPrices {
     public static final CodecJsonLoader<Rise> LOADER = new CodecJsonLoader<>("apoc_trade/disaster_price", Rise.CODEC) {};
     /** The disasters on now: warned of, on, or clearing. */
     private static final Set<ResourceLocation> ON = ConcurrentHashMap.newKeySet();
+    /** Counts each change to {@link #ON}: a shelf drawn before one is not bought from at its old prices. */
+    private static final AtomicInteger EPOCH = new AtomicInteger();
 
     private DisasterPrices() {}
 
@@ -46,13 +49,19 @@ public final class DisasterPrices {
 
     @SubscribeEvent
     static void phase(DisasterEvent.PhaseChanged event) {
-        if (event.to() == DisasterEvent.Phase.CALM) ON.remove(event.disaster());
-        else ON.add(event.disaster());
+        boolean changed = event.to() == DisasterEvent.Phase.CALM ? ON.remove(event.disaster()) : ON.add(event.disaster());
+        if (changed) EPOCH.incrementAndGet();
     }
 
     @SubscribeEvent
     static void stopped(ServerStoppedEvent event) {
         ON.clear();
+        EPOCH.incrementAndGet();
+    }
+
+    /** Changes whenever what is on does, and with it these prices. */
+    public static int epoch() {
+        return EPOCH.get();
     }
 
     /** What {@code stack} costs on a shelf now, as a multiple of its worth: 1 unless a disaster on makes it wanted. */

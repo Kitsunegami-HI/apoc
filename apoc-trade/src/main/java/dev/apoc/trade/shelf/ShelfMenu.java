@@ -14,6 +14,7 @@ import dev.apoc.trade.research.Unlock;
 import dev.apoc.trade.research.Unlocks;
 import dev.apoc.trade.service.MerchantService;
 import dev.apoc.trade.trust.Trust;
+import dev.apoc.trade.value.DisasterPrices;
 import dev.apoc.trade.wallet.Accounts;
 import dev.apoc.trade.wallet.Mailbox;
 import java.util.List;
@@ -45,6 +46,8 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
     @Nullable
     private Shelf shown;
     private int generation;
+    /** The disaster prices ({@link DisasterPrices#epoch}) the shelf shown was priced at. */
+    private int pricedAt = Integer.MIN_VALUE;
 
     private ShelfMenu(int containerId, ServerPlayer viewer, ResourceLocation shelf, Optional<ResourceLocation> faction,
                       Optional<ResourceLocation> buyback, List<MerchantService> services, Predicate<ServerPlayer> valid) {
@@ -81,21 +84,23 @@ public final class ShelfMenu extends PointMenu<ShelfView> {
     @Override
     protected ShelfView build() {
         Shelf current = Shelf.LOADER.get(shelf).orElse(null);
-        if (current != shown) {
+        int epoch = DisasterPrices.epoch();
+        if (current != shown || epoch != pricedAt) {
             shown = current;
+            pricedAt = epoch;
             generation++;
         }
         return ShelfView.build(viewer, shelf, current, generation, faction, buyback, services);
     }
 
     /**
-     * Buys {@code count} of the offer under {@code key}, if the screen was drawn from the shelf as it is now, and tells
-     * the player how it went.
+     * Buys {@code count} of the offer under {@code key}, if the screen was drawn from the shelf as it is now (and at the
+     * prices a disaster makes now), and tells the player how it went.
      */
     public ShelfTrade.Result buy(int drawnFrom, String key, int count) {
         markDirty();
         Shelf current = Shelf.LOADER.get(shelf).orElse(null);
-        if (current == null || current != shown || drawnFrom != generation) {
+        if (current == null || current != shown || drawnFrom != generation || DisasterPrices.epoch() != pricedAt) {
             TradePayloads.notice(viewer, this, false, Component.translatable("apoc_trade.shelf.changed"));
             return new ShelfTrade.Result(ShelfTrade.Outcome.NO_SUCH_OFFER, 0, Optional.empty());
         }

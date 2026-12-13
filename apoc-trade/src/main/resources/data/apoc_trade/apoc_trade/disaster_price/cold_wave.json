@@ -4,6 +4,9 @@
   "goods": [
     {"tag": "apoc:warm_clothing"},
     {"tag": "apoc_medical:hot_food"},
+    {"item": "minecraft:mushroom_stew"},
+    {"item": "minecraft:rabbit_stew"},
+    {"item": "minecraft:beetroot_soup"},
     {"item": "minecraft:campfire"},
     {"item": "minecraft:coal"},
     {"item": "minecraft:charcoal"}

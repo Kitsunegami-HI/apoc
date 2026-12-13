@@ -2,9 +2,9 @@ package dev.apoc.raid.disaster;
 
 import dev.apoc.lib.service.GunWear;
 import dev.apoc.raid.ApocRaid;
-import java.util.Collections;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,8 +16,8 @@ import net.minecraft.world.item.ItemStack;
 /**
  * What a disaster's {@link DisasterEffect.Corrosion} does to a player out under the open sky in it (design doc, raid: M3b
  * natural disasters and body temperature, acid rain): every so often everything they wear and hold wears a little, and
- * with nothing on the head or the chest their skin burns. A roof overhead, and nothing happens. The time is kept per
- * player, so a burn comes every so many seconds whatever the server's tick.
+ * with nothing on the head or the chest their skin burns. A roof overhead, and nothing happens: the time out in it stops
+ * there and goes on outside, kept per player (by their UUID, so leaving does not start it over either).
  */
 public final class Corrosion {
     /** The burn's damage type (apoc-medical books it as a burn). */
@@ -25,17 +25,14 @@ public final class Corrosion {
     private static final EquipmentSlot[] GEAR = {EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST,
             EquipmentSlot.LEGS, EquipmentSlot.FEET};
     /** How far towards the next wearing and the next burn each player is, in shares of one. */
-    private static final Map<ServerPlayer, float[]> OWED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<UUID, float[]> OWED = new ConcurrentHashMap<>();
 
     private Corrosion() {}
 
     /** One second of {@code player} in {@code corrosion} at {@code intensity}. */
     public static void second(ServerPlayer player, DisasterEffect.Corrosion corrosion, float intensity) {
-        if (intensity <= 0 || player.isCreative() || player.isSpectator() || !Disasters.openAbove(player)) {
-            OWED.remove(player);
-            return;
-        }
-        float[] owed = OWED.computeIfAbsent(player, p -> new float[2]);
+        if (intensity <= 0 || player.isCreative() || player.isSpectator() || !Disasters.openAbove(player)) return;
+        float[] owed = OWED.computeIfAbsent(player.getUUID(), p -> new float[2]);
         if (corrosion.every() > 0) {
             owed[0] += (float) (intensity / corrosion.every());
             while (owed[0] >= 1 - 1e-4f) {
@@ -44,10 +41,7 @@ public final class Corrosion {
             }
         }
         boolean bare = player.getItemBySlot(EquipmentSlot.HEAD).isEmpty() || player.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
-        if (corrosion.burnEvery() <= 0 || corrosion.burn() <= 0 || !bare) {
-            owed[1] = 0;
-            return;
-        }
+        if (corrosion.burnEvery() <= 0 || corrosion.burn() <= 0 || !bare) return;
         owed[1] += (float) (intensity / corrosion.burnEvery());
         if (owed[1] >= 1 - 1e-4f) {
             owed[1] -= 1;

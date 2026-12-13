@@ -19,6 +19,7 @@ import dev.apoc.trade.shelf.ShelfLedger;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
+import dev.apoc.trade.value.DisasterPrices;
 import dev.apoc.trade.wallet.TradeRewards;
 import dev.apoc.ui.Skins;
 import io.netty.buffer.Unpooled;
@@ -153,6 +154,25 @@ public final class ShelfTests {
             }
             NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
             h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(18))), "iron still dear once calm");
+
+            // A shelf drawn before the prices changed is not bought from: the player sees the new ones first.
+            ServerPlayer player = TestPlayers.join(h);
+            try {
+                player.getInventory().setItem(0, new ItemStack(Items.EMERALD, 2));
+                ShelfMenu.open(player, RATIONS, Optional.empty(), Optional.empty(), List.of(), p -> true);
+                ShelfMenu menu = (ShelfMenu) player.containerMenu;
+                menu.refresh();
+                int drawn = menu.generation(), epoch = DisasterPrices.epoch();
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 2));
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.WARNING, DisasterEvent.Phase.ACTIVE, 2));
+                h.assertTrue(DisasterPrices.epoch() == epoch + 1, "the prices changed " + (DisasterPrices.epoch() - epoch) + " times, not once");
+                h.assertTrue(menu.buy(drawn, "bread", 1).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER, "bought from a shelf drawn at the old prices");
+                menu.refresh();
+                h.assertTrue(menu.generation() != drawn && menu.buy(menu.generation(), "bread", 1).outcome() == ShelfTrade.Outcome.BOUGHT,
+                        "could not buy from the shelf drawn again");
+            } finally {
+                TestPlayers.leave(player);
+            }
         } finally {
             NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
             NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, other, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
