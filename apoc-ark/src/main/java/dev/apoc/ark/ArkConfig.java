@@ -278,6 +278,58 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("raids");
+    }
+
+    private static final ModConfigSpec.BooleanValue RAIDS_ON = BUILDER
+            .comment("Server: air raids on the ark. While it is moored, pressure builds up; when it is full, raiders come to dive at",
+                    "its modules. Off: no pressure, no raids, no wearing down.")
+            .define("enabled", true);
+
+    private static final ModConfigSpec.IntValue RAID_PRESSURE_MINUTES = BUILDER
+            .comment("Server: how many minutes moored over a calm tier-1 region it takes for a raid to come. Harder regions, miasma",
+                    "and depletion fill it faster; a surge twice as fast.")
+            .defineInRange("pressureMinutes", 45, 1, 24 * 60);
+
+    private static final ModConfigSpec.IntValue RAID_WARNING_MIN = BUILDER
+            .comment("Server: the warning before a raid, in seconds: at least this many ...")
+            .defineInRange("warningSecondsMin", 60, 1, 600);
+
+    private static final ModConfigSpec.IntValue RAID_WARNING_MAX = BUILDER
+            .comment("Server: ... and at most this many (picked at random between).")
+            .defineInRange("warningSecondsMax", 90, 1, 600);
+
+    private static final ModConfigSpec.IntValue RAID_MINUTES = BUILDER
+            .comment("Server: how long a raid lasts at most: raiders still alive then fly off.")
+            .defineInRange("raidMinutes", 5, 1, 60);
+
+    private static final ModConfigSpec.IntValue RAIDERS_MIN = BUILDER
+            .comment("Server: raiders in a raid over a tier-1 region; one more for each tier above, up to raidersMax.")
+            .defineInRange("raidersMin", 4, 1, 64);
+
+    private static final ModConfigSpec.IntValue RAIDERS_MAX = BUILDER
+            .comment("Server: the most raiders in a raid.")
+            .defineInRange("raidersMax", 10, 1, 64);
+
+    private static final ModConfigSpec.IntValue RAID_DIVE_DAMAGE = BUILDER
+            .comment("Server: what a raider's dive takes off a module's condition.")
+            .defineInRange("diveDamage", 4, 0, 100);
+
+    private static final ModConfigSpec.IntValue RAID_MAX_DAMAGE = BUILDER
+            .comment("Server: the most one raid takes off each module.")
+            .defineInRange("maxDamagePerRaid", 20, 0, 100);
+
+    private static final ModConfigSpec.IntValue RAID_CORRODE_MINUTES = BUILDER
+            .comment("Server: with the pressure full and nobody aboard, no raid comes: instead a module wears down a point this often,",
+                    "in minutes, never below corrodeFloor. 0: no wearing down.")
+            .defineInRange("corrodeEveryMinutes", 10, 0, 24 * 60);
+
+    private static final ModConfigSpec.IntValue RAID_CORRODE_FLOOR = BUILDER
+            .comment("Server: wearing down stops at this condition, so a server nobody is on never puts the ark out of action.")
+            .defineInRange("corrodeFloor", 50, 0, 100);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -436,6 +488,26 @@ public final class ArkConfig {
         public static final Modules DEFAULT = new Modules(70, 40);
     }
 
+    /**
+     * Air raids ({@code ArkRaids}).
+     *
+     * @param enabled           whether pressure builds up and raids come
+     * @param pressureTicks     ticks moored over a calm tier-1 region until a raid comes
+     * @param warningTicksMin   the shortest warning
+     * @param warningTicksMax   the longest
+     * @param raidTicks         how long a raid lasts at most
+     * @param raidersMin        raiders over a tier-1 region
+     * @param raidersMax        the most raiders
+     * @param diveDamage        what a dive takes off a module
+     * @param maxDamagePerRaid  the most one raid takes off a module
+     * @param corrodeEveryTicks how often a module wears down with nobody aboard; 0 never
+     * @param corrodeFloor      the condition wearing down stops at
+     */
+    public record Raids(boolean enabled, int pressureTicks, int warningTicksMin, int warningTicksMax, int raidTicks, int raidersMin, int raidersMax,
+                        int diveDamage, int maxDamagePerRaid, int corrodeEveryTicks, int corrodeFloor) {
+        public static final Raids DEFAULT = new Raids(true, 45 * 60 * 20, 60 * 20, 90 * 20, 5 * 60 * 20, 4, 10, 4, 20, 10 * 60 * 20, 50);
+    }
+
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
     private static volatile Ship loadedShip = Ship.DEFAULT;
@@ -454,6 +526,8 @@ public final class ArkConfig {
     private static volatile @Nullable Cabins cabinsOverride;
     private static volatile Modules loadedModules = Modules.DEFAULT;
     private static volatile @Nullable Modules modulesOverride;
+    private static volatile Raids loadedRaids = Raids.DEFAULT;
+    private static volatile @Nullable Raids raidsOverride;
 
     private ArkConfig() {}
 
@@ -547,6 +621,16 @@ public final class ArkConfig {
         modulesOverride = modules;
     }
 
+    public static Raids raids() {
+        Raids o = raidsOverride;
+        return o != null ? o : loadedRaids;
+    }
+
+    /** For GameTests: go by {@code raids} instead of the config until called again with null. */
+    public static void overrideRaids(@Nullable Raids raids) {
+        raidsOverride = raids;
+    }
+
     private static volatile @Nullable Integer jumpDepthOverride;
 
     /** {@code [ark] jumpDepth}: how far below the bottom of the hull someone falling off is taken down. */
@@ -588,6 +672,7 @@ public final class ArkConfig {
             loadedStorage = Storage.DEFAULT;
             loadedCabins = Cabins.DEFAULT;
             loadedModules = Modules.DEFAULT;
+            loadedRaids = Raids.DEFAULT;
         }
     }
 
@@ -603,6 +688,10 @@ public final class ArkConfig {
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
         loadedCabins = cabinsFrom(CABINS_DIMENSION.get(), UPGRADE_TO_T2.get(), UPGRADE_TO_T3.get(), CATCH_UP_MINUTES.get());
         loadedModules = new Modules(MODULES_DAMAGED_BELOW.get(), MODULES_DISABLED_BELOW.get());
+        int warnMin = RAID_WARNING_MIN.get() * 20;
+        loadedRaids = new Raids(RAIDS_ON.get(), RAID_PRESSURE_MINUTES.get() * 60 * 20, warnMin, Math.max(warnMin, RAID_WARNING_MAX.get() * 20),
+                RAID_MINUTES.get() * 60 * 20, RAIDERS_MIN.get(), Math.max(RAIDERS_MIN.get(), RAIDERS_MAX.get()), RAID_DIVE_DAMAGE.get(),
+                RAID_MAX_DAMAGE.get(), RAID_CORRODE_MINUTES.get() * 60 * 20, RAID_CORRODE_FLOOR.get());
         String region = RETIRED_REGION.get();
         if (!region.isBlank()) {
             LOG.warn("apoc_ark-server.toml: [ark] region = \"{}\" is retired and ignored (#130). The landing area is now the square of"

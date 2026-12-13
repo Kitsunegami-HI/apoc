@@ -5,6 +5,7 @@ import dev.apoc.ark.block.ArkStyleBlocks;
 import dev.apoc.ark.cabin.Cabins;
 import dev.apoc.ark.ferry.Ferries;
 import dev.apoc.ark.item.ArkItems;
+import dev.apoc.ark.raid.ArkRaids;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkRespawns;
 import dev.apoc.ark.voyage.Fuel;
@@ -33,6 +34,7 @@ public final class ApocArk {
         ArkStyleBlocks.register(modBus);
         ArkItems.register(modBus);
         Ferries.register(modBus);
+        ArkRaids.register(modBus);
         ArkRespawns.register(modBus);
         Warehouse.register(modBus);
         Cabins.register(modBus);
