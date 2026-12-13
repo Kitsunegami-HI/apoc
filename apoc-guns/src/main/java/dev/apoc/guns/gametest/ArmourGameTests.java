@@ -26,6 +26,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -47,7 +48,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(ApocGuns.MODID)
 @PrefixGameTestTemplate(false)
 public final class ArmourGameTests {
-    private static final String NINE = "glock_17", RIFLE = "m4a1";
+    private static final String NINE = "glock_17", RIFLE = "m4a1", MP7 = "hk_mp7a1";
     /** Heights on the body, as shares of it: in the chest's band and the head's. */
     private static final double CHEST = 0.65, HEAD = 0.85;
     /** Out to the side, on an arm: past 0.225 of the middle, in the box's 0.3. */
@@ -89,6 +90,10 @@ public final class ArmourGameTests {
         husk.setHealth(1000);
         worn.forEach(husk::setItemSlot);
         husk.tick(); // its armour value catches up with what it wears on its next tick
+        if (husk.getOffhandItem().is(Items.SHIELD)) { // raised: a shield blocks after it has been up a quarter of a second
+            husk.startUsingItem(InteractionHand.OFF_HAND);
+            for (int i = 0; i < 6; i++) husk.tick();
+        }
         Vec3 along = bullet.getDeltaMovement().normalize();
         // It faces the shooter: its right hand is to the shooter's left.
         float yaw = (float) (Mth.atan2(along.x, -along.z) * Mth.RAD_TO_DEG);
@@ -217,6 +222,26 @@ public final class ArmourGameTests {
         h.assertTrue(plain.get().covers(EquipmentSlot.CHEST).contains(dev.apoc.lib.body.BodyPart.LEFT_ARM), "it does not cover the arms");
         h.assertTrue(Armours.worn(new ItemStack(Items.STICK), EquipmentSlot.CHEST).isEmpty(), "a stick is armour");
         done(h, bare, hit);
+    }
+
+    /**
+     * A raised shield blocks what it blocked before, the part of a bullet that is not armour-piercing; what gets past it
+     * still meets the armour. An MP7's 4.6 (65% armour-piercing) against a plate carrier behind a shield: the shield takes
+     * its part, the plate stops the rest and lets a quarter of that through, as a blow.
+     */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void theShieldFirst(GameTestHelper h) {
+        Map<EquipmentSlot, ItemStack> shield = wearing(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        Hit past = shoot(h, MP7, CHEST, 0, shield, EntityType.HUSK, false);
+        Map<EquipmentSlot, ItemStack> both = wearing(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+        ItemStack carrier = piece(CARRIER);
+        both.put(EquipmentSlot.CHEST, carrier);
+        Hit hit = shoot(h, MP7, CHEST, 0, both, EntityType.HUSK, false);
+        h.assertTrue(past.lost() > 0 && past.bullet(), "past the shield alone it lost " + past.lost() + " to " + past.kinds());
+        h.assertTrue(hit.kinds().contains(Ballistics.BLUNT.location()), "past the shield the plate did nothing: " + hit.kinds());
+        near(h, "past the shield and the plate it lost", hit.lost(), past.lost() * 0.25);
+        h.assertTrue(carrier.has(ApocGuns.WEAR), "the plate did not wear");
+        h.succeed();
     }
 
     /** A hit that is refused (no PvP, say) wears no armour, and does not ring. */

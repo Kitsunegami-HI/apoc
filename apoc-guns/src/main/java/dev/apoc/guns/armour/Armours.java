@@ -65,7 +65,8 @@ public final class Armours {
         public static final Codec<Protection> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.intRange(1, 100).fieldOf("class").forGetter(Protection::level),
                 Codec.doubleRange(0, 100_000).optionalFieldOf("points", 0.0).forGetter(Protection::points),
-                Codec.doubleRange(0, 1).optionalFieldOf("blunt", 0.3).forGetter(Protection::blunt),
+                // More than nothing: a hit of none on a player is no hit, and its armour would never wear.
+                Codec.doubleRange(0.01, 1).optionalFieldOf("blunt", 0.3).forGetter(Protection::blunt),
                 PART.listOf().optionalFieldOf("covers").forGetter(Protection::covers)
         ).apply(i, Protection::new));
         static final StreamCodec<RegistryFriendlyByteBuf, Protection> STREAM_CODEC = StreamCodec.composite(
@@ -171,7 +172,7 @@ public final class Armours {
     public static double left(ItemStack stack) {
         if (!stack.isDamageableItem()) return Wears.of(stack).left();
         int most = Math.max(1, stack.getMaxDamage());
-        return stack.getDamageValue() >= most - 1 ? 0 : 1 - stack.getDamageValue() / (double) most;
+        return most > 1 && stack.getDamageValue() >= most - 1 ? 0 : 1 - stack.getDamageValue() / (double) most;
     }
 
     /** What it is worth against a bullet's penetration now: less the more it is worn, nothing worn through. */
