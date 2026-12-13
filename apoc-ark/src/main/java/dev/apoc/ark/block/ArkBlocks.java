@@ -26,7 +26,7 @@ public final class ArkBlocks {
     public static final DeferredBlock<Block> LANDING_POD_BASE = BLOCKS.registerSimpleBlock("landing_pod_base",
             BlockBehaviour.Properties.of().mapColor(MapColor.METAL).strength(5f, 6f).sound(SoundType.METAL));
     /**
-     * The warehouse cabinet, the delivery machine, the ferry desk and the chart table. Fixtures of the hull, camps and safehouses: in
+     * The warehouse cabinet, the delivery machine, the ferry desk, the chart table and the repair station. Fixtures of the hull, camps and safehouses: in
      * survival nobody breaks one or takes one along. None of their models fills the block, so they hide none of the faces
      * next to them ({@code noOcclusion}).
      */
@@ -41,6 +41,9 @@ public final class ArkBlocks {
     /** The cabin lift: on the hull it takes players up to the cabins; in each cabin's wall, back down. */
     public static final DeferredBlock<FacingBlock.CabinLift> CABIN_LIFT = BLOCKS.register("cabin_lift",
             () -> new FacingBlock.CabinLift(fixture()));
+    /** The repair station, on the bridge: the ark's modules, and repairing them. */
+    public static final DeferredBlock<FacingBlock.RepairStation> REPAIR_STATION = BLOCKS.register("repair_station",
+            () -> new FacingBlock.RepairStation(fixture()));
     /**
      * A cabin's own walls and floor, and its ceiling, a skylight: nobody breaks them, pistons do not move them,
      * explosions and withers leave them, nothing grows or spawns on them. They have no item: the room puts them there.

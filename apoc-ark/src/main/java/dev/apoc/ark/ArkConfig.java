@@ -262,6 +262,22 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("modules");
+    }
+
+    private static final ModConfigSpec.IntValue MODULES_DAMAGED_BELOW = BUILDER
+            .comment("Server: the ark's modules (engine, pod bay, infirmary) each have a condition from 0 to 100. Below this one is",
+                    "shown as damaged; what that slows is still to come.")
+            .defineInRange("damagedBelow", 70, 1, 100);
+
+    private static final ModConfigSpec.IntValue MODULES_DISABLED_BELOW = BUILDER
+            .comment("Server: below this a module is out of action: the engine sails nowhere, the pod bay sends people only to the",
+                    "camp, the infirmary takes no respawns and its surgery beds do not work. Repairs are made at the repair station;",
+                    "what one costs is data (data/<namespace>/apoc_ark/hull_repair/<module>.json).")
+            .defineInRange("disabledBelow", 40, 1, 100);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
@@ -410,6 +426,16 @@ public final class ArkConfig {
         }
     }
 
+    /**
+     * The ark's modules ({@code HullModules}).
+     *
+     * @param damagedBelow  below this condition a module shows as damaged
+     * @param disabledBelow below this it is out of action
+     */
+    public record Modules(int damagedBelow, int disabledBelow) {
+        public static final Modules DEFAULT = new Modules(70, 40);
+    }
+
     private static volatile Rules loaded = Rules.DEFAULT;
     private static volatile @Nullable Rules override;
     private static volatile Ship loadedShip = Ship.DEFAULT;
@@ -426,6 +452,8 @@ public final class ArkConfig {
     private static volatile @Nullable Storage storageOverride;
     private static volatile Cabins loadedCabins = Cabins.DEFAULT;
     private static volatile @Nullable Cabins cabinsOverride;
+    private static volatile Modules loadedModules = Modules.DEFAULT;
+    private static volatile @Nullable Modules modulesOverride;
 
     private ArkConfig() {}
 
@@ -509,6 +537,16 @@ public final class ArkConfig {
         cabinsOverride = cabins;
     }
 
+    public static Modules modules() {
+        Modules o = modulesOverride;
+        return o != null ? o : loadedModules;
+    }
+
+    /** For GameTests: go by {@code modules} instead of the config until called again with null. */
+    public static void overrideModules(@Nullable Modules modules) {
+        modulesOverride = modules;
+    }
+
     private static volatile @Nullable Integer jumpDepthOverride;
 
     /** {@code [ark] jumpDepth}: how far below the bottom of the hull someone falling off is taken down. */
@@ -549,6 +587,7 @@ public final class ArkConfig {
             loadedAboard = Aboard.DEFAULT;
             loadedStorage = Storage.DEFAULT;
             loadedCabins = Cabins.DEFAULT;
+            loadedModules = Modules.DEFAULT;
         }
     }
 
@@ -563,6 +602,7 @@ public final class ArkConfig {
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
         loadedCabins = cabinsFrom(CABINS_DIMENSION.get(), UPGRADE_TO_T2.get(), UPGRADE_TO_T3.get(), CATCH_UP_MINUTES.get());
+        loadedModules = new Modules(MODULES_DAMAGED_BELOW.get(), Math.min(MODULES_DISABLED_BELOW.get(), MODULES_DAMAGED_BELOW.get()));
         String region = RETIRED_REGION.get();
         if (!region.isBlank()) {
             LOG.warn("apoc_ark-server.toml: [ark] region = \"{}\" is retired and ignored (#130). The landing area is now the square of"
@@ -610,6 +650,11 @@ public final class ArkConfig {
 
     private static Cabins cabinsFrom(String dimension, int toT2, int toT3, int catchUpMinutes) {
         return new Cabins(dimension(dimension), List.of(toT2, toT3), catchUpMinutes * 60 * 20, 0, 0, Cabins.DEFAULT.row());
+    }
+
+    /** The modules' thresholds a freshly written config gives. */
+    public static Modules defaultModules() {
+        return new Modules(MODULES_DAMAGED_BELOW.getDefault(), MODULES_DISABLED_BELOW.getDefault());
     }
 
     /** The rules for coming aboard a freshly written config gives: both off, for the pack to turn on. */

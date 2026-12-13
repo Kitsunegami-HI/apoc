@@ -5,6 +5,8 @@ import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.landing.Bearing;
 import dev.apoc.ark.landing.LandingArea;
+import dev.apoc.ark.ship.HullModule;
+import dev.apoc.ark.ship.HullModules;
 import dev.apoc.lib.event.PlayerActionEvent;
 import dev.apoc.lib.region.RegionPos;
 import java.util.List;
@@ -89,7 +91,7 @@ public final class Votes {
         if (current(server).isPresent()) return Component.translatable("apoc_ark.vote.running");
         long stay = Voyages.stayLeft(server);
         if (stay > 0) return Component.translatable("apoc_ark.vote.staying", Voyages.duration(stay));
-        // The engine, a hull module (later), will refuse here too while it is out of action.
+        if (!HullModules.working(server, HullModule.ENGINE)) return Component.translatable("apoc_ark.module.engine_down");
         if (region.equals(home)) return Component.translatable("apoc_ark.voyage.already_there");
         int cost = cost(here, destination(region)), fuel = ArkVoyage.get(server).fuel();
         if (cost > fuel) return Component.translatable("apoc_ark.vote.no_fuel", cost, fuel);

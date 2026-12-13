@@ -27,6 +27,7 @@ public final class ArkItems {
     public static final DeferredItem<BlockItem> FERRY_DESK = ITEMS.registerSimpleBlockItem(ArkBlocks.FERRY_DESK);
     public static final DeferredItem<BlockItem> CHART_TABLE = ITEMS.registerSimpleBlockItem(ArkBlocks.CHART_TABLE);
     public static final DeferredItem<BlockItem> CABIN_LIFT = ITEMS.registerSimpleBlockItem(ArkBlocks.CABIN_LIFT);
+    public static final DeferredItem<BlockItem> REPAIR_STATION = ITEMS.registerSimpleBlockItem(ArkBlocks.REPAIR_STATION);
     /** The ark's fuel ({@code #apoc_ark:fuel}): used on the chart table, it goes into the tank. */
     public static final DeferredItem<Item> FUEL_CANISTER = ITEMS.registerSimpleItem("fuel_canister", new Item.Properties().stacksTo(16));
     /** Used up by a landing pod launched for a point of the player's choosing ({@code PodLaunches}). */
@@ -52,6 +53,7 @@ public final class ArkItems {
             event.accept(FERRY_DESK);
             event.accept(CHART_TABLE);
             event.accept(CABIN_LIFT);
+            event.accept(REPAIR_STATION);
         }
     }
 }

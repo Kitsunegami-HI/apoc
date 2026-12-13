@@ -3,7 +3,11 @@ package dev.apoc.ark.command;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.ArkConfig;
 import dev.apoc.ark.cabin.CabinState;
@@ -19,6 +23,8 @@ import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.ark.ship.HullModule;
+import dev.apoc.ark.ship.HullModules;
 import dev.apoc.ark.voyage.ArkVoyage;
 import dev.apoc.ark.voyage.Votes;
 import dev.apoc.ark.voyage.VoyagePlan;
@@ -33,9 +39,11 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.coordinates.ColumnPosArgument;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.EntityArgument;
@@ -59,6 +67,9 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   in chat run it with the vote's number, so a button from a vote that is over counts for no other; without one it is
  *   the vote running.</li>
  *   <li>{@code fuel}: what the ark's tank holds; {@code fuel set <amount>} fills or empties it.</li>
+ *   <li>{@code module}: the condition of each of the ark's modules ({@link HullModules}); {@code module set <module>
+ *   <condition>} sets one, {@code module damage <module> <amount>} takes that much off it (for trying out what an air
+ *   raid would do).</li>
  *   <li>{@code permit <targets> <dimension> [seconds]}: grants a travel permit, as a landing pod would. The way for an
  *   operator to cross the gate on purpose, then {@code /execute in <dimension> run tp ...}.</li>
  *   <li>{@code enter [players]}: takes players aboard, to the arrivals hall (as the beacon does).</li>
@@ -112,6 +123,18 @@ public final class ArkCommands {
                         .then(Commands.literal("set")
                                 .then(Commands.argument("amount", IntegerArgumentType.integer(0))
                                         .executes(c -> setFuel(c.getSource(), IntegerArgumentType.getInteger(c, "amount"))))))
+                .then(Commands.literal("module").requires(ArkCommands::op)
+                        .executes(c -> modules(c.getSource()))
+                        .then(Commands.literal("set")
+                                .then(Commands.argument("module", StringArgumentType.word()).suggests(ArkCommands::suggestModules)
+                                        .then(Commands.argument("condition", IntegerArgumentType.integer(0, HullModules.FULL))
+                                                .executes(c -> setModule(c.getSource(), StringArgumentType.getString(c, "module"),
+                                                        IntegerArgumentType.getInteger(c, "condition"), false)))))
+                        .then(Commands.literal("damage")
+                                .then(Commands.argument("module", StringArgumentType.word()).suggests(ArkCommands::suggestModules)
+                                        .then(Commands.argument("amount", IntegerArgumentType.integer(0, HullModules.FULL))
+                                                .executes(c -> setModule(c.getSource(), StringArgumentType.getString(c, "module"),
+                                                        IntegerArgumentType.getInteger(c, "amount"), true))))))
                 .then(Commands.literal("permit").requires(ArkCommands::op)
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
@@ -220,6 +243,31 @@ public final class ArkCommands {
         ArkVoyage.get(source.getServer()).setFuel(amount);
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.fuel.set", amount), true);
         return amount;
+    }
+
+    private static CompletableFuture<Suggestions> suggestModules(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
+        return SharedSuggestionProvider.suggest(Arrays.stream(HullModule.values()).map(HullModule::serializedName), builder);
+    }
+
+    private static int modules(CommandSourceStack source) {
+        HullModules modules = HullModules.get(source.getServer());
+        for (HullModule m : HullModule.values()) {
+            source.sendSuccess(() -> Component.translatable("apoc_ark.command.module", m.displayName(), modules.condition(m), modules.state(m).describe()),
+                    false);
+        }
+        return HullModule.values().length;
+    }
+
+    /** Sets a module's condition, or ({@code damage}) takes {@code value} off it. */
+    private static int setModule(CommandSourceStack source, String name, int value, boolean damage) {
+        HullModule module = HullModule.byName(name).orElse(null);
+        if (module == null) {
+            source.sendFailure(Component.translatable("apoc_ark.command.module.unknown", name));
+            return 0;
+        }
+        int now = damage ? HullModules.change(source.getServer(), module, -value, null) : HullModules.set(source.getServer(), module, value);
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.module.set", module.displayName(), now), true);
+        return now;
     }
 
     private static int permit(CommandSourceStack source, Collection<? extends Entity> targets, ServerLevel dimension, int seconds) {

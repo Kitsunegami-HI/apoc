@@ -1,6 +1,5 @@
 package dev.apoc.ark.ship;
 
-import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.service.ArkQuery;
@@ -16,15 +15,17 @@ import net.minecraft.server.level.ServerPlayer;
 /**
  * apoc-ark's answer to the lib's {@link ArkQuery}. The ark is anchored over one point, the middle of its
  * {@link LandingArea}: {@code [ark] anchor} (the world spawn by default) until it sails, then where it last moored. Under
- * way it is still the anchor it left, until it moors at the next ({@code Voyages}). Its modules are
- * the rooms the hull has: {@link #POD_BAY} and {@link #INFIRMARY} are available when the hull has that room (module
- * damage comes in M3a).
+ * way it is still the anchor it left, until it moors at the next ({@code Voyages}). Its modules ({@link HullModule}) are
+ * available when a hull is placed, has the module's room if it has one, and the module is in working order
+ * ({@link HullModules}).
  */
 public final class ArkQueryImpl implements ArkQuery {
-    /** The pod bay module: standard pods need it working. */
-    public static final ResourceLocation POD_BAY = ApocArk.id("pod_bay");
+    /** The engine: voyages need it working. */
+    public static final ResourceLocation ENGINE = HullModule.ENGINE.id();
+    /** The pod bay module: standard pods and the ferry to safehouses need it working. */
+    public static final ResourceLocation POD_BAY = HullModule.POD_BAY.id();
     /** The infirmary module: treatment, respawning and surgery aboard need it working. */
-    public static final ResourceLocation INFIRMARY = ApocArk.id("infirmary");
+    public static final ResourceLocation INFIRMARY = HullModule.INFIRMARY.id();
 
     /** Modules out of action whatever the hull has: for GameTests, until module damage comes in M3a. */
     private static volatile Set<ResourceLocation> outOfAction = Set.of();
@@ -51,7 +52,10 @@ public final class ArkQueryImpl implements ArkQuery {
         });
     }
 
-    /** Extracted: the arrivals hall. Infected: the quarantine deck. Casualties: the infirmary. Each falls back to arrivals. */
+    /**
+     * Extracted: the arrivals hall. Infected: the quarantine deck. Casualties: the infirmary, while it is in working order.
+     * Each falls back to arrivals.
+     */
     @Override
     public Optional<GlobalPos> returnPoint(ServerPlayer player, Return reason) {
         return spot(player.server, reason).map(s -> GlobalPos.of(ArkDimension.key(), s.pos()));
@@ -65,7 +69,8 @@ public final class ArkQueryImpl implements ArkQuery {
         ArkPoint point = switch (reason) {
             case EXTRACTED -> ArkPoint.ARRIVALS;
             case INFECTED -> ArkPoint.QUARANTINE;
-            case CASUALTY -> ArkPoint.INFIRMARY;
+            // An infirmary out of action takes nobody in.
+            case CASUALTY -> HullModules.working(server, HullModule.INFIRMARY) ? ArkPoint.INFIRMARY : ArkPoint.ARRIVALS;
         };
         return state.spot(point).or(() -> state.spot(ArkPoint.ARRIVALS));
     }
@@ -73,14 +78,15 @@ public final class ArkQueryImpl implements ArkQuery {
     @Override
     public boolean moduleAvailable(MinecraftServer server, ResourceLocation module) {
         if (ArkDimension.level(server) == null || outOfAction.contains(module)) return false;
+        HullModule m = HullModule.byId(module).orElse(null);
+        if (m == null) return false;
         ArkState state = ArkState.get(server);
         if (!state.placedIn(ArkDimension.key())) return false;
-        if (module.equals(POD_BAY)) return state.spot(ArkPoint.POD_BAY).isPresent();
-        if (module.equals(INFIRMARY)) return state.spot(ArkPoint.INFIRMARY).isPresent();
-        return false;
+        if (m.room().isPresent() && state.spot(m.room().get()).isEmpty()) return false;
+        return HullModules.working(server, m);
     }
 
-    /** For GameTests, until module damage comes in M3a: these modules are out of action whatever the hull has. */
+    /** For GameTests: these modules are out of action whatever the hull has and whatever their condition. */
     public static void outOfActionForTests(Set<ResourceLocation> modules) {
         outOfAction = Set.copyOf(modules);
     }
