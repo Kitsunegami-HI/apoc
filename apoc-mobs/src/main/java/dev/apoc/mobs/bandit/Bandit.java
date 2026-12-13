@@ -152,7 +152,11 @@ public class Bandit extends Monster {
         wear.get().wearTo(weapon, data.gun().sample(random));
         give(EquipmentSlot.MAINHAND, weapon);
         hands.load();
-        data.outfit(random).forEach((slot, armor) -> give(slot, armor.copy()));
+        data.outfit(random).forEach((slot, armor) -> {
+            ItemStack piece = armor.copy();
+            wear.get().wearTo(piece, data.gun().sample(random)); // armour that wears as guns do (apoc-guns'), as worn as its gun
+            give(slot, piece);
+        });
         restrictTo(blockPosition(), HOME);
     }
 

@@ -103,7 +103,7 @@ public final class BanditGameTests {
         h.succeed();
     }
 
-    /** Its gun is as worn as those of its tier are, if a mod wears guns; each tier's are worn, and the better the less. */
+    /** Its gun, and what it wears that wears as guns do, are as worn as its tier's guns are, if a mod wears guns; each tier's are worn, and the better the less. */
     @GameTest(template = MobsGameTests.ARENA, batch = "bandit-guns")
     public static void itsGunIsWorn(GameTestHelper h) {
         Map<Item, Double> worn = new HashMap<>();
@@ -144,6 +144,13 @@ public final class BanditGameTests {
                     Bandit b = bandit(h, new Vec3(8.5, 0, 8.5), tier);
                     Double left = worn.get(b.getMainHandItem().getItem());
                     h.assertTrue(left != null && left >= gun.min() && left <= gun.max(), "one of " + tier + " has a gun with " + left + " left");
+                    // What it wears is as worn as its gun, where it wears as guns do (here, all).
+                    for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                        ItemStack piece = b.getItemBySlot(slot);
+                        if (piece.isEmpty()) continue;
+                        Double pieceLeft = worn.get(piece.getItem());
+                        h.assertTrue(pieceLeft != null && pieceLeft >= gun.min() && pieceLeft <= gun.max(), "one of " + tier + " wears " + piece + " with " + pieceLeft + " left");
+                    }
                     b.discard();
                 }
             }
