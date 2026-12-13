@@ -26,21 +26,32 @@ class ArmourModelsTest {
             "bump_helmet", "riot_helmet", "steel_helmet",
             "kevlar_helmet", "press_helmet", "6b47_helmet",
             "combat_helmet", "exfil_helmet", "mich_helmet", "zsh_helmet",
-            "bastion_helmet", "altyn_helmet", "maska_helmet");
-    private static final Set<String> WITH_ARMS = Set.of("iotv_armor", "heavy_armor");
+            "bastion_helmet", "altyn_helmet", "maska_helmet",
+            "ushanka_hat", "tactical_cap", "backwards_cap", "blue_beret", "red_beret",
+            "ghillie_woodland_hood", "ghillie_snow_hood", "ghillie_desert_hood");
+    private static final Set<String> PANTS = Set.of(
+            "ghillie_woodland_pants", "ghillie_snow_pants", "ghillie_desert_pants");
+    private static final Set<String> BOOTS = Set.of(
+            "ghillie_woodland_boots", "ghillie_snow_boots", "ghillie_desert_boots");
+    private static final Set<String> WITH_ARMS = Set.of(
+            "iotv_armor", "heavy_armor",
+            "ghillie_woodland_jacket", "ghillie_snow_jacket", "ghillie_desert_jacket");
     private static final Set<String> WITH_HEAD_PLACARD = Set.of("press_helmet");
     private static final Set<String> WITH_BODY_PLACARD = Set.of("police_vest", "press_vest");
 
     @Test
     void everyModelBakesAndHasAssets() {
-        assertEquals(25, ArmourModels.THREE_D.size());
+        assertEquals(42, ArmourModels.THREE_D.size());
         for (String name : ArmourModels.THREE_D) {
             ModelPart root = ArmourModels.createLayer(name).bakeRoot();
             ArmourModels.WornModel model = new ArmourModels.WornModel(root);
             boolean isHelmet = HELMETS.contains(name);
+            boolean isPants = PANTS.contains(name);
+            boolean isBoots = BOOTS.contains(name);
+            boolean isChest = !isHelmet && !isPants && !isBoots;
 
             assertEquals(isHelmet, model.head.hasChild("shell"), name + " head shell");
-            assertEquals(!isHelmet, model.body.hasChild("shell"), name + " body shell");
+            assertEquals(isChest || isPants, model.body.hasChild("shell"), name + " body shell");
             if (isHelmet) {
                 ModelPart headShell = model.head.getChild("shell");
                 assertHalfScale(headShell, name + " headShell");
@@ -50,7 +61,9 @@ class ArmourModelsTest {
                 assertTrue(model.body.isEmpty(), name + " body empty");
                 assertFalse(model.leftArm.hasChild("shell"), name + " leftArm shell");
                 assertFalse(model.rightArm.hasChild("shell"), name + " rightArm shell");
-            } else {
+                assertFalse(model.leftLeg.hasChild("shell"), name + " leftLeg shell");
+                assertFalse(model.rightLeg.hasChild("shell"), name + " rightLeg shell");
+            } else if (isChest) {
                 ModelPart bodyShell = model.body.getChild("shell");
                 assertHalfScale(bodyShell, name + " bodyShell");
                 boolean hasPlacard = WITH_BODY_PLACARD.contains(name);
@@ -61,12 +74,26 @@ class ArmourModelsTest {
                 assertEquals(hasArms, model.leftArm.hasChild("shell"), name + " leftArm shell");
                 assertEquals(hasArms, model.rightArm.hasChild("shell"), name + " rightArm shell");
                 if (hasArms) {
+                    assertHalfScale(model.leftArm.getChild("shell"), name + " leftArmShell");
+                    assertHalfScale(model.rightArm.getChild("shell"), name + " rightArmShell");
                     assertFalse(model.leftArm.getChild("shell").isEmpty(), name + " leftArm cubes");
                     assertFalse(model.rightArm.getChild("shell").isEmpty(), name + " rightArm cubes");
                 }
+                assertFalse(model.leftLeg.hasChild("shell"), name + " leftLeg shell");
+                assertFalse(model.rightLeg.hasChild("shell"), name + " rightLeg shell");
+            } else {
+                if (isPants) {
+                    assertHalfScale(model.body.getChild("shell"), name + " bodyShell");
+                } else {
+                    assertTrue(model.body.isEmpty(), name + " body empty");
+                }
+                assertFalse(model.leftArm.hasChild("shell"), name + " leftArm shell");
+                assertFalse(model.rightArm.hasChild("shell"), name + " rightArm shell");
+                assertTrue(model.leftLeg.hasChild("shell"), name + " leftLeg shell");
+                assertTrue(model.rightLeg.hasChild("shell"), name + " rightLeg shell");
+                assertHalfScale(model.leftLeg.getChild("shell"), name + " leftLegShell");
+                assertHalfScale(model.rightLeg.getChild("shell"), name + " rightLegShell");
             }
-            assertTrue(model.leftLeg.isEmpty(), name + " leftLeg empty");
-            assertTrue(model.rightLeg.isEmpty(), name + " rightLeg empty");
 
             assertNotNull(ArmourModelsTest.class.getResource("/assets/apoc_guns/textures/models/armor/" + name + ".png"),
                     "missing worn texture for " + name);
@@ -95,29 +122,54 @@ class ArmourModelsTest {
             model.body.visible = true;
             model.leftArm.visible = true;
             model.rightArm.visible = true;
+            model.leftLeg.visible = true;
+            model.rightLeg.visible = true;
 
             QuadCollector collector = new QuadCollector();
             model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
             List<Quad> quads = collector.finish();
             assertFalse(quads.isEmpty(), name + " emitted no quads");
 
-            for (int i = 0; i < quads.size(); i++) {
-                Quad a = quads.get(i);
-                for (int j = i + 1; j < quads.size(); j++) {
-                    Quad b = quads.get(j);
-                    if (Math.abs(a.normal.dot(b.normal)) <= 0.9995F) continue;
-                    float planeDist = Math.abs(a.normal.dot(new Vector3f(b.v[0]).sub(a.v[0])));
-                    if (planeDist >= 0.008F) continue;
-                    float overlap = coplanarOverlapArea(a, b);
-                    if (overlap >= 1e-5F) {
-                        failures.add(String.format(Locale.ROOT,
-                                "%s quads #%d & #%d (planeDist=%.5f, overlap=%.5f): %s vs %s",
-                                name, i, j, planeDist, overlap, a.summary(), b.summary()));
-                    }
+            checkCoplanar(name, quads, failures);
+        }
+        assertTrue(failures.isEmpty(), () -> "Coplanar overlapping quads:\n" + String.join("\n", failures));
+    }
+
+    @Test
+    void fullGhillieSetHasNoCrossPieceCoplanarOverlap() {
+        List<String> failures = new ArrayList<>();
+        for (String biome : List.of("woodland", "snow", "desert")) {
+            List<Quad> combined = new ArrayList<>();
+            for (String piece : List.of("hood", "jacket", "pants", "boots")) {
+                String name = "ghillie_" + biome + "_" + piece;
+                ArmourModels.WornModel model = new ArmourModels.WornModel(ArmourModels.createLayer(name).bakeRoot());
+                model.young = false;
+                model.setAllVisible(true);
+                QuadCollector collector = new QuadCollector();
+                model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
+                combined.addAll(collector.finish());
+            }
+            checkCoplanar("ghillie_" + biome + "_full", combined, failures);
+        }
+        assertTrue(failures.isEmpty(), () -> "Full ghillie cross-piece coplanar quads:\n" + String.join("\n", failures));
+    }
+
+    private static void checkCoplanar(String name, List<Quad> quads, List<String> failures) {
+        for (int i = 0; i < quads.size(); i++) {
+            Quad a = quads.get(i);
+            for (int j = i + 1; j < quads.size(); j++) {
+                Quad b = quads.get(j);
+                if (Math.abs(a.normal.dot(b.normal)) <= 0.9995F) continue;
+                float planeDist = Math.abs(a.normal.dot(new Vector3f(b.v[0]).sub(a.v[0])));
+                if (planeDist >= 0.008F) continue;
+                float overlap = coplanarOverlapArea(a, b);
+                if (overlap >= 1e-5F) {
+                    failures.add(String.format(Locale.ROOT,
+                            "%s quads #%d & #%d (planeDist=%.5f, overlap=%.5f): %s vs %s",
+                            name, i, j, planeDist, overlap, a.summary(), b.summary()));
                 }
             }
         }
-        assertTrue(failures.isEmpty(), () -> "Coplanar overlapping quads:\n" + String.join("\n", failures));
     }
 
     @Test

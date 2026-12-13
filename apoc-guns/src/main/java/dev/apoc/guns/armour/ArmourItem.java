@@ -42,16 +42,22 @@ public final class ArmourItem extends ArmorItem {
     public static final Holder<ArmorMaterial> MATERIAL = MATERIALS.register("ballistic", () -> new ArmorMaterial(
             new EnumMap<>(Map.of(Type.HELMET, 3, Type.CHESTPLATE, 8, Type.LEGGINGS, 6, Type.BOOTS, 3, Type.BODY, 0)),
             0, SoundEvents.ARMOR_EQUIP_IRON, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(ApocGuns.id("ballistic"))), 0, 0));
+    /** Cloth headwear and camouflage gear with zero armour protection and leather/fabric equip sound. */
+    public static final Holder<ArmorMaterial> CLOTH_MATERIAL = MATERIALS.register("cloth", () -> new ArmorMaterial(
+            new EnumMap<>(Map.of(Type.HELMET, 0, Type.CHESTPLATE, 0, Type.LEGGINGS, 0, Type.BOOTS, 0, Type.BODY, 0)),
+            0, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.EMPTY, List.of(new ArmorMaterial.Layer(ApocGuns.id("cloth"))), 0, 0));
 
     private final ItemAttributeModifiers modifiers;
 
-    /** @param armour its armour value, against all but bullets */
+    /** @param armour its armour value, against all but bullets; zero for unarmoured headwear and camouflage gear */
     public ArmourItem(Type type, int armour, Properties properties) {
-        super(MATERIAL, type, properties.stacksTo(1));
-        modifiers = ItemAttributeModifiers.builder()
-                .add(Attributes.ARMOR, new AttributeModifier(ResourceLocation.withDefaultNamespace("armor." + type.getName()), armour, AttributeModifier.Operation.ADD_VALUE),
-                        EquipmentSlotGroup.bySlot(type.getSlot()))
-                .build();
+        super(armour > 0 ? MATERIAL : CLOTH_MATERIAL, type, properties.stacksTo(1));
+        modifiers = armour > 0
+                ? ItemAttributeModifiers.builder()
+                        .add(Attributes.ARMOR, new AttributeModifier(ResourceLocation.withDefaultNamespace("armor." + type.getName()), armour, AttributeModifier.Operation.ADD_VALUE),
+                                EquipmentSlotGroup.bySlot(type.getSlot()))
+                        .build()
+                : ItemAttributeModifiers.EMPTY;
     }
 
     public static void register(IEventBus modBus) {

@@ -22,6 +22,21 @@ FORTRESS = ramp('fortress', '#141a13', '#1f281c', '#2c3827', '#3c4b34', '#4e6043
 PRESS_BLUE = ramp('press_blue', '#0e2242', '#173768', '#225091', '#316cb8', '#4a89d6', '#72abeb', '#a6cdf7')
 OFFWHITE = ramp('offwhite', '#525457', '#6c6f73', '#888b90', '#a4a7ac', '#bebfc3', '#d5d6d9', '#e8e9eb')
 BLACK = ramp('armour_black', '#0a0b0d', '#121418', '#1c1f24', '#282c33', '#363b43', '#474d56', '#5d646e')
+USHANKA_CROWN = ramp('ushanka_crown', '#141210', '#211d1a', '#302a25', '#423932', '#564b42', '#6d6055', '#87786b')
+SHEARLING = ramp('shearling', '#443e35', '#5a5347', '#736a5c', '#8d8272', '#a89d8b', '#c2b8a6', '#dad2c2')
+VDV_BLUE = ramp('vdv_blue', '#16385e', '#1f4f85', '#2b69ad', '#3e85cf', '#5da4e8', '#85c0f5', '#b4d9fc')
+BERET_RED = ramp('beret_red', '#360a10', '#501018', '#6e1722', '#8f202e', '#b02d3e', '#cc4758', '#e66c7b')
+BRASS = ramp('brass', '#4d3b10', '#705818', '#967822', '#bd9b30', '#deb944', '#f2d366', '#fce797')
+ALTYN_GLASS = ramp('altyn_glass', '#111820', '#1a2430', '#253342', '#354759', '#4c6278', '#6e869c', '#9eb4c7')
+GH_WOOD_A = ramp('gh_wood_a', '#0f1c0f', '#182c16', '#24401f', '#33562b', '#456d37', '#5c8649', '#78a061')
+GH_WOOD_B = ramp('gh_wood_b', '#262115', '#3a3220', '#50452d', '#695b3c', '#82724d', '#9c8b63', '#b6a67d')
+GH_WOOD_C = ramp('gh_wood_c', '#0b140b', '#122012', '#1b2e1b', '#263e24', '#335030', '#44643f', '#5a7c53')
+GH_SNOW_A = ramp('gh_snow_a', '#a8b0b8', '#bcc4cc', '#cfd6dc', '#e0e5ea', '#eef2f5', '#f6f8fa', '#ffffff')
+GH_SNOW_B = ramp('gh_snow_b', '#52565c', '#696e75', '#82878f', '#9ba0a8', '#b4b9c0', '#cdd1d6', '#e3e6ea')
+GH_SNOW_C = ramp('gh_snow_c', '#74818e', '#8c99a6', '#a4b1bd', '#bcc8d2', '#d2dce3', '#e6edf2', '#f5f8fa')
+GH_DES_A = ramp('gh_des_a', '#473c26', '#635437', '#806d49', '#9c865d', '#b7a074', '#ceb98f', '#e2d1ae')
+GH_DES_B = ramp('gh_des_b', '#362819', '#4f3b25', '#694f33', '#846442', '#9e7b54', '#b8946b', '#cfad85')
+GH_DES_C = ramp('gh_des_c', '#333626', '#484d36', '#606648', '#78805c', '#919a72', '#abb48b', '#c4cca6')
 STRAP = P.CHARCOAL
 WHITE = P.CALCITE
 
@@ -272,10 +287,10 @@ def altyn_helmet() -> Canvas:
 ...cddddddddc...
 ..cdeeeeeeeedc..
 ..cdccccccccdc..
-.ccddccccccddcc.
-.bbddGGGGGGddbb.
-.KbddGGggGGddb..
-.Kbdccccccccdb..
+.ccGGGGGGGGGGcc.
+.bbGggssggggGbb.
+.KbGggggggggGb..
+.KbGGGGGGGGGGb..
 .Kbdccccccccdb..
 ..bdccccccccdb..
 ...bccddddccb...
@@ -283,7 +298,7 @@ def altyn_helmet() -> Canvas:
 ................
 ................
 ................
-""", legend(P.OLIVE, G=BLACK[1], g=PRESS_BLUE[1], K=BLACK[2]))
+""", legend(P.OLIVE, G=BLACK[1], g=ALTYN_GLASS[3], s=ALTYN_GLASS[6], K=BLACK[2]))
 
 
 def maska_helmet() -> Canvas:
@@ -559,6 +574,184 @@ cdd.eSSSSSSd.ddc
 """, legend(FORTRESS, S=FORTRESS[2], k=FORTRESS[0]))
 
 
+def ushanka_hat() -> Canvas:
+    return art("""
+................
+................
+....bccccccb....
+...cddddddddc...
+..cFFffeeffFFc..
+..FFffeeeeffFF..
+..FFfeeeeeffFF..
+..FFfddddddffF..
+..FFc......cFF..
+..FFc......cFF..
+..FFf......fFF..
+.FFff......ffFF.
+.FFf........fFF.
+..bb........bb..
+................
+................
+""", legend(USHANKA_CROWN, F=SHEARLING[3], f=SHEARLING[5], e=SHEARLING[6]))
+
+
+def tactical_cap() -> Canvas:
+    return art("""
+................
+................
+................
+................
+....cccccc......
+..cddeeeeddc....
+.cdeeePPeeedc...
+.cddddPPddddc...
+.cddddddddddccc.
+.bbccccccccccccb
+....bbbbbbbbbbbb
+................
+................
+................
+................
+................
+""", legend(BLACK, P=P.CHARCOAL[4]))
+
+
+def backwards_cap() -> Canvas:
+    return art("""
+................
+................
+................
+................
+......cccccc....
+....cddeeeeddc..
+...cdeeekkeeddc.
+...cdddkbbkdddc.
+.cccddddddddddcc
+bccccccccccccbb.
+bbbbbbbbbbbb....
+................
+................
+................
+................
+................
+""", legend(P.OLIVE, k=COYOTE[3], b=COYOTE[1]))
+
+
+def _beret_icon(wool: Ramp, badge: Colour):
+    def draw() -> Canvas:
+        return art("""
+................
+................
+................
+................
+......cccccc....
+....cdeeeeeedc..
+...cdeeefffeedc.
+..cddeBdeeeeeedc
+..cddBBdddddccbb
+..kdddddddddk...
+..kkkkkkkkkkk...
+................
+................
+................
+................
+................
+""", legend(wool, k=BLACK[1], B=badge))
+    return draw
+
+
+def _ghillie_hood_icon(a: Ramp, b: Ramp, c: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+.....cAdAc......
+...cAdBfBdAc....
+..cBAdedefABc...
+..AdBeffffeBAd..
+..AdBdc..cdBAd..
+..AdBc....cBAd..
+..BAd......dAB..
+..cAd......dAc..
+..cBc......cBc..
+...c........c...
+................
+................
+................
+................
+................
+""", legend(a, A=a[4], B=b[3], c=c[2], d=a[2], e=a[5], f=b[5]))
+    return draw
+
+
+def _ghillie_jacket_icon(a: Ramp, b: Ramp, c: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+...cAd..dAc.....
+..cBAddddABc....
+.cAdBefffeBAd...
+.BAdBefefeBAdB..
+.AdB.efefe.BAd..
+.cB..dBeBd..Bc..
+.c...efefe...c..
+.....dBeBd......
+....cAdBdAc.....
+....BAd.dAB.....
+....cA...Ac.....
+.....c...c......
+................
+................
+................
+""", legend(a, A=a[4], B=b[3], c=c[2], d=a[2], e=a[5], f=b[5]))
+    return draw
+
+
+def _ghillie_pants_icon(a: Ramp, b: Ramp, c: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+................
+....cAdBdAc.....
+....BAdedAB.....
+....AdBefAd.....
+....BAd.dAB.....
+....AdB.BAd.....
+....BAd.dAB.....
+....cAd.dAc.....
+....BAd.dAB.....
+....cBc.cBc.....
+.....c...c......
+................
+................
+................
+................
+""", legend(a, A=a[4], B=b[3], c=c[2], d=a[2], e=a[5], f=b[5]))
+    return draw
+
+
+def _ghillie_boots_icon(a: Ramp, b: Ramp, c: Ramp):
+    def draw() -> Canvas:
+        return art("""
+................
+................
+................
+................
+................
+...cAc....cAc...
+...BAd....dAB...
+...AdB....BAd...
+..cAdB....BAd c.
+..BAdB....BAdB..
+.cBddd....dddBc.
+.kdddd....ddddk.
+.kkkkk....kkkkk.
+................
+................
+................
+""".replace('d c.', 'dc..'), legend(a, A=a[4], B=b[3], c=c[2], d=a[2], k=BLACK[1]))
+    return draw
+
+
 def _make_icon(fn, name: str):
     fn.__name__ = name
     return fn
@@ -590,6 +783,23 @@ ICONS = (
     slick_carrier,
     iotv_armor,
     heavy_armor,
+    ushanka_hat,
+    tactical_cap,
+    backwards_cap,
+    _make_icon(_beret_icon(VDV_BLUE, BRASS[5]), 'blue_beret'),
+    _make_icon(_beret_icon(BERET_RED, BRASS[5]), 'red_beret'),
+    _make_icon(_ghillie_hood_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_hood'),
+    _make_icon(_ghillie_jacket_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_jacket'),
+    _make_icon(_ghillie_pants_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_pants'),
+    _make_icon(_ghillie_boots_icon(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C), 'ghillie_woodland_boots'),
+    _make_icon(_ghillie_hood_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_hood'),
+    _make_icon(_ghillie_jacket_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_jacket'),
+    _make_icon(_ghillie_pants_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_pants'),
+    _make_icon(_ghillie_boots_icon(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C), 'ghillie_snow_boots'),
+    _make_icon(_ghillie_hood_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_hood'),
+    _make_icon(_ghillie_jacket_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_jacket'),
+    _make_icon(_ghillie_pants_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_pants'),
+    _make_icon(_ghillie_boots_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_boots'),
 )
 
 
@@ -668,6 +878,60 @@ def sapi_painters(r: Ramp, seed: str, base: int = 4, *, trim: Colour | None = No
 def metal_trim(r: Ramp = P.IRON, base: int = 3):
     def paint(tx: Texel) -> Colour:
         idx = base + (tx.face == 'DOWN') - (tx.face == 'UP') - (tx.i == 0 and tx.face in ('NORTH', 'WEST'))
+        return r[max(0, min(len(r.hexes) - 1, idx))]
+    return paint
+
+
+def fur_paint(r: Ramp, seed: str, base: int = 4):
+    """Dense mottled shearling fleece texture for Ushanka flaps."""
+    def paint(tx: Texel) -> Colour:
+        n1 = h01('fur', seed, tx.face, tx.i, tx.j)
+        n2 = h01('fur2', seed, tx.face, tx.i // 2, tx.j // 2)
+        idx = base + (tx.face == 'DOWN') - (tx.face == 'UP')
+        if n1 < 0.22:
+            idx -= 2
+        elif n1 < 0.45:
+            idx -= 1
+        elif n1 > 0.80:
+            idx += 1
+        if n2 > 0.72:
+            idx += 1
+        elif n2 < 0.25:
+            idx -= 1
+        return r[max(0, min(len(r.hexes) - 1, idx))]
+    return paint
+
+
+def ghillie_paint(a: Ramp, b: Ramp, c: Ramp, seed: str, *, fringe_bottom: int = 0):
+    """Layered shaggy ghillie foliage/burlap strands with optional ragged cutout grass fringe at bottom."""
+    def paint(tx: Texel) -> Colour | None:
+        if fringe_bottom > 0 and tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST'):
+            dist_bot = tx.h - 1 - tx.j
+            if dist_bot < fringe_bottom:
+                strand = h01('fringe', seed, tx.face, tx.i, round(tx.x), round(tx.z))
+                cut = (fringe_bottom - dist_bot) / (fringe_bottom + 0.65)
+                if strand < cut:
+                    return None
+        elif fringe_bottom > 0 and tx.face == 'UP':
+            return None
+        col = h01('gcol', seed, tx.face, tx.i, int(tx.up // 3))
+        fine = h01('gfine', seed, tx.face, tx.i, tx.j)
+        clump = h01('gclump', seed, int(tx.x // 2), int(tx.up // 2), int(tx.z // 2))
+        if clump < 0.30 or col < 0.24:
+            r = b
+        elif clump > 0.72 or col > 0.76:
+            r = c
+        else:
+            r = a
+        idx = 3 + (tx.face == 'DOWN') - (tx.face == 'UP')
+        if fine < 0.24:
+            idx -= 2
+        elif fine < 0.48:
+            idx -= 1
+        elif fine > 0.82:
+            idx += 2
+        elif fine > 0.62:
+            idx += 1
         return r[max(0, min(len(r.hexes) - 1, idx))]
     return paint
 
@@ -1043,15 +1307,42 @@ def _armored_visor_helmet(m: Model, head: Part, shell_paint, shield_paint, wing_
 
 
 def model_altyn_helmet() -> Model:
-    """Altyn titanium assault helmet: rounded olive shell, left comms box, armored viewport face shield."""
+    """Altyn titanium assault helmet: rounded olive shell, wrap-around shield, left comms box & protruding armoured glass block."""
     m = Model()
     head = m.group('head_shell')
     sh = fabric(P.OLIVE, 'altyn', 3)
     shield = plate_face(P.OLIVE, 'altyn_fs', 4, trim=FORTRESS[1])
     wing = plate_face(P.OLIVE, 'altyn_cw', 4, trim=FORTRESS[1])
-    _armored_visor_helmet(m, head, sh, shield, wing, metal_trim(P.IRON, 2),
-                          slit_lo=6.2, slit_hi=8.8, bezel=BLACK[1],
-                          left_radio_paint=fabric(BLACK, 'altyn_rad', 2))
+    _helmet_shell(m, head, sh, up_brow=11.5, up_nape=2.0, up_ear=2.0, ear_d=16, flare_ear=True)
+    # Extended wrap-around cheek wings, hinges, and left comms box
+    m.box(head, (9.12, 10.12), (0.34, 11.4), (-10.8, -4.8), wing, both=True)
+    m.box(head, (10.16, 11.16), (10.3, 12.2), (-10.8, -2.8), metal_trim(P.IRON, 2), both=True)
+    m.box(head, (11.06, 12.06), (4.5, 8.5), (0.5, 4.5), fabric(BLACK, 'altyn_rad', 2),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+    # Continuous olive titanium face shield base
+    m.box(head, (-10, 10), (0.3, 13.4), (-11.3, -10.3), shield)
+    # Signature thick protruding matte-black armoured glass housing (+2 fine units = 1 vanilla px proud of shield)
+    bezel_p = fabric(BLACK, 'altyn_bz', 2)
+    m.box(head, (-8, 8), (9.0, 10.2), (-13.3, -11.3), bezel_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(head, (-8, 8), (4.6, 5.8), (-13.3, -11.3), bezel_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    m.box(head, (7, 8), (5.8, 9.0), (-13.3, -11.3), bezel_p, faces=('WEST', 'NORTH', 'EAST'), both=True)
+
+    # Thick smoked polycarbonate armoured glass pane recessed inside the protruding bezel with specular glare
+    def glass_paint(tx: Texel) -> Colour:
+        if tx.j == 0:
+            return ALTYN_GLASS[0]
+        if tx.i in (0, tx.w - 1):
+            return ALTYN_GLASS[1]
+        diag = tx.i - tx.j * 2
+        if diag in (3, 4):
+            return ALTYN_GLASS[6]
+        if diag in (2, 5, 9):
+            return ALTYN_GLASS[5]
+        if tx.j == tx.h - 1:
+            return ALTYN_GLASS[4]
+        return ALTYN_GLASS[2 if tx.j == 1 else 3]
+
+    m.box(head, (-7, 7), (5.8, 9.0), (-12.7, -11.7), glass_paint, faces=('NORTH',))
     return m
 
 
@@ -1275,6 +1566,213 @@ def model_heavy_armor() -> Model:
     return m
 
 
+# --- Tactical & Tribute Headwear (5 models, zero ballistic protection) ------------------------------------------------
+
+def model_ushanka_hat() -> Model:
+    """Soviet-style Ushanka earflap winter hat: dark leather crown, thick shearling brow flap, flared hanging earflaps."""
+    m = Model()
+    head = m.group('head_shell')
+    fur = fur_paint(SHEARLING, 'ush_f', 4)
+
+    def crown_p(tx: Texel) -> Colour:
+        if tx.face == 'DOWN' and (abs(tx.x) < 0.6 or abs(tx.z) < 0.6):
+            return USHANKA_CROWN[1]
+        return fabric(USHANKA_CROWN, 'ush_c', 3)(tx)
+
+    # Leather crown clearing player outer hair (+0.06 beyond 10)
+    _box(m, head, (-10, 10), (11.2, 17.6), (-10, 10), crown_p, grow=0.06)
+    m.box(head, (-9, 9), (17.66, 18.8), (-9, 9), crown_p, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    # Small stitched leather side buttons on crown
+    m.box(head, (10.06, 11.06), (13.6, 15.0), (-1, 1), fabric(USHANKA_CROWN, 'ush_bt', 1),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    # Thick upturned shearling front visor flap
+    m.box(head, (-10, 10), (10.8, 17.0), (-12.2, -10.2), fur)
+    # Rear nape shearling collar
+    m.box(head, (-10, 10), (6.2, 11.14), (9.06, 11.06), fur, faces=('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+
+    # Upper hanging earflaps with dark leather outer patch + shearling trim & lining
+    def ear_upper(tx: Texel) -> Colour:
+        if tx.face in ('WEST', 'EAST') and 3 <= tx.i <= tx.w - 3 and 1 <= tx.j <= tx.h - 3:
+            return fabric(USHANKA_CROWN, 'ush_ep', 2)(tx)
+        return fur(tx)
+
+    m.box(head, (9.06, 11.06), (5.5, 11.14), (-3.5, 8.5), ear_upper,
+          faces=('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    # Flared lower earflap tips hanging past the jaw like the classic Ushanka silhouette
+    for sign, x0, x1 in ((1, 9.2, 11.2), (-1, -11.2, -9.2)):
+        flap = m.child(head, (sign * 10.2, -5.8, 2.0), (0, 0, -sign * 0.30))
+        m.box(flap, (x0, x1), (-1.8, 5.8), (-3.3, 6.7), fur)
+    return m
+
+
+def _baseball_cap(crown_ramp: Ramp, brim_ramp: Ramp, patch_ramp: Ramp, seed: str, *, backwards: bool) -> Model:
+    m = Model()
+    head = m.group('head_shell')
+
+    def crown_p(tx: Texel) -> Colour | None:
+        if backwards and tx.face == 'NORTH' and abs(tx.x) < 3.0 and tx.up < 14.8:
+            return None
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and abs(tx.x) < 0.6:
+            return crown_ramp[1]
+        return fabric(crown_ramp, seed + '_c', 3)(tx)
+
+    _box(m, head, (-10, 10), (12.2, 17.4), (-10, 10), crown_p, grow=0.06)
+    m.box(head, (-8, 8), (17.46, 18.46), (-8, 8), crown_p, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(head, (-1, 1), (18.46, 19.0), (-1, 1), fabric(brim_ramp, seed + '_btn', 2),
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+
+    brim_p = fabric(brim_ramp, seed + '_br', 3)
+    patch_p = fabric(patch_ramp, seed + '_pt', 3)
+    strap_p = fabric(brim_ramp, seed + '_st', 2)
+
+    if not backwards:
+        # Forward morale Velcro patch + slightly downward-pitched front curved bill + rear strap buckle
+        m.box(head, (-3, 3), (13.6, 16.2), (-11.06, -10.06), patch_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+        m.box(head, (-4, 4), (12.4, 13.8), (10.06, 11.06), strap_p, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+        brim = m.child(head, (0, -12.4, -10.0), (0.12, 0, 0))
+        m.box(brim, (-9, 9), (11.6, 12.6), (-16.2, -10.2), brim_p)
+        m.box(brim, (-7, 7), (11.6, 12.6), (-17.2, -16.2), brim_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    else:
+        # Backwards: snapback cutout arch + adjustment strap over brow, Velcro patch on left temple, curved bill over nape
+        m.box(head, (-4, 4), (12.2, 13.4), (-11.06, -10.06), strap_p, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+        m.box(head, (10.06, 11.06), (13.6, 16.0), (-2, 2), patch_p, faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+        brim = m.child(head, (0, -12.4, 10.0), (-0.14, 0, 0))
+        m.box(brim, (-9, 9), (11.6, 12.6), (10.2, 16.2), brim_p)
+        m.box(brim, (-7, 7), (11.6, 12.6), (16.2, 17.2), brim_p, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    return m
+
+
+def model_tactical_cap() -> Model:
+    return _baseball_cap(BLACK, BLACK, P.CHARCOAL, 'cap_f', backwards=False)
+
+
+def model_backwards_cap() -> Model:
+    return _baseball_cap(P.OLIVE, COYOTE, BLACK, 'cap_b', backwards=True)
+
+
+def _beret_model(wool: Ramp, seed: str, badge_ramp: Ramp) -> Model:
+    """Military wool beret with leather sweatband, rear tie ribbons, asymmetrically slouched crown & left-brow crest."""
+    m = Model()
+    head = m.group('head_shell')
+    band = fabric(BLACK, seed + '_bd', 2)
+    cloth = fabric(wool, seed + '_wl', 4)
+    _box(m, head, (-10, 10), (12.0, 13.4), (-10, 10), band, grow=0.06)
+
+    def ribbons(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH') and tx.i in (1, 2):
+            return None
+        return band(tx)
+
+    m.box(head, (-2, 2), (10.0, 11.94), (10.06, 11.06), ribbons, faces=('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    # Sculpted asymmetrically slouched beret crown overhanging the wearer's right side (-x) with stiffened left brow (+x)
+    top = m.child(head, (0, -13.8, 0), (-0.06, 0, 0.22))
+    m.box(top, (-11, 8), (13.6, 17.0), (-10, 10), cloth)
+    m.box(top, (-10, 6), (17.0, 18.6), (-9, 9), cloth, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(top, (-12, -11), (10.6, 16.4), (-8, 8), cloth, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'SOUTH'))
+    # Metallic flash / cockade badge on left front brow
+    m.box(top, (2, 6), (14.2, 16.4), (-11.0, -10.0), metal_trim(badge_ramp, 5),
+          faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    return m
+
+
+def model_blue_beret() -> Model:
+    return _beret_model(VDV_BLUE, 'bber', BRASS)
+
+
+def model_red_beret() -> Model:
+    return _beret_model(BERET_RED, 'rber', BRASS)
+
+
+# --- Full 4-Piece Ghillie Suits (Woodland / Snow / Desert, walking-bush silhouette) -----------------------------------
+
+def _ghillie_hood(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    solid = ghillie_paint(a, b, c, seed + '_hb')
+    fringe2 = ghillie_paint(a, b, c, seed + '_hf2', fringe_bottom=2)
+    fringe3 = ghillie_paint(a, b, c, seed + '_hf3', fringe_bottom=3)
+    # Inner burlap hood clearing player outer hair layer
+    _box(m, head, (-10, 10), (10.8, 18.0), (-10, 10), solid, grow=0.06)
+    m.box(head, (-10, 10), (1.0, 10.74), (9.06, 10.06), solid, faces=('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(head, (9.06, 10.06), (2.2, 10.74), (-5.94, 9.06), solid, faces=('UP', 'WEST', 'NORTH', 'EAST'), both=True)
+    # Ragged sniper brow overhang framing the eyes + asymmetrical stacked moss mounds breaking up the cube silhouette
+    m.box(head, (-10, 10), (8.4, 13.8), (-11.6, -10.6), fringe3)
+    m.box(head, (-3, 8), (18.06, 20.6), (-5, 7), solid, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(head, (-9, 2), (18.06, 19.8), (-8, 4), solid, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(head, (-5, 4), (20.66, 22.0), (-3, 5), solid)
+    # Asymmetrical bushy side foliage clusters
+    m.box(head, (10.12, 12.12), (4.2, 15.8), (-5, 8), fringe2)
+    m.box(head, (-12.12, -10.12), (3.4, 15.2), (-6, 7), fringe2)
+    # Rear draped sniper foliage capelet flowing smoothly toward jacket shoulders (clears both ±10 cowl and ±9 outer hair)
+    drape = m.child(head, (0, -6.0, 10.2), (0.20, 0, 0))
+    m.box(drape, (-8, 8), (-1.5, 12.5), (10.2, 12.2), fringe3)
+    return m
+
+
+def _ghillie_jacket(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
+    m = Model()
+    body = m.group('body_shell')
+    solid = ghillie_paint(a, b, c, seed + '_jb')
+    fringe2 = ghillie_paint(a, b, c, seed + '_jf2', fringe_bottom=2)
+    fringe3 = ghillie_paint(a, b, c, seed + '_jf3', fringe_bottom=3)
+    # Base burlap tunic (ends at -22 so pants waist skirt layers cleanly without overlap)
+    m.box(body, (-9, 9), (-22.0, 0.0), (-5, 5), solid)
+    # Hunched sniper shoulder yoke & multi-tier back bush hump (grow=0.14 clears hood inner x=±9.06)
+    _box(m, body, (-9, 9), (-4.0, 2.2), (-6, 6), solid, grow=0.14)
+    m.box(body, (-9, 9), (-15.0, 2.0), (6.20, 9.20), fringe2)
+    m.box(body, (-8, 8), (-23.5, -11.5), (5.20, 7.20), fringe3)
+    # Staggered ragged chest foliage clusters + side ribcage tufts
+    m.box(body, (1, 9), (-18.5, -3.5), (-7.16, -5.16), fringe3)
+    m.box(body, (-9, -1), (-19.8, -4.5), (-7.16, -5.16), fringe3)
+    m.box(body, (-5, 5), (-14.5, -4.2), (-8.22, -7.22), fringe2)
+    m.box(body, (9.12, 11.12), (-20.0, -5.0), (-4, 4), fringe2, both=True)
+    # Full shaggy bush sleeves on left_arm (mirrored to right_arm), offset cleanly from torso planes
+    la = m.group('left_arm_shell')
+    _box(m, la, (-3, 7), (-17.6, 4.5), (-5, 5), fringe2, grow=0.06)
+    _box(m, la, (-2, 8), (0.2, 6.4), (-6, 6), fringe2, grow=0.22)
+    m.box(la, (7.16, 9.16), (-11.0, 1.0), (-4, 4), fringe3)
+    m.box(la, (6.16, 8.16), (-17.5, -8.5), (-3.8, 4.2), fringe3)
+    m.box(la, (-0.5, 6.5), (-16.0, -2.0), (5.18, 7.18), fringe2)
+    m.mirrored(la, lambda _: 'right_arm_shell')
+    return m
+
+
+def _ghillie_pants(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
+    m = Model()
+    body = m.group('body_shell')
+    solid = ghillie_paint(a, b, c, seed + '_pb')
+    fringe3 = ghillie_paint(a, b, c, seed + '_pf3', fringe_bottom=3)
+    # Ragged waist & hip grass skirt bridging jacket hem to thighs
+    _box(m, body, (-10, 10), (-25.5, -19.0), (-6, 6), fringe3, grow=0.10)
+    # Shaggy leg wraps + chunky knee/thigh/calf bush tufts (inner x=-3.7 leaves 0.10 vanilla gap between legs)
+    ll = m.group('left_leg_shell')
+    _box(m, ll, (-3.7, 5.3), (-18.5, 0.0), (-5, 5), solid, grow=(0.0, 0.04, 0.04))
+    m.box(ll, (5.40, 7.40), (-12.5, -1.5), (-4, 4), fringe3)
+    m.box(ll, (-3.6, 4.4), (-16.5, -6.5), (-7.12, -5.12), fringe3)
+    m.box(ll, (-3.6, 4.4), (-18.0, -4.0), (5.12, 7.12), fringe3)
+    m.mirrored(ll, lambda _: 'right_leg_shell')
+    return m
+
+
+def _ghillie_boots(a: Ramp, b: Ramp, c: Ramp, seed: str) -> Model:
+    m = Model()
+    ll = m.group('left_leg_shell')
+    fringe2 = ghillie_paint(a, b, c, seed + '_bf2', fringe_bottom=2)
+
+    def boot_base(tx: Texel) -> Colour | None:
+        if tx.face == 'UP' or (tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.j >= tx.h - 2):
+            return fabric(BLACK, seed + '_sole', 2)(tx)
+        return ghillie_paint(a, b, c, seed + '_bb')(tx)
+
+    # Boot shell proud of pants (+0.14 vs +0.04 on y/z, x offset to clear both opposite boot and pants tufts)
+    _box(m, ll, (-3.7, 5.3), (-24.5, -15.5), (-5, 5), boot_base, grow=(0.02, 0.14, 0.14))
+    m.box(ll, (-3.4, 4.6), (-22.5, -14.0), (-7.24, -5.24), fringe2)
+    m.box(ll, (5.50, 7.50), (-23.0, -14.5), (-4, 4), fringe2)
+    m.box(ll, (-3.4, 4.6), (-23.0, -15.0), (5.24, 7.24), fringe2)
+    m.mirrored(ll, lambda _: 'right_leg_shell')
+    return m
+
+
 MODELS_3D: dict[str, callable] = {
     'bump_helmet': model_bump_helmet,
     'riot_helmet': model_riot_helmet,
@@ -1301,6 +1799,23 @@ MODELS_3D: dict[str, callable] = {
     'slick_carrier': model_slick_carrier,
     'iotv_armor': model_iotv_armor,
     'heavy_armor': model_heavy_armor,
+    'ushanka_hat': model_ushanka_hat,
+    'tactical_cap': model_tactical_cap,
+    'backwards_cap': model_backwards_cap,
+    'blue_beret': model_blue_beret,
+    'red_beret': model_red_beret,
+    'ghillie_woodland_hood': lambda: _ghillie_hood(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_woodland_jacket': lambda: _ghillie_jacket(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_woodland_pants': lambda: _ghillie_pants(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_woodland_boots': lambda: _ghillie_boots(GH_WOOD_A, GH_WOOD_B, GH_WOOD_C, 'ghw'),
+    'ghillie_snow_hood': lambda: _ghillie_hood(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    'ghillie_snow_jacket': lambda: _ghillie_jacket(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    'ghillie_snow_pants': lambda: _ghillie_pants(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    'ghillie_snow_boots': lambda: _ghillie_boots(GH_SNOW_A, GH_SNOW_B, GH_SNOW_C, 'ghs'),
+    'ghillie_desert_hood': lambda: _ghillie_hood(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+    'ghillie_desert_jacket': lambda: _ghillie_jacket(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+    'ghillie_desert_pants': lambda: _ghillie_pants(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
+    'ghillie_desert_boots': lambda: _ghillie_boots(GH_DES_A, GH_DES_B, GH_DES_C, 'ghd'),
 }
 
 
@@ -1372,10 +1887,17 @@ public final class ArmourModels {
                 model.setAllVisible(false);
                 if (slot == EquipmentSlot.HEAD) {
                     model.head.visible = true;
-                } else {
+                } else if (slot == EquipmentSlot.CHEST) {
                     model.body.visible = true;
                     model.rightArm.visible = true;
                     model.leftArm.visible = true;
+                } else if (slot == EquipmentSlot.LEGS) {
+                    model.body.visible = true;
+                    model.rightLeg.visible = true;
+                    model.leftLeg.visible = true;
+                } else if (slot == EquipmentSlot.FEET) {
+                    model.rightLeg.visible = true;
+                    model.leftLeg.visible = true;
                 }
                 return model;
             }
@@ -1395,8 +1917,8 @@ public final class ArmourModels {
         PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
         PartDefinition rightArm = root.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(-5.0F, 2.0F, 0.0F));
         PartDefinition leftArm = root.addOrReplaceChild("left_arm", CubeListBuilder.create(), PartPose.offset(5.0F, 2.0F, 0.0F));
-        root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-1.9F, 12.0F, 0.0F));
-        root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(1.9F, 12.0F, 0.0F));
+        PartDefinition rightLeg = root.addOrReplaceChild("right_leg", CubeListBuilder.create(), PartPose.offset(-1.9F, 12.0F, 0.0F));
+        PartDefinition leftLeg = root.addOrReplaceChild("left_leg", CubeListBuilder.create(), PartPose.offset(1.9F, 12.0F, 0.0F));
         switch (name) {
 @CASES@
             default -> throw new IllegalArgumentException("Unknown 3D armour model: " + name);
@@ -1413,6 +1935,8 @@ public final class ArmourModels {
         private final ModelPart bodyPlacard;
         private final ModelPart leftShell;
         private final ModelPart rightShell;
+        private final ModelPart leftLegShell;
+        private final ModelPart rightLegShell;
 
         public WornModel(ModelPart root) {
             super(root);
@@ -1422,6 +1946,8 @@ public final class ArmourModels {
             this.bodyPlacard = this.bodyShell != null && this.bodyShell.hasChild("placard") ? this.bodyShell.getChild("placard") : null;
             this.leftShell = this.leftArm.hasChild("shell") ? this.leftArm.getChild("shell") : null;
             this.rightShell = this.rightArm.hasChild("shell") ? this.rightArm.getChild("shell") : null;
+            this.leftLegShell = this.leftLeg.hasChild("shell") ? this.leftLeg.getChild("shell") : null;
+            this.rightLegShell = this.rightLeg.hasChild("shell") ? this.rightLeg.getChild("shell") : null;
             scaleShells();
         }
 
@@ -1432,6 +1958,8 @@ public final class ArmourModels {
             if (this.bodyPlacard != null) scaleHalf(this.bodyPlacard);
             if (this.leftShell != null) scaleHalf(this.leftShell);
             if (this.rightShell != null) scaleHalf(this.rightShell);
+            if (this.leftLegShell != null) scaleHalf(this.leftLegShell);
+            if (this.rightLegShell != null) scaleHalf(this.rightLegShell);
         }
 
         private static void scaleHalf(ModelPart part) {
@@ -1497,6 +2025,8 @@ def _java_body(m: Model) -> list[str]:
                 'body_shell': ('body', 'shell'),
                 'left_arm_shell': ('leftArm', 'shell'),
                 'right_arm_shell': ('rightArm', 'shell'),
+                'left_leg_shell': ('leftLeg', 'shell'),
+                'right_leg_shell': ('rightLeg', 'shell'),
             }.get(k.name, (var, k.name))
             call = f'{target_var}.addOrReplaceChild("{target_name}", {cubes}, {pose});'
             if k.children:
@@ -1516,11 +2046,11 @@ def _method_name(name: str) -> str:
 
 def generate_java(built: dict[str, Model]) -> str:
     names = ', '.join(f'"{name}"' for name in MODELS_3D)
-    cases = '\n'.join(f'            case "{name}" -> {_method_name(name)}(head, body, leftArm, rightArm);' for name in MODELS_3D)
+    cases = '\n'.join(f'            case "{name}" -> {_method_name(name)}(head, body, leftArm, rightArm, leftLeg, rightLeg);' for name in MODELS_3D)
     builders = []
     for name, m in built.items():
         body_lines = '\n'.join('        ' + l for l in _java_body(m))
-        builders.append(f'    private static void {_method_name(name)}(PartDefinition head, PartDefinition body, PartDefinition leftArm, PartDefinition rightArm) {{\n{body_lines}\n    }}')
+        builders.append(f'    private static void {_method_name(name)}(PartDefinition head, PartDefinition body, PartDefinition leftArm, PartDefinition rightArm, PartDefinition leftLeg, PartDefinition rightLeg) {{\n{body_lines}\n    }}')
     return (JAVA
             .replace('@NAMES@', names)
             .replace('@CASES@', cases)
