@@ -71,7 +71,7 @@ public final class ArmourScenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS,
+        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, HEADWEAR_FRONT, HEADWEAR_SIDE, GHILLIE_FRONT, GHILLIE_BACK, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS,
         DONE
     }
 
@@ -138,6 +138,30 @@ public final class ArmourScenes {
             case STANDS_HEAVY_CLOSE -> {
                 if (ticks < 40) return;
                 grab("stands_heavy_close");
+                onServer(p -> standAt(p, -2.5, GROUND + 1.0, 12.2, 0, 8));
+                next(Stage.HEADWEAR_FRONT);
+            }
+            case HEADWEAR_FRONT -> {
+                if (ticks < 40) return;
+                grab("headwear_front");
+                onServer(p -> standAt(p, 2.2, GROUND + 1.1, 13.6, 52, 12));
+                next(Stage.HEADWEAR_SIDE);
+            }
+            case HEADWEAR_SIDE -> {
+                if (ticks < 40) return;
+                grab("headwear_side");
+                onServer(p -> standAt(p, 4.2, GROUND + 0.7, 11.4, 0, 7));
+                next(Stage.GHILLIE_FRONT);
+            }
+            case GHILLIE_FRONT -> {
+                if (ticks < 40) return;
+                grab("ghillie_front");
+                onServer(p -> standAt(p, 4.2, GROUND + 0.7, 19.6, 180, 7));
+                next(Stage.GHILLIE_BACK);
+            }
+            case GHILLIE_BACK -> {
+                if (ticks < 40) return;
+                grab("ghillie_back");
                 onServer(p -> stand(p, -2.1, 6.7, -22, 10));
                 next(Stage.CLOSE_CARRIERS);
             }
@@ -227,6 +251,31 @@ public final class ArmourScenes {
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
 
+        // Row 3 (z = 15.5): 5 headwear mannequins on left (indices 25..29) and 3 full 4-piece ghillie sets on right.
+        for (int i = 0; i < 5; i++) {
+            double x = -5.5 + i * 1.5;
+            ServerPlayer mannequin = spawnMannequin(level, 13 + i, x, 15.5, 180);
+            sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            ItemStack headItem = new ItemStack(ApocGuns.ARMOUR.get(25 + i).get());
+            mannequin.setItemSlot(EquipmentSlot.HEAD, headItem);
+            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(),
+                    List.of(Pair.of(EquipmentSlot.HEAD, headItem.copy()))));
+        }
+        for (int b = 0; b < 3; b++) {
+            int base = 30 + b * 4;
+            double x = 2.4 + b * 1.8;
+            ServerPlayer mannequin = spawnMannequin(level, 18 + b, x, 15.5, 180);
+            sb.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+            List<Pair<EquipmentSlot, ItemStack>> eq = new java.util.ArrayList<>();
+            for (int s = 0; s < 4; s++) {
+                ItemStack piece = new ItemStack(ApocGuns.ARMOUR.get(base + s).get());
+                mannequin.setItemSlot(slots[s], piece);
+                eq.add(Pair.of(slots[s], piece.copy()));
+            }
+            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
+        }
+
         // Row of 7 armor stands in paired helmets + vests at 3/4 oblique angle to inspect visors, collars, and z-fighting.
         int[][] stands = {{1, 14}, {3, 16}, {4, 17}, {7, 19}, {10, 23}, {11, 24}, {12, 24}};
         for (int i = 0; i < stands.length; i++) {
@@ -270,10 +319,10 @@ public final class ArmourScenes {
         SimpleContainer box = new SimpleContainer(54);
         for (int i = 0; i < 13; i++) box.setItem(i, new ItemStack(ApocGuns.ARMOUR.get(i).get()));
         for (int i = 0; i < 12; i++) box.setItem(18 + i, new ItemStack(ApocGuns.ARMOUR.get(13 + i).get()));
-        Item[] vanilla = {Items.LEATHER_CHESTPLATE, Items.CHAINMAIL_CHESTPLATE, Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE};
-        for (int i = 0; i < vanilla.length; i++) box.setItem(45 + i, new ItemStack(vanilla[i]));
+        for (int i = 0; i < 5; i++) box.setItem(36 + i, new ItemStack(ApocGuns.ARMOUR.get(25 + i).get()));
+        for (int i = 0; i < 12; i++) box.setItem(42 + i, new ItemStack(ApocGuns.ARMOUR.get(30 + i).get()));
         ChestMenu menu = ChestMenu.sixRows(1010, MC.player.getInventory(), box);
-        MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("防弹头盔与护甲图标对比")));
+        MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("护甲、头饰与吉利服图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
 

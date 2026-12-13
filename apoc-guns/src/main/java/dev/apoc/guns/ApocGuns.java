@@ -141,7 +141,24 @@ public final class ApocGuns {
             armour("6b45_armor", ArmorItem.Type.CHESTPLATE, 5),
             armour("slick_carrier", ArmorItem.Type.CHESTPLATE, 4),
             armour("iotv_armor", ArmorItem.Type.CHESTPLATE, 6),
-            armour("heavy_armor", ArmorItem.Type.CHESTPLATE, 6));
+            armour("heavy_armor", ArmorItem.Type.CHESTPLATE, 6),
+            armour("ushanka_hat", ArmorItem.Type.HELMET, 0),
+            armour("tactical_cap", ArmorItem.Type.HELMET, 0),
+            armour("backwards_cap", ArmorItem.Type.HELMET, 0),
+            armour("blue_beret", ArmorItem.Type.HELMET, 0),
+            armour("red_beret", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_woodland_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_woodland_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_woodland_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_woodland_boots", ArmorItem.Type.BOOTS, 0),
+            armour("ghillie_snow_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_snow_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_snow_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_snow_boots", ArmorItem.Type.BOOTS, 0),
+            armour("ghillie_desert_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_desert_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_desert_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_desert_boots", ArmorItem.Type.BOOTS, 0));
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     /** A bullet the armour stopped. */

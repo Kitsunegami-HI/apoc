@@ -386,7 +386,7 @@ public final class ArmourGameTests {
         h.succeed();
     }
 
-    /** Each piece is in the data, of the class the plan gives it, and worn where it should be. */
+    /** Each piece is in the data if ballistic, or unarmoured cloth headwear/ghillie, and worn in the right slot. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void thePieces(GameTestHelper h) {
         int[] classes = {2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5};
@@ -398,6 +398,24 @@ public final class ArmourGameTests {
             h.assertTrue(slot == (i < 13 ? EquipmentSlot.HEAD : EquipmentSlot.CHEST), stack + " is worn on the " + slot);
             h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
         }
+        EquipmentSlot[] cosmeticSlots = {
+                EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD, EquipmentSlot.HEAD,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+        };
+        h.assertTrue(ApocGuns.ARMOUR.size() == classes.length + cosmeticSlots.length, "unexpected armour count " + ApocGuns.ARMOUR.size());
+        for (int i = 0; i < cosmeticSlots.length; i++) {
+            ItemStack stack = piece(classes.length + i);
+            EquipmentSlot slot = Armours.slotOf(stack);
+            h.assertTrue(slot == cosmeticSlots[i], stack + " is worn on the " + slot);
+            h.assertTrue(Armours.of(stack).isEmpty() && Armours.worn(stack, slot).isEmpty(), stack + " unexpectedly stops bullets");
+            h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
+        }
+        Hit bare = shoot(h, NINE, CHEST, 0, BARE);
+        Hit ghillie = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, piece("ghillie_woodland_jacket")));
+        h.assertTrue(ghillie.bullet(), "ghillie jacket stopped a bullet: " + ghillie.kinds());
+        near(h, "ghillie jacket lost", ghillie.lost(), bare.lost());
         h.assertTrue(piece("steel_helmet").getItem() instanceof net.minecraft.world.item.ArmorItem, "not armour");
         h.succeed();
     }
