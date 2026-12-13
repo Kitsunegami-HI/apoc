@@ -24,18 +24,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.biome.Biomes;
-import net.minecraft.world.level.block.Blocks;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
@@ -128,34 +124,25 @@ public final class IllnessGameTests {
         h.succeed();
     }
 
-    /** A cold: in powder snow anywhere, in water only where it is cold. */
+    /** A cold: only while chilled, whatever did it (the cold itself is {@code TemperatureGameTests}'). */
     @GameTest(template = EMPTY)
     public static void catchingACold(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
         MedicalConfig.with(MedicalConfig.COLD_CHANCE, 1.0, () -> {
-            player.setTicksFrozen(10);
-            h.assertTrue(catches(player, Catching.COLD), "no cold from powder snow");
-            player.setTicksFrozen(0);
-            h.setBlock(1, 1, 1, Blocks.WATER);
-            player.doTick();
-            player.setTicksFrozen(0);
-            h.assertTrue(player.isInWater(), "not in the water");
-            h.assertFalse(catches(player, Catching.COLD), "a cold from bathing in the plains");
-            // All around as well: which biome a block is in is blurred over a few blocks.
-            FillBiomeCommand.fill(h.getLevel(), player.blockPosition().offset(-8, -8, -8), player.blockPosition().offset(8, 8, 8),
-                    h.getLevel().registryAccess().registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.SNOWY_PLAINS));
-            h.assertTrue(catches(player, Catching.COLD), "no cold from bathing in the snow");
-            h.setBlock(1, 1, 1, Blocks.AIR);
-            player.doTick();
-            player.setTicksFrozen(0);
-            h.assertFalse(catches(player, Catching.COLD), "a cold from standing in the dry");
-            player.setTicksFrozen(10);
+            h.assertFalse(catches(player, Catching.COLD), "a cold while warm");
+            body.setCore(36.05f);
+            h.assertFalse(catches(player, Catching.COLD), "a cold before being chilled");
+            body.setCore(35.95f);
+            h.assertTrue(catches(player, Catching.COLD), "no cold while chilled");
+            body.setCore(30);
+            h.assertTrue(catches(player, Catching.COLD), "no cold while freezing");
             body.setIllness(Catching.COLD, 500);
             Catching.second(player, body);
             h.assertTrue(body.illnesses().get(Catching.COLD) == 500, "a second cold started the first over");
+            body.setIllness(Catching.COLD, -1);
+            MedicalConfig.without(Subsystem.TEMPERATURE, () -> h.assertFalse(catches(player, Catching.COLD), "a cold with the temperature off"));
         });
-        body.setIllness(Catching.COLD, -1);
         MedicalConfig.with(MedicalConfig.COLD_CHANCE, 0.0, () -> h.assertFalse(catches(player, Catching.COLD), "a cold at a chance of 0"));
         MedicalConfig.with(MedicalConfig.COLD_CHANCE, 1.0, () -> MedicalConfig.without(Subsystem.ILLNESS,
                 () -> h.assertFalse(catches(player, Catching.COLD), "a cold with illness off")));

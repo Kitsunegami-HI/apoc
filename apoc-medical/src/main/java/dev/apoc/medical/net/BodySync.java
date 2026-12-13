@@ -45,8 +45,9 @@ public final class BodySync {
      * {@link DrugSync} sends by position. 3: it sends which parts a drug goes on as well (#135).
      * 4: the infection's symptoms (#187). 5: where a drug goes has what it cures as well (the surgery kit, #135).
      * 6: symptoms by name (M2.5). 7: two more of them. 8: three more. 9: unconscious coma and temporary faint.
+     * 10: two more symptoms, chills and drowsiness (body temperature, M3b).
      */
-    static final String VERSION = "9";
+    static final String VERSION = "10";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

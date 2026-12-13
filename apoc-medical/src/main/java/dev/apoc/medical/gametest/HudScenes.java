@@ -133,7 +133,10 @@ public final class HudScenes {
             Shot.marks("2.0-gui3", 2.0, 3, false),
             Shot.marks("0.5-gui2", 0.5, 2, false),
             Shot.marks("1.0-gui2", 1.0, 2, false),
-            Shot.marks("1.0-gui4", 1.0, 4, false)),
+            Shot.marks("1.0-gui4", 1.0, 4, false),
+            // Body temperature (M3b): chilled and shivering, then near freezing to death; the thermometer in hand.
+            new Shot("chilled-1.0", 1.0, 1600, 900, false, cold(34.5f), 40),
+            new Shot("freezing-1.0", 1.0, 1600, 900, false, cold(30.5f), 40)),
             // Each motion part way into its use (ticks after the key goes down): mid loop, a pull, a press, at the mouth,
             // drinking, a reach into the kit.
             use("wrap", MedicalItems.BANDAGE, b -> b.addWound(Part.LEFT_ARM, Injuries.LIGHT_BLEED, 1), 25),
@@ -366,6 +369,19 @@ public final class HudScenes {
      * Every spot for a mark filled, with the kinds of wound there are, on parts from whole to disabled so that every
      * colour of the figure shows behind them.
      */
+    /** On their feet, unhurt but for what is left, nothing taken, at core temperature {@code core}, a thermometer in hand. */
+    private static Consumer<ServerPlayer> cold(float core) {
+        return player -> {
+            Downed.operate(player);
+            player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(MedicalItems.THERMOMETER.get()));
+            Body body = Bodies.of(player);
+            body.removeWoundsIf((id, w) -> true);
+            body.drugs().clear();
+            body.setCore(core);
+        };
+    }
+
     private static void marks(ServerPlayer player) {
         Downed.operate(player);
         player.teleportTo(player.serverLevel(), 0.5, GROUND, 0.5, 200, 10);

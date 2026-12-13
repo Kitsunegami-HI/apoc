@@ -10,6 +10,7 @@ import dev.apoc.medical.drug.DrugSounds;
 import dev.apoc.medical.drug.MedicalItems;
 import dev.apoc.medical.drug.UseClock;
 import dev.apoc.medical.illness.Suffering;
+import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.medical.infection.Biting;
 import dev.apoc.medical.injury.Limbs;
 import dev.apoc.medical.net.BodySync;
@@ -41,6 +42,7 @@ public final class ApocMedical {
         Biting.register(modBus);
         UseClock.register(modBus);
         modBus.addListener(BodySync::register);
+        modBus.addListener(Temperature::register);
         if (FMLEnvironment.dist == Dist.CLIENT) {
             modBus.addListener(BodyHud::register);
             modBus.addListener(BodyHud::registerReload);

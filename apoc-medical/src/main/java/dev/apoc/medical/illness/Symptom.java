@@ -34,7 +34,11 @@ public enum Symptom implements StringRepresentable {
     /** Bleeds open by themselves, now and then. */
     BLEEDING("bleeding"),
     /** Less health to have. */
-    FRAILTY("frailty");
+    FRAILTY("frailty"),
+    /** Frost at the edge of sight: the cold. */
+    CHILLS("chills"),
+    /** The edge of sight dark, as a drowsy drug makes it. */
+    DROWSINESS("drowsiness");
 
     public static final int MILD = 1, BAD = 2;
     public static final Codec<Symptom> CODEC = StringRepresentable.fromEnum(Symptom::values);
