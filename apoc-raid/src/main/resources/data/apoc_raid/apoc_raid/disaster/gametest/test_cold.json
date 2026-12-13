@@ -1,0 +1,13 @@
+{
+  "weight": 0,
+  "warning": 1,
+  "active_min": 10,
+  "active_max": 10,
+  "easing": 2,
+  "ramp": 0,
+  "reach": 1,
+  "spread": 2,
+  "effects": [
+    { "type": "apoc_raid:climate", "celsius": -30, "indoor": 0.5 }
+  ]
+}

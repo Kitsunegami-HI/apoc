@@ -2,9 +2,9 @@ package dev.apoc.lib.body;
 
 import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.tag.ApocTags;
-import java.util.Collections;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -23,8 +23,11 @@ public final class Cold {
     /** Seconds to a point of damage, for one piece missing; two pieces missing, half as long. */
     public static final int SECONDS_PER_POINT = 20;
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-    /** Damage owed to each, in points, towards the next whole one. */
-    private static final Map<LivingEntity, Float> OWED = Collections.synchronizedMap(new WeakHashMap<>());
+    /**
+     * Damage owed to each, in points, towards the next whole one; by their UUID, so it outlasts leaving. Never taken off:
+     * it only stops growing while it is mild or they are dressed for it.
+     */
+    private static final Map<UUID, Float> OWED = new ConcurrentHashMap<>();
 
     private Cold() {}
 
@@ -43,21 +46,19 @@ public final class Cold {
     }
 
     /**
-     * One second of {@code entity} out in {@code celsius}, more of the cold a mod makes. Nothing when a body temperature is
-     * kept ({@link #kept}), above {@link #BITES}, in creative, or in all four pieces of warm clothing.
+     * One second of {@code entity} out in {@code celsius}, the cold a mod makes there: call it each second for those out in
+     * it, and only for them (out in two colds at once, both count). Nothing when a body temperature is kept
+     * ({@link #kept}), above {@link #BITES}, in creative, or in all four pieces of warm clothing.
      */
     public static void second(LivingEntity entity, float celsius) {
-        if (kept()) return;
-        int missing = celsius > BITES || entity instanceof Player p && p.getAbilities().invulnerable ? 0 : missing(entity);
-        if (missing == 0) {
-            OWED.remove(entity);
-            return;
-        }
-        float owed = OWED.getOrDefault(entity, 0f) + missing / (float) SECONDS_PER_POINT;
+        if (kept() || celsius > BITES || entity instanceof Player p && p.getAbilities().invulnerable) return;
+        int missing = missing(entity);
+        if (missing == 0) return;
+        float owed = OWED.getOrDefault(entity.getUUID(), 0f) + missing / (float) SECONDS_PER_POINT;
         if (owed >= 1 - 1e-4f) {
             owed -= 1;
             entity.hurt(entity.damageSources().freeze(), 1);
         }
-        OWED.put(entity, owed);
+        OWED.put(entity.getUUID(), owed);
     }
 }

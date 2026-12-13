@@ -456,8 +456,8 @@ public final class Disasters {
             if (exposure.isPresent() && exposed(player, exposure.get())) {
                 player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * CHECK_EVERY / 20.0));
             }
-            float climate = climate(kind.get(), h.intensity(), player);
-            if (climate != 0 && !player.isCreative()) Cold.second(player, climate);
+            // Without body temperature it freezes only out in the open; under a roof the cold is for ClimateEvent alone.
+            if (openAbove(player) && !player.isCreative()) Cold.second(player, climate(kind.get(), h.intensity(), player));
             corrosion.ifPresent(effect -> Corrosion.second(player, effect, h.intensity()));
         }
     }

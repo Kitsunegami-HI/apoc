@@ -77,6 +77,10 @@ public final class DeckColdTests {
             player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
             for (int i = 0; i < 19; i++) second(player);
             h.assertTrue(player.getHealth() == 19, "frozen within twenty seconds, with one piece missing: " + player.getHealth());
+            // Dressed for it a moment, and in again: what was owed is still owed, and leaving and coming back keeps it too.
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
+            second(player);
+            player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
             second(player);
             h.assertTrue(player.getHealth() == 18, "not frozen in twenty seconds, with one piece missing: " + player.getHealth());
             player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
