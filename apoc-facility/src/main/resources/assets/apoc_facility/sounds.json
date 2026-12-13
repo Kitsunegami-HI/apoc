@@ -1,42 +1,66 @@
 {
   "machine_gun.fire": {
     "subtitle": "subtitles.apoc_facility.machine_gun.fire",
-    "sounds": [{"name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "pitch": 0.9}]
+    "sounds": [
+      "apoc_facility:machine_gun/fire_1",
+      "apoc_facility:machine_gun/fire_2",
+      "apoc_facility:machine_gun/fire_3",
+      "apoc_facility:machine_gun/fire_4",
+      "apoc_facility:machine_gun/fire_5"
+    ]
   },
   "machine_gun.empty": {
     "subtitle": "subtitles.apoc_facility.machine_gun.empty",
-    "sounds": [{"name": "minecraft:block.dispenser.fail", "type": "event"}]
+    "sounds": [
+      "apoc_facility:machine_gun/empty_1",
+      "apoc_facility:machine_gun/empty_2",
+      "apoc_facility:machine_gun/empty_3"
+    ]
   },
   "aa_turret.fire": {
     "subtitle": "subtitles.apoc_facility.aa_turret.fire",
     "sounds": [
-      {"name": "minecraft:entity.firework_rocket.blast", "type": "event", "pitch": 0.7},
-      {"name": "minecraft:block.anvil.place", "type": "event", "pitch": 0.55, "volume": 0.4}
+      "apoc_facility:aa_turret/fire_1",
+      "apoc_facility:aa_turret/fire_2",
+      "apoc_facility:aa_turret/fire_3",
+      "apoc_facility:aa_turret/fire_4",
+      "apoc_facility:aa_turret/fire_5"
     ]
   },
   "aa_turret.overheat": {
     "subtitle": "subtitles.apoc_facility.aa_turret.overheat",
-    "sounds": [{"name": "minecraft:block.fire.extinguish", "type": "event", "pitch": 0.85}]
+    "sounds": [
+      "apoc_facility:aa_turret/overheat_1",
+      "apoc_facility:aa_turret/overheat_2",
+      "apoc_facility:aa_turret/overheat_3"
+    ]
   },
   "grenade_launcher.fire": {
     "subtitle": "subtitles.apoc_facility.grenade_launcher.fire",
     "sounds": [
-      {"name": "minecraft:entity.firework_rocket.blast", "type": "event", "pitch": 0.55},
-      {"name": "minecraft:block.piston.extend", "type": "event", "pitch": 1.2, "volume": 0.5}
+      "apoc_facility:grenade_launcher/fire_1",
+      "apoc_facility:grenade_launcher/fire_2",
+      "apoc_facility:grenade_launcher/fire_3",
+      "apoc_facility:grenade_launcher/fire_4",
+      "apoc_facility:grenade_launcher/fire_5"
     ]
   },
   "mortar.fire": {
     "subtitle": "subtitles.apoc_facility.mortar.fire",
     "sounds": [
-      {"name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "pitch": 0.5},
-      {"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.4, "volume": 0.35}
+      "apoc_facility:mortar/fire_1",
+      "apoc_facility:mortar/fire_2",
+      "apoc_facility:mortar/fire_3",
+      "apoc_facility:mortar/fire_4"
     ]
   },
   "recoilless_rifle.fire": {
     "subtitle": "subtitles.apoc_facility.recoilless_rifle.fire",
     "sounds": [
-      {"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.85, "volume": 0.9},
-      {"name": "minecraft:entity.firework_rocket.launch", "type": "event", "pitch": 0.55}
+      "apoc_facility:recoilless_rifle/fire_1",
+      "apoc_facility:recoilless_rifle/fire_2",
+      "apoc_facility:recoilless_rifle/fire_3",
+      "apoc_facility:recoilless_rifle/fire_4"
     ]
   },
   "ordnance.explode": {

@@ -33,6 +33,8 @@ public final class FixedWeapons {
     public static final ResourceKey<DamageType> MACHINE_GUN_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("machine_gun"));
     public static final ResourceKey<DamageType> AA_TURRET_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("aa_turret"));
     public static final ResourceKey<DamageType> ORDNANCE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("ordnance"));
+    /** A grenade that hits before its fuze arms: a blunt blow, no blast. */
+    public static final ResourceKey<DamageType> GRENADE_DUD_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("grenade_dud"));
     public static final ResourceKey<DamageType> RECOILLESS_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("recoilless"));
     public static final ResourceKey<DamageType> BACKBLAST_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("backblast"));
 

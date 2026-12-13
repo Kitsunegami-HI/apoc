@@ -4,6 +4,7 @@
     "apoc_facility:aa_turret",
     "apoc_facility:ordnance",
     "apoc_facility:recoilless",
+    "apoc_facility:grenade_dud",
     "apoc_facility:backblast"
   ]
 }
