@@ -1,0 +1,102 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/ark_ivory_panel",
+    "body": "apoc_ark:block/ark_ivory_panel",
+    "front": "apoc_ark:block/ark_light_panel"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 16],
+      "faces": {
+        "north": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#body",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#body",
+          "cullface": "south"
+        },
+        "east": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#body",
+          "cullface": "east"
+        },
+        "west": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#body",
+          "cullface": "west"
+        },
+        "down": {
+          "uv": [0, 0, 16, 16],
+          "texture": "#body",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [0, 16, 0],
+      "to": [16, 16, 2],
+      "faces": {
+        "up": {
+          "texture": "#front",
+          "uv": [0, 0, 16, 2],
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [0, 16, 14],
+      "to": [16, 16, 16],
+      "faces": {
+        "up": {
+          "texture": "#front",
+          "uv": [0, 14, 16, 16],
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [0, 16, 2],
+      "to": [2, 16, 14],
+      "faces": {
+        "up": {
+          "texture": "#front",
+          "uv": [0, 2, 2, 14],
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [14, 16, 2],
+      "to": [16, 16, 14],
+      "faces": {
+        "up": {
+          "texture": "#front",
+          "uv": [14, 2, 16, 14],
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [2, 16, 2],
+      "to": [14, 16, 14],
+      "faces": {
+        "up": {
+          "texture": "#front",
+          "uv": [2, 2, 14, 14],
+          "cullface": "up"
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

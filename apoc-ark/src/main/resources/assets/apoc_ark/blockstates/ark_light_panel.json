@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "apoc_ark:block/ark_light_panel",
+      "x": 0,
+      "y": 0
+    },
+    "facing=down": {
+      "model": "apoc_ark:block/ark_light_panel",
+      "x": 180,
+      "y": 0
+    },
+    "facing=north": {
+      "model": "apoc_ark:block/ark_light_panel",
+      "x": 90,
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/ark_light_panel",
+      "x": 90,
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/ark_light_panel",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/ark_light_panel",
+      "x": 90,
+      "y": 270
+    }
+  }
+}

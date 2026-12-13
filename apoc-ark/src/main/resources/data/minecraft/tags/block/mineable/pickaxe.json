@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "apoc_ark:ark_ivory_panel",
+    "apoc_ark:ark_ivory_panel_stairs",
+    "apoc_ark:ark_ivory_panel_slab",
+    "apoc_ark:ark_ivory_panel_trimmed",
+    "apoc_ark:ark_rune_panel",
+    "apoc_ark:ark_stone_tiles",
+    "apoc_ark:ark_stone_tiles_stairs",
+    "apoc_ark:ark_stone_tiles_slab",
+    "apoc_ark:ark_stone_tiles_inlaid",
+    "apoc_ark:ark_polished_stone",
+    "apoc_ark:ark_polished_stone_slab",
+    "apoc_ark:ark_graphite_frame",
+    "apoc_ark:ark_pillar",
+    "apoc_ark:ark_glass",
+    "apoc_ark:ark_glass_pane",
+    "apoc_ark:ark_railing",
+    "apoc_ark:ark_light_panel",
+    "apoc_ark:ark_lamp",
+    "apoc_ark:ark_hazard_floor"
+  ]
+}

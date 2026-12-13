@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/inner_stairs",
+  "textures": {
+    "top": "apoc_ark:block/ark_ivory_panel",
+    "bottom": "apoc_ark:block/ark_ivory_panel",
+    "side": "apoc_ark:block/ark_ivory_panel"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/outer_stairs",
+  "textures": {
+    "top": "apoc_ark:block/ark_stone_tiles",
+    "bottom": "apoc_ark:block/ark_stone_tiles",
+    "side": "apoc_ark:block/ark_stone_tiles"
+  }
+}

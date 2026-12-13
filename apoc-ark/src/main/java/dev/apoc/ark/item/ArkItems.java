@@ -2,7 +2,12 @@ package dev.apoc.ark.item;
 
 import dev.apoc.ark.ApocArk;
 import dev.apoc.ark.block.ArkBlocks;
+import dev.apoc.ark.block.ArkStyleBlocks;
+import java.util.function.Supplier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DoubleHighBlockItem;
 import net.minecraft.world.item.Item;
@@ -15,6 +20,12 @@ import net.neoforged.neoforge.registries.DeferredRegister;
 /** apoc-ark's items. */
 public final class ArkItems {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ApocArk.MODID);
+    private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, ApocArk.MODID);
+    public static final Supplier<CreativeModeTab> ARK_BUILDING = TABS.register("ark_building", () -> CreativeModeTab.builder()
+            .title(Component.translatable("itemGroup.apoc_ark.ark_building"))
+            .icon(() -> ArkStyleBlocks.RUNE_PANEL.get().asItem().getDefaultInstance())
+            .displayItems((params, output) -> ArkStyleBlocks.BUILDING_BLOCKS.forEach(block -> output.accept(block.get())))
+            .build());
 
     public static final DeferredItem<ArkBeaconItem> ARK_BEACON = ITEMS.register("ark_beacon",
             () -> new ArkBeaconItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
@@ -36,7 +47,9 @@ public final class ArkItems {
     private ArkItems() {}
 
     public static void register(IEventBus modBus) {
+        ArkStyleBlocks.BUILDING_BLOCKS.forEach(ITEMS::registerSimpleBlockItem);
         ITEMS.register(modBus);
+        TABS.register(modBus);
         modBus.addListener(ArkItems::addToTabs);
     }
 

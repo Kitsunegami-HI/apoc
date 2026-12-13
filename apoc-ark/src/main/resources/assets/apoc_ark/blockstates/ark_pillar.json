@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "axis=y": {
+      "model": "apoc_ark:block/ark_pillar"
+    },
+    "axis=z": {
+      "model": "apoc_ark:block/ark_pillar",
+      "x": 90
+    },
+    "axis=x": {
+      "model": "apoc_ark:block/ark_pillar",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/ark_railing_post",
+    "all": "apoc_ark:block/ark_railing_post"
+  },
+  "elements": [
+    {
+      "from": [7.5, 0, 7.5],
+      "to": [8.5, 16, 8.5],
+      "faces": {
+        "up": {
+          "uv": [1, 1, 2, 2],
+          "texture": "#all",
+          "cullface": "up"
+        },
+        "down": {
+          "uv": [1, 1, 2, 2],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    }
+  ]
+}

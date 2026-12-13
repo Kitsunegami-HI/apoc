@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/slab_top",
+  "textures": {
+    "top": "apoc_ark:block/ark_polished_stone",
+    "bottom": "apoc_ark:block/ark_polished_stone",
+    "side": "apoc_ark:block/ark_polished_stone"
+  }
+}

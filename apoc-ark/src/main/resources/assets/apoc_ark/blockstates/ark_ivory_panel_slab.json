@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "apoc_ark:block/ark_ivory_panel_slab"
+    },
+    "type=double": {
+      "model": "apoc_ark:block/ark_ivory_panel"
+    },
+    "type=top": {
+      "model": "apoc_ark:block/ark_ivory_panel_slab_top"
+    }
+  }
+}
