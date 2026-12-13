@@ -8,6 +8,7 @@ import dev.apoc.medical.temperature.Temperature;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -27,13 +28,14 @@ public final class ClientEvents {
         DrugSync.clearClient();
     }
 
-    /** How much warmer a piece of clothing keeps its wearer ({@link Temperature#WARMTH}). */
+    /** How much warmer a piece of clothing keeps its wearer where it is worn ({@link Temperature#warmth}). */
     @SubscribeEvent
     static void tooltip(ItemTooltipEvent event) {
-        Temperature.Degrees warmth = event.getItemStack().getItemHolder().getData(Temperature.WARMTH);
-        if (warmth != null && warmth.celsius() > 0) {
-            event.getToolTip().add(Component.translatable("apoc_medical.warmth", Math.round(warmth.celsius())).withStyle(ChatFormatting.GRAY));
-        }
+        if (event.getEntity() == null) return;
+        EquipmentSlot slot = event.getEntity().getEquipmentSlotForItem(event.getItemStack());
+        if (!slot.isArmor()) return;
+        float warmth = Temperature.warmth(event.getItemStack(), slot);
+        if (warmth > 0) event.getToolTip().add(Component.translatable("apoc_medical.warmth", Math.round(warmth)).withStyle(ChatFormatting.GRAY));
     }
 
     @SubscribeEvent

@@ -1,5 +1,6 @@
 package dev.apoc.medical.temperature;
 
+import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.event.ClimateEvent;
@@ -30,6 +31,9 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.synth.PerlinSimplexNoise;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -76,6 +80,8 @@ public final class Temperature {
     /** What clothing in {@link ApocTags.Items#WARM_CLOTHING} without a warmth of its own gives, by where it is worn. */
     private static final float WARM_HEAD = 3, WARM_CHEST = 7, WARM_LEGS = 5, WARM_FEET = 3;
     private static final List<EquipmentSlot> WORN = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
+    /** The same noise as vanilla's for how much colder it is high up, from the same seed. */
+    private static final PerlinSimplexNoise HEIGHT_NOISE = new PerlinSimplexNoise(new WorldgenRandom(new LegacyRandomSource(1234L)), ImmutableList.of(0));
 
     private Temperature() {}
 
@@ -97,6 +103,9 @@ public final class Temperature {
      * @param climate  what other mods add ({@link ClimateEvent})
      */
     public record Felt(float place, float night, float snow, float wet, float heat, float clothing, float food, float climate) {
+        /** Nothing worked out: for whoever is not kept at a temperature. */
+        public static final Felt NONE = new Felt(0, 0, 0, 0, 0, 0, 0, 0);
+
         public float total() {
             return place + night + snow + wet + heat + clothing + food + climate;
         }
@@ -106,9 +115,9 @@ public final class Temperature {
     public static Felt felt(ServerPlayer player, Body body) {
         ServerLevel level = player.serverLevel();
         BlockPos feet = player.blockPosition(), eyes = BlockPos.containing(player.getEyePosition());
-        boolean open = level.canSeeSky(eyes);
+        boolean open = openAbove(level, eyes);
         float place = place(level, feet);
-        float night = level.isNight() ? (float) (double) MedicalConfig.value(MedicalConfig.NIGHT) * (open ? 1 : 0.5f) : 0;
+        float night = night(level) ? (float) (double) MedicalConfig.value(MedicalConfig.NIGHT) * (open ? 1 : 0.5f) : 0;
         float snow = snowedOn(level, eyes) ? (float) (double) MedicalConfig.value(MedicalConfig.SNOW) : 0;
         boolean wet = player.isInWater() || rainedOn(player) || body.wetTicks() > 0;
         float wetness = player.isInWater() ? (float) (double) MedicalConfig.value(MedicalConfig.WATER)
@@ -121,13 +130,32 @@ public final class Temperature {
         return new Felt(place, night, snow, wetness, heat(level, player.position()), clothing, food, climate.total());
     }
 
-    /** What a place feels like: vanilla's temperature there (the biome's, colder above y 80), in degrees Celsius. */
+    /**
+     * What a place feels like: vanilla's temperature there, in degrees Celsius. That is the biome's, as its modifier has it
+     * (frozen oceans are warmer in places), colder above y 80 by a little more or less from place to place, as vanilla
+     * works it out for snow (whose own method is private).
+     */
     public static float place(ServerLevel level, BlockPos pos) {
         Biome biome = level.getBiome(pos).value();
-        float t = biome.getBaseTemperature();
-        if (pos.getY() > 80) t -= (pos.getY() - 80) * 0.05f / 40;
+        float t = biome.getModifiedClimateSettings().temperatureModifier().modifyTemperature(pos, biome.getBaseTemperature());
+        if (pos.getY() > 80) {
+            float noise = (float) (HEIGHT_NOISE.getValue((float) pos.getX() / 8.0F, (float) pos.getZ() / 8.0F, false) * 8.0);
+            t -= (noise + pos.getY() - 80) * 0.05f / 40;
+        }
         float celsius = (float) (t * MedicalConfig.value(MedicalConfig.PLACE_SCALE) + MedicalConfig.value(MedicalConfig.PLACE_OFFSET));
         return Math.min(celsius, (float) (double) MedicalConfig.value(MedicalConfig.PLACE_MAX));
+    }
+
+    /** Night by the time of day (not by how dark the sky is: a thunderstorm at noon is not night); never where time stands still. */
+    static boolean night(ServerLevel level) {
+        if (level.dimensionType().hasFixedTime()) return false;
+        long time = level.getDayTime() % 24000;
+        return time >= 13000 && time < 23000;
+    }
+
+    /** Nothing that keeps the rain off overhead (glass does). */
+    static boolean openAbove(ServerLevel level, BlockPos eyes) {
+        return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, eyes).getY() <= eyes.getY();
     }
 
     private static boolean rainedOn(ServerPlayer player) {
@@ -135,8 +163,7 @@ public final class Temperature {
     }
 
     private static boolean snowedOn(ServerLevel level, BlockPos eyes) {
-        return level.isRaining() && level.canSeeSky(eyes) && level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, eyes).getY() <= eyes.getY()
-                && level.getBiome(eyes).value().getPrecipitationAt(eyes) == Biome.Precipitation.SNOW;
+        return level.isRaining() && openAbove(level, eyes) && level.getBiome(eyes).value().getPrecipitationAt(eyes) == Biome.Precipitation.SNOW;
     }
 
     /** What {@code stack} worn in {@code slot} adds. */
@@ -154,7 +181,7 @@ public final class Temperature {
         };
     }
 
-    /** The warmest heat source around {@code at}: all of its heat within a block and a half, none past {@code heatRadius} and a half. */
+    /** The warmest heat source around {@code at}: all of its heat within a block and a half, none from {@code heatRadius} on. */
     public static float heat(ServerLevel level, Vec3 at) {
         int r = MedicalConfig.value(MedicalConfig.HEAT_RADIUS);
         BlockPos centre = BlockPos.containing(at.x, at.y + 0.5, at.z);
@@ -170,7 +197,7 @@ public final class Temperature {
                     if (heat == null || heat.celsius() <= best) continue;
                     if (state.hasProperty(BlockStateProperties.LIT) && !state.getValue(BlockStateProperties.LIT)) continue;
                     double d = Math.sqrt(pos.getCenter().distanceToSqr(at.x, at.y + 0.5, at.z));
-                    float share = (float) Math.max(0, Math.min(1, (r + 0.5 - d) / Math.max(1, r - 1)));
+                    float share = (float) Math.max(0, Math.min(1, (r - d) / Math.max(0.5, r - 1.5)));
                     best = Math.max(best, heat.celsius() * share);
                 }
             }
@@ -190,18 +217,30 @@ public final class Temperature {
 
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
-        if (event.getServer().getTickCount() % 20 != 0) return;
+        boolean second = event.getServer().getTickCount() % 20 == 0;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
             Body body = Bodies.peek(player);
-            if (body != null && !player.isDeadOrDying() && !player.isSpectator()) second(player, body, felt(player, body));
+            if (body == null || player.isDeadOrDying() || player.isSpectator()) continue;
+            touched(player, body);
+            if (second) second(player, body, kept(player) ? felt(player, body) : Felt.NONE);
         }
+    }
+
+    /** Whether {@code player} is kept at a temperature: it is switched on, and they are not invulnerable (creative). */
+    public static boolean kept(ServerPlayer player) {
+        return Subsystem.TEMPERATURE.on() && !player.getAbilities().invulnerable;
+    }
+
+    /** One tick: in water or rain even for a moment, and the player is wet for {@code wetSeconds}. */
+    public static void touched(ServerPlayer player, Body body) {
+        if (player.isInWaterOrRain()) body.setWetTicks(20 * MedicalConfig.value(MedicalConfig.WET_SECONDS));
     }
 
     /** One second of feeling {@code felt}. Public for GameTests, which run the clock by hand. */
     public static void second(ServerPlayer player, Body body, Felt felt) {
         body.setWetTicks(player.isInWater() || rainedOn(player) ? 20 * MedicalConfig.value(MedicalConfig.WET_SECONDS) : body.wetTicks() - 20);
         body.setWarmFoodTicks(body.warmFoodTicks() - 20);
-        if (!Subsystem.TEMPERATURE.on() || player.getAbilities().invulnerable) {
+        if (!kept(player)) {
             body.setCore(Body.NORMAL_CORE);
             body.stopFreezing();
             return;

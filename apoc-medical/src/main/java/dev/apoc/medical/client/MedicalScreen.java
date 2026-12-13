@@ -16,6 +16,7 @@ import dev.apoc.medical.net.BodyWatch;
 import dev.apoc.medical.net.ClientBody;
 import dev.apoc.medical.net.TreatPackets;
 import dev.apoc.medical.scan.Scan;
+import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.ui.Skins;
 import dev.apoc.ui.client.DropCheck;
 import dev.apoc.ui.client.DropTarget;
@@ -434,6 +435,7 @@ public final class MedicalScreen extends UiScreen {
         if (scan.carrier()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.carrier"), UiSkin.NEGATIVE));
         if (scan.dose() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.radiation", scan.dose()), UiSkin.NEGATIVE));
         for (ResourceLocation id : scan.others()) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(id)), UiSkin.NEGATIVE));
+        if (scan.cold() > 0) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(Temperature.HYPOTHERMIA)), UiSkin.NEGATIVE));
         if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
         lines.add(TextBlock.Line.gap());
         return lines;

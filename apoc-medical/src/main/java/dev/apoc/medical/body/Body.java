@@ -100,7 +100,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private int wetTicks;
     /** Ticks something hot eaten keeps the player warm for. */
     private int warmFoodTicks;
-    /** Seconds in a row the cold has been killing the player, towards its next point. Not saved. */
+    /** Seconds in a row the cold has been killing the player, towards its next point. Saved: leaving does not start it over. */
     private int freezingSeconds;
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
     float expected = Float.NaN;
@@ -671,6 +671,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         if (core != NORMAL_CORE) tag.putFloat("core", core);
         if (wetTicks > 0) tag.putInt("wet_ticks", wetTicks);
         if (warmFoodTicks > 0) tag.putInt("warm_food_ticks", warmFoodTicks);
+        if (freezingSeconds > 0) tag.putInt("freezing_seconds", freezingSeconds);
         return tag;
     }
 
@@ -730,6 +731,7 @@ public final class Body implements INBTSerializable<CompoundTag> {
         setCore(tag.contains("core", Tag.TAG_FLOAT) ? tag.getFloat("core") : NORMAL_CORE);
         setWetTicks(tag.getInt("wet_ticks"));
         setWarmFoodTicks(tag.getInt("warm_food_ticks"));
+        freezingSeconds = Math.max(0, tag.getInt("freezing_seconds"));
     }
 
     private static CompoundTag write(Map<ResourceLocation, Float> map) {

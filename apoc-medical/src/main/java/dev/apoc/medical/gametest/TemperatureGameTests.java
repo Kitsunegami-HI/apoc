@@ -85,7 +85,12 @@ public final class TemperatureGameTests {
         h.getLevel().setBlockAndUpdate(next, Blocks.AIR.defaultBlockState());
         h.getLevel().setBlockAndUpdate(player.blockPosition().east(3), Blocks.CAMPFIRE.defaultBlockState());
         h.getLevel().setBlockAndUpdate(player.blockPosition().west(), Blocks.MAGMA_BLOCK.defaultBlockState());
-        near(h, Temperature.felt(player, body).heat(), 15, "a campfire three blocks off, and magma alongside");
+        near(h, Temperature.felt(player, body).heat(), 12, "a campfire three blocks off, and magma alongside");
+        h.getLevel().setBlockAndUpdate(player.blockPosition().east(3), Blocks.AIR.defaultBlockState());
+        h.getLevel().setBlockAndUpdate(player.blockPosition().east(4), Blocks.CAMPFIRE.defaultBlockState());
+        h.getLevel().setBlockAndUpdate(player.blockPosition().west(), Blocks.AIR.defaultBlockState());
+        near(h, Temperature.felt(player, body).heat(), 0, "a campfire four blocks off");
+        h.getLevel().setBlockAndUpdate(player.blockPosition().east(4), Blocks.AIR.defaultBlockState());
         h.getLevel().setBlockAndUpdate(player.blockPosition().east(3), Blocks.AIR.defaultBlockState());
         h.getLevel().setBlockAndUpdate(player.blockPosition().west(), Blocks.AIR.defaultBlockState());
 
@@ -113,6 +118,8 @@ public final class TemperatureGameTests {
         h.setBlock(1, 1, 1, Blocks.WATER);
         player.doTick();
         h.assertTrue(player.isInWater(), "not in the water");
+        Temperature.touched(player, body);
+        h.assertTrue(body.wetTicks() == 20 * 120, "a tick in the water, wet for " + body.wetTicks());
         Temperature.Felt felt = Temperature.felt(player, body);
         near(h, felt.wet(), -10, "in the water");
         near(h, felt.clothing(), 3.5f, "a wet tunic");
@@ -241,7 +248,10 @@ public final class TemperatureGameTests {
         h.succeed();
     }
 
-    /** What the thermometer and the scanner read; and the core, wetness and something hot eaten are saved. Changes the biome around it. */
+    /**
+     * What the thermometer and the scanner read (the scanner calls a chilled player not clear); and the core, wetness,
+     * something hot eaten and the cold's count towards its next point are saved. Changes the biome around it.
+     */
     @GameTest(template = EMPTY, batch = "temperature_readings")
     public static void readings(GameTestHelper h) {
         ServerPlayer player = survivor(h), other = survivor(h);
@@ -254,13 +264,18 @@ public final class TemperatureGameTests {
         Component of = ThermometerItem.reading(other, player);
         h.assertTrue(of.getContents() instanceof TranslatableContents t && t.getKey().equals("apoc_medical.thermometer.other"), "read " + of);
         Scan scan = Scan.of(7, body, 18);
-        h.assertTrue(scan.core() == 35.84f && scan.felt() == 18 && scan.clear(), "scanned as " + scan);
+        h.assertTrue(scan.core() == 35.84f && scan.felt() == 18 && scan.cold() == 1 && !scan.clear(), "scanned as " + scan);
+        body.setCore(37);
+        h.assertTrue(Scan.of(7, body, 18).clear(), "warm, scanned as " + Scan.of(7, body, 18));
+        body.setCore(35.84f);
         body.setWetTicks(300);
         body.setWarmFoodTicks(400);
+        body.freezingSecond();
+        body.freezingSecond();
         CompoundTag saved = body.serializeNBT(h.getLevel().registryAccess());
         Body loaded = new Body();
         loaded.deserializeNBT(h.getLevel().registryAccess(), saved);
-        h.assertTrue(loaded.core() == 35.84f && loaded.wetTicks() == 300 && loaded.warmFoodTicks() == 400,
+        h.assertTrue(loaded.core() == 35.84f && loaded.wetTicks() == 300 && loaded.warmFoodTicks() == 400 && loaded.freezingSecond() == 3,
                 "loaded " + loaded.core() + ", " + loaded.wetTicks() + ", " + loaded.warmFoodTicks());
         Body fresh = new Body();
         fresh.deserializeNBT(h.getLevel().registryAccess(), new Body().serializeNBT(h.getLevel().registryAccess()));
