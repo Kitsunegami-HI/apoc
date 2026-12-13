@@ -56,8 +56,11 @@ public final class TemperatureGameTests {
         if (event.entity().getTags().contains(CHILLED)) event.add(ApocMedical.id("gametest/chill"), -20);
     }
 
-    /** Where the player is, as the biome says; what they wear; what is near; what other mods add. */
-    @GameTest(template = EMPTY)
+    /**
+     * Where the player is, as the biome says; what they wear; what is near; what other mods add. A batch of its own: the
+     * heat sources stand outside the test's three blocks, and the biome is changed around it.
+     */
+    @GameTest(template = EMPTY, batch = "temperature_felt")
     public static void whatIsFelt(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
@@ -180,15 +183,25 @@ public final class TemperatureGameTests {
     public static void hypothermia(GameTestHelper h) {
         ServerPlayer player = survivor(h);
         Body body = Bodies.of(player);
+        Map<Symptom, Integer> chilled = Map.of(Symptom.CHILLS, 1), shivering = Map.of(Symptom.CHILLS, 1, Symptom.TREMOR, 1, Symptom.WEAKNESS, 1),
+                numb = Map.of(Symptom.CHILLS, 2, Symptom.TREMOR, 2, Symptom.WEAKNESS, 2, Symptom.DROWSINESS, 1),
+                freezing = Map.of(Symptom.CHILLS, 2, Symptom.TREMOR, 2, Symptom.WEAKNESS, 2, Symptom.DROWSINESS, 2);
+        body.setCore(36.05f);
         feels(h, player, Map.of());
-        body.setCore(35.9f);
-        feels(h, player, Map.of(Symptom.CHILLS, 1));
-        body.setCore(34.9f);
-        feels(h, player, Map.of(Symptom.CHILLS, 1, Symptom.TREMOR, 1, Symptom.WEAKNESS, 1));
-        body.setCore(32.9f);
-        feels(h, player, Map.of(Symptom.CHILLS, 2, Symptom.TREMOR, 2, Symptom.WEAKNESS, 2, Symptom.DROWSINESS, 1));
-        body.setCore(30.9f);
-        feels(h, player, Map.of(Symptom.CHILLS, 2, Symptom.TREMOR, 2, Symptom.WEAKNESS, 2, Symptom.DROWSINESS, 2));
+        body.setCore(35.95f);
+        feels(h, player, chilled);
+        body.setCore(35.05f);
+        feels(h, player, chilled);
+        body.setCore(34.95f);
+        feels(h, player, shivering);
+        body.setCore(33.05f);
+        feels(h, player, shivering);
+        body.setCore(32.95f);
+        feels(h, player, numb);
+        body.setCore(31.05f);
+        feels(h, player, numb);
+        body.setCore(30.95f);
+        feels(h, player, freezing);
         float health = body.total();
         for (int i = 0; i < 3; i++) Temperature.second(player, body, feeling(-50));
         h.assertTrue(body.total() == health, "hurt within four seconds: " + health + " -> " + body.total());
@@ -228,8 +241,8 @@ public final class TemperatureGameTests {
         h.succeed();
     }
 
-    /** What the thermometer and the scanner read; and the core, wetness and something hot eaten are saved. */
-    @GameTest(template = EMPTY)
+    /** What the thermometer and the scanner read; and the core, wetness and something hot eaten are saved. Changes the biome around it. */
+    @GameTest(template = EMPTY, batch = "temperature_readings")
     public static void readings(GameTestHelper h) {
         ServerPlayer player = survivor(h), other = survivor(h);
         Body body = Bodies.of(player);
