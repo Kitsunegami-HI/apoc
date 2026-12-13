@@ -1,5 +1,5 @@
 """apoc-medical's other items, in the look of the first ten (see {@code medical}): the drugs for illnesses and radiation, what
-the infection is fought with, and the health scanner. Each drug has a colour of its own: blue for colds, green for the stomach,
+the infection is fought with, the health scanner and the thermometer. Each drug has a colour of its own: blue for colds, green for the stomach,
 yellow and black for radiation, red for infections.
 """
 from __future__ import annotations
@@ -216,6 +216,30 @@ def health_scanner() -> Canvas:
 """, {'w': w[5], 'W': w[6], 'v': w[3], 'D': g[0], 'G': g[4], 'c': P.MANA[4], 'C': P.MANA[5], 'R': r[4], 'r': r[2], 'k': w[3], 'b': k[2]})
 
 
+def thermometer() -> Canvas:
+    """A glass thermometer lying across the icon, its red column halfway up."""
+    r = RED
+    return art("""
+................
+.............vv.
+............wWv.
+...........wWk..
+..........wWv...
+.........wWk....
+........wRv.....
+.......wRk......
+......wRv.......
+.....wRk........
+...rRRs.........
+..rRRRRs........
+..rHRRRs........
+...sRRs.........
+....ss..........
+................
+""", {'w': (214, 232, 240, 255), 'W': (240, 250, 255, 255), 'v': (150, 176, 190, 255), 'k': (78, 88, 98, 255),
+         'R': r[3], 'r': r[4], 's': r[1], 'H': (255, 236, 230, 255)})
+
+
 def inhibitor() -> Canvas:
     b, g, r, w = BRASS, GOLD, RED, P.CALCITE
     return art("""
@@ -341,7 +365,7 @@ def chelating_injector() -> Canvas:
 
 
 ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag,
-         antibiotics, disinfectant, health_scanner, inhibitor, purifying_core, warding_charm)
+         antibiotics, disinfectant, health_scanner, thermometer, inhibitor, purifying_core, warding_charm)
 
 
 def export(root) -> list:

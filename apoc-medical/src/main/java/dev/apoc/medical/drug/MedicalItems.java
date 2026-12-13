@@ -3,6 +3,7 @@ package dev.apoc.medical.drug;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.radiation.HazmatItem;
 import dev.apoc.medical.scan.ScannerItem;
+import dev.apoc.medical.temperature.ThermometerItem;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -80,6 +81,8 @@ public final class MedicalItems {
             hazmat(ArmorItem.Type.LEGGINGS), hazmat(ArmorItem.Type.BOOTS));
 
     public static final DeferredItem<ScannerItem> HEALTH_SCANNER = ITEMS.registerItem("health_scanner", ScannerItem::new, new Item.Properties().stacksTo(1));
+    /** Tells the core temperature, and how warm it feels. */
+    public static final DeferredItem<ThermometerItem> THERMOMETER = ITEMS.registerItem("thermometer", ThermometerItem::new, new Item.Properties().stacksTo(1));
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocMedical.MODID);
     /** Surgery on whoever uses it ({@link Surgery}). Placeholder looks. */
@@ -122,7 +125,10 @@ public final class MedicalItems {
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) ALL.forEach(event::accept);
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(HEALTH_SCANNER);
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(HEALTH_SCANNER);
+            event.accept(THERMOMETER);
+        }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) HAZMAT.forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(SURGERY_BED_ITEM);

@@ -42,6 +42,8 @@ public final class Body implements INBTSerializable<CompoundTag> {
     public static final float DOWNED_HEALTH = 1;
     /** What {@link #infection} is on a body that is not infected. */
     public static final int NOT_INFECTED = -1;
+    /** A well body's core temperature, in degrees Celsius. */
+    public static final float NORMAL_CORE = 37;
     /** Below this share of its maximum a part is heavily hurt; natural recovery and general healing stop here. */
     public static final float HEAVY = 0.5f;
     /** How far past half a part has to be to count as lightly hurt again: past float rounding, not just at the cap. */
@@ -92,6 +94,14 @@ public final class Body implements INBTSerializable<CompoundTag> {
     private int respite;
     /** An infection was stopped with an inhibitor: the next one skips its quiet beginning. */
     private boolean carrier;
+    /** Core body temperature in degrees Celsius ({@code temperature.Temperature}): 37 is well. */
+    private float core = NORMAL_CORE;
+    /** Ticks the player stays wet for, out of the water and the rain. */
+    private int wetTicks;
+    /** Ticks something hot eaten keeps the player warm for. */
+    private int warmFoodTicks;
+    /** Seconds in a row the cold has been killing the player, towards its next point. Saved: leaving does not start it over. */
+    private int freezingSeconds;
     /** The vanilla health apoc-medical last wrote or let vanilla write; NaN when not known yet. Not saved. */
     float expected = Float.NaN;
     /** The part the last hit landed on most, if any; where an injury given without a part goes. Not saved. */
@@ -581,6 +591,39 @@ public final class Body implements INBTSerializable<CompoundTag> {
         return Collections.unmodifiableMap(illnesses);
     }
 
+    public float core() {
+        return core;
+    }
+
+    public void setCore(float core) {
+        this.core = Float.isFinite(core) ? core : NORMAL_CORE;
+    }
+
+    public int wetTicks() {
+        return wetTicks;
+    }
+
+    public void setWetTicks(int ticks) {
+        this.wetTicks = Math.max(0, ticks);
+    }
+
+    public int warmFoodTicks() {
+        return warmFoodTicks;
+    }
+
+    public void setWarmFoodTicks(int ticks) {
+        this.warmFoodTicks = Math.max(0, ticks);
+    }
+
+    /** One more second of the cold killing; returns how many in a row. */
+    public int freezingSecond() {
+        return ++freezingSeconds;
+    }
+
+    public void stopFreezing() {
+        freezingSeconds = 0;
+    }
+
     /** Has {@code illness}, {@code ticks} after it was caught; a negative number is not having it. */
     public void setIllness(ResourceLocation illness, int ticks) {
         if (ticks < 0) illnesses.remove(illness);
@@ -625,6 +668,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
         if (infected()) tag.putInt("infection", infection);
         if (respite > 0) tag.putInt("respite", respite);
         if (carrier) tag.putBoolean("carrier", true);
+        if (core != NORMAL_CORE) tag.putFloat("core", core);
+        if (wetTicks > 0) tag.putInt("wet_ticks", wetTicks);
+        if (warmFoodTicks > 0) tag.putInt("warm_food_ticks", warmFoodTicks);
+        if (freezingSeconds > 0) tag.putInt("freezing_seconds", freezingSeconds);
         return tag;
     }
 
@@ -681,6 +728,10 @@ public final class Body implements INBTSerializable<CompoundTag> {
         setInfection(tag.contains("infection", Tag.TAG_INT) ? tag.getInt("infection") : NOT_INFECTED);
         setRespite(tag.getInt("respite"));
         carrier = tag.getBoolean("carrier");
+        setCore(tag.contains("core", Tag.TAG_FLOAT) ? tag.getFloat("core") : NORMAL_CORE);
+        setWetTicks(tag.getInt("wet_ticks"));
+        setWarmFoodTicks(tag.getInt("warm_food_ticks"));
+        freezingSeconds = Math.max(0, tag.getInt("freezing_seconds"));
     }
 
     private static CompoundTag write(Map<ResourceLocation, Float> map) {

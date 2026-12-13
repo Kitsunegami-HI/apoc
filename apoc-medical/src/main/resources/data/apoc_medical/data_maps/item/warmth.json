@@ -1,0 +1,91 @@
+{
+  "values": {
+    "minecraft:leather_helmet": {
+      "celsius": 3
+    },
+    "minecraft:leather_chestplate": {
+      "celsius": 7
+    },
+    "minecraft:leather_leggings": {
+      "celsius": 5
+    },
+    "minecraft:leather_boots": {
+      "celsius": 3
+    },
+    "apoc_medical:hazmat_helmet": {
+      "celsius": 1
+    },
+    "apoc_medical:hazmat_chestplate": {
+      "celsius": 3
+    },
+    "apoc_medical:hazmat_leggings": {
+      "celsius": 2
+    },
+    "apoc_medical:hazmat_boots": {
+      "celsius": 1
+    },
+    "apoc_guns:steel_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:kevlar_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:combat_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:soft_vest": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:police_vest": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:plate_carrier": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:heavy_armor": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 4
+    }
+  }
+}

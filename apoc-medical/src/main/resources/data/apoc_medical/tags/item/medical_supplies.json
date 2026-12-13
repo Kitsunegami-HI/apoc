@@ -29,6 +29,7 @@
     "apoc_medical:antibiotics",
     "apoc_medical:inhibitor",
     "apoc_medical:purifying_core",
-    "apoc_medical:warding_charm"
+    "apoc_medical:warding_charm",
+    "apoc_medical:thermometer"
   ]
 }
