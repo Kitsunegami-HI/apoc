@@ -44,7 +44,7 @@ public final class DeckCold {
     static void tick(ServerTickEvent.Post event) {
         if (event.getServer().getTickCount() % 20 != 0 || Cold.kept()) return;
         for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
-            if (!player.isSpectator() && !player.isDeadOrDying()) second(player);
+            if (!player.isSpectator() && !player.isDeadOrDying() && player.level().dimension().equals(ArkDimension.key())) second(player);
         }
     }
 

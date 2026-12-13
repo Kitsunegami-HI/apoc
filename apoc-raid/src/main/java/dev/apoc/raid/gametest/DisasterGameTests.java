@@ -79,6 +79,8 @@ public final class DisasterGameTests {
     private static final String ARENA = "gametest/arena";
     private static final long MIN = DisasterKind.TICKS_PER_MINUTE;
     private static final ResourceLocation TEST_STORM = ApocRaid.id("gametest/test_storm");
+    /** Cold and nothing else: -30 degrees, half of it indoors. */
+    private static final ResourceLocation TEST_COLD = ApocRaid.id("gametest/test_cold");
     /** The kinds that come by themselves (a weight above 0). */
     private static final List<ResourceLocation> NATURAL = List.of(Disasters.ASH_STORM, Disasters.COLD_WAVE);
     private static final List<DisasterEvent.PhaseChanged> HEARD = new ArrayList<>();
@@ -700,8 +702,8 @@ public final class DisasterGameTests {
 
     /**
      * A cold wave makes it colder, for body temperature: a term named for it, by the strength there, less under a roof.
-     * With nobody keeping a body temperature (no apoc-medical, as on this server) it freezes as vanilla's cold does: a
-     * point every twenty seconds for each piece of warm clothing missing; none in all four, or where it is mild enough.
+     * With nobody keeping a body temperature (no apoc-medical, as on this server) it freezes as vanilla's cold does, out in
+     * the open only: a point every twenty seconds for each piece of warm clothing missing; none in all four.
      */
     @GameTest(template = EMPTY, batch = "disaster_cold", skyAccess = true)
     public static void aColdWave(GameTestHelper h) {
@@ -733,10 +735,8 @@ public final class DisasterGameTests {
             float under = -25 * strength * 0.4f;
             h.assertTrue(roofed.terms().size() == 1 && Math.abs(roofed.terms().getFirst().celsius() - under) < 1e-4, "felt under a roof " + roofed.terms());
             player.setHealth(20);
-            player.invulnerableTime = 0;
-            for (int i = 0; i < 10; i++) aSecond(server, player);
-            boolean bites = under <= Cold.BITES;
-            h.assertTrue(player.getHealth() == (bites ? 18 : 20), "under a roof at " + under + ": " + player.getHealth());
+            for (int i = 0; i < 20; i++) aSecond(server, player);
+            h.assertTrue(player.getHealth() == 20, "frozen under a roof at " + under + ": " + player.getHealth());
             h.setBlock(1, 4, 1, Blocks.AIR);
 
             player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
@@ -747,6 +747,40 @@ public final class DisasterGameTests {
             for (int i = 0; i < 20; i++) aSecond(server, player);
             h.assertTrue(player.getHealth() == 20, "hurt in all four pieces of warm clothing: " + player.getHealth());
         } finally {
+            stop(server);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Without body temperature the cold freezes out in the open only: under a roof, however cold it still is there, nothing.
+     * The GameTest data's {@code gametest/test_cold}: -30 degrees, half of it indoors, at full strength everywhere.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_cold_roof", skyAccess = true)
+    public static void underARoofTheColdDoesNotFreeze(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        player.setGameMode(GameType.SURVIVAL);
+        ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "spawnInvulnerableTime");
+        try {
+            stop(server);
+            freshCalm(server);
+            start(server, TEST_COLD, player.blockPosition());
+            command(server, "disaster next");
+            Disasters.elapse(server, 4 * MIN);
+            h.setBlock(1, 4, 1, Blocks.STONE);
+            ClimateEvent roofed = NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition()));
+            h.assertTrue(roofed.terms().equals(List.of(new ClimateEvent.Term(TEST_COLD, -15))), "felt under a roof " + roofed.terms());
+            player.setHealth(20);
+            for (int i = 0; i < 20; i++) aSecond(server, player);
+            h.assertTrue(player.getHealth() == 20, "frozen under a roof at -15: " + player.getHealth());
+            h.setBlock(1, 4, 1, Blocks.AIR);
+            for (int i = 0; i < 5; i++) aSecond(server, player);
+            h.assertTrue(player.getHealth() == 19, "not frozen out in the open: " + player.getHealth());
+        } finally {
+            h.setBlock(1, 4, 1, Blocks.AIR);
             stop(server);
             RaidTestPlayers.leave(player);
         }
