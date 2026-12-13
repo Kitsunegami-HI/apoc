@@ -24,7 +24,8 @@ import net.neoforged.neoforge.event.level.BlockEvent;
  * nothing (with {@code FireBlockMixin}: fire does not spread). Explosions break nothing on the hull (block protection);
  * in the free-build zones they do, as anywhere (decision 14). Thunderstorms bring no skeleton horsemen. Non-builders may
  * use the infirmary's beds on the hull (block protection lets them). While the infirmary is out of action
- * ({@link HullModule#INFIRMARY}) its beds set no respawn point and the surgery beds aboard do not work.
+ * ({@link HullModule#INFIRMARY}) the surgery beds aboard do not work; its beds still set a respawn point (respawning
+ * copies one through the same event, so refusing it would lose it), but nobody respawns there ({@link ArkRespawns}).
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
 public final class ArkRules {
@@ -42,14 +43,9 @@ public final class ArkRules {
         if (event.isForced() || event.getNewSpawn() == null) return;
         if (!ArkConfig.rules().isArk(event.getSpawnLevel())) return;
         MinecraftServer server = event.getEntity().getServer();
-        if (server == null) return;
-        if (!ArkState.get(server).inInfirmary(event.getSpawnLevel(), event.getNewSpawn())) {
-            event.setCanceled(true);
-            event.getEntity().displayClientMessage(Component.translatable("apoc_ark.respawn.infirmary_only"), true);
-        } else if (!HullModules.working(server, HullModule.INFIRMARY)) {
-            event.setCanceled(true);
-            event.getEntity().displayClientMessage(Component.translatable("apoc_ark.module.infirmary_down_spawn"), true);
-        }
+        if (server == null || ArkState.get(server).inInfirmary(event.getSpawnLevel(), event.getNewSpawn())) return;
+        event.setCanceled(true);
+        event.getEntity().displayClientMessage(Component.translatable("apoc_ark.respawn.infirmary_only"), true);
     }
 
     /**

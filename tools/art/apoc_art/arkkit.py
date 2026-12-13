@@ -17,8 +17,8 @@ between two white lines, brass for what hands touch, blue-violet mana for what w
                      across it, and over it the floor dial with its needle up
   cabin wall         white-copper plating, a plate a block, brass rivets in its corners: a cabin's floor and walls
   cabin skylight     a white-copper frame round each block of glass, faintly blue: a cabin's ceiling
-  repair station     an ivory console on a stone plinth: a keyboard of lit keys on its gold-edged top, a screen at the
-                     back with the three modules' bars, and a ring of light hanging over the desk
+  repair station     an ivory console on a stone plinth: a keyboard of lit keys on its gold-edged top, and a screen at
+                     the back with the three modules' bars
   fuel canister      a white-copper can with the office's navy band, a window on the mana fuel inside, a brass cap
 """
 from __future__ import annotations
@@ -398,13 +398,10 @@ def trimmed(under: Painter, top: bool = True) -> Painter:
     return paint
 
 
-SCREEN = [                             # the station's screen: the three modules, each a label and a bar
-    '..........',
-    '.ww.cccccc.',
-    '..........',
-    '.ww.aaaa...',
-    '..........',
-    '.ww.rr.....',
+SCREEN = [                             # the station's screen, a texel a letter: the three modules, a label and a bar each
+    'w.cccccccc',
+    'w.aaaaa...',
+    'w.rr......',
     '..........',
 ]
 
@@ -437,20 +434,9 @@ def repair_station() -> Block:
     legend = {'w': HOLO[5], 'c': HOLO[4], 'a': WARN[4], 'r': DANGER[4]}
 
     def screen(tx: Tx) -> Colour:
-        row = SCREEN[min(len(SCREEN) - 1, tx.j * len(SCREEN) // max(1, tx.h))]
-        ch = row[min(len(row) - 1, tx.i * len(row) // max(1, tx.w))]
-        return legend.get(ch) or HOLO[0 if (tx.j % 2) else 1]
-    b.plane((3, 11.8, 10.9), (13, 15.4, 10.9), 'north', screen, lit=True)
-    # A small hologram of the ark over the desk: a ring of light, see-through between its lines.
-    def ring(tx: Tx) -> Colour | None:
-        dx, dy = tx.i - (tx.w - 1) / 2, tx.j - (tx.h - 1) / 2
-        d = (dx * dx + dy * dy) ** 0.5
-        r = (tx.w - 1) / 2
-        if abs(d - r) < 0.6 or abs(d - r * 0.45) < 0.5:
-            return HOLO[5]
-        return None
-    b.plane((5.5, 13.5, 4.5), (10.5, 13.5, 9.5), 'up', ring, lit=True)
-    b.plane((5.5, 13.5, 4.5), (10.5, 13.5, 9.5), 'down', ring, lit=True)
+        ch = SCREEN[min(len(SCREEN) - 1, tx.j)][min(9, tx.i)]
+        return legend.get(ch) or HOLO[1]
+    b.plane((3, 11.5, 10.9), (13, 15.5, 10.9), 'north', screen, lit=True)
     return b
 
 

@@ -38,7 +38,7 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): the repair station and its screen ({@code ./gradlew :apoc-ark:runClient
- * -ParkScenes=repair}), in a default world (seed 1). The engine is out of action and the pod bay damaged. The station on
+ * -ParkScenes=repair}), in a default world (seed 1), in Chinese. The engine is out of action and the pod bay damaged. The station on
  * the placeholder hull's bridge, close up; its screen; the chat once the player has repaired the engine back into
  * action (with iron: there is no apoc-trade); the screen after. Pictures go to
  * {@code screenshots/apoc-ark-repair_<shot>.png}.
@@ -50,7 +50,7 @@ public final class RepairScenes {
     private static final boolean ENABLED = MODE.equals(System.getProperty("apoc.ark.scenes"));
     private static final Minecraft MC = Minecraft.getInstance();
 
-    private enum Stage { TITLE, LOADING, STATION, CLOSE, OPEN, REPAIRED, AFTER, DONE }
+    private enum Stage { TITLE, LANGUAGE, LOADING, STATION, CLOSE, OPEN, REPAIRED, AFTER, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
@@ -70,12 +70,19 @@ public final class RepairScenes {
                     MC.options.save();
                     MC.setScreen(new TitleScreen());
                 } else if (MC.screen instanceof TitleScreen) {
-                    MC.getWindow().setWindowed(1280, 800);
-                    MC.options.guiScale().set(2);
-                    MC.resizeDisplay();
-                    PodScenes.createWorld(MC, "apoc-ark-repair", true);
-                    next(Stage.LOADING);
+                    // In Chinese, as players read it.
+                    MC.getLanguageManager().setSelected("zh_cn");
+                    MC.reloadResourcePacks();
+                    next(Stage.LANGUAGE);
                 }
+            }
+            case LANGUAGE -> {
+                if (ticks < 5 || MC.getOverlay() != null || !(MC.screen instanceof TitleScreen)) return;
+                MC.getWindow().setWindowed(1280, 800);
+                MC.options.guiScale().set(2);
+                MC.resizeDisplay();
+                PodScenes.createWorld(MC, "apoc-ark-repair", true);
+                next(Stage.LOADING);
             }
             case LOADING -> {
                 if (MC.player == null || MC.getSingleplayerServer() == null) return;
@@ -92,7 +99,8 @@ public final class RepairScenes {
                 }
                 if (ticks < 160) return;
                 grab("station");
-                onServer(p -> look(p, 1.4, 1.25));
+                // Eyes no lower than a player's, or their feet would be in the deck.
+                onServer(p -> look(p, 1.3, 1.7));
                 next(Stage.CLOSE);
             }
             case CLOSE -> {
@@ -100,7 +108,7 @@ public final class RepairScenes {
                 grab("close");
                 MC.options.hideGui = false;
                 onServer(p -> {
-                    look(p, 1.6, 1.4);
+                    look(p, 1.6, 1.7);
                     HullRepairs.open(p, station);
                 });
                 next(Stage.OPEN);

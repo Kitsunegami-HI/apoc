@@ -209,6 +209,13 @@ public final class HullModuleTests {
         h.assertTrue(Voyages.cancel(server), "the voyage was not called off");
         h.assertTrue(HullModules.set(server, HullModule.ENGINE, 150) == HullModules.FULL && HullModules.set(server, HullModule.ENGINE, -5) == 0,
                 "a condition went past 0 or 100");
+        // The thresholds are taken as written, even out of order: out of action below 40, whatever "damaged" says.
+        ArkConfig.overrideModules(new ArkConfig.Modules(30, 40));
+        try {
+            h.assertTrue(HullModules.state(35, ArkConfig.modules()) == HullModules.State.DOWN, "35 is not out of action below 40");
+        } finally {
+            ArkConfig.overrideModules(ArkConfig.Modules.DEFAULT);
+        }
         TestPlayers.leave(player);
         h.succeed();
     }
@@ -254,6 +261,10 @@ public final class HullModuleTests {
         player.teleportTo(ark, stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, Set.of(), 0, 0);
         h.assertTrue(HullRepairs.act(player, station, HullModule.POD_BAY.serializedName()).isEmpty(), "not repaired at the station");
         h.assertTrue(modules.condition(HullModule.POD_BAY) == 55, "the pod bay is at " + modules.condition(HullModule.POD_BAY));
+        player.setGameMode(net.minecraft.world.level.GameType.SPECTATOR);
+        Optional<Component> spectating = HullRepairs.act(player, station, HullModule.POD_BAY.serializedName());
+        h.assertTrue(spectating.isPresent() && modules.condition(HullModule.POD_BAY) == 55, "a spectator repaired the pod bay");
+        player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
         Optional<Component> none = HullRepairs.act(player, station, "bridge");
         h.assertTrue(none.isPresent() && "apoc_ark.repair.no_module".equals(key(none.get())), "repaired a module the ark does not have");
         HullPayloads.RepairView view = HullRepairs.view(player, station, false);
@@ -271,8 +282,9 @@ public final class HullModuleTests {
     }
 
     /**
-     * The infirmary out of action takes nobody in: its beds set no respawn point, one set before is not respawned at
-     * (the arrivals hall instead), casualties come back to the arrivals hall. Working again, its beds take players in.
+     * The infirmary out of action takes nobody in: a respawn point there is not respawned at (the arrivals hall instead)
+     * but kept, casualties come back to the arrivals hall. Its beds still set a respawn point (refusing it would lose the
+     * one respawning copies over). Working again, it takes players in.
      */
     @GameTest(template = ROOM, batch = INFIRMARY, timeoutTicks = TIMEOUT)
     public static void anInfirmaryOutOfActionTakesNobodyIn(GameTestHelper h) {
@@ -285,13 +297,11 @@ public final class HullModuleTests {
         ServerPlayer player = aboard(h);
         HullModules.set(server, HullModule.INFIRMARY, 10);
         player.setRespawnPosition(ark.dimension(), bed, 0, false, false);
-        h.assertTrue(player.getRespawnPosition() == null, "an infirmary out of action set a respawn point");
+        h.assertTrue(bed.equals(player.getRespawnPosition()), "an infirmary out of action refused its bed's respawn point");
         ServerPlayer casualty = player;
         h.assertTrue(ArkQueryImpl.spot(server, ArkQuery.Return.CASUALTY).map(s -> s.pos().equals(state.spot(ArkPoint.ARRIVALS).orElseThrow().pos())).orElse(false),
                 "casualties are not brought to the arrivals hall");
         HullModules.set(server, HullModule.INFIRMARY, HullModules.FULL);
-        player.setRespawnPosition(ark.dimension(), bed, 0, false, false);
-        h.assertTrue(bed.equals(player.getRespawnPosition()), "a working infirmary's bed set no respawn point");
         // Beds do not work in the nether, the stand-in ark, so vanilla respawns nobody at one: a respawn point forced on
         // the air over the bed, still in the infirmary, stands in for it.
         BlockPos point = bed.above();

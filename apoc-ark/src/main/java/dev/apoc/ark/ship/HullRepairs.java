@@ -36,7 +36,7 @@ import org.slf4j.Logger;
  * {@code step} points of condition (less where fewer are missing, for the same cost), and counts for whoever paid on the
  * station's board.
  *
- * <p>A station works aboard only (the ark's dimensions). What its screen asks for is checked again here, with the
+ * <p>A station works on the hull only (the ark's own dimension, not the cabins), and not for spectators. What its screen asks for is checked again here, with the
  * player standing at it, as at the cabin lift.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -77,7 +77,7 @@ public final class HullRepairs {
 
     /** {@code player} used the station at {@code station}: opens its screen on their client, if it has apoc-ark to show it. */
     public static void open(ServerPlayer player, BlockPos station) {
-        if (!ArkConfig.rules().isArk(player.level().dimension())) {
+        if (!onTheHull(player.level())) {
             player.displayClientMessage(Component.translatable("apoc_ark.repair.aboard_only"), true);
             return;
         }
@@ -106,10 +106,15 @@ public final class HullRepairs {
         return new HullPayloads.RepairView(station, rows, config.damagedBelow(), config.disabledBelow(), board, modules.contributed(player.getUUID()), reply);
     }
 
+    /** Whether {@code level} is the hull's dimension: a station works there only, not in the cabins. */
+    private static boolean onTheHull(Level level) {
+        return level.dimension().equals(ArkConfig.ship().dimension());
+    }
+
     /** Whether {@code player} stands at a repair station at {@code station}, looked at only once it is known to be near them. */
     static boolean at(ServerPlayer player, BlockPos station) {
         Level level = player.level();
-        return ArkConfig.rules().isArk(level.dimension()) && station.getCenter().closerThan(player.position(), PodScreens.REACH) && level.isLoaded(station)
+        return !player.isSpectator() && onTheHull(level) && station.getCenter().closerThan(player.position(), PodScreens.REACH) && level.isLoaded(station)
                 && level.getBlockState(station).is(ArkBlocks.REPAIR_STATION.get());
     }
 

@@ -97,17 +97,17 @@ public final class RepairScreen extends UiScreen {
                     ? Component.translatable("apoc_ark.repair_screen.down", module.whenDown())
                     : Component.translatable("apoc_ark.repair_screen.if_down", view.disabledBelow(), module.whenDown()), UiSkin.MUTED));
         }
-        Rect text = where.top(Math.min(where.height(), 2 * line + 2));
-        addRenderableWidget(new TextBlock(text)).lines(lines);
-        Rect rest = where.withoutTop(text.height() + 1);
-        Rect controls = rest.top(Math.min(rest.height(), button));
-        int pressWidth = Math.min(controls.width() / 2, 150);
-        addRenderableWidget(new ProgressBar(controls.withoutRight(pressWidth + gap).middle(Math.min(controls.height(), line + 1))))
+        // The bar and the button at the bottom of the block, the words above them in whatever room is left.
+        Rect controls = where.bottom(Math.min(where.height(), button));
+        addRenderableWidget(new TextBlock(where.withoutBottom(controls.height() + 2))).lines(lines);
+        int barWidth = Math.min(100, controls.width() / 3);
+        addRenderableWidget(new ProgressBar(controls.left(barWidth).middle(Math.min(controls.height(), line + 1))))
                 .value(row.condition() / (double) HullModules.FULL)
                 .colour(state == HullModules.State.INTACT ? GREEN : state == HullModules.State.DAMAGED ? AMBER : RED)
                 .label(Component.literal(row.condition() + "%"));
-        Rect press = controls.right(pressWidth);
-        Component label = row.step() > 0 ? Component.translatable("apoc_ark.repair_screen.repair", row.step(), row.cost())
+        Rect press = controls.withoutLeft(barWidth + gap);
+        Component label = row.condition() >= HullModules.FULL ? Component.translatable("apoc_ark.repair_screen.whole")
+                : row.step() > 0 ? Component.translatable("apoc_ark.repair_screen.repair", row.step(), row.cost())
                 : Component.translatable("apoc_ark.repair_screen.repair_none");
         addRenderableWidget(new UiButton(press, label, b -> PacketDistributor.sendToServer(new RepairAction(view.station(), row.module()))))
                 .enabledUnless(refusal(row, name));

@@ -602,7 +602,7 @@ public final class ArkConfig {
         loadedAboard = new Aboard(RESPAWN_ABOARD.get(), START_ABOARD.get());
         loadedStorage = new Storage(WAREHOUSE_SLOTS.get(), DELIVERY_PRICE.get());
         loadedCabins = cabinsFrom(CABINS_DIMENSION.get(), UPGRADE_TO_T2.get(), UPGRADE_TO_T3.get(), CATCH_UP_MINUTES.get());
-        loadedModules = new Modules(MODULES_DAMAGED_BELOW.get(), Math.min(MODULES_DISABLED_BELOW.get(), MODULES_DAMAGED_BELOW.get()));
+        loadedModules = new Modules(MODULES_DAMAGED_BELOW.get(), MODULES_DISABLED_BELOW.get());
         String region = RETIRED_REGION.get();
         if (!region.isBlank()) {
             LOG.warn("apoc_ark-server.toml: [ark] region = \"{}\" is retired and ignored (#130). The landing area is now the square of"
