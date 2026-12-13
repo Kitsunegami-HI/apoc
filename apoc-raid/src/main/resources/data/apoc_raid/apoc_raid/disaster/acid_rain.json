@@ -1,0 +1,21 @@
+{
+  "weight": 1,
+  "warning": 3,
+  "active_min": 12,
+  "active_max": 18,
+  "easing": 4,
+  "ramp": 1,
+  "reach": 1,
+  "spread": 2,
+  "region_types": { "apoc_raid:frozen": 0 },
+  "atmosphere": "apoc_raid:acid_rain",
+  "warning_atmosphere": "apoc_raid:acid_rain_warning",
+  "sounds": { "warning": "apoc_raid:disaster.acid_rain.warning", "loop": "apoc_raid:disaster.acid_rain.rain" },
+  "effects": [
+    { "type": "apoc_raid:climate", "celsius": -6, "indoor": 0 },
+    { "type": "apoc_raid:corrosion", "every": 10, "wear": 0.0025, "durability": 1, "burn_every": 30, "burn": 1 },
+    { "type": "apoc_raid:director", "sight": 48 },
+    { "type": "apoc_raid:noise", "factor": 0.7 },
+    { "type": "apoc_raid:region", "eye_epoch": true }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "disaster": "apoc_raid:cold_wave",
+  "factor": 1.5,
+  "goods": [
+    {"tag": "apoc:warm_clothing"},
+    {"tag": "apoc_medical:hot_food"},
+    {"item": "minecraft:campfire"},
+    {"item": "minecraft:coal"},
+    {"item": "minecraft:charcoal"}
+  ]
+}

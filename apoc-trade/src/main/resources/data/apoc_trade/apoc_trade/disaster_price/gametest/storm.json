@@ -1,0 +1,5 @@
+{
+  "disaster": "apoc_trade:gametest/storm",
+  "factor": 2,
+  "goods": {"item": "minecraft:iron_ingot"}
+}

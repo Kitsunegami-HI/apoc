@@ -7,6 +7,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
+import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
@@ -34,6 +35,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -45,6 +47,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -130,6 +133,33 @@ public final class ShelfTests {
     }
 
     /** As data: an offer of {@code count} of {@code item}, and {@code more}. */
+    /**
+     * While a disaster is on (warned of, on, or clearing) what it makes wanted costs more: the GameTest data doubles iron
+     * for a storm of its own. Calm again, as before; other disasters and other goods are left alone. A batch of its own:
+     * what is on is the server's.
+     */
+    @GameTest(template = EMPTY, batch = "trade_disaster_prices")
+    public static void disastersRaisePrices(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ResourceLocation storm = ApocTrade.id("gametest/storm"), other = ApocTrade.id("gametest/other");
+        try {
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, other, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 1));
+            h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(18))), "iron dearer for another disaster");
+            for (DisasterEvent.Phase phase : List.of(DisasterEvent.Phase.WARNING, DisasterEvent.Phase.ACTIVE, DisasterEvent.Phase.EASING)) {
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.CALM, phase, 1));
+                h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(36))),
+                        "three ingots in the storm's " + phase + ": " + give(h, "", "minecraft:iron_ingot", 3).price());
+                h.assertTrue(give(h, "", "minecraft:bread", 1).price().equals(List.of(new Costs.Money(2))), "bread dearer in the storm");
+            }
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+            h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(18))), "iron still dear once calm");
+        } finally {
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, other, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+        }
+        h.succeed();
+    }
+
     private static Shelf.Offer give(GameTestHelper h, String more, String item, int count) {
         return TestPlayers.parse(h, Shelf.Offer.CODEC, "{" + more + "\"reward\": {\"type\": \"apoc:item\", \"item\": {\"id\": \"" + item + "\", \"count\": " + count + "}}}");
     }
