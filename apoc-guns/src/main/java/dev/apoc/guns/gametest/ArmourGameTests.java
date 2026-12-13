@@ -72,7 +72,7 @@ public final class ArmourGameTests {
         return new ItemStack(ApocGuns.ARMOUR.get(index).get());
     }
 
-    private static final int STEEL = 0, COMBAT = 2, SOFT = 3, CARRIER = 5;
+    private static final int STEEL = 0, COMBAT = 2, SOFT = 3, JPC = 9, CARRIER = 10, IOTV = 13, HEAVY = 14;
 
     /** A bullet of {@code gun}'s, just fired, into a husk wearing {@code worn}, a step ahead, {@code height} up it and {@code side} to its right. */
     private static Hit shoot(GameTestHelper h, String gun, double height, double side, Map<EquipmentSlot, ItemStack> worn) {
@@ -342,10 +342,36 @@ public final class ArmourGameTests {
         s.leave();
     }
 
+    /** Chest-only carriers protect the chest, leaving the abdomen bare. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void chestOnlyLeavesAbdomenBare(GameTestHelper h) {
+        Hit bareAbdomen = shoot(h, NINE, 0.45, 0, BARE);
+        ItemStack jpc = piece(JPC);
+        Hit abdomen = shoot(h, NINE, 0.45, 0, wearing(EquipmentSlot.CHEST, jpc));
+        h.assertTrue(abdomen.bullet(), "on the abdomen JPC took " + abdomen.kinds());
+        near(h, "on the abdomen it lost", abdomen.lost(), bareAbdomen.lost());
+        h.assertTrue(!jpc.has(ApocGuns.WEAR), "JPC wore from an unarmoured abdomen shot");
+        Hit chest = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, jpc));
+        h.assertTrue(chest.only(Ballistics.BLUNT.location()), "on the chest JPC took " + chest.kinds());
+        done(h, bareAbdomen, abdomen, chest);
+    }
+
+    /** Full-protection heavy armours with pauldrons cover the arms as well as the torso. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void heavyArmorCoversArms(GameTestHelper h) {
+        for (int index : new int[] {IOTV, HEAVY}) {
+            ItemStack armor = piece(index);
+            Hit arm = shoot(h, NINE, CHEST, ARM, wearing(EquipmentSlot.CHEST, armor));
+            h.assertTrue(arm.only(Ballistics.BLUNT.location()), armor + " on arm took " + arm.kinds());
+            h.assertTrue(armor.has(ApocGuns.WEAR), armor + " did not wear on arm hit");
+        }
+        h.succeed();
+    }
+
     /** Each piece is in the data, of the class the plan gives it, and worn where it should be. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void thePieces(GameTestHelper h) {
-        int[] classes = {2, 3, 4, 2, 3, 4, 5};
+        int[] classes = {2, 3, 4, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5};
         for (int i = 0; i < classes.length; i++) {
             ItemStack stack = piece(i);
             Optional<Armours.Protection> protection = Armours.of(stack);

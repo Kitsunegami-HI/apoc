@@ -121,8 +121,16 @@ public final class ApocGuns {
             armour("kevlar_helmet", ArmorItem.Type.HELMET, 2),
             armour("combat_helmet", ArmorItem.Type.HELMET, 3),
             armour("soft_vest", ArmorItem.Type.CHESTPLATE, 3),
+            armour("module_3m", ArmorItem.Type.CHESTPLATE, 2),
+            armour("6b2_vest", ArmorItem.Type.CHESTPLATE, 4),
             armour("police_vest", ArmorItem.Type.CHESTPLATE, 4),
+            armour("press_vest", ArmorItem.Type.CHESTPLATE, 3),
+            armour("6b23_armor", ArmorItem.Type.CHESTPLATE, 5),
+            armour("jpc_carrier", ArmorItem.Type.CHESTPLATE, 4),
             armour("plate_carrier", ArmorItem.Type.CHESTPLATE, 5),
+            armour("6b45_armor", ArmorItem.Type.CHESTPLATE, 5),
+            armour("slick_carrier", ArmorItem.Type.CHESTPLATE, 4),
+            armour("iotv_armor", ArmorItem.Type.CHESTPLATE, 6),
             armour("heavy_armor", ArmorItem.Type.CHESTPLATE, 6));
 
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
@@ -144,7 +152,7 @@ public final class ApocGuns {
                 })
                 .build());
         TABS.register("armor", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.armor"))
-                .icon(() -> new ItemStack(ARMOUR.get(5).get()))
+                .icon(() -> new ItemStack(ARMOUR.get(10).get()))
                 .displayItems((parameters, out) -> ARMOUR.forEach(out::accept))
                 .build());
     }

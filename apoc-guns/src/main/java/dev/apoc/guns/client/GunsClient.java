@@ -48,6 +48,8 @@ public final class GunsClient {
     public GunsClient(IEventBus modBus) {
         GunHud.register(modBus);
         BenchRenderer.register(modBus);
+        modBus.addListener(ArmourModels::registerLayers);
+        modBus.addListener(ArmourModels::registerExtensions);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.MODERN_KINETIC_GUN.get(), GunsClient::bar));
         // Anything else that wears as guns do (armour of the data, of any mod) shows it too: the bar is drawn only where it is worn.
