@@ -32,6 +32,7 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.Item;
@@ -70,7 +71,7 @@ public final class ArmourScenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        TIER23_FRONT, TIER45_FRONT, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, TIER45_BACK, ICONS,
+        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS,
         DONE
     }
 
@@ -125,6 +126,12 @@ public final class ArmourScenes {
             case TIER45_FRONT -> {
                 if (ticks < 40) return;
                 grab("tier45_front");
+                onServer(p -> standAt(p, -2.7, GROUND + 1.0, -5.2, -38, 18));
+                next(Stage.STANDS_CLOSE);
+            }
+            case STANDS_CLOSE -> {
+                if (ticks < 40) return;
+                grab("stands_close");
                 onServer(p -> stand(p, -2.1, 6.7, -22, 10));
                 next(Stage.CLOSE_CARRIERS);
             }
@@ -143,6 +150,12 @@ public final class ArmourScenes {
             case TIER23_BACK -> {
                 if (ticks < 40) return;
                 grab("tier23_back");
+                onServer(p -> stand(p, 1.5, 6.8, 180, 7));
+                next(Stage.CLOSE_PLACARDS_BACK);
+            }
+            case CLOSE_PLACARDS_BACK -> {
+                if (ticks < 40) return;
+                grab("close_placards_back");
                 onServer(p -> stand(p, 0, 14.5, 180, 6));
                 next(Stage.TIER45_BACK);
             }
@@ -210,6 +223,17 @@ public final class ArmourScenes {
                     Pair.of(EquipmentSlot.CHEST, mannequin.getItemBySlot(EquipmentSlot.CHEST).copy()));
             viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), eq));
         }
+
+        // Row of 6 armor stands (module_3m through jpc_carrier) at 3/4 oblique angle to check z-fighting & chest placards.
+        for (int i = 0; i < 6; i++) {
+            ArmorStand stand = new ArmorStand(level, -1.5 + i * 1.1, GROUND, -3.0);
+            stand.setYRot(180);
+            stand.yBodyRot = 180;
+            stand.yHeadRot = 180;
+            stand.setNoGravity(true);
+            stand.setItemSlot(EquipmentSlot.CHEST, new ItemStack(ApocGuns.ARMOUR.get(4 + i).get()));
+            level.addFreshEntity(stand);
+        }
     }
 
     private static ServerPlayer spawnMannequin(ServerLevel level, int index, double x, double z, float yaw) {
@@ -228,9 +252,13 @@ public final class ArmourScenes {
     }
 
     private static void stand(ServerPlayer player, double x, double z, float yaw, float pitch) {
+        standAt(player, x, GROUND + 0.5, z, yaw, pitch);
+    }
+
+    private static void standAt(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
-        player.teleportTo(player.serverLevel(), x, GROUND + 0.5, z, yaw, pitch);
+        player.teleportTo(player.serverLevel(), x, y, z, yaw, pitch);
     }
 
     private static void openIcons() {
