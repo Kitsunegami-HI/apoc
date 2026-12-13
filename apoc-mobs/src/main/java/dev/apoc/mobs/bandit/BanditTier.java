@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 import dev.apoc.mobs.ApocMobs;
 import java.util.EnumMap;
 import java.util.List;
@@ -40,7 +41,8 @@ public record BanditTier(float health, float spread, int raise, Range burst, Ran
             Range.CODEC.fieldOf("burst").forGetter(BanditTier::burst),
             Range.CODEC.fieldOf("pause").forGetter(BanditTier::pause),
             ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("range", 28F).forGetter(BanditTier::range),
-            Outfit.CODEC.listOf().optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
+            // An outfit may carry neoforge:conditions, so one of another mod's armour is left out without it.
+            ConditionalOps.decodeListWithElementConditions(Outfit.CODEC).optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
             Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(BanditTier::gun)
     ).apply(i, BanditTier::new));
 

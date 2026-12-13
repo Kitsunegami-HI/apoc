@@ -68,6 +68,16 @@ public final class BanditGameTests {
 
     // --- gear
 
+    /** An outfit of armour from a mod that is not there (apoc-guns' here) is left out; the tier and its other outfits stay. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void outfitsOfAbsentModsAreLeftOut(GameTestHelper h) {
+        h.assertTrue(!net.neoforged.fml.ModList.get().isLoaded("apoc_guns"), "apoc-guns is here");
+        BanditTier veteran = BanditTier.LOADER.get(ApocMobs.id("veteran")).orElseThrow();
+        h.assertTrue(veteran.armor().size() == 2, "a veteran may wear " + veteran.armor().size() + " outfits");
+        h.assertTrue(veteran.armor().stream().flatMap(o -> o.worn().values().stream()).noneMatch(ItemStack::isEmpty), "an outfit has nothing in it");
+        h.succeed();
+    }
+
     /** One has the weapon, armour and health of the tier it is spawned with, and keeps what it has when it is saved. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void itHasWhatItsTierHas(GameTestHelper h) {
@@ -93,7 +103,7 @@ public final class BanditGameTests {
         h.succeed();
     }
 
-    /** Its gun is as worn as those of its tier are, if a mod wears guns; each tier's are worn, and the better the less. */
+    /** Its gun, and what it wears that wears as guns do, are as worn as its tier's guns are, if a mod wears guns; each tier's are worn, and the better the less. */
     @GameTest(template = MobsGameTests.ARENA, batch = "bandit-guns")
     public static void itsGunIsWorn(GameTestHelper h) {
         Map<Item, Double> worn = new HashMap<>();
@@ -134,6 +144,13 @@ public final class BanditGameTests {
                     Bandit b = bandit(h, new Vec3(8.5, 0, 8.5), tier);
                     Double left = worn.get(b.getMainHandItem().getItem());
                     h.assertTrue(left != null && left >= gun.min() && left <= gun.max(), "one of " + tier + " has a gun with " + left + " left");
+                    // What it wears is as worn as its gun, where it wears as guns do (here, all).
+                    for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                        ItemStack piece = b.getItemBySlot(slot);
+                        if (piece.isEmpty()) continue;
+                        Double pieceLeft = worn.get(piece.getItem());
+                        h.assertTrue(pieceLeft != null && pieceLeft >= gun.min() && pieceLeft <= gun.max(), "one of " + tier + " wears " + piece + " with " + pieceLeft + " left");
+                    }
                     b.discard();
                 }
             }

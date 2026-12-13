@@ -175,6 +175,46 @@
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "steel_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:steel_helmet"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "soft_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:soft_vest"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "kevlar_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:kevlar_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "police_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:police_vest"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "combat_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:combat_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "plate_carrier",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:plate_carrier"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
       "id": "helmet",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_helmet"}},
       "category": "armor"

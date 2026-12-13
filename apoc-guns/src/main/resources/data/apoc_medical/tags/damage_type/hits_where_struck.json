@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_guns:primer"
+    "apoc_guns:primer",
+    "apoc_guns:blunt_impact"
   ]
 }

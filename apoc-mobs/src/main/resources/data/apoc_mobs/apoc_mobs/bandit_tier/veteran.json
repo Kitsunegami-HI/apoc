@@ -13,6 +13,8 @@
       "chest": "minecraft:iron_chestplate",
       "legs": "minecraft:iron_leggings",
       "feet": "minecraft:iron_boots"
-    }
+    },
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 7, "head": "apoc_guns:kevlar_helmet", "chest": "apoc_guns:police_vest"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:steel_helmet", "chest": "apoc_guns:soft_vest"}
   ]
 }

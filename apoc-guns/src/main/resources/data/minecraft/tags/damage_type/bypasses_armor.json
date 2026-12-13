@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_guns:core_breaker_ignore_armor"
+    "apoc_guns:core_breaker_ignore_armor",
+    "apoc_guns:blunt_impact"
   ]
 }

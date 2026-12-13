@@ -4,6 +4,7 @@ import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.api.item.IGun;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.GunsConfig;
+import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.tacz.Tacz;
 import dev.apoc.lib.service.GunWear;
 import net.minecraft.world.entity.LivingEntity;
@@ -12,12 +13,17 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 
 /**
- * How worn guns are: {@link ApocGuns#WEAR} on them. It is not vanilla's durability, so that nothing that mends that, or
+ * How worn guns (and armour, {@link Armours}) are: {@link ApocGuns#WEAR} on them. It is not vanilla's durability, so that nothing that mends that, or
  * makes one thing of two that are worn, gets at guns. Only players wear theirs, and have the worse of them.
  */
 public final class Wears implements GunWear {
     public static Wear of(ItemStack gun) {
         return gun.getOrDefault(ApocGuns.WEAR, Wear.NEW);
+    }
+
+    /** Wears {@code stack} down by {@code share} of a new one. */
+    public static void wearDown(ItemStack stack, double share) {
+        set(stack, of(stack).less(share));
     }
 
     private static void set(ItemStack gun, Wear wear) {
@@ -54,7 +60,7 @@ public final class Wears implements GunWear {
 
     @Override
     public boolean wears(ItemStack stack) {
-        return IGun.getIGunOrNull(stack) != null && Tacz.known();
+        return IGun.getIGunOrNull(stack) != null && Tacz.known() || Armours.wears(stack);
     }
 
     @Override

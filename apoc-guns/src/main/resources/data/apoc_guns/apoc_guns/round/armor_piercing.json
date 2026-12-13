@@ -3,6 +3,7 @@
   "changes": {
     "damage": {"multiply": 0.9},
     "armor_ignore": {"multiply": 1.75},
+    "penetration": {"multiply": 1.4},
     "pierce": {"multiply": 1.5},
     "ammo_speed": {"multiply": 1.1}
   }

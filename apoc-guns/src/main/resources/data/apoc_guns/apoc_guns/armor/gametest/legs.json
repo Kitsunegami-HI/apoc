@@ -1,0 +1,4 @@
+{
+  "minecraft:diamond_leggings": {"class": 5, "blunt": 0.3},
+  "minecraft:iron_boots": {"class": 4, "blunt": 0.3}
+}

@@ -4,7 +4,7 @@ import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
  * apoc-guns' server config ({@code serverconfig/apoc_guns-server.toml}): what comes of a gun that is worn, and what it
- * costs to repair one oneself. How long guns last is data ({@link dev.apoc.guns.wear.Lasting}).
+ * costs to repair one oneself; armour against bullets. How long guns last is data ({@link dev.apoc.guns.wear.Lasting}).
  */
 public final class GunsConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
@@ -41,6 +41,26 @@ public final class GunsConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Armour against bullets. Which pieces are armour, of what class, is data (apoc_guns/armour); how well each calibre",
+                "gets through, too (apoc_guns/penetration), ten to a class: a bullet 10 better than what the armour is worth now always",
+                "gets through, 10 worse never, and between as far as it goes.").push("armour");
+    }
+
+    private static final ModConfigSpec.DoubleValue DEFAULT_PENETRATION = BUILDER
+            .comment("The penetration of a calibre the data says nothing of.")
+            .defineInRange("defaultPenetration", 25.0, 0.0, 1000.0);
+    private static final ModConfigSpec.DoubleValue STOPPED_WEAR = BUILDER
+            .comment("How much a bullet the armour stops wears it, for each point of the bullet's damage, in the armour's points.")
+            .defineInRange("stoppedWear", 1.0, 0.0, 100.0);
+    private static final ModConfigSpec.DoubleValue PIERCED_WEAR = BUILDER
+            .comment("How much a bullet that gets through wears it, likewise.")
+            .defineInRange("piercedWear", 0.5, 0.0, 100.0);
+    private static final ModConfigSpec.DoubleValue PLAIN_BLUNT = BUILDER
+            .comment("Armour not in the data (vanilla's, of any material) counts as class 1: how much of a bullet it stops still hurts.")
+            .defineInRange("plainBlunt", 0.5, 0.0, 1.0);
+
+    static {
+        BUILDER.pop();
     }
 
     static final ModConfigSpec SPEC = BUILDER.build();
@@ -69,5 +89,21 @@ public final class GunsConfig {
 
     public static double ownLoss() {
         return OWN_LOSS.get();
+    }
+
+    public static double defaultPenetration() {
+        return SPEC.isLoaded() ? DEFAULT_PENETRATION.get() : 25.0;
+    }
+
+    public static double stoppedWear() {
+        return SPEC.isLoaded() ? STOPPED_WEAR.get() : 1.0;
+    }
+
+    public static double piercedWear() {
+        return SPEC.isLoaded() ? PIERCED_WEAR.get() : 0.5;
+    }
+
+    public static double plainBlunt() {
+        return SPEC.isLoaded() ? PLAIN_BLUNT.get() : 0.5;
     }
 }
