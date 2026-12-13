@@ -44,12 +44,15 @@ import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
  */
 public final class BodyHud {
     private static final ResourceLocation VIGNETTE = ResourceLocation.withDefaultNamespace("textures/misc/vignette.png");
+    /** Vanilla's frost at the edge of sight, from powder snow: here the chills. */
+    private static final ResourceLocation FROST = ResourceLocation.withDefaultNamespace("textures/misc/powder_snow_outline.png");
 
     private BodyHud() {}
 
     /** On the mod bus, client only. */
     public static void register(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.CAMERA_OVERLAYS, ApocMedical.id("body_vignette"), BodyHud::vignette);
+        event.registerAbove(ApocMedical.id("body_vignette"), ApocMedical.id("body_frost"), BodyHud::frost);
         event.registerAbove(VanillaGuiLayers.CROSSHAIR, ApocMedical.id("downed_status"), BodyHud::downed);
         event.registerAbove(VanillaGuiLayers.BOSS_OVERLAY, ApocMedical.id("downed_allies"), BodyHud::allies);
         event.registerAbove(VanillaGuiLayers.EFFECTS, ApocMedical.id("body_status"), BodyHud::body);
@@ -82,6 +85,23 @@ public final class BodyHud {
         RenderSystem.enableDepthTest();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
+    }
+
+    /** Frost at the edge of sight while chilled, more of it badly ({@link HudMath#frost}). */
+    private static void frost(GuiGraphics g, DeltaTracker delta) {
+        BodyState state = ClientBody.get();
+        if (state == null || hidden()) return;
+        float f = HudMath.frost(state.feel().symptoms());
+        if (f <= 0) return;
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.enableBlend();
+        g.setColor(1, 1, 1, f);
+        g.blit(FROST, 0, 0, -90, 0, 0, g.guiWidth(), g.guiHeight(), g.guiWidth(), g.guiHeight());
+        g.setColor(1, 1, 1, 1);
+        RenderSystem.disableBlend();
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
     }
 
     /** How far the panel sits from the screen's top left, and how far the text beside it starts. */

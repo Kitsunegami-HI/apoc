@@ -225,5 +225,19 @@
   "subtitles.apoc_medical.drug.kit": "翻找急救包",
   "subtitles.apoc_medical.drug.drink": "喝药",
   "subtitles.apoc_medical.drug.inject": "注射药剂",
-  "subtitles.apoc_medical.fracture_strain": "骨头错位"
+  "subtitles.apoc_medical.fracture_strain": "骨头错位",
+  "apoc_medical.symptom.chills.1": "发冷",
+  "apoc_medical.symptom.chills.2": "冷得发僵",
+  "apoc_medical.symptom.drowsiness.1": "犯困",
+  "apoc_medical.symptom.drowsiness.2": "困得睁不开眼",
+  "apoc_medical.illness.hypothermia": "失温",
+  "death.attack.apoc_medical.hypothermia": "%1$s冻死了",
+  "death.attack.apoc_medical.hypothermia.player": "%1$s在与%2$s交战时冻死了",
+  "item.apoc_medical.thermometer": "体温计",
+  "item.apoc_medical.thermometer.desc": "看着谁就量谁，否则量自己",
+  "apoc_medical.thermometer.self": "体温 %s ℃，体感 %s ℃",
+  "apoc_medical.thermometer.other": "%s：体温 %s ℃，体感 %s ℃",
+  "apoc_medical.scan.temperature": "体温 %s ℃",
+  "apoc_medical.scan.temperature.felt": "体温 %s ℃，体感 %s ℃",
+  "apoc_medical.warmth": "保暖 +%s ℃"
 }

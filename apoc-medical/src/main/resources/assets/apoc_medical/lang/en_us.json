@@ -225,5 +225,19 @@
   "subtitles.apoc_medical.drug.kit": "Kit rummaged",
   "subtitles.apoc_medical.drug.drink": "Drinking",
   "subtitles.apoc_medical.drug.inject": "Injector clicks",
-  "subtitles.apoc_medical.fracture_strain": "Fractured bone shifts"
+  "subtitles.apoc_medical.fracture_strain": "Fractured bone shifts",
+  "apoc_medical.symptom.chills.1": "Chills",
+  "apoc_medical.symptom.chills.2": "Numb with cold",
+  "apoc_medical.symptom.drowsiness.1": "Drowsy",
+  "apoc_medical.symptom.drowsiness.2": "Can hardly keep awake",
+  "apoc_medical.illness.hypothermia": "Hypothermia",
+  "death.attack.apoc_medical.hypothermia": "%1$s froze to death",
+  "death.attack.apoc_medical.hypothermia.player": "%1$s froze to death while fighting %2$s",
+  "item.apoc_medical.thermometer": "Thermometer",
+  "item.apoc_medical.thermometer.desc": "Takes the temperature of whoever you look at, or your own",
+  "apoc_medical.thermometer.self": "Body %s °C, feels like %s °C",
+  "apoc_medical.thermometer.other": "%s: body %s °C, feels like %s °C",
+  "apoc_medical.scan.temperature": "Body temperature %s °C",
+  "apoc_medical.scan.temperature.felt": "Body temperature %s °C, feels like %s °C",
+  "apoc_medical.warmth": "Warmth +%s °C"
 }

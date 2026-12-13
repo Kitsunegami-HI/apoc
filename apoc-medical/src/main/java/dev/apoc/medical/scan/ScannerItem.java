@@ -2,8 +2,10 @@ package dev.apoc.medical.scan;
 
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.body.Bodies;
+import dev.apoc.medical.body.Body;
 import dev.apoc.medical.drug.Treatments;
 import dev.apoc.medical.net.BodySync;
+import dev.apoc.medical.temperature.Temperature;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -30,9 +32,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The health scanner (#158): hold the use key on a player in reach ({@code treatRange}), or on nobody for oneself, and
- * the medical screen opens on them with what it found ({@link Scan}). It is not used up.
+ * the medical screen opens on them with what it found ({@link Scan}). It is not used up. The thermometer is one too,
+ * which finds less ({@link #found}).
  */
-public final class ScannerItem extends Item {
+public class ScannerItem extends Item {
     /** The entity id of whom each player is scanning. Server side. */
     private static final Map<ServerPlayer, Integer> SCANNING = Collections.synchronizedMap(new WeakHashMap<>());
 
@@ -68,9 +71,20 @@ public final class ScannerItem extends Item {
     public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
         if (entity instanceof ServerPlayer user && patient(user) instanceof ServerPlayer patient) {
             level.playSound(null, user.getX(), user.getY(), user.getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 0.5f, 1.6f);
-            BodySync.sendTo(user, Scan.of(patient.getId(), Bodies.of(patient)));
+            found(user, patient);
         }
         return stack;
+    }
+
+    /** Tells {@code user} what was found on {@code patient}. */
+    protected void found(ServerPlayer user, ServerPlayer patient) {
+        Body body = Bodies.of(patient);
+        BodySync.sendTo(user, Scan.of(patient.getId(), body, Temperature.felt(patient, body).total()));
+    }
+
+    /** How long it takes, in seconds. */
+    protected int seconds() {
+        return MedicalConfig.value(MedicalConfig.SCAN_SECONDS);
     }
 
     private static @Nullable Entity patient(ServerPlayer user) {
@@ -80,11 +94,11 @@ public final class ScannerItem extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
-        return 20 * MedicalConfig.value(MedicalConfig.SCAN_SECONDS);
+        return 20 * seconds();
     }
 
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.apoc_medical.health_scanner.desc").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
     }
 }

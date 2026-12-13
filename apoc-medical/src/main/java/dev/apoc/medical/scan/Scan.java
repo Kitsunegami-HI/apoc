@@ -28,10 +28,12 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
  * @param carrier  carries the infection
  * @param dose     of radiation, to a whole number
  * @param others   the other illnesses, whether they show yet or not
+ * @param core     the core temperature, in degrees Celsius
+ * @param felt     how warm it felt to them, in degrees Celsius; NaN if not measured
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public record Scan(int patient, int load, int overdose, int stage, int seconds, boolean carrier, int dose,
-        List<ResourceLocation> others) implements CustomPacketPayload {
+        List<ResourceLocation> others, float core, float felt) implements CustomPacketPayload {
     public static final Type<Scan> TYPE = new Type<>(ApocMedical.id("scan"));
     /** {@link #stage} for not infected. */
     public static final int NOT_INFECTED = -1;
@@ -40,24 +42,30 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
 
     private Scan(RegistryFriendlyByteBuf buf) {
         this(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readBoolean(),
-                buf.readVarInt(), buf.readList(FriendlyByteBuf::readResourceLocation));
+                buf.readVarInt(), buf.readList(FriendlyByteBuf::readResourceLocation), buf.readFloat(), buf.readFloat());
     }
 
     private void write(RegistryFriendlyByteBuf buf) {
         buf.writeVarInt(patient).writeVarInt(load).writeVarInt(overdose).writeVarInt(stage).writeVarInt(seconds).writeBoolean(carrier);
         buf.writeVarInt(dose);
         buf.writeCollection(others, FriendlyByteBuf::writeResourceLocation);
+        buf.writeFloat(core).writeFloat(felt);
     }
 
-    /** What is in {@code body} now, of the player with entity id {@code patient}. */
-    public static Scan of(int patient, Body body) {
+    /** What is in {@code body} now, of the player with entity id {@code patient}, with how warm it feels to them. */
+    public static Scan of(int patient, Body body, float felt) {
         int stage = body.infected() ? Infection.stageOf(body) : NOT_INFECTED;
         int ticks = !body.infected() ? 0 : (stage == 0 ? Infection.onset() : Infection.end(body)) - body.infection();
         return new Scan(patient, Math.round(body.drugLoad()), Overdose.stage(body.drugLoad()), stage, (ticks + 19) / 20, body.carrier(),
-                Math.round(Radiation.dose(body)), List.copyOf(body.illnesses().keySet()));
+                Math.round(Radiation.dose(body)), List.copyOf(body.illnesses().keySet()), body.core(), felt);
     }
 
-    /** Whether it found nothing at all. */
+    /** As {@link #of(int, Body, float)}, without how warm it feels. */
+    public static Scan of(int patient, Body body) {
+        return of(patient, body, Float.NaN);
+    }
+
+    /** Whether it found nothing at all, besides the temperature. */
     public boolean clear() {
         return load == 0 && stage == NOT_INFECTED && !carrier && dose == 0 && others.isEmpty();
     }
@@ -70,6 +78,6 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
     /** On its own channel version; the older packets are in {@code net.BodySync}. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("3").playToClient(TYPE, STREAM_CODEC, (scan, context) -> MedicalKeys.scanned(scan));
+        event.registrar(ApocMedical.MODID).versioned("4").playToClient(TYPE, STREAM_CODEC, (scan, context) -> MedicalKeys.scanned(scan));
     }
 }
