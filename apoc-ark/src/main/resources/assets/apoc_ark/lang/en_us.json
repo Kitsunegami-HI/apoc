@@ -317,5 +317,6 @@
   "apoc_ark.command.raid.raid": "Air raid %4$s under way, for %3$s s at most",
   "apoc_ark.command.raid.busy": "An air raid or its warning is already on",
   "apoc_ark.command.raid.no_hull": "The ark has no hull yet",
-  "apoc_ark.command.raid.pressure": "Air raid pressure set to %s minutes (full is %s)"
+  "apoc_ark.command.raid.pressure": "Air raid pressure set to %s minutes (full is %s)",
+  "apoc_ark.command.raid.disabled": "Air raids are off ([raids] enabled = false)"
 }

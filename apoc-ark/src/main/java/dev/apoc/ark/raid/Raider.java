@@ -9,6 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -85,7 +86,7 @@ public class Raider extends Phantom {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) level();
         Optional<Vec3> over = ArkRaids.over(level.getServer());
-        if (!ArkRaids.raiding(level.getServer(), raid) || over.isEmpty()) {
+        if (!ArkRaids.raiding(level.getServer(), raid) || over.isEmpty() || !level.dimension().equals(dev.apoc.ark.ship.ArkDimension.key())) {
             discard();
             return;
         }
@@ -166,6 +167,19 @@ public class Raider extends Phantom {
         biting = null;
         Vec3 away = new Vec3(random.nextFloat() - 0.5, 0, random.nextFloat() - 0.5).normalize().scale(12);
         goal = position().add(away).add(0, 14, 0);
+    }
+
+    /** Killed, it leaves its raid's count at once, not when its body is gone. */
+    @Override
+    public void die(DamageSource source) {
+        super.die(source);
+        if (level() instanceof ServerLevel level) ArkRaids.gone(level.getServer(), raid, getUUID());
+    }
+
+    /** It stays aboard: it never changes dimension. */
+    @Override
+    public boolean canChangeDimensions(Level from, Level to) {
+        return false;
     }
 
     /** Killed or discarded, it leaves its raid's count; unloaded with its chunk, it still counts. */

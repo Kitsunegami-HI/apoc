@@ -188,6 +188,8 @@ public final class AirRaidTests {
                     CompoundTag saved = raids.save(new CompoundTag(), server.registryAccess());
                     ArkRaids loaded = ArkRaids.load(saved, server.registryAccess());
                     h.assertTrue(loaded.phase() == ArkRaids.Phase.RAID && loaded.number() == raids.number() && loaded.raidersLeft() == 3, "not kept: " + saved);
+                    raiders(server).getFirst().kill();
+                    h.assertTrue(raids.raidersLeft() == 2, "a raider killed still counts: " + raids.raidersLeft());
                     raiders(server).forEach(r -> r.kill());
                 })
                 .thenWaitUntil(() -> h.assertTrue(raids.phase() == ArkRaids.Phase.CALM, "the raid did not end once shot down"))
@@ -220,7 +222,7 @@ public final class AirRaidTests {
 
     /**
      * A dive takes its damage off the module it hits, up to the raid's limit for each module; outside a raid nothing.
-     * The raiders dive at the modules by themselves, and one that belongs to no raid is gone at once.
+     * The raiders dive at the modules by themselves, and one that belongs to no raid does not join.
      */
     @GameTest(template = ROOM, batch = DIVES, timeoutTicks = 2400)
     public static void divesTakeTheirDamageUpToTheLimit(GameTestHelper h) {
@@ -229,7 +231,6 @@ public final class AirRaidTests {
         HullModules modules = HullModules.get(server);
         ServerLevel ark = ArkDimension.level(server);
         ServerPlayer player = aboard(h);
-        Raider[] stray = new Raider[1];
         h.startSequence()
                 // The hull's chunks load round the player first.
                 .thenWaitUntil(() -> h.assertTrue(ArkRaids.target(ark, HullModule.POD_BAY).isPresent() && ArkRaids.target(ark, HullModule.ENGINE).isPresent()
@@ -238,10 +239,11 @@ public final class AirRaidTests {
                     Vec3 roof = ArkRaids.target(ark, HullModule.POD_BAY).orElseThrow();
                     ArkRaids.strike(ark, HullModule.POD_BAY, roof);
                     h.assertTrue(modules.condition(HullModule.POD_BAY) == HullModules.FULL, "a strike outside a raid did damage");
-                    stray[0] = ArkRaids.RAIDER.get().create(ark);
-                    stray[0].moveTo(roof.x, roof.y + 10, roof.z);
-                    ark.addFreshEntity(stray[0]);
                     raids.start(server);
+                    // A raider made by hand is no raid's: it does not join.
+                    Raider stray = ArkRaids.RAIDER.get().create(ark);
+                    stray.moveTo(roof.x, roof.y + 10, roof.z);
+                    h.assertFalse(ark.addFreshEntity(stray), "a raider of no raid joined");
                     h.assertTrue(raids.phase() == ArkRaids.Phase.RAID, "no raid");
                     ArkRaids.strike(ark, HullModule.POD_BAY, roof);
                     ArkRaids.strike(ark, HullModule.POD_BAY, roof);
@@ -249,7 +251,6 @@ public final class AirRaidTests {
                     h.assertTrue(modules.condition(HullModule.POD_BAY) == 94, "the pod bay is at " + modules.condition(HullModule.POD_BAY) + ", not 100 - 6");
                     h.assertFalse(ArkRaids.mayStrike(server, HullModule.POD_BAY), "the raid may still damage the pod bay past its limit");
                 })
-                .thenWaitUntil(() -> h.assertTrue(stray[0].isRemoved(), "a raider of no raid is still there"))
                 .thenWaitUntil(() -> h.assertTrue(modules.condition(HullModule.ENGINE) < HullModules.FULL
                         || modules.condition(HullModule.INFIRMARY) < HullModules.FULL, "no raider has dived at the engine or the infirmary yet"))
                 .thenExecute(() -> {

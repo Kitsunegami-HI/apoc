@@ -317,5 +317,6 @@
   "apoc_ark.command.raid.raid": "第 %4$s 次空袭正在进行，最多还有 %3$s 秒",
   "apoc_ark.command.raid.busy": "已经有空袭预警或空袭在进行",
   "apoc_ark.command.raid.no_hull": "方舟还没有舰体",
-  "apoc_ark.command.raid.pressure": "空袭压力设为 %s 分钟（满是 %s 分钟）"
+  "apoc_ark.command.raid.pressure": "空袭压力设为 %s 分钟（满是 %s 分钟）",
+  "apoc_ark.command.raid.disabled": "空袭已经关闭（[raids] enabled = false）"
 }

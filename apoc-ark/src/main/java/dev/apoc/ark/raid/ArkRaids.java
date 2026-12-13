@@ -50,6 +50,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -71,7 +72,8 @@ import org.slf4j.Logger;
  *   a point every {@code corrodeEveryMinutes} instead, so a server nobody is on never puts the ark out of action.</li>
  * </ul>
  *
- * Each dive at a module takes {@code diveDamage} off it, at most {@code maxDamagePerRaid} a raid for each. Kept with
+ * Raiders are counted by id, from before they join; one that is not on the raid's list (a raider made by hand, or loaded
+ * after its raid is over) is refused as it joins. Each dive at a module takes {@code diveDamage} off it, at most {@code maxDamagePerRaid} a raid for each. Kept with
  * the world ({@code data/apoc_ark_raids.dat}); a raid under way goes on after a restart.
  */
 @EventBusSubscriber(modid = ApocArk.MODID)
@@ -230,6 +232,20 @@ public final class ArkRaids extends SavedData {
         bar = null;
     }
 
+    /**
+     * A raider joins the world (made or loaded) only as one of the raid under way, in the hull's dimension: one loaded
+     * after its raid is over is gone at once, before anything (an AA gun, say) can kill it for its drop.
+     */
+    @SubscribeEvent
+    static void join(EntityJoinLevelEvent event) {
+        if (!(event.getEntity() instanceof Raider raider) || !(event.getLevel() instanceof ServerLevel level)) return;
+        ArkRaids raids = get(level.getServer());
+        if (!level.dimension().equals(ArkDimension.key()) || raids.phase != Phase.RAID || raids.number != raider.raid()
+                || !raids.left.contains(raider.getUUID())) {
+            event.setCanceled(true);
+        }
+    }
+
     /** A second of the clock: the pressure, the warning, the raid. */
     void second(MinecraftServer server) {
         ArkConfig.Raids config = ArkConfig.raids();
@@ -337,7 +353,9 @@ public final class ArkRaids extends SavedData {
             }
             raider.moveTo(at.x, at.y, at.z, (float) (angle * Mth.RAD_TO_DEG), 0);
             raider.joinRaid(number);
-            if (ark.addFreshEntity(raider)) left.add(raider.getUUID());
+            // On the list before it joins: joining checks it is there.
+            left.add(raider.getUUID());
+            if (!ark.addFreshEntity(raider)) left.remove(raider.getUUID());
         }
         raiders = left.size();
         setDirty();
@@ -368,7 +386,8 @@ public final class ArkRaids extends SavedData {
 
     /** A module above {@code corrodeFloor}, picked at random, wears down a point. */
     void wearDown(MinecraftServer server, RandomSource random) {
-        int floor = ArkConfig.raids().corrodeFloor();
+        // Never into being out of action, whatever the floor is set to.
+        int floor = Math.max(ArkConfig.raids().corrodeFloor(), ArkConfig.modules().disabledBelow());
         HullModules modules = HullModules.get(server);
         List<HullModule> worn = new ArrayList<>();
         for (HullModule m : HullModule.values()) {

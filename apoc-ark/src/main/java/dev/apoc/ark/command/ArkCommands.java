@@ -294,6 +294,10 @@ public final class ArkCommands {
     }
 
     private static int raidWarn(CommandSourceStack source) {
+        if (!ArkConfig.raids().enabled()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.disabled"));
+            return 0;
+        }
         ArkRaids raids = ArkRaids.get(source.getServer());
         if (raids.phase() != ArkRaids.Phase.CALM) {
             source.sendFailure(Component.translatable("apoc_ark.command.raid.busy"));
@@ -305,6 +309,10 @@ public final class ArkCommands {
     }
 
     private static int raidStart(CommandSourceStack source) {
+        if (!ArkConfig.raids().enabled()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.disabled"));
+            return 0;
+        }
         ArkRaids raids = ArkRaids.get(source.getServer());
         if (raids.phase() == ArkRaids.Phase.RAID) {
             source.sendFailure(Component.translatable("apoc_ark.command.raid.busy"));
