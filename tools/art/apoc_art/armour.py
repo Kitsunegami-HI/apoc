@@ -1014,29 +1014,31 @@ def model_bastion_helmet() -> Model:
     return m
 
 
-def _armored_visor_helmet(m: Model, head: Part, shell_paint, shield_paint, hinge_paint, *,
+def _armored_visor_helmet(m: Model, head: Part, shell_paint, shield_paint, wing_paint, hinge_paint, *,
                           slit_lo: float, slit_hi: float, bezel: Colour | None = None,
                           left_radio_paint=None) -> None:
-    """Heavy assault helmet with full ear coverage, outer visor hinge arms, and a 3D face shield around an open eye slit."""
-    _helmet_shell(m, head, shell_paint, up_brow=11.5, up_nape=2.0, up_ear=2.0, ear_d=14, flare_ear=True)
-    m.box(head, (10.12, 11.12), (10.3, 12.2), (-10.3, -2.3), hinge_paint, both=True)
+    """Heavy assault helmet with extended cheek rim, wrap-around face-shield cheek wings, and an open eye slit."""
+    _helmet_shell(m, head, shell_paint, up_brow=11.5, up_nape=2.0, up_ear=2.0, ear_d=16, flare_ear=True)
+    # Stepped wrap-around face-shield cheek wings sealing the side gap back past the extended helmet cheek rim
+    m.box(head, (9.12, 10.12), (0.34, 11.4), (-10.8, -4.8), wing_paint, both=True)
+    m.box(head, (10.16, 11.16), (10.3, 12.2), (-10.8, -2.8), hinge_paint, both=True)
     if left_radio_paint is not None:
         m.box(head, (11.06, 12.06), (4.5, 8.5), (0.5, 4.5), left_radio_paint,
               faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
 
     def upper(tx: Texel) -> Colour:
-        if bezel and tx.face == 'NORTH' and tx.j == tx.h - 1 and 4 <= tx.i <= tx.w - 5:
+        if bezel and tx.face == 'NORTH' and tx.j == tx.h - 1 and 5 <= tx.i <= tx.w - 6:
             return bezel
         return shield_paint(tx)
 
     def lower(tx: Texel) -> Colour:
-        if bezel and tx.face == 'NORTH' and tx.j == 0 and 4 <= tx.i <= tx.w - 5:
+        if bezel and tx.face == 'NORTH' and tx.j == 0 and 5 <= tx.i <= tx.w - 6:
             return bezel
         return shield_paint(tx)
 
-    m.box(head, (-9, 9), (slit_hi, 13.4), (-11.3, -10.3), upper)
-    m.box(head, (-9, 9), (0.3, slit_lo), (-11.3, -10.3), lower)
-    m.box(head, (5, 9), (slit_lo, slit_hi), (-11.3, -10.3), shield_paint,
+    m.box(head, (-10, 10), (slit_hi, 13.4), (-11.3, -10.3), upper)
+    m.box(head, (-10, 10), (0.3, slit_lo), (-11.3, -10.3), lower)
+    m.box(head, (5, 10), (slit_lo, slit_hi), (-11.3, -10.3), shield_paint,
           faces=('WEST', 'NORTH', 'EAST', 'SOUTH'), both=True)
 
 
@@ -1046,7 +1048,8 @@ def model_altyn_helmet() -> Model:
     head = m.group('head_shell')
     sh = fabric(P.OLIVE, 'altyn', 3)
     shield = plate_face(P.OLIVE, 'altyn_fs', 4, trim=FORTRESS[1])
-    _armored_visor_helmet(m, head, sh, shield, metal_trim(P.IRON, 2),
+    wing = plate_face(P.OLIVE, 'altyn_cw', 4, trim=FORTRESS[1])
+    _armored_visor_helmet(m, head, sh, shield, wing, metal_trim(P.IRON, 2),
                           slit_lo=6.2, slit_hi=8.8, bezel=BLACK[1],
                           left_radio_paint=fabric(BLACK, 'altyn_rad', 2))
     return m
@@ -1058,7 +1061,8 @@ def model_maska_helmet() -> Model:
     head = m.group('head_shell')
     sh = fabric(FORTRESS, 'maska', 3)
     shield = plate_face(FORTRESS, 'maska_fs', 4, trim=FORTRESS[0])
-    _armored_visor_helmet(m, head, sh, shield, metal_trim(BLACK, 2), slit_lo=6.8, slit_hi=8.0, bezel=BLACK[0])
+    wing = plate_face(FORTRESS, 'maska_cw', 4, trim=FORTRESS[0])
+    _armored_visor_helmet(m, head, sh, shield, wing, metal_trim(BLACK, 2), slit_lo=6.8, slit_hi=8.0, bezel=BLACK[0])
     return m
 
 

@@ -71,7 +71,7 @@ public final class ArmourScenes {
 
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
-        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS,
+        TIER23_FRONT, TIER45_FRONT, STANDS_CLOSE, STANDS_HEAVY_CLOSE, CLOSE_CARRIERS, CLOSE_HEAVY, TIER23_BACK, CLOSE_PLACARDS_BACK, TIER45_BACK, ICONS,
         DONE
     }
 
@@ -132,6 +132,12 @@ public final class ArmourScenes {
             case STANDS_CLOSE -> {
                 if (ticks < 40) return;
                 grab("stands_close");
+                onServer(p -> standAt(p, 5.7, GROUND + 1.0, -5.0, 38, 14));
+                next(Stage.STANDS_HEAVY_CLOSE);
+            }
+            case STANDS_HEAVY_CLOSE -> {
+                if (ticks < 40) return;
+                grab("stands_heavy_close");
                 onServer(p -> stand(p, -2.1, 6.7, -22, 10));
                 next(Stage.CLOSE_CARRIERS);
             }
