@@ -183,6 +183,8 @@ public final class MilitaryBaseGameTests {
             h.assertBlockPresent(MilitaryBlocks.HEAVY_MACHINE_GUN.get(), relBase.offset(gp(86, 8, 13)));
             h.assertBlockPresent(MilitaryBlocks.HEAVY_MACHINE_GUN.get(), relBase.offset(gp(47, 7, 11)));
             h.assertBlockPresent(MilitaryBlocks.HEAVY_MACHINE_GUN.get(), relBase.offset(gp(9, 8, 88)));
+            h.assertBlockPresent(MilitaryBlocks.GRENADE_LAUNCHER.get(), relBase.offset(gp(45, 7, 11)));
+            h.assertBlockPresent(MilitaryBlocks.RECOILLESS_RIFLE.get(), relBase.offset(gp(48, 7, 49)));
             h.assertBlockPresent(MilitaryBlocks.MORTAR.get(), relBase.offset(gp(75, 1, 55)));
             h.assertBlockPresent(MilitaryBlocks.MORTAR.get(), relBase.offset(gp(79, 1, 58)));
             h.assertBlockPresent(MilitaryBlocks.SEARCHLIGHT.get(), relBase.offset(gp(49, 7, 11)));

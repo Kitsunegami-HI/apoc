@@ -17,6 +17,10 @@
     "apoc_facility:quarantine_tarp",
     "apoc_facility:ark_aa_turret",
     "apoc_facility:ark_aa_turret_underslung",
-    "apoc_facility:ark_aa_turret_part"
+    "apoc_facility:ark_aa_turret_part",
+    "apoc_facility:heavy_machine_gun",
+    "apoc_facility:grenade_launcher",
+    "apoc_facility:mortar",
+    "apoc_facility:recoilless_rifle"
   ]
 }

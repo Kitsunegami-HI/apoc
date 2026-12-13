@@ -301,8 +301,11 @@ def build_variant(theme_name: str) -> StructureBuilder:
 
     b.add_roof_railing(
         30, 7, 23, 40, 33, t["wall_accent"],
-        skip_cells={(35, 33), (36, 33), (35, 23), (36, 23), (37, 23)},
+        skip_cells={(35, 33), (36, 33), (32, 23), (33, 23), (34, 23), (35, 23), (36, 23), (37, 23)},
     )
+    for sx in (32, 33, 34):
+        b.set(sx, 7, 23, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
+    b.set(33, 7, 24, "apoc_facility:recoilless_rifle", {"facing": "north", "broken": "false"})
 
     # --- 5. East Overwatch Tower (X=34..40, Y=0..13, Z=13..19, Deck Y=8 -> feet Y=9) & Utility Bay --------------------
     b.fill(30, 0, 13, 40, 0, 19, t["wall_accent"])
@@ -342,6 +345,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     )
     for sx in (35, 36, 37, 38, 39):
         b.set(sx, 9, 13, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
+    b.set(35, 9, 14, "apoc_facility:grenade_launcher", {"facing": "north", "broken": "false"})
     b.set(37, 9, 14, "apoc_facility:heavy_machine_gun", {"facing": "north", "broken": "false"})
     b.set(39, 9, 14, "apoc_facility:searchlight", {"facing": "north", "state": "on"})
     b.set(39, 9, 17, "apoc_facility:ammo_shelf", {"facing": "west"})
@@ -379,6 +383,10 @@ def build_variant(theme_name: str) -> StructureBuilder:
     assert container_count == 19, f"Expected 19 searchable containers in strongpoint, found {container_count}"
     hmg_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:heavy_machine_gun")
     assert hmg_count == 2, f"Expected 2 heavy_machine_guns in strongpoint, found {hmg_count}"
+    gl_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:grenade_launcher")
+    assert gl_count == 1, f"Expected 1 grenade_launcher in strongpoint, found {gl_count}"
+    rr_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:recoilless_rifle")
+    assert rr_count == 1, f"Expected 1 recoilless_rifle in strongpoint, found {rr_count}"
     searchlight_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:searchlight")
     assert searchlight_count == 1, f"Expected 1 searchlight in strongpoint, found {searchlight_count}"
     reader_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:keycard_reader")

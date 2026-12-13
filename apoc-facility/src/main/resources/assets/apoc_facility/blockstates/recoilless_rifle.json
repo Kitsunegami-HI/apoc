@@ -1,0 +1,78 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_mount"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_gun_broken"
+      }
+    },
+    {
+      "when": {
+        "facing": "east"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_mount",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_gun_broken",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_mount",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_gun_broken",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_mount",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "broken": "true"
+      },
+      "apply": {
+        "model": "apoc_facility:block/recoilless_rifle_gun_broken",
+        "y": 270
+      }
+    }
+  ]
+}

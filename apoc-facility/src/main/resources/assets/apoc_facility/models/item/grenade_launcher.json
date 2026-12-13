@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_facility:block/grenade_launcher_mount"
+  },
+  "children": {
+    "grenade_launcher_mount": {
+      "parent": "apoc_facility:block/grenade_launcher_mount"
+    },
+    "grenade_launcher_gun": {
+      "parent": "apoc_facility:block/grenade_launcher_gun"
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [-1.25, -1.07, 0],
+      "scale": [0.38, 0.38, 0.38]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.01, 2.29, 0.64],
+      "scale": [0.14, 0.14, 0.14]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.02, -1.42, 1.28],
+      "scale": [0.28, 0.28, 0.28]
+    }
+  }
+}

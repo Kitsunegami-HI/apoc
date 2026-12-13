@@ -29,8 +29,12 @@ public final class FixedWeapons {
     /** What its noise is ({@link dev.apoc.lib.event.NoiseEvent}). */
     public static final ResourceLocation NOISE = ApocFacility.id("machine_gun");
     public static final ResourceLocation AA_NOISE = ApocFacility.id("aa_turret");
+    public static final ResourceLocation ORDNANCE_NOISE = ApocFacility.id("ordnance");
     public static final ResourceKey<DamageType> MACHINE_GUN_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("machine_gun"));
     public static final ResourceKey<DamageType> AA_TURRET_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("aa_turret"));
+    public static final ResourceKey<DamageType> ORDNANCE_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("ordnance"));
+    public static final ResourceKey<DamageType> RECOILLESS_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("recoilless"));
+    public static final ResourceKey<DamageType> BACKBLAST_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocFacility.id("backblast"));
 
     @SuppressWarnings("DataFlowIssue")
     public static final Supplier<BlockEntityType<MachineGunBlockEntity>> MACHINE_GUN = BLOCK_ENTITIES.register("heavy_machine_gun",
@@ -39,17 +43,40 @@ public final class FixedWeapons {
     public static final Supplier<BlockEntityType<BallTurretBlockEntity>> BALL_TURRET = BLOCK_ENTITIES.register("ark_aa_turret",
             () -> BlockEntityType.Builder.of(BallTurretBlockEntity::new,
                     MilitaryBlocks.ARK_AA_TURRET.get(), MilitaryBlocks.ARK_AA_TURRET_UNDERSLUNG.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final Supplier<BlockEntityType<EmplacementBlockEntity>> EMPLACEMENT = BLOCK_ENTITIES.register("emplacement",
+            () -> BlockEntityType.Builder.of(EmplacementBlockEntity::new,
+                    MilitaryBlocks.GRENADE_LAUNCHER.get(), MilitaryBlocks.MORTAR.get(), MilitaryBlocks.RECOILLESS_RIFLE.get()).build(null));
     public static final Supplier<EntityType<GunSeat>> SEAT = ENTITIES.register("gun_seat",
             () -> EntityType.Builder.<GunSeat>of(GunSeat::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
                     .clientTrackingRange(10).build(ApocFacility.MODID + ":gun_seat"));
     public static final Supplier<EntityType<BallTurretSeat>> BALL_TURRET_SEAT = ENTITIES.register("ball_turret_seat",
             () -> EntityType.Builder.<BallTurretSeat>of(BallTurretSeat::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
                     .clientTrackingRange(10).build(ApocFacility.MODID + ":ball_turret_seat"));
+    public static final Supplier<EntityType<EmplacementSeat>> EMPLACEMENT_SEAT = ENTITIES.register("emplacement_seat",
+            () -> EntityType.Builder.<EmplacementSeat>of(EmplacementSeat::new, MobCategory.MISC).sized(0.1F, 0.1F).noSave().noSummon().fireImmune()
+                    .clientTrackingRange(10).build(ApocFacility.MODID + ":emplacement_seat"));
+    public static final Supplier<EntityType<OrdnanceProjectile>> GRENADE_ROUND = ENTITIES.register("grenade_round",
+            () -> EntityType.Builder.<OrdnanceProjectile>of(
+                            (type, level) -> new OrdnanceProjectile(type, level, EmplacementKind.GRENADE_LAUNCHER), MobCategory.MISC)
+                    .sized(0.25F, 0.25F).clientTrackingRange(8).updateInterval(1).build(ApocFacility.MODID + ":grenade_round"));
+    public static final Supplier<EntityType<OrdnanceProjectile>> MORTAR_SHELL = ENTITIES.register("mortar_shell",
+            () -> EntityType.Builder.<OrdnanceProjectile>of(
+                            (type, level) -> new OrdnanceProjectile(type, level, EmplacementKind.MORTAR), MobCategory.MISC)
+                    .sized(0.35F, 0.35F).clientTrackingRange(12).updateInterval(1).build(ApocFacility.MODID + ":mortar_shell"));
+    public static final Supplier<EntityType<OrdnanceProjectile>> RECOILLESS_ROUND = ENTITIES.register("recoilless_round",
+            () -> EntityType.Builder.<OrdnanceProjectile>of(
+                            (type, level) -> new OrdnanceProjectile(type, level, EmplacementKind.RECOILLESS_RIFLE), MobCategory.MISC)
+                    .sized(0.3F, 0.3F).clientTrackingRange(10).updateInterval(1).build(ApocFacility.MODID + ":recoilless_round"));
     public static final DeferredHolder<SoundEvent, SoundEvent> FIRE = sound("machine_gun.fire");
     /** The trigger pulled with nothing in it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> EMPTY = sound("machine_gun.empty");
     public static final DeferredHolder<SoundEvent, SoundEvent> AA_FIRE = sound("aa_turret.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> AA_OVERHEAT = sound("aa_turret.overheat");
+    public static final DeferredHolder<SoundEvent, SoundEvent> GRENADE_FIRE = sound("grenade_launcher.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> MORTAR_FIRE = sound("mortar.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RECOILLESS_FIRE = sound("recoilless_rifle.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ORDNANCE_EXPLODE = sound("ordnance.explode");
     public static final Supplier<SimpleParticleType> MUZZLE_FLASH = PARTICLES.register("muzzle_flash", () -> new SimpleParticleType(true));
 
     private FixedWeapons() {}

@@ -1567,25 +1567,6 @@ def export(root: Path) -> list[Path]:
                 mp.append({'when': {'facing': f, 'broken': brk}, 'apply': h_apply})
         write_json(f'blockstates/{name}.json', {'multipart': mp})
 
-    # 5a.2 mortar (heavy baseplate + slanted mortar tube & bipod)
-    mortar_base = [
-        box_el((3, 0, 5), (13, 2, 14), 'd', 'd', 'i', 'd'),
-        box_el((5, 2, 10), (11, 3.8, 13), 'i', 'i', 'i', 'd'),
-        box_el((3, 2, 4.5), (4.5, 8.5, 6), 'd', 'd', 'd', 'd'),
-        box_el((11.5, 2, 4.5), (13, 8.5, 6), 'd', 'd', 'd', 'd'),
-        box_el((3, 8, 4.5), (13, 9.5, 6), 'i', 'i', 'i', 'i'),
-    ]
-    mortar_tube = [
-        {'from': [6.4, 3, 7], 'to': [9.6, 14.5, 10.2], 'rotation': {'origin': [8, 3, 10], 'axis': 'x', 'angle': -22.5},
-         'faces': box_el((6.4, 3, 7), (9.6, 14.5, 10.2), 'o', 'o', 'd', 'd')['faces']},
-        box_el((6.2, 8.2, 4.4), (9.8, 10.2, 7.8), 'i', 'i', 'i', 'i'),
-    ]
-    mortar_brk = [
-        box_el((6.4, 2, 4), (9.6, 5.2, 11.5), 'd', 'd', 'd', 'd'),
-    ]
-    write_weapon_multipart('mortar', 'base', 'tube', mortar_base, mortar_tube, mortar_brk,
-                           {'d': f'{BLK}dark_iron', 'i': f'{BLK}iron_frame', 'o': f'{BLK}olive_plate'})
-
     # 5a.3 auto_turret (pedestal + armored twin-barrel optical sensor head)
     turret_lens = Canvas(16, 16, fill=P.CHARCOAL[1])
     bevel(turret_lens, P.IRON, 0, 0, 15, 15, 4, 1)
