@@ -96,7 +96,7 @@ public final class OrdnanceWeapons {
                 if (distanceTraveled < FacilityConfig.grenadeLauncherArmingDistance()) {
                     if (hit instanceof EntityHitResult entityHit) {
                         entityHit.getEntity().hurt(
-                                directionalDamage(level, FixedWeapons.RECOILLESS_DAMAGE, owner, at, vel),
+                                directionalDamage(level, FixedWeapons.GRENADE_DUD_DAMAGE, owner, at, vel),
                                 FacilityConfig.grenadeLauncherDirectDudDamage());
                     }
                     dudImpact(level, burstAt);

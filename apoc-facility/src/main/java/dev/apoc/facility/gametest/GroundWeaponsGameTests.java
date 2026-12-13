@@ -131,6 +131,9 @@ public final class GroundWeaponsGameTests {
                     check(h, gunner, Math.abs(tLost - FacilityConfig.grenadeLauncherDirectDudDamage()) < 0.2F,
                             "close dud hit should deal blunt impact (~9), got " + tLost);
                     check(h, gunner, bLost == 0.0F, "unarmed dud must NOT splash bystander, lost=" + bLost);
+                    DamageSource dud = closeTarget.getLastDamageSource();
+                    check(h, gunner, dud != null && dud.is(ApocTags.DamageTypes.BLUNT) && !dud.is(ApocTags.DamageTypes.PIERCING),
+                            "dud hit should be blunt, not piercing: " + (dud == null ? null : dud.typeHolder().getRegisteredName()));
                     closeTarget.discard();
                     closeBystander.discard();
                 })
