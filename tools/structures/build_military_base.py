@@ -455,9 +455,10 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
             b.fill(sx, 1, sz, sx, sy - 1, sz, t["wall_accent"])
         b.set(sx, sy, sz, t["stairs"], {"facing": "north", "half": "bottom", "shape": "straight"})
     b.fill(41, 1, 10, 41, 6, 10, t["wall_accent"])
-    b.add_roof_railing(42, 7, 10, 53, 14, t["wall_accent"], skip_cells={(42, 10), (46, 10), (47, 10), (48, 10), (49, 10)})
-    for sx in (46, 47, 48, 49):
+    b.add_roof_railing(42, 7, 10, 53, 14, t["wall_accent"], skip_cells={(42, 10), (45, 10), (46, 10), (47, 10), (48, 10), (49, 10)})
+    for sx in (45, 46, 47, 48, 49):
         b.set(sx, 7, 10, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
+    b.set(45, 7, 11, "apoc_facility:grenade_launcher", {"facing": "north", "broken": "false"})
     b.set(47, 7, 11, "apoc_facility:heavy_machine_gun", {"facing": "north", "broken": "false"})   # HMG #3
     b.set(49, 7, 11, "apoc_facility:searchlight", {"facing": "north", "state": "on"})              # Searchlight #3
     b.set(44, 7, 13, "apoc_facility:ammo_crate", {"facing": "east"})
@@ -814,7 +815,13 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
             b.fill(59, 1, sz, 59, sy - 1, sz, t["wall_accent"])
         b.set(59, sy, sz, t["stairs"], {"facing": "north", "half": "bottom", "shape": "straight"})
     b.fill(59, 1, 60, 59, 6, 60, t["wall_accent"])
-    b.add_roof_railing(38, 7, 48, 58, 74, t["wall_accent"], skip_cells={(58, 60), (58, 61)})
+    b.add_roof_railing(
+        38, 7, 48, 58, 74, t["wall_accent"],
+        skip_cells={(47, 48), (48, 48), (49, 48), (58, 60), (58, 61)},
+    )
+    for sx in (47, 48, 49):
+        b.set(sx, 7, 48, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
+    b.set(48, 7, 49, "apoc_facility:recoilless_rifle", {"facing": "north", "broken": "false"})
     b.set(48, 7, 62, "apoc_facility:comms_antenna", {"facing": "north"})
 
     # --- 10. Giant Underground 2-Layer Blast-Walled Command Bunker Monolith (X=36..88, Y=-14..-3, Z=32..55) ----------
@@ -982,6 +989,10 @@ def build_variant(theme_name: str) -> tuple[BaseWorld, list[dict]]:
     assert container_count == 45, f"Expected 45 searchable containers in military_base, found {container_count}"
     hmg_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:heavy_machine_gun")
     assert hmg_count == 4, f"Expected 4 heavy_machine_guns, found {hmg_count}"
+    gl_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:grenade_launcher")
+    assert gl_count == 1, f"Expected 1 grenade_launcher, found {gl_count}"
+    rr_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:recoilless_rifle")
+    assert rr_count == 1, f"Expected 1 recoilless_rifle, found {rr_count}"
     mortar_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:mortar")
     assert mortar_count == 2, f"Expected 2 mortars, found {mortar_count}"
     sl_count = sum(1 for (name, _p, _n) in b.cells.values() if name == "apoc_facility:searchlight")

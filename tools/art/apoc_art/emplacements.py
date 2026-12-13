@@ -12,7 +12,7 @@ import math
 
 from . import palette as P
 from .arkkit import bevelled, flat
-from .blockmodel import Block, Painter, Tx
+from .blockmodel import Block, Painter, Tx, turned
 from .generator import hazard, olive
 from .merchants import BRASS
 from .px import Colour, h01, mix
@@ -366,6 +366,165 @@ def searchlight_head(st: str) -> Block:
     return b
 
 
+# --- Automatic grenade launcher, field mortar, recoilless rifle, and ordnance projectiles -----------------------
+
+MORTAR_AXIS = 4.0
+
+
+def gl_gun(b: Block, part: str = '', under=gunmetal) -> None:
+    """Automatic 40mm grenade launcher: boxy olive receiver, stubby finned barrel, left 40mm drum, spade grips."""
+    put = lambda *a, **k: b.box(*a, part=part, **k)
+    body = (lambda base: burnt(olive(base, 'gl'))) if under is not gunmetal else (lambda base: olive(base, 'gl'))
+    put((6.2, 15.6, 5.2), (9.8, 16.8, 11.8), under(3))                  # cradle
+    put((5.8, 16.8, 3.0), (10.2, 22.8, 15.6), body(3))                  # boxy armored receiver
+    put((6.2, 22.8, 4.2), (9.8, 23.8, 14.0), body(4))                  # hinged feed cover
+    put((7.4, 23.8, 11.0), (8.6, 26.2, 11.8), flat(BRASS[4]))          # flip-up ladder quadrant sight
+    # Stubby heavy 40mm barrel & cooling fins (muzzle at Z = -11 -> barrel = 19/16)
+    tube(b, 'z', (8, AXIS), 1.35, 0.5, -4.5, 3.0, under(3), rim=under(4), part=part)
+    tube(b, 'z', (8, AXIS), 0.95, 0.45, -11.0, -4.5, under(2), inside=flat(P.IRON[0]), rim=under(4), part=part)
+    put((6.8, AXIS - 1.2, -10.8), (9.2, AXIS + 1.2, -9.2), under(4))   # muzzle collar
+    # Rear twin spade grips
+    put((5.0, 17.2, 15.6), (11.0, 18.0, 16.5), under(3))
+    put((5.0, 21.0, 15.6), (11.0, 21.8, 16.5), under(3))
+    for x in (4.8, 10.0):
+        put((x, 16.8, 16.5), (x + 1.2, 22.0, 17.8), wood)
+    put((7.2, 18.8, 15.6), (8.8, 20.2, 16.4), flat(BRASS[4]))
+    # Left cylindrical 40mm grenade drum & brass feed belt chute
+    tube(b, 'z', (3.0, 18.0), 2.1, 0.55, 5.2, 12.2, body(3), rim=under(4), part=part)
+    put((1.2, 15.6, 5.4), (4.8, 20.4, 12.0), body(2))                  # drum core
+    put((4.8, 19.2, 7.0), (5.8, 21.0, 10.6), brass_rounds)             # 40mm belted gold-nosed shells
+
+
+def gl_wreck(b: Block) -> None:
+    under = lambda base: burnt(gunmetal(base + 1))
+    slump = (('x', -14, (8, 15.6, 8)), ('z', 8, (8, 15.6, 8)))
+    gl_gun(b, b.part('body', *slump), under)
+    b.box((1.5, 0, 5.0), (5.5, 4.2, 10.5), burnt(olive(2, 'glcan')), turn=('y', 22.5, (3.5, 0, 7.8)))
+    for x, z in ((6.0, 3.5), (4.5, 11.2), (6.8, 12.5)):
+        b.box((x, 0, z), (x + 1.4, 0.8, z + 0.8), flat(BRASS[5]), skip=('down',))
+
+
+def grenade_launcher(which: str) -> Block:
+    b = Block('apoc_facility:block/grenade_launcher_' + which)
+    {'mount': mount, 'gun': gl_gun, 'gun_broken': gl_wreck, 'whole': lambda m: (mount(m), gl_gun(m))}[which](b)
+    return b
+
+
+def mortar_base(b: Block) -> None:
+    """Heavy baseplate around ball socket (8, 4, 8), split forward A-frame bipod legs clear of tube elevation, sight."""
+    b.box((2.5, 0, 3.0), (13.5, 1.8, 13.0), {'up': olive(3, 'mplate'), 'all': gunmetal(2)}, skip=('down',))
+    b.box((4.5, 1.8, 5.0), (11.5, 2.8, 11.0), gunmetal(3), skip=('down',))
+    b.box((6.2, 2.8, 6.2), (9.8, 4.2, 9.8), gunmetal(4), skip=('down',))   # ball socket cup
+    # Split A-frame bipod legs straddling center X = 6.0..10.0 so pitching tube never intersects them
+    for side_x, angle in ((3.2, -10.0), (11.4, 10.0)):
+        leg = b.part(f'leg_{side_x}', ('z', angle, (side_x + 0.7, 1.8, 3.5)), ('x', 18.0, (side_x + 0.7, 1.8, 3.5)))
+        b.box((side_x, 1.8, 2.8), (side_x + 1.4, 11.5, 4.2), olive(3, 'mleg'), part=leg)
+        b.box((side_x - 0.5, 0, 1.4), (side_x + 1.9, 1.0, 3.0), gunmetal(3), skip=('down',))
+    # Lower horizontal shock cylinder & split collar below minimum 45-deg tube path (Y=5.2..6.6)
+    b.box((4.2, 5.4, 3.8), (11.8, 6.8, 5.0), gunmetal(4))
+    b.box((5.2, 6.8, 4.0), (6.4, 10.0, 5.2), olive(3, 'msight'))
+    b.box((9.6, 6.8, 4.0), (10.8, 10.0, 5.2), olive(3, 'msight'))
+    # Left brass elevation handwheel & collimator optical sight
+    b.box((2.8, 9.2, 3.8), (5.2, 11.6, 5.8), gunmetal(3))
+    b.box((2.0, 10.2, 4.2), (2.8, 12.6, 5.4), flat(BRASS[4]))
+    b.box((3.2, 11.6, 3.2), (4.6, 13.0, 6.2), gunmetal(4))
+
+
+def mortar_tube(b: Block, part: str = '', under=olive) -> None:
+    """82mm mortar barrel authored flat along -Z through (8, 4, 8); tilted -45..-85 deg by EmplacementRenderer."""
+    put = lambda *a, **k: b.box(*a, part=part, **k)
+    coat = (lambda base: burnt(olive(base, 'mtube'))) if under is not olive else (lambda base: olive(base, 'mtube'))
+    # Rear breech cup & ball trunnion around (8, MORTAR_AXIS, 8)
+    put((6.5, MORTAR_AXIS - 1.5, 7.2), (9.5, MORTAR_AXIS + 1.5, 10.6), gunmetal(3))
+    put((7.2, MORTAR_AXIS - 0.8, 10.6), (8.8, MORTAR_AXIS + 0.8, 11.8), flat(BRASS[4]))
+    # Lower finned cooling rings (Z = 1..7)
+    tube(b, 'z', (8, MORTAR_AXIS), 1.45, 0.55, -2.0, 7.2, coat(3), rim=gunmetal(3), part=part)
+    for z in (1.0, 2.8, 4.6, 6.2):
+        tube(b, 'z', (8, MORTAR_AXIS), 1.6, 0.45, z, z + 0.7, gunmetal(3), part=part)
+    # Upper tube & flared brass-banded muzzle (muzzle at Z = -10 -> barrel = 18/16)
+    tube(b, 'z', (8, MORTAR_AXIS), 1.35, 0.5, -10.0, -2.0, coat(4), inside=flat(P.IRON[0]), rim=gunmetal(4), part=part)
+    put((6.4, MORTAR_AXIS - 1.7, -9.8), (9.6, MORTAR_AXIS + 1.7, -8.6), flat(BRASS[4]))
+
+
+def mortar_wreck(b: Block) -> None:
+    slump = (('x', -24, (8, 4.0, 8)), ('z', 16, (8, 4.0, 8)), ('y', 20, (8, 4.0, 8)))
+    mortar_tube(b, b.part('tube', *slump), burnt)
+    b.box((10.5, 0, 7.5), (13.2, 1.8, 12.2), burnt(olive(2, 'mshell')), turn=('y', -22.5, (11.8, 0, 9.8)))
+
+
+def mortar(which: str) -> Block:
+    b = Block('apoc_facility:block/mortar_' + which)
+    if which == 'whole':
+        mortar_base(b)
+        b.part('tilted', ('x', 62, (8, MORTAR_AXIS, 8)))
+        mortar_tube(b, 'tilted')
+    else:
+        {'base': mortar_base, 'tube': mortar_tube, 'tube_broken': mortar_wreck}[which](b)
+    return b
+
+
+def rr_mount(b: Block) -> None:
+    """Reinforced anti-armor tripod + strapped spare conical HEAT round at base."""
+    mount(b)
+    b.box((1.5, 0, 10.5), (7.5, 2.4, 13.0), olive(3, 'rr_spare'), turn=('y', 22.5, (4.5, 0, 11.8)))
+    b.box((0.2, 0.3, 11.0), (1.5, 2.1, 12.5), flat(BRASS[4]), turn=('y', 22.5, (4.5, 0, 11.8)))
+
+
+def rr_gun(b: Block, part: str = '', under=gunmetal) -> None:
+    """73mm/106mm recoilless rifle: long barrel (Z=-14), central cradle collar, flared Venturi breech (Z=+22)."""
+    put = lambda *a, **k: b.box(*a, part=part, **k)
+    coat = (lambda base: burnt(olive(base, 'rr'))) if under is not gunmetal else (lambda base: olive(base, 'rr'))
+    put((6.0, 15.6, 4.8), (10.0, 16.9, 11.6), under(3))
+    # Central tube collar (Z = 2..14)
+    tube(b, 'z', (8, AXIS), 1.55, 0.55, 2.0, 14.2, coat(3), rim=under(4), part=part)
+    # Long rifled barrel & muzzle flare (muzzle at Z = -14 -> barrel = 22/16)
+    tube(b, 'z', (8, AXIS), 1.15, 0.5, -13.0, 2.0, under(3), inside=flat(P.IRON[0]), rim=under(4), part=part)
+    tube(b, 'z', (8, AXIS), 1.45, 0.5, -14.0, -12.6, under(4), inside=flat(P.IRON[0]), rim=under(4), part=part)
+    # Iconic flared conical Venturi rear blast nozzle (Z = 14.2..22.0 -> breechBack = 14/16)
+    tube(b, 'z', (8, AXIS), 1.35, 0.5, 14.2, 18.5, coat(2), inside=flat(P.IRON[0]), rim=under(4), part=part)
+    tube(b, 'z', (8, AXIS), 1.85, 0.55, 18.5, 22.0, under(3), inside=flat(P.IRON[0]), rim=under(4), part=part)
+    put((9.8, AXIS - 0.6, 14.8), (11.6, AXIS + 0.6, 17.5), flat(BRASS[4]))   # breech locking handle
+    # Left-side optical telescopic rangefinder sight & brass handwheels (for side-offset gunner)
+    put((4.2, AXIS - 0.4, 7.0), (6.0, AXIS + 0.6, 10.2), under(4))
+    put((3.8, AXIS + 0.6, 4.5), (5.8, AXIS + 2.4, 12.0), coat(3))
+    put((4.1, AXIS + 0.9, 3.8), (5.5, AXIS + 2.1, 4.5), P.GLASS[0] if hasattr(P, 'GLASS') else flat((120, 210, 235, 255)))
+    put((3.2, 17.0, 8.2), (4.2, 19.2, 10.4), flat(BRASS[4]))                # elevation handwheel
+
+
+def rr_wreck(b: Block) -> None:
+    under = lambda base: burnt(gunmetal(base + 1))
+    slump = (('x', -12, (8, 15.6, 8)), ('z', -11, (8, 15.6, 8)), ('y', -16, (8, 15.6, 8)))
+    rr_gun(b, b.part('body', *slump), under)
+
+
+def recoilless_rifle(which: str) -> Block:
+    b = Block('apoc_facility:block/recoilless_rifle_' + which)
+    {'mount': rr_mount, 'gun': rr_gun, 'gun_broken': rr_wreck, 'whole': lambda m: (rr_mount(m), rr_gun(m))}[which](b)
+    return b
+
+
+def projectile_model(kind: str) -> Block:
+    b = Block('apoc_facility:block/ordnance_' + kind)
+    if kind == 'grenade':
+        b.box((6.5, 6.5, 6.2), (9.5, 9.5, 10.2), flat(BRASS[4]))
+        b.box((6.8, 6.8, 4.2), (9.2, 9.2, 6.2), olive(4, 'proj_gl'))
+        b.box((7.3, 7.3, 3.6), (8.7, 8.7, 4.2), flat(BRASS[5]))
+    elif kind == 'mortar_shell':
+        b.box((6.2, 6.2, 5.2), (9.8, 9.8, 10.2), olive(3, 'proj_m'))
+        b.box((6.8, 6.8, 3.2), (9.2, 9.2, 5.2), gunmetal(4))
+        b.box((7.4, 7.4, 2.2), (8.6, 8.6, 3.2), flat(BRASS[5]))          # impact fuze nose
+        b.box((7.2, 7.2, 10.2), (8.8, 8.8, 13.5), gunmetal(3))          # tail boom
+        b.box((5.6, 7.6, 11.2), (10.4, 8.4, 13.2), gunmetal(4))         # horizontal tail fins
+        b.box((7.6, 5.6, 11.4), (8.4, 10.4, 13.4), gunmetal(4))         # vertical tail fins
+    else:  # recoilless_round
+        b.box((6.6, 6.6, 4.5), (9.4, 9.4, 11.0), olive(3, 'proj_rr'))
+        b.box((7.0, 7.0, 2.4), (9.0, 9.0, 4.5), flat(P.COPPER[4]))      # copper HEAT cone probe
+        b.box((7.4, 7.4, 1.4), (8.6, 8.6, 2.4), flat(BRASS[5]))
+        b.box((5.8, 7.6, 11.2), (10.2, 8.4, 13.0), gunmetal(4))
+        b.box((7.6, 5.8, 11.4), (8.4, 10.2, 13.2), gunmetal(4))
+    return b
+
+
 # --- What apoc-facility ships -----------------------------------------------------------------------------------------------
 
 BLK = 'apoc_facility:block/'
@@ -390,11 +549,15 @@ def export(root) -> list:
     def state(name: str, obj: dict) -> None:
         put(f'blockstates/{name}.json', json.dumps(obj, indent=2) + '\n')
 
-    def item(name: str, parts: list[str], view: dict) -> None:
+    def item(name: str, parts: list[str], view: dict, transforms: dict | None = None) -> None:
         """The item of a block that is drawn in several models."""
+        children = {
+            p: {'parent': BLK + p, **({'transform': transforms[p]} if transforms and p in transforms else {})}
+            for p in parts
+        }
         put(f'models/item/{name}.json', model_json({'parent': 'minecraft:block/block', 'loader': 'neoforge:composite',
                                                     'textures': {'particle': BLK + parts[0]},
-                                                    'children': {p: {'parent': BLK + p} for p in parts}, 'display': view}))
+                                                    'children': children, 'display': view}))
 
     for which in ('mount', 'gun', 'gun_broken'):
         out.extend(heavy_machine_gun(which).write(a, 'heavy_machine_gun_' + which))
@@ -403,6 +566,31 @@ def export(root) -> list:
         {'when': {'facing': f}, 'apply': _applied('heavy_machine_gun_mount', f)},
         {'when': {'facing': f, 'broken': 'true'}, 'apply': _applied('heavy_machine_gun_gun_broken', f)})]})
     item('heavy_machine_gun', ['heavy_machine_gun_mount', 'heavy_machine_gun_gun'], heavy_machine_gun('whole').view())
+
+    for which in ('mount', 'gun', 'gun_broken'):
+        out.extend(grenade_launcher(which).write(a, 'grenade_launcher_' + which))
+    state('grenade_launcher', {'multipart': [part for f in TURNS for part in (
+        {'when': {'facing': f}, 'apply': _applied('grenade_launcher_mount', f)},
+        {'when': {'facing': f, 'broken': 'true'}, 'apply': _applied('grenade_launcher_gun_broken', f)})]})
+    item('grenade_launcher', ['grenade_launcher_mount', 'grenade_launcher_gun'], grenade_launcher('whole').view())
+
+    for which in ('base', 'tube', 'tube_broken'):
+        out.extend(mortar(which).write(a, 'mortar_' + which))
+    state('mortar', {'multipart': [part for f in TURNS for part in (
+        {'when': {'facing': f}, 'apply': _applied('mortar_base', f)},
+        {'when': {'facing': f, 'broken': 'true'}, 'apply': _applied('mortar_tube_broken', f)})]})
+    item('mortar', ['mortar_base', 'mortar_tube'], mortar('whole').view(),
+         transforms={'mortar_tube': {'matrix': turned(('x', 62, (8, MORTAR_AXIS, 8)))}})
+
+    for which in ('mount', 'gun', 'gun_broken'):
+        out.extend(recoilless_rifle(which).write(a, 'recoilless_rifle_' + which))
+    state('recoilless_rifle', {'multipart': [part for f in TURNS for part in (
+        {'when': {'facing': f}, 'apply': _applied('recoilless_rifle_mount', f)},
+        {'when': {'facing': f, 'broken': 'true'}, 'apply': _applied('recoilless_rifle_gun_broken', f)})]})
+    item('recoilless_rifle', ['recoilless_rifle_mount', 'recoilless_rifle_gun'], recoilless_rifle('whole').view())
+
+    for proj in ('grenade', 'mortar_shell', 'recoilless_round'):
+        out.extend(projectile_model(proj).write(a, 'ordnance_' + proj))
 
     out.extend(searchlight_base().write(a, 'searchlight_base'))
     for st in STATES:

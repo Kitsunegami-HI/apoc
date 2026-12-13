@@ -5,6 +5,7 @@ import dev.apoc.facility.military.BarrierGateBlock;
 import dev.apoc.facility.military.BarrierGatePoleBlock;
 import dev.apoc.facility.military.BulkheadDoorBlock;
 import dev.apoc.facility.military.ContainerShellBlockEntity;
+import dev.apoc.facility.military.FixedWeaponBlock;
 import dev.apoc.facility.military.HeavyBunkerDoorBlock;
 import dev.apoc.facility.military.MilitaryBlocks;
 import dev.apoc.facility.military.PowerState;
@@ -264,17 +265,28 @@ public final class MilitaryBlockGameTests {
         BlockPos abs = h.absolutePos(new BlockPos(2, 2, 2));
         Block[] weapons = {
                 MilitaryBlocks.HEAVY_MACHINE_GUN.get(),
+                MilitaryBlocks.GRENADE_LAUNCHER.get(),
                 MilitaryBlocks.MORTAR.get(),
+                MilitaryBlocks.RECOILLESS_RIFLE.get(),
                 MilitaryBlocks.AUTO_TURRET.get(),
         };
         for (Block weapon : weapons) {
             BlockState def = weapon.defaultBlockState();
             h.assertTrue(def.getProperties().size() == 2, weapon + " must only declare facing and broken properties");
-            h.assertTrue(def.hasBlockEntity() == (weapon == MilitaryBlocks.HEAVY_MACHINE_GUN.get()), weapon + ": only the machine gun fires, with a BlockEntity");
+            h.assertTrue(def.hasBlockEntity() == (weapon != MilitaryBlocks.AUTO_TURRET.get()),
+                    weapon + ": manned fixed weapons fire with a BlockEntity");
             h.assertTrue(Block.getDrops(def, level, abs, null, player, pickaxe).isEmpty(),
                     weapon + " must have noLootTable()");
             h.assertFalse(def.isValidSpawn(level, abs, EntityType.ZOMBIE),
                     weapon + " must disallow mob spawning");
+
+            player.setYRot(180.0F);
+            BlockPlaceContext placeCtx = new BlockPlaceContext(
+                    player, InteractionHand.MAIN_HAND, new ItemStack(weapon),
+                    new BlockHitResult(Vec3.atCenterOf(abs), Direction.UP, abs, false));
+            BlockState placed = weapon.getStateForPlacement(placeCtx);
+            h.assertTrue(placed != null && placed.getValue(FixedWeaponBlock.FACING) == Direction.NORTH,
+                    weapon + " must place facing forward (away from placer)");
         }
         h.succeed();
     }

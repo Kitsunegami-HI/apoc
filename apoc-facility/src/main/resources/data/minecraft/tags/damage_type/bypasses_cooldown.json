@@ -1,6 +1,9 @@
 {
   "values": [
     "apoc_facility:machine_gun",
-    "apoc_facility:aa_turret"
+    "apoc_facility:aa_turret",
+    "apoc_facility:ordnance",
+    "apoc_facility:recoilless",
+    "apoc_facility:backblast"
   ]
 }

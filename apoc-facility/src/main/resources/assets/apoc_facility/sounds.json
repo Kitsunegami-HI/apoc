@@ -17,5 +17,30 @@
   "aa_turret.overheat": {
     "subtitle": "subtitles.apoc_facility.aa_turret.overheat",
     "sounds": [{"name": "minecraft:block.fire.extinguish", "type": "event", "pitch": 0.85}]
+  },
+  "grenade_launcher.fire": {
+    "subtitle": "subtitles.apoc_facility.grenade_launcher.fire",
+    "sounds": [
+      {"name": "minecraft:entity.firework_rocket.blast", "type": "event", "pitch": 0.55},
+      {"name": "minecraft:block.piston.extend", "type": "event", "pitch": 1.2, "volume": 0.5}
+    ]
+  },
+  "mortar.fire": {
+    "subtitle": "subtitles.apoc_facility.mortar.fire",
+    "sounds": [
+      {"name": "minecraft:entity.firework_rocket.large_blast", "type": "event", "pitch": 0.5},
+      {"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 1.4, "volume": 0.35}
+    ]
+  },
+  "recoilless_rifle.fire": {
+    "subtitle": "subtitles.apoc_facility.recoilless_rifle.fire",
+    "sounds": [
+      {"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.85, "volume": 0.9},
+      {"name": "minecraft:entity.firework_rocket.launch", "type": "event", "pitch": 0.55}
+    ]
+  },
+  "ordnance.explode": {
+    "subtitle": "subtitles.apoc_facility.ordnance.explode",
+    "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.95}]
   }
 }

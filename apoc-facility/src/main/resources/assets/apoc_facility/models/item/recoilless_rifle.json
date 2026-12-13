@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
+  "textures": {
+    "particle": "apoc_facility:block/recoilless_rifle_mount"
+  },
+  "children": {
+    "recoilless_rifle_mount": {
+      "parent": "apoc_facility:block/recoilless_rifle_mount"
+    },
+    "recoilless_rifle_gun": {
+      "parent": "apoc_facility:block/recoilless_rifle_gun"
+    }
+  },
+  "display": {
+    "gui": {
+      "rotation": [30, 225, 0],
+      "translation": [-1.05, -0.44, 0],
+      "scale": [0.36, 0.36, 0.36]
+    },
+    "ground": {
+      "rotation": [0, 0, 0],
+      "translation": [0.02, 2.67, 0.44],
+      "scale": [0.11, 0.11, 0.11]
+    },
+    "fixed": {
+      "rotation": [0, 0, 0],
+      "translation": [0.03, -0.67, 0.89],
+      "scale": [0.22, 0.22, 0.22]
+    }
+  }
+}

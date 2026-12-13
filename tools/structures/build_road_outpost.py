@@ -205,6 +205,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
     b.add_roof_railing(15, 7, 8, 22, 16, t["wall_accent"], skip_cells={(15, 10), (15, 11), (15, 12)})
     b.set(16, 7, 8, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
     b.set(17, 7, 8, "apoc_facility:sandbag", {"facing": "north", "layers": "2", "damaged": "false"})
+    b.set(16, 7, 9, "apoc_facility:recoilless_rifle", {"facing": "north", "broken": "false"})
     b.set(18, 7, 9, "apoc_facility:searchlight", {"facing": "north", "state": "on"})
     b.set(21, 7, 14, "apoc_facility:comms_antenna", {"facing": "north"})
 
@@ -222,6 +223,7 @@ def build_variant(theme_name: str) -> StructureBuilder:
             (11, 2, 11),  # Guard room interior
             (14, 2, 12),  # Outside locked vault door
             (11, 6, 10),  # Behind rooftop HMG
+            (16, 7, 10),  # Behind Vault Roof recoilless rifle
             (18, 7, 11),  # Vault roof by searchlight
             (24, 1, 13),  # Side generator alcove
         ],

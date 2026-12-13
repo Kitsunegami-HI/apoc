@@ -68,6 +68,37 @@ public final class WeaponPayloads {
         }
     }
 
+    /** An ordnance emplacement fired (muzzle flash, recoil kickback, and optional Venturi backblast particles). */
+    public record EmplacementShot(int seat, int kind, Vec3 muzzle, Vec3 aim) implements CustomPacketPayload {
+        public static final Type<EmplacementShot> TYPE = new Type<>(ApocFacility.id("emplacement_shot"));
+        public static final StreamCodec<FriendlyByteBuf, EmplacementShot> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, EmplacementShot::seat,
+                ByteBufCodecs.VAR_INT, EmplacementShot::kind,
+                VEC3, EmplacementShot::muzzle,
+                VEC3, EmplacementShot::aim,
+                EmplacementShot::new);
+
+        @Override
+        public Type<EmplacementShot> type() {
+            return TYPE;
+        }
+    }
+
+    /** An explosive ordnance round impacted: either an armed HE detonation or a kinetic dud puff. */
+    public record OrdnanceBlast(Vec3 pos, float radius, boolean dud) implements CustomPacketPayload {
+        public static final Type<OrdnanceBlast> TYPE = new Type<>(ApocFacility.id("ordnance_blast"));
+        public static final StreamCodec<FriendlyByteBuf, OrdnanceBlast> STREAM_CODEC = StreamCodec.composite(
+                VEC3, OrdnanceBlast::pos,
+                ByteBufCodecs.FLOAT, OrdnanceBlast::radius,
+                ByteBufCodecs.BOOL, OrdnanceBlast::dud,
+                OrdnanceBlast::new);
+
+        @Override
+        public Type<OrdnanceBlast> type() {
+            return TYPE;
+        }
+    }
+
     /** The client handler reaches the client classes inside a lambda, so a dedicated server never loads them. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
@@ -76,9 +107,14 @@ public final class WeaponPayloads {
             if (!(ctx.player() instanceof ServerPlayer gunner)) return;
             if (gunner.getVehicle() instanceof GunSeat seat) seat.pull(gunner, p.held());
             else if (gunner.getVehicle() instanceof BallTurretSeat seat) seat.pull(gunner, p.held());
+            else if (gunner.getVehicle() instanceof EmplacementSeat seat) seat.pull(gunner, p.held());
         }));
         r.playToClient(Shot.TYPE, Shot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.facility.client.weapon.MachineGunClient.shot(p)));
         r.playToClient(TurretShot.TYPE, TurretShot.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.facility.client.weapon.BallTurretClient.shot(p)));
+        r.playToClient(EmplacementShot.TYPE, EmplacementShot.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.facility.client.weapon.EmplacementClient.shot(p)));
+        r.playToClient(OrdnanceBlast.TYPE, OrdnanceBlast.STREAM_CODEC,
+                (p, ctx) -> ctx.enqueueWork(() -> dev.apoc.facility.client.weapon.EmplacementClient.blast(p)));
     }
 }
