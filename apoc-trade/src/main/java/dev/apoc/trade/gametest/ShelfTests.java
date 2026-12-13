@@ -158,7 +158,7 @@ public final class ShelfTests {
             // A shelf drawn before the prices changed is not bought from: the player sees the new ones first.
             ServerPlayer player = TestPlayers.join(h);
             try {
-                player.getInventory().setItem(0, new ItemStack(Items.EMERALD, 2));
+                Wallet.get().deposit(player.getUUID(), 100, REASON);
                 ShelfMenu.open(player, RATIONS, Optional.empty(), Optional.empty(), List.of(), p -> true);
                 ShelfMenu menu = (ShelfMenu) player.containerMenu;
                 menu.refresh();
@@ -168,8 +168,8 @@ public final class ShelfTests {
                 h.assertTrue(DisasterPrices.epoch() == epoch + 1, "the prices changed " + (DisasterPrices.epoch() - epoch) + " times, not once");
                 h.assertTrue(menu.buy(drawn, "bread", 1).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER, "bought from a shelf drawn at the old prices");
                 menu.refresh();
-                h.assertTrue(menu.generation() != drawn && menu.buy(menu.generation(), "bread", 1).outcome() == ShelfTrade.Outcome.BOUGHT,
-                        "could not buy from the shelf drawn again");
+                ShelfTrade.Result again = menu.buy(menu.generation(), "bread", 1);
+                h.assertTrue(menu.generation() != drawn && again.outcome() == ShelfTrade.Outcome.BOUGHT, "from the shelf drawn again: " + again);
             } finally {
                 TestPlayers.leave(player);
             }
