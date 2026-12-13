@@ -170,6 +170,35 @@ public sealed interface DisasterEffect {
         }
     }
 
+    /**
+     * {@code apoc_raid:corrosion}: what being out under the open sky does to gear and bare skin ({@link Corrosion}).
+     *
+     * @param every      seconds between wearings, at full strength; 0 for none, at least 1 otherwise (it is worked out each second)
+     * @param wear       what a gun or armour that wears as guns do (the lib's {@code GunWear}) loses each time, as a share of new
+     * @param durability what anything else with durability loses each time, in points
+     * @param burnEvery  seconds between burns at full strength, on someone with nothing on the head or the chest; 0 for none, at
+     *                   least 1 otherwise
+     * @param burn       each burn's damage ({@code apoc_raid:acid_rain})
+     */
+    record Corrosion(double every, double wear, int durability, double burnEvery, float burn) implements DisasterEffect {
+        public static final ResourceLocation TYPE = ApocRaid.id("corrosion");
+        /** 0 for never, or a second to an hour: shorter could not happen more than once a second anyway. */
+        private static final Codec<Double> SECONDS = Codec.doubleRange(0, 3600).validate(s -> s == 0 || s >= 1 ? DataResult.success(s)
+                : DataResult.error(() -> "0 for never, or at least 1 second: " + s));
+        static final MapCodec<Corrosion> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                SECONDS.optionalFieldOf("every", 0.0).forGetter(Corrosion::every),
+                Codec.doubleRange(0, 1).optionalFieldOf("wear", 0.0).forGetter(Corrosion::wear),
+                Codec.intRange(0, 1000).optionalFieldOf("durability", 0).forGetter(Corrosion::durability),
+                SECONDS.optionalFieldOf("burn_every", 0.0).forGetter(Corrosion::burnEvery),
+                Codec.floatRange(0, 100).optionalFieldOf("burn", 0f).forGetter(Corrosion::burn)
+        ).apply(i, Corrosion::new));
+
+        @Override
+        public ResourceLocation type() {
+            return TYPE;
+        }
+    }
+
     Map<ResourceLocation, MapCodec<? extends DisasterEffect>> TYPES = Map.of(
             Director.TYPE, Director.CODEC,
             Noise.TYPE, Noise.CODEC,
@@ -177,7 +206,8 @@ public sealed interface DisasterEffect {
             Region.TYPE, Region.CODEC,
             Exposure.TYPE, Exposure.CODEC,
             Drops.TYPE, Drops.CODEC,
-            Climate.TYPE, Climate.CODEC);
+            Climate.TYPE, Climate.CODEC,
+            Corrosion.TYPE, Corrosion.CODEC);
 
     Codec<DisasterEffect> CODEC = ResourceLocation.CODEC.partialDispatch("type", e -> DataResult.success(e.type()),
             type -> {

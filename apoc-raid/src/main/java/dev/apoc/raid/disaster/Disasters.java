@@ -74,7 +74,8 @@ import org.slf4j.Logger;
 public final class Disasters {
     private static final Logger LOG = LogUtils.getLogger();
 
-    public static final ResourceLocation ASH_STORM = ApocRaid.id("ash_storm"), COLD_WAVE = ApocRaid.id("cold_wave");
+    public static final ResourceLocation ASH_STORM = ApocRaid.id("ash_storm"), COLD_WAVE = ApocRaid.id("cold_wave"),
+            ACID_RAIN = ApocRaid.id("acid_rain");
     /** How often regions reached, players' notices and the cost of the open sky are looked at, in server ticks. */
     static final int CHECK_EVERY = 20;
     /** How often the director's monsters' follow range is brought in line with where they stand. */
@@ -92,6 +93,8 @@ public final class Disasters {
     public static final DeferredHolder<SoundEvent, SoundEvent> ASH_STORM_WIND = sound("disaster.ash_storm.wind");
     public static final DeferredHolder<SoundEvent, SoundEvent> COLD_WAVE_WARNING = sound("disaster.cold_wave.warning");
     public static final DeferredHolder<SoundEvent, SoundEvent> COLD_WAVE_WIND = sound("disaster.cold_wave.wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ACID_RAIN_WARNING = sound("disaster.acid_rain.warning");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ACID_RAIN_RAIN = sound("disaster.acid_rain.rain");
 
     public static final CodecJsonLoader<DisasterKind> LOADER = new CodecJsonLoader<>("apoc_raid/disaster", DisasterKind.CODEC) {};
 
@@ -441,6 +444,7 @@ public final class Disasters {
         }
         if (kind.isEmpty()) return;
         Optional<DisasterEffect.Exposure> exposure = kind.get().effect(DisasterEffect.Exposure.class);
+        Optional<DisasterEffect.Corrosion> corrosion = kind.get().effect(DisasterEffect.Corrosion.class);
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
             Storm.Here h = s.here(player.getX(), player.getZ(), now, RegionPos.sizeBlocks());
@@ -454,6 +458,7 @@ public final class Disasters {
             }
             // Without body temperature it freezes only out in the open; under a roof the cold is for ClimateEvent alone.
             if (openAbove(player) && !player.isCreative()) Cold.second(player, climate(kind.get(), h.intensity(), player));
+            corrosion.ifPresent(effect -> Corrosion.second(player, effect, h.intensity()));
         }
     }
 

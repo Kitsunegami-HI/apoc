@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +43,7 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.slf4j.Logger;
 
 /**
- * Development only (not in the jar): photographs an ash storm from its warning to its end, the real one: it is started on
+ * Development only (not in the jar): photographs an ash storm (or a cold wave, or acid rain) from its warning to its end, the real one: it is started on
  * the server, its time made to pass, and what the pictures show is what {@code DisasterSky} told the client. Runs with
  * {@code ./gradlew :apoc-raid:runClient -PraidScenes=ash_storm} (and {@code -PfxSeed=<dir>}, README); saves
  * {@code screenshots/apoc-raid-ash-<scene>.png} and quits. The player stands in the middle of a region looking south, where
@@ -54,7 +55,14 @@ import org.slf4j.Logger;
 @EventBusSubscriber(modid = ApocRaid.MODID, value = Dist.CLIENT)
 public final class AshStormScenes {
     private static final Logger LOG = LogUtils.getLogger();
-    private static final boolean ENABLED = "ash_storm".equals(System.getProperty("apoc.raid.scenes"));
+    private static final String WHICH = String.valueOf(System.getProperty("apoc.raid.scenes"));
+    private static final boolean ENABLED = List.of("ash_storm", "cold_wave", "acid_rain").contains(WHICH);
+    /** The disaster photographed: the ash storm, or with {@code -PraidScenes=cold_wave} or {@code acid_rain} one of the others. */
+    private static final ResourceLocation KIND = switch (WHICH) {
+        case "cold_wave" -> Disasters.COLD_WAVE;
+        case "acid_rain" -> Disasters.ACID_RAIN;
+        default -> Disasters.ASH_STORM;
+    };
     private static final int SETTLE_FRAMES = 30, WARM_UP_TICKS = 100, REDRAW_AFTER_TICKS = 40;
     /** A look of the server's, the change easing in, and some. */
     private static final int EASED = 60;
@@ -85,7 +93,7 @@ public final class AshStormScenes {
     static {
         scene("clear", s -> {}, 0);
         scene("warning_half", s -> {
-            Disasters.start(s, Disasters.ASH_STORM, s.overworld(), new RegionPos(0, 1));
+            Disasters.start(s, KIND, s.overworld(), new RegionPos(0, 1));
             Disasters.elapse(s, 3 * MINUTE / 2);
         }, EASED);
         // Short of its end by more than the pictures take: the next scene ends it.
@@ -196,7 +204,7 @@ public final class AshStormScenes {
         AtmosphereMix.Mixed m = AtmosphereClient.mixed();
         String drawn = String.format(Locale.ROOT, "haze %.4f a block, towards the eye %.2f, washed %.2f, wind %.1f, %.1f, heard at %.2f",
                 m.density, m.directional, m.washAmount, m.windX, m.windZ, DisasterWindSound.loudness());
-        String name = "apoc-raid-ash-" + scene.name() + ".png";
+        String name = "apoc-raid-" + (KIND.equals(Disasters.ASH_STORM) ? "ash" : KIND.getPath()) + "-" + scene.name() + ".png";
         Screenshot.grab(mc.gameDirectory, name, mc.getMainRenderTarget(), message -> LOG.info("apoc-raid scene {} ({}): {}", name, drawn, message.getString()));
         next();
     }

@@ -1,6 +1,9 @@
 package dev.apoc.raid.gametest;
 
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.serialization.JsonOps;
 import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.lib.attach.SpawnOrigin;
 import dev.apoc.lib.body.Cold;
@@ -82,7 +85,7 @@ public final class DisasterGameTests {
     /** Cold and nothing else: -30 degrees, half of it indoors. */
     private static final ResourceLocation TEST_COLD = ApocRaid.id("gametest/test_cold");
     /** The kinds that come by themselves (a weight above 0). */
-    private static final List<ResourceLocation> NATURAL = List.of(Disasters.ASH_STORM, Disasters.COLD_WAVE);
+    private static final List<ResourceLocation> NATURAL = List.of(Disasters.ASH_STORM, Disasters.COLD_WAVE, Disasters.ACID_RAIN);
     private static final List<DisasterEvent.PhaseChanged> HEARD = new ArrayList<>();
 
     private DisasterGameTests() {}
@@ -397,7 +400,7 @@ public final class DisasterGameTests {
             h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "a storm started while a surge is on");
             command(server, "surge stop");
 
-            // "start keep_plan": the literal, a kind by the weights (the ash storm or the cold wave), here.
+            // "start keep_plan": the literal, a kind by the weights (an ash storm, a cold wave or acid rain), here.
             h.assertTrue(command(server, "disaster start keep_plan") == 1, "start keep_plan failed");
             h.assertTrue(Disasters.current(server) != null && NATURAL.contains(Disasters.current(server).kind()),
                     "start keep_plan started " + (Disasters.current(server) == null ? null : Disasters.current(server).kind()));
@@ -746,6 +749,72 @@ public final class DisasterGameTests {
             player.setHealth(20);
             for (int i = 0; i < 20; i++) aSecond(server, player);
             h.assertTrue(player.getHealth() == 20, "hurt in all four pieces of warm clothing: " + player.getHealth());
+        } finally {
+            stop(server);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Acid rain, out under the open sky: what is worn and held wears every ten seconds at full strength (by the strength
+     * there), bare skin burns every thirty with nothing on the head or the chest, and it is as cold as being wet. Under a
+     * roof, none of it.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_acid", skyAccess = true)
+    public static void acidRain(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        player.setGameMode(GameType.SURVIVAL);
+        ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "spawnInvulnerableTime");
+        try {
+            stop(server);
+            freshCalm(server);
+            start(server, Disasters.ACID_RAIN, player.blockPosition());
+            command(server, "disaster next");
+            Disasters.elapse(server, 4 * MIN);
+            float strength = on(level, player.blockPosition()).getFirst().intensity();
+            h.assertTrue(strength > 0, "no acid rain here");
+            ClimateEvent open = NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition()));
+            h.assertTrue(open.terms().equals(List.of(new ClimateEvent.Term(Disasters.ACID_RAIN, -6 * strength))), "felt " + open.terms());
+
+            ItemStack sword = new ItemStack(Items.IRON_SWORD), tunic = new ItemStack(Items.LEATHER_CHESTPLATE);
+            player.setItemSlot(EquipmentSlot.MAINHAND, sword);
+            player.setItemSlot(EquipmentSlot.CHEST, tunic);
+            player.setHealth(20);
+            for (int i = 0; i < 30; i++) aSecond(server, player);
+            int wears = (int) Math.floor(30 * strength / 10 + 1e-3), burns = (int) Math.floor(30 * strength / 30 + 1e-3);
+            h.assertTrue(sword.getDamageValue() == wears && tunic.getDamageValue() == wears,
+                    "worn " + sword.getDamageValue() + " and " + tunic.getDamageValue() + " in 30 s, expected " + wears);
+            h.assertTrue(player.getHealth() == 20 - burns, "burnt to " + player.getHealth() + " bareheaded, expected " + (20 - burns));
+
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+            player.setHealth(20);
+            for (int i = 0; i < 60; i++) aSecond(server, player);
+            h.assertTrue(player.getHealth() == 20, "burnt with the head and chest covered: " + player.getHealth());
+
+            h.setBlock(1, 4, 1, Blocks.STONE);
+            int was = sword.getDamageValue();
+            for (int i = 0; i < 30; i++) aSecond(server, player);
+            h.assertTrue(sword.getDamageValue() == was, "worn under a roof: " + was + " -> " + sword.getDamageValue());
+            ClimateEvent roofed = NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition()));
+            h.assertTrue(roofed.terms().isEmpty(), "wet under a roof " + roofed.terms());
+            h.setBlock(1, 4, 1, Blocks.AIR);
+
+            // A moment under the roof only stops the count: nine seconds out, one in, one out is ten out (at full strength).
+            if (strength >= 1) {
+                was = sword.getDamageValue();
+                for (int i = 0; i < 9; i++) aSecond(server, player);
+                h.setBlock(1, 4, 1, Blocks.STONE);
+                aSecond(server, player);
+                h.setBlock(1, 4, 1, Blocks.AIR);
+                h.assertTrue(sword.getDamageValue() == was, "worn within nine seconds out: " + was + " -> " + sword.getDamageValue());
+                aSecond(server, player);
+                h.assertTrue(sword.getDamageValue() == was + 1, "a moment under the roof started the count over: " + sword.getDamageValue());
+            }
+            JsonObject tooOften = JsonParser.parseString("{\"type\": \"apoc_raid:corrosion\", \"every\": 0.5}").getAsJsonObject();
+            h.assertTrue(DisasterEffect.CODEC.parse(JsonOps.INSTANCE, tooOften).isError(), "corrosion every half second was let through");
         } finally {
             stop(server);
             RaidTestPlayers.leave(player);

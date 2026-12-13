@@ -1,0 +1,8 @@
+{
+  "disaster": "apoc_raid:acid_rain",
+  "factor": 1.5,
+  "goods": [
+    {"item": "minecraft:leather_helmet"},
+    {"item": "minecraft:leather_chestplate"}
+  ]
+}

@@ -7,6 +7,7 @@ import dev.apoc.lib.data.Cost;
 import dev.apoc.lib.data.Costs;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.data.Rewards;
+import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.service.Wallet;
 import dev.apoc.trade.ApocTrade;
 import dev.apoc.trade.TradeClock;
@@ -18,6 +19,7 @@ import dev.apoc.trade.shelf.ShelfLedger;
 import dev.apoc.trade.shelf.ShelfMenu;
 import dev.apoc.trade.shelf.ShelfTrade;
 import dev.apoc.trade.shelf.ShelfView;
+import dev.apoc.trade.value.DisasterPrices;
 import dev.apoc.trade.wallet.TradeRewards;
 import dev.apoc.ui.Skins;
 import io.netty.buffer.Unpooled;
@@ -34,6 +36,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -45,6 +48,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -130,6 +134,52 @@ public final class ShelfTests {
     }
 
     /** As data: an offer of {@code count} of {@code item}, and {@code more}. */
+    /**
+     * While a disaster is on (warned of, on, or clearing) what it makes wanted costs more: the GameTest data doubles iron
+     * for a storm of its own. Calm again, as before; other disasters and other goods are left alone. A batch of its own:
+     * what is on is the server's.
+     */
+    @GameTest(template = EMPTY, batch = "trade_disaster_prices")
+    public static void disastersRaisePrices(GameTestHelper h) {
+        MinecraftServer server = h.getLevel().getServer();
+        ResourceLocation storm = ApocTrade.id("gametest/storm"), other = ApocTrade.id("gametest/other");
+        try {
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, other, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 1));
+            h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(18))), "iron dearer for another disaster");
+            for (DisasterEvent.Phase phase : List.of(DisasterEvent.Phase.WARNING, DisasterEvent.Phase.ACTIVE, DisasterEvent.Phase.EASING)) {
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.CALM, phase, 1));
+                h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(36))),
+                        "three ingots in the storm's " + phase + ": " + give(h, "", "minecraft:iron_ingot", 3).price());
+                h.assertTrue(give(h, "", "minecraft:bread", 1).price().equals(List.of(new Costs.Money(2))), "bread dearer in the storm");
+            }
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+            h.assertTrue(give(h, "", "minecraft:iron_ingot", 3).price().equals(List.of(new Costs.Money(18))), "iron still dear once calm");
+
+            // A shelf drawn before the prices changed is not bought from: the player sees the new ones first.
+            ServerPlayer player = TestPlayers.join(h);
+            try {
+                Wallet.get().deposit(player.getUUID(), 100, REASON);
+                ShelfMenu.open(player, RATIONS, Optional.empty(), Optional.empty(), List.of(), p -> true);
+                ShelfMenu menu = (ShelfMenu) player.containerMenu;
+                menu.refresh();
+                int drawn = menu.generation(), epoch = DisasterPrices.epoch();
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.CALM, DisasterEvent.Phase.WARNING, 2));
+                NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.WARNING, DisasterEvent.Phase.ACTIVE, 2));
+                h.assertTrue(DisasterPrices.epoch() == epoch + 1, "the prices changed " + (DisasterPrices.epoch() - epoch) + " times, not once");
+                h.assertTrue(menu.buy(drawn, "bread", 1).outcome() == ShelfTrade.Outcome.NO_SUCH_OFFER, "bought from a shelf drawn at the old prices");
+                menu.refresh();
+                ShelfTrade.Result again = menu.buy(menu.generation(), "bread", 1);
+                h.assertTrue(menu.generation() != drawn && again.outcome() == ShelfTrade.Outcome.BOUGHT, "from the shelf drawn again: " + again);
+            } finally {
+                TestPlayers.leave(player);
+            }
+        } finally {
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, storm, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+            NeoForge.EVENT_BUS.post(new DisasterEvent.PhaseChanged(server, other, DisasterEvent.Phase.EASING, DisasterEvent.Phase.CALM, 1));
+        }
+        h.succeed();
+    }
+
     private static Shelf.Offer give(GameTestHelper h, String more, String item, int count) {
         return TestPlayers.parse(h, Shelf.Offer.CODEC, "{" + more + "\"reward\": {\"type\": \"apoc:item\", \"item\": {\"id\": \"" + item + "\", \"count\": " + count + "}}}");
     }
