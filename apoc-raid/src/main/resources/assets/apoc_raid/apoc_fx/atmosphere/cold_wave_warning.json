@@ -1,0 +1,10 @@
+{
+  "grade": {"tint": "#EEF3FF", "saturation": 0.9},
+  "haze": {"color": "#DCE3EC", "visibility": 320, "falloff": 60, "sky": 0.45, "indoor": 6, "indoor_density": 0.5, "gust": 0.3,
+           "directional": 0.95, "directional_color": "#C4CFDC"},
+  "particles": [
+    {"shape": "flake", "color": "#F4F8FF", "alpha": 0.7, "size": [0.02, 0.05], "count": 500, "radius": 14, "fall": 0.8, "flutter": 0.6}
+  ],
+  "wind": {"speed": 2.5, "gust": 0.4, "gust_period": 180, "shake": 0.05},
+  "night": 0.2
+}
