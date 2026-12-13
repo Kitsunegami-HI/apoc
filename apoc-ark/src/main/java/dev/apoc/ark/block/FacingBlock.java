@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import dev.apoc.ark.cabin.CabinLifts;
 import dev.apoc.ark.chart.ChartTables;
 import dev.apoc.ark.ferry.FerryDesks;
+import dev.apoc.ark.ship.HullRepairs;
 import dev.apoc.ark.voyage.Fuel;
 import dev.apoc.ark.warehouse.DeliveryMenu;
 import dev.apoc.ark.warehouse.Warehouse;
@@ -182,6 +183,25 @@ public abstract class FacingBlock extends HorizontalDirectionalBlock {
         @Override
         protected void open(ServerPlayer player, BlockPos pos) {
             CabinLifts.open(player, pos);
+        }
+    }
+
+    /** The repair station ({@link HullRepairs}): used, it opens its screen, to see how the ark's modules stand and repair them. */
+    public static final class RepairStation extends FacingBlock {
+        public static final MapCodec<RepairStation> CODEC = simpleCodec(RepairStation::new);
+
+        public RepairStation(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        protected MapCodec<RepairStation> codec() {
+            return CODEC;
+        }
+
+        @Override
+        protected void open(ServerPlayer player, BlockPos pos) {
+            HullRepairs.open(player, pos);
         }
     }
 }

@@ -21,6 +21,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=jump: jumping off the ark and coming down on the surface, a picture every tick (JumpScenes).
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
 // -ParkScenes=cabins: the cabin lift and its screen, an empty T1, a T3 with things in it (CabinScenes).
+// -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
 neoForge {
     runs {
         client {

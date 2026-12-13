@@ -1,0 +1,8 @@
+{
+  "step": 5,
+  "cost": {
+    "type": "apoc:fallback",
+    "primary": {"type": "apoc:money", "amount": 100},
+    "fallback": {"type": "apoc:items", "ingredient": {"item": "minecraft:iron_ingot"}, "count": 3}
+  }
+}

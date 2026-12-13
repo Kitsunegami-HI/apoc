@@ -1,0 +1,181 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_ark:block/repair_station",
+    "all": "apoc_ark:block/repair_station"
+  },
+  "elements": [
+    {
+      "from": [1, 0, 1],
+      "to": [15, 1.5, 15],
+      "faces": {
+        "north": {
+          "uv": [2.75, 10.25, 6.25, 10.625],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [6.75, 10.25, 10.25, 10.625],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.75, 10.25, 14.25, 10.625],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.25, 11.75, 3.75, 12.125],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.25, 0.25, 3.75, 3.75],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [4.25, 0.25, 7.75, 3.75],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [2, 1.5, 3],
+      "to": [14, 10, 14],
+      "faces": {
+        "north": {
+          "uv": [3.75, 4.25, 6.75, 6.375],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7.25, 4.25, 10.25, 6.375],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.75, 4.25, 13.5, 6.375],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.25, 7.5, 3, 9.625],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.25, 4.25, 3.25, 7],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [4.5, 5, 2.9],
+      "to": [11.5, 5.5, 3],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [14, 11.75, 15.75, 11.875],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [1.5, 10, 2],
+      "to": [14.5, 11, 14.5],
+      "faces": {
+        "north": {
+          "uv": [7.75, 11.75, 11, 12],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7.75, 11.75, 11, 12],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [7.75, 11.75, 10.875, 12],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [7.75, 11.75, 10.875, 12],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [8.25, 0.25, 11.5, 3.375],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [12, 0.25, 15.25, 3.375],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [4, 11, 4],
+      "to": [12, 11.5, 8],
+      "faces": {
+        "north": {
+          "uv": [11.5, 11.75, 13.5, 11.875],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [11.5, 11.75, 13.5, 11.875],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0.25, 12.75, 1.25, 12.875],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.25, 12.75, 1.25, 12.875],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.25, 10.25, 2.25, 11.25],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [2, 11, 11],
+      "to": [14, 16, 13],
+      "faces": {
+        "north": {
+          "uv": [3.5, 7.5, 6.5, 8.75],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [7, 7.5, 10, 8.75],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [10.5, 7.5, 11, 8.75],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [11.5, 7.5, 12, 8.75],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [4.25, 11.75, 7.25, 12.25],
+          "texture": "#all",
+          "cullface": "up"
+        }
+      }
+    },
+    {
+      "from": [3, 11.5, 10.9],
+      "to": [13, 15.5, 10.9],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [12.5, 7.5, 15, 8.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

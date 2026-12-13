@@ -8,6 +8,8 @@ import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
+import dev.apoc.ark.ship.HullModule;
+import dev.apoc.ark.ship.HullModules;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.ark.voyage.Voyages;
 import dev.apoc.lib.data.Milestones;
@@ -243,6 +245,7 @@ public final class FerryBerth {
         Component no = from == null ? Component.translatable("apoc_ark.ferry.no_berth")
                 : surface == null || area == null ? Component.translatable("apoc_ark.pod.no_surface")
                 : name == null ? Component.translatable("apoc_ark.pod.safehouse_down")
+                : podBayDown(server, to) ? Component.translatable("apoc_ark.module.pod_bay_down_ferry")
                 : from.trip != null ? Component.translatable("apoc_ark.ferry.busy")
                 : !there(server, from) ? Component.translatable("apoc_ark.ferry.away")
                 : PodLaunches.refusal(player);
@@ -256,6 +259,11 @@ public final class FerryBerth {
         pad(surface, trip).ifPresent(p -> hold(surface, trip, p.beacon(), p.radius()));
         player.displayClientMessage(leavingIn(trip, COUNTDOWN), true);
         return true;
+    }
+
+    /** Whether going to {@code to} is refused because the pod bay is out of action: with it down, the ferry goes only to the camp. */
+    private static boolean podBayDown(MinecraftServer server, ResourceLocation to) {
+        return to.equals(SAFEHOUSE) && !HullModules.working(server, HullModule.POD_BAY);
     }
 
     /** What the place is called; null for a safehouse that is not on, or not under the ark. */
@@ -298,6 +306,10 @@ public final class FerryBerth {
         LandingArea area = LandingArea.current(server).orElse(null);
         if (surface == null || area == null || name(server, trip.to, trip.target) == null) {
             callOff(server, berth, Component.translatable("apoc_ark.pod.safehouse_down"));
+            return;
+        }
+        if (podBayDown(server, trip.to)) {
+            callOff(server, berth, Component.translatable("apoc_ark.module.pod_bay_down_ferry"));
             return;
         }
         boolean waits = trip.held.stream().anyMatch(c -> surface.getChunkSource().getChunkNow(c.x, c.z) == null);

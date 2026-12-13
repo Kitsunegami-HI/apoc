@@ -28,7 +28,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
  *
  * <ul>
  *   <li>{@code respawnAboard}: a player with no valid respawn point respawns aboard, in the infirmary, or the arrivals
- *   hall while the infirmary is out of action ({@link ArkQueryImpl#INFIRMARY}). Valid means set, its block still
+ *   hall while the infirmary is out of action ({@link ArkQueryImpl#INFIRMARY}). One whose own respawn point is a bed in
+ *   the infirmary respawns in the arrivals hall too while it is out of action, whether or not this rule is on. Valid means set, its block still
  *   there (vanilla's check: a bed, an anchor with charge, or a free spot for a forced one), and in one of the ark's
  *   dimensions; aboard, only the infirmary's beds set one ({@link ArkRules}). A bed on the surface does not count.
  *   Only respawning after death: the way out of the End (through the exit portal, after the credits) goes where vanilla
@@ -65,14 +66,28 @@ public final class ArkRespawns {
     /** Late, and only if nobody has moved the respawn already: another mod's choice stands. */
     @SubscribeEvent(priority = EventPriority.LOW)
     static void onRespawnPosition(PlayerRespawnPositionEvent event) {
-        if (!ArkConfig.aboard().respawnAboard() || event.isFromEndFight() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.isFromEndFight() || !(event.getEntity() instanceof ServerPlayer player)) return;
         DimensionTransition original = event.getOriginalDimensionTransition();
-        if (event.getDimensionTransition() != original || validRespawnAboard(player, original)) return;
-        ServerLevel ark = ArkDimension.level(player.server);
-        Optional<ArkState.Spot> spot = respawnSpot(player.server);
-        if (ark == null || spot.isEmpty()) return;
-        event.setDimensionTransition(new DimensionTransition(ark, Vec3.atBottomCenterOf(spot.get().pos()), Vec3.ZERO, spot.get().yaw(), 0,
+        if (event.getDimensionTransition() != original) return;
+        // A bed in an infirmary out of action takes nobody in, whether or not respawnAboard is on: the arrivals hall instead.
+        if (validRespawnAboard(player, original) && inInfirmary(player) && !HullModules.working(player.server, HullModule.INFIRMARY)) {
+            ArkState.get(player.server).spot(ArkPoint.ARRIVALS).ifPresent(arrivals -> respawnAt(event, original, arrivals));
+            return;
+        }
+        if (!ArkConfig.aboard().respawnAboard() || validRespawnAboard(player, original)) return;
+        respawnSpot(player.server).ifPresent(spot -> respawnAt(event, original, spot));
+    }
+
+    private static void respawnAt(PlayerRespawnPositionEvent event, DimensionTransition original, ArkState.Spot spot) {
+        ServerLevel ark = ArkDimension.level(((ServerPlayer) event.getEntity()).server);
+        if (ark == null) return;
+        event.setDimensionTransition(new DimensionTransition(ark, Vec3.atBottomCenterOf(spot.pos()), Vec3.ZERO, spot.yaw(), 0,
                 original.missingRespawnBlock(), original.postDimensionTransition()));
+    }
+
+    /** Whether {@code player}'s respawn point is in the infirmary. */
+    private static boolean inInfirmary(ServerPlayer player) {
+        return player.getRespawnPosition() != null && ArkState.get(player.server).inInfirmary(player.getRespawnDimension(), player.getRespawnPosition());
     }
 
     /** Whether {@code player} respawns at a point of their own aboard: set, still there, in an ark dimension. */
@@ -83,7 +98,10 @@ public final class ArkRespawns {
                 && original.newLevel().dimension().equals(player.getRespawnDimension());
     }
 
-    /** Where a player with no valid respawn point respawns: the infirmary if it works, otherwise the arrivals hall. */
+    /**
+     * Where a player with no valid respawn point respawns: the infirmary if it works, otherwise the arrivals hall. Empty
+     * without a hull in the ark's dimension.
+     */
     public static Optional<ArkState.Spot> respawnSpot(MinecraftServer server) {
         if (ArkDimension.level(server) == null) return Optional.empty();
         ArkState state = ArkState.get(server);

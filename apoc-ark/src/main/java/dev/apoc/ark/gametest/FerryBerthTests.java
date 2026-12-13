@@ -19,6 +19,8 @@ import dev.apoc.ark.ship.ArkHull;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkState;
 import dev.apoc.ark.ship.ArkTravel;
+import dev.apoc.ark.ship.HullModule;
+import dev.apoc.ark.ship.HullModules;
 import dev.apoc.ark.ship.Safehouses;
 import dev.apoc.lib.event.LandingEvent;
 import dev.apoc.lib.event.PickupEvent;
@@ -406,6 +408,14 @@ public final class FerryBerthTests {
                     players.add(atTheBerth(h, 0, 0));
                     h.assertFalse(FerryBerth.depart(players.getFirst(), 0, FerryBerth.SAFEHOUSE, generator), "it left for a safehouse that is not on");
                     ON.add(safehouse);
+                    // With the pod bay out of action the ferry goes to the camp only.
+                    MinecraftServer server = h.getLevel().getServer();
+                    HullModules.set(server, HullModule.POD_BAY, 0);
+                    try {
+                        h.assertFalse(FerryBerth.depart(players.getFirst(), 0, FerryBerth.SAFEHOUSE, generator), "it left for a safehouse with the pod bay down");
+                    } finally {
+                        HullModules.set(server, HullModule.POD_BAY, HullModules.FULL);
+                    }
                     h.assertTrue(FerryBerth.depart(players.getFirst(), 0, FerryBerth.SAFEHOUSE, generator), "it did not leave for the safehouse");
                 })
                 .thenExecuteAfter(FerryBerth.COUNTDOWN / 2, () -> ON.clear())

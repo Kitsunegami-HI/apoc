@@ -1,0 +1,6 @@
+{
+  "values": [
+    {"id": "apoc_medical:surgery_bed", "required": false},
+    {"id": "apoc_medical:folding_surgery_bed", "required": false}
+  ]
+}

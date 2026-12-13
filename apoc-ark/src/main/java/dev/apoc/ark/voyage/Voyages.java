@@ -7,6 +7,8 @@ import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.ship.ArkDimension;
 import dev.apoc.ark.ship.ArkPlaces;
+import dev.apoc.ark.ship.HullModule;
+import dev.apoc.ark.ship.HullModules;
 import dev.apoc.fx.Atmosphere;
 import dev.apoc.fx.AtmosphereOptions;
 import io.netty.buffer.ByteBuf;
@@ -144,6 +146,8 @@ public final class Voyages {
         LandingArea here = LandingArea.current(server).orElse(null);
         if (here == null) return Order.refused("apoc_ark.command.landing.none");
         if (ArkVoyage.get(server).plan(ship).isPresent()) return Order.refused("apoc_ark.voyage.already");
+        // Not even the captain sails without an engine.
+        if (!HullModules.working(server, HullModule.ENGINE)) return Order.refused("apoc_ark.module.engine_down");
         LandingArea there = LandingArea.around(ship.surface(), x, z, ship.landingRadius());
         if (there.centerX() == here.centerX() && there.centerZ() == here.centerZ()) return Order.refused("apoc_ark.voyage.already_there");
         ArkConfig.Voyage config = ArkConfig.voyage();
