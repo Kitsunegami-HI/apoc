@@ -1,18 +1,68 @@
 {
-  "apoc_guns:steel_helmet": {
+  "apoc_guns:bump_helmet": {
+    "class": 2,
+    "points": 26,
+    "blunt": 0.44
+  },
+  "apoc_guns:riot_helmet": {
     "class": 2,
     "points": 30,
+    "blunt": 0.42
+  },
+  "apoc_guns:steel_helmet": {
+    "class": 2,
+    "points": 36,
     "blunt": 0.4
   },
   "apoc_guns:kevlar_helmet": {
     "class": 3,
     "points": 40,
-    "blunt": 0.35
+    "blunt": 0.34
+  },
+  "apoc_guns:press_helmet": {
+    "class": 3,
+    "points": 46,
+    "blunt": 0.36
+  },
+  "apoc_guns:6b47_helmet": {
+    "class": 3,
+    "points": 44,
+    "blunt": 0.3
   },
   "apoc_guns:combat_helmet": {
     "class": 4,
     "points": 50,
     "blunt": 0.3
+  },
+  "apoc_guns:exfil_helmet": {
+    "class": 4,
+    "points": 46,
+    "blunt": 0.24
+  },
+  "apoc_guns:mich_helmet": {
+    "class": 4,
+    "points": 52,
+    "blunt": 0.28
+  },
+  "apoc_guns:zsh_helmet": {
+    "class": 4,
+    "points": 56,
+    "blunt": 0.22
+  },
+  "apoc_guns:bastion_helmet": {
+    "class": 5,
+    "points": 45,
+    "blunt": 0.16
+  },
+  "apoc_guns:altyn_helmet": {
+    "class": 5,
+    "points": 58,
+    "blunt": 0.15
+  },
+  "apoc_guns:maska_helmet": {
+    "class": 5,
+    "points": 64,
+    "blunt": 0.2
   },
   "apoc_guns:soft_vest": {
     "class": 2,

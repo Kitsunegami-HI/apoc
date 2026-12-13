@@ -72,7 +72,13 @@ public final class ArmourGameTests {
         return new ItemStack(ApocGuns.ARMOUR.get(index).get());
     }
 
-    private static final int STEEL = 0, COMBAT = 2, SOFT = 3, JPC = 9, CARRIER = 10, IOTV = 13, HEAVY = 14;
+    private static ItemStack piece(String id) {
+        return new ItemStack(ApocGuns.ARMOUR.stream()
+                .map(h -> h.get())
+                .filter(item -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).getPath().equals(id))
+                .findFirst()
+                .orElseThrow());
+    }
 
     /** A bullet of {@code gun}'s, just fired, into a husk wearing {@code worn}, a step ahead, {@code height} up it and {@code side} to its right. */
     private static Hit shoot(GameTestHelper h, String gun, double height, double side, Map<EquipmentSlot, ItemStack> worn) {
@@ -144,7 +150,7 @@ public final class ArmourGameTests {
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void stoppedIsABlow(GameTestHelper h) {
         Hit bare = shoot(h, NINE, CHEST, 0, BARE);
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier));
         h.assertTrue(bare.bullet(), "bare, it took " + bare.kinds());
         h.assertTrue(hit.only(Ballistics.BLUNT.location()), "in a plate carrier, it took " + hit.kinds());
@@ -157,7 +163,7 @@ public final class ArmourGameTests {
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void throughDoesAll(GameTestHelper h) {
         Hit bare = shoot(h, RIFLE, CHEST, 0, BARE);
-        ItemStack vest = piece(SOFT);
+        ItemStack vest = piece("soft_vest");
         Hit hit = shoot(h, RIFLE, CHEST, 0, wearing(EquipmentSlot.CHEST, vest));
         h.assertTrue(hit.bullet(), "it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost());
@@ -169,7 +175,7 @@ public final class ArmourGameTests {
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void notTheArms(GameTestHelper h) {
         Hit bare = shoot(h, NINE, CHEST, ARM, BARE);
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         Hit hit = shoot(h, NINE, CHEST, ARM, wearing(EquipmentSlot.CHEST, carrier));
         h.assertTrue(hit.bullet(), "it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost());
@@ -183,21 +189,33 @@ public final class ArmourGameTests {
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void helmetsCoverTheHead(GameTestHelper h) {
         Hit body = shoot(h, NINE, CHEST, 0, BARE);
-        ItemStack helmet = piece(COMBAT);
+        ItemStack helmet = piece("combat_helmet");
         Hit head = shoot(h, NINE, HEAD, 0, wearing(EquipmentSlot.HEAD, helmet));
         h.assertTrue(head.only(Ballistics.BLUNT.location()), "on the head it took " + head.kinds());
         near(h, "it lost", head.lost(), body.lost() * 0.3);
-        Hit chest = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.HEAD, piece(COMBAT)));
+        Hit chest = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.HEAD, piece("combat_helmet")));
         h.assertTrue(chest.bullet(), "on the chest it took " + chest.kinds());
         near(h, "on the chest it lost", chest.lost(), body.lost());
         done(h, body, head, chest);
+    }
+
+    /** Class 5 titanium helmets (Altyn) stop 5.56 rifle headshots cleanly with minimal blunt trauma and no headshot multiplier. */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void heavyHelmetsStopRifleHeadshots(GameTestHelper h) {
+        Hit rifleChest = shoot(h, RIFLE, CHEST, 0, BARE);
+        ItemStack altyn = piece("altyn_helmet");
+        Hit head = shoot(h, RIFLE, HEAD, 0, wearing(EquipmentSlot.HEAD, altyn));
+        h.assertTrue(head.only(Ballistics.BLUNT.location()), "on the head Altyn took " + head.kinds());
+        near(h, "Altyn blunt", head.lost(), rifleChest.lost() * 0.15);
+        h.assertTrue(altyn.has(ApocGuns.WEAR), "Altyn did not wear on stopped rifle headshot");
+        done(h, rifleChest, head);
     }
 
     /** Worn through, it does nothing against bullets. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void wornThroughIsNothing(GameTestHelper h) {
         Hit bare = shoot(h, NINE, CHEST, 0, BARE);
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         carrier.set(ApocGuns.WEAR, new Wear(0, 1));
         Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier));
         h.assertTrue(hit.bullet(), "it took " + hit.kinds());
@@ -234,7 +252,7 @@ public final class ArmourGameTests {
         Map<EquipmentSlot, ItemStack> shield = wearing(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
         Hit past = shoot(h, MP7, CHEST, 0, shield, EntityType.HUSK, false);
         Map<EquipmentSlot, ItemStack> both = wearing(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         both.put(EquipmentSlot.CHEST, carrier);
         Hit hit = shoot(h, MP7, CHEST, 0, both, EntityType.HUSK, false);
         h.assertTrue(past.lost() > 0 && past.bullet(), "past the shield alone it lost " + past.lost() + " to " + past.kinds());
@@ -247,7 +265,7 @@ public final class ArmourGameTests {
     /** A hit that is refused (no PvP, say) wears no armour, and does not ring. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void aRefusedHitWearsNothing(GameTestHelper h) {
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier), EntityType.HUSK, true);
         h.assertTrue(hit.lost() == 0 && hit.only(Ballistics.BLUNT.location()), "it lost " + hit.lost() + " to " + hit.kinds());
         h.assertTrue(!carrier.has(ApocGuns.WEAR), "the plate wore");
@@ -257,7 +275,7 @@ public final class ArmourGameTests {
     /** What TaCZ hits as something else than a bullet (an enderman, by magic, which it does not dodge) armour has nothing to do with. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void notABulletToIt(GameTestHelper h) {
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         Hit hit = shoot(h, NINE, CHEST, 0, wearing(EquipmentSlot.CHEST, carrier), EntityType.ENDERMAN, false);
         h.assertTrue(!hit.kinds().contains(Ballistics.BLUNT.location()) && hit.lost() > 0, "it lost " + hit.lost() + " to " + hit.kinds());
         h.assertTrue(!carrier.has(ApocGuns.WEAR), "the plate wore");
@@ -327,7 +345,7 @@ public final class ArmourGameTests {
     /** Armour wears as guns do, and is repaired by what repairs armour, not by what repairs guns; a gun not by that. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void repairs(GameTestHelper h) {
-        ItemStack carrier = piece(CARRIER);
+        ItemStack carrier = piece("plate_carrier");
         GunWear wear = GunWear.get();
         h.assertTrue(wear.wears(carrier) && !carrier.isDamageableItem() && !carrier.isRepairable(), "it does not wear as guns do");
         wear.wearTo(carrier, 0.5);
@@ -346,7 +364,7 @@ public final class ArmourGameTests {
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void chestOnlyLeavesAbdomenBare(GameTestHelper h) {
         Hit bareAbdomen = shoot(h, NINE, 0.45, 0, BARE);
-        ItemStack jpc = piece(JPC);
+        ItemStack jpc = piece("jpc_carrier");
         Hit abdomen = shoot(h, NINE, 0.45, 0, wearing(EquipmentSlot.CHEST, jpc));
         h.assertTrue(abdomen.bullet(), "on the abdomen JPC took " + abdomen.kinds());
         near(h, "on the abdomen it lost", abdomen.lost(), bareAbdomen.lost());
@@ -359,8 +377,8 @@ public final class ArmourGameTests {
     /** Full-protection heavy armours with pauldrons cover the arms as well as the torso. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void heavyArmorCoversArms(GameTestHelper h) {
-        for (int index : new int[] {IOTV, HEAVY}) {
-            ItemStack armor = piece(index);
+        for (String id : new String[] {"iotv_armor", "heavy_armor"}) {
+            ItemStack armor = piece(id);
             Hit arm = shoot(h, NINE, CHEST, ARM, wearing(EquipmentSlot.CHEST, armor));
             h.assertTrue(arm.only(Ballistics.BLUNT.location()), armor + " on arm took " + arm.kinds());
             h.assertTrue(armor.has(ApocGuns.WEAR), armor + " did not wear on arm hit");
@@ -371,16 +389,16 @@ public final class ArmourGameTests {
     /** Each piece is in the data, of the class the plan gives it, and worn where it should be. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void thePieces(GameTestHelper h) {
-        int[] classes = {2, 3, 4, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5};
+        int[] classes = {2, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5};
         for (int i = 0; i < classes.length; i++) {
             ItemStack stack = piece(i);
             Optional<Armours.Protection> protection = Armours.of(stack);
             h.assertTrue(protection.isPresent() && protection.get().level() == classes[i] && protection.get().points() > 0, stack + " is " + protection);
             EquipmentSlot slot = Armours.slotOf(stack);
-            h.assertTrue(slot == (i < 3 ? EquipmentSlot.HEAD : EquipmentSlot.CHEST), stack + " is worn on the " + slot);
+            h.assertTrue(slot == (i < 13 ? EquipmentSlot.HEAD : EquipmentSlot.CHEST), stack + " is worn on the " + slot);
             h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
         }
-        h.assertTrue(piece(STEEL).getItem() instanceof net.minecraft.world.item.ArmorItem, "not armour");
+        h.assertTrue(piece("steel_helmet").getItem() instanceof net.minecraft.world.item.ArmorItem, "not armour");
         h.succeed();
     }
 }

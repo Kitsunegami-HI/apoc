@@ -117,9 +117,19 @@ public final class ApocGuns {
     public static final DeferredItem<MagazineItem> MAGAZINE = ITEMS.register("magazine", MagazineItem::new);
     /** Helmets and body armour; against bullets as their class says (data, {@code apoc_guns/armour}). */
     public static final List<DeferredItem<ArmourItem>> ARMOUR = List.of(
+            armour("bump_helmet", ArmorItem.Type.HELMET, 1),
+            armour("riot_helmet", ArmorItem.Type.HELMET, 2),
             armour("steel_helmet", ArmorItem.Type.HELMET, 2),
             armour("kevlar_helmet", ArmorItem.Type.HELMET, 2),
+            armour("press_helmet", ArmorItem.Type.HELMET, 2),
+            armour("6b47_helmet", ArmorItem.Type.HELMET, 3),
             armour("combat_helmet", ArmorItem.Type.HELMET, 3),
+            armour("exfil_helmet", ArmorItem.Type.HELMET, 3),
+            armour("mich_helmet", ArmorItem.Type.HELMET, 3),
+            armour("zsh_helmet", ArmorItem.Type.HELMET, 3),
+            armour("bastion_helmet", ArmorItem.Type.HELMET, 3),
+            armour("altyn_helmet", ArmorItem.Type.HELMET, 4),
+            armour("maska_helmet", ArmorItem.Type.HELMET, 4),
             armour("soft_vest", ArmorItem.Type.CHESTPLATE, 3),
             armour("module_3m", ArmorItem.Type.CHESTPLATE, 2),
             armour("6b2_vest", ArmorItem.Type.CHESTPLATE, 4),
@@ -152,7 +162,7 @@ public final class ApocGuns {
                 })
                 .build());
         TABS.register("armor", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.armor"))
-                .icon(() -> new ItemStack(ARMOUR.get(10).get()))
+                .icon(() -> new ItemStack(ARMOUR.get(20).get()))
                 .displayItems((parameters, out) -> ARMOUR.forEach(out::accept))
                 .build());
     }

@@ -1,9 +1,9 @@
-"""apoc-guns' armour (M3.5): three helmets (64x32 vanilla layers) and twelve iconic body armors
-across ballistic classes 2 to 5 (16x16 icons + 2x fine 3D HumanoidModels on 128x128 sheets).
+"""apoc-guns' armour (M3.5): thirteen ballistic helmets and twelve body armors across classes 2 to 5
+(16x16 icons + 2x fine 3D HumanoidModels on 128x128 sheets).
 
-Every 3D body armor is authored in ``partmodel.Model`` at 2x player resolution (1 unit = 0.5 vanilla pixel = 1/32 block)
-so SAPI/Granit plates, skeletal cummerbunds, standing collars, groin aprons, and shoulder pauldrons read with crisp
-tactical silhouette and zero z-fighting against the outer skin jacket/sleeves.
+Every worn model is authored in ``partmodel.Model`` at 2x player resolution (1 unit = 0.5 vanilla pixel = 1/32 block)
+so helmets clear the player's outer hair layer and apoc-optics NVG straps while SAPI/Granit plates, cummerbunds,
+collars, pauldrons, visors, headsets and face shields read with crisp silhouette and zero coplanar z-fighting.
 """
 from __future__ import annotations
 
@@ -33,6 +33,48 @@ def legend(body: Ramp, **extra: Colour) -> dict[str, Colour]:
 
 
 # --- Icons (16x16) ----------------------------------------------------------------------------------------------------
+
+def bump_helmet() -> Canvas:
+    return art("""
+................
+................
+................
+.....cdMMdc.....
+...cddeMMeddc...
+..cddeffffeedc..
+..ddeeffffeedd..
+.cdSSSSSSSSSSdc.
+.cdde..dd..eedc.
+..cdddddddddddc.
+...k........k...
+....k......k....
+.....kkkkkk.....
+................
+................
+................
+""", legend(BLACK, M=P.IRON[4], S=P.IRON[3], k=BLACK[2]))
+
+
+def riot_helmet() -> Canvas:
+    return art("""
+................
+................
+......gggg......
+....cdddddddc...
+...cdeeeeeeedc..
+..cddeffffeeddc.
+..cdGGGGGGGGddc.
+..cdGffffffGdcc.
+..cdGGGGGGGGdcc.
+..bcddddddddccb.
+..bbccccccccbbb.
+..kkbbbbbbbbkk..
+....k......k....
+.....kkkkkk.....
+................
+................
+""", legend(OFFWHITE, g=BLACK[3], G=PRESS_BLUE[4], k=BLACK[2]))
+
 
 def steel_helmet() -> Canvas:
     return art("""
@@ -64,16 +106,58 @@ def kevlar_helmet() -> Canvas:
 ...cdeeeeeedc...
 ..cdeeffeeeedc..
 ..ddeffeeeeedd..
-.cdeeeeeeeeeedc.
-.cKKKKKKKKKKKKc.
-.cdeeeeeeeeeedc.
-.bdeeedccdeeedb.
-.bdeeb....beedb.
+.cGGGGGGGGGGGGc.
+.cGGkkGGGGkkGGc.
+.cddddddddddddc.
+.bddddbccbddddb.
 ..bdb......bdb..
 ...k........k...
 ....kkkkkkkk....
 ................
-""", legend(COYOTE, K=P.OLIVE[2], k=STRAP[2]))
+................
+""", legend(P.NAVY, G=P.IRON[4], k=BLACK[1]))
+
+
+def press_helmet() -> Canvas:
+    return art("""
+................
+................
+................
+.....cddddc.....
+...cdeeeeeedc...
+..cWWWWWWWWWWc..
+..cWkWWkWkWkWc..
+..cWWWWWWWWWWc..
+.cdeeeeeeeeeedc.
+.bddddbccbddddb.
+.bddddb..bddddb.
+..bdb......bdb..
+...k........k...
+....kkkkkkkk....
+................
+................
+""", legend(PRESS_BLUE, W=WHITE[6], k=BLACK[2]))
+
+
+def _6b47_helmet() -> Canvas:
+    return art("""
+................
+................
+......mMMm......
+....cdMMMMdc....
+...cddeMMeedc...
+..cdEefffeEedc..
+..ddeeefffeeedd.
+.cSSdeeeeeedSSc.
+.cddeEddddEeedc.
+.bddddb..bddddb.
+..bdb......bdb..
+...k........k...
+....kkkkkkkk....
+................
+................
+................
+""", legend(EMR, E=P.OLIVE[3], M=P.OLIVE[2], m=P.OLIVE[1], S=P.IRON[3], k=EMR[0]))
 
 
 def combat_helmet() -> Canvas:
@@ -86,15 +170,141 @@ def combat_helmet() -> Canvas:
 ..cdeeffeeeedc..
 ..ddeffeeeeedd..
 .cSssssssssssSc.
-.cdeeeeeeeeeedc.
-.cdeeeeeeeeeedc.
-.bdeeb....beedb.
-.bddb......bddb.
+.cdddccccccdddc.
+.bdddCCCCCCdddb.
+.bdddCCCCCCdddb.
 ..k..........k..
 ...k........k...
 ....kkkkkkkk....
 ................
-""", legend(P.CHARCOAL, M=P.IRON[4], m=P.IRON[2], S=P.IRON[5], s=P.IRON[3], k=STRAP[1]))
+................
+""", legend(P.CHARCOAL, M=P.IRON[4], m=P.IRON[2], S=P.IRON[5], s=P.IRON[3], C=BLACK[3], k=STRAP[1]))
+
+
+def exfil_helmet() -> Canvas:
+    return art("""
+................
+................
+......kmmk......
+....cdMMMMdc....
+...cddeMMeddc...
+..cdeeffffeedc..
+..ddeeffffeedd..
+.ckkkkkkkkkkkkc.
+.cddeCCCCCCeedc.
+.bddeCCCCCCeedb.
+..kk........kk..
+...k........k...
+....kkkkkkkk....
+................
+................
+................
+""", legend(MC_TAN, M=BLACK[3], m=BLACK[2], k=BLACK[2], C=COYOTE[2]))
+
+
+def mich_helmet() -> Canvas:
+    return art("""
+................
+................
+.......mm.......
+.....cdMMdc.....
+...cdeeeeeedc...
+..cdeeffeeeedc..
+..cKKKKKKKKKKc..
+.cdeeeeeeeeeedc.
+.cddddddddddddc.
+.bddddbccbddddb.
+..bdb......bdb..
+...k........k...
+....kkkkkkkk....
+................
+................
+................
+""", legend(COYOTE, M=BLACK[3], m=BLACK[2], K=P.OLIVE[2], k=STRAP[2]))
+
+
+def zsh_helmet() -> Canvas:
+    return art("""
+................
+................
+.....cccccc.....
+...cddddddddc...
+..cdeeeeeeeedc..
+..cdGGGGGGGGdc..
+.cdGGggggggGGdc.
+.cdGGGGGGGGGGdc.
+.bSSddddddddSSb.
+.bdddb....bdddb.
+..kddb....bddk..
+...k........k...
+....kkkkkkkk....
+................
+................
+................
+""", legend(FORTRESS, G=P.IRON[5], g=PRESS_BLUE[2], S=P.IRON[4], k=BLACK[2]))
+
+
+def bastion_helmet() -> Canvas:
+    return art("""
+................
+.....cccccc.....
+....cCCCCCCc....
+...cCMMMMMMCc...
+..cdCMMMMMMCdc..
+..ddeffffffedd..
+.cSSddddddddSSc.
+.cdddCCCCCCdddc.
+.bdddCCCCCCdddb.
+..k..........k..
+...k........k...
+....kkkkkkkk....
+................
+................
+................
+................
+""", legend(DESERT, C=COYOTE[1], M=BLACK[3], S=P.IRON[4], k=COYOTE[2]))
+
+
+def altyn_helmet() -> Canvas:
+    return art("""
+................
+.....cccccc.....
+...cddddddddc...
+..cdeeeeeeeedc..
+..cdccccccccdc..
+.ccddccccccddcc.
+.bbddGGGGGGddbb.
+.KbddGGggGGddb..
+.Kbdccccccccdb..
+.Kbdccccccccdb..
+..bdccccccccdb..
+...bccddddccb...
+....bbbbbbbb....
+................
+................
+................
+""", legend(P.OLIVE, G=BLACK[1], g=PRESS_BLUE[1], K=BLACK[2]))
+
+
+def maska_helmet() -> Canvas:
+    return art("""
+................
+.....cccccc.....
+...cddddddddc...
+..cdeeeeeeeedc..
+..cdccccccccdc..
+.ccddddddddddcc.
+.bbddccccccddbb.
+.bbdcGGGGGGcdbb.
+.bbcddddddddcbb.
+.bbcddddddddcbb.
+..bcddddddddcb..
+...bccccccccb...
+....bbbbbbbb....
+................
+................
+................
+""", legend(FORTRESS, G=BLACK[0]))
 
 
 def soft_vest() -> Canvas:
@@ -355,9 +565,19 @@ def _make_icon(fn, name: str):
 
 
 ICONS = (
+    bump_helmet,
+    riot_helmet,
     steel_helmet,
     kevlar_helmet,
+    press_helmet,
+    _make_icon(_6b47_helmet, '6b47_helmet'),
     combat_helmet,
+    exfil_helmet,
+    mich_helmet,
+    zsh_helmet,
+    bastion_helmet,
+    altyn_helmet,
+    maska_helmet,
     soft_vest,
     _make_icon(module_3m, 'module_3m'),
     _make_icon(_6b2_vest, '6b2_vest'),
@@ -371,62 +591,6 @@ ICONS = (
     iotv_armor,
     heavy_armor,
 )
-
-
-# --- Vanilla 64x32 Helmets --------------------------------------------------------------------------------------------
-
-def box_sheet(c: Canvas, u: int, v: int, w: int, h: int, d: int, paint) -> None:
-    """A cuboid's six faces, where vanilla has them; paint(face, i, j, w, h) gives a colour or None."""
-    for face, x0, y0, fw, fh in (('up', u + d, v, w, d), ('down', u + d + w, v, w, d), ('right', u, v + d, d, h), ('front', u + d, v + d, w, h),
-                                 ('left', u + d + w, v + d, d, h), ('back', u + 2 * d + w, v + d, w, h)):
-        for j in range(fh):
-            for i in range(fw):
-                col = paint(face, i, j, fw, fh)
-                if col:
-                    c.put(x0 + i, y0 + j, col)
-
-
-def shade_sheet(body: Ramp, face: str, i: int, j: int, key: str, base: int = 4) -> Colour:
-    n = base + (face == 'up') - (face == 'down') - (face == 'back') - (face in ('left', 'right') and i == 0)
-    n += (h01('armour', key, face, i, j) > 0.9) - (h01('armour', key, face, i, j) < 0.08)
-    return body[max(0, min(len(body.hexes) - 1, n))]
-
-
-def helmet_sheet(name: str, body: Ramp, low: int, brow: int, band=None, rails=None, shroud: bool = False) -> Canvas:
-    c = Canvas(64, 32)
-
-    def shell(face, i, j, w, h):
-        if face == 'down':
-            return None
-        if face == 'up':
-            return shade_sheet(body, face, i, j, name)
-        edge = brow if face == 'front' else low
-        if j > edge:
-            return None
-        if j == edge:
-            return body[2]
-        if band is not None and j == edge - 2:
-            return band
-        if rails is not None and face in ('left', 'right') and j == edge - 1 and 1 <= i <= w - 2:
-            return rails[i % 2]
-        return shade_sheet(body, face, i, j, name)
-
-    box_sheet(c, 0, 0, 8, 8, 8, shell)
-    if shroud:
-        def mount(face, i, j, w, h):
-            if face == 'front' and i in (3, 4) and j in (0, 1):
-                return P.IRON[4 if j == 0 else 2]
-            return None
-        box_sheet(c, 32, 0, 8, 8, 8, mount)
-    return c
-
-
-def helmets_worn() -> dict[str, Canvas]:
-    return {
-        'steel_helmet': helmet_sheet('steel_helmet', P.OLIVE, low=4, brow=1),
-        'kevlar_helmet': helmet_sheet('kevlar_helmet', COYOTE, low=5, brow=1, band=P.OLIVE[2]),
-        'combat_helmet': helmet_sheet('combat_helmet', P.CHARCOAL, low=3, brow=1, rails=(P.IRON[5], P.IRON[3]), shroud=True),
-    }
 
 
 # --- 3D Body Armour Surfaces (2x fine texel space) -------------------------------------------------------------------
@@ -620,6 +784,282 @@ def _groin(m: Model, body: Part, tiers: list[tuple[int, float, float]], paint, *
     for idx, (hw, up_lo, up_hi) in enumerate(tiers):
         faces = FACES if idx == 0 else ('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH')
         m.box(flap, (-hw, hw), (up_lo, up_hi), (z_front, z_back), paint, faces=faces)
+
+
+# --- Shared 3D Helmet Building Blocks & 13 Iconic Helmets (2x fine space) ---------------------------------------------
+
+def _helmet_shell(m: Model, head: Part, paint, *, up_brow: float = 11.5, up_nape: float = 3.0, up_ear: float = 5.0,
+                  ear_d: int = 11, crown_paint=None, crown_h: float = 1.0, flare_ear: bool = False) -> None:
+    """Open-face ballistic helmet dome, nape guard, and ear cut clearing both outer hair and NVG headstraps."""
+    _box(m, head, (-10, 10), (up_brow, 17.5), (-10, 10), paint, grow=0.06)
+    m.box(head, (-9, 9), (17.56, 17.56 + crown_h), (-9, 9), crown_paint or paint,
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    top_seam = round(up_brow - 0.06, 4)
+    m.box(head, (-10, 10), (up_nape, top_seam), (9.06, 10.06), paint, faces=('UP', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    m.box(head, (9.06, 10.06), (up_ear, top_seam), (9.06 - ear_d, 9.06), paint,
+          faces=('UP', 'WEST', 'NORTH', 'EAST'), both=True)
+    if flare_ear:
+        ear_top = min(round(top_seam - 0.5, 4), 10.0)
+        m.box(head, (10.06, 11.06), (up_ear + 0.5, ear_top), (9.06 - ear_d + 1, 8.06), paint,
+              faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+
+
+def _shroud(m: Model, head: Part, paint, *, up_lo: float = 12.2, up_hi: float = 15.4, z_back: float = -10.06) -> None:
+    m.box(head, (-2, 2), (up_lo, up_hi), (z_back - 1.0, z_back), paint, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+
+
+def _arc_rails(m: Model, head: Part, paint, *, up_lo: float = 12.2, up_hi: float = 14.6,
+               z0: float = -7.94, z1: float = 3.06) -> None:
+    m.box(head, (10.06, 11.06), (up_lo, up_hi), (z0, z1), paint,
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+
+
+def _chinstrap(m: Model, head: Part, paint, *, up_lo: float = -0.5, up_hi: float = 4.0) -> None:
+    m.box(head, (9.08, 10.08), (up_lo, up_hi), (-6.0, -4.0), paint, both=True)
+
+
+def _ear_cups(m: Model, head: Part, paint, mic_paint=None) -> None:
+    """ComTac-style tactical headset cups recessed inside a high-cut ear cutout."""
+    m.box(head, (9.08, 11.08), (3.2, 8.0), (-3.5, 1.5), paint, both=True)
+    if mic_paint is not None:
+        mic = m.child(head, (10.2, -3.5, -2.5), (0.18, -0.35, 0))
+        m.box(mic, (9.5, 10.5), (2.5, 3.5), (-8.5, -2.5), mic_paint)
+
+
+def model_bump_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    sh = fabric(BLACK, 'bump', 3)
+    def vented(tx: Texel) -> Colour:
+        if tx.face == 'DOWN' and tx.i in (5, 12) and tx.j % 4 == 1:
+            return BLACK[0]
+        return sh(tx)
+    _helmet_shell(m, head, sh, up_brow=12.0, up_nape=4.5, up_ear=8.5, ear_d=7, crown_paint=vented)
+    _arc_rails(m, head, fabric(BLACK, 'bump_r', 4))
+    _shroud(m, head, metal_trim(P.IRON, 3))
+    _chinstrap(m, head, fabric(BLACK, 'bump_ch', 2), up_hi=8.5)
+    return m
+
+
+def model_riot_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    def shell(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.j == tx.h - 1 and tx.up < 6:
+            return BLACK[1]
+        return fabric(OFFWHITE, 'riot', 4)(tx)
+    _helmet_shell(m, head, shell, up_brow=11.5, up_nape=2.8, up_ear=3.0, ear_d=13)
+    # Tilted nape neck curtain + raised clear polycarbonate riot visor above brow
+    curtain = m.child(head, (0, -2.8, 9.8), (0.24, 0, 0))
+    m.box(curtain, (-8, 8), (-2.0, 2.8), (9.3, 10.3), fabric(BLACK, 'riot_c', 2))
+    def visor_paint(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
+                return BLACK[2]
+            if (tx.i + tx.j) % 7 == 0:
+                return PRESS_BLUE[6]
+            return PRESS_BLUE[4]
+        return fabric(BLACK, 'riot_vf', 2)(tx)
+    visor = m.child(head, (0, -11.5, -10.3), (-0.34, 0, 0))
+    m.box(visor, (-10, 10), (10.5, 15.0), (-11.4, -10.4), visor_paint)
+    return m
+
+
+def model_steel_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    sh = fabric(P.OLIVE, 'ssh68', 3)
+    _helmet_shell(m, head, sh, up_brow=11.0, up_nape=3.0, up_ear=4.0, ear_d=12, crown_h=1.44)
+    # Signature SSh-68 flared lower steel rim + leather chinstrap under chin
+    m.box(head, (-10, 10), (2.5, 8.0), (10.06, 11.06), sh, faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    m.box(head, (10.06, 11.06), (3.0, 8.0), (-2.94, 10.06), sh, faces=('DOWN', 'UP', 'NORTH', 'EAST'), both=True)
+    strap_p = fabric(P.LEATHER, 'ssh_ch', 2)
+    _chinstrap(m, head, strap_p, up_hi=3.6)
+    m.box(head, (-5, 5), (-2.2, -1.2), (-6.0, -4.0), strap_p)
+    return m
+
+
+def model_kevlar_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    nv = fabric(P.NAVY, 'kh', 3)
+    _helmet_shell(m, head, nv, up_brow=11.2, up_nape=2.5, up_ear=3.0, ear_d=13, flare_ear=True)
+    # PASGT front brow peak + elastic-mounted tactical brow goggles
+    m.box(head, (-9, 9), (11.14, 12.14), (-11.06, -10.06), nv, faces=('DOWN', 'UP', 'WEST', 'NORTH', 'EAST'))
+    _box(m, head, (-10, 10), (12.4, 14.0), (-10, 10), fabric(BLACK, 'kh_gb', 2), grow=0.14)
+    def goggle_face(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1) or abs(tx.x) < 1.2:
+                return BLACK[1]
+            if tx.i == tx.j + 2:
+                return P.IRON[6]
+            return P.IRON[4]
+        return BLACK[2]
+    m.box(head, (-7, 7), (12.2, 15.2), (-11.3, -10.3), goggle_face)
+    _chinstrap(m, head, fabric(P.NAVY, 'kh_ch', 2), up_hi=3.0)
+    return m
+
+
+def model_press_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    pb = fabric(PRESS_BLUE, 'press_h', 4)
+    _helmet_shell(m, head, pb, up_brow=11.2, up_nape=2.5, up_ear=3.2, ear_d=13, flare_ear=True)
+    _chinstrap(m, head, fabric(BLACK, 'press_h_ch', 2), up_hi=3.2)
+    placard = m.group('placard', parent=head)
+    half_w = len(PRESS_ROWS[0]) / 2.0
+    painter = placard_face(WHITE[6], BLACK[1], PRESS_ROWS)
+    m.box(placard, (-half_w, half_w), (24.0, 31.0), (-20.28, -19.28), painter, faces=('NORTH',), share='placard')
+    m.box(placard, (-half_w, half_w), (21.0, 28.0), (19.28, 20.28), painter, faces=('SOUTH',), share='placard')
+    return m
+
+
+def model_6b47_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    emr = fabric(EMR, '6b47', 3, camo=P.OLIVE)
+    _helmet_shell(m, head, emr, up_brow=11.5, up_nape=3.0, up_ear=4.5, ear_d=11, flare_ear=True)
+    _shroud(m, head, metal_trim(P.OLIVE, 2))
+    _arc_rails(m, head, metal_trim(P.IRON, 3), up_lo=12.0, up_hi=14.2, z0=-7.94, z1=2.06)
+    _chinstrap(m, head, fabric(EMR, '6b47_ch', 2), up_hi=4.2)
+    return m
+
+
+def model_combat_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    ch = fabric(P.CHARCOAL, 'comb', 3, velcro=(-4, 4, 18, 19))
+    _helmet_shell(m, head, ch, up_brow=12.0, up_nape=4.5, up_ear=8.5, ear_d=7)
+    _arc_rails(m, head, metal_trim(P.IRON, 4))
+    _shroud(m, head, metal_trim(P.IRON, 3))
+    m.box(head, (-4, 4), (6.5, 10.5), (10.06, 11.06), fabric(BLACK, 'comb_cw', 2),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    _ear_cups(m, head, fabric(BLACK, 'comb_ec', 3), fabric(BLACK, 'comb_m', 2))
+    return m
+
+
+def model_exfil_helmet() -> Model:
+    """Team Wendy EXFIL high-cut helmet with signature crown vents, dark Wendy 3.0 rails, counterweight & headset."""
+    m = Model()
+    head = m.group('head_shell')
+    tan = fabric(MC_TAN, 'exfil', 4, camo=COYOTE)
+    _helmet_shell(m, head, tan, up_brow=12.0, up_nape=4.5, up_ear=8.5, ear_d=7)
+    m.box(head, (-5, 5), (18.56, 19.26), (-7, 7), fabric(COYOTE, 'exfil_c', 2),
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    def wendy_rail(tx: Texel) -> Colour:
+        if tx.face in ('WEST', 'EAST') and tx.j == 1 and 2 <= tx.i <= tx.w - 3:
+            return MC_TAN[5]
+        return fabric(BLACK, 'exfil_r', 3)(tx)
+    _arc_rails(m, head, wendy_rail)
+    _shroud(m, head, fabric(BLACK, 'exfil_s', 3))
+    m.box(head, (-4, 4), (6.0, 9.5), (10.06, 11.06), fabric(BLACK, 'exfil_cw', 2),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    _ear_cups(m, head, fabric(COYOTE, 'exfil_ec', 3), fabric(BLACK, 'exfil_m', 2))
+    return m
+
+
+def model_mich_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    coy = fabric(COYOTE, 'mich', 3)
+    _helmet_shell(m, head, coy, up_brow=11.5, up_nape=2.8, up_ear=4.0, ear_d=12, flare_ear=True)
+    def cat_eye_band(tx: Texel) -> Colour:
+        if tx.face == 'SOUTH' and tx.i in (6, 7, tx.w - 8, tx.w - 7):
+            return MC_TAN[6]
+        return fabric(P.OLIVE, 'mich_b', 2)(tx)
+    _box(m, head, (-10, 10), (12.0, 13.4), (-10, 10), cat_eye_band, grow=0.14)
+    _shroud(m, head, fabric(BLACK, 'mich_s', 2), z_back=-10.2)
+    m.box(head, (-4, 4), (5.5, 9.5), (10.06, 11.06), fabric(COYOTE, 'mich_cw', 2),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    _chinstrap(m, head, fabric(COYOTE, 'mich_ch', 2), up_hi=4.0)
+    return m
+
+
+def model_zsh_helmet() -> Model:
+    m = Model()
+    head = m.group('head_shell')
+    sh = fabric(FORTRESS, 'zsh', 3)
+    _helmet_shell(m, head, sh, up_brow=11.2, up_nape=2.2, up_ear=2.5, ear_d=13, flare_ear=True)
+    m.box(head, (11.06, 12.06), (7.0, 9.5), (-1.5, 1.5), metal_trim(P.IRON, 4),
+          faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'), both=True)
+    def visor_paint(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
+                return BLACK[1]
+            if tx.i == tx.j + 2:
+                return P.IRON[6]
+            return P.IRON[4]
+        return BLACK[2]
+    visor = m.child(head, (0, -11.8, -10.3), (-0.32, 0, 0))
+    m.box(visor, (-10, 10), (10.2, 15.0), (-11.4, -10.4), visor_paint)
+    _chinstrap(m, head, fabric(BLACK, 'zsh_ch', 2), up_hi=2.5)
+    return m
+
+
+def model_bastion_helmet() -> Model:
+    """Bastion UHMWPE shell up-armored with thick boron-carbide ceramic SLAAP brow/crown plates + NVG shroud."""
+    m = Model()
+    head = m.group('head_shell')
+    des = fabric(DESERT, 'bast', 4, camo=COYOTE)
+    slaap = fabric(COYOTE, 'bast_sl', 2)
+    _helmet_shell(m, head, des, up_brow=12.0, up_nape=4.5, up_ear=8.5, ear_d=7)
+    # Thick ceramic SLAAP armor slab over front & upper crown + NVG shroud mounted outside SLAAP
+    m.box(head, (-9, 9), (11.94, 17.8), (-11.12, -10.12), slaap)
+    m.box(head, (-8, 8), (18.56, 19.36), (-9, 1), slaap, faces=('DOWN', 'WEST', 'NORTH', 'EAST', 'SOUTH'))
+    _shroud(m, head, metal_trim(P.IRON, 4), up_lo=12.6, up_hi=15.6, z_back=-11.12)
+    _arc_rails(m, head, metal_trim(P.IRON, 4))
+    m.box(head, (-4, 4), (6.5, 10.5), (10.06, 11.06), fabric(DESERT, 'bast_cw', 2),
+          faces=('DOWN', 'UP', 'WEST', 'EAST', 'SOUTH'))
+    _ear_cups(m, head, fabric(DESERT, 'bast_ec', 3), fabric(BLACK, 'bast_m', 2))
+    return m
+
+
+def _armored_visor_helmet(m: Model, head: Part, shell_paint, shield_paint, hinge_paint, *,
+                          slit_lo: float, slit_hi: float, bezel: Colour | None = None,
+                          left_radio_paint=None) -> None:
+    """Heavy assault helmet with full ear coverage, outer visor hinge arms, and a 3D face shield around an open eye slit."""
+    _helmet_shell(m, head, shell_paint, up_brow=11.5, up_nape=2.0, up_ear=2.0, ear_d=14, flare_ear=True)
+    m.box(head, (10.12, 11.12), (10.3, 12.2), (-10.3, -2.3), hinge_paint, both=True)
+    if left_radio_paint is not None:
+        m.box(head, (11.06, 12.06), (4.5, 8.5), (0.5, 4.5), left_radio_paint,
+              faces=('DOWN', 'UP', 'NORTH', 'EAST', 'SOUTH'))
+
+    def upper(tx: Texel) -> Colour:
+        if bezel and tx.face == 'NORTH' and tx.j == tx.h - 1 and 4 <= tx.i <= tx.w - 5:
+            return bezel
+        return shield_paint(tx)
+
+    def lower(tx: Texel) -> Colour:
+        if bezel and tx.face == 'NORTH' and tx.j == 0 and 4 <= tx.i <= tx.w - 5:
+            return bezel
+        return shield_paint(tx)
+
+    m.box(head, (-9, 9), (slit_hi, 13.4), (-11.3, -10.3), upper)
+    m.box(head, (-9, 9), (0.3, slit_lo), (-11.3, -10.3), lower)
+    m.box(head, (5, 9), (slit_lo, slit_hi), (-11.3, -10.3), shield_paint,
+          faces=('WEST', 'NORTH', 'EAST', 'SOUTH'), both=True)
+
+
+def model_altyn_helmet() -> Model:
+    """Altyn titanium assault helmet: rounded olive shell, left comms box, armored viewport face shield."""
+    m = Model()
+    head = m.group('head_shell')
+    sh = fabric(P.OLIVE, 'altyn', 3)
+    shield = plate_face(P.OLIVE, 'altyn_fs', 4, trim=FORTRESS[1])
+    _armored_visor_helmet(m, head, sh, shield, metal_trim(P.IRON, 2),
+                          slit_lo=6.2, slit_hi=8.8, bezel=BLACK[1],
+                          left_radio_paint=fabric(BLACK, 'altyn_rad', 2))
+    return m
+
+
+def model_maska_helmet() -> Model:
+    """Maska-1Sch military/police steel assault helmet: monolithic matte fortress steel shield & narrow viewing slit."""
+    m = Model()
+    head = m.group('head_shell')
+    sh = fabric(FORTRESS, 'maska', 3)
+    shield = plate_face(FORTRESS, 'maska_fs', 4, trim=FORTRESS[0])
+    _armored_visor_helmet(m, head, sh, shield, metal_trim(BLACK, 2), slit_lo=6.8, slit_hi=8.0, bezel=BLACK[0])
+    return m
 
 
 # --- The 12 3D Body Armors -------------------------------------------------------------------------------------------
@@ -832,6 +1272,19 @@ def model_heavy_armor() -> Model:
 
 
 MODELS_3D: dict[str, callable] = {
+    'bump_helmet': model_bump_helmet,
+    'riot_helmet': model_riot_helmet,
+    'steel_helmet': model_steel_helmet,
+    'kevlar_helmet': model_kevlar_helmet,
+    'press_helmet': model_press_helmet,
+    '6b47_helmet': model_6b47_helmet,
+    'combat_helmet': model_combat_helmet,
+    'exfil_helmet': model_exfil_helmet,
+    'mich_helmet': model_mich_helmet,
+    'zsh_helmet': model_zsh_helmet,
+    'bastion_helmet': model_bastion_helmet,
+    'altyn_helmet': model_altyn_helmet,
+    'maska_helmet': model_maska_helmet,
     'soft_vest': model_soft_vest,
     'module_3m': model_module_3m,
     '6b2_vest': model_6b2_vest,
@@ -879,8 +1332,9 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 
 /**
- * Generated by {@code tools/art/apoc_art/armour.py}: 2x fine 3D HumanoidModels for body armour, scaled by 0.5 on each
- * limb's {@code shell} child so plates, collars, cummerbunds, pauldrons and groin flaps clear the player's outer skin.
+ * Generated by {@code tools/art/apoc_art/armour.py}: 2x fine 3D HumanoidModels for ballistic helmets and body armour,
+ * scaled by 0.5 on each limb's {@code shell} child so plates, collars, cummerbunds, pauldrons, visors and shields clear
+ * the player's outer skin.
  */
 public final class ArmourModels {
     public static final Set<String> THREE_D = Set.of(@NAMES@);
@@ -912,9 +1366,13 @@ public final class ArmourModels {
                 WornModel model = CACHE.computeIfAbsent(path, key -> new WornModel(Minecraft.getInstance().getEntityModels().bakeLayer(layer(key))));
                 copyPose(original, model);
                 model.setAllVisible(false);
-                model.body.visible = true;
-                model.rightArm.visible = true;
-                model.leftArm.visible = true;
+                if (slot == EquipmentSlot.HEAD) {
+                    model.head.visible = true;
+                } else {
+                    model.body.visible = true;
+                    model.rightArm.visible = true;
+                    model.leftArm.visible = true;
+                }
                 return model;
             }
         }, items);
@@ -928,7 +1386,7 @@ public final class ArmourModels {
     public static LayerDefinition createLayer(String name) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
+        PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
         root.addOrReplaceChild("hat", CubeListBuilder.create(), PartPose.ZERO);
         PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create(), PartPose.ZERO);
         PartDefinition rightArm = root.addOrReplaceChild("right_arm", CubeListBuilder.create(), PartPose.offset(-5.0F, 2.0F, 0.0F));
@@ -945,23 +1403,29 @@ public final class ArmourModels {
 @BUILDERS@
 
     public static final class WornModel extends HumanoidModel<LivingEntity> {
+        private final ModelPart headShell;
+        private final ModelPart headPlacard;
         private final ModelPart bodyShell;
-        private final ModelPart placard;
+        private final ModelPart bodyPlacard;
         private final ModelPart leftShell;
         private final ModelPart rightShell;
 
         public WornModel(ModelPart root) {
             super(root);
-            this.bodyShell = this.body.getChild("shell");
-            this.placard = this.bodyShell.hasChild("placard") ? this.bodyShell.getChild("placard") : null;
+            this.headShell = this.head.hasChild("shell") ? this.head.getChild("shell") : null;
+            this.headPlacard = this.headShell != null && this.headShell.hasChild("placard") ? this.headShell.getChild("placard") : null;
+            this.bodyShell = this.body.hasChild("shell") ? this.body.getChild("shell") : null;
+            this.bodyPlacard = this.bodyShell != null && this.bodyShell.hasChild("placard") ? this.bodyShell.getChild("placard") : null;
             this.leftShell = this.leftArm.hasChild("shell") ? this.leftArm.getChild("shell") : null;
             this.rightShell = this.rightArm.hasChild("shell") ? this.rightArm.getChild("shell") : null;
             scaleShells();
         }
 
         private void scaleShells() {
-            scaleHalf(this.bodyShell);
-            if (this.placard != null) scaleHalf(this.placard);
+            if (this.headShell != null) scaleHalf(this.headShell);
+            if (this.headPlacard != null) scaleHalf(this.headPlacard);
+            if (this.bodyShell != null) scaleHalf(this.bodyShell);
+            if (this.bodyPlacard != null) scaleHalf(this.bodyPlacard);
             if (this.leftShell != null) scaleHalf(this.leftShell);
             if (this.rightShell != null) scaleHalf(this.rightShell);
         }
@@ -1025,6 +1489,7 @@ def _java_body(m: Model) -> list[str]:
             elif any(abs(v) > 1e-6 for v in k.pivot):
                 pose = f'PartPose.offset({", ".join(num(v) for v in k.pivot)})'
             target_var, target_name = {
+                'head_shell': ('head', 'shell'),
                 'body_shell': ('body', 'shell'),
                 'left_arm_shell': ('leftArm', 'shell'),
                 'right_arm_shell': ('rightArm', 'shell'),
@@ -1047,11 +1512,11 @@ def _method_name(name: str) -> str:
 
 def generate_java(built: dict[str, Model]) -> str:
     names = ', '.join(f'"{name}"' for name in MODELS_3D)
-    cases = '\n'.join(f'            case "{name}" -> {_method_name(name)}(body, leftArm, rightArm);' for name in MODELS_3D)
+    cases = '\n'.join(f'            case "{name}" -> {_method_name(name)}(head, body, leftArm, rightArm);' for name in MODELS_3D)
     builders = []
     for name, m in built.items():
         body_lines = '\n'.join('        ' + l for l in _java_body(m))
-        builders.append(f'    private static void {_method_name(name)}(PartDefinition body, PartDefinition leftArm, PartDefinition rightArm) {{\n{body_lines}\n    }}')
+        builders.append(f'    private static void {_method_name(name)}(PartDefinition head, PartDefinition body, PartDefinition leftArm, PartDefinition rightArm) {{\n{body_lines}\n    }}')
     return (JAVA
             .replace('@NAMES@', names)
             .replace('@CASES@', cases)
@@ -1063,7 +1528,6 @@ def export(root) -> list:
     from .export import assets
     a = assets(root, 'guns', 'apoc_guns')
     out = write_items(a, [(f.__name__, f) for f in ICONS])
-    out += [c.save(a / 'textures/models/armor' / f'{name}.png') for name, c in helmets_worn().items()]
     built: dict[str, Model] = {}
     for name, fn in MODELS_3D.items():
         m = fn()
