@@ -22,3 +22,8 @@ dependencies {
 neoForge.runs.named('gameTestServer') {
     systemProperty 'neoforge.enabledGameTestNamespaces', mod_id
 }
+
+// -PgunsScenes=armour: the client photographs the armour worn on armour stands and quits (ArmourScenes).
+neoForge.runs.named('client') {
+    if (project.hasProperty('gunsScenes')) systemProperty 'apoc.guns.scenes', project.property('gunsScenes').toString()
+}

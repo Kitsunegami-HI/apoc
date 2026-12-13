@@ -3,6 +3,7 @@
   "ammo": ["tacz:12g"],
   "changes": {
     "bullet_amount": 1,
+    "penetration": 25,
     "damage": {"multiply": 0.75},
     "ammo_speed": {"multiply": 1.1},
     "inaccuracy": {"multiply": 0.6},

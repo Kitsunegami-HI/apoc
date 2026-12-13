@@ -3,6 +3,7 @@ package dev.apoc.guns.client;
 import com.tacz.guns.api.event.common.GunFireEvent;
 import com.tacz.guns.init.ModItems;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.magazine.Magazine;
 import dev.apoc.guns.magazine.MagazineItem;
 import dev.apoc.guns.round.RoundTypes;
@@ -10,7 +11,11 @@ import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Tacz;
 import dev.apoc.guns.wear.Wear;
+import dev.apoc.lib.body.BodyPart;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -22,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
@@ -35,7 +41,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 
-/** What a player sees of special rounds and magazines: tooltips, a mark on the ammunition, and {@link GunHud}. */
+/** What a player sees of special rounds, magazines and armour: tooltips, a mark on the ammunition, wear, and {@link GunHud}. */
 @Mod(value = ApocGuns.MODID, dist = Dist.CLIENT)
 public final class GunsClient {
     public GunsClient(IEventBus modBus) {
@@ -43,6 +49,7 @@ public final class GunsClient {
         BenchRenderer.register(modBus);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.MODERN_KINETIC_GUN.get(), GunsClient::bar));
+        modBus.addListener((RegisterItemDecorationsEvent event) -> ApocGuns.ARMOUR.forEach(item -> event.register(item.get(), GunsClient::bar)));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(Calibres.LISTENER));
@@ -50,6 +57,23 @@ public final class GunsClient {
         NeoForge.EVENT_BUS.addListener(GunsClient::tooltip);
         Tacz.listen(EventPriority.HIGHEST, false, GunFireEvent.class, Recoil::kick);
         Tacz.listen(EventPriority.LOWEST, true, GunFireEvent.class, Recoil::kicked); // even if it was not fired after all
+    }
+
+    /** Which parts, in a few words: head, chest and abdomen, arms, legs. */
+    private static Component covers(Set<BodyPart> parts) {
+        List<String> names = new ArrayList<>();
+        if (parts.contains(BodyPart.HEAD)) names.add("head");
+        if (parts.contains(BodyPart.CHEST) && parts.contains(BodyPart.ABDOMEN)) names.add("torso");
+        else if (parts.contains(BodyPart.CHEST)) names.add("chest");
+        else if (parts.contains(BodyPart.ABDOMEN)) names.add("abdomen");
+        if (parts.contains(BodyPart.LEFT_ARM) || parts.contains(BodyPart.RIGHT_ARM)) names.add("arms");
+        if (parts.contains(BodyPart.LEFT_LEG) || parts.contains(BodyPart.RIGHT_LEG)) names.add("legs");
+        MutableComponent all = Component.empty();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) all.append(Component.translatable("gui.apoc_guns.armor.and"));
+            all.append(Component.translatable("gui.apoc_guns.armor." + names.get(i)));
+        }
+        return all;
     }
 
     private static String percent(double share) {
@@ -79,9 +103,15 @@ public final class GunsClient {
         }
         String madeBy = stack.get(ApocGuns.MADE_BY);
         if (madeBy != null) event.getToolTip().add(Component.translatable("gui.apoc_guns.made_by", madeBy).withStyle(ChatFormatting.DARK_GREEN));
+        EquipmentSlot slot = Armours.slotOf(stack);
+        if (slot != null) {
+            Armours.worn(stack, slot).ifPresent(protection -> event.getToolTip().add(
+                    Component.translatable("gui.apoc_guns.armor", protection.level(), covers(protection.covers(slot))).withStyle(ChatFormatting.GRAY)));
+        }
         Wear wear = stack.get(ApocGuns.WEAR);
         if (wear != null) {
-            event.getToolTip().add((wear.most() < 1 ? Component.translatable("gui.apoc_guns.wear.most", percent(wear.left()), percent(wear.most())) : Component.translatable("gui.apoc_guns.wear", percent(wear.left())))
+            String said = Armours.wears(stack) ? "gui.apoc_guns.armor.wear" : "gui.apoc_guns.wear";
+            event.getToolTip().add((wear.most() < 1 ? Component.translatable(said + ".most", percent(wear.left()), percent(wear.most())) : Component.translatable(said, percent(wear.left())))
                     .withStyle(ChatFormatting.GRAY));
         }
         Rounds loaded = !stack.has(ApocGuns.LOADED) || !Tacz.known() ? null : stack.getItem() instanceof MagazineItem ? MagazineItem.in(stack) : Loads.in(stack);

@@ -68,7 +68,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class RoundGameTests {
     private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point");
     /** What TaCZ asks for that has no property of its own, and what this mod does. */
-    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage");
+    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", dev.apoc.guns.armour.Penetrations.KEY);
 
     private RoundGameTests() {}
 
@@ -302,14 +302,15 @@ public final class RoundGameTests {
         s.leave();
     }
 
-    /** A core-breaker is a bullet to all, and the infected's side can tell it from one. */
+    /** A core-breaker is a bullet to all, and the infected's side can tell it from one; like any bullet it does not ask the armour value. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aCoreBreakerIsTold(GameTestHelper h) {
         TagKey<DamageType> bullets = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("tacz", "bullets"));
         TagKey<DamageType> core = TagKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "strikes_core"));
         List<LivingIncomingDamageEvent> hits = hits(h, bullet(h, "taurus500", "core_breaker"));
         h.assertTrue(hits.size() == 2 && hits.stream().allMatch(hit -> hit.getSource().is(bullets) && hit.getSource().is(core)), "it hit as " + hits.stream().map(hit -> hit.getSource().getMsgId()).toList());
-        h.assertTrue(!hits.get(0).getSource().is(DamageTypeTags.BYPASSES_ARMOR) && hits.get(1).getSource().is(DamageTypeTags.BYPASSES_ARMOR), "armour is no matter to it");
+        // Bullets do not ask the armour value: what covers the part they strike is asked instead (Ballistics).
+        h.assertTrue(hits.stream().allMatch(hit -> hit.getSource().is(DamageTypeTags.BYPASSES_ARMOR)), "its armour value is asked");
         h.assertTrue(hits(h, bullet(h, "taurus500", "armor_piercing")).stream().noneMatch(hit -> hit.getSource().is(core)), "others strike the core too");
         h.succeed();
     }
