@@ -22,6 +22,7 @@ apply from: rootProject.file('gradle/apoc-mod.gradle')
 // -ParkScenes=chart: the chart table on the bridge and its screen, a vote, the chat once one has passed (ChartScenes).
 // -ParkScenes=cabins: the cabin lift and its screen, an empty T1, a T3 with things in it (CabinScenes).
 // -ParkScenes=repair: the repair station on the bridge and its screen, repairing the engine back into action (RepairScenes).
+// -ParkScenes=raid: an air raid: the warning, raiders over the deck, a hit on a module, a raider close up (RaidScenes).
 neoForge {
     runs {
         client {

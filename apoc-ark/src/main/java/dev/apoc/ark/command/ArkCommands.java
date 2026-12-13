@@ -18,6 +18,7 @@ import dev.apoc.ark.landing.LandingArea;
 import dev.apoc.ark.landing.LandingPregen;
 import dev.apoc.ark.landing.PodLaunches;
 import dev.apoc.ark.protect.ArkBuilders;
+import dev.apoc.ark.raid.ArkRaids;
 import dev.apoc.ark.ship.ArkHull;
 import dev.apoc.ark.ship.ArkPoint;
 import dev.apoc.ark.ship.ArkQueryImpl;
@@ -67,6 +68,10 @@ import net.neoforged.neoforge.event.RegisterCommandsEvent;
  *   in chat run it with the vote's number, so a button from a vote that is over counts for no other; without one it is
  *   the vote running.</li>
  *   <li>{@code fuel}: what the ark's tank holds; {@code fuel set <amount>} fills or empties it.</li>
+ *   <li>{@code raid}: where the air raids stand ({@link ArkRaids}): the pressure, how fast it builds here, the warning or
+ *   raid under way. {@code raid warn} fills the pressure and gives the shortest warning; {@code raid start} brings a raid
+ *   at once; {@code raid stop} ends a warning or raid (raiders fly off) and empties the pressure; {@code raid pressure
+ *   <minutes>} sets it.</li>
  *   <li>{@code module}: the condition of each of the ark's modules ({@link HullModules}); {@code module set <module>
  *   <condition>} sets one, {@code module damage <module> <amount>} takes that much off it (for trying out what an air
  *   raid would do).</li>
@@ -135,6 +140,14 @@ public final class ArkCommands {
                                         .then(Commands.argument("amount", IntegerArgumentType.integer(0, HullModules.FULL))
                                                 .executes(c -> setModule(c.getSource(), StringArgumentType.getString(c, "module"),
                                                         IntegerArgumentType.getInteger(c, "amount"), true))))))
+                .then(Commands.literal("raid").requires(ArkCommands::op)
+                        .executes(c -> raid(c.getSource()))
+                        .then(Commands.literal("warn").executes(c -> raidWarn(c.getSource())))
+                        .then(Commands.literal("start").executes(c -> raidStart(c.getSource())))
+                        .then(Commands.literal("stop").executes(c -> raidStop(c.getSource())))
+                        .then(Commands.literal("pressure")
+                                .then(Commands.argument("minutes", IntegerArgumentType.integer(0))
+                                        .executes(c -> raidPressure(c.getSource(), IntegerArgumentType.getInteger(c, "minutes"))))))
                 .then(Commands.literal("permit").requires(ArkCommands::op)
                         .then(Commands.argument("targets", EntityArgument.entities())
                                 .then(Commands.argument("dimension", DimensionArgument.dimension())
@@ -268,6 +281,63 @@ public final class ArkCommands {
         int now = damage ? HullModules.change(source.getServer(), module, -value, null) : HullModules.set(source.getServer(), module, value);
         source.sendSuccess(() -> Component.translatable("apoc_ark.command.module.set", module.displayName(), now), true);
         return now;
+    }
+
+    private static int raid(CommandSourceStack source) {
+        MinecraftServer server = source.getServer();
+        ArkRaids raids = ArkRaids.get(server);
+        ArkConfig.Raids config = ArkConfig.raids();
+        int percent = (int) Math.floor(100 * raids.pressure() / Math.max(1, config.pressureTicks()));
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.raid." + raids.phase().name().toLowerCase(java.util.Locale.ROOT), percent,
+                String.format(java.util.Locale.ROOT, "%.2f", ArkRaids.rate(server)), (raids.left(server) + 19) / 20, raids.number()), false);
+        return percent;
+    }
+
+    private static int raidWarn(CommandSourceStack source) {
+        if (!ArkConfig.raids().enabled()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.disabled"));
+            return 0;
+        }
+        ArkRaids raids = ArkRaids.get(source.getServer());
+        if (raids.phase() != ArkRaids.Phase.CALM) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.busy"));
+            return 0;
+        }
+        raids.setPressure(ArkConfig.raids().pressureTicks());
+        raids.warn(source.getServer(), ArkConfig.raids().warningTicksMin());
+        return 1;
+    }
+
+    private static int raidStart(CommandSourceStack source) {
+        if (!ArkConfig.raids().enabled()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.disabled"));
+            return 0;
+        }
+        ArkRaids raids = ArkRaids.get(source.getServer());
+        if (raids.phase() == ArkRaids.Phase.RAID) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.busy"));
+            return 0;
+        }
+        if (ArkRaids.over(source.getServer()).isEmpty()) {
+            source.sendFailure(Component.translatable("apoc_ark.command.raid.no_hull"));
+            return 0;
+        }
+        raids.start(source.getServer());
+        return 1;
+    }
+
+    private static int raidStop(CommandSourceStack source) {
+        ArkRaids raids = ArkRaids.get(source.getServer());
+        raids.end(source.getServer(), Component.translatable("apoc_ark.raid.called_off"));
+        raids.setPressure(0);
+        return 1;
+    }
+
+    private static int raidPressure(CommandSourceStack source, int minutes) {
+        ArkRaids raids = ArkRaids.get(source.getServer());
+        raids.setPressure(minutes * 60.0 * 20);
+        source.sendSuccess(() -> Component.translatable("apoc_ark.command.raid.pressure", minutes, ArkConfig.raids().pressureTicks() / 1200), true);
+        return minutes;
     }
 
     private static int permit(CommandSourceStack source, Collection<? extends Entity> targets, ServerLevel dimension, int seconds) {

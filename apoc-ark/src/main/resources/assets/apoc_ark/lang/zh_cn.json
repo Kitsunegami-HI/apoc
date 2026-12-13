@@ -302,5 +302,21 @@
   "apoc_ark.repair_screen.whole": "完好，不用修",
   "apoc_ark.command.module": "%s：%s%%（%s）",
   "apoc_ark.command.module.unknown": "方舟没有叫 %s 的模块",
-  "apoc_ark.command.module.set": "%s现在是 %s%%"
+  "apoc_ark.command.module.set": "%s现在是 %s%%",
+  "entity.apoc_ark.raider": "空袭者",
+  "apoc_ark.raid.hit": "%s被击中了，现在 %s%%",
+  "apoc_ark.raid.warning": "空袭预警：大约 %s 秒后到达方舟，在舰上的人到防空炮位去",
+  "apoc_ark.raid.started": "空袭来了：%s 只空袭者",
+  "apoc_ark.raid.repelled": "空袭打退了",
+  "apoc_ark.raid.over": "空袭结束了，剩下的空袭者飞走了",
+  "apoc_ark.raid.called_off": "空袭取消了",
+  "apoc_ark.raid.bar.warning": "空袭预警 · %s 秒",
+  "apoc_ark.raid.bar.raid": "空袭 · 还剩 %s 只",
+  "apoc_ark.command.raid.calm": "平静：空袭压力 %1$s%%（这里涨得是平常的 %2$s 倍），已经来过 %4$s 次空袭",
+  "apoc_ark.command.raid.warning": "空袭预警中：%3$s 秒后到达",
+  "apoc_ark.command.raid.raid": "第 %4$s 次空袭正在进行，最多还有 %3$s 秒",
+  "apoc_ark.command.raid.busy": "已经有空袭预警或空袭在进行",
+  "apoc_ark.command.raid.no_hull": "方舟还没有舰体",
+  "apoc_ark.command.raid.pressure": "空袭压力设为 %s 分钟（满是 %s 分钟）",
+  "apoc_ark.command.raid.disabled": "空袭已经关闭（[raids] enabled = false）"
 }
