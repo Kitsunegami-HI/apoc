@@ -16,6 +16,7 @@
     {"item": "apoc_medical:painkiller", "max": 4, "weight": 8, "worth": 8},
     {"item": "apoc_medical:disinfectant", "max": 4, "weight": 6, "worth": 8},
     {"item": "apoc_medical:cold_medicine", "max": 3, "weight": 6, "worth": 8},
+    {"item": "apoc_medical:thermometer", "weight": 4, "worth": 6},
     {"item": "apoc_medical:stomach_medicine", "max": 3, "weight": 6, "worth": 8},
     {"item": "apoc_medical:iodine_tablets", "max": 2, "weight": 4, "worth": 12},
     {"item": "apoc_medical:radiation_medicine", "max": 2, "weight": 3, "worth": 30},

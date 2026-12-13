@@ -1,0 +1,32 @@
+{
+  "stages": [
+    {
+      "symptoms": {
+        "chills": 1
+      }
+    },
+    {
+      "symptoms": {
+        "chills": 1,
+        "tremor": 1,
+        "weakness": 1
+      }
+    },
+    {
+      "symptoms": {
+        "chills": 2,
+        "tremor": 2,
+        "weakness": 2,
+        "drowsiness": 1
+      }
+    },
+    {
+      "symptoms": {
+        "chills": 2,
+        "tremor": 2,
+        "weakness": 2,
+        "drowsiness": 2
+      }
+    }
+  ]
+}

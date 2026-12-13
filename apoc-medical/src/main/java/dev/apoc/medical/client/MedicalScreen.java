@@ -3,6 +3,7 @@ package dev.apoc.medical.client;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalClientConfig;
 import dev.apoc.medical.MedicalConfig;
+import dev.apoc.medical.body.Body;
 import dev.apoc.medical.body.Part;
 import dev.apoc.medical.downed.Downed;
 import dev.apoc.medical.drug.DrugSync;
@@ -15,6 +16,7 @@ import dev.apoc.medical.net.BodyWatch;
 import dev.apoc.medical.net.ClientBody;
 import dev.apoc.medical.net.TreatPackets;
 import dev.apoc.medical.scan.Scan;
+import dev.apoc.medical.temperature.Temperature;
 import dev.apoc.ui.Skins;
 import dev.apoc.ui.client.DropCheck;
 import dev.apoc.ui.client.DropTarget;
@@ -30,6 +32,7 @@ import dev.apoc.ui.client.UiSkin;
 import dev.apoc.ui.client.UiSprites;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import javax.annotation.Nullable;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -413,6 +416,11 @@ public final class MedicalScreen extends UiScreen {
     private static List<TextBlock.Line> found(Scan scan) {
         List<TextBlock.Line> lines = new ArrayList<>();
         lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan"), UiSkin.HEADER));
+        String core = String.format(Locale.ROOT, "%.1f", scan.core());
+        Component temperature = Float.isFinite(scan.felt())
+                ? Component.translatable("apoc_medical.scan.temperature.felt", core, Math.round(scan.felt()))
+                : Component.translatable("apoc_medical.scan.temperature", core);
+        lines.add(scan.core() < Body.NORMAL_CORE - 0.05f ? TextBlock.Line.of(temperature, UiSkin.NEGATIVE) : TextBlock.Line.of(temperature));
         if (scan.overdose() > 0) {
             lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.overdose." + Math.min(3, scan.overdose()), scan.load()), UiSkin.NEGATIVE));
         } else if (scan.load() > 0) {
@@ -427,6 +435,7 @@ public final class MedicalScreen extends UiScreen {
         if (scan.carrier()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.carrier"), UiSkin.NEGATIVE));
         if (scan.dose() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.radiation", scan.dose()), UiSkin.NEGATIVE));
         for (ResourceLocation id : scan.others()) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(id)), UiSkin.NEGATIVE));
+        if (scan.cold() > 0) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(Temperature.HYPOTHERMIA)), UiSkin.NEGATIVE));
         if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));
         lines.add(TextBlock.Line.gap());
         return lines;

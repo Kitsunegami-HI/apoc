@@ -29,6 +29,7 @@
     "apoc_medical:hazmat_boots": 20,
     "apoc_medical:inhibitor": 40,
     "apoc_medical:health_scanner": 40,
+    "apoc_medical:thermometer": 6,
     "apoc_medical:surgery_kit": 50,
     "apoc_medical:civilian_kit": 12,
     "apoc_medical:suture_kit": 15,
