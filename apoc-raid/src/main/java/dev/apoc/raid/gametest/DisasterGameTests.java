@@ -3,6 +3,8 @@ package dev.apoc.raid.gametest;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.apoc.fx.AtmosphereOptions;
 import dev.apoc.lib.attach.SpawnOrigin;
+import dev.apoc.lib.body.Cold;
+import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.region.RegionPos;
@@ -57,6 +59,8 @@ import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -75,6 +79,8 @@ public final class DisasterGameTests {
     private static final String ARENA = "gametest/arena";
     private static final long MIN = DisasterKind.TICKS_PER_MINUTE;
     private static final ResourceLocation TEST_STORM = ApocRaid.id("gametest/test_storm");
+    /** The kinds that come by themselves (a weight above 0). */
+    private static final List<ResourceLocation> NATURAL = List.of(Disasters.ASH_STORM, Disasters.COLD_WAVE);
     private static final List<DisasterEvent.PhaseChanged> HEARD = new ArrayList<>();
 
     private DisasterGameTests() {}
@@ -243,11 +249,12 @@ public final class DisasterGameTests {
             DisasterClock clock = Disasters.schedule(server);
             Surges.Calm calm = Surges.calm(server).orElseThrow();
             h.assertTrue(clock != null && clock.surgeCalmRolled() == calm.number(), "the calm was not rolled for");
-            h.assertTrue(Disasters.ASH_STORM.equals(clock.plannedKind()), "chance 1 planned " + clock.plannedKind());
-            DisasterKind ash = Disasters.kind(Disasters.ASH_STORM).orElseThrow();
+            ResourceLocation plannedKind = clock.plannedKind();
+            h.assertTrue(NATURAL.contains(plannedKind), "chance 1 planned " + plannedKind);
+            DisasterKind planned = Disasters.kind(plannedKind).orElseThrow();
             long at = clock.plannedAt();
             h.assertTrue(at >= calm.start() + 15 * MIN, "planned " + (at - calm.start()) / MIN + " minutes into the calm");
-            h.assertTrue(at + ash.longestTicks() <= calm.end() - 10 * MIN, "planned too near the next surge");
+            h.assertTrue(at + planned.longestTicks() <= calm.end() - 10 * MIN, "planned too near the next surge");
             Disasters.runSchedule(server);
             h.assertTrue(clock.plannedAt() == at, "the same calm was rolled for again");
 
@@ -257,7 +264,7 @@ public final class DisasterGameTests {
             Disasters.runSchedule(server);
             h.assertTrue(clock.onOwn() && clock.ownRolled(), "the surge off, the calm under way was rolled for again");
             h.assertTrue(clock.ownCalmEnd() == calm.end(), "the schedule's own calm does not go on with the surge's");
-            h.assertTrue(clock.plannedAt() == at && Disasters.ASH_STORM.equals(clock.plannedKind()), "the plan did not carry over");
+            h.assertTrue(clock.plannedAt() == at && plannedKind.equals(clock.plannedKind()), "the plan did not carry over");
             RaidConfig.SURGE_ENABLED.set(true);
             Disasters.runSchedule(server);
             h.assertTrue(!clock.onOwn() && clock.plannedAt() == at, "the surge on again, its calm was rolled for again");
@@ -388,10 +395,10 @@ public final class DisasterGameTests {
             h.assertTrue(start(server, Disasters.ASH_STORM, at) == 0, "a storm started while a surge is on");
             command(server, "surge stop");
 
-            // "start keep_plan": the literal, a kind by the weights (the ash storm), here.
+            // "start keep_plan": the literal, a kind by the weights (the ash storm or the cold wave), here.
             h.assertTrue(command(server, "disaster start keep_plan") == 1, "start keep_plan failed");
-            h.assertTrue(Disasters.current(server) != null && Disasters.current(server).kind().equals(Disasters.ASH_STORM),
-                    "start keep_plan did not start the ash storm");
+            h.assertTrue(Disasters.current(server) != null && NATURAL.contains(Disasters.current(server).kind()),
+                    "start keep_plan started " + (Disasters.current(server) == null ? null : Disasters.current(server).kind()));
         } finally {
             RaidConfig.SURGE_CALM.set(wasCalm);
             RaidConfig.SURGE_CALM_JITTER.set(wasJitter);
@@ -689,6 +696,67 @@ public final class DisasterGameTests {
             RaidTestPlayers.leave(player);
         }
         h.succeed();
+    }
+
+    /**
+     * A cold wave makes it colder, for body temperature: a term named for it, by the strength there, less under a roof.
+     * With nobody keeping a body temperature (no apoc-medical, as on this server) it freezes as vanilla's cold does: a
+     * point every twenty seconds for each piece of warm clothing missing; none in all four, or where it is mild enough.
+     */
+    @GameTest(template = EMPTY, batch = "disaster_cold", skyAccess = true)
+    public static void aColdWave(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        MinecraftServer server = level.getServer();
+        ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
+        player.setGameMode(GameType.SURVIVAL);
+        // A joining player cannot be hurt for three seconds.
+        ObfuscationReflectionHelper.setPrivateValue(ServerPlayer.class, player, 0, "spawnInvulnerableTime");
+        try {
+            stop(server);
+            freshCalm(server);
+            start(server, Disasters.COLD_WAVE, player.blockPosition());
+            command(server, "disaster next");
+            Disasters.elapse(server, 4 * MIN);
+            float strength = on(level, player.blockPosition()).getFirst().intensity();
+            h.assertTrue(strength > 0, "no cold wave here");
+            ClimateEvent open = NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition()));
+            h.assertTrue(open.terms().equals(List.of(new ClimateEvent.Term(Disasters.COLD_WAVE, -25 * strength))), "felt " + open.terms());
+
+            player.setHealth(20);
+            for (int i = 0; i < 4; i++) aSecond(server, player);
+            h.assertTrue(player.getHealth() == 20, "hurt within five seconds, with all four pieces missing: " + player.getHealth());
+            aSecond(server, player);
+            h.assertTrue(player.getHealth() == 19, "not hurt in five seconds, with all four pieces missing: " + player.getHealth());
+
+            h.setBlock(1, 4, 1, Blocks.STONE);
+            ClimateEvent roofed = NeoForge.EVENT_BUS.post(new ClimateEvent(player, player.blockPosition()));
+            float under = -25 * strength * 0.4f;
+            h.assertTrue(roofed.terms().size() == 1 && Math.abs(roofed.terms().getFirst().celsius() - under) < 1e-4, "felt under a roof " + roofed.terms());
+            player.setHealth(20);
+            player.invulnerableTime = 0;
+            for (int i = 0; i < 10; i++) aSecond(server, player);
+            boolean bites = under <= Cold.BITES;
+            h.assertTrue(player.getHealth() == (bites ? 18 : 20), "under a roof at " + under + ": " + player.getHealth());
+            h.setBlock(1, 4, 1, Blocks.AIR);
+
+            player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+            player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.LEATHER_CHESTPLATE));
+            player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Items.LEATHER_LEGGINGS));
+            player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.LEATHER_BOOTS));
+            player.setHealth(20);
+            for (int i = 0; i < 20; i++) aSecond(server, player);
+            h.assertTrue(player.getHealth() == 20, "hurt in all four pieces of warm clothing: " + player.getHealth());
+        } finally {
+            stop(server);
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** A second of the disaster, as far as players go; past the half-second a hit leaves them safe from the next. */
+    private static void aSecond(MinecraftServer server, ServerPlayer player) {
+        player.invulnerableTime = 0;
+        Disasters.update(server);
     }
 
     /**

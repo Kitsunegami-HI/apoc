@@ -330,9 +330,25 @@ public final class ArkConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.push("deck");
+    }
+
+    private static final ModConfigSpec.DoubleValue DECK_COLD = BUILDER
+            .comment("Server: degrees Celsius the open deck adds to how warm it feels (body temperature, apoc-medical's): out under the",
+                    "sky in the hull's dimension, not under a roof or in the cabins. Without apoc-medical, at -10 or colder it freezes as",
+                    "vanilla's cold does, a point every twenty seconds for each piece of warm clothing (#apoc:warm_clothing) missing.")
+            .defineInRange("cold", -25.0, -100.0, 100.0);
+
+    static {
+        BUILDER.pop();
     }
 
     public static final ModConfigSpec SPEC = BUILDER.build();
+
+    /** {@code [deck] cold}: what the open deck adds to how warm it feels, in degrees Celsius. */
+    public static float deckCold() {
+        return (float) (SPEC.isLoaded() ? DECK_COLD.getAsDouble() : DECK_COLD.getDefault());
+    }
 
     /** What the guards go by: the config as loaded, or what a GameTest put in its place. */
     public record Rules(Set<ResourceKey<Level>> arkDimensions, boolean permitOnlyTravel, boolean protectBlocks,

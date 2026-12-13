@@ -150,13 +150,34 @@ public sealed interface DisasterEffect {
         }
     }
 
+    /**
+     * {@code apoc_raid:climate}: how much colder it makes it, for body temperature (the lib's {@code ClimateEvent}, which
+     * apoc-medical asks; without it, the lib's {@code Cold}).
+     *
+     * @param celsius degrees added to what is felt (negative: colder)
+     * @param indoor  the share of it under a roof
+     */
+    record Climate(float celsius, float indoor) implements DisasterEffect {
+        public static final ResourceLocation TYPE = ApocRaid.id("climate");
+        static final MapCodec<Climate> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+                Codec.floatRange(-100, 100).optionalFieldOf("celsius", 0f).forGetter(Climate::celsius),
+                Codec.floatRange(0, 1).optionalFieldOf("indoor", 1f).forGetter(Climate::indoor)
+        ).apply(i, Climate::new));
+
+        @Override
+        public ResourceLocation type() {
+            return TYPE;
+        }
+    }
+
     Map<ResourceLocation, MapCodec<? extends DisasterEffect>> TYPES = Map.of(
             Director.TYPE, Director.CODEC,
             Noise.TYPE, Noise.CODEC,
             Extraction.TYPE, Extraction.CODEC,
             Region.TYPE, Region.CODEC,
             Exposure.TYPE, Exposure.CODEC,
-            Drops.TYPE, Drops.CODEC);
+            Drops.TYPE, Drops.CODEC,
+            Climate.TYPE, Climate.CODEC);
 
     Codec<DisasterEffect> CODEC = ResourceLocation.CODEC.partialDispatch("type", e -> DataResult.success(e.type()),
             type -> {
