@@ -68,6 +68,16 @@ public final class BanditGameTests {
 
     // --- gear
 
+    /** An outfit of armour from a mod that is not there (apoc-guns' here) is left out; the tier and its other outfits stay. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void outfitsOfAbsentModsAreLeftOut(GameTestHelper h) {
+        h.assertTrue(!net.neoforged.fml.ModList.get().isLoaded("apoc_guns"), "apoc-guns is here");
+        BanditTier veteran = BanditTier.LOADER.get(ApocMobs.id("veteran")).orElseThrow();
+        h.assertTrue(veteran.armor().size() == 2, "a veteran may wear " + veteran.armor().size() + " outfits");
+        h.assertTrue(veteran.armor().stream().flatMap(o -> o.worn().values().stream()).noneMatch(ItemStack::isEmpty), "an outfit has nothing in it");
+        h.succeed();
+    }
+
     /** One has the weapon, armour and health of the tier it is spawned with, and keeps what it has when it is saved. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void itHasWhatItsTierHas(GameTestHelper h) {

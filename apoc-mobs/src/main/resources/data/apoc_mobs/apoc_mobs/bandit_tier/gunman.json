@@ -6,6 +6,7 @@
   "armor": [
     {"weight": 3, "chest": "minecraft:leather_chestplate"},
     {"weight": 3, "head": "minecraft:chainmail_helmet", "chest": "minecraft:chainmail_chestplate"},
-    {"weight": 1, "head": "minecraft:iron_helmet", "chest": "minecraft:chainmail_chestplate", "legs": "minecraft:chainmail_leggings"}
+    {"weight": 1, "head": "minecraft:iron_helmet", "chest": "minecraft:chainmail_chestplate", "legs": "minecraft:chainmail_leggings"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:steel_helmet", "chest": "apoc_guns:soft_vest"}
   ]
 }

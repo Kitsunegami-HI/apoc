@@ -1,0 +1,13 @@
+{
+  "neoforge:conditions": [{ "type": "neoforge:mod_loaded", "modid": "apoc_guns" }],
+  "sort": "gear",
+  "items": [
+    {"item": "apoc_guns:steel_helmet", "weight": 4, "worth": 30},
+    {"item": "apoc_guns:kevlar_helmet", "weight": 3, "worth": 60},
+    {"item": "apoc_guns:combat_helmet", "weight": 1, "worth": 110},
+    {"item": "apoc_guns:soft_vest", "weight": 4, "worth": 50},
+    {"item": "apoc_guns:police_vest", "weight": 3, "worth": 90},
+    {"item": "apoc_guns:plate_carrier", "weight": 1.5, "worth": 160},
+    {"item": "apoc_guns:heavy_armor", "weight": 0.5, "worth": 260}
+  ]
+}
