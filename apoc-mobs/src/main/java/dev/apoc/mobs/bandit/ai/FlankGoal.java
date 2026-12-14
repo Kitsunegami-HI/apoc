@@ -8,7 +8,6 @@ import java.util.EnumSet;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
-import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -42,9 +41,7 @@ public class FlankGoal extends Goal {
         Vec3 at = target();
         if (at == null) return;
         Vec3 goal = goal(at, Squad.middle(bandit, Squad.members(bandit)), bandit.position());
-        Vec3 near = DefaultRandomPos.getPosTowards(bandit, 16, 7, goal, Math.PI / 2);
-        Vec3 to = near != null && near.distanceTo(goal) < near.distanceTo(bandit.position()) ? near : goal;
-        bandit.getNavigation().moveTo(to.x, to.y, to.z, 1.1);
+        bandit.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.1); // as near as there is a way, if not there
     }
 
     /** Where one at {@code me} goes round to, after someone at {@code at}, with the rest of its squad about {@code mates}. */

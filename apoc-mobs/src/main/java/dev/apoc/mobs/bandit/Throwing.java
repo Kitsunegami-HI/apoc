@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -28,20 +29,22 @@ import net.minecraft.world.phys.Vec3;
  * is in its pouch ({@link Bandit#pouch}); which is which, the tags {@code #apoc_mobs:grenades} and
  * {@code #apoc_mobs:flashbangs} (apoc-guns writes its own into them); how it throws one, vanilla's {@link ProjectileItem}.
  *
- * <p>A grenade at someone it knows of eight to twenty-five blocks off, who hides from it two seconds or more or stands with
- * another within four blocks; a flashbang at one five to fifteen blocks off hiding while its squad goes at them, or ten
- * blocks off or nearer in its sight. Never with one of its own (any bandit) near where it would land, nor with the way
- * there blocked; one every eight seconds, its squad one every four. It lands within its tactics' {@code throw_scatter}
- * of where it is aimed, at random.
+ * <p>A grenade at someone it knows of eight to twenty-five blocks off, who has hidden from it two seconds or more or stands
+ * with another within four blocks; a flashbang at one eight to fifteen blocks off as its squad goes at them (one of them
+ * closing in, going round or going to look), after which they rush them a while. Never with a bandit within six blocks of
+ * where it would land, nor with the way there blocked; one every eight seconds, its squad one every four. It lands within
+ * its tactics' {@code throw_scatter} of where it is aimed, at random.
  */
 public final class Throwing {
     public static final TagKey<Item> GRENADES = TagKey.create(Registries.ITEM, ApocMobs.id("grenades"));
     public static final TagKey<Item> FLASHBANGS = TagKey.create(Registries.ITEM, ApocMobs.id("flashbangs"));
 
     /** Blocks off: a grenade, a flashbang; within this of each other, two stand together. */
-    static final double GRENADE_NEAR = 8, GRENADE_FAR = 25, FLASH_NEAR = 5, FLASH_FAR = 15, FLASH_CLOSE = 10, TOGETHER = 4;
+    static final double GRENADE_NEAR = 8, GRENADE_FAR = 25, FLASH_NEAR = 8, FLASH_FAR = 15, TOGETHER = 4;
     /** No bandit within this many blocks of where it would land. */
-    static final double GRENADE_CLEAR = 6, FLASH_CLEAR = 8;
+    static final double CLEAR = 6;
+    /** How long (ticks) its squad rushes them after a flashbang of theirs. */
+    static final int RUSH_FOR = 60;
     /** Ticks between its throws, and its squad's; how long one must have hidden for a grenade. */
     static final int OWN_EVERY = 160, SQUAD_EVERY = 80, HIDING = 40;
     /** The angles it tries to throw at, the flattest first (degrees up). */
@@ -68,25 +71,16 @@ public final class Throwing {
         if (seen == null) return false;
         double distance = bandit.position().distanceTo(seen.at());
         boolean hiding = !seen.inSight() && bandit.brain().lostFor() >= HIDING;
-        boolean pushing = squad.stream().anyMatch(b -> b.brain().intent() == Brain.Intent.FLANK || b.brain().intent() == Brain.Intent.ADVANCE);
         ItemStack item = null;
-        double clear = 0;
-        if (distance >= GRENADE_NEAR && distance <= GRENADE_FAR && (hiding || together(bandit, seen.at()))) {
-            item = find(bandit, grenade);
-            clear = GRENADE_CLEAR;
-        }
-        if (item == null && (!seen.inSight() && pushing && distance >= FLASH_NEAR && distance <= FLASH_FAR
-                || seen.inSight() && distance <= FLASH_CLOSE && distance >= FLASH_NEAR)) {
-            item = find(bandit, flashbang);
-            clear = FLASH_CLEAR;
-        }
+        if (distance >= GRENADE_NEAR && distance <= GRENADE_FAR && (hiding || together(bandit, seen.at()))) item = find(bandit, grenade);
+        if (item == null && distance >= FLASH_NEAR && distance <= FLASH_FAR && squad.stream().anyMatch(Throwing::pushing)) item = find(bandit, flashbang);
         if (item == null) return false;
         Tactics tactics = bandit.tier().fighting();
         Vec3 aim = seen.at();
         Vec3 lands = landing(aim, tactics.throwScatter().near() + tactics.throwScatter().perBlock() * distance, bandit.getRandom());
-        double room = clear;
-        if (!bandit.level().getEntitiesOfClass(Bandit.class, new net.minecraft.world.phys.AABB(lands, lands).inflate(room),
-                b -> b.position().distanceTo(lands) < room).isEmpty()) return false;
+        if (!bandit.level().getEntitiesOfClass(Bandit.class, new AABB(lands, lands).inflate(CLEAR), b -> b.position().distanceTo(lands) < CLEAR).isEmpty()) {
+            return false;
+        }
         boolean flash = flashbang.test(item);
         Projectile thrown = ((ProjectileItem) item.getItem()).asProjectile(bandit.level(), bandit.getEyePosition(), item.copyWithCount(1), Direction.UP);
         Vec3 velocity = solve(bandit.level(), bandit, bandit.getEyePosition(), lands, thrown.getGravity());
@@ -104,8 +98,14 @@ public final class Throwing {
         bandit.swing(InteractionHand.OFF_HAND);
         bandit.playSound(MobsSounds.BANDIT_THROW.get(), 2, 0.95F + bandit.getRandom().nextFloat() * 0.1F);
         // Their eyes full of the flash, the squad goes at them.
-        if (flash) for (Bandit b : squad) b.brain().rush(now + 60);
+        if (flash) for (Bandit b : squad) b.brain().rush(now + RUSH_FOR);
         return true;
+    }
+
+    /** Whether {@code b} goes at them: closing in, going round or going to look. */
+    private static boolean pushing(Bandit b) {
+        Brain.Intent i = b.brain().intent();
+        return i == Brain.Intent.ADVANCE || i == Brain.Intent.FLANK || i == Brain.Intent.SEARCH;
     }
 
     /** Whether another of those it would fight stands within {@link #TOGETHER} of {@code at}. */
