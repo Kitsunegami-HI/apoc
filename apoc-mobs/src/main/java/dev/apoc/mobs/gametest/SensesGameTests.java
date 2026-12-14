@@ -197,7 +197,7 @@ public final class SensesGameTests {
         });
     }
 
-    /** Hit from behind, it knows by whom at once; by someone out of sight, it has a clue where. Either way it is shaken. */
+    /** Hit from behind, it knows by whom at once; by someone out of sight, it has a clue where. Shot, not struck, it is shaken. */
     @GameTest(template = MobsGameTests.ARENA, batch = "senses-hit")
     public static void hitItKnowsByWhom(GameTestHelper h) {
         ServerPlayer behind = TestPlayers.fighter(h, new Vec3(8.5, 0, 3.5)), walled = TestPlayers.fighter(h, new Vec3(2.5, 0, 3.5));
@@ -206,7 +206,11 @@ public final class SensesGameTests {
                 Bandit b = still(h, new Vec3(8.5, 0, 0.5));
                 b.hurt(h.getLevel().damageSources().playerAttack(behind), 1);
                 h.assertTrue(b.awareness().of(behind) != null, "hit from behind it did not know by whom");
-                h.assertTrue(b.awareness().suppression() >= 0.59F, "hit, it was not shaken: " + b.awareness().suppression());
+                h.assertTrue(b.awareness().suppression() == 0, "struck up close, it was shaken: " + b.awareness().suppression());
+                Arrow arrow = new Arrow(h.getLevel(), behind, new ItemStack(Items.ARROW), null);
+                b.invulnerableTime = 0;
+                b.hurt(h.getLevel().damageSources().arrow(arrow, behind), 1);
+                h.assertTrue(b.awareness().suppression() >= 0.59F, "shot, it was not shaken: " + b.awareness().suppression());
                 for (int x = 1; x <= 4; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 2), Blocks.STONE);
                 Bandit other = still(h, new Vec3(2.5, 0, 0.5));
                 other.hurt(h.getLevel().damageSources().playerAttack(walled), 1);
@@ -315,6 +319,36 @@ public final class SensesGameTests {
                     h.assertTrue(parts.stream().allMatch(part -> part == Marksmanship.Part.HEAD), "it aimed at " + parts);
                 })
                 .thenSucceed();
+    }
+
+    /** It keeps to whom it is after while another is about as near; one much nearer, it turns to. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "senses-keep")
+    public static void itKeepsToWhomItIsAfter(GameTestHelper h) {
+        ServerPlayer first = TestPlayers.fighter(h, new Vec3(8.5, 0, 9.5)), second = TestPlayers.fighter(h, new Vec3(10.5, 0, 9.0));
+        at(h, NOON, () -> {
+            try {
+                Bandit b = still(h, BANDIT);
+                b.awareness().tell(first, first.position(), 0);
+                b.awareness().tell(second, second.position(), 0);
+                b.awareness().update(PLAIN, b::isFoe, 24);
+                dev.apoc.mobs.bandit.ai.FoeGoal goal = new dev.apoc.mobs.bandit.ai.FoeGoal(b);
+                h.assertTrue(goal.canUse(), "it goes for no one");
+                goal.start();
+                h.assertTrue(b.getTarget() == first, "it went for " + b.getTarget() + ", not the nearer");
+                second.teleportTo(h.absoluteVec(new Vec3(9.0, 0, 9.8)).x, second.getY(), h.absoluteVec(new Vec3(9.0, 0, 9.8)).z);
+                b.awareness().update(PLAIN, b::isFoe, 24);
+                goal.tick();
+                h.assertTrue(b.getTarget() == first, "it turned to one hardly nearer");
+                Vec3 close = h.absoluteVec(new Vec3(8.5, 0, 12.5));
+                second.teleportTo(close.x, second.getY(), close.z);
+                b.awareness().update(PLAIN, b::isFoe, 24);
+                goal.tick();
+                h.assertTrue(b.getTarget() == second, "it did not turn to one much nearer");
+            } finally {
+                TestPlayers.leave(first);
+                TestPlayers.leave(second);
+            }
+        });
     }
 
     /** The straying goes as the marksmanship says, and the parts aimed at are among those in sight. */

@@ -296,9 +296,12 @@ public final class Awareness {
         }
     }
 
-    /** {@code by} hits it: if it can be seen at all, whichever way it looks, it is known at once; else heard. */
-    public void hitBy(Senses senses, LivingEntity by) {
-        suppression = Math.min(1, suppression + HIT);
+    /**
+     * {@code by} hits it: if it can be seen at all, whichever way it looks, it is known at once; else heard. Hit from afar
+     * ({@code ranged}: a round, an arrow), it is shaken too.
+     */
+    public void hitBy(Senses senses, LivingEntity by, boolean ranged) {
+        if (ranged) suppression = Math.min(1, suppression + HIT);
         if (known.containsKey(by)) {
             Sighting s = known.get(by);
             known.put(by, new Sighting(s.inSight() ? by.position() : s.at(), self.level().getGameTime(), s.inSight(), s.share(), s.hard()));

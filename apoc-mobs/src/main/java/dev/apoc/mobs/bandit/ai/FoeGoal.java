@@ -4,7 +4,6 @@ import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.npc.Awareness;
 import java.util.EnumSet;
-import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -22,21 +21,28 @@ public class FoeGoal extends Goal {
         setFlags(EnumSet.of(Flag.TARGET));
     }
 
+    /** It changes whom it goes for only for one this much better (in {@link #score}): not back and forth between two alike. */
+    private static final double BETTER = 0.5;
+
     /** The best of those it knows of now; null for none. */
     public static @Nullable LivingEntity best(Bandit bandit) {
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
-        for (Map.Entry<LivingEntity, Awareness.Sighting> e : bandit.awareness().known().entrySet()) {
-            LivingEntity who = e.getKey();
-            if (!bandit.isFoe(who)) continue;
-            // Up before downed, in sight before remembered, near before far.
-            double score = bandit.distanceToSqr(e.getValue().at()) + (e.getValue().inSight() ? 0 : 1e6) + (Targets.downed(who) ? 1e9 : 0);
+        for (LivingEntity who : bandit.awareness().known().keySet()) {
+            double score = score(bandit, who);
             if (score < bestScore) {
                 bestScore = score;
                 best = who;
             }
         }
         return best;
+    }
+
+    /** How good a target {@code who} is, lower better: up before downed, in sight before remembered, near before far. */
+    private static double score(Bandit bandit, LivingEntity who) {
+        Awareness.Sighting s = bandit.awareness().of(who);
+        if (s == null || !bandit.isFoe(who)) return Double.MAX_VALUE;
+        return bandit.distanceToSqr(s.at()) + (s.inSight() ? 0 : 1e6) + (Targets.downed(who) ? 1e9 : 0);
     }
 
     @Override
@@ -58,9 +64,9 @@ public class FoeGoal extends Goal {
 
     @Override
     public void tick() {
-        // A better one may have come into sight.
-        LivingEntity better = best(bandit);
-        if (better != null && better != bandit.getTarget()) bandit.setTarget(better);
+        // A better one may have come into sight, or the one it is after gone down.
+        LivingEntity better = best(bandit), now = bandit.getTarget();
+        if (better != null && better != now && (now == null || score(bandit, better) < score(bandit, now) * BETTER)) bandit.setTarget(better);
     }
 
     @Override
