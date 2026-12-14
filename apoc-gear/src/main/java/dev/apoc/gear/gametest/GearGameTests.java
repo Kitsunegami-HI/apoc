@@ -620,4 +620,62 @@ public final class GearGameTests {
         h.assertTrue("_over".equals(ApocGear.rigFit(new ItemStack(Items.NETHERITE_CHESTPLATE))), "netherite chestplate did not select _over");
         h.succeed();
     }
+
+    /** Every wearable respects FACE/EYES slot tags, visor/goggle compatibility rules, and pattern identity/naming. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void allWearablesAndPatternsFollowSlotRules(GameTestHelper h) {
+        h.assertTrue(ApocGear.WEARABLES.size() == 16, "unexpected wearable count " + ApocGear.WEARABLES.size());
+        ServerPlayer player = player(h);
+        try {
+            Gear gear = Gear.of(player);
+            var eyeCoveringMasks = List.of(
+                    ApocGear.HOCKEY_MASK, ApocGear.GAS_MASK, ApocGear.GP5_GAS_MASK, ApocGear.M50_GAS_MASK);
+            var openFaceMasks = List.of(
+                    ApocGear.FACE_CLOTH, ApocGear.BALACLAVA, ApocGear.SHEMAGH, ApocGear.NEOPRENE_MASK,
+                    ApocGear.HALF_RESPIRATOR, ApocGear.TACTICAL_RESPIRATOR);
+            var heavyGoggles = List.of(ApocGear.TACTICAL_GOGGLES, ApocGear.WELDING_GOGGLES);
+            var thinGlasses = List.of(
+                    ApocGear.SHOOTING_GLASSES, ApocGear.BALLISTIC_SUNGLASSES, ApocGear.AVIATOR_GLASSES, ApocGear.ROUND_GLASSES);
+
+            for (var mask : eyeCoveringMasks) {
+                h.assertTrue(GearSlot.FACE.accepts(mask.toStack()) && !GearSlot.EYES.accepts(mask.toStack()), mask + " wrong slot");
+                gear.set(GearSlot.FACE, mask.toStack());
+                for (var goggle : heavyGoggles) {
+                    h.assertTrue(!GearSlot.EYES.mayWear(player, goggle.toStack()), mask + " allowed " + goggle);
+                }
+                for (var glass : thinGlasses) {
+                    h.assertTrue(GearSlot.EYES.mayWear(player, glass.toStack()), mask + " blocked " + glass);
+                }
+            }
+            for (var mask : openFaceMasks) {
+                h.assertTrue(GearSlot.FACE.accepts(mask.toStack()) && !GearSlot.EYES.accepts(mask.toStack()), mask + " wrong slot");
+                gear.set(GearSlot.FACE, mask.toStack());
+                for (var goggle : heavyGoggles) {
+                    h.assertTrue(GearSlot.EYES.mayWear(player, goggle.toStack()), mask + " blocked " + goggle);
+                }
+                for (var glass : thinGlasses) {
+                    h.assertTrue(GearSlot.EYES.mayWear(player, glass.toStack()), mask + " blocked " + glass);
+                }
+            }
+
+            // Check pattern keys and non-stacking against plain stacks.
+            int patternedCount = 0;
+            for (var entry : ApocGear.WEARABLE_PATTERNS.entrySet()) {
+                ItemStack plain = entry.getKey().toStack();
+                for (String p : entry.getValue()) {
+                    patternedCount++;
+                    ItemStack variant = Pattern.in(entry.getKey().toStack(), p);
+                    h.assertTrue(p.equals(Pattern.of(variant)), "pattern missing on " + variant);
+                    h.assertTrue(!ItemStack.isSameItemSameComponents(plain, variant), p + " merged with plain");
+                    h.assertTrue(variant.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                                    && t.getKey().equals(plain.getItem().getDescriptionId() + ".pattern." + p),
+                            "wrong translation key on " + variant.getHoverName());
+                }
+            }
+            h.assertTrue(patternedCount == 13, "unexpected patterned variant count " + patternedCount);
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
 }
