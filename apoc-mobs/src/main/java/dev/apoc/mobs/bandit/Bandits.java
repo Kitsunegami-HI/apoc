@@ -1,14 +1,21 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.npc.Concealment;
+import dev.apoc.mobs.npc.Marksmanship;
+import dev.apoc.mobs.npc.Senses;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
@@ -33,6 +40,9 @@ public final class Bandits {
                     .build(ApocMobs.MODID + ":bandit"));
     private static final DeferredItem<Item> EGG = ITEMS.register("bandit_spawn_egg", () -> new DeferredSpawnEggItem(BANDIT, 0x4A4A3A, 0x8A6A4A, new Item.Properties()));
 
+    /** No bandit hears further than this, as a share of how far a noise carries. */
+    private static final double MOST_HEARING = 3;
+
     private Bandits() {}
 
     public static void register(IEventBus modBus) {
@@ -44,9 +54,25 @@ public final class Bandits {
         modBus.addListener((BuildCreativeModeTabContentsEvent event) -> {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(EGG);
         });
+        modBus.addListener(Concealment::register);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> {
             event.addListener(BanditTier.LOADER);
             event.addListener(BanditArms.LOADER);
+            event.addListener(Senses.LOADER);
+            event.addListener(Marksmanship.LOADER);
         });
+        NeoForge.EVENT_BUS.addListener(Bandits::heard);
+    }
+
+    /** Bandits within earshot of a noise (lib's {@link NoiseEvent}) of someone not on their side hear it, by their senses. */
+    private static void heard(NoiseEvent event) {
+        if (event.source() instanceof Bandit) return;
+        Vec3 at = event.pos();
+        double most = event.loudness() * MOST_HEARING;
+        for (Bandit b : event.level().getEntitiesOfClass(Bandit.class, new AABB(at, at).inflate(most))) {
+            if (!b.isAlive() || event.source() instanceof LivingEntity who && !b.isFoe(who)) continue;
+            double reach = event.loudness() * b.tier().sensing().hearing();
+            if (b.position().distanceToSqr(at) <= reach * reach) b.awareness().hear(at, event.source());
+        }
     }
 }

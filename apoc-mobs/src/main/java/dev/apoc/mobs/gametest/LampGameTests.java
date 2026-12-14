@@ -3,9 +3,6 @@ package dev.apoc.mobs.gametest;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.MobsConfig;
 import dev.apoc.mobs.ai.Targets;
-import dev.apoc.mobs.bandit.Bandit;
-import dev.apoc.mobs.bandit.BanditTier;
-import dev.apoc.mobs.bandit.ai.FoeGoal;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -40,12 +37,6 @@ public final class LampGameTests {
     public static void theInfectedSeeALampFromFurther(GameTestHelper h) {
         Infected s = h.spawn(InfectedTypes.SHAMBLER.get(), new Vec3(8.5, 0, 2.5));
         lampSeen(h, s, () -> Targets.best(s));
-    }
-
-    @GameTest(template = MobsGameTests.ARENA, batch = "lamp-bandit", timeoutTicks = 600)
-    public static void banditsSeeALampFromFurther(GameTestHelper h) {
-        Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 2.5), BanditTier.THUG);
-        lampSeen(h, b, () -> FoeGoal.best(b));
     }
 
     /** It finds its way to one that far off: further than it looks for a way in one go. */

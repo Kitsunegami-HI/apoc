@@ -1,6 +1,8 @@
 package dev.apoc.mobs.bandit.gun;
 
 import dev.apoc.mobs.bandit.Bandit;
+import java.util.List;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -34,4 +36,9 @@ public interface Firearm {
 
     /** Reloading it is done: it is full. */
     void load(Bandit by);
+
+    /** {@code rounds} for it, as items, for its bandit to leave dead; none if it takes none that are. */
+    default List<ItemStack> ammo(Bandit by, int rounds) {
+        return List.of();
+    }
 }

@@ -86,6 +86,11 @@ public final class Targets {
         return givenAway(e) ? range * MobsConfig.lampRange() : range;
     }
 
+    /** Whether {@code e} has a lamp on ({@link LampQuery}, or what tests have in its place). */
+    public static boolean lamplit(LivingEntity e) {
+        return lit.test(e);
+    }
+
     /** Whether {@code e} is a player with a lamp on, in the dark. */
     private static boolean givenAway(@Nullable LivingEntity e) {
         return e instanceof Player && e.level().getMaxLocalRawBrightness(BlockPos.containing(e.getEyePosition())) < DARK && lit.test(e);

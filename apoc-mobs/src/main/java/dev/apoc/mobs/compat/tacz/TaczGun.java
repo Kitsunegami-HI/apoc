@@ -3,6 +3,7 @@ package dev.apoc.mobs.compat.tacz;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.item.IGun;
+import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.gun.FireMode;
 import com.tacz.guns.resource.pojo.data.gun.Bolt;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
@@ -95,5 +96,21 @@ public final class TaczGun implements Firearm {
             gun.setCurrentAmmoCount(stack, AttachmentDataUtils.getAmmoCountWithAttachment(stack, data));
             if (data.getBolt() != Bolt.OPEN_BOLT) gun.setBulletInBarrel(stack, true);
         });
+    }
+
+    /** Rounds of the gun's ammunition, in stacks as large as they go. */
+    @Override
+    public List<ItemStack> ammo(Bandit by, int rounds) {
+        return data(by.getMainHandItem()).map(GunData::getAmmoId).map(id -> {
+            List<ItemStack> stacks = new java.util.ArrayList<>();
+            for (int left = rounds; left > 0; ) {
+                ItemStack stack = AmmoItemBuilder.create().setId(id).setCount(1).build();
+                int count = Math.min(left, stack.getMaxStackSize());
+                stack.setCount(count);
+                stacks.add(stack);
+                left -= count;
+            }
+            return stacks;
+        }).orElse(List.of());
     }
 }

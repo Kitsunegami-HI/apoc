@@ -56,4 +56,10 @@ final class Crossbow implements Firearm {
         by.stopUsingItem();
         by.getMainHandItem().set(DataComponents.CHARGED_PROJECTILES, ChargedProjectiles.of(new ItemStack(Items.ARROW)));
     }
+
+    /** Arrows. */
+    @Override
+    public java.util.List<ItemStack> ammo(Bandit by, int rounds) {
+        return java.util.List.of(new ItemStack(net.minecraft.world.item.Items.ARROW, Math.min(rounds, 64)));
+    }
 }

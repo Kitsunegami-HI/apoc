@@ -50,5 +50,9 @@
   "entity.bandit.reload": {
     "subtitle": "subtitles.apoc_mobs.entity.bandit.reload",
     "sounds": [{"name": "minecraft:block.iron_trapdoor.open", "type": "event", "pitch": 1.5}]
+  },
+  "entity.bandit.spot": {
+    "subtitle": "subtitles.apoc_mobs.entity.bandit.spot",
+    "sounds": [{"name": "minecraft:entity.pillager.celebrate", "type": "event", "pitch": 0.9}]
   }
 }

@@ -1,7 +1,7 @@
 {
-  "spread": 2.4,
-  "burst": [2, 3],
-  "pause": [35, 55],
+  "senses": "apoc_mobs:thug",
+  "marksmanship": "apoc_mobs:thug",
+  "ammo_drop": [8, 16],
   "gun": [0.15, 0.45],
   "armor": [
     {"weight": 4},
