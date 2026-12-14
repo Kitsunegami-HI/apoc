@@ -8,6 +8,7 @@ import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
 import dev.apoc.gear.Locks;
+import dev.apoc.gear.Pattern;
 import dev.apoc.gear.Wearing;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
@@ -505,6 +506,74 @@ public final class GearGameTests {
         ItemEntity full = new ItemEntity(h.getLevel(), 0, 0, 0, full(rig(), Items.ARROW)), empty = new ItemEntity(h.getLevel(), 0, 0, 0, rig());
         h.assertTrue(!net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(box, full) && box.isEmpty(), "a hopper took a full rig");
         h.assertTrue(net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(box, empty) && !box.isEmpty(), "a hopper did not take an empty rig");
+        h.succeed();
+    }
+
+    // --- face and eyes
+
+    /**
+     * A gas mask covers the eyes: goggles do not go with it, either way round; shooting glasses do (they go under). What
+     * was on first stays on, by the screen, by putting back on (GearQuery) and by using the item alike.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void whatGoesWithAGasMask(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            Gear gear = Gear.of(player);
+            ItemStack mask = ApocGear.GAS_MASK.toStack(), goggles = ApocGear.TACTICAL_GOGGLES.toStack(), glasses = ApocGear.SHOOTING_GLASSES.toStack();
+            gear.set(GearSlot.EYES, goggles.copy());
+            h.assertTrue(!GearSlot.FACE.mayWear(player, mask), "a gas mask went over goggles");
+            h.assertTrue(!dev.apoc.lib.service.GearQuery.get().putOn(player, dev.apoc.lib.service.GearQuery.FACE, mask.copy()).isEmpty()
+                    && gear.get(GearSlot.FACE).isEmpty(), "putting back on put a gas mask over goggles");
+            gear.set(GearSlot.EYES, glasses.copy());
+            h.assertTrue(GearSlot.FACE.mayWear(player, mask), "a gas mask did not go over shooting glasses");
+            gear.set(GearSlot.EYES, ItemStack.EMPTY);
+            gear.set(GearSlot.FACE, mask.copy());
+            h.assertTrue(!GearSlot.EYES.mayWear(player, goggles) && GearSlot.EYES.mayWear(player, glasses), "under a gas mask: goggles "
+                    + GearSlot.EYES.mayWear(player, goggles) + ", glasses " + GearSlot.EYES.mayWear(player, glasses));
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, goggles.copy());
+            player.getMainHandItem().use(h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(gear.get(GearSlot.EYES).isEmpty() && player.getMainHandItem().is(ApocGear.TACTICAL_GOGGLES.get()), "goggles were put on under a gas mask");
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, glasses.copy());
+            player.getMainHandItem().use(h.getLevel(), player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            h.assertTrue(gear.get(GearSlot.EYES).is(ApocGear.SHOOTING_GLASSES.get()) && player.getMainHandItem().isEmpty(), "glasses were not put on under a gas mask");
+            // Goggles on, then a gas mask put on some other way: the goggles come off, into the inventory.
+            gear.set(GearSlot.EYES, goggles.copy());
+            Wearing.tidy(player);
+            h.assertTrue(gear.get(GearSlot.EYES).isEmpty() && count(player.getInventory(), ApocGear.TACTICAL_GOGGLES.get()) == 1, "covered goggles stayed on");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** A pattern is a name on the stack: the piece is named for it, the same item otherwise. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void patterns(GameTestHelper h) {
+        ItemStack skull = Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"), plain = ApocGear.FACE_CLOTH.toStack();
+        h.assertTrue("skull".equals(Pattern.of(skull)) && Pattern.of(plain) == null, "patterns: " + Pattern.of(skull) + ", " + Pattern.of(plain));
+        h.assertTrue(skull.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals("item.apoc_gear.face_cloth.pattern.skull"), "named " + skull.getHoverName());
+        h.assertTrue(plain.getHoverName().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t
+                && t.getKey().equals("item.apoc_gear.face_cloth"), "plain, named " + plain.getHoverName());
+        h.assertTrue(!ItemStack.isSameItemSameComponents(skull, plain) && skull.is(ApocGear.FACE_CLOTH.get()), "a pattern is not the same item, or stacks with the plain");
+        h.succeed();
+    }
+
+    /** The backpacks hold one row and three. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theBackpacks(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            Gear gear = Gear.of(player);
+            gear.set(GearSlot.BACKPACK, ApocGear.DAYPACK.toStack());
+            h.assertTrue(gear.slots(Carrier.Kind.BACKPACK) == 9, "the daypack has " + gear.slots(Carrier.Kind.BACKPACK));
+            gear.set(GearSlot.BACKPACK, ApocGear.HIKING_PACK.toStack());
+            h.assertTrue(gear.slots(Carrier.Kind.BACKPACK) == 27, "the hiking pack has " + gear.slots(Carrier.Kind.BACKPACK));
+            h.assertTrue(!GearSlot.RIG.accepts(ApocGear.DAYPACK.toStack()) && !GearSlot.BACKPACK.accepts(ApocGear.D3CRM_RIG.toStack()), "a backpack is a rig, or a rig a backpack");
+        } finally {
+            leave(player);
+        }
         h.succeed();
     }
 }

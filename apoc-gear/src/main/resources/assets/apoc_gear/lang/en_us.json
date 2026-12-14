@@ -12,5 +12,17 @@
   "apoc_gear.loadout.backpack": "Backpack",
   "apoc_gear.loadout.no_backpack": "No backpack",
   "apoc_gear.sort": "Sort",
-  "apoc_gear.sort.tooltip": "Sort the backpack and the rig: like things stacked together, laid out by kind"
+  "apoc_gear.sort.tooltip": "Sort the backpack and the rig: like things stacked together, laid out by kind",
+  "item.apoc_gear.daypack": "Daypack",
+  "item.apoc_gear.hiking_pack": "Hiking Pack",
+  "item.apoc_gear.face_cloth": "Face Cloth",
+  "item.apoc_gear.face_cloth.pattern.skull": "Skull Face Cloth",
+  "item.apoc_gear.half_respirator": "Half-Face Respirator",
+  "item.apoc_gear.gas_mask": "Full-Face Gas Mask",
+  "item.apoc_gear.tactical_goggles": "Tactical Goggles",
+  "item.apoc_gear.shooting_glasses": "Shooting Glasses",
+  "apoc_gear.worn.eyes": "Worn on the eyes",
+  "apoc_gear.worn.face": "Worn on the face",
+  "apoc_gear.worn.fits_under": "Thin: goes under a full-face helmet or a gas mask",
+  "apoc_gear.worn.covers_eyes": "Covers the eyes: no goggles with it"
 }

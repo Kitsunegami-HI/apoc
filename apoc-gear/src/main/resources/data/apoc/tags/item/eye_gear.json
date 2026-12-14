@@ -1,3 +1,6 @@
 {
-  "values": []
+  "values": [
+    "apoc_gear:tactical_goggles",
+    "apoc_gear:shooting_glasses"
+  ]
 }

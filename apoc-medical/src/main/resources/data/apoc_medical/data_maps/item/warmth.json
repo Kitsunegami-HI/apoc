@@ -401,6 +401,33 @@
         }
       ],
       "celsius": 1
+    },
+    "apoc_gear:face_cloth": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_gear:gas_mask": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_gear:half_respirator": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_gear"
+        }
+      ],
+      "celsius": 1
     }
   }
 }

@@ -9,6 +9,7 @@ import dev.apoc.gear.CarrierInventory;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
+import dev.apoc.gear.Pattern;
 import dev.apoc.gear.client.LoadoutScreen;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.io.IOException;
@@ -58,9 +59,9 @@ import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): {@code ./gradlew :apoc-gear:runClient -PgearScenes=loadout}, in a flat world, in
- * Chinese. The two rigs worn by four players, bare and over a chestplate, from the front and behind; then the inventory
- * screen with one row open, empty, and with a rig, a backpack (a rig made one: there is no backpack of our own yet)
- * and things in them. Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
+ * Chinese. The two rigs worn by four players, bare and over a chestplate, from the front and behind; four more with the
+ * face and eye pieces and the backpacks, one under a helmet; every icon; then the inventory screen with one row open,
+ * empty, and with everything worn and things in the rig and backpack. Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
  */
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class LoadoutScenes {
@@ -69,7 +70,7 @@ public final class LoadoutScenes {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
 
-    private enum Stage { TITLE, LANGUAGE, LOADING, FRONT, BACK, CLOSE, SCREEN_EMPTY, SCREEN_FULL, DONE }
+    private enum Stage { TITLE, LANGUAGE, LOADING, FRONT, BACK, CLOSE, WORN_FRONT, WORN_BACK, WORN_CLOSE, ICONS, SCREEN_EMPTY, SCREEN_FULL, DONE }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
@@ -124,7 +125,32 @@ public final class LoadoutScenes {
             case CLOSE -> {
                 if (ticks < 40) return;
                 grab("close");
+                onServer(p -> stand(p, 8.25, -1.5, 0, 8));
+                next(Stage.WORN_FRONT);
+            }
+            case WORN_FRONT -> {
+                if (ticks < 40) return;
+                grab("worn_front");
+                onServer(p -> stand(p, 8.25, 8.5, 180, 8));
+                next(Stage.WORN_BACK);
+            }
+            case WORN_BACK -> {
+                if (ticks < 40) return;
+                grab("worn_back");
+                onServer(p -> stand(p, 7.0, 1.6, 0, 22));
+                next(Stage.WORN_CLOSE);
+            }
+            case WORN_CLOSE -> {
+                if (ticks < 40) return;
+                grab("worn_close");
                 MC.options.hideGui = false;
+                openIcons();
+                next(Stage.ICONS);
+            }
+            case ICONS -> {
+                if (ticks < 20) return;
+                grab("icons");
+                MC.setScreen(null);
                 onServer(p -> {
                     GearConfig.openRows(1);
                     p.setGameMode(GameType.SURVIVAL);
@@ -168,20 +194,52 @@ public final class LoadoutScenes {
         for (int i = 0; i < 4; i++) {
             ServerPlayer mannequin = mannequin(level, i, -2.25 + i * 1.5, 3.5, 180);
             board.addPlayerToTeam(mannequin.getScoreboardName(), team);
-            mannequin.setItemSlot(EquipmentSlot.CHEST, chests[i]);
-            // The mannequins' own connections send nothing: the viewer is told what they wear.
-            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), List.of(Pair.of(EquipmentSlot.CHEST, chests[i].copy()))));
+            wear(viewer, mannequin, EquipmentSlot.CHEST, chests[i]);
             Gear.of(mannequin).set(GearSlot.RIG, rigs[i]);
         }
+        // The second row: face and eye pieces and backpacks, bare and over armour, one under a helmet.
+        ItemStack[][] worn = {
+                {Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"), ApocGear.SHOOTING_GLASSES.toStack(), ApocGear.DAYPACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.HALF_RESPIRATOR.toStack(), ApocGear.TACTICAL_GOGGLES.toStack(), ApocGear.HIKING_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.GAS_MASK.toStack(), ApocGear.SHOOTING_GLASSES.toStack(), ApocGear.HIKING_PACK.toStack(), ApocGear.TYPE56_RIG.toStack(), new ItemStack(Items.IRON_CHESTPLATE), ItemStack.EMPTY},
+                {ApocGear.FACE_CLOTH.toStack(), ApocGear.TACTICAL_GOGGLES.toStack(), ApocGear.DAYPACK.toStack(), ApocGear.D3CRM_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.IRON_HELMET)}};
+        for (int i = 0; i < worn.length; i++) {
+            ServerPlayer mannequin = mannequin(level, 4 + i, 6.0 + i * 1.5, 3.5, 180);
+            board.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            wear(viewer, mannequin, EquipmentSlot.CHEST, worn[i][4]);
+            wear(viewer, mannequin, EquipmentSlot.HEAD, worn[i][5]);
+            Gear gear = Gear.of(mannequin);
+            gear.set(GearSlot.FACE, worn[i][0]);
+            gear.set(GearSlot.EYES, worn[i][1]);
+            gear.set(GearSlot.BACKPACK, worn[i][2]);
+            gear.set(GearSlot.RIG, worn[i][3]);
+        }
+    }
+
+    /** The mannequins' own connections send nothing: the viewer is told what they wear. */
+    private static void wear(ServerPlayer viewer, ServerPlayer mannequin, EquipmentSlot slot, ItemStack stack) {
+        mannequin.setItemSlot(slot, stack);
+        viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), List.of(Pair.of(slot, stack.copy()))));
+    }
+
+    /** Every piece's icon in a chest, the patterns too. */
+    private static void openIcons() {
+        net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(27);
+        int i = 0;
+        for (var item : ApocGear.CARRIERS) box.setItem(i++, item.toStack());
+        for (var item : ApocGear.WEARABLES) box.setItem(i++, item.toStack());
+        box.setItem(i, Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"));
+        net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(1010, MC.player.getInventory(), box);
+        MC.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, MC.player.getInventory(), net.minecraft.network.chat.Component.literal("装备图标")));
     }
 
     /** What the viewer wears and carries for the full screen. */
     private static void fill(ServerPlayer viewer) {
         Gear gear = Gear.of(viewer);
         gear.set(GearSlot.RIG, ApocGear.D3CRM_RIG.toStack());
-        ItemStack bag = ApocGear.TYPE56_RIG.toStack();
-        bag.set(ApocGear.CARRIER.get(), new Carrier(Carrier.Kind.BACKPACK, 18));
-        gear.set(GearSlot.BACKPACK, bag);
+        gear.set(GearSlot.BACKPACK, ApocGear.HIKING_PACK.toStack());
+        gear.set(GearSlot.FACE, Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"));
+        gear.set(GearSlot.EYES, ApocGear.SHOOTING_GLASSES.toStack());
         CarrierInventory rig = gear.carrier(Carrier.Kind.RIG);
         rig.setStackInSlot(0, new ItemStack(Items.ARROW, 32));
         rig.setStackInSlot(1, new ItemStack(Items.ARROW, 32));

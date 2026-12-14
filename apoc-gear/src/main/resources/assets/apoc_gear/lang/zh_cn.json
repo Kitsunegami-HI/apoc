@@ -12,5 +12,17 @@
   "apoc_gear.loadout.backpack": "背包",
   "apoc_gear.loadout.no_backpack": "没背背包",
   "apoc_gear.sort": "整理",
-  "apoc_gear.sort.tooltip": "整理背包和胸挂：同样的东西并成一组，按种类排好"
+  "apoc_gear.sort.tooltip": "整理背包和胸挂：同样的东西并成一组，按种类排好",
+  "item.apoc_gear.daypack": "轻型背包",
+  "item.apoc_gear.hiking_pack": "大型登山包",
+  "item.apoc_gear.face_cloth": "面巾",
+  "item.apoc_gear.face_cloth.pattern.skull": "骷髅面巾",
+  "item.apoc_gear.half_respirator": "半面防尘面罩",
+  "item.apoc_gear.gas_mask": "全面防毒面具",
+  "item.apoc_gear.tactical_goggles": "战术护目镜",
+  "item.apoc_gear.shooting_glasses": "射击眼镜",
+  "apoc_gear.worn.eyes": "戴在眼部",
+  "apoc_gear.worn.face": "戴在面部",
+  "apoc_gear.worn.fits_under": "薄：全罩头盔、防毒面具下面照样能戴",
+  "apoc_gear.worn.covers_eyes": "挡住眼部：不能再戴护目镜"
 }
