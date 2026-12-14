@@ -3,17 +3,24 @@ package dev.apoc.mobs.bandit;
 import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
+import dev.apoc.mobs.npc.Awareness;
+import dev.apoc.mobs.npc.Marksmanship;
+import java.util.EnumSet;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * What a bandit does with the gun in its hand. It sees to it alone, whatever its goals have its legs do meanwhile: with
  * its target in sight and in range it brings the gun up, and fires in bursts, stopping between them; and empty, it
- * reloads, for all to hear. How well, {@link BanditTier} says.
+ * reloads, for all to hear. How well, its tier's {@link Marksmanship} says: where on the body it aims, among what of it is
+ * in sight, and how far each round strays from there. Suppressed ({@link #PINNED}), it holds its fire.
  */
 public final class Gunhand {
     public enum Doing { NOTHING, RAISING, FIRING, WAITING, RELOADING }
@@ -22,6 +29,8 @@ public final class Gunhand {
     private static final int LOST = 20;
     /** It fires at what is no further than this to the side of where it looks: the cosine of 30 degrees. */
     private static final double FACING = Math.cos(Math.toRadians(30));
+    /** Suppressed this much, it holds its fire (and gets out of sight); below the second, it fires again. */
+    public static final float PINNED = 0.7F, UNPINNED = 0.4F;
 
     private final Bandit bandit;
     private ItemStack stack = ItemStack.EMPTY;
@@ -30,6 +39,11 @@ public final class Gunhand {
     /** Ticks it goes on for; rounds, firing. */
     private int left;
     private int unseen;
+    /** Whom its gun is on, and for how many ticks; rounds of this burst fired; the part it aims at this burst. */
+    private @Nullable LivingEntity on;
+    private int onTicks, inBurst;
+    private @Nullable Marksmanship.Part part;
+    private boolean pinned;
 
     Gunhand(Bandit bandit) {
         this.bandit = bandit;
@@ -43,9 +57,19 @@ public final class Gunhand {
         return doing == Doing.RELOADING;
     }
 
+    /** Whether it holds its fire, suppressed. */
+    public boolean pinned() {
+        return pinned;
+    }
+
     /** Whether it holds a gun; else what it holds is for hitting with. */
     public boolean armed() {
         return gun != null;
+    }
+
+    /** What it shoots with, if a gun. */
+    public @Nullable Firearm gun() {
+        return gun;
     }
 
     /** Each tick, on the server. */
@@ -92,29 +116,70 @@ public final class Gunhand {
             turn(Doing.RELOADING, gun.reload(bandit));
             return;
         }
-        BanditTier tier = bandit.tier();
+        Awareness awareness = bandit.awareness();
+        float suppression = awareness.suppression();
+        if (!pinned && suppression >= PINNED) pinned = true;
+        else if (pinned && suppression < UNPINNED) pinned = false;
+        Marksmanship m = bandit.tier().shooting();
         LivingEntity foe = bandit.getTarget();
-        if (foe == null || !foe.isAlive() || !bandit.closerThan(foe, tier.range()) || !bandit.getSensing().hasLineOfSight(foe)) {
-            if (doing != Doing.NOTHING && ++unseen > LOST) turn(Doing.NOTHING, 0);
+        if (pinned || foe == null || !foe.isAlive() || !bandit.closerThan(foe, m.range()) || !awareness.inSight(foe)) {
+            if (doing != Doing.NOTHING && ++unseen > LOST) {
+                turn(Doing.NOTHING, 0);
+                on = null;
+            }
             return;
         }
         unseen = 0;
-        Vec3 eye = bandit.getEyePosition(), body = foe.getBoundingBox().getCenter();
-        bandit.getLookControl().setLookAt(body.x, body.y, body.z, 30, 30);
+        if (foe != on) {
+            on = foe;
+            onTicks = 0;
+            part = null;
+        } else {
+            onTicks++;
+        }
         RandomSource random = bandit.getRandom();
+        Vec3 eye = bandit.getEyePosition();
+        Vec3 point = aimPoint(foe, m, eye, random);
+        Vec3 look = point != null ? point : foe.getBoundingBox().getCenter();
+        bandit.getLookControl().setLookAt(look.x, look.y, look.z, 30, 30);
         switch (doing) {
-            case NOTHING -> turn(Doing.RAISING, tier.raise());
+            case NOTHING -> turn(Doing.RAISING, m.raise());
             case RAISING, WAITING -> {
-                if (--left <= 0) turn(Doing.FIRING, tier.burst().sample(random));
+                if (--left <= 0) {
+                    turn(Doing.FIRING, m.burst().sample(random));
+                    inBurst = 0;
+                    part = null;
+                }
             }
             case FIRING -> {
-                if (bandit.getViewVector(1).dot(body.subtract(eye).normalize()) < FACING) return;
-                if (gun.fire(bandit, aim(eye, foe, tier.spread(), random), bandit.distanceTo(foe)) && --left <= 0) {
-                    turn(Doing.WAITING, tier.pause().sample(random));
+                if (point == null || bandit.getViewVector(1).dot(look.subtract(eye).normalize()) < FACING) return;
+                Awareness.Sighting seen = awareness.of(foe);
+                double spread = m.spread() * m.straying(onTicks / 20.0, inBurst, awareness.gait(foe), moving(),
+                        suppression, bandit.getHealth() < bandit.getMaxHealth() / 2, seen != null && seen.hard());
+                if (gun.fire(bandit, aim(eye, point, spread, random), bandit.distanceTo(foe))) {
+                    inBurst++;
+                    if (--left <= 0) turn(Doing.WAITING, m.pause().sample(random));
                 }
             }
             default -> {}
         }
+    }
+
+    /** Where on {@code foe} to aim this round: the part of this burst, while in sight; else another, by the data. Null for none. */
+    private @Nullable Vec3 aimPoint(LivingEntity foe, Marksmanship m, Vec3 eye, RandomSource random) {
+        if (part != null && clear(eye, point(foe, part))) return point(foe, part);
+        Set<Marksmanship.Part> sight = EnumSet.noneOf(Marksmanship.Part.class);
+        for (Marksmanship.Part p : Marksmanship.Part.values()) if (clear(eye, point(foe, p))) sight.add(p);
+        part = m.pick(sight, eye.distanceTo(foe.getEyePosition()), random);
+        return part == null ? null : point(foe, part);
+    }
+
+    private boolean clear(Vec3 eye, Vec3 point) {
+        return bandit.level().clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bandit)).getType() == HitResult.Type.MISS;
+    }
+
+    private boolean moving() {
+        return bandit.getDeltaMovement().horizontalDistanceSqr() > 0.0009 || !bandit.getNavigation().isDone();
     }
 
     private void turn(Doing to, int left) {
@@ -126,9 +191,15 @@ public final class Gunhand {
         gun.raise(bandit, up);
     }
 
-    /** Which way a shot from {@code from} at {@code at} goes: at the middle of its body, but for straying ({@link BanditTier#spread}). */
-    public static Vec3 aim(Vec3 from, LivingEntity at, double spread, RandomSource random) {
-        Vec3 ahead = at.getBoundingBox().getCenter().subtract(from).normalize();
+    /** The middle of {@code part} of {@code body}, by height on its box. */
+    public static Vec3 point(LivingEntity body, Marksmanship.Part part) {
+        Vec3 feet = body.position();
+        return new Vec3(feet.x, body.getBoundingBox().minY + body.getBbHeight() * part.height, feet.z);
+    }
+
+    /** Which way a shot from {@code from} at {@code at} goes: straying {@code spread} degrees to either side (half up and down). */
+    public static Vec3 aim(Vec3 from, Vec3 at, double spread, RandomSource random) {
+        Vec3 ahead = at.subtract(from).normalize();
         Vec3 right = Math.abs(ahead.y) > 0.99 ? new Vec3(1, 0, 0) : ahead.cross(new Vec3(0, 1, 0)).normalize();
         Vec3 up = right.cross(ahead);
         double far = Math.tan(spread * Mth.DEG_TO_RAD);

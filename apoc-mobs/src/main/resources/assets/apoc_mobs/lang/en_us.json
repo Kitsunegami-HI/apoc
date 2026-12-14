@@ -29,5 +29,6 @@
   "item.apoc_mobs.bandit_spawn_egg": "Bandit Spawn Egg",
   "subtitles.apoc_mobs.entity.bandit.hurt": "Bandit hurts",
   "subtitles.apoc_mobs.entity.bandit.death": "Bandit dies",
-  "subtitles.apoc_mobs.entity.bandit.reload": "Bandit reloads"
+  "subtitles.apoc_mobs.entity.bandit.reload": "Bandit reloads",
+  "subtitles.apoc_mobs.entity.bandit.spot": "Bandit calls out"
 }

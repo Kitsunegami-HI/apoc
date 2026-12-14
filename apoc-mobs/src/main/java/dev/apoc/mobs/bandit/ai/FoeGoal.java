@@ -2,52 +2,74 @@ package dev.apoc.mobs.bandit.ai;
 
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.bandit.Bandit;
+import dev.apoc.mobs.npc.Awareness;
 import java.util.EnumSet;
+import java.util.Map;
 import javax.annotation.Nullable;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.goal.target.TargetGoal;
+import net.minecraft.world.entity.ai.goal.Goal;
 
 /**
- * Goes for the nearest foe in sight ({@link Bandit#isFoe}), the downed only when there is no other; and for a while after
- * it is out of sight. One its mates have called it to it goes for likewise.
+ * Goes for whom it knows of ({@link Awareness}): one in sight before one only remembered, the nearest first, the downed only
+ * when there is no other. It keeps to them as long as it knows of them.
  */
-public class FoeGoal extends TargetGoal {
-    /** How long one out of sight is still gone after (ticks). */
-    private static final int MEMORY = 160;
-    /** How far above and below it looks, in blocks: they hold towers. */
-    private static final double HEIGHT = 24;
-
+public class FoeGoal extends Goal {
     private final Bandit bandit;
     private @Nullable LivingEntity foe;
 
     public FoeGoal(Bandit bandit) {
-        super(bandit, true);
         this.bandit = bandit;
-        setUnseenMemoryTicks(MEMORY);
         setFlags(EnumSet.of(Flag.TARGET));
     }
 
+    /** The best of those it knows of now; null for none. */
     public static @Nullable LivingEntity best(Bandit bandit) {
-        return Targets.best(bandit, HEIGHT, e -> bandit.isFoe(e) && bandit.getSensing().hasLineOfSight(e));
+        LivingEntity best = null;
+        double bestScore = Double.MAX_VALUE;
+        for (Map.Entry<LivingEntity, Awareness.Sighting> e : bandit.awareness().known().entrySet()) {
+            LivingEntity who = e.getKey();
+            if (!bandit.isFoe(who)) continue;
+            // Up before downed, in sight before remembered, near before far.
+            double score = bandit.distanceToSqr(e.getValue().at()) + (e.getValue().inSight() ? 0 : 1e6) + (Targets.downed(who) ? 1e9 : 0);
+            if (score < bestScore) {
+                bestScore = score;
+                best = who;
+            }
+        }
+        return best;
     }
 
     @Override
     public boolean canUse() {
-        foe = bandit.getTarget();
-        if (foe != null) return true;
-        if (bandit.getRandom().nextInt(reducedTickDelay(10)) != 0) return false;
         foe = best(bandit);
         return foe != null;
     }
 
     @Override
-    protected double getFollowDistance() {
-        return Targets.range(bandit, bandit.getTarget());
+    public boolean canContinueToUse() {
+        LivingEntity target = bandit.getTarget();
+        return target != null && bandit.awareness().of(target) != null && bandit.isFoe(target);
     }
 
     @Override
     public void start() {
         bandit.setTarget(foe);
-        super.start();
+    }
+
+    @Override
+    public void tick() {
+        // A better one may have come into sight.
+        LivingEntity better = best(bandit);
+        if (better != null && better != bandit.getTarget()) bandit.setTarget(better);
+    }
+
+    @Override
+    public void stop() {
+        bandit.setTarget(null);
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return false;
     }
 }

@@ -11,7 +11,7 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Reloading, gets out of its target's sight: to the nearest place it finds behind something, or else just away. */
+/** Reloading or suppressed, gets out of its target's sight: to the nearest place it finds behind something, or else just away. */
 public class CoverGoal extends Goal {
     /** How far it goes, in blocks, and how many places it tries. */
     private static final int REACH = 8, TRIES = 24;
@@ -31,8 +31,8 @@ public class CoverGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = bandit.getTarget();
-        if (!bandit.hands().reloading()) looked = false;
-        if (target == null || !bandit.hands().reloading() || looked || hidden(bandit.position(), target)) return false;
+        if (!wants()) looked = false;
+        if (target == null || !wants() || looked || hidden(bandit.position(), target)) return false;
         looked = true;
         way = wayOut(target);
         return way != null;
@@ -40,7 +40,11 @@ public class CoverGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return bandit.hands().reloading() && !bandit.getNavigation().isDone();
+        return wants() && !bandit.getNavigation().isDone();
+    }
+
+    private boolean wants() {
+        return bandit.hands().reloading() || bandit.hands().pinned();
     }
 
     @Override

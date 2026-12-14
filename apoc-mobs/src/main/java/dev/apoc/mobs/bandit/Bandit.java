@@ -7,7 +7,10 @@ import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
+import dev.apoc.mobs.bandit.ai.SearchGoal;
+import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.npc.Awareness;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
@@ -27,24 +30,24 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 
 /**
  * A bandit: someone with a gun, at odds with players and the infected alike. What tier it is of decides how good it is and
  * what it has ({@link BanditTier}, {@link BanditArms}): the {@code tier} it is spawned with, or {@link BanditTier#THUG}.
  *
- * <p>Whom it fights, {@link #isFoe} says; what its hands do, {@link Gunhand}; and where its legs take it, the goals of
- * {@code dev.apoc.mobs.bandit.ai}, which know nothing of each other.
+ * <p>Whom it fights, {@link #isFoe} says; whom of them it knows of, its {@link Awareness}, by its tier's senses: spotting
+ * one, it calls out, and the bandits near take it in a moment later. What its hands do, {@link Gunhand}; and where its legs
+ * take it, the goals of {@code dev.apoc.mobs.bandit.ai}, which know nothing of each other.
  */
 public class Bandit extends Monster {
     /** What bandits go for besides players. */
@@ -53,6 +56,11 @@ public class Bandit extends Monster {
     public static final int SKINS = 3;
     /** How far from where it was put it wanders, in blocks. */
     private static final int HOME = 16;
+    /** How far above and below it looks, in blocks: they hold towers. */
+    private static final double HEIGHT = 24;
+    /** How far its call carries to other bandits, in blocks; how long they take to take it in, in ticks (and as much again at most); how long between calls. */
+    private static final double CALL = 32;
+    private static final int HEARD = 10, CALL_EVERY = 200;
     /** What wears guns. */
     private static Supplier<GunWear> wear = GunWear::get;
 
@@ -60,6 +68,12 @@ public class Bandit extends Monster {
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
 
     private final Gunhand hands = new Gunhand(this);
+    private final Awareness awareness = new Awareness(this);
+    private long called = Long.MIN_VALUE;
+    /** Those it fights, though not its foes, for having hurt it or one of its mates: until the game time noted. */
+    private final java.util.Map<LivingEntity, Long> grudges = new java.util.IdentityHashMap<>();
+    /** How long a grudge lasts, in ticks. */
+    private static final int GRUDGE = 1200;
     private ResourceLocation tier = BanditTier.THUG;
     /** Whether it has been given what its tier has. */
     private boolean geared;
@@ -67,6 +81,7 @@ public class Bandit extends Monster {
     public Bandit(EntityType<? extends Bandit> type, Level level) {
         super(type, level);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
+        awareness.onNotice(this::spotted);
     }
 
     static AttributeSupplier.Builder createAttributes() {
@@ -79,6 +94,7 @@ public class Bandit extends Monster {
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new CoverGoal(this));
         goalSelector.addGoal(3, new AdvanceGoal(this));
+        goalSelector.addGoal(3, new SearchGoal(this));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.1, false) {
             @Override
             public boolean canUse() {
@@ -93,18 +109,21 @@ public class Bandit extends Monster {
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return getTarget() == null && super.canUse();
+                return getTarget() == null && awareness.clue() == null && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return getTarget() == null && super.canContinueToUse();
+                return getTarget() == null && awareness.clue() == null && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        targetSelector.addGoal(2, new FoeGoal(this));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this) {
+            @Override
+            public boolean canUse() {
+                return getTarget() == null && awareness.suspected(0.5F) == null && super.canUse();
+            }
+        });
+        targetSelector.addGoal(1, new FoeGoal(this));
     }
 
     @Override
@@ -129,6 +148,32 @@ public class Bandit extends Monster {
 
     public Gunhand hands() {
         return hands;
+    }
+
+    /** Whom it knows of, and how it came to. */
+    public Awareness awareness() {
+        return awareness;
+    }
+
+    /** It has spotted {@code foe}: it calls out (not every time), and the bandits near take it in, grudges and all. */
+    private void spotted(LivingEntity foe) {
+        long now = level().getGameTime();
+        if (now - called >= CALL_EVERY) {
+            called = now;
+            playSound(MobsSounds.BANDIT_SPOT.get(), 2, 0.95F + random.nextFloat() * 0.1F);
+        }
+        Long grudge = grudges.get(foe);
+        for (Bandit other : level().getEntitiesOfClass(Bandit.class, getBoundingBox().inflate(CALL), b -> b != this && b.isAlive() && distanceToSqr(b) <= CALL * CALL)) {
+            if (grudge != null) other.grudges.merge(foe, grudge, Math::max);
+            other.awareness.tell(foe, foe.position(), HEARD + random.nextInt(HEARD + 1));
+        }
+    }
+
+    /** Told to go for {@code target} (by a command, a test, another mod), it knows of them, where they are now. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(target);
+        if (target != null && !level().isClientSide() && awareness.of(target) == null) awareness.tell(target, target.position(), 0);
     }
 
     public BanditTier tier() {
@@ -158,6 +203,8 @@ public class Bandit extends Monster {
             give(slot, piece);
         });
         restrictTo(blockPosition(), HOME);
+        setYBodyRot(getYRot()); // it stands and looks the way it was put facing
+        setYHeadRot(getYRot());
     }
 
     /** For tests: what wears guns, in place of its provider; null puts the provider back. */
@@ -192,9 +239,14 @@ public class Bandit extends Monster {
 
     // --- friend and foe
 
-    /** Those it goes for when it sees them: players, and those in {@link #FOES}, unless they are lying dormant. */
+    /**
+     * Those it goes for when it sees them: players, and those in {@link #FOES}, unless they are lying dormant; and whoever
+     * has hurt it or one of its mates lately.
+     */
     public boolean isFoe(LivingEntity e) {
         if (e == this || !e.isAlive() || !e.canBeSeenAsEnemy() || isAlliedTo(e)) return false;
+        Long grudge = grudges.get(e);
+        if (grudge != null && grudge >= level().getGameTime()) return true;
         if (e instanceof Player player) return !player.isCreative() && !player.isSpectator();
         return e.getType().is(FOES) && !(e instanceof Infected infected && infected.isDormant());
     }
@@ -204,15 +256,32 @@ public class Bandit extends Monster {
         return other instanceof Bandit || super.isAlliedTo(other);
     }
 
-    /** They do not hurt each other, however much they get in each other's way. */
+    /** They do not hurt each other, however much they get in each other's way. Hit by a foe, it knows of them. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !(source.getEntity() instanceof Bandit other && other != this) && super.hurt(source, amount);
+        if (source.getEntity() instanceof Bandit other && other != this) return false;
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide() && isAlive() && source.getEntity() instanceof LivingEntity by && by != this && !isAlliedTo(by)
+                && !(by instanceof Player player && (player.isCreative() || player.isSpectator()))) {
+            grudges.put(by, level().getGameTime() + GRUDGE);
+            awareness.hitBy(tier().sensing(), by);
+        }
+        return hurt;
     }
 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if ((tickCount + getId()) % Awareness.UPDATE == 0) {
+            awareness.update(tier().sensing(), this::isFoe, HEIGHT);
+            long now = level().getGameTime();
+            grudges.entrySet().removeIf(g -> g.getValue() < now || !g.getKey().isAlive());
+        }
+        LivingEntity current = getTarget();
+        if (current != null && (!current.isAlive() || current.isRemoved())) setTarget(null);
+        awareness.suppress(this::isFoe);
+        LivingEntity suspect = getTarget() == null ? awareness.suspected(0.5F) : null;
+        if (suspect != null) getLookControl().setLookAt(suspect, 30, 30);
         hands.tick();
         // As the infected do: a downed target is left for anyone else in reach.
         LivingEntity target = getTarget();
@@ -220,6 +289,15 @@ public class Bandit extends Monster {
             LivingEntity other = FoeGoal.best(this);
             if (other != null && !Targets.downed(other)) setTarget(other);
         }
+    }
+
+    /** Besides what it has, a set number of rounds for its gun, however many it fired. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        Firearm gun = hands.gun();
+        int rounds = tier().ammoDrop().sample(random);
+        if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(this::spawnAtLocation);
     }
 
     // --- sounds
