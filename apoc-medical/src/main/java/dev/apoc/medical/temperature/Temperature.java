@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.event.ClimateEvent;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
@@ -124,6 +125,8 @@ public final class Temperature {
                 : wet ? (float) (double) MedicalConfig.value(MedicalConfig.WET) : 0;
         float clothing = 0;
         for (EquipmentSlot slot : WORN) clothing += warmth(player.getItemBySlot(slot), slot);
+        // What is worn in apoc-gear's slots (a face cloth, say) by its own warmth; the slot defaults are the vanilla slots'.
+        for (ItemStack worn : GearQuery.get().worn(player)) clothing += warmth(worn, EquipmentSlot.BODY);
         if (wet) clothing *= 0.5f;
         float food = body.warmFoodTicks() > 0 ? (float) (double) MedicalConfig.value(MedicalConfig.HOT_FOOD) : 0;
         ClimateEvent climate = NeoForge.EVENT_BUS.post(new ClimateEvent(player, feet));
