@@ -227,7 +227,7 @@ public final class ThrowingGameTests {
     }
 
     /** As its squad goes at them it throws a flashbang, and they rush them; with none going at them, it does not. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "throw-flash", timeoutTicks = 100, skyAccess = true)
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-flash", timeoutTicks = 200, skyAccess = true)
     public static void aFlashbangAsTheyGoIn(GameTestHelper h) {
         kinds();
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
@@ -264,6 +264,19 @@ public final class ThrowingGameTests {
                         h.assertTrue(sees.brain().intent() == Brain.Intent.ADVANCE, "after the flash, the one that sees them is about " + sees.brain().intent());
                         keeps.brain().think();
                         h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "after the flash, the one told to keep them down is about " + keeps.brain().intent());
+                    } catch (RuntimeException e) {
+                        h.getLevel().setDayTime(time);
+                        TestPlayers.leave(p);
+                        Throwing.setKindsForTests(null, null);
+                        throw e;
+                    }
+                })
+                // The rush lasts three seconds from when it comes down, not from when it was thrown.
+                .thenIdle(65)
+                .thenExecute(() -> {
+                    try {
+                        keeps.brain().think();
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "three seconds after the throw, the rush is over");
                     } finally {
                         h.getLevel().setDayTime(time);
                         TestPlayers.leave(p);
