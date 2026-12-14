@@ -3,6 +3,7 @@
     "apoc_medical:bleed_out",
     "apoc_medical:overdose",
     "apoc_medical:radiation",
+    "apoc_medical:miasma",
     "apoc_medical:infection"
   ]
 }

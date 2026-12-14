@@ -1,0 +1,14 @@
+{
+  "item": "apoc_medical:miasma_medicine",
+  "tier": "standard",
+  "use_ticks": 60,
+  "target": "self",
+  "animation": "pill",
+  "load": 20,
+  "effects": [
+    {
+      "type": "apoc_medical:purge_miasma",
+      "level": 150
+    }
+  ]
+}

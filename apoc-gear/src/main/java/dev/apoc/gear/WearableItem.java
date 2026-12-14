@@ -65,5 +65,6 @@ public final class WearableItem extends Item {
         }
         if (stack.is(ApocTags.Items.FITS_UNDER_VISOR)) tooltip.add(Component.translatable("apoc_gear.worn.fits_under").withStyle(ChatFormatting.GRAY));
         if (stack.is(ApocTags.Items.COVERS_EYES)) tooltip.add(Component.translatable("apoc_gear.worn.covers_eyes").withStyle(ChatFormatting.GRAY));
+        if (stack.is(FilterItem.TAKES_FILTERS)) tooltip.add(Component.translatable("apoc_gear.worn.takes_filters").withStyle(ChatFormatting.GRAY));
     }
 }

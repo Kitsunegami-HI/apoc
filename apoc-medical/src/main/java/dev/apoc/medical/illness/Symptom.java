@@ -38,7 +38,9 @@ public enum Symptom implements StringRepresentable {
     /** Frost at the edge of sight: the cold. */
     CHILLS("chills"),
     /** The edge of sight dark, as a drowsy drug makes it. */
-    DROWSINESS("drowsiness");
+    DROWSINESS("drowsiness"),
+    /** Crystals growing on the skin: what gives miasma away in the end. */
+    CRYSTALS("crystals");
 
     public static final int MILD = 1, BAD = 2;
     public static final Codec<Symptom> CODEC = StringRepresentable.fromEnum(Symptom::values);

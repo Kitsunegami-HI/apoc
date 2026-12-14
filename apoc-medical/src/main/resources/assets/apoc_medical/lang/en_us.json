@@ -240,5 +240,18 @@
   "apoc_medical.thermometer.other": "%s: body %s °C, feels like %s °C",
   "apoc_medical.scan.temperature": "Body temperature %s °C",
   "apoc_medical.scan.temperature.felt": "Body temperature %s °C, feels like %s °C",
-  "apoc_medical.warmth": "Warmth +%s °C"
+  "apoc_medical.warmth": "Warmth +%s °C",
+  "item.apoc_medical.miasma_medicine": "Miasma Medicine",
+  "item.apoc_medical.miasma_meter": "Miasma Meter",
+  "item.apoc_medical.miasma_meter.desc": "Measures the air where whoever you look at is, or where you are",
+  "apoc_medical.hud.metering": "Measuring the miasma",
+  "apoc_medical.miasma_meter.self": "Miasma %s, dose breathed %s",
+  "apoc_medical.miasma_meter.other": "%s: miasma %s, dose breathed %s",
+  "apoc_medical.scan.miasma": "Miasma dose %s",
+  "apoc_medical.symptom.crystals.1": "Crystals growing on the skin",
+  "apoc_medical.symptom.crystals.2": "Crystals growing on the skin",
+  "commands.apoc_medical.miasma": "%s player(s) breathed miasma",
+  "commands.apoc_medical.body.miasma": "  Miasma dose: %s",
+  "death.attack.apoc_medical.miasma": "%1$s crystallized",
+  "death.attack.apoc_medical.miasma.player": "%1$s crystallized while fighting %2$s"
 }

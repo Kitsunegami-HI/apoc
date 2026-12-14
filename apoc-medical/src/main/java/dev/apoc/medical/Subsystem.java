@@ -30,11 +30,13 @@ public enum Subsystem {
     /** Off: drugs leave no load behind. */
     OVERDOSE("overdose", "Drug load and overdoses."),
     /** Off: nobody falls ill of anything else, and whoever was no longer is. */
-    ILLNESS("illness", "Illnesses other than the infection, an overdose and radiation sickness."),
+    ILLNESS("illness", "Illnesses other than the infection, an overdose, radiation and miasma sickness."),
     /** Off: nobody takes a dose of radiation, and whoever has one no longer does. */
     RADIATION("radiation", "Radiation and the sickness it makes."),
     /** Off: everyone's core temperature stays at 37, and the cold does nothing. */
-    TEMPERATURE("temperature", "Body temperature: the cold, and hypothermia.");
+    TEMPERATURE("temperature", "Body temperature: the cold, and hypothermia."),
+    /** Off: nobody breathes in miasma, and whoever has a dose of it no longer does. */
+    MIASMA("miasma", "Miasma breathed in, and the sickness it makes.");
 
     private static final Logger LOG = LogUtils.getLogger();
     private static volatile Set<Subsystem> yielded = Set.of();

@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Carrier;
 import dev.apoc.gear.CarrierInventory;
+import dev.apoc.gear.FilterItem;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearConfig;
 import dev.apoc.gear.GearSlot;
@@ -23,10 +24,12 @@ import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -40,6 +43,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.StackCopySlot;
 
 /**
  * apoc-gear (decision 80): locked rows take nothing and give up what gets in; a rig holds its own and carries it where
@@ -541,6 +545,85 @@ public final class GearGameTests {
             gear.set(GearSlot.EYES, goggles.copy());
             Wearing.tidy(player);
             h.assertTrue(gear.get(GearSlot.EYES).isEmpty() && count(player.getInventory(), ApocGear.TACTICAL_GOGGLES.get()) == 1, "covered goggles stayed on");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * The masks that take filters have them as their durability. A filter fits by being used while one is worn, or
+     * right-clicked onto one in an inventory, and only to one whose filter is not whole; it is used up.
+     */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void filters(GameTestHelper h) {
+        int[] filter = {150, 200, 300, 200, 450};
+        List<ItemStack> masks = List.of(ApocGear.HALF_RESPIRATOR.toStack(), ApocGear.TACTICAL_RESPIRATOR.toStack(), ApocGear.GAS_MASK.toStack(),
+                ApocGear.GP5_GAS_MASK.toStack(), ApocGear.M50_GAS_MASK.toStack());
+        for (int i = 0; i < filter.length; i++) {
+            ItemStack mask = masks.get(i);
+            h.assertTrue(mask.getMaxDamage() == filter[i] && mask.is(FilterItem.TAKES_FILTERS) && mask.getMaxStackSize() == 1,
+                    mask + ": a filter of " + mask.getMaxDamage() + ", stacks to " + mask.getMaxStackSize());
+        }
+        h.assertTrue(!ApocGear.FACE_CLOTH.toStack().is(FilterItem.TAKES_FILTERS) && !ApocGear.FACE_CLOTH.toStack().isDamageableItem(), "a cloth takes filters");
+        ServerPlayer player = player(h);
+        try {
+            InteractionHand hand = InteractionHand.MAIN_HAND;
+            Gear gear = Gear.of(player);
+            ItemStack worn = ApocGear.GAS_MASK.toStack();
+            worn.setDamageValue(120);
+            gear.set(GearSlot.FACE, worn);
+            player.setItemInHand(hand, new ItemStack(ApocGear.FILTER.get(), 3));
+            ItemStack filters = player.getItemInHand(hand);
+            filters.use(h.getLevel(), player, hand);
+            h.assertTrue(player.isUsingItem() && player.getTicksUsingItem() == 0 && player.getUseItemRemainingTicks() == FilterItem.USE_TICKS,
+                    "not being fitted: " + player.getUseItemRemainingTicks());
+            filters.finishUsingItem(h.getLevel(), player);
+            player.stopUsingItem();
+            h.assertTrue(gear.get(GearSlot.FACE).getDamageValue() == 0 && filters.getCount() == 2, "fitted: the mask at "
+                    + gear.get(GearSlot.FACE).getDamageValue() + ", filters left " + filters.getCount());
+            filters.finishUsingItem(h.getLevel(), player);
+            h.assertTrue(filters.getCount() == 2, "fitted to a whole one");
+            gear.set(GearSlot.FACE, ApocGear.FACE_CLOTH.toStack());
+            filters.use(h.getLevel(), player, hand);
+            h.assertFalse(player.isUsingItem(), "fitted to a cloth");
+            gear.set(GearSlot.FACE, ItemStack.EMPTY);
+            filters.use(h.getLevel(), player, hand);
+            h.assertFalse(player.isUsingItem(), "fitted to no mask");
+
+            player.setItemInHand(hand, ItemStack.EMPTY);
+            ItemStack spare = ApocGear.M50_GAS_MASK.toStack();
+            spare.setDamageValue(400);
+            player.getInventory().setItem(0, spare);
+            LoadoutMenu.open(player);
+            LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+            menu.setCarried(filters);
+            menu.clicked(LoadoutMenu.HOTBAR, 1, ClickType.PICKUP, player);
+            h.assertTrue(player.getInventory().getItem(0).is(ApocGear.M50_GAS_MASK.get()) && player.getInventory().getItem(0).getDamageValue() == 0
+                    && menu.getCarried().getCount() == 1, "right-clicked on: " + player.getInventory().getItem(0) + " at "
+                    + player.getInventory().getItem(0).getDamageValue() + ", carrying " + menu.getCarried());
+            // Onto a whole one it is an ordinary click: nothing is fitted, nothing used up.
+            menu.clicked(LoadoutMenu.HOTBAR, 1, ClickType.PICKUP, player);
+            int left = count(player.getInventory(), ApocGear.FILTER.get()) + (menu.getCarried().is(ApocGear.FILTER.get()) ? menu.getCarried().getCount() : 0);
+            h.assertTrue(left == 1, "right-clicked onto a whole one: " + left + " left");
+
+            // In a slot that gives out a copy of what is in it each time it is asked.
+            ItemStack[] inside = {ApocGear.GP5_GAS_MASK.toStack()};
+            inside[0].setDamageValue(150);
+            Slot copies = new StackCopySlot(0, 0, 0) {
+                @Override
+                protected ItemStack getStackCopy() {
+                    return inside[0].copy();
+                }
+
+                @Override
+                protected void setStackCopy(ItemStack stack) {
+                    inside[0] = stack.copy();
+                }
+            };
+            ItemStack more = new ItemStack(ApocGear.FILTER.get(), 2);
+            h.assertTrue(more.overrideStackedOnOther(copies, ClickAction.SECONDARY, player) && inside[0].getDamageValue() == 0 && more.getCount() == 1,
+                    "in a slot of copies: the mask at " + inside[0].getDamageValue() + ", filters left " + more.getCount());
         } finally {
             leave(player);
         }

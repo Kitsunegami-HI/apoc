@@ -434,6 +434,7 @@ public final class MedicalScreen extends UiScreen {
         }
         if (scan.carrier()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.carrier"), UiSkin.NEGATIVE));
         if (scan.dose() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.radiation", scan.dose()), UiSkin.NEGATIVE));
+        if (scan.miasma() > 0) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.miasma", scan.miasma()), UiSkin.NEGATIVE));
         for (ResourceLocation id : scan.others()) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(id)), UiSkin.NEGATIVE));
         if (scan.cold() > 0) lines.add(TextBlock.Line.of(Component.translatable(Illnesses.nameKey(Temperature.HYPOTHERMIA)), UiSkin.NEGATIVE));
         if (scan.clear()) lines.add(TextBlock.Line.of(Component.translatable("apoc_medical.scan.clear")));

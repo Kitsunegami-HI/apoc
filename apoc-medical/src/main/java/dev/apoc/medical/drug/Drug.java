@@ -318,10 +318,12 @@ public record Drug(Item item, Tier tier, int useTicks, boolean interruptible, Ta
         public static final ResourceLocation DRIP = ApocMedical.id("drip");
         /** While >= 0.5, suppresses radiation sickness stages and lethal effect. */
         public static final ResourceLocation SUPPRESS_RADIATION = ApocMedical.id("suppress_radiation");
+        /** Once at full strength, takes {@code level} of the miasma dose out. */
+        public static final ResourceLocation PURGE_MIASMA = ApocMedical.id("purge_miasma");
 
         public static final Set<ResourceLocation> ALL = Set.of(HEAL, STOP_BLEEDING, DRAIN, SUPPRESS_PAIN, DROWSY, FAINT, NAUSEA,
                 STABILIZE, CLEAN_INFECTION, SUPPRESS_INFECTION, CURE_INFECTION, WARD_INFECTION,
-                BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION);
+                BLOCK_RADIATION, PURGE_RADIATION, DRIP, SUPPRESS_RADIATION, PURGE_MIASMA);
         /**
          * The kinds an aftermath can be ({@link Aftermath}): each tick while it lasts ({@code heal}, {@code drain}), once
          * as it begins ({@code faint}, {@code purge_radiation}), or a level read while it lasts (the rest). Those that act

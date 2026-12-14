@@ -157,7 +157,7 @@ public final class Temperature {
     }
 
     /** Nothing that keeps the rain off overhead (glass does). */
-    static boolean openAbove(ServerLevel level, BlockPos eyes) {
+    public static boolean openAbove(ServerLevel level, BlockPos eyes) {
         return level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, eyes).getY() <= eyes.getY();
     }
 

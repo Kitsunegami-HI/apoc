@@ -1,0 +1,9 @@
+{
+  "values": {
+    "apoc_gear:half_respirator": {"protection": 0.5, "filter": true},
+    "apoc_gear:tactical_respirator": {"protection": 0.75, "filter": true},
+    "apoc_gear:gas_mask": {"protection": 1.0, "filter": true},
+    "apoc_gear:gp5_gas_mask": {"protection": 1.0, "filter": true},
+    "apoc_gear:m50_gas_mask": {"protection": 1.0, "filter": true}
+  }
+}

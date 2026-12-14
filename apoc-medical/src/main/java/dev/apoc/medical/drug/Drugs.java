@@ -20,6 +20,7 @@ import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
 import dev.apoc.medical.injury.Injury;
+import dev.apoc.medical.miasma.Miasma;
 import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.HashMap;
@@ -336,6 +337,8 @@ public final class Drugs {
                 if (drug.has(Drug.EffectTypes.CURE_INFECTION)) Infection.cure(body);
                 float purged = drug.level(Drug.EffectTypes.PURGE_RADIATION) + drug.level(Drug.EffectTypes.DRIP);
                 if (purged > 0) Radiation.purge(body, purged);
+                float miasma = drug.level(Drug.EffectTypes.PURGE_MIASMA);
+                if (miasma > 0) Miasma.purge(body, miasma);
                 float faint = drug.level(Drug.EffectTypes.FAINT);
                 if (faint > 0) Downed.faint(player, body, Math.round(faint));
                 drug.illnesses().forEach((illness, stage) -> Illnesses.cure(body, illness, stage));
