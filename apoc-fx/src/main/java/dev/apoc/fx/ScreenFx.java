@@ -25,6 +25,11 @@ public final class ScreenFx {
         return CameraShots.send(player, new FxPayloads.Focus(focus));
     }
 
+    /** A monochrome impact flash followed by a pitch-black screen recovering smoothly to clear. */
+    public static boolean flash(ServerPlayer player, ScreenFlash flash) {
+        return CameraShots.send(player, new FxPayloads.Flash(flash));
+    }
+
     /** Ends every screen effect now. */
     public static boolean clear(ServerPlayer player) {
         return CameraShots.send(player, new FxPayloads.ClearScreen());

@@ -7,6 +7,7 @@ import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.Dissolving;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import io.netty.buffer.ByteBuf;
@@ -79,6 +80,16 @@ public final class FxPayloads {
 
         @Override
         public Type<Focus> type() {
+            return TYPE;
+        }
+    }
+
+    public record Flash(ScreenFlash flash) implements CustomPacketPayload {
+        public static final Type<Flash> TYPE = new Type<>(ApocFx.id("flash"));
+        public static final StreamCodec<ByteBuf, Flash> STREAM_CODEC = ScreenFlash.STREAM_CODEC.map(Flash::new, Flash::flash);
+
+        @Override
+        public Type<Flash> type() {
             return TYPE;
         }
     }
@@ -237,6 +248,7 @@ public final class FxPayloads {
         r.playToClient(Cover.TYPE, Cover.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.cover(p.cover())));
         r.playToClient(Blur.TYPE, Blur.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.blur(p.blur())));
         r.playToClient(Focus.TYPE, Focus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.focus(p.focus())));
+        r.playToClient(Flash.TYPE, Flash.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.flash(p.flash())));
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));
         r.playToClient(DissolveEntity.TYPE, DissolveEntity.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color(), p.elapsed(), p.takenAway())));

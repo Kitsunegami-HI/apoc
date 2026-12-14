@@ -1,10 +1,21 @@
 package dev.apoc.fx.gametest;
 
+import com.mojang.authlib.GameProfile;
 import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShots;
+import dev.apoc.fx.ScreenFlash;
+import dev.apoc.fx.ScreenFx;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
@@ -44,5 +55,24 @@ public final class FxGameTests {
         double ceiling = h.absolutePos(new BlockPos(1, 2, 1)).getY();
         h.assertTrue(spot.y < ceiling, "the spot " + spot + " went through the ceiling at y=" + ceiling);
         h.succeed();
+    }
+
+    /** Sending a screen flash to a player whose client lacks the apoc-fx channel degrades cleanly and returns false. */
+    @GameTest(template = EMPTY)
+    public static void flashReturnsFalseWithoutChannel(GameTestHelper h) {
+        UUID id = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "fx-" + id.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            boolean sent = ScreenFx.flash(player, ScreenFlash.blind(CameraPoint.world(Vec3.ZERO), 40, 40));
+            h.assertTrue(!sent, "ScreenFx.flash should return false cleanly when client lacks channel");
+            h.succeed();
+        } finally {
+            server.getPlayerList().remove(player);
+        }
     }
 }

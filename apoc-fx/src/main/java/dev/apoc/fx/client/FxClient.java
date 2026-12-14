@@ -5,6 +5,7 @@ import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.atmosphere.AtmosphereState;
 import dev.apoc.fx.client.dissolve.Dissolves;
@@ -40,6 +41,10 @@ public final class FxClient {
 
     public static void focus(ScreenFocus focus) {
         ScreenState.focus(focus);
+    }
+
+    public static void flash(ScreenFlash flash) {
+        ScreenState.flash(flash);
     }
 
     public static void clearScreen() {
