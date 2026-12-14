@@ -23,6 +23,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * Bandits throwing grenades and flashbangs (design doc, mobs: the first block of the creature AI, "七"). What it carries
@@ -181,7 +182,8 @@ public final class Throwing {
         for (int t = 0; t < 400; t++) {
             Vec3 next = at.add(v);
             v = v.scale(0.99).subtract(0, gravity, 0);
-            if (level.clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, thrower)).getType() != HitResult.Type.MISS) {
+            CollisionContext by = thrower == null ? CollisionContext.empty() : CollisionContext.of(thrower);
+            if (level.clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by)).getType() != HitResult.Type.MISS) {
                 double went = Math.sqrt((next.x - from.x) * (next.x - from.x) + (next.z - from.z) * (next.z - from.z));
                 return went >= reach * 0.85;
             }

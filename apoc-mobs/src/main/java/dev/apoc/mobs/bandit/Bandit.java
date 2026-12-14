@@ -83,26 +83,29 @@ public class Bandit extends Monster {
     /** Where it looks, having heard something it does not go to see; until when (game time). */
     private @Nullable net.minecraft.world.phys.Vec3 glance;
     private long glanceUntil;
-    private long called = Long.MIN_VALUE;
+    /** When it last called out (game time); long ago at first. */
+    private long called = LONG_AGO;
     /** Those it fights, though not its foes, for having hurt it or one of its mates: until the game time noted. */
     private final java.util.Map<LivingEntity, Long> grudges = new java.util.IdentityHashMap<>();
     /** How long a grudge lasts, in ticks. */
     private static final int GRUDGE = 1200;
+    /** A game time long before any: what has never happened happened then (so that now less it does not overflow). */
+    private static final long LONG_AGO = Long.MIN_VALUE / 2;
     private ResourceLocation tier = BanditTier.THUG;
     /** Whether it has been given what its tier has. */
     private boolean geared;
     /** Its squad, and when it joined (game time): others join it only just after. */
     private @Nullable UUID squad;
-    private long squadSince = Long.MIN_VALUE;
+    private long squadSince = LONG_AGO;
     /** Its lead's order: what, against whom, until when (game time). */
     private Squad.Order order = Squad.Order.NONE;
     private @Nullable LivingEntity orderTarget;
     private long orderUntil;
     /** As lead: since when (game time) most of them have not seen whom they are after, -1 for not; when it last sent one round. */
-    long hidingSince = -1, flankSent = Long.MIN_VALUE;
+    long hidingSince = -1, flankSent = LONG_AGO;
     /** What it carries to throw; when it last threw. */
     private final List<ItemStack> pouch = new ArrayList<>();
-    private long lastThrow = Long.MIN_VALUE;
+    private long lastThrow = LONG_AGO;
 
     public Bandit(EntityType<? extends Bandit> type, Level level) {
         super(type, level);
