@@ -45,6 +45,8 @@ public final class Awareness {
     private static final double NEAR_MISS = 2;
     /** Less light than this where their eyes are is dark. */
     private static final int DARK = 5;
+    /** It looks closely at no more than this many of those in view at a time, the nearest. */
+    private static final int MOST_LOOKED_AT = 16;
     /** How far off what is heard may be, as a share of how far off it is. */
     private static final double HEARD_ERROR = 0.15;
     /** Points looked at on one seen: head, chest and legs, as shares of their height. */
@@ -160,12 +162,18 @@ public final class Awareness {
         double reach = senses.sight() * Math.max(1, senses.modifiers().lampSight());
         Set<LivingEntity> seen = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
         List<LivingEntity> near = level.getEntitiesOfClass(LivingEntity.class, self.getBoundingBox().inflate(reach, height, reach),
-                e -> e != self && foe.test(e));
+                e -> e != self && e.distanceToSqr(self) <= reach * reach && foe.test(e));
+        // Those it knows of first, then the nearest in view: a horde is not looked over one by one.
+        near.sort(java.util.Comparator.comparing((LivingEntity e) -> !known.containsKey(e)).thenComparingDouble(e -> e.distanceToSqr(self)));
+        boolean hazy = hazy(level, BlockPos.containing(self.getEyePosition()));
+        int looked = 0;
         for (LivingEntity e : near) {
             Track track = tracks.get(e);
             if (track == null) tracks.put(e, track = new Track(e.position(), now));
             else track.update(e.position(), now, UPDATE);
-            View view = look(senses, e, track, now, true);
+            if (!known.containsKey(e) && (looked >= MOST_LOOKED_AT || !inView(senses.fov(), e.position()))) continue;
+            looked++;
+            View view = look(senses, e, track, now, true, hazy);
             if (view == null) continue;
             seen.add(e);
             if (known.containsKey(e)) {
@@ -213,14 +221,14 @@ public final class Awareness {
     /** What is seen of {@code e}: none if it cannot be. */
     private record View(float share, double seconds, boolean hard) {}
 
-    private @Nullable View look(Senses senses, LivingEntity e, @Nullable Track track, long now, boolean facing) {
+    private @Nullable View look(Senses senses, LivingEntity e, @Nullable Track track, long now, boolean facing, boolean hazy) {
         if (self.hasEffect(MobEffects.BLINDNESS)) return null;
         Vec3 eye = self.getEyePosition();
         if (facing && !inView(senses.fov(), e.position())) return null;
         Senses.Modifiers m = senses.modifiers();
         ServerLevel level = (ServerLevel) self.level();
         BlockPos eyes = BlockPos.containing(e.getEyePosition());
-        boolean dark = level.getMaxLocalRawBrightness(eyes) < DARK, lamp = dark && Targets.lamplit(e), hazy = hazy(level, eyes);
+        boolean dark = level.getMaxLocalRawBrightness(eyes) < DARK, lamp = dark && Targets.lamplit(e);
         double range = senses.sight() * (lamp ? m.lampSight() : dark ? m.darkSight() : 1);
         if (level.isRainingAt(eyes) || level.isRainingAt(eyes.above())) range *= m.weatherSight();
         if (hazy) range *= m.hazeSight();
@@ -252,7 +260,7 @@ public final class Awareness {
         return Math.abs(Mth.wrapDegrees(toward - self.getYHeadRot())) <= fov / 2;
     }
 
-    /** A surge from its warning to its ebb, a disaster at full strength, or thick miasma: all seen half as far. */
+    /** A surge from its warning to its ebb, a disaster at full strength, or thick miasma, where it is: all seen half as far. */
     private static boolean hazy(ServerLevel level, BlockPos at) {
         RegionQuery query = RegionQuery.get();
         RegionQuery.Info here = query.at(level, at);
@@ -277,9 +285,15 @@ public final class Awareness {
         clue = new Clue(guess, now);
     }
 
-    /** Another tells it {@code e} is at {@code at}; it takes that in {@code delay} ticks from now. */
+    /** Another tells it {@code e} is at {@code at}; it takes that in {@code delay} ticks from now (at once for none). */
     public void tell(LivingEntity e, Vec3 at, int delay) {
-        told.add(Map.entry(e, new Sighting(at, self.level().getGameTime() + delay, false, 0, true)));
+        long now = self.level().getGameTime();
+        if (delay > 0) {
+            told.add(Map.entry(e, new Sighting(at, now + delay, false, 0, true)));
+        } else if (!known.containsKey(e)) {
+            known.put(e, new Sighting(at, now, false, 0, true));
+            noticing.remove(e);
+        }
     }
 
     /** {@code by} hits it: if it can be seen at all, whichever way it looks, it is known at once; else heard. */
@@ -290,7 +304,7 @@ public final class Awareness {
             known.put(by, new Sighting(s.inSight() ? by.position() : s.at(), self.level().getGameTime(), s.inSight(), s.share(), s.hard()));
             return;
         }
-        View view = look(senses, by, tracks.get(by), self.level().getGameTime(), false);
+        View view = look(senses, by, tracks.get(by), self.level().getGameTime(), false, hazy((ServerLevel) self.level(), BlockPos.containing(self.getEyePosition())));
         if (view != null) notice(by, view);
         else hear(by.position(), null);
     }

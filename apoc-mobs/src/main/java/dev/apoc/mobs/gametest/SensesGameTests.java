@@ -276,8 +276,10 @@ public final class SensesGameTests {
         Recorder gun = Recorder.give(shooter);
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
+        // Told of them, so as not to wait on its looking about: it turns to where they are.
+        shooter.setTarget(p);
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(shooter.awareness().of(p) != null, "it has not noticed them"))
+                .thenWaitUntil(() -> h.assertTrue(shooter.awareness().of(p) != null, "it has not taken them in"))
                 .thenExecute(() -> shooter.awareness().setSuppression(1))
                 .thenIdle(30)
                 .thenExecute(() -> h.assertTrue(gun.shots.isEmpty() && shooter.hands().pinned(), "pinned, it fired " + gun.shots.size()))

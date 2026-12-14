@@ -318,6 +318,7 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 14.5));
         TestGun gun = TestGun.give(b, 1000, 40);
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 4.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         long[] raised = {-1};
         h.onEachTick(() -> {
             if (raised[0] < 0 && b.hands().doing() == Gunhand.Doing.RAISING) raised[0] = h.getLevel().getGameTime();
@@ -350,6 +351,7 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 8.5));
         TestGun gun = TestGun.give(b, 1000, 40);
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 7.7));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(gun.fired.size() >= 4, "it has fired " + gun.fired.size()))
                 .thenExecute(() -> TestPlayers.leave(p))
@@ -363,6 +365,7 @@ public final class BanditGameTests {
         Bandit b = bandit(h, new Vec3(4.5, 0, 11.5), BanditTier.THUG);
         TestGun gun = TestGun.give(b, 2, 100);
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         int[] heard = {0};
         Consumer<PlayLevelSoundEvent.AtPosition> hear = e -> {
             if (e.getSound() != null && e.getSound().value() == MobsSounds.BANDIT_RELOAD.get()) heard[0]++;
@@ -392,6 +395,7 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 14.5));
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 8.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         p.setHealth(20);
         float[] lost = {0};
         h.onEachTick(() -> {
@@ -412,6 +416,7 @@ public final class BanditGameTests {
         Bandit b = bandit(h, new Vec3(8.5, 0, 14.5), BanditTier.THUG);
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 4.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(p.getLastHurtByMob() == b, "it has not struck"))
                 .thenExecute(() -> TestPlayers.leave(p))
