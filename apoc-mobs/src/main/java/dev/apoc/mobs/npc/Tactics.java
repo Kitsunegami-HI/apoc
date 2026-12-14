@@ -13,20 +13,28 @@ import net.minecraft.resources.ResourceLocation;
  * @param retreatBelow below this share of its health it falls back, out of its foe's reach, and fights on from there
  * @param retreatTo    how far from its foe, in blocks, it falls back to
  * @param investigate  how likely it is to go and look at a noise it hears, with no one to fight; else it only looks that way
+ * @param throwScatter how far from where it aims what it throws lands, at most: blocks right before it, and more for each block further off
  */
-public record Tactics(float coverRadius, float retreatBelow, float retreatTo, float investigate) {
+public record Tactics(float coverRadius, float retreatBelow, float retreatTo, float investigate, Scatter throwScatter) {
     public static final Codec<Tactics> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.floatRange(1, 64).optionalFieldOf("cover_radius", 12F).forGetter(Tactics::coverRadius),
             Codec.floatRange(0, 1).optionalFieldOf("retreat_below", 0.3F).forGetter(Tactics::retreatBelow),
             Codec.floatRange(0, 128).optionalFieldOf("retreat_to", 16F).forGetter(Tactics::retreatTo),
-            Codec.floatRange(0, 1).optionalFieldOf("investigate", 0.6F).forGetter(Tactics::investigate)
+            Codec.floatRange(0, 1).optionalFieldOf("investigate", 0.6F).forGetter(Tactics::investigate),
+            Scatter.CODEC.optionalFieldOf("throw_scatter", Scatter.DEFAULT).forGetter(Tactics::throwScatter)
     ).apply(i, Tactics::new));
 
     public static final CodecJsonLoader<Tactics> LOADER = new CodecJsonLoader<>("apoc_mobs/tactics", CODEC) {};
     /** What one has whose tactics are not in the data: a thug's. */
-    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F);
+    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F, Scatter.DEFAULT);
 
     public static Tactics of(ResourceLocation id) {
         return LOADER.get(id).orElse(DEFAULT);
+    }
+
+    /** {@code [blocks near, blocks more per block off]}. */
+    public record Scatter(float near, float perBlock) {
+        public static final Scatter DEFAULT = new Scatter(3, 0.1F);
+        static final Codec<Scatter> CODEC = Codec.floatRange(0, 100).listOf(2, 2).xmap(l -> new Scatter(l.get(0), l.get(1)), s -> java.util.List.of(s.near, s.perBlock));
     }
 }

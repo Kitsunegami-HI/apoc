@@ -13,7 +13,7 @@ import net.minecraft.world.entity.LivingEntity;
  * as much (so it does not change its mind back and forth). Its goals each go on only while it is about theirs.
  */
 public final class Brain {
-    public enum Intent { IDLE, ENGAGE, ADVANCE, COVER, SUPPRESS, SEARCH, RETREAT, MELEE }
+    public enum Intent { IDLE, ENGAGE, ADVANCE, COVER, SUPPRESS, SEARCH, RETREAT, MELEE, FLANK }
 
     public static final int EVERY = 5;
     private static final double KEEP = 1.2;
@@ -21,12 +21,20 @@ public final class Brain {
     private static final double CLOSE = 10;
     /** How long after losing sight of someone it may fire where they were (ticks), if it does. */
     private static final int SUPPRESS_FOR = 60;
+    /** How often its squad's lead gives orders (ticks). */
+    private static final int COMMAND_EVERY = 20;
+    /** How much more going at them counts while its squad rushes them (a flashbang just went off). */
+    private static final double RUSH = 0.4;
 
     private final Bandit bandit;
     private Intent intent = Intent.IDLE;
     /** Until when (game time) it keeps someone it lost sight of down, if it chose to; and whom. */
     private long suppressUntil;
     private @Nullable LivingEntity lost;
+    /** When it lost sight of whom it is after (game time); -1 while in sight. */
+    private long lostAt = -1;
+    /** Until when its squad rushes them. */
+    private long rushUntil;
     /** For tests: an intent held regardless, until the game time. */
     private @Nullable Intent forced;
     private long forcedUntil;
@@ -39,6 +47,16 @@ public final class Brain {
         return intent;
     }
 
+    /** For how long (ticks) it has not seen whom it is after; 0 while it sees them. */
+    public long lostFor() {
+        return lostAt < 0 ? 0 : bandit.level().getGameTime() - lostAt;
+    }
+
+    /** Its squad rushes them until {@code until} (game time). */
+    void rush(long until) {
+        rushUntil = Math.max(rushUntil, until);
+    }
+
     /** Every {@link #EVERY} ticks: what it is about now. Public for GameTests, which run it by hand. */
     public void think() {
         long now = bandit.level().getGameTime();
@@ -47,6 +65,8 @@ public final class Brain {
             return;
         }
         forced = null;
+        java.util.List<Bandit> squad = Squad.members(bandit);
+        if (Squad.lead(bandit, squad) && (bandit.tickCount + bandit.getId()) % COMMAND_EVERY < EVERY) Squad.command(bandit, squad);
         Map<Intent, Double> score = new EnumMap<>(Intent.class);
         score.put(Intent.IDLE, 0.1);
         LivingEntity target = bandit.getTarget();
@@ -60,22 +80,38 @@ public final class Brain {
             double distance = bandit.position().distanceTo(seen.at());
             boolean inSight = seen.inSight(), hurt = bandit.getHealth() < bandit.getMaxHealth() * tactics.retreatBelow();
             if (hurt && distance < tactics.retreatTo()) score.put(Intent.RETREAT, 0.9);
-            if (hands.pinned() || hands.reloading()) score.put(Intent.COVER, 0.95);
+            if (hands.pinned() || hands.reloading() || hands.waiting()) score.put(Intent.COVER, 0.95);
+            Squad.Order order = bandit.order() != Squad.Order.NONE && bandit.orderTarget() == target && now < bandit.orderUntil() ? bandit.order() : Squad.Order.NONE;
+            if (order == Squad.Order.FLANK && inSight) {
+                bandit.flanked(); // round the side, it sees them: done
+                order = Squad.Order.NONE;
+            }
+            if (order == Squad.Order.FLANK) score.put(Intent.FLANK, 0.75);
             if (!hands.armed()) score.put(Intent.MELEE, 0.8);
             else if (hands.outOfAmmo()) score.put(distance < CLOSE ? Intent.MELEE : Intent.RETREAT, 0.8);
             double range = bandit.tier().shooting().range();
             if (inSight && distance <= range) score.put(Intent.ENGAGE, 0.6);
             if (inSight && distance > range) score.put(Intent.ADVANCE, 0.5);
             if (!inSight) {
+                if (lostAt < 0 || lost != target) lostAt = now;
                 if (lost != target) {
                     // It has just lost sight of them: it fires where they were, or goes to look.
                     lost = target;
                     suppressUntil = bandit.getRandom().nextFloat() < bandit.tier().shooting().blindFire() ? now + SUPPRESS_FOR : now;
                 }
-                if (now < suppressUntil && distance <= range && hands.armed() && !hands.outOfAmmo()) score.put(Intent.SUPPRESS, 0.55);
+                boolean canFire = distance <= range && hands.armed() && !hands.outOfAmmo();
+                if (now < suppressUntil && canFire) score.put(Intent.SUPPRESS, 0.55);
+                if (order == Squad.Order.SUPPRESS && canFire) score.put(Intent.SUPPRESS, 0.7); // while one goes round
                 score.put(Intent.SEARCH, 0.4);
             } else {
                 lost = null;
+                lostAt = -1;
+            }
+            if (now < rushUntil) {
+                // A flashbang of theirs just went off: they go at them, firing as they come.
+                score.remove(Intent.SUPPRESS);
+                if (inSight) score.put(Intent.ADVANCE, 0.5);
+                for (Intent going : new Intent[] {Intent.ADVANCE, Intent.SEARCH, Intent.FLANK}) score.computeIfPresent(going, (k, v) -> v + RUSH);
             }
         }
         Intent best = Intent.IDLE;
@@ -88,6 +124,7 @@ public final class Brain {
             }
         }
         intent = best;
+        if (target != null && !hands.reloading()) Throwing.consider(bandit, squad);
     }
 
     /** For tests: be about {@code intent} for {@code ticks}, whatever else. */

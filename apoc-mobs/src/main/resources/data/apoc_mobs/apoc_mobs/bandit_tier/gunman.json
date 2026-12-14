@@ -14,5 +14,9 @@
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:riot_helmet", "chest": "apoc_guns:6b2_vest"},
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:ushanka_hat", "chest": "apoc_guns:6b2_vest"},
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:tactical_cap", "chest": "apoc_guns:soft_vest"}
+  ],
+  "throwables": [
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "item": "apoc_guns:frag_grenade", "count": [1, 1], "chance": 0.35},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "item": "apoc_guns:flashbang", "count": [1, 1], "chance": 0.2}
   ]
 }

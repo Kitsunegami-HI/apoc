@@ -6,16 +6,22 @@ import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
+import dev.apoc.mobs.bandit.ai.FlankGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
 import dev.apoc.mobs.bandit.ai.RetreatGoal;
 import dev.apoc.mobs.bandit.ai.SearchGoal;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.npc.Awareness;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -47,8 +53,9 @@ import net.minecraft.world.level.Level;
  * what it has ({@link BanditTier}, {@link BanditArms}): the {@code tier} it is spawned with, or {@link BanditTier#THUG}.
  *
  * <p>Whom it fights, {@link #isFoe} says; whom of them it knows of, its {@link Awareness}, by its tier's senses: spotting
- * one, it calls out, and the bandits near take it in a moment later. What its hands do, {@link Gunhand}; and where its legs
- * take it, the goals of {@code dev.apoc.mobs.bandit.ai}, which know nothing of each other.
+ * one, it calls out, and the bandits near take it in a moment later. What its hands do, {@link Gunhand}; what it is about,
+ * its {@link Brain}; where its legs take it, the goals of {@code dev.apoc.mobs.bandit.ai}, which know nothing of each
+ * other. Those that came into the world with it are its {@link Squad}; what it carries to throw, its {@link #pouch}.
  */
 public class Bandit extends Monster {
     /** What bandits go for besides players. */
@@ -84,6 +91,18 @@ public class Bandit extends Monster {
     private ResourceLocation tier = BanditTier.THUG;
     /** Whether it has been given what its tier has. */
     private boolean geared;
+    /** Its squad, and when it joined (game time): others join it only just after. */
+    private @Nullable UUID squad;
+    private long squadSince = Long.MIN_VALUE;
+    /** Its lead's order: what, against whom, until when (game time). */
+    private Squad.Order order = Squad.Order.NONE;
+    private @Nullable LivingEntity orderTarget;
+    private long orderUntil;
+    /** As lead: since when (game time) most of them have not seen whom they are after, -1 for not; when it last sent one round. */
+    long hidingSince = -1, flankSent = Long.MIN_VALUE;
+    /** What it carries to throw; when it last threw. */
+    private final List<ItemStack> pouch = new ArrayList<>();
+    private long lastThrow = Long.MIN_VALUE;
 
     public Bandit(EntityType<? extends Bandit> type, Level level) {
         super(type, level);
@@ -102,6 +121,7 @@ public class Bandit extends Monster {
         goalSelector.addGoal(2, new CoverGoal(this));
         goalSelector.addGoal(2, new RetreatGoal(this));
         goalSelector.addGoal(3, new AdvanceGoal(this));
+        goalSelector.addGoal(3, new FlankGoal(this));
         goalSelector.addGoal(3, new SearchGoal(this));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.1, false) {
             @Override
@@ -186,6 +206,59 @@ public class Bandit extends Monster {
         this.loads = loads;
     }
 
+    /** Its squad; null for none (only before it comes into the world). */
+    public @Nullable UUID squad() {
+        return squad;
+    }
+
+    long squadSince() {
+        return squadSince;
+    }
+
+    /** For tests: puts it in {@code squad}, as if it came into the world with them. */
+    public void setSquad(@Nullable UUID squad) {
+        this.squad = squad;
+        this.squadSince = level().getGameTime();
+    }
+
+    /** Its lead's order, if it stands. */
+    public Squad.Order order() {
+        return order;
+    }
+
+    @Nullable LivingEntity orderTarget() {
+        return orderTarget;
+    }
+
+    long orderUntil() {
+        return orderUntil;
+    }
+
+    void order(Squad.Order order, @Nullable LivingEntity against, long until) {
+        this.order = order;
+        this.orderTarget = against;
+        this.orderUntil = until;
+    }
+
+    /** It has gone round to the side, or given up: its order is done. */
+    public void flanked() {
+        if (order == Squad.Order.FLANK) order(Squad.Order.NONE, null, 0);
+    }
+
+    /** What it carries to throw; tests may fill it. */
+    public List<ItemStack> pouch() {
+        return pouch;
+    }
+
+    long lastThrow() {
+        return lastThrow;
+    }
+
+    /** It threw something at {@code when} (game time); tests set it back. */
+    public void threw(long when) {
+        lastThrow = when;
+    }
+
     /** It heard something at {@code at} it does not go to see: it looks that way a while. */
     public void glance(net.minecraft.world.phys.Vec3 at) {
         glance = at;
@@ -223,7 +296,12 @@ public class Bandit extends Monster {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (level().isClientSide() || geared) return;
+        if (level().isClientSide()) return;
+        if (squad == null) {
+            squad = Squad.join(this);
+            squadSince = level().getGameTime();
+        }
+        if (geared) return;
         geared = true;
         BanditTier data = tier();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(data.health());
@@ -234,6 +312,7 @@ public class Bandit extends Monster {
         wear.get().wearTo(weapon, data.gun().sample(random));
         give(EquipmentSlot.MAINHAND, weapon);
         hands.load();
+        pouch.addAll(data.pouch(random));
         data.outfit(random).forEach((slot, armor) -> {
             ItemStack piece = armor.copy();
             wear.get().wearTo(piece, data.gun().sample(random)); // armour that wears as guns do (apoc-guns'), as worn as its gun
@@ -262,6 +341,10 @@ public class Bandit extends Monster {
         tag.putInt("skin", skin());
         tag.putBoolean("geared", geared);
         tag.putInt("loads", loads);
+        if (squad != null) tag.putUUID("squad", squad);
+        ListTag carried = new ListTag();
+        for (ItemStack s : pouch) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
+        if (!carried.isEmpty()) tag.put("pouch", carried);
         if (hasRestriction()) tag.put("home", NbtUtils.writeBlockPos(getRestrictCenter()));
     }
 
@@ -273,6 +356,9 @@ public class Bandit extends Monster {
         entityData.set(SKIN, Math.floorMod(tag.getInt("skin"), SKINS));
         geared = tag.getBoolean("geared");
         loads = tag.contains("loads") ? tag.getInt("loads") : -1;
+        if (tag.hasUUID("squad")) squad = tag.getUUID("squad"); // squadSince stays: none join it now
+        pouch.clear();
+        for (Tag t : tag.getList("pouch", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(pouch::add);
         NbtUtils.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, HOME));
     }
 
@@ -339,6 +425,8 @@ public class Bandit extends Monster {
         Firearm gun = hands.gun();
         int rounds = tier().ammoDrop().sample(random);
         if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(this::spawnAtLocation);
+        pouch.forEach(this::spawnAtLocation); // and what it had left to throw
+        pouch.clear();
     }
 
     // --- sounds

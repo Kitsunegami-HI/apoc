@@ -2,5 +2,6 @@
   "cover_radius": 12,
   "retreat_below": 0.3,
   "retreat_to": 16,
-  "investigate": 0.6
+  "investigate": 0.6,
+  "throw_scatter": [3, 0.1]
 }
