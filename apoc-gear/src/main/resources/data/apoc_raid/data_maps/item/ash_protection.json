@@ -1,0 +1,13 @@
+{
+  "values": {
+    "apoc_gear:face_cloth": {
+      "protection": 0.3
+    },
+    "apoc_gear:half_respirator": {
+      "protection": 0.8
+    },
+    "apoc_gear:gas_mask": {
+      "protection": 1.0
+    }
+  }
+}

@@ -6,16 +6,19 @@ import dev.apoc.gear.loadout.LoadoutPackets;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** The inventory screen in vanilla's place, and the rig drawn on players. */
+/** The inventory screen in vanilla's place, what is worn drawn on players, and the patterned pieces' icons. */
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class GearClient {
     private GearClient() {}
@@ -42,13 +45,25 @@ public final class GearClient {
 
     @SubscribeEvent
     static void layerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
-        for (String name : GearModels.LAYERS) event.registerLayerDefinition(RigLayer.layer(name), () -> GearModels.createLayer(name));
+        for (String name : GearModels.LAYERS) event.registerLayerDefinition(GearLayer.layer(name), () -> GearModels.createLayer(name));
     }
 
     @SubscribeEvent
     static void addLayers(EntityRenderersEvent.AddLayers event) {
         event.getSkins().forEach(skin -> {
-            if (event.getSkin(skin) instanceof PlayerRenderer player) player.addLayer(new RigLayer<>(player, event.getEntityModels()));
+            if (event.getSkin(skin) instanceof PlayerRenderer player) player.addLayer(new GearLayer<>(player, event.getEntityModels()));
         });
+    }
+
+    @SubscribeEvent
+    static void reloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(Patterns.INSTANCE);
+    }
+
+    /** The item property the patterned pieces' models pick their icon by. */
+    @SubscribeEvent
+    static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> ApocGear.WEARABLES.forEach(item ->
+                ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack))));
     }
 }
