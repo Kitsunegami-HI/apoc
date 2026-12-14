@@ -2,6 +2,7 @@ package dev.apoc.mobs.gametest;
 
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
+import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Brain;
 import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.npc.Senses;
@@ -10,11 +11,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.ItemStack;
@@ -22,6 +26,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -114,15 +120,14 @@ public final class ThrowingGameTests {
 
     /**
      * Someone hiding from it two seconds and more it throws a grenade at: not before; not with a bandit near where it would
-     * land; not again soon, nor another of its squad.
+     * land; nor another of its squad for four seconds, nor itself for eight.
      */
-    @GameTest(template = MobsGameTests.ARENA, batch = "throw-hide", timeoutTicks = 200, skyAccess = true)
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-hide", timeoutTicks = 400, skyAccess = true)
     public static void aGrenadeAtOneHiding(GameTestHelper h) {
         kinds();
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
         Bandit b = SquadGameTests.drill(h, new Vec3(8.5, 0, 14.5), false);
         Bandit mate = SquadGameTests.drill(h, new Vec3(6.5, 0, 14.5), false);
-        Bandit inTheWay = SquadGameTests.drill(h, new Vec3(9.5, 0, 4.5), false);
         b.pouch().add(new ItemStack(Items.SNOWBALL, 2));
         mate.pouch().add(new ItemStack(Items.SNOWBALL, 1));
         b.setTarget(p);
@@ -135,20 +140,28 @@ public final class ThrowingGameTests {
         h.startSequence()
                 .thenIdle(45)
                 .thenExecute(() -> {
+                    Bandit inTheWay = SquadGameTests.drill(h, new Vec3(9.5, 0, 4.5), false);
                     b.brain().think();
                     h.assertTrue(carried(b) == 2, "it threw with a bandit near where it would land");
                     inTheWay.discard();
                     b.brain().think();
                     h.assertTrue(carried(b) == 1, "it did not throw at one hiding two seconds");
-                    b.brain().think();
-                    h.assertTrue(carried(b) == 1, "it threw again at once");
                     mate.brain().think();
                     h.assertTrue(carried(mate) == 1, "one of its squad threw just after it");
                 })
-                .thenWaitUntil(() -> h.assertTrue(last.size() == 1 && last.keySet().iterator().next().isRemoved(), "not down yet"))
+                .thenIdle(85)
                 .thenExecute(() -> {
-                    double off = flat(last.values().iterator().next(), aim);
-                    h.assertTrue(off < SEEN, "it came down " + off + " off");
+                    b.brain().think();
+                    h.assertTrue(carried(b) == 1, "it threw again four seconds after");
+                    mate.brain().think();
+                    h.assertTrue(carried(mate) == 0, "its mate did not throw four seconds after it");
+                })
+                .thenWaitUntil(() -> h.assertTrue(last.size() == 2 && last.keySet().stream().allMatch(ThrowableItemProjectile::isRemoved), "not down yet"))
+                .thenExecute(() -> {
+                    for (Vec3 at : last.values()) {
+                        double off = flat(at, aim);
+                        h.assertTrue(off < SEEN, "one came down " + off + " off");
+                    }
                     TestPlayers.leave(p);
                     Throwing.setKindsForTests(null, null);
                 })
@@ -195,6 +208,8 @@ public final class ThrowingGameTests {
         Bandit b = SquadGameTests.drill(h, new Vec3(8.5, 0, 12.5), false);
         Bandit mate = SquadGameTests.drill(h, new Vec3(12.5, 0, 12.5), false);
         Bandit sees = SquadGameTests.armed(h, new Vec3(8.5, 0, 9.5), ApocMobs.id("veteran"), false);
+        Bandit keeps = SquadGameTests.armed(h, new Vec3(4.5, 0, 9.5), ApocMobs.id("gametest/lob"), false); // range 16, always fires blind
+        keeps.pouch().clear();
         b.pouch().add(new ItemStack(Items.EGG, 1));
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
@@ -210,6 +225,9 @@ public final class ThrowingGameTests {
                         sees.setTarget(p);
                         sees.brain().think();
                         h.assertTrue(sees.brain().intent() == Brain.Intent.ENGAGE, "the one that sees them is about " + sees.brain().intent());
+                        keeps.setTarget(p);
+                        keeps.brain().think();
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SUPPRESS, "the one that lost them is about " + keeps.brain().intent());
                         b.brain().think();
                         h.assertTrue(carried(b) == 1, "it threw a flashbang with none going at them");
                         mate.brain().force(Brain.Intent.ADVANCE, 200);
@@ -217,6 +235,8 @@ public final class ThrowingGameTests {
                         h.assertTrue(carried(b) == 0, "it threw no flashbang as one went at them");
                         sees.brain().think();
                         h.assertTrue(sees.brain().intent() == Brain.Intent.ADVANCE, "after the flash, the one that sees them is about " + sees.brain().intent());
+                        keeps.brain().think();
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "after the flash, the one that lost them is about " + keeps.brain().intent());
                     } finally {
                         h.getLevel().setDayTime(time);
                         TestPlayers.leave(p);
@@ -224,6 +244,27 @@ public final class ThrowingGameTests {
                     }
                 })
                 .thenSucceed();
+    }
+
+    /** It carries what its tier says, keeps it saved, and leaves what it has left dead. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "throw-pouch")
+    public static void itCarriesWhatItsTierSays(GameTestHelper h) {
+        Bandit b = SquadGameTests.armed(h, new Vec3(8.5, 0, 8.5), ApocMobs.id("gametest/lob"), false);
+        h.assertTrue(carried(b) == 2 && b.pouch().stream().allMatch(s -> s.is(Items.SNOWBALL)), "it carries " + b.pouch());
+        Bandit copy = Bandits.BANDIT.get().create(h.getLevel()); // not in the world: what it carries is only what was saved
+        copy.load(b.saveWithoutId(new CompoundTag()));
+        h.assertTrue(carried(copy) == 2 && b.squad().equals(copy.squad()), "saved and loaded it carries " + copy.pouch() + " in squad " + copy.squad());
+        List<ItemStack> dropped = new ArrayList<>();
+        Consumer<LivingDropsEvent> see = e -> {
+            if (e.getEntity() == b) for (ItemEntity item : e.getDrops()) dropped.add(item.getItem().copy());
+        };
+        NeoForge.EVENT_BUS.addListener(see);
+        b.setNoAi(false);
+        b.hurt(h.getLevel().damageSources().generic(), 1000);
+        NeoForge.EVENT_BUS.unregister(see);
+        int snowballs = dropped.stream().filter(s -> s.is(Items.SNOWBALL)).mapToInt(ItemStack::getCount).sum();
+        h.assertTrue(snowballs == 2, "it left " + snowballs + " snowballs");
+        h.succeed();
     }
 
     /** What they throw comes down within their tactics' scatter of where they aimed: not all on the spot. */
@@ -235,7 +276,6 @@ public final class ThrowingGameTests {
         for (int i = 0; i < 8; i++) {
             Bandit b = SquadGameTests.armed(h, new Vec3(1.5 + 2 * i, 0, 16.5), ApocMobs.id("gametest/lob"), false);
             b.setSquad(UUID.randomUUID()); // each throws for itself
-            b.pouch().add(new ItemStack(Items.SNOWBALL, 1));
             b.setTarget(p);
             b.brain().think();
             row.add(b);
@@ -246,7 +286,7 @@ public final class ThrowingGameTests {
                 .thenIdle(45)
                 .thenExecute(() -> {
                     row.forEach(b -> b.brain().think());
-                    h.assertTrue(row.stream().allMatch(b -> carried(b) == 0), "not all threw");
+                    h.assertTrue(row.stream().allMatch(b -> carried(b) == 1), "not all threw");
                 })
                 .thenWaitUntil(() -> h.assertTrue(last.size() == 8 && last.keySet().stream().allMatch(ThrowableItemProjectile::isRemoved), "not all down yet"))
                 .thenExecute(() -> {

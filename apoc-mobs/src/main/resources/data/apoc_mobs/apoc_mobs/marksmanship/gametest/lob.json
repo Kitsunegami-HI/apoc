@@ -1,0 +1,7 @@
+{
+  "range": 16,
+  "raise": 4,
+  "burst": [2, 2],
+  "pause": [10, 10],
+  "blind_fire": 1
+}
