@@ -286,6 +286,8 @@ public final class Extractions {
         switch (at.requires()) {
             case NONE -> {}
             case INTEL -> {
+                // Intel that came in without a container closing (in a rig picked up and put on) takes the sortie's stamp first.
+                Intel.stampInventory(player);
                 if (!carriesIntel(player, sortie)) {
                     tell(player, "locked.intel");
                     return null;

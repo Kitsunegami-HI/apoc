@@ -133,7 +133,9 @@ public final class Corpses {
         // What is worn in apoc-gear's slots goes in the corpse's own four, the rig and backpack with what is in them.
         List<ItemStack> worn = Worn.query().takeOff(player);
         for (int i = 0; i < worn.size(); i++) {
-            if (!worn.get(i).isEmpty()) corpse.put(CorpseEntity.GEAR_SLOTS + i, worn.get(i));
+            ItemStack stack = worn.get(i);
+            if (stack.isEmpty() || EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) continue;
+            corpse.put(CorpseEntity.GEAR_SLOTS + i, stack);
         }
         PENDING.put(player.getUUID(), corpse);
         if (!corpse.search().isEmpty()) spawn(level, corpse);

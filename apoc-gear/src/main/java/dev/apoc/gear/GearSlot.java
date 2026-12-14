@@ -56,6 +56,16 @@ public enum GearSlot {
         };
     }
 
+    /**
+     * Whether {@code piece} may be put on here by {@code wearer} now: it is worn here, nothing covers it, and it covers
+     * nothing worn already that does not go under it (a gas mask over goggles). What was on first stays on.
+     */
+    public boolean mayWear(LivingEntity wearer, ItemStack piece) {
+        if (!accepts(piece) || covered(wearer, piece)) return false;
+        ItemStack eyes = Gear.of(wearer).get(EYES);
+        return this != FACE || !piece.is(ApocTags.Items.COVERS_EYES) || eyes.isEmpty() || eyes.is(ApocTags.Items.FITS_UNDER_VISOR);
+    }
+
     /** Whether what {@code wearer} has in this slot is covered now (a helmet put on over it, say). */
     public boolean covered(LivingEntity wearer) {
         ItemStack piece = Gear.of(wearer).get(this);

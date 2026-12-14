@@ -116,11 +116,12 @@ public sealed interface DisasterEffect {
      * @param exhaustion food exhaustion added each second
      * @param protection what worn on the head spares the wearer
      */
-    record Exposure(double exhaustion, Optional<TagKey<Item>> protection) implements DisasterEffect {
+    record Exposure(double exhaustion, Optional<TagKey<Item>> protection, boolean graded) implements DisasterEffect {
         public static final ResourceLocation TYPE = ApocRaid.id("exposure");
         static final MapCodec<Exposure> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
                 Codec.doubleRange(0, 40).optionalFieldOf("exhaustion", 0.0).forGetter(Exposure::exhaustion),
-                TagKey.codec(Registries.ITEM).optionalFieldOf("protection").forGetter(Exposure::protection)
+                TagKey.codec(Registries.ITEM).optionalFieldOf("protection").forGetter(Exposure::protection),
+                Codec.BOOL.optionalFieldOf("ash_protection", false).forGetter(Exposure::graded)
         ).apply(i, Exposure::new));
 
         @Override

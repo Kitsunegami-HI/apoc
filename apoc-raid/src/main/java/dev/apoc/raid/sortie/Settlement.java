@@ -28,6 +28,8 @@ public final class Settlement {
     private Settlement() {}
 
     public static SortieSummary settle(ServerPlayer player, Sortie sortie, ResourceLocation method) {
+        // Intel that came in without a container closing (in a rig picked up and put on) takes the sortie's stamp first.
+        Intel.stampAll(player, sortie.id());
         IItemHandlerModifiable slots = Intel.slots(player);
         List<ItemStack> intel = new ArrayList<>();
         List<Reward> rewards = new ArrayList<>();

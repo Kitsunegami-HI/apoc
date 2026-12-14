@@ -6,6 +6,7 @@ import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.Worn;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
+import dev.apoc.raid.secure.SecureBox;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.squad.Squadmates;
 import java.util.Collections;
@@ -163,6 +164,9 @@ public class CorpseEntity extends Corpse {
             } else if (i >= GEAR_SLOTS && i < EXTRA_SLOTS && Worn.query().putOn(player, i - GEAR_SLOTS, stack).isEmpty()) {
                 search().setItem(i, ItemStack.EMPTY);
                 took = true;
+            } else if (i >= GEAR_SLOTS && i < EXTRA_SLOTS && SecureBox.holdsThings(stack)) {
+                // A rig or backpack with things in it that cannot go back on (one is worn) goes in no other slot: it stays here.
+                continue;
             } else {
                 int before = stack.getCount();
                 inventory.add(stack);

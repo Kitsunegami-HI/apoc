@@ -25,11 +25,14 @@ public record AshProtection(float protection) {
         modBus.addListener((RegisterDataMapTypesEvent event) -> event.register(TYPE));
     }
 
-    /** What {@code stack} keeps out: its own value, else all of it if it is in {@code tag}, else nothing. */
-    public static double of(ItemStack stack, java.util.Optional<net.minecraft.tags.TagKey<Item>> tag) {
+    /**
+     * What {@code stack} keeps out of {@code exposure}: its own value where the exposure is graded by these, else all of it
+     * if it is in the exposure's protection tag, else nothing.
+     */
+    public static double of(ItemStack stack, DisasterEffect.Exposure exposure) {
         if (stack.isEmpty()) return 0;
-        AshProtection own = stack.getItemHolder().getData(TYPE);
+        AshProtection own = exposure.graded() ? stack.getItemHolder().getData(TYPE) : null;
         if (own != null) return own.protection();
-        return tag.map(stack::is).orElse(false) ? 1 : 0;
+        return exposure.protection().map(stack::is).orElse(false) ? 1 : 0;
     }
 }

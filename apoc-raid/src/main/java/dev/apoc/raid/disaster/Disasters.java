@@ -494,11 +494,12 @@ public final class Disasters {
 
     /**
      * How much of the exposure {@code entity} keeps out, 0–1: the best of what is on the head and on the face (apoc-gear's
-     * face slot), each by {@link AshProtection}.
+     * face slot), each by {@link AshProtection} where the exposure is graded so ({@code "ash_protection": true}), else
+     * all of it for what is in its protection tag.
      */
     public static double protection(LivingEntity entity, DisasterEffect.Exposure exposure) {
-        double head = AshProtection.of(entity.getItemBySlot(EquipmentSlot.HEAD), exposure.protection());
-        double face = AshProtection.of(Worn.query().worn(entity).get(GearQuery.FACE), exposure.protection());
+        double head = AshProtection.of(entity.getItemBySlot(EquipmentSlot.HEAD), exposure);
+        double face = AshProtection.of(Worn.query().worn(entity).get(GearQuery.FACE), exposure);
         return Math.max(head, face);
     }
 

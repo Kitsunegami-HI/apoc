@@ -315,9 +315,7 @@ public final class LoadoutMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            if (!slot.accepts(stack) || slot.covered(owner, stack)) return false;
-            ItemStack eyes = Gear.of(owner).get(GearSlot.EYES);
-            return slot != GearSlot.FACE || !stack.is(ApocTags.Items.COVERS_EYES) || eyes.isEmpty() || eyes.is(ApocTags.Items.FITS_UNDER_VISOR);
+            return slot.mayWear(owner, stack);
         }
 
         @Override

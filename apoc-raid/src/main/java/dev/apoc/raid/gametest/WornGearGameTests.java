@@ -57,21 +57,38 @@ public final class WornGearGameTests {
         StandInGear stand = StandInGear.install();
         ServerPlayer player = player(h);
         try {
+            player.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
+            stand.slots(player)[GearQuery.EYES] = new ItemStack(Items.SPYGLASS);
             stand.slots(player)[GearQuery.FACE] = new ItemStack(Items.CARVED_PUMPKIN);
             stand.slots(player)[GearQuery.RIG] = new ItemStack(Items.BUNDLE);
-            player.kill();
+            ItemStack cursed = new ItemStack(Items.LEATHER);
+            cursed.enchant(h.getLevel().registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT)
+                    .getHolderOrThrow(net.minecraft.world.item.enchantment.Enchantments.VANISHING_CURSE), 1);
+            stand.slots(player)[GearQuery.BACKPACK] = cursed;
+            CorpseTestHooks.addDrop = true;
+            try {
+                player.kill();
+            } finally {
+                CorpseTestHooks.addDrop = false;
+            }
             List<? extends CorpseEntity> corpses = h.getLevel().getEntities(Corpses.TYPE.get(), c -> c.owner().equals(Optional.of(player.getUUID())));
             h.assertTrue(corpses.size() == 1, "corpses: " + corpses);
             CorpseEntity corpse = corpses.getFirst();
-            h.assertTrue(corpse.search().item(CorpseEntity.GEAR_SLOTS + GearQuery.FACE).is(Items.CARVED_PUMPKIN)
-                    && corpse.search().item(CorpseEntity.GEAR_SLOTS + GearQuery.RIG).is(Items.BUNDLE), "the corpse holds " + Corpses.items(corpse));
+            // As the corpse's slots are laid out: the off hand 40, the eyes 41, the face 42, the rig 43, the backpack 44, other drops 45.
+            h.assertTrue(corpse.search().item(40).is(Items.SHIELD) && corpse.search().item(41).is(Items.SPYGLASS) && corpse.search().item(42).is(Items.CARVED_PUMPKIN)
+                    && corpse.search().item(43).is(Items.BUNDLE) && corpse.search().item(45).is(CorpseTestHooks.DROP), "the corpse holds " + Corpses.items(corpse));
+            h.assertTrue(corpse.search().item(44).isEmpty() && !Corpses.items(corpse).stream().anyMatch(st -> st.is(Items.LEATHER)), "the cursed piece did not vanish");
             h.assertTrue(stand.worn(player).stream().allMatch(ItemStack::isEmpty), "the dead still wear it");
             ServerPlayer back = player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
             try {
                 corpse.putBackOn(back);
                 h.assertTrue(stand.worn(back).get(GearQuery.FACE).is(Items.CARVED_PUMPKIN) && stand.worn(back).get(GearQuery.RIG).is(Items.BUNDLE),
                         "put back on: " + stand.worn(back));
-                h.assertTrue(back.getInventory().isEmpty(), "it went into the inventory");
+                for (net.minecraft.world.item.Item piece : List.of(Items.SPYGLASS, Items.CARVED_PUMPKIN, Items.BUNDLE)) {
+                    h.assertTrue(!back.getInventory().contains(new ItemStack(piece)), piece + " went into the inventory");
+                }
+                h.assertTrue(stand.worn(back).get(GearQuery.EYES).is(Items.SPYGLASS) && back.getOffhandItem().is(Items.SHIELD), "the eyes and off hand: "
+                        + stand.worn(back).get(GearQuery.EYES) + ", " + back.getOffhandItem());
             } finally {
                 RaidTestPlayers.leave(back);
             }
@@ -93,8 +110,10 @@ public final class WornGearGameTests {
             stand.carried(player).setStackInSlot(5, new ItemStack(Items.NETHER_STAR, 3));
             player.closeContainer();
             h.assertTrue(Intel.stampedWith(stand.carried(player).getStackInSlot(4), sortie.id()), "intel in the rig is not stamped");
+            // Come in with no container closed since (in a rig picked up and put on): stamped as it is settled.
+            stand.carried(player).setStackInSlot(6, new ItemStack(Intel.FIELD_NOTES.get(), 1));
             SortieSummary summary = Sorties.extract(player, Sorties.BY_COMMAND).orElseThrow();
-            h.assertTrue(summary.intel().stacks().size() == 1 && summary.intel().stacks().getFirst().getCount() == 2, "settled " + summary.intel());
+            h.assertTrue(summary.intel().stacks().size() == 1 && summary.intel().stacks().getFirst().getCount() == 3, "settled " + summary.intel());
             h.assertTrue(stand.carried(player).getStackInSlot(4).isEmpty(), "settled intel is still in the rig");
             h.assertTrue(summary.carried().stacks().stream().anyMatch(st -> st.is(Items.NETHER_STAR) && st.getCount() == 3), "the summary lists " + summary.carried());
         } finally {
@@ -130,7 +149,7 @@ public final class WornGearGameTests {
         StandInGear stand = StandInGear.install();
         ServerPlayer player = player(h);
         try {
-            DisasterEffect.Exposure exposure = new DisasterEffect.Exposure(0.05, Optional.of(Disasters.ASH_MASKS));
+            DisasterEffect.Exposure exposure = new DisasterEffect.Exposure(0.05, Optional.of(Disasters.ASH_MASKS), true);
             h.assertTrue(Disasters.protection(player, exposure) == 0, "bare, it keeps out " + Disasters.protection(player, exposure));
             stand.slots(player)[GearQuery.FACE] = new ItemStack(Items.TURTLE_HELMET);
             h.assertTrue(Disasters.protection(player, exposure) == 1, "a mask on the face keeps out " + Disasters.protection(player, exposure));
@@ -139,6 +158,62 @@ public final class WornGearGameTests {
             h.assertTrue(Disasters.protection(player, exposure) == 1, "a mask on the head keeps out " + Disasters.protection(player, exposure));
             player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
             h.assertTrue(Disasters.protection(player, exposure) == 0, "a stone on the face keeps out " + Disasters.protection(player, exposure));
+        } finally {
+            StandInGear.remove();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** A full rig in the corpse that cannot go back on (a rig is worn) stays in the corpse: it goes in no other slot. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aFullRigStaysInTheCorpse(GameTestHelper h) {
+        StandInGear stand = StandInGear.install();
+        ServerPlayer player = player(h);
+        try {
+            ItemStack full = new ItemStack(Items.CHEST);
+            full.set(net.minecraft.core.component.DataComponents.CONTAINER,
+                    net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(new ItemStack(Items.ARROW, 5))));
+            stand.slots(player)[GearQuery.RIG] = full;
+            player.kill();
+            CorpseEntity corpse = h.getLevel().getEntities(Corpses.TYPE.get(), c -> c.owner().equals(Optional.of(player.getUUID()))).getFirst();
+            ServerPlayer back = player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            try {
+                stand.slots(back)[GearQuery.RIG] = new ItemStack(Items.BUNDLE);
+                corpse.putBackOn(back);
+                h.assertTrue(corpse.search().item(CorpseEntity.GEAR_SLOTS + GearQuery.RIG).is(Items.CHEST) && !back.getInventory().contains(new ItemStack(Items.CHEST)),
+                        "the full rig left the corpse: " + Corpses.items(corpse));
+            } finally {
+                RaidTestPlayers.leave(back);
+            }
+        } finally {
+            StandInGear.remove();
+            RaidTestPlayers.leave(player);
+        }
+        h.succeed();
+    }
+
+    /** The death's summary counts this sortie's intel in a rig or backpack on the corpse. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aDeathCountsIntelInTheRig(GameTestHelper h) {
+        StandInGear stand = StandInGear.install();
+        SortieTestHooks.keepSummaries();
+        ServerPlayer player = player(h);
+        try {
+            Sortie sortie = Sorties.start(player, player.blockPosition());
+            ItemStack notes = new ItemStack(Intel.FIELD_NOTES.get(), 2);
+            Intel.stampWith(player.server, notes, sortie.id());
+            ItemStack rig = new ItemStack(Items.CHEST);
+            rig.set(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.fromItems(List.of(notes)));
+            stand.slots(player)[GearQuery.RIG] = rig;
+            player.kill();
+            ServerPlayer back = player.server.getPlayerList().respawn(player, false, net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+            try {
+                List<SortieSummary> sent = SortieTestHooks.summariesTo(player.getUUID());
+                h.assertTrue(sent.size() == 1 && sent.getFirst().intelCount() == 2, "the death's summary counts " + (sent.isEmpty() ? "nothing" : sent.getFirst().intel()));
+            } finally {
+                RaidTestPlayers.leave(back);
+            }
         } finally {
             StandInGear.remove();
             RaidTestPlayers.leave(player);

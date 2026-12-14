@@ -137,9 +137,13 @@ public final class Intel {
     /** Stamps all the intel in the player's inventory and secure box with their sortie, if they are on one. */
     public static void stampInventory(ServerPlayer player) {
         Sortie sortie = Sorties.current(player);
-        if (!sortie.active()) return;
+        if (sortie.active()) stampAll(player, sortie.id());
+    }
+
+    /** Stamps all the intel the player has (inventory, secure box, rig and backpack) with {@code sortie}, by {@link #stampWith}. */
+    static void stampAll(ServerPlayer player, UUID sortie) {
         IItemHandlerModifiable slots = slots(player);
-        for (int i = 0; i < slots.getSlots(); i++) stampWith(player.server, slots.getStackInSlot(i), sortie.id());
+        for (int i = 0; i < slots.getSlots(); i++) stampWith(player.server, slots.getStackInSlot(i), sortie);
     }
 
     /** Voids the player's intel that was stamped with {@code sortie}; returns copies of what it voided. */

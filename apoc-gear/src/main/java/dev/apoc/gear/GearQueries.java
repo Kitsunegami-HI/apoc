@@ -44,7 +44,7 @@ final class GearQueries implements GearQuery {
         if (index < 0 || index >= SLOTS || stack.isEmpty()) return stack;
         GearSlot slot = GearSlot.values()[index];
         Gear gear = Gear.of(wearer);
-        if (!gear.get(slot).isEmpty() || !slot.accepts(stack) || slot.covered(wearer, stack)) return stack;
+        if (!gear.get(slot).isEmpty() || !slot.mayWear(wearer, stack)) return stack;
         gear.set(slot, stack.split(1));
         return stack;
     }
