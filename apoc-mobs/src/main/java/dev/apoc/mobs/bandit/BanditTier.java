@@ -30,12 +30,14 @@ import net.neoforged.neoforge.common.conditions.ConditionalOps;
  * @param health       how much it has
  * @param senses       how it sees and hears
  * @param marksmanship how it shoots
+ * @param tactics      how it fights besides
+ * @param magazines    how many full magazines it carries besides the one in its gun; out of them, it is out
  * @param armor        what it may be wearing
  * @param gun          how much its gun has left, of a new one's, if a mod wears guns ({@link dev.apoc.lib.service.GunWear})
  * @param ammoDrop     rounds for its gun it leaves dead, however many it fired
  */
-public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, List<Outfit> armor, Share gun,
-        Marksmanship.Range ammoDrop) {
+public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
+        Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop) {
     /** The tier of those that are not said to be of another; and the senses and marksmanship of tiers that name none. */
     public static final ResourceLocation THUG = ApocMobs.id("thug");
 
@@ -43,6 +45,8 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
             ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("health", 20F).forGetter(BanditTier::health),
             ResourceLocation.CODEC.optionalFieldOf("senses", THUG).forGetter(BanditTier::senses),
             ResourceLocation.CODEC.optionalFieldOf("marksmanship", THUG).forGetter(BanditTier::marksmanship),
+            ResourceLocation.CODEC.optionalFieldOf("tactics", THUG).forGetter(BanditTier::tactics),
+            Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(3, 3)).forGetter(BanditTier::magazines),
             // An outfit may carry neoforge:conditions, so one of another mod's armour is left out without it.
             ConditionalOps.decodeListWithElementConditions(Outfit.CODEC).optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
             Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(BanditTier::gun),
@@ -52,7 +56,8 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
 
     /** What one is whose tier is not in the data. */
-    private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, List.of(), Share.ALL, new Marksmanship.Range(0, 0));
+    private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, THUG, new Marksmanship.Range(3, 3), List.of(), Share.ALL,
+            new Marksmanship.Range(0, 0));
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
@@ -66,6 +71,11 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
     /** How it shoots. */
     public Marksmanship shooting() {
         return Marksmanship.of(marksmanship);
+    }
+
+    /** How it fights besides. */
+    public dev.apoc.mobs.npc.Tactics fighting() {
+        return dev.apoc.mobs.npc.Tactics.of(tactics);
     }
 
     /** What one wears: an outfit at random, by weight. */

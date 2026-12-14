@@ -32,10 +32,11 @@ import net.minecraft.util.RandomSource;
  * @param burst        rounds at a time
  * @param pause        ticks between bursts
  * @param range        blocks off at which it opens fire
+ * @param blindFire    how likely it is, each burst, to fire where it last saw someone it cannot see, when told to keep them down
  */
 public record Marksmanship(float spread, float first, float settle, float burstClimb, Pair targetMoving, float selfMoving,
         float suppressed, float wounded, float obscured, Map<Part, Integer> aim, float headWithin, int raise, Range burst, Range pause,
-        float range) {
+        float range, float blindFire) {
     private static final Codec<Float> TIMES = Codec.floatRange(1, 100);
     private static final Codec<Map<Part, Integer>> AIM = Codec.unboundedMap(Part.CODEC, ExtraCodecs.NON_NEGATIVE_INT)
             .xmap(m -> java.util.Collections.unmodifiableMap(m.isEmpty() ? new EnumMap<>(Map.of(Part.CHEST, 1)) : new EnumMap<>(m)), m -> m);
@@ -54,7 +55,8 @@ public record Marksmanship(float spread, float first, float settle, float burstC
             ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("raise", 10).forGetter(Marksmanship::raise),
             Range.CODEC.optionalFieldOf("burst", new Range(2, 3)).forGetter(Marksmanship::burst),
             Range.CODEC.optionalFieldOf("pause", new Range(35, 55)).forGetter(Marksmanship::pause),
-            ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("range", 28F).forGetter(Marksmanship::range)
+            ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("range", 28F).forGetter(Marksmanship::range),
+            Codec.floatRange(0, 1).optionalFieldOf("blind_fire", 0.2F).forGetter(Marksmanship::blindFire)
     ).apply(i, Marksmanship::new));
 
     public static final CodecJsonLoader<Marksmanship> LOADER = new CodecJsonLoader<>("apoc_mobs/marksmanship", CODEC) {};

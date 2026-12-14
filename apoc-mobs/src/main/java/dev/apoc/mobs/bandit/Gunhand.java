@@ -31,6 +31,8 @@ public final class Gunhand {
     private static final double FACING = Math.cos(Math.toRadians(30));
     /** Suppressed this much, it holds its fire (and gets out of sight); below the second, it fires again. */
     public static final float PINNED = 0.7F, UNPINNED = 0.4F;
+    /** How much more its rounds stray, blinded (a flashbang), firing where it last saw someone. */
+    private static final double BLINDED = 4;
 
     private final Bandit bandit;
     private ItemStack stack = ItemStack.EMPTY;
@@ -44,6 +46,8 @@ public final class Gunhand {
     private int onTicks, inBurst;
     private @Nullable Marksmanship.Part part;
     private boolean pinned;
+    /** Out of rounds: nothing in the gun, no magazine left. */
+    private boolean out;
 
     Gunhand(Bandit bandit) {
         this.bandit = bandit;
@@ -55,6 +59,11 @@ public final class Gunhand {
 
     public boolean reloading() {
         return doing == Doing.RELOADING;
+    }
+
+    /** Whether it has nothing left to fire: its gun empty, and no magazine to load. */
+    public boolean outOfAmmo() {
+        return out;
     }
 
     /** Whether it holds its fire, suppressed. */
@@ -117,17 +126,27 @@ public final class Gunhand {
             turn(Doing.NOTHING, 0);
         }
         if (!gun.loaded(bandit)) {
+            if (!bandit.takeLoad(gun)) {
+                if (!out) turn(Doing.NOTHING, 0);
+                out = true;
+                return;
+            }
             bandit.playSound(MobsSounds.BANDIT_RELOAD.get(), 2, 1);
             turn(Doing.RELOADING, gun.reload(bandit));
             return;
         }
+        out = false;
         Awareness awareness = bandit.awareness();
         float suppression = awareness.suppression();
         if (!pinned && suppression >= PINNED) pinned = true;
         else if (pinned && suppression < UNPINNED) pinned = false;
         Marksmanship m = bandit.tier().shooting();
         LivingEntity foe = bandit.getTarget();
-        if (pinned || foe == null || !foe.isAlive() || !bandit.closerThan(foe, m.range()) || !awareness.inSight(foe)) {
+        Awareness.Sighting seen = foe == null ? null : awareness.of(foe);
+        // Told to keep them down, it fires where it last saw them, though it cannot see them now.
+        boolean blind = seen != null && !seen.inSight() && bandit.brain().intent() == Brain.Intent.SUPPRESS;
+        if (pinned || foe == null || !foe.isAlive() || seen == null || !(seen.inSight() || blind)
+                || bandit.position().distanceTo(blind ? seen.at() : foe.position()) > m.range()) {
             if (doing != Doing.NOTHING && ++unseen > LOST) {
                 turn(Doing.NOTHING, 0);
                 on = null;
@@ -144,7 +163,7 @@ public final class Gunhand {
         }
         RandomSource random = bandit.getRandom();
         Vec3 eye = bandit.getEyePosition();
-        Vec3 point = aimPoint(foe, m, eye, random);
+        Vec3 point = blind ? seen.at().add(0, foe.getBbHeight() * Marksmanship.Part.CHEST.height, 0) : aimPoint(foe, m, eye, random);
         Vec3 look = point != null ? point : foe.getBoundingBox().getCenter();
         bandit.getLookControl().setLookAt(look.x, look.y, look.z, 30, 30);
         switch (doing) {
@@ -158,9 +177,9 @@ public final class Gunhand {
             }
             case FIRING -> {
                 if (point == null || bandit.getViewVector(1).dot(look.subtract(eye).normalize()) < FACING) return;
-                Awareness.Sighting seen = awareness.of(foe);
                 double spread = m.spread() * m.straying(onTicks / 20.0, inBurst, awareness.gait(foe), moving(),
-                        suppression, bandit.getHealth() < bandit.getMaxHealth() / 2, seen != null && seen.hard());
+                        suppression, bandit.getHealth() < bandit.getMaxHealth() / 2, blind || seen.hard())
+                        * (bandit.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) ? BLINDED : 1);
                 if (gun.fire(bandit, aim(eye, point, spread, random), bandit.distanceTo(foe))) {
                     inBurst++;
                     if (--left <= 0) turn(Doing.WAITING, m.pause().sample(random));

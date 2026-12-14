@@ -1,6 +1,8 @@
 {
   "senses": "apoc_mobs:veteran",
   "marksmanship": "apoc_mobs:veteran",
+  "tactics": "apoc_mobs:veteran",
+  "magazines": [4, 5],
   "ammo_drop": [30, 60],
   "health": 24,
   "gun": [0.5, 0.85],

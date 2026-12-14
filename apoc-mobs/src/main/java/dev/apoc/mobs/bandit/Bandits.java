@@ -60,6 +60,7 @@ public final class Bandits {
             event.addListener(BanditArms.LOADER);
             event.addListener(Senses.LOADER);
             event.addListener(Marksmanship.LOADER);
+            event.addListener(dev.apoc.mobs.npc.Tactics.LOADER);
         });
         NeoForge.EVENT_BUS.addListener(Bandits::heard);
     }
@@ -72,7 +73,11 @@ public final class Bandits {
         for (Bandit b : event.level().getEntitiesOfClass(Bandit.class, new AABB(at, at).inflate(most))) {
             if (!b.isAlive() || event.source() instanceof LivingEntity who && !b.isFoe(who)) continue;
             double reach = event.loudness() * b.tier().sensing().hearing();
-            if (b.position().distanceToSqr(at) <= reach * reach) b.awareness().hear(at, event.source());
+            if (b.position().distanceToSqr(at) > reach * reach) continue;
+            // With no one to fight, and no one it knows of making it, it goes to see only as likely as its tactics say.
+            boolean known = event.source() instanceof LivingEntity who && b.awareness().of(who) != null;
+            if (known || b.getTarget() != null || b.getRandom().nextFloat() < b.tier().fighting().investigate()) b.awareness().hear(at, event.source());
+            else b.glance(at);
         }
     }
 }

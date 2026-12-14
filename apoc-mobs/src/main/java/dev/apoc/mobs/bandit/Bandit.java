@@ -7,6 +7,7 @@ import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
+import dev.apoc.mobs.bandit.ai.RetreatGoal;
 import dev.apoc.mobs.bandit.ai.SearchGoal;
 import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.entity.Infected;
@@ -69,6 +70,12 @@ public class Bandit extends Monster {
 
     private final Gunhand hands = new Gunhand(this);
     private final Awareness awareness = new Awareness(this);
+    private final Brain brain = new Brain(this);
+    /** Reloads it has left (magazines, or a crossbow's bolts); -1 until it has been given its tier's. */
+    private int loads = -1;
+    /** Where it looks, having heard something it does not go to see; until when (game time). */
+    private @Nullable net.minecraft.world.phys.Vec3 glance;
+    private long glanceUntil;
     private long called = Long.MIN_VALUE;
     /** Those it fights, though not its foes, for having hurt it or one of its mates: until the game time noted. */
     private final java.util.Map<LivingEntity, Long> grudges = new java.util.IdentityHashMap<>();
@@ -93,34 +100,35 @@ public class Bandit extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new CoverGoal(this));
+        goalSelector.addGoal(2, new RetreatGoal(this));
         goalSelector.addGoal(3, new AdvanceGoal(this));
         goalSelector.addGoal(3, new SearchGoal(this));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.1, false) {
             @Override
             public boolean canUse() {
-                return !hands.armed() && super.canUse();
+                return brain.intent() == Brain.Intent.MELEE && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return !hands.armed() && super.canContinueToUse();
+                return brain.intent() == Brain.Intent.MELEE && super.canContinueToUse();
             }
         });
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return getTarget() == null && awareness.clue() == null && super.canUse();
+                return brain.intent() == Brain.Intent.IDLE && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return getTarget() == null && awareness.clue() == null && super.canContinueToUse();
+                return brain.intent() == Brain.Intent.IDLE && super.canContinueToUse();
             }
         });
         goalSelector.addGoal(7, new RandomLookAroundGoal(this) {
             @Override
             public boolean canUse() {
-                return getTarget() == null && awareness.suspected(0.5F) == null && super.canUse();
+                return brain.intent() == Brain.Intent.IDLE && awareness.suspected(0.5F) == null && level().getGameTime() >= glanceUntil && super.canUse();
             }
         });
         targetSelector.addGoal(1, new FoeGoal(this));
@@ -153,6 +161,35 @@ public class Bandit extends Monster {
     /** Whom it knows of, and how it came to. */
     public Awareness awareness() {
         return awareness;
+    }
+
+    /** What it is about. */
+    public Brain brain() {
+        return brain;
+    }
+
+    /** Takes a reload's worth out of what it carries for {@code gun}, if it has any left. */
+    boolean takeLoad(Firearm gun) {
+        if (loads < 0) loads = tier().magazines().sample(random) * gun.loadsPerMagazine();
+        if (loads <= 0) return false;
+        loads--;
+        return true;
+    }
+
+    /** Reloads it has left; for tests. */
+    public int loads() {
+        return loads;
+    }
+
+    /** For tests: how many reloads it has left. */
+    public void setLoads(int loads) {
+        this.loads = loads;
+    }
+
+    /** It heard something at {@code at} it does not go to see: it looks that way a while. */
+    public void glance(net.minecraft.world.phys.Vec3 at) {
+        glance = at;
+        glanceUntil = level().getGameTime() + 40;
     }
 
     /** It has spotted {@code foe}: it calls out (not every time), and the bandits near take it in, grudges and all. */
@@ -224,6 +261,7 @@ public class Bandit extends Monster {
         tag.putString("tier", tier.toString());
         tag.putInt("skin", skin());
         tag.putBoolean("geared", geared);
+        tag.putInt("loads", loads);
         if (hasRestriction()) tag.put("home", NbtUtils.writeBlockPos(getRestrictCenter()));
     }
 
@@ -234,6 +272,7 @@ public class Bandit extends Monster {
         if (id != null) tier = id;
         entityData.set(SKIN, Math.floorMod(tag.getInt("skin"), SKINS));
         geared = tag.getBoolean("geared");
+        loads = tag.contains("loads") ? tag.getInt("loads") : -1;
         NbtUtils.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, HOME));
     }
 
@@ -280,8 +319,10 @@ public class Bandit extends Monster {
         LivingEntity current = getTarget();
         if (current != null && (!current.isAlive() || current.isRemoved())) setTarget(null);
         awareness.suppress(this::isFoe);
+        if ((tickCount + getId()) % Brain.EVERY == 0) brain.think();
         LivingEntity suspect = getTarget() == null ? awareness.suspected(0.5F) : null;
         if (suspect != null) getLookControl().setLookAt(suspect, 30, 30);
+        else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z);
         hands.tick();
         // As the infected do: a downed target is left for anyone else in reach.
         LivingEntity target = getTarget();
