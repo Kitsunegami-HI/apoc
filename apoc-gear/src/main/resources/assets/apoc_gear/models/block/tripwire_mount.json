@@ -1,0 +1,66 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_gear:block/tripwire_mount",
+    "all": "apoc_gear:block/tripwire_mount"
+  },
+  "elements": [
+    {
+      "from": [9.6, 0, 7.3],
+      "to": [10.8, 4.4, 8.7],
+      "faces": {
+        "north": {
+          "uv": [1, 1, 2.2, 5.4],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [5, 1, 6.2, 5.4],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [9, 1, 10.4, 5.4],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [13, 1, 14.4, 5.4],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [1, 8, 2.2, 9.4],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5, 8, 6.2, 9.4],
+          "texture": "#all",
+          "cullface": "down"
+        }
+      }
+    },
+    {
+      "from": [8.3, 2.2, 7.6],
+      "to": [9.6, 3, 8.4],
+      "faces": {
+        "north": {
+          "uv": [9, 8, 10.3, 8.8],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [9, 8, 10.3, 8.8],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [13, 8, 13.8, 8.8],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [9, 8, 10.3, 8.8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [9, 8, 10.3, 8.8],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

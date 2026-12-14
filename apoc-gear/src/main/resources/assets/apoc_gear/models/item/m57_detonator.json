@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/m57_detonator"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/m57_detonator"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/m57_detonator"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/m57_detonator"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/m57_detonator"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/m57_detonator"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/m57_detonator"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/m57_detonator"
+    }
+  }
+}

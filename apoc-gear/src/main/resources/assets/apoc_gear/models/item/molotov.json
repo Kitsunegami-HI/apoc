@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/molotov"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/molotov"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/molotov"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/molotov"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/molotov"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/molotov"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/molotov"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/molotov"
+    }
+  }
+}

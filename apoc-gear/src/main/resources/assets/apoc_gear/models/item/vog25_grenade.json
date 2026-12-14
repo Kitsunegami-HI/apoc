@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/vog25_grenade"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/vog25_grenade"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/vog25_grenade"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/vog25_grenade"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/vog25_grenade"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/vog25_grenade"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/vog25_grenade"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/vog25_grenade"
+    }
+  }
+}

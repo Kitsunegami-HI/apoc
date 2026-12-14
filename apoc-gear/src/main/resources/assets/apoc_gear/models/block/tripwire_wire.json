@@ -1,0 +1,42 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "apoc_gear:block/tripwire_wire",
+    "all": "apoc_gear:block/tripwire_wire"
+  },
+  "elements": [
+    {
+      "from": [7.75, 2.4, 0],
+      "to": [8.25, 2.85, 16],
+      "shade": false,
+      "faces": {
+        "north": {
+          "uv": [11, 0.5, 11.25, 0.725],
+          "texture": "#all",
+          "cullface": "north"
+        },
+        "south": {
+          "uv": [11, 0.5, 11.25, 0.725],
+          "texture": "#all",
+          "cullface": "south"
+        },
+        "west": {
+          "uv": [2, 0.5, 10, 0.725],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [2, 0.5, 10, 0.725],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [0.5, 0.5, 0.75, 8.5],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [0.5, 0.5, 0.75, 8.5],
+          "texture": "#all"
+        }
+      }
+    }
+  ]
+}

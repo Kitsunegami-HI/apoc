@@ -2,6 +2,7 @@ package dev.apoc.gear;
 
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
+import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.GearQuery;
 import java.util.ArrayList;
@@ -176,6 +177,7 @@ public final class ApocGear {
         ITEMS.register(modBus);
         TABS.register(modBus);
         Gear.register(modBus);
+        Ordnance.register(modBus);
         LoadoutMenu.register(modBus);
         LoadoutPackets.register(modBus);
         Reach.register(modBus);
