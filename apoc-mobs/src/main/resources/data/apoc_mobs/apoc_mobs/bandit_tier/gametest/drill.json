@@ -1,0 +1,6 @@
+{
+  "senses": "apoc_mobs:thug",
+  "marksmanship": "apoc_mobs:gametest/drill",
+  "tactics": "apoc_mobs:gametest/drill",
+  "magazines": [1, 1]
+}

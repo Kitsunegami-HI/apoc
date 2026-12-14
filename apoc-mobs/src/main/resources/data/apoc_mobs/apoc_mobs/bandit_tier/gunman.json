@@ -1,6 +1,8 @@
 {
   "senses": "apoc_mobs:gunman",
   "marksmanship": "apoc_mobs:gunman",
+  "tactics": "apoc_mobs:gunman",
+  "magazines": [3, 4],
   "ammo_drop": [20, 40],
   "gun": [0.25, 0.6],
   "armor": [

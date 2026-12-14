@@ -21,8 +21,7 @@ public class AdvanceGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = bandit.getTarget();
-        return target != null && target.isAlive() && bandit.hands().armed() && !bandit.hands().reloading() && !bandit.hands().pinned()
-                && bandit.awareness().inSight(target) && !bandit.closerThan(target, bandit.tier().shooting().range() * 0.8);
+        return target != null && target.isAlive() && bandit.brain().intent() == dev.apoc.mobs.bandit.Brain.Intent.ADVANCE;
     }
 
     @Override

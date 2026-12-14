@@ -1,0 +1,32 @@
+package dev.apoc.mobs.npc;
+
+import com.mojang.serialization.Codec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import dev.apoc.lib.data.CodecJsonLoader;
+import net.minecraft.resources.ResourceLocation;
+
+/**
+ * How someone fights, beyond seeing and shooting (design doc, mobs: the first block of the creature AI, "四"): {@code
+ * data/<namespace>/apoc_mobs/tactics/<path>.json}.
+ *
+ * @param coverRadius  how far, in blocks, it looks for somewhere out of sight
+ * @param retreatBelow below this share of its health it falls back, out of its foe's reach, and fights on from there
+ * @param retreatTo    how far from its foe, in blocks, it falls back to
+ * @param investigate  how likely it is to go and look at a noise it hears, with no one to fight; else it only looks that way
+ */
+public record Tactics(float coverRadius, float retreatBelow, float retreatTo, float investigate) {
+    public static final Codec<Tactics> CODEC = RecordCodecBuilder.create(i -> i.group(
+            Codec.floatRange(1, 64).optionalFieldOf("cover_radius", 12F).forGetter(Tactics::coverRadius),
+            Codec.floatRange(0, 1).optionalFieldOf("retreat_below", 0.3F).forGetter(Tactics::retreatBelow),
+            Codec.floatRange(0, 128).optionalFieldOf("retreat_to", 16F).forGetter(Tactics::retreatTo),
+            Codec.floatRange(0, 1).optionalFieldOf("investigate", 0.6F).forGetter(Tactics::investigate)
+    ).apply(i, Tactics::new));
+
+    public static final CodecJsonLoader<Tactics> LOADER = new CodecJsonLoader<>("apoc_mobs/tactics", CODEC) {};
+    /** What one has whose tactics are not in the data: a thug's. */
+    public static final Tactics DEFAULT = new Tactics(12, 0.3F, 16, 0.6F);
+
+    public static Tactics of(ResourceLocation id) {
+        return LOADER.get(id).orElse(DEFAULT);
+    }
+}

@@ -27,7 +27,7 @@ public class SearchGoal extends Goal {
 
     /** Where it would go to look now; null for nowhere. */
     private @Nullable Vec3 where() {
-        if (bandit.hands().reloading() || bandit.hands().pinned()) return null;
+        if (bandit.brain().intent() != dev.apoc.mobs.bandit.Brain.Intent.SEARCH) return null;
         LivingEntity target = bandit.getTarget();
         if (target != null) {
             Awareness.Sighting s = bandit.awareness().of(target);

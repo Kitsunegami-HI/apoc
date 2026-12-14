@@ -62,4 +62,10 @@ final class Crossbow implements Firearm {
     public java.util.List<ItemStack> ammo(Bandit by, int rounds) {
         return java.util.List.of(new ItemStack(net.minecraft.world.item.Items.ARROW, Math.min(rounds, 64)));
     }
+
+    /** A bolt at a time: a "magazine" is six. */
+    @Override
+    public int loadsPerMagazine() {
+        return 6;
+    }
 }

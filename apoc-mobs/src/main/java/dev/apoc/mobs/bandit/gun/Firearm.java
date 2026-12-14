@@ -37,6 +37,11 @@ public interface Firearm {
     /** Reloading it is done: it is full. */
     void load(Bandit by);
 
+    /** How many reloads one of its bandit's magazines makes: one for a gun, more for what is loaded a round at a time. */
+    default int loadsPerMagazine() {
+        return 1;
+    }
+
     /** {@code rounds} for it, as items, for its bandit to leave dead; none if it takes none that are. */
     default List<ItemStack> ammo(Bandit by, int rounds) {
         return List.of();

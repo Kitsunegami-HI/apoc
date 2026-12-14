@@ -1,6 +1,8 @@
 {
   "senses": "apoc_mobs:thug",
   "marksmanship": "apoc_mobs:thug",
+  "tactics": "apoc_mobs:thug",
+  "magazines": [2, 3],
   "ammo_drop": [8, 16],
   "gun": [0.15, 0.45],
   "armor": [

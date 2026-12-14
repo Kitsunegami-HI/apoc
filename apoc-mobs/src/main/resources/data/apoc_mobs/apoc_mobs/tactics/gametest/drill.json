@@ -1,0 +1,6 @@
+{
+  "cover_radius": 8,
+  "retreat_below": 0.5,
+  "retreat_to": 12,
+  "investigate": 0
+}
