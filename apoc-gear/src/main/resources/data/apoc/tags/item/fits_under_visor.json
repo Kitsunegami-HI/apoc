@@ -1,6 +1,12 @@
 {
   "values": [
     "apoc_gear:face_cloth",
-    "apoc_gear:shooting_glasses"
+    "apoc_gear:balaclava",
+    "apoc_gear:shemagh",
+    "apoc_gear:neoprene_mask",
+    "apoc_gear:shooting_glasses",
+    "apoc_gear:ballistic_sunglasses",
+    "apoc_gear:aviator_glasses",
+    "apoc_gear:round_glasses"
   ]
 }

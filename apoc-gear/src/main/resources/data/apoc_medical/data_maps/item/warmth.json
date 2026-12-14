@@ -1,0 +1,34 @@
+{
+  "values": {
+    "apoc_gear:face_cloth": {
+      "celsius": 2
+    },
+    "apoc_gear:balaclava": {
+      "celsius": 3
+    },
+    "apoc_gear:shemagh": {
+      "celsius": 3
+    },
+    "apoc_gear:neoprene_mask": {
+      "celsius": 3
+    },
+    "apoc_gear:half_respirator": {
+      "celsius": 1
+    },
+    "apoc_gear:tactical_respirator": {
+      "celsius": 1
+    },
+    "apoc_gear:hockey_mask": {
+      "celsius": 1
+    },
+    "apoc_gear:gas_mask": {
+      "celsius": 1
+    },
+    "apoc_gear:gp5_gas_mask": {
+      "celsius": 2
+    },
+    "apoc_gear:m50_gas_mask": {
+      "celsius": 1
+    }
+  }
+}

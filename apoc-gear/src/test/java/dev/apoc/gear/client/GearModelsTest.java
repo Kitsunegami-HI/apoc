@@ -5,8 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -28,8 +33,20 @@ class GearModelsTest {
             "d3crm_rig", "tarzan_rig", "rrv_rig", "6sh117_rig", "lbt1961_rig", "smersh_rig", "alpha_rig");
     private static final int RIG_COUNT = 14;
     private static final int PACK_COUNT = 2;
-    private static final int HEAD_COUNT = 5;
+    private static final int HEAD_COUNT = 16;
     private static final int FIT_COUNT = 4;
+    private static final Set<String> EYE_PIECES = Set.of(
+            "tactical_goggles", "welding_goggles", "shooting_glasses", "ballistic_sunglasses", "aviator_glasses", "round_glasses");
+    private static final Set<String> FITS_UNDER_EYE_PIECES = Set.of(
+            "shooting_glasses", "ballistic_sunglasses", "aviator_glasses", "round_glasses");
+    private static final Set<String> COVERS_EYES_FACE_PIECES = Set.of(
+            "hockey_mask", "gas_mask", "gp5_gas_mask", "m50_gas_mask");
+    private static final Set<String> OPEN_EYE_FACE_PIECES = Set.of(
+            "face_cloth", "balaclava", "shemagh", "neoprene_mask", "half_respirator", "tactical_respirator");
+    private static final Set<String> UPSTREAM_HEAD_SAMPLES = Set.of(
+            "face_cloth", "half_respirator", "gas_mask", "tactical_goggles", "shooting_glasses");
+    private static final Set<String> PATTERNED_ITEMS = Set.of(
+            "face_cloth", "balaclava", "shemagh", "hockey_mask", "gp5_gas_mask", "tactical_goggles", "ballistic_sunglasses");
 
     private static String baseName(String name) {
         if (name.endsWith("_bulky")) return name.substring(0, name.length() - 6);
@@ -65,22 +82,41 @@ class GearModelsTest {
                         "missing item model for " + name);
             }
         }
-        assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/models/gear/face_cloth__skull.png"));
-        assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/item/face_cloth_skull.png"));
+        for (String item : PATTERNED_ITEMS) {
+            InputStream stream = GearModelsTest.class.getResourceAsStream("/assets/apoc_gear/patterns/" + item + ".json");
+            assertNotNull(stream, "missing pattern list for " + item);
+            try (InputStreamReader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+                var patterns = JsonParser.parseReader(reader).getAsJsonObject().getAsJsonArray("patterns");
+                assertFalse(patterns.isEmpty(), "empty pattern list for " + item);
+                for (JsonElement elem : patterns) {
+                    String pattern = elem.getAsString();
+                    assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/models/gear/" + item + "__" + pattern + ".png"),
+                            "missing pattern sheet for " + item + "__" + pattern);
+                    assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/textures/item/" + item + "_" + pattern + ".png"),
+                            "missing pattern icon for " + item + "_" + pattern);
+                    assertNotNull(GearModelsTest.class.getResource("/assets/apoc_gear/models/item/" + item + "_" + pattern + ".json"),
+                            "missing pattern item model for " + item + "_" + pattern);
+                }
+            } catch (Exception e) {
+                throw new AssertionError("Failed reading pattern JSON for " + item, e);
+            }
+        }
     }
 
     @Test
-    void noRigLayerHasCoplanarOverlappingQuads() {
+    void noGearLayerHasCoplanarOverlappingQuads() {
         List<String> failures = new ArrayList<>();
         for (String name : GearModels.LAYERS) {
-            if (!RIG_BASES.contains(baseName(name))) continue;
+            boolean strictOppositeNormals = !name.startsWith("daypack") && !name.startsWith("hiking_pack")
+                    && !UPSTREAM_HEAD_SAMPLES.contains(name);
             List<Quad> quads = renderQuads(name);
             assertFalse(quads.isEmpty(), name + " emitted no quads");
             for (int i = 0; i < quads.size(); i++) {
                 Quad a = quads.get(i);
                 for (int j = i + 1; j < quads.size(); j++) {
                     Quad b = quads.get(j);
-                    if (Math.abs(a.normal.dot(b.normal)) <= 0.9995F) continue;
+                    double dot = a.normal.dot(b.normal);
+                    if (strictOppositeNormals ? Math.abs(dot) <= 0.9995F : dot <= 0.9995F) continue;
                     float planeDist = Math.abs(a.normal.dot(new Vector3f(b.v[0]).sub(a.v[0])));
                     if (planeDist >= 0.008F) continue;
                     float overlap = coplanarOverlapArea(a, b);
@@ -93,6 +129,69 @@ class GearModelsTest {
             }
         }
         assertTrue(failures.isEmpty(), () -> "Coplanar overlapping quads:\n" + String.join("\n", failures));
+    }
+
+    @Test
+    void headPiecesClearSkinAndCoexistWithoutZFighting() {
+        List<Quad> bareHeadAndHat = List.of(
+                // Vanilla bare head cube (8x8x8 px from y=-8..0 in humanoid head space, vanilla pixel units)
+                axisQuad(-4.0F, -8.0F, -4.0F, -4.0F, 0.0F, 4.0F, -1, 0, 0),
+                axisQuad(4.0F, -8.0F, -4.0F, 4.0F, 0.0F, 4.0F, 1, 0, 0),
+                axisQuad(-4.0F, -8.0F, -4.0F, 4.0F, 0.0F, -4.0F, 0, 0, -1),
+                axisQuad(-4.0F, -8.0F, 4.0F, 4.0F, 0.0F, 4.0F, 0, 0, 1),
+                axisQuad(-4.0F, -8.0F, -4.0F, 4.0F, -8.0F, 4.0F, 0, -1, 0),
+                axisQuad(-4.0F, 0.0F, -4.0F, 4.0F, 0.0F, 4.0F, 0, 1, 0),
+                // Vanilla outer hat/hair layer (+0.5 px CubeDeformation)
+                axisQuad(-4.5F, -8.5F, -4.5F, -4.5F, 0.5F, 4.5F, -1, 0, 0),
+                axisQuad(4.5F, -8.5F, -4.5F, 4.5F, 0.5F, 4.5F, 1, 0, 0),
+                axisQuad(-4.5F, -8.5F, -4.5F, 4.5F, 0.5F, -4.5F, 0, 0, -1),
+                axisQuad(-4.5F, -8.5F, 4.5F, 4.5F, 0.5F, 4.5F, 0, 0, 1),
+                axisQuad(-4.5F, -8.5F, -4.5F, 4.5F, -8.5F, 4.5F, 0, -1, 0),
+                axisQuad(-4.5F, 0.5F, -4.5F, 4.5F, 0.5F, 4.5F, 0, 1, 0));
+
+        List<String> failures = new ArrayList<>();
+        for (String name : GearModels.LAYERS) {
+            if (onBody(name) || UPSTREAM_HEAD_SAMPLES.contains(name)) continue;
+            List<Quad> quads = renderQuads(name);
+            for (int i = 0; i < quads.size(); i++) {
+                Quad q = quads.get(i);
+                for (Quad ref : bareHeadAndHat) {
+                    if (Math.abs(q.normal.dot(ref.normal)) <= 0.9995F) continue;
+                    float dist = Math.abs(ref.normal.dot(new Vector3f(q.v[0]).sub(ref.v[0])));
+                    if (dist < 0.01F && coplanarOverlapArea(q, ref) >= 1e-5F) {
+                        failures.add(name + " quad #" + i + " coplanar with head/hat skin: " + q.summary());
+                    }
+                }
+            }
+        }
+        // Check every valid (face, eyes) combination has no same-normal coplanar z-fighting.
+        for (String face : OPEN_EYE_FACE_PIECES) {
+            for (String eye : EYE_PIECES) {
+                checkPairCoplanar(face, eye, failures);
+            }
+        }
+        for (String face : COVERS_EYES_FACE_PIECES) {
+            for (String eye : FITS_UNDER_EYE_PIECES) {
+                checkPairCoplanar(face, eye, failures);
+            }
+        }
+        assertTrue(failures.isEmpty(), () -> "Head clearance / coexistence violations:\n" + String.join("\n", failures));
+    }
+
+    private static void checkPairCoplanar(String face, String eye, List<String> failures) {
+        List<Quad> faceQuads = renderQuads(face);
+        List<Quad> eyeQuads = renderQuads(eye);
+        for (int i = 0; i < faceQuads.size(); i++) {
+            Quad a = faceQuads.get(i);
+            for (int j = 0; j < eyeQuads.size(); j++) {
+                Quad b = eyeQuads.get(j);
+                if (a.normal.dot(b.normal) <= 0.9995F) continue;
+                float dist = Math.abs(a.normal.dot(new Vector3f(b.v[0]).sub(a.v[0])));
+                if (dist < 0.008F && coplanarOverlapArea(a, b) >= 1e-5F) {
+                    failures.add(face + " #" + i + " & " + eye + " #" + j + " same-normal coplanar: " + a.summary());
+                }
+            }
+        }
     }
 
     @Test
@@ -170,12 +269,19 @@ class GearModelsTest {
         assertTrue(failures.isEmpty(), () -> "Rig fit clearance/protrusion violations:\n" + String.join("\n", failures));
     }
 
+    private static boolean onBody(String name) {
+        String base = baseName(name);
+        return RIG_BASES.contains(base) || base.equals("daypack") || base.equals("hiking_pack");
+    }
+
     private static List<Quad> renderQuads(String name) {
         ModelPart root = GearModels.createLayer(name).bakeRoot();
         GearLayer.PieceModel model = new GearLayer.PieceModel(root);
         model.young = false;
         model.setAllVisible(false);
-        model.body.visible = true;
+        boolean body = onBody(name);
+        model.body.visible = body;
+        model.head.visible = !body;
         QuadCollector collector = new QuadCollector();
         model.renderToBuffer(new PoseStack(), collector, 0, 0, -1);
         return collector.finish();

@@ -407,6 +407,14 @@ def face_cloth_skull() -> Canvas:
     return _cloth_icon(P.CHARCOAL, P.CALCITE)
 
 
+def face_cloth_olive() -> Canvas:
+    return _cloth_icon(P.OLIVE, None)
+
+
+def face_cloth_camo() -> Canvas:
+    return _cloth_icon(FORTRESS, P.OLIVE)
+
+
 def _cloth_icon(cloth, bone) -> Canvas:
     rows = """
 ................
@@ -428,7 +436,247 @@ def _cloth_icon(cloth, bone) -> Canvas:
 """
     if bone is None:
         rows = rows.replace("w", "c")
+    elif bone is P.OLIVE:
+        return art(rows.replace("w", "g"), legend(cloth, g=P.OLIVE[4]))
     return art(rows, legend(cloth, w=(bone or cloth)[5] if bone else cloth[3]))
+
+
+def balaclava() -> Canvas:
+    return _balaclava_icon(P.CHARCOAL)
+
+
+def balaclava_olive() -> Canvas:
+    return _balaclava_icon(P.OLIVE)
+
+
+def balaclava_snow() -> Canvas:
+    return _balaclava_icon(OFFWHITE)
+
+
+def balaclava_ghost() -> Canvas:
+    return art("""
+................
+.....bbbbbb.....
+....bccccccb....
+...bccccccccb...
+..bccbbbbbbccb..
+..bcb......bcb..
+..bcb..bb..bcb..
+..bccwwbbwwccb..
+..bcwwwwwwwwcb..
+..bcwcwcwcwccb..
+...bcwcwcwccb...
+...bcwwwwwwcb...
+....bccccccb....
+....bddddddb....
+.....bbbbbb.....
+................
+""", legend(BLACK, w=P.CALCITE[5]))
+
+
+def balaclava_scav() -> Canvas:
+    return art("""
+................
+.....bbbbbb.....
+....bccccccb....
+...bccccccccb...
+..brrrrrrrrrrb..
+..brbbrbbrbbrb..
+..br..rbbr..rb..
+..brrrrrrrrrrb..
+..bddddddaaaddb.
+..bcdddbbbdddcb.
+...bccccccccb...
+...baaaaaaaab...
+....bdddddddb...
+....bbbbbbbbb...
+................
+................
+""", legend(P.ASH_WARM, r=RED[1], a=P.AMETHYST[1]))
+
+
+def _balaclava_icon(hood: Ramp) -> Canvas:
+    return art("""
+................
+.....bbbbbb.....
+....bccccccb....
+...bccccccccb...
+..bccbbbbbbccb..
+..bcb......bcb..
+..bcb......bcb..
+..bccbbbbbbccb..
+..bcddddddddcb..
+..bcddddddddcb..
+...bccccccccb...
+...bddddddddb...
+....bccccccb....
+....bddddddb....
+.....bbbbbb.....
+................
+""", legend(hood))
+
+
+def shemagh() -> Canvas:
+    return _shemagh_icon(DESERT, P.CHARCOAL[2])
+
+
+def shemagh_olive() -> Canvas:
+    return _shemagh_icon(P.OLIVE, BLACK[1])
+
+
+def _shemagh_icon(cloth: Ramp, check: Colour) -> Canvas:
+    return art("""
+................
+................
+...bbbbbbbbbb...
+..bcxcxcxcxcxb..
+..bxcxcxcxcxcb..
+..bcxcddddcxcb..
+...bcddddddcb...
+....bcxcxcxb....
+....bxddddxb....
+.....bcxcxb.....
+......bddb......
+.......bb.......
+................
+................
+................
+................
+""", legend(cloth, x=check))
+
+
+def neoprene_mask() -> Canvas:
+    return art("""
+................
+................
+................
+................
+................
+s..............s
+.s...bbbbbb...s.
+..sbbccccccbbs..
+..bcddddddddcb..
+..bcdcddddcdcb..
+...bcddddddcb...
+....bccccccb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(BLACK, s=P.CHARCOAL[3]))
+
+
+def tactical_respirator() -> Canvas:
+    return art("""
+................
+................
+................
+................
+s..............s
+.s..bbbbbbbb..s.
+..sbccccccccbs..
+..bcddkkkkddcb..
+..bcdkllllkdcb..
+..bcdkkkkkkdcb..
+...bckllllkcb...
+....bckkkkcb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(BLACK, s=P.CHARCOAL[2], k=P.IRON[2], l=P.IRON[4]))
+
+
+def hockey_mask() -> Canvas:
+    return art("""
+................
+....bbbbbbbb....
+...bccccccccb...
+..bcrccccccrcb..
+..bcbbccccbbcb..
+..bcb.bccb.bcb..
+..bcbbccccbbcb..
+..bccccccccccb..
+..bccbccccbccb..
+...bccbccbccb...
+...bcrccccrcb...
+....bccbbccb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(P.LINEN, r=RED[3]))
+
+
+def hockey_mask_rust() -> Canvas:
+    return art("""
+................
+....bbbbbbbb....
+...bccccccccb...
+..bciccccccicb..
+..bcbbccccbbcb..
+..bcb.bccb.bcb..
+..bcbbccccbbcb..
+..bccddddccccb..
+..bccbccccbccb..
+...bccbccbccb...
+...bciccccicb...
+....bccbbccb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(P.RUST, i=P.IRON[4]))
+
+
+def gp5_gas_mask() -> Canvas:
+    return _gp5_icon(P.LINEN)
+
+
+def gp5_gas_mask_black() -> Canvas:
+    return _gp5_icon(BLACK)
+
+
+def _gp5_icon(rubber: Ramp) -> Canvas:
+    return art("""
+................
+....bbbbbbbb....
+...bccccccccb...
+..bccccccccccb..
+..bclllccclllcb.
+..bclmmccclmmcb.
+..bclllccclllcb.
+..bccccccccccb..
+...bccciicccb...
+....bciiiicb....
+....bckkkkcb....
+.....bkjjjkb....
+.....bkjjjkb....
+.....bkkkkkb....
+......bbbbb.....
+................
+""", legend(rubber, l=P.IRON[4], m=ALTYN_GLASS[5], i=P.IRON[3], k=P.OLIVE[3], j=P.OLIVE[5]))
+
+
+def m50_gas_mask() -> Canvas:
+    return art("""
+................
+....bbbbbbbb....
+...bccccccccb...
+..bcllllllllcb..
+..bclmmmmmmlcb..
+..bcllllllllcb..
+..bccccccccccb..
+.kkbccciicccbkk.
+kjjbcddddddcbjjk
+kjjbcddddddcbjjk
+.kkbccccccccbkk.
+....bccccccb....
+.....bbbbbb.....
+................
+................
+................
+""", legend(BLACK, l=P.IRON[2], m=ALTYN_GLASS[4], i=P.IRON[4], k=P.CHARCOAL[3], j=P.OLIVE[4]))
 
 
 def half_respirator() -> Canvas:
@@ -474,6 +722,18 @@ def gas_mask() -> Canvas:
 
 
 def tactical_goggles() -> Canvas:
+    return _goggles_icon(AMBER)
+
+
+def tactical_goggles_smoke() -> Canvas:
+    return _goggles_icon(ALTYN_GLASS)
+
+
+def tactical_goggles_clear() -> Canvas:
+    return _goggles_icon(REFLECT_SILVER)
+
+
+def _goggles_icon(lens: Ramp) -> Canvas:
     return art("""
 ................
 ................
@@ -491,7 +751,28 @@ ssssssssssssssss
 ................
 ................
 ................
-""", legend(P.CHARCOAL, s=P.CHARCOAL[2], l=AMBER[4], m=AMBER[6]))
+""", legend(P.CHARCOAL, s=P.CHARCOAL[2], l=lens[4], m=lens[6]))
+
+
+def welding_goggles() -> Canvas:
+    return art("""
+................
+................
+................
+................
+ssssssssssssssss
+.bbbbb....bbbbb.
+.bqqqbbkkbbqqqb.
+.bqllqbkkbqlqqb.
+.bqmmqb..bqllqb.
+.bqqqqb..bqqqqb.
+.bbbbb....bbbbb.
+ssssssssssssssss
+................
+................
+................
+................
+""", legend(P.CHARCOAL, s=P.LEATHER[3], q=BRASS[4], k=BRASS[3], l=P.VERDIGRIS[3], m=P.VERDIGRIS[5]))
 
 
 def shooting_glasses() -> Canvas:
@@ -515,13 +796,94 @@ b..............b
 """, legend(P.CHARCOAL, l=AMBER[4], m=AMBER[6]))
 
 
+def ballistic_sunglasses() -> Canvas:
+    return _ballistic_glasses_icon(BLACK)
+
+
+def ballistic_sunglasses_tan() -> Canvas:
+    return _ballistic_glasses_icon(COYOTE)
+
+
+def _ballistic_glasses_icon(frame: Ramp) -> Canvas:
+    return art("""
+................
+................
+................
+................
+................
+.bbbbbbbbbbbbbb.
+bccccccccccccccb
+.bllllllbllllllb
+.blmllllbllmmllb
+..bbbb....bbbb..
+................
+................
+................
+................
+................
+................
+""", legend(frame, l=ALTYN_GLASS[1], m=ALTYN_GLASS[3]))
+
+
+def aviator_glasses() -> Canvas:
+    return art("""
+................
+................
+................
+................
+................
+..bbbbbbbbbbbb..
+.bqqqqqqqqqqqqb.
+.brlllb..blllrb.
+.brkglb..blkgrb.
+..brrb....brrb..
+...bb......bb...
+................
+................
+................
+................
+................
+""", legend(BRASS, q=BRASS[5], r=BRASS[2], l=GAS[1], k=BLACK[1], g=GAS[3]))
+
+
+def round_glasses() -> Canvas:
+    return art("""
+................
+................
+................
+................
+................
+...bbb....bbb...
+..biiibbbbiiib..
+.bikkkb..bkkkb..
+.bikmkb..bkmmb..
+..biiib..biiib..
+...bbb....bbb...
+................
+................
+................
+................
+................
+""", legend(P.IRON, i=P.IRON[3], k=BLACK[0], m=P.IRON[4]))
+
+
 GAS = ramp('gas_rubber', '#1e2420', '#2a322c', '#37413a', '#46524a', '#57655c', '#6b7a70', '#839288')
 AMBER = ramp('amber_lens', '#4a2a06', '#6e3f0a', '#94580f', '#b97416', '#d99424', '#f0b53e', '#fbd26a')
 
 ICONS = (
     type56_rig, idea_rig, bank_robber_rig, high_vis_vest, scav_vest, lifchik_rig, police_rig,
     d3crm_rig, tarzan_rig, rrv_rig, _make_icon(_6sh117_rig, '6sh117_rig'), lbt1961_rig, smersh_rig, alpha_rig,
-    daypack, hiking_pack, face_cloth, face_cloth_skull, half_respirator, gas_mask, tactical_goggles, shooting_glasses,
+    daypack, hiking_pack,
+    face_cloth, face_cloth_skull, face_cloth_olive, face_cloth_camo,
+    balaclava, balaclava_olive, balaclava_snow, balaclava_ghost, balaclava_scav,
+    shemagh, shemagh_olive, neoprene_mask,
+    half_respirator, tactical_respirator,
+    hockey_mask, hockey_mask_rust,
+    gas_mask, gp5_gas_mask, gp5_gas_mask_black, m50_gas_mask,
+    tactical_goggles, tactical_goggles_smoke, tactical_goggles_clear,
+    welding_goggles, shooting_glasses,
+    ballistic_sunglasses, ballistic_sunglasses_tan,
+    aviator_glasses, round_glasses,
 )
 """Every icon, by item name; an icon named ``<item>_<pattern>`` is that pattern's."""
 
@@ -1070,13 +1432,154 @@ def _face_cloth(pattern: str = '') -> Model:
     """A neck gaiter pulled up over the mouth and nose: a ring of cloth between the hat layer and a helmet's ear cups."""
     m = Model()
     head = m.group('head_shell')
-    cloth = fabric(P.CHARCOAL if pattern == 'skull' else KHAKI, 'cloth_' + pattern, 3)
+    if pattern == 'skull':
+        cloth = fabric(P.CHARCOAL, 'cloth_skull', 3)
+    elif pattern == 'olive':
+        cloth = fabric(P.OLIVE, 'cloth_olive', 3)
+    elif pattern == 'camo':
+        cloth = fabric(FORTRESS, 'cloth_camo', 3, camo=P.OLIVE)
+    else:
+        cloth = fabric(KHAKI, 'cloth_' + pattern, 3)
 
     def paint(tx: Texel) -> Colour:
         if pattern == 'skull' and tx.face == 'NORTH' and SKULL[tx.j][tx.i] == '#':
             return P.CALCITE[5]
         return cloth(tx)
     m.box(head, (-9.5, 9.5), (0, 7), (-9.5, 9.5), paint)
+    return m
+
+
+GHOST_SKULL = (
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '..................',
+    '...swwwnnnnwwws...',
+    '...wwwwnnnnwwww...',
+    '...w#b#b##b#b#w...',
+    '...w#b#b##b#b#w...',
+    '....bbbbbbbbbb....',
+    '....sbsbssbsbs....',
+    '......ssssss......',
+    '..................',
+)
+
+
+def _balaclava(pattern: str = '') -> Model:
+    """Full-head knit balaclava clearing vanilla outer hair and fitting cleanly inside any helmet."""
+    m = Model()
+    head = m.group('head_shell')
+    if pattern == 'olive':
+        base = fabric(P.OLIVE, 'bala_olive', 3)
+        seam = P.OLIVE[1]
+    elif pattern == 'snow':
+        base = fabric(OFFWHITE, 'bala_snow', 4)
+        seam = P.ASH[5]
+    elif pattern == 'ghost':
+        base = fabric(BLACK, 'bala_ghost', 2)
+        seam = BLACK[0]
+    elif pattern == 'scav':
+        base = fabric(P.ASH_WARM, 'bala_scav', 3)
+        seam = P.ASH_WARM[1]
+    else:
+        base = fabric(P.CHARCOAL, 'bala_plain', 3)
+        seam = BLACK[1]
+
+    def paint(tx: Texel) -> Colour | None:
+        if tx.face == 'NORTH':
+            if pattern == 'scav':
+                if 7.2 <= tx.up <= 10.2 and 1.4 <= abs(tx.x) <= 5.6:
+                    return None
+                if 2.0 <= tx.up <= 3.4 and abs(tx.x) < 2.2:
+                    return None
+                if (6.6 <= tx.up <= 10.8 and 0.9 <= abs(tx.x) <= 6.1) or (1.5 <= tx.up <= 3.9 and abs(tx.x) < 2.7):
+                    return seam
+                if tx.j in (3, 4):
+                    return RED[1]
+                if tx.j in (14, 15):
+                    return P.AMETHYST[1]
+                if tx.j == tx.h - 2:
+                    return RED[1]
+            else:
+                if 7.2 <= tx.up <= 10.2 and abs(tx.x) < 5.8:
+                    return None
+                if 6.5 <= tx.up <= 10.9 and abs(tx.x) < 6.5:
+                    return seam
+                if pattern == 'ghost':
+                    ch = GHOST_SKULL[tx.j][tx.i]
+                    if ch == '#':
+                        return P.CALCITE[5]
+                    if ch == 'w':
+                        return P.CALCITE[4]
+                    if ch == 's':
+                        return P.CALCITE[3]
+                    if ch == 'p':
+                        return P.CALCITE[3]
+                    if ch == 'n':
+                        return BLACK[0]
+                    if ch == 'b':
+                        return BLACK[1]
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.j >= tx.h - 2:
+            return seam
+        return base(tx)
+
+    _box(m, head, (-9, 9), (-0.8, 17.2), (-9, 9), paint, grow=(0.35, 0.15, 0.35))
+    return m
+
+
+def _shemagh(pattern: str = '') -> Model:
+    """Woven checkered tactical shemagh wrapped over neck and nose with a triangular front drape."""
+    m = Model()
+    head = m.group('head_shell')
+    cloth_ramp, check_col, dark_col = (P.OLIVE, BLACK[1], P.OLIVE[2]) if pattern == 'olive' else (
+        DESERT, P.CHARCOAL[2], DESERT[2]
+    )
+    base = fabric(cloth_ramp, 'shem_' + pattern, 4)
+
+    def check_paint(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST'):
+            if (tx.i % 4 == 0 and tx.j % 2 == 0) or (tx.j % 4 == 0 and tx.i % 2 == 0):
+                return check_col
+            if tx.i % 4 == 2 and tx.j % 4 == 2:
+                return dark_col
+        return base(tx)
+
+    def drape_paint(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH'):
+            taper = max(0, tx.j - 1) * 1.15
+            if abs(tx.x) > 6.5 - taper:
+                return None
+            if tx.j >= tx.h - 1 and abs(tx.x) < 2.2:
+                return dark_col
+        return check_paint(tx)
+
+    _box(m, head, (-9, 9), (-0.5, 7.0), (-9, 9), check_paint, grow=(0.42, 0.15, 0.42))
+    m.box(head, (-6.5, 6.5), (-2.2, 3.8), (-10.18, -9.18), drape_paint)
+    return m
+
+
+def _neoprene_mask(pattern: str = '') -> Model:
+    """Contoured cold-weather neoprene lower-face mask with perforated mouth panel."""
+    m = Model()
+    head = m.group('head_shell')
+    neo = fabric(BLACK, 'neo_band', 2)
+    panel = fabric(P.CHARCOAL, 'neo_front', 3)
+
+    def bridge_paint(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and 2.2 <= tx.up <= 4.8 and abs(tx.x) < 2.4 and (tx.i + tx.j) % 2 == 0:
+            return BLACK[0]
+        if tx.face == 'NORTH' and tx.j == 0:
+            return BLACK[1]
+        return panel(tx)
+
+    _box(m, head, (-9, 9), (0.0, 6.2), (-9, 9), neo, grow=(0.38, 0.10, 0.38))
+    m.box(head, (-3.5, 3.5), (1.2, 6.9), (-10.05, -9.05), bridge_paint)
     return m
 
 
@@ -1087,6 +1590,66 @@ def _half_respirator(pattern: str = '') -> Model:
     m.box(head, (-4.5, 4.5), (1, 7), (-11.75, -9.75), fabric(P.CHARCOAL, 'resp', 3))
     m.box(head, (4.5, 7.5), (1.5, 5.5), (-12.25, -10.25), fabric(P.OLIVE, 'resp_f', 4), faces=NO_WEST, both=True)
     m.box(head, (-9.5, 9.5), (5, 6), (-9.5, 9.5), fabric(P.CHARCOAL, 'resp_s', 2))
+    return m
+
+
+def _tactical_respirator(pattern: str = '') -> Model:
+    """Compact matte-black spec-ops half respirator with front louvered HEPA cartridge below eyepro height."""
+    m = Model()
+    head = m.group('head_shell')
+    cup = fabric(BLACK, 'tresp_cup', 3)
+    strap = fabric(P.CHARCOAL, 'tresp_str', 2)
+    base_grille = fabric(BLACK, 'tresp_gr', 2)
+
+    def grille_paint(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and 1 <= tx.i <= tx.w - 2 and tx.j % 2 == 1:
+            return P.IRON[4]
+        if tx.face in ('WEST', 'EAST') and tx.j in (1, 2):
+            return P.OLIVE[3]
+        return base_grille(tx)
+
+    m.box(head, (-4.0, 4.0), (0.5, 6.4), (-11.2, -9.2), cup)
+    m.box(head, (-3.0, 3.0), (1.2, 5.6), (-13.2, -11.2), grille_paint, faces=NO_SOUTH)
+    m.box(head, (-9.5, 9.5), (2.0, 3.0), (-9.5, 9.5), strap)
+    m.box(head, (-9.5, 9.5), (4.6, 5.6), (-9.5, 9.5), strap)
+    return m
+
+
+def _hockey_mask(pattern: str = '') -> Model:
+    """Scav fibreglass or scrap-iron goalie mask sitting cleanly in front of thin glasses."""
+    m = Model()
+    head = m.group('head_shell')
+    if pattern == 'rust':
+        base = fabric(P.RUST, 'hm_rust', 3)
+        wing_p = fabric(P.RUST, 'hm_rw', 2)
+        strap_p = fabric(P.LEATHER, 'hm_rs', 2)
+    else:
+        base = fabric(P.LINEN, 'hm_plain', 4)
+        wing_p = fabric(P.LINEN, 'hm_pw', 3)
+        strap_p = fabric(P.CHARCOAL, 'hm_ps', 2)
+
+    def face_paint(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH') and 7.4 <= tx.up <= 9.8 and 1.4 <= abs(tx.x) <= 5.2:
+            return None
+        if tx.face == 'NORTH':
+            if 6.8 <= tx.up <= 10.4 and 1.0 <= abs(tx.x) <= 5.6:
+                return BLACK[0]
+            if 2.2 <= tx.up <= 5.2 and abs(tx.x) < 3.4 and (tx.i + tx.j) % 2 == 0:
+                return BLACK[1]
+            if pattern == 'rust':
+                if tx.i in (1, tx.w - 2) and tx.j in (2, 6, 10):
+                    return P.IRON[5]
+                if tx.j == 6 and tx.i % 3 == 0:
+                    return P.IRON[3]
+            else:
+                if (9.8 <= tx.up <= 12.2 and 0.6 <= abs(tx.x) <= 2.2) or (3.6 <= tx.up <= 6.2 and 3.6 <= abs(tx.x) <= 5.8):
+                    return RED[3]
+        return base(tx)
+
+    m.box(head, (-7.0, 7.0), (0.6, 13.4), (-11.85, -10.85), face_paint)
+    m.box(head, (6.5, 8.5), (1.4, 12.6), (-11.7, -9.7), wing_p, both=True)
+    _box(m, head, (-9, 9), (5.2, 6.4), (-9, 9), strap_p, grow=(0.34, 0.0, 0.34))
+    m.box(head, (-1.5, 1.5), (12.8, 17.38), (-11.5, 9.5), strap_p)
     return m
 
 
@@ -1106,17 +1669,107 @@ def _gas_mask(pattern: str = '') -> Model:
     return m
 
 
+def _gp5_gas_mask(pattern: str = '') -> Model:
+    """Soviet GP-5 / ShMP full-hood gas mask with tapered snout, octagonal eyepieces, and vertical olive canister."""
+    m = Model()
+    head = m.group('head_shell')
+    ramp_col = BLACK if pattern == 'black' else P.LINEN
+    hood = fabric(ramp_col, 'gp5_h_' + pattern, 3 if pattern == 'black' else 4)
+    face = fabric(ramp_col, 'gp5_f_' + pattern, 3 if pattern == 'black' else 4)
+
+    def eyepiece(tx: Texel) -> Colour | None:
+        if tx.face == 'NORTH' and tx.i in (0, tx.w - 1) and tx.j in (0, tx.h - 1):
+            return None
+        if tx.face in ('DOWN', 'UP') and tx.i in (0, tx.w - 1):
+            return None
+        if tx.face in ('WEST', 'EAST') and tx.j in (0, tx.h - 1):
+            return None
+        if tx.face == 'NORTH' and 0 < tx.i < tx.w - 1 and 0 < tx.j < tx.h - 1:
+            return ALTYN_GLASS[5 if (tx.i + tx.j) % 4 == 1 else 2]
+        return metal_trim(P.IRON, 4)(tx)
+
+    def drum(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and tx.j in (1, 3):
+            return P.OLIVE[2]
+        return fabric(P.OLIVE, 'gp5_can', 4)(tx)
+
+    _box(m, head, (-9, 9), (-0.6, 17.4), (-9, 9), hood, grow=(0.36, 0.05, 0.36))
+    m.box(head, (-6.5, 6.5), (5.2, 12.2), (-10.85, -8.85), face)
+    m.box(head, (-4.5, 4.5), (0.4, 5.8), (-11.3, -9.3), face)
+    m.box(head, (1.2, 6.2), (6.8, 11.8), (-11.85, -10.85), eyepiece, faces=NO_SOUTH, both=True)
+    m.box(head, (-2.0, 2.0), (1.0, 5.0), (-13.3, -11.3), metal_trim(P.IRON, 3), faces=NO_SOUTH)
+    m.box(head, (-2.5, 2.5), (-3.4, 1.4), (-14.0, -10.0), drum)
+    return m
+
+
+def _m50_gas_mask(pattern: str = '') -> Model:
+    """Modern spec-ops M50 gas mask with panoramic smoked visor and twin conformal cheek filters."""
+    m = Model()
+    head = m.group('head_shell')
+    mask = fabric(BLACK, 'm50_m', 2)
+    strap = fabric(P.CHARCOAL, 'm50_s', 2)
+
+    def visor(tx: Texel) -> Colour:
+        if tx.face == 'NORTH':
+            if tx.i in (0, tx.w - 1) or tx.j in (0, tx.h - 1):
+                return BLACK[1]
+            if (tx.i - tx.j * 2) in (3, 4):
+                return ALTYN_GLASS[5]
+            return ALTYN_GLASS[2 if tx.j <= 1 else 3]
+        return BLACK[2]
+
+    def cheek_filter(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'WEST', 'EAST') and tx.j == 2:
+            return P.OLIVE[4]
+        return fabric(P.CHARCOAL, 'm50_cf', 3)(tx)
+
+    m.box(head, (-8.5, 8.5), (0.2, 12.6), (-11.3, -9.3), mask)
+    m.box(head, (-7.5, 7.5), (6.8, 11.4), (-12.3, -11.3), visor, faces=NO_SOUTH)
+    m.box(head, (-2.0, 2.0), (1.6, 5.6), (-12.6, -11.6), metal_trim(P.IRON, 2))
+    m.box(head, (2.5, 7.5), (0.4, 5.2), (-13.1, -10.1), cheek_filter, both=True)
+    _box(m, head, (-9, 9), (10.4, 11.4), (-9, 9), strap, grow=(0.34, 0.0, 0.34))
+    _box(m, head, (-9, 9), (2.2, 3.2), (-9, 9), strap, grow=(0.34, 0.0, 0.34))
+    return m
+
+
 def _tactical_goggles(pattern: str = '') -> Model:
-    """Ballistic goggles: a black frame with amber lenses, an elastic band round the head past a helmet's ear cups."""
+    """Ballistic goggles: a black frame with amber, smoked, or clear lenses on an elastic outer band."""
     m = Model()
     head = m.group('head_shell')
     m.box(head, (-10.5, 10.5), (7, 9), (-10.5, 10.5), fabric(P.CHARCOAL, 'gog_b', 2))
+    lens_ramp, lo_idx, hi_idx = {
+        'smoke': (ALTYN_GLASS, 1, 4),
+        'clear': (REFLECT_SILVER, 4, 6),
+    }.get(pattern, (AMBER, 4, 6))
 
     def frame(tx: Texel) -> Colour:
         if tx.face == 'NORTH' and 0 < tx.j < tx.h - 1 and tx.i not in (0, tx.w // 2 - 1, tx.w // 2, tx.w - 1):
-            return AMBER[6 if (tx.i + tx.j) % 6 == 0 else 4]
+            return lens_ramp[hi_idx if (tx.i + tx.j) % 6 == 0 else lo_idx]
         return P.CHARCOAL[3]
     m.box(head, (-8, 8), (6, 10.5), (-11.5, -10.5), frame, faces=NO_SOUTH)
+    return m
+
+
+def _welding_goggles(pattern: str = '') -> Model:
+    """Heavy dark-leather welding goggles with octagonal antique brass eyecups and deep green glass."""
+    m = Model()
+    head = m.group('head_shell')
+    m.box(head, (-10.5, 10.5), (7.2, 9.0), (-10.5, 10.5), fabric(P.LEATHER, 'wg_s', 2))
+    m.box(head, (-7.5, 7.5), (6.6, 10.0), (-11.4, -10.4), fabric(P.LEATHER, 'wg_g', 1))
+
+    def eyecup(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH') and tx.i in (0, tx.w - 1) and tx.j in (0, tx.h - 1):
+            return None
+        if tx.face in ('DOWN', 'UP') and tx.i in (0, tx.w - 1):
+            return None
+        if tx.face in ('WEST', 'EAST') and tx.j in (0, tx.h - 1):
+            return None
+        if tx.face == 'NORTH' and 0 < tx.i < tx.w - 1 and 0 < tx.j < tx.h - 1:
+            return P.VERDIGRIS[4 if (tx.i + tx.j) == 3 else 1]
+        return metal_trim(BRASS, 3)(tx)
+
+    m.box(head, (1.5, 6.5), (6.4, 10.4), (-12.8, -10.8), eyecup, both=True)
+    m.box(head, (-2.0, 2.0), (8.0, 8.8), (-12.2, -11.2), metal_trim(BRASS, 3))
     return m
 
 
@@ -1135,10 +1788,109 @@ def _shooting_glasses(pattern: str = '') -> Model:
     return m
 
 
-HEADS = {'face_cloth': _face_cloth, 'half_respirator': _half_respirator, 'gas_mask': _gas_mask,
-         'tactical_goggles': _tactical_goggles, 'shooting_glasses': _shooting_glasses}
+def _ballistic_sunglasses(pattern: str = '') -> Model:
+    """Wrap-around ballistic shades (Crossbow/Oakley silhouette) in matte black or Coyote tan frame."""
+    m = Model()
+    head = m.group('head_shell')
+    frame_r = COYOTE if pattern == 'tan' else BLACK
+    frame_p = fabric(frame_r, 'bsun_f_' + pattern, 3)
 
-PATTERNS = {'face_cloth': ('skull',)}
+    def shield(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH') and abs(tx.x) < 1.2 and tx.up < 8.1:
+            return None
+        if tx.face == 'NORTH':
+            if tx.i % 6 == 1 and tx.j == 0:
+                return ALTYN_GLASS[4]
+            return ALTYN_GLASS[2 if tx.j > 0 else 1]
+        return frame_p(tx)
+
+    m.box(head, (-8.0, 8.0), (8.8, 9.9), (-10.8, -9.8), frame_p)
+    m.box(head, (-7.5, 7.5), (6.8, 9.1), (-10.6, -9.6), shield)
+    m.box(head, (7.8, 9.8), (8.1, 9.3), (-10.55, -9.55), frame_p, both=True)
+    m.box(head, (9.45, 10.45), (8.0, 9.0), (-9.8, 1.2), frame_p, both=True)
+    return m
+
+
+def _aviator_glasses(pattern: str = '') -> Model:
+    """Thin brass wire double-bridge aviator sunglasses with dark smoked green-charcoal lenses."""
+    m = Model()
+    head = m.group('head_shell')
+    wire = metal_trim(BRASS, 5)
+
+    def lens(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH') and tx.i == 0 and tx.j == tx.h - 1:
+            return None
+        if tx.face in ('NORTH', 'SOUTH'):
+            if tx.face == 'NORTH' and tx.i == 2 and tx.j == 1:
+                return GAS[3]
+            if tx.i == tx.w - 1 or tx.j == tx.h - 1:
+                return BRASS[2]
+            return GAS[1] if tx.j == 1 else BLACK[1]
+        return BRASS[2]
+
+    m.box(head, (-7.5, 7.5), (8.9, 9.6), (-10.55, -9.55), wire)
+    m.box(head, (1.0, 7.0), (6.3, 9.1), (-10.42, -9.42), lens, both=True)
+    m.box(head, (6.8, 9.8), (8.3, 8.95), (-10.50, -9.50), wire, both=True)
+    m.box(head, (9.48, 10.48), (8.35, 8.90), (-9.65, 1.35), wire, both=True)
+    return m
+
+
+def _round_glasses(pattern: str = '') -> Model:
+    """Thin silver wire-rimmed octagonal-round pitch-black sunglasses."""
+    m = Model()
+    head = m.group('head_shell')
+    wire = metal_trim(P.IRON, 5)
+
+    def lens(tx: Texel) -> Colour | None:
+        if tx.face in ('NORTH', 'SOUTH') and tx.i in (0, tx.w - 1) and tx.j in (0, tx.h - 1):
+            return None
+        if tx.face in ('DOWN', 'UP') and tx.i in (0, tx.w - 1):
+            return None
+        if tx.face in ('WEST', 'EAST') and tx.j in (0, tx.h - 1):
+            return None
+        if tx.face in ('NORTH', 'SOUTH') and 0 < tx.i < tx.w - 1 and 0 < tx.j < tx.h - 1:
+            if tx.face == 'NORTH' and tx.i == 1 and tx.j == 1:
+                return P.IRON[3]
+            return BLACK[0]
+        if tx.face in ('NORTH', 'SOUTH'):
+            return BLACK[1]
+        return P.IRON[3]
+
+    m.box(head, (1.1, 6.1), (6.6, 10.4), (-10.42, -9.42), lens, both=True)
+    m.box(head, (-2.0, 2.0), (8.2, 8.8), (-10.52, -9.52), wire)
+    m.box(head, (5.3, 10.3), (8.25, 8.75), (-10.50, -9.50), wire, both=True)
+    m.box(head, (9.52, 10.52), (8.30, 8.70), (-9.65, 1.35), wire, both=True)
+    return m
+
+
+HEADS = {
+    'face_cloth': _face_cloth,
+    'balaclava': _balaclava,
+    'shemagh': _shemagh,
+    'neoprene_mask': _neoprene_mask,
+    'half_respirator': _half_respirator,
+    'tactical_respirator': _tactical_respirator,
+    'hockey_mask': _hockey_mask,
+    'gas_mask': _gas_mask,
+    'gp5_gas_mask': _gp5_gas_mask,
+    'm50_gas_mask': _m50_gas_mask,
+    'tactical_goggles': _tactical_goggles,
+    'welding_goggles': _welding_goggles,
+    'shooting_glasses': _shooting_glasses,
+    'ballistic_sunglasses': _ballistic_sunglasses,
+    'aviator_glasses': _aviator_glasses,
+    'round_glasses': _round_glasses,
+}
+
+PATTERNS = {
+    'face_cloth': ('skull', 'olive', 'camo'),
+    'balaclava': ('olive', 'snow', 'ghost', 'scav'),
+    'shemagh': ('olive',),
+    'hockey_mask': ('rust',),
+    'gp5_gas_mask': ('black',),
+    'tactical_goggles': ('smoke', 'clear'),
+    'ballistic_sunglasses': ('tan',),
+}
 """The patterns each piece comes in besides its plain one: the same model, another sheet (``<item>__<pattern>.png``) and
 icon (``<item>_<pattern>``). Their order is the index the item model's overrides use."""
 
@@ -1190,6 +1942,8 @@ public final class GearModels {
     public static final int SIZE = @SIZE@;
 
     private static final Set<Direction> SIDES = EnumSet.of(Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH);
+    private static final Set<Direction> FRONT = EnumSet.of(Direction.NORTH);
+    private static final Set<Direction> BACK = EnumSet.of(Direction.SOUTH);
 
     private GearModels() {}
 
