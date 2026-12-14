@@ -45,52 +45,6 @@ public final class WornGearGameTests {
 
     private WornGearGameTests() {}
 
-    /** apoc-gear as these tests need it: four slots that take anything, and nine slots carried. */
-    private static final class Stand implements GearQuery {
-        final Map<UUID, ItemStack[]> worn = new HashMap<>();
-        final Map<UUID, ItemStackHandler> carried = new HashMap<>();
-
-        ItemStack[] slots(LivingEntity wearer) {
-            return worn.computeIfAbsent(wearer.getUUID(), id -> {
-                ItemStack[] slots = new ItemStack[SLOTS];
-                java.util.Arrays.fill(slots, ItemStack.EMPTY);
-                return slots;
-            });
-        }
-
-        @Override
-        public List<ItemStack> worn(LivingEntity wearer) {
-            return List.of(slots(wearer));
-        }
-
-        @Override
-        public IItemHandlerModifiable carried(LivingEntity wearer) {
-            return carried.computeIfAbsent(wearer.getUUID(), id -> new ItemStackHandler(9));
-        }
-
-        @Override
-        public List<ItemStack> takeOff(LivingEntity wearer) {
-            ItemStack[] slots = slots(wearer);
-            List<ItemStack> off = new ArrayList<>(List.of(slots));
-            java.util.Arrays.fill(slots, ItemStack.EMPTY);
-            return off;
-        }
-
-        @Override
-        public ItemStack putOn(LivingEntity wearer, int slot, ItemStack stack) {
-            ItemStack[] slots = slots(wearer);
-            if (!slots[slot].isEmpty()) return stack;
-            slots[slot] = stack.split(1);
-            return stack;
-        }
-    }
-
-    private static Stand standIn() {
-        Stand stand = new Stand();
-        Worn.standIn(stand);
-        return stand;
-    }
-
     private static ServerPlayer player(GameTestHelper h) {
         ServerPlayer player = RaidTestPlayers.at(h, 1.5, 1, 1.5);
         player.setGameMode(GameType.SURVIVAL);
@@ -100,7 +54,7 @@ public final class WornGearGameTests {
     /** Dying, what is worn goes into the corpse's gear slots; the owner, putting everything back on, wears it again. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void theCorpseTakesWhatIsWorn(GameTestHelper h) {
-        Stand stand = standIn();
+        StandInGear stand = StandInGear.install();
         ServerPlayer player = player(h);
         try {
             stand.slots(player)[GearQuery.FACE] = new ItemStack(Items.CARVED_PUMPKIN);
@@ -122,7 +76,7 @@ public final class WornGearGameTests {
                 RaidTestPlayers.leave(back);
             }
         } finally {
-            Worn.standIn(null);
+            StandInGear.remove();
             RaidTestPlayers.leave(player);
         }
         h.succeed();
@@ -131,18 +85,20 @@ public final class WornGearGameTests {
     /** Intel in the rig or backpack is stamped like the inventory's, and settled on extracting. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void intelInsideIsSettled(GameTestHelper h) {
-        Stand stand = standIn();
+        StandInGear stand = StandInGear.install();
         ServerPlayer player = player(h);
         try {
             Sortie sortie = Sorties.start(player, player.blockPosition());
             stand.carried(player).setStackInSlot(4, new ItemStack(Intel.FIELD_NOTES.get(), 2));
+            stand.carried(player).setStackInSlot(5, new ItemStack(Items.NETHER_STAR, 3));
             player.closeContainer();
             h.assertTrue(Intel.stampedWith(stand.carried(player).getStackInSlot(4), sortie.id()), "intel in the rig is not stamped");
             SortieSummary summary = Sorties.extract(player, Sorties.BY_COMMAND).orElseThrow();
             h.assertTrue(summary.intel().stacks().size() == 1 && summary.intel().stacks().getFirst().getCount() == 2, "settled " + summary.intel());
             h.assertTrue(stand.carried(player).getStackInSlot(4).isEmpty(), "settled intel is still in the rig");
+            h.assertTrue(summary.carried().stacks().stream().anyMatch(st -> st.is(Items.NETHER_STAR) && st.getCount() == 3), "the summary lists " + summary.carried());
         } finally {
-            Worn.standIn(null);
+            StandInGear.remove();
             RaidTestPlayers.leave(player);
         }
         h.succeed();
@@ -151,7 +107,7 @@ public final class WornGearGameTests {
     /** Armour put in the rig or backpack before setting out counts as if it were worn. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void armourInsideCounts(GameTestHelper h) {
-        Stand stand = standIn();
+        StandInGear stand = StandInGear.install();
         ServerPlayer player = player(h);
         try {
             double bare = PlayerDifficulty.loadout(player, RaidConfig.difficulty());
@@ -162,7 +118,7 @@ public final class WornGearGameTests {
             double worn = PlayerDifficulty.loadout(player, RaidConfig.difficulty());
             h.assertTrue(packed > bare && Math.abs(packed - worn) < 1e-9, "bare " + bare + ", packed " + packed + ", worn " + worn);
         } finally {
-            Worn.standIn(null);
+            StandInGear.remove();
             RaidTestPlayers.leave(player);
         }
         h.succeed();
@@ -171,7 +127,7 @@ public final class WornGearGameTests {
     /** What keeps the ash out: what is in the protection tag, on the head or on the face, all of it; nothing, none. */
     @GameTest(template = EMPTY, batch = BATCH)
     public static void aMaskOnTheFace(GameTestHelper h) {
-        Stand stand = standIn();
+        StandInGear stand = StandInGear.install();
         ServerPlayer player = player(h);
         try {
             DisasterEffect.Exposure exposure = new DisasterEffect.Exposure(0.05, Optional.of(Disasters.ASH_MASKS));
@@ -184,7 +140,7 @@ public final class WornGearGameTests {
             player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
             h.assertTrue(Disasters.protection(player, exposure) == 0, "a stone on the face keeps out " + Disasters.protection(player, exposure));
         } finally {
-            Worn.standIn(null);
+            StandInGear.remove();
             RaidTestPlayers.leave(player);
         }
         h.succeed();
