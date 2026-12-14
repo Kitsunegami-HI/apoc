@@ -27,6 +27,7 @@ import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.OpenSecureBox;
 import dev.apoc.raid.secure.SecureBox;
+import dev.apoc.raid.disaster.AshProtection;
 import dev.apoc.raid.secure.SecureBoxMenu;
 import dev.apoc.raid.secure.SecureBoxStorage;
 import dev.apoc.raid.sortie.Intel;
@@ -67,6 +68,7 @@ public final class ApocRaid {
         SecureBox.register(modBus);
         SecureBoxMenu.register(modBus);
         modBus.addListener(OpenSecureBox::register);
+        AshProtection.register(modBus);
         // ...shown on apoc-gear's inventory screen too (lib 1.17.0).
         ApocServices.provide(SecureStorage.KEY, SecureBoxStorage.INSTANCE, MODID);
         modBus.addListener(SortieSummary::register);

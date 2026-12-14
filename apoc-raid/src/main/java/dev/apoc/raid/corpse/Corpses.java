@@ -7,6 +7,7 @@ import dev.apoc.lib.service.CorpseQuery;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.region.Regions;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -128,6 +129,13 @@ public final class Corpses {
             ItemStack stack = inventory.removeItemNoUpdate(i);
             if (stack.isEmpty() || EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) continue;
             corpse.put(i, stack);
+        }
+        // What is worn in apoc-gear's slots goes in the corpse's own four, the rig and backpack with what is in them.
+        List<ItemStack> worn = Worn.query().takeOff(player);
+        for (int i = 0; i < worn.size(); i++) {
+            ItemStack stack = worn.get(i);
+            if (stack.isEmpty() || EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) continue;
+            corpse.put(CorpseEntity.GEAR_SLOTS + i, stack);
         }
         PENDING.put(player.getUUID(), corpse);
         if (!corpse.search().isEmpty()) spawn(level, corpse);

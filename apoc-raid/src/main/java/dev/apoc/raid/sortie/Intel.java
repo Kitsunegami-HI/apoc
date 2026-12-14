@@ -6,6 +6,7 @@ import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.lib.data.Reward;
 import dev.apoc.lib.tag.ApocTags;
 import dev.apoc.raid.ApocRaid;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.secure.SecureBox;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -125,17 +126,24 @@ public final class Intel {
         return true;
     }
 
-    /** Where the player's intel is stamped, settled and voided: their inventory and their secure box. */
+    /**
+     * Where the player's intel is stamped, settled and voided: their inventory, their secure box, and what their chest rig
+     * and backpack hold (apoc-gear, lib 1.18.0).
+     */
     static IItemHandlerModifiable slots(ServerPlayer player) {
-        return new CombinedInvWrapper(new InvWrapper(player.getInventory()), SecureBox.of(player));
+        return new CombinedInvWrapper(new InvWrapper(player.getInventory()), SecureBox.of(player), Worn.query().carried(player));
     }
 
     /** Stamps all the intel in the player's inventory and secure box with their sortie, if they are on one. */
     public static void stampInventory(ServerPlayer player) {
         Sortie sortie = Sorties.current(player);
-        if (!sortie.active()) return;
+        if (sortie.active()) stampAll(player, sortie.id());
+    }
+
+    /** Stamps all the intel the player has (inventory, secure box, rig and backpack) with {@code sortie}, by {@link #stampWith}. */
+    static void stampAll(ServerPlayer player, UUID sortie) {
         IItemHandlerModifiable slots = slots(player);
-        for (int i = 0; i < slots.getSlots(); i++) stampWith(player.server, slots.getStackInSlot(i), sortie.id());
+        for (int i = 0; i < slots.getSlots(); i++) stampWith(player.server, slots.getStackInSlot(i), sortie);
     }
 
     /** Voids the player's intel that was stamped with {@code sortie}; returns copies of what it voided. */

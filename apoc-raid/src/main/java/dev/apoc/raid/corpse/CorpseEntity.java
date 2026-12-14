@@ -1,9 +1,12 @@
 package dev.apoc.raid.corpse;
 
 import dev.apoc.lib.event.CorpseEvent;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.search.SearchState;
+import dev.apoc.raid.secure.SecureBox;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.squad.Squadmates;
 import java.util.Collections;
@@ -39,8 +42,8 @@ import net.neoforged.neoforge.common.NeoForge;
  * no owner (summoned, copied without one) is dropped at once. It looks like the dead player lying down.
  */
 public class CorpseEntity extends Corpse {
-    /** The slots that mirror the owner's inventory; past them, what else dropped. */
-    public static final int INVENTORY_SLOTS = 41;
+    /** The slots that mirror the owner's inventory; then those of apoc-gear's four (eyes, face, rig, backpack); past them, what else dropped. */
+    public static final int INVENTORY_SLOTS = 41, GEAR_SLOTS = INVENTORY_SLOTS, EXTRA_SLOTS = GEAR_SLOTS + GearQuery.SLOTS;
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<String> OWNER_NAME = SynchedEntityData.defineId(CorpseEntity.class, EntityDataSerializers.STRING);
 
@@ -89,9 +92,9 @@ public class CorpseEntity extends Corpse {
         search().place(slot, stack, owner().orElseThrow());
     }
 
-    /** Puts {@code stack} in the first free slot past the inventory's; false if there is none. */
+    /** Puts {@code stack} in the first free slot past the inventory's and the gear's; false if there is none. */
     boolean putExtra(ItemStack stack) {
-        for (int i = INVENTORY_SLOTS; i < search().size(); i++) {
+        for (int i = EXTRA_SLOTS; i < search().size(); i++) {
             if (search().item(i).isEmpty()) {
                 put(i, stack);
                 return true;
@@ -144,7 +147,10 @@ public class CorpseEntity extends Corpse {
         return mayOpen(player) ? Component.translatable("apoc_raid.corpse.title", ownerName()) : null;
     }
 
-    /** The owner takes everything back: each item to its own slot if that is free, the rest wherever it fits. */
+    /**
+     * The owner takes everything back: each item to its own slot if that is free (apoc-gear's too: the rig and backpack
+     * go back on), the rest wherever it fits.
+     */
     public void putBackOn(ServerPlayer player) {
         Inventory inventory = player.getInventory();
         boolean took = false;
@@ -155,6 +161,12 @@ public class CorpseEntity extends Corpse {
                 inventory.setItem(i, stack);
                 search().setItem(i, ItemStack.EMPTY);
                 took = true;
+            } else if (i >= GEAR_SLOTS && i < EXTRA_SLOTS && Worn.query().putOn(player, i - GEAR_SLOTS, stack).isEmpty()) {
+                search().setItem(i, ItemStack.EMPTY);
+                took = true;
+            } else if (i >= GEAR_SLOTS && i < EXTRA_SLOTS && SecureBox.holdsThings(stack)) {
+                // A rig or backpack with things in it that cannot go back on (one is worn) goes in no other slot: it stays here.
+                continue;
             } else {
                 int before = stack.getCount();
                 inventory.add(stack);

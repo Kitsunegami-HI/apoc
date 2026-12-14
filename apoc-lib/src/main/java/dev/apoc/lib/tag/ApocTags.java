@@ -78,6 +78,11 @@ public final class ApocTags {
         public static final TagKey<Item> COVERS_FACE = tag("covers_face");
         /** Covers the eyes, worn on the head or the face: nothing goes in the eye slot beside it. Since 1.17.0. */
         public static final TagKey<Item> COVERS_EYES = tag("covers_eyes");
+        /**
+         * Thin enough to wear under what covers the face or eyes (a cloth mask under a visor, glasses under a gas mask): by
+         * default a face or eye piece does not go with a helmet or mask that covers it. Since 1.18.0.
+         */
+        public static final TagKey<Item> FITS_UNDER_VISOR = tag("fits_under_visor");
 
         private Items() {}
 

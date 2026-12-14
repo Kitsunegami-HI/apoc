@@ -260,8 +260,13 @@ public final class LoadoutMenu extends AbstractContainerMenu {
             if (!stack.canEquip(equipment, owner)) return false;
             if (equipment != EquipmentSlot.HEAD) return true;
             Gear gear = Gear.of(owner);
-            return !(stack.is(ApocTags.Items.COVERS_FACE) && !gear.get(GearSlot.FACE).isEmpty())
-                    && !(stack.is(ApocTags.Items.COVERS_EYES) && !gear.get(GearSlot.EYES).isEmpty());
+            return !(stack.is(ApocTags.Items.COVERS_FACE) && under(gear.get(GearSlot.FACE)))
+                    && !(stack.is(ApocTags.Items.COVERS_EYES) && under(gear.get(GearSlot.EYES)));
+        }
+
+        /** Whether {@code piece} is worn and would not go under a helmet that covers it. */
+        private static boolean under(ItemStack piece) {
+            return !piece.isEmpty() && !piece.is(ApocTags.Items.FITS_UNDER_VISOR);
         }
 
         @Override
@@ -310,8 +315,7 @@ public final class LoadoutMenu extends AbstractContainerMenu {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            if (!slot.accepts(stack) || slot.covered(owner)) return false;
-            return slot != GearSlot.FACE || !stack.is(ApocTags.Items.COVERS_EYES) || Gear.of(owner).get(GearSlot.EYES).isEmpty();
+            return slot.mayWear(owner, stack);
         }
 
         @Override

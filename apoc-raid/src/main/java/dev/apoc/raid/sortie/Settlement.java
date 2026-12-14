@@ -1,6 +1,7 @@
 package dev.apoc.raid.sortie;
 
 import dev.apoc.lib.data.Reward;
+import dev.apoc.raid.Worn;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +28,8 @@ public final class Settlement {
     private Settlement() {}
 
     public static SortieSummary settle(ServerPlayer player, Sortie sortie, ResourceLocation method) {
+        // Intel that came in without a container closing (in a rig picked up and put on) takes the sortie's stamp first.
+        Intel.stampAll(player, sortie.id());
         IItemHandlerModifiable slots = Intel.slots(player);
         List<ItemStack> intel = new ArrayList<>();
         List<Reward> rewards = new ArrayList<>();
@@ -49,6 +52,10 @@ public final class Settlement {
         Inventory inventory = player.getInventory();
         List<ItemStack> carried = new ArrayList<>();
         for (int i = 0; i < inventory.getContainerSize(); i++) carried.add(inventory.getItem(i));
+        // What is worn in apoc-gear's slots, and what the rig and backpack hold, came back too.
+        carried.addAll(Worn.query().worn(player));
+        IItemHandlerModifiable inside = Worn.query().carried(player);
+        for (int i = 0; i < inside.getSlots(); i++) carried.add(inside.getStackInSlot(i));
         return new SortieSummary(SortieSummary.Outcome.EXTRACTED, sortie.id(), method, duration(player.server, sortie), sortie.kills(),
                 listed(carried), listed(intel), Optional.empty());
     }

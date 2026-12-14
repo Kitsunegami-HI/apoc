@@ -7,10 +7,12 @@ import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.RaidSounds;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.region.RegionProfile;
 import dev.apoc.raid.region.RegionProfiles;
@@ -454,7 +456,8 @@ public final class Disasters {
                 playWarning(player, kind.get());
             }
             if (exposure.isPresent() && exposed(player, exposure.get())) {
-                player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * CHECK_EVERY / 20.0));
+                double through = 1 - protection(player, exposure.get());
+                if (through > 0) player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * through * CHECK_EVERY / 20.0));
             }
             // Without body temperature it freezes only out in the open; under a roof the cold is for ClimateEvent alone.
             if (openAbove(player) && !player.isCreative()) Cold.second(player, climate(kind.get(), h.intensity(), player));
@@ -484,11 +487,20 @@ public final class Disasters {
         return head.getY() >= entity.level().getHeight(Heightmap.Types.MOTION_BLOCKING, head.getX(), head.getZ());
     }
 
-    /** Out under the open sky (nothing that blocks motion above the head), in survival, with nothing on the head that helps. */
+    /** Out under the open sky (nothing that blocks motion above the head), in survival. */
     static boolean exposed(ServerPlayer player, DisasterEffect.Exposure exposure) {
-        if (player.isCreative() || player.isSpectator() || exposure.exhaustion() <= 0 || !openAbove(player)) return false;
-        ItemStack worn = player.getItemBySlot(EquipmentSlot.HEAD);
-        return exposure.protection().map(tag -> !worn.is(tag)).orElse(true);
+        return !player.isCreative() && !player.isSpectator() && exposure.exhaustion() > 0 && openAbove(player);
+    }
+
+    /**
+     * How much of the exposure {@code entity} keeps out, 0–1: the best of what is on the head and on the face (apoc-gear's
+     * face slot), each by {@link AshProtection} where the exposure is graded so ({@code "ash_protection": true}), else
+     * all of it for what is in its protection tag.
+     */
+    public static double protection(LivingEntity entity, DisasterEffect.Exposure exposure) {
+        double head = AshProtection.of(entity.getItemBySlot(EquipmentSlot.HEAD), exposure);
+        double face = AshProtection.of(Worn.query().worn(entity).get(GearQuery.FACE), exposure);
+        return Math.max(head, face);
     }
 
     /** The warning, to everyone within a ring of it, with where it is: a message and a distant sound. */

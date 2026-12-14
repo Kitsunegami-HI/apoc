@@ -97,7 +97,7 @@ public final class CorpseGameTests {
                 CorpseTestHooks.addDrop = false;
             }
             h.assertTrue(corpse != null, "no corpse");
-            h.assertTrue(corpse.search().item(CorpseEntity.INVENTORY_SLOTS).is(CorpseTestHooks.DROP), "the added drop is not in the corpse");
+            h.assertTrue(corpse.search().item(CorpseEntity.EXTRA_SLOTS).is(CorpseTestHooks.DROP), "the added drop is not in the corpse past the gear slots");
             h.assertItemEntityCountIs(CorpseTestHooks.DROP, h.relativePos(player.blockPosition()), 4, 0);
         } finally {
             RaidTestPlayers.leave(player);
