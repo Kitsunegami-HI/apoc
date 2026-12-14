@@ -65,8 +65,9 @@ public final class Squad {
     public static void command(Bandit lead, List<Bandit> members) {
         long now = lead.level().getGameTime();
         // Whom they are after: whom it is after, or, if no one, the first of them that is after someone.
-        LivingEntity target = lead.getTarget();
-        for (int i = 0; target == null && i < members.size(); i++) target = members.get(i).getTarget();
+        LivingEntity theirs = lead.getTarget();
+        for (int i = 0; theirs == null && i < members.size(); i++) theirs = members.get(i).getTarget();
+        LivingEntity target = theirs;
         if (target == null || members.size() < 2) {
             members.forEach(b -> b.order(Order.NONE, null, 0));
             return;
