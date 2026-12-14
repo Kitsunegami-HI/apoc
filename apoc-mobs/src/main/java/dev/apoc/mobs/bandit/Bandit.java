@@ -101,8 +101,6 @@ public class Bandit extends Monster {
     private Squad.Order order = Squad.Order.NONE;
     private @Nullable LivingEntity orderTarget;
     private long orderUntil;
-    /** As lead: since when (game time) most of them have not seen whom they are after, -1 for not; when it last sent one round. */
-    long hidingSince = -1, flankSent = LONG_AGO;
     /** What it carries to throw; when it last threw. */
     private final List<ItemStack> pouch = new ArrayList<>();
     private long lastThrow = LONG_AGO;
@@ -191,10 +189,15 @@ public class Bandit extends Monster {
         return brain;
     }
 
-    /** Takes a reload's worth out of what it carries for {@code gun}, if it has any left. */
+    /** Whether it has a reload's worth left for {@code gun} (given its tier's, the first time it looks). */
+    boolean hasLoad(Firearm gun) {
+        if (loads < 0) loads = (int) Math.min(Integer.MAX_VALUE, (long) tier().magazines().sample(random) * gun.loadsPerMagazine());
+        return loads > 0;
+    }
+
+    /** Takes a reload's worth out of what it carries for {@code gun}, as the reload is done, if it has any left. */
     boolean takeLoad(Firearm gun) {
-        if (loads < 0) loads = tier().magazines().sample(random) * gun.loadsPerMagazine();
-        if (loads <= 0) return false;
+        if (!hasLoad(gun)) return false;
         loads--;
         return true;
     }
@@ -219,9 +222,12 @@ public class Bandit extends Monster {
     }
 
     /** For tests: puts it in {@code squad}, as if it came into the world with them. */
-    public void setSquad(@Nullable UUID squad) {
+    public void setSquad(UUID squad) {
+        boolean here = !level().isClientSide() && isAddedToLevel();
+        if (here && this.squad != null) Squad.leave(this, this.squad);
         this.squad = squad;
         this.squadSince = level().getGameTime();
+        if (here) Squad.enter(this);
     }
 
     /** Its lead's order, if it stands. */
@@ -305,6 +311,7 @@ public class Bandit extends Monster {
             squad = Squad.join(this);
             squadSince = level().getGameTime();
         }
+        Squad.enter(this);
         if (geared) return;
         geared = true;
         BanditTier data = tier();
@@ -327,6 +334,12 @@ public class Bandit extends Monster {
         setYHeadRot(getYRot());
     }
 
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (!level().isClientSide() && squad != null) Squad.leave(this, squad);
+    }
+
     /** For tests: what wears guns, in place of its provider; null puts the provider back. */
     public static void setWearForTests(@Nullable GunWear other) {
         wear = other == null ? GunWear::get : () -> other;
@@ -346,6 +359,7 @@ public class Bandit extends Monster {
         tag.putBoolean("geared", geared);
         tag.putInt("loads", loads);
         if (squad != null) tag.putUUID("squad", squad);
+        if (lastThrow != LONG_AGO) tag.putLong("threw", lastThrow);
         ListTag carried = new ListTag();
         for (ItemStack s : pouch) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
         if (!carried.isEmpty()) tag.put("pouch", carried);
@@ -361,6 +375,7 @@ public class Bandit extends Monster {
         geared = tag.getBoolean("geared");
         loads = tag.contains("loads") ? tag.getInt("loads") : -1;
         if (tag.hasUUID("squad")) squad = tag.getUUID("squad"); // squadSince stays: none join it now
+        lastThrow = tag.contains("threw") ? tag.getLong("threw") : LONG_AGO;
         pouch.clear();
         for (Tag t : tag.getList("pouch", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(pouch::add);
         NbtUtils.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, HOME));

@@ -71,7 +71,11 @@ public class FoeGoal extends Goal {
     public void tick() {
         // A better one may have come into sight, or the one it is after gone down.
         LivingEntity better = best(bandit), now = bandit.getTarget();
-        if (better != null && better != now && (now == null || score(bandit, better) < score(bandit, now) * BETTER)) bandit.setTarget(better);
+        // Its squad's one it turns to at once (best() has weighed it); another, only if much better.
+        if (better != null && better != now
+                && (now == null || better == dev.apoc.mobs.bandit.Squad.focus(bandit) || score(bandit, better) < score(bandit, now) * BETTER)) {
+            bandit.setTarget(better);
+        }
     }
 
     @Override

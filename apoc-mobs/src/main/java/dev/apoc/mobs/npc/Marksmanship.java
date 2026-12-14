@@ -140,7 +140,9 @@ public record Marksmanship(float spread, float first, float settle, float burstC
 
     /** From one number to another, both included: {@code [2, 4]}. */
     public record Range(int min, int max) {
-        public static final Codec<Range> CODEC = ExtraCodecs.NON_NEGATIVE_INT.listOf(2, 2).comapFlatMap(
+        /** At most this, so that nothing made of it overflows. */
+        public static final int MOST = 10_000;
+        public static final Codec<Range> CODEC = Codec.intRange(0, MOST).listOf(2, 2).comapFlatMap(
                 l -> l.get(0) <= l.get(1) ? DataResult.success(new Range(l.get(0), l.get(1))) : DataResult.error(() -> l + " is backwards"),
                 r -> List.of(r.min, r.max));
 

@@ -45,7 +45,7 @@ public class RetreatGoal extends Goal {
 
     @Override
     public void tick() {
-        if (--again > 0 && !bandit.getNavigation().isDone()) return;
+        if (--again > 0) return; // once a second, though there was no way or it is there: looking is not cheap
         again = adjustedTickDelay(AGAIN);
         Vec3 from = from();
         if (from == null) return;

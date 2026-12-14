@@ -10,7 +10,6 @@ import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
@@ -21,6 +20,7 @@ import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -50,6 +50,11 @@ public final class Throwing {
     static final int OWN_EVERY = 160, SQUAD_EVERY = 80, HIDING = 40;
     /** The angles it tries to throw at, the flattest first (degrees up). */
     private static final double[] ANGLES = {35, 50, 65};
+    /** How much of its speed what is thrown keeps each tick in the air, as vanilla has it; how many ticks a throw is followed. */
+    private static final double DRAG = 0.99;
+    private static final int LONGEST = 400;
+    /** How near where it was meant to come down a throw must, to be one (not short against what is in the way). */
+    private static final double THERE = 1.5;
 
     /** What counts as a grenade and a flashbang; tests put their own in place. */
     private static Predicate<ItemStack> grenade = s -> s.is(GRENADES), flashbang = s -> s.is(FLASHBANGS);
@@ -65,8 +70,8 @@ public final class Throwing {
     /** Whether {@code bandit} throws something now; if so it is thrown. */
     static boolean consider(Bandit bandit, List<Bandit> squad) {
         long now = bandit.level().getGameTime();
-        if (bandit.pouch().isEmpty() || now - bandit.lastThrow() < OWN_EVERY) return false;
-        for (Bandit b : squad) if (now - b.lastThrow() < SQUAD_EVERY) return false;
+        Squad together = Squad.of(bandit);
+        if (bandit.pouch().isEmpty() || now - bandit.lastThrow() < OWN_EVERY || together != null && now - together.threw < SQUAD_EVERY) return false;
         LivingEntity target = bandit.getTarget();
         Awareness.Sighting seen = target == null ? null : bandit.awareness().of(target);
         if (seen == null) return false;
@@ -84,22 +89,26 @@ public final class Throwing {
         }
         boolean flash = flashbang.test(item);
         Projectile thrown = ((ProjectileItem) item.getItem()).asProjectile(bandit.level(), bandit.getEyePosition(), item.copyWithCount(1), Direction.UP);
-        Vec3 velocity = solve(bandit.level(), bandit, bandit.getEyePosition(), lands, thrown.getGravity());
-        if (velocity == null) {
+        Vec3 eye = bandit.getEyePosition(), velocity = solve(bandit.level(), bandit, eye, lands, thrown.getGravity());
+        thrown.setOwner(bandit);
+        thrown.setPos(eye);
+        if (velocity != null) thrown.setDeltaMovement(velocity);
+        if (velocity == null || !bandit.level().addFreshEntity(thrown)) {
             thrown.discard();
             return false;
         }
-        thrown.setOwner(bandit);
-        thrown.setPos(bandit.getEyePosition());
-        thrown.setDeltaMovement(velocity);
-        bandit.level().addFreshEntity(thrown);
         item.shrink(1);
         bandit.pouch().removeIf(ItemStack::isEmpty);
         bandit.threw(now);
+        if (together != null) together.threw = now;
         bandit.swing(InteractionHand.OFF_HAND);
         bandit.playSound(MobsSounds.BANDIT_THROW.get(), 2, 0.95F + bandit.getRandom().nextFloat() * 0.1F);
-        // Their eyes full of the flash, the squad goes at them.
-        if (flash) for (Bandit b : squad) b.brain().rush(now + RUSH_FOR);
+        if (flash) {
+            // Once it has come down and gone off, their eyes full of it, the squad goes at them.
+            Flight flight = fly(null, null, eye, velocity, lands.y, thrown.getGravity());
+            long down = flight == null ? 0 : (long) Math.ceil(flight.ticks());
+            for (Bandit b : squad) b.brain().rush(now + down + RUSH_FOR);
+        }
         return true;
     }
 
@@ -128,8 +137,9 @@ public final class Throwing {
     }
 
     /**
-     * How to throw from {@code from} to land at {@code to}, as vanilla moves what is thrown (drag 0.99 a tick, then
-     * {@code gravity}): at the flattest of {@link #ANGLES} that gets there with nothing in the way; null for none.
+     * How to throw from {@code from} to land at {@code to}, as vanilla moves what is thrown (drag {@link #DRAG} a tick, then
+     * {@code gravity}): at the flattest of {@link #ANGLES} that comes down there, not short of it against something in the
+     * way; null for none.
      */
     public static @Nullable Vec3 solve(Level level, @Nullable LivingEntity thrower, Vec3 from, Vec3 to, double gravity) {
         Vec3 flat = new Vec3(to.x - from.x, 0, to.z - from.z);
@@ -142,14 +152,17 @@ public final class Throwing {
             for (int i = 0; i < 40; i++) {
                 double speed = (lo + hi) / 2;
                 Vec3 v = launch(dir, angle, speed);
-                double got = carry(from, v, to.y, gravity);
-                if (got < reach) lo = speed;
+                Flight flight = fly(null, null, from, v, to.y, gravity);
+                // Not coming down through its height (it never gets so high) counts as falling short.
+                if (flight == null || flat(flight.at(), from) < reach) lo = speed;
                 else {
                     hi = speed;
                     best = v;
                 }
             }
-            if (best != null && clear(level, thrower, from, best, to, gravity)) return best;
+            if (best == null) continue;
+            Flight flight = fly(level, thrower, from, best, to.y, gravity);
+            if (flight != null && flight.at().distanceTo(to) <= THERE) return best;
         }
         return null;
     }
@@ -159,38 +172,38 @@ public final class Throwing {
         return new Vec3(dir.x * Math.cos(rad) * speed, Math.sin(rad) * speed, dir.z * Math.cos(rad) * speed);
     }
 
-    /** How far it gets, flat, by the time it comes down to {@code y}. */
-    static double carry(Vec3 from, Vec3 v, double y, double gravity) {
+    /** Where, and after how many ticks, a throw comes down: through height {@code y}, or onto a block (with a {@code level}). */
+    record Flight(Vec3 at, double ticks) {}
+
+    /**
+     * How a throw from {@code from} at {@code v} goes: where and when it first hits a block (given a {@code level} to hit
+     * them in), or comes down through height {@code y}, whichever first; null if neither, in {@link #LONGEST} ticks.
+     */
+    static @Nullable Flight fly(@Nullable Level level, @Nullable LivingEntity thrower, Vec3 from, Vec3 v, double y, double gravity) {
+        CollisionContext by = thrower == null ? CollisionContext.empty() : CollisionContext.of(thrower);
         Vec3 at = from;
-        for (int t = 0; t < 400; t++) {
+        for (int t = 0; t < LONGEST; t++) {
             Vec3 next = at.add(v);
-            v = v.scale(0.99).subtract(0, gravity, 0);
-            if (v.y < 0 && next.y <= y) {
-                double over = (at.y - y) / Math.max(1e-6, at.y - next.y);
-                Vec3 down = at.add(next.subtract(at).scale(Mth.clamp(over, 0, 1)));
-                return Math.sqrt((down.x - from.x) * (down.x - from.x) + (down.z - from.z) * (down.z - from.z));
+            if (level != null) {
+                BlockHitResult hit = level.clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by));
+                if (hit.getType() != HitResult.Type.MISS) return new Flight(hit.getLocation(), t + part(at, next, hit.getLocation()));
             }
+            if (at.y > y && next.y <= y) {
+                double part = (at.y - y) / (at.y - next.y);
+                return new Flight(at.add(next.subtract(at).scale(part)), t + part);
+            }
+            v = v.scale(DRAG).subtract(0, gravity, 0);
             at = next;
         }
-        return Double.MAX_VALUE;
+        return null;
     }
 
-    /** Whether nothing stands in the way of a throw at {@code v} before it is most of the way to {@code to}. */
-    private static boolean clear(Level level, @Nullable LivingEntity thrower, Vec3 from, Vec3 v, Vec3 to, double gravity) {
-        double reach = Math.sqrt((to.x - from.x) * (to.x - from.x) + (to.z - from.z) * (to.z - from.z));
-        Vec3 at = from;
-        for (int t = 0; t < 400; t++) {
-            Vec3 next = at.add(v);
-            v = v.scale(0.99).subtract(0, gravity, 0);
-            CollisionContext by = thrower == null ? CollisionContext.empty() : CollisionContext.of(thrower);
-            if (level.clip(new ClipContext(at, next, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, by)).getType() != HitResult.Type.MISS) {
-                double went = Math.sqrt((next.x - from.x) * (next.x - from.x) + (next.z - from.z) * (next.z - from.z));
-                return went >= reach * 0.85;
-            }
-            double went = Math.sqrt((next.x - from.x) * (next.x - from.x) + (next.z - from.z) * (next.z - from.z));
-            if (went >= reach) return true;
-            at = next;
-        }
-        return false;
+    private static double part(Vec3 at, Vec3 next, Vec3 on) {
+        double whole = next.distanceTo(at);
+        return whole < 1e-9 ? 0 : on.distanceTo(at) / whole;
+    }
+
+    private static double flat(Vec3 a, Vec3 b) {
+        return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
     }
 }

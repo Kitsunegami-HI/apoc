@@ -91,7 +91,9 @@ public final class SquadGameTests {
         List<Bandit> all = List.of(lead, near, hurt);
         all.forEach(b -> b.setTarget(p)); // known of, not in sight
         hurt.setHealth(hurt.getMaxHealth() * 0.6F);
-        all.forEach(b -> b.brain().think()); // they lose sight of them now: they may fire where they were a while, not after
+        all.forEach(b -> b.brain().think());
+        h.assertTrue(all.stream().allMatch(b -> b.brain().intent() == Brain.Intent.SEARCH), "only told of them, they are about "
+                + all.stream().map(b -> b.brain().intent().toString()).toList() + ", not going to look");
         Squad.command(lead, Squad.members(lead));
         h.assertTrue(all.stream().allMatch(b -> b.order() == Squad.Order.NONE), "it sent one round at once");
         h.runAfterDelay(65, () -> {
@@ -117,6 +119,30 @@ public final class SquadGameTests {
             }
             h.succeed();
         });
+    }
+
+    /** How long they have lost sight of whom they are after counts for them only: going after another, it starts again. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "squad-hiding", timeoutTicks = 300)
+    public static void itCountsForWhomTheyAreAfter(GameTestHelper h) {
+        Bandit lead = drill(h, new Vec3(6.5, 0, 4.5), false), mate = drill(h, new Vec3(10.5, 0, 4.5), false);
+        ServerPlayer first = TestPlayers.fighter(h, new Vec3(4.5, 0, 12.5)), then = TestPlayers.fighter(h, new Vec3(12.5, 0, 12.5));
+        List.of(lead, mate).forEach(b -> b.setTarget(first));
+        Squad.command(lead, Squad.members(lead));
+        h.startSequence()
+                .thenIdle(65)
+                .thenExecute(() -> {
+                    List.of(lead, mate).forEach(b -> b.setTarget(then));
+                    Squad.command(lead, Squad.members(lead));
+                    h.assertTrue(lead.order() == Squad.Order.NONE && mate.order() == Squad.Order.NONE, "it sent one round after another at once");
+                })
+                .thenIdle(65)
+                .thenExecute(() -> {
+                    Squad.command(lead, Squad.members(lead));
+                    h.assertTrue(lead.order() == Squad.Order.FLANK || mate.order() == Squad.Order.FLANK, "three seconds on, it sent none round");
+                    TestPlayers.leave(first);
+                    TestPlayers.leave(then);
+                })
+                .thenSucceed();
     }
 
     /** Where one goes round to: a quarter turn and less about them, away from its mates, as far as it is but 6 to 14 blocks. */
@@ -208,32 +234,29 @@ public final class SquadGameTests {
                 .thenSucceed();
     }
 
-    /** Of those it sees, it goes for its lead's one, unless another is much nearer. */
-    @GameTest(template = MobsGameTests.ARENA, batch = "squad-focus", timeoutTicks = 100)
+    /** Of those it sees, it turns to its lead's one, unless another is much nearer. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "squad-focus", timeoutTicks = 300)
     public static void theyKeepToOneTarget(GameTestHelper h) {
-        Bandit lead = drill(h, new Vec3(3.5, 0, 3.5), false);
-        Bandit other = drill(h, new Vec3(8.5, 0, 8.5), false);
-        ServerPlayer theirs = TestPlayers.fighter(h, new Vec3(8.5, 0, 10.8));
-        ServerPlayer nearer = TestPlayers.fighter(h, new Vec3(10.5, 0, 8.5));
+        Bandit lead = drill(h, new Vec3(3.5, 0, 12.5), false);
+        Bandit other = drill(h, new Vec3(8.5, 0, 8.5), true);
+        other.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
+        ServerPlayer theirs = TestPlayers.fighter(h, new Vec3(8.5, 0, 6.2));
+        ServerPlayer nearer = TestPlayers.fighter(h, new Vec3(7, 0, 7));
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
         h.startSequence()
-                .thenIdle(2)
+                .thenWaitUntil(() -> h.assertTrue(other.getTarget() == nearer, "on its own it does not go for the nearest"))
+                .thenExecute(() -> lead.setTarget(theirs))
+                .thenWaitUntil(() -> h.assertTrue(other.getTarget() == theirs, "it does not turn to its lead's"))
                 .thenExecute(() -> {
-                    try {
-                        lead.setTarget(theirs);
-                        other.awareness().update(SHARP, other::isFoe, 24);
-                        other.brain().think(); // takes in who is about it
-                        h.assertTrue(FoeGoal.best(other) == theirs, "it goes for " + FoeGoal.best(other).getName().getString() + ", not its lead's");
-                        Vec3 far = h.absoluteVec(new Vec3(8.5, 0, 13.5));
-                        theirs.teleportTo(far.x, far.y, far.z);
-                        other.awareness().update(SHARP, other::isFoe, 24);
-                        h.assertTrue(FoeGoal.best(other) == nearer, "with its lead's much further, it goes for " + FoeGoal.best(other).getName().getString());
-                    } finally {
-                        h.getLevel().setDayTime(time);
-                        TestPlayers.leave(theirs);
-                        TestPlayers.leave(nearer);
-                    }
+                    Vec3 far = h.absoluteVec(new Vec3(8.5, 0, 2.5));
+                    theirs.teleportTo(far.x, far.y, far.z);
+                })
+                .thenWaitUntil(() -> h.assertTrue(other.getTarget() == nearer, "with its lead's much further, it does not turn back"))
+                .thenExecute(() -> {
+                    h.getLevel().setDayTime(time);
+                    TestPlayers.leave(theirs);
+                    TestPlayers.leave(nearer);
                 })
                 .thenSucceed();
     }

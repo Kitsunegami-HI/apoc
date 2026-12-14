@@ -99,7 +99,7 @@ public final class TacticsGameTests {
                 .thenSucceed();
     }
 
-    /** Lost sight of them, it fires where they were. */
+    /** Lost sight of them, it fires where they were, not where they have gone. */
     @GameTest(template = MobsGameTests.ARENA, batch = "tactics-blind", timeoutTicks = 400)
     public static void itFiresWhereTheyWere(GameTestHelper h) {
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 9.5));
@@ -112,11 +112,20 @@ public final class TacticsGameTests {
                 .thenWaitUntil(() -> h.assertTrue(!gun.shots.isEmpty(), "it has not fired"))
                 .thenExecute(() -> {
                     for (int x = 6; x <= 11; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 11), Blocks.STONE);
+                    Vec3 gone = h.absoluteVec(new Vec3(4, 0, 7.5)); // still behind the wall, well to the side
+                    p.teleportTo(gone.x, gone.y, gone.z);
                     before[0] = gun.shots.size();
                 })
                 .thenWaitUntil(() -> h.assertTrue(gun.shots.size() >= before[0] + 2 && b.brain().intent() == Brain.Intent.SUPPRESS,
                         "behind a wall, it fired " + (gun.shots.size() - before[0]) + " more, about " + b.brain().intent()))
-                .thenExecute(() -> TestPlayers.leave(p))
+                .thenExecute(() -> {
+                    Vec3 was = h.absoluteVec(new Vec3(8.5, 1, 9.5)), is = p.position().add(0, 1, 0);
+                    for (SensesGameTests.Recorder.Shot shot : gun.shots.subList(before[0], gun.shots.size())) {
+                        double toWas = shot.aim().dot(was.subtract(shot.from()).normalize()), toIs = shot.aim().dot(is.subtract(shot.from()).normalize());
+                        h.assertTrue(toWas > toIs, "it fired toward where they went, not where it last saw them");
+                    }
+                    TestPlayers.leave(p);
+                })
                 .thenSucceed();
     }
 
@@ -129,10 +138,39 @@ public final class TacticsGameTests {
         b.setLoads(1);
         b.setTarget(p);
         h.startSequence()
+                .thenWaitUntil(() -> h.assertTrue(b.hands().reloading(), "it has not begun to reload"))
+                .thenExecute(() -> h.assertTrue(b.loads() == 1, "its magazine was taken as it began to reload: " + b.loads() + " left"))
                 .thenWaitUntil(() -> h.assertTrue(b.hands().outOfAmmo(), "it is not out: fired " + gun.fired + ", " + b.loads() + " left"))
                 .thenExecute(() -> h.assertTrue(gun.fired == 4, "it fired " + gun.fired + ", not two magazines of two"))
                 .thenWaitUntil(() -> h.assertTrue(p.getLastHurtByMob() == b, "it has not struck them: about " + b.brain().intent()))
                 .thenExecute(() -> TestPlayers.leave(p))
+                .thenSucceed();
+    }
+
+    /** With no gun, it goes at them only seeing them: out of its sight, it goes to look where they were. */
+    @GameTest(template = MobsGameTests.ARENA, batch = "tactics-fists")
+    public static void barehandedItGoesAtThemOnlySeeingThem(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 9.5));
+        Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 14.5), DRILL);
+        b.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        b.tick(); // takes up nothing
+        b.setNoAi(true);
+        long time = h.getLevel().getDayTime();
+        h.getLevel().setDayTime(NOON);
+        h.startSequence()
+                .thenIdle(2)
+                .thenExecute(() -> {
+                    try {
+                        for (int x = 6; x <= 11; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 12), Blocks.STONE);
+                        b.setTarget(p);
+                        h.assertTrue(think(b, p) == Brain.Intent.SEARCH, "out of its sight, it is about " + b.brain().intent());
+                        for (int x = 6; x <= 11; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 12), Blocks.AIR);
+                        h.assertTrue(think(b, p) == Brain.Intent.MELEE, "in its sight, it is about " + b.brain().intent());
+                    } finally {
+                        h.getLevel().setDayTime(time);
+                        TestPlayers.leave(p);
+                    }
+                })
                 .thenSucceed();
     }
 

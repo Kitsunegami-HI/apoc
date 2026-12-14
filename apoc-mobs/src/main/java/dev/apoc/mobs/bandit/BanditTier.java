@@ -90,8 +90,10 @@ public record BanditTier(float health, ResourceLocation senses, ResourceLocation
         List<ItemStack> pouch = new java.util.ArrayList<>();
         for (Throwable t : throwables) {
             if (random.nextFloat() >= t.chance()) continue;
-            int n = t.count().sample(random);
-            if (n > 0) pouch.add(t.item().copyWithCount(n));
+            // In stacks as they stack (a stack over its size is not saved).
+            for (int n = t.count().sample(random), most = Math.max(1, t.item().getMaxStackSize()); n > 0; n -= most) {
+                pouch.add(t.item().copyWithCount(Math.min(n, most)));
+            }
         }
         return pouch;
     }

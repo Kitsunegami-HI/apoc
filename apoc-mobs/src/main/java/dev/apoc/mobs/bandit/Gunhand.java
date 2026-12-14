@@ -132,7 +132,7 @@ public final class Gunhand {
         if (gun == null) return;
         if (doing == Doing.RELOADING) {
             if (--left > 0) return;
-            gun.load(bandit);
+            if (bandit.takeLoad(gun)) gun.load(bandit); // what it carries goes into the gun only now: saved mid-reload, none is lost
             turn(Doing.NOTHING, 0);
         }
         if (!gun.loaded(bandit)) {
@@ -144,7 +144,7 @@ public final class Gunhand {
                 return;
             }
             waited = 0;
-            if (!bandit.takeLoad(gun)) {
+            if (!bandit.hasLoad(gun)) {
                 if (!out) turn(Doing.NOTHING, 0);
                 out = true;
                 return;

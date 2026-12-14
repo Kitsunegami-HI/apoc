@@ -31,6 +31,8 @@ public final class Brain {
     /** Until when (game time) it keeps someone it lost sight of down, if it chose to; and whom. */
     private long suppressUntil;
     private @Nullable LivingEntity lost;
+    /** The last it had in its sight: only one it has seen does it lose sight of (one only told of, it goes to look for). */
+    private @Nullable LivingEntity saw;
     /** When it lost sight of whom it is after (game time); -1 while in sight. */
     private long lostAt = -1;
     /** Until when its squad rushes them. */
@@ -95,8 +97,13 @@ public final class Brain {
                 order = Squad.Order.NONE;
             }
             if (order == Squad.Order.FLANK) score.put(Intent.FLANK, 0.75);
-            if (!hands.armed()) score.put(Intent.MELEE, 0.8);
-            else if (hands.outOfAmmo()) score.put(distance < CLOSE ? Intent.MELEE : Intent.RETREAT, 0.8);
+            // To hit them it goes at them only seeing them: out of its sight, it goes to look where they were.
+            if (!hands.armed()) {
+                if (inSight) score.put(Intent.MELEE, 0.8);
+            } else if (hands.outOfAmmo()) {
+                if (distance >= CLOSE) score.put(Intent.RETREAT, 0.8);
+                else if (inSight) score.put(Intent.MELEE, 0.8);
+            }
             double range = bandit.tier().shooting().range();
             if (inSight && distance <= range) score.put(Intent.ENGAGE, 0.6);
             if (inSight && distance > range) score.put(Intent.ADVANCE, 0.5);
@@ -105,7 +112,7 @@ public final class Brain {
                 if (lost != target) {
                     // It has just lost sight of them: it fires where they were, or goes to look.
                     lost = target;
-                    suppressUntil = bandit.getRandom().nextFloat() < bandit.tier().shooting().blindFire() ? now + SUPPRESS_FOR : now;
+                    suppressUntil = saw == target && bandit.getRandom().nextFloat() < bandit.tier().shooting().blindFire() ? now + SUPPRESS_FOR : now;
                 }
                 boolean canFire = distance <= range && hands.armed() && !hands.outOfAmmo();
                 if (now < suppressUntil && canFire) score.put(Intent.SUPPRESS, 0.55);
@@ -114,6 +121,7 @@ public final class Brain {
             } else {
                 lost = null;
                 lostAt = -1;
+                saw = target;
             }
             if (now < rushUntil) {
                 // A flashbang of theirs just went off: they go at them, firing as they come.

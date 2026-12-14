@@ -65,6 +65,17 @@ public final class ThrowingGameTests {
         return last;
     }
 
+    /** How high a throw from {@code from} at {@code v} gets, as vanilla moves it. */
+    private static double top(Vec3 from, Vec3 v) {
+        double y = from.y, vy = v.y, most = y;
+        for (int t = 0; t < 400 && (vy > 0 || t == 0); t++) {
+            y += vy;
+            vy = vy * 0.99 - 0.03;
+            most = Math.max(most, y);
+        }
+        return most;
+    }
+
     private static double flat(Vec3 a, Vec3 b) {
         return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.z - b.z) * (a.z - b.z));
     }
@@ -110,6 +121,20 @@ public final class ThrowingGameTests {
         h.assertTrue(angles[1] > 40, "over the wall it threw at " + angles[1] + " degrees");
         Vec3 from = h.absoluteVec(new Vec3(1.5, 1.62, 8.5));
         h.assertTrue(Throwing.solve(h.getLevel(), null, from, h.absoluteVec(new Vec3(13.5, 0, 8.5)), 0.03) == null, "it threw past a high wall");
+        // Up onto a height it must throw higher than that: an arc that tops out below it does not get there.
+        Vec3 low = h.absoluteVec(new Vec3(1.5, 1.62, 1.5)), high = h.absoluteVec(new Vec3(13.5, 10, 1.5));
+        Vec3 up = Throwing.solve(h.getLevel(), null, low, high, 0.03);
+        h.assertTrue(up != null && top(low, up) >= high.y, "to a height 10 up it threw to top out at " + (up == null ? "nothing" : top(low, up) - h.absoluteVec(Vec3.ZERO).y));
+        // A wall at the foot of where it would come down: it does not throw short against it.
+        for (int y = 0; y < 2; y++) h.setBlock(new BlockPos(12, y, 15), Blocks.STONE);
+        Vec3 behind = h.absoluteVec(new Vec3(13.5, 0, 15.5)), fromBehind = h.absoluteVec(new Vec3(1.5, 1.62, 15.5));
+        Vec3 over = Throwing.solve(h.getLevel(), null, fromBehind, behind, 0.03);
+        if (over != null) {
+            Snowball s = new Snowball(h.getLevel(), fromBehind.x, fromBehind.y, fromBehind.z);
+            s.setDeltaMovement(over);
+            h.getLevel().addFreshEntity(s);
+            aimed.put(s, behind);
+        }
         h.succeedWhen(() -> {
             h.assertTrue(aimed.keySet().stream().allMatch(s -> s.isRemoved() && last.containsKey(s)), "not down yet");
             aimed.forEach((s, to) -> {
