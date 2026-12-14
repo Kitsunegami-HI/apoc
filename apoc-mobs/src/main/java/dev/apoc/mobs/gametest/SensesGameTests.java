@@ -406,7 +406,7 @@ public final class SensesGameTests {
     }
 
     /** A gun that notes where each round was aimed from, and which way. */
-    private static final class Recorder {
+    static final class Recorder {
         private static final Item ITEM = Items.KNOWLEDGE_BOOK;
         private static final Map<Bandit, Recorder> GUNS = new HashMap<>();
         private static final Firearm BY_BANDIT = new Firearm() {

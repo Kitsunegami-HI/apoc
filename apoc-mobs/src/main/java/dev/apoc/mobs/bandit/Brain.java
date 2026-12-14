@@ -39,8 +39,8 @@ public final class Brain {
         return intent;
     }
 
-    /** Every {@link #EVERY} ticks: what it is about now. */
-    void think() {
+    /** Every {@link #EVERY} ticks: what it is about now. Public for GameTests, which run it by hand. */
+    public void think() {
         long now = bandit.level().getGameTime();
         if (forced != null && now < forcedUntil) {
             intent = forced;
