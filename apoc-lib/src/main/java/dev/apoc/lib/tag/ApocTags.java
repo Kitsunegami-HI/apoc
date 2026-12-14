@@ -70,6 +70,14 @@ public final class ApocTags {
         public static final TagKey<Item> PIERCING = tag("piercing");
         /** See {@link #SLASHING}: blunt weapons. Since 1.1.0. */
         public static final TagKey<Item> BLUNT = tag("blunt");
+        /** Worn in the face slot (apoc-gear): masks, gas masks. Since 1.17.0. */
+        public static final TagKey<Item> FACE_GEAR = tag("face_gear");
+        /** Worn in the eye slot (apoc-gear): goggles, glasses. Since 1.17.0. */
+        public static final TagKey<Item> EYE_GEAR = tag("eye_gear");
+        /** Covers the face, worn on the head or the face: nothing goes in the face slot beside it. Since 1.17.0. */
+        public static final TagKey<Item> COVERS_FACE = tag("covers_face");
+        /** Covers the eyes, worn on the head or the face: nothing goes in the eye slot beside it. Since 1.17.0. */
+        public static final TagKey<Item> COVERS_EYES = tag("covers_eyes");
 
         private Items() {}
 

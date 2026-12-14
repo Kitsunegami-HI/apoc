@@ -1,0 +1,395 @@
+package dev.apoc.gear.gametest;
+
+import com.mojang.authlib.GameProfile;
+import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Carrier;
+import dev.apoc.gear.CarrierInventory;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearConfig;
+import dev.apoc.gear.GearSlot;
+import dev.apoc.gear.Locks;
+import dev.apoc.gear.Wearing;
+import dev.apoc.gear.loadout.LoadoutMenu;
+import dev.apoc.gear.loadout.LoadoutPackets;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+
+/**
+ * apoc-gear (decision 80): locked rows take nothing and give up what gets in; a rig holds its own and carries it where
+ * it goes; a full one is only worn; the rig is to hand as the player's item handler, the backpack not; death drops what
+ * is worn; the inventory screen's shift-clicks and sorting.
+ */
+@GameTestHolder(ApocGear.MODID)
+@PrefixGameTestTemplate(false)
+public final class GearGameTests {
+    private static final String EMPTY = "gametest/empty";
+    private static final String BATCH = "apoc_gear";
+
+    private GearGameTests() {}
+
+    private static ServerPlayer player(GameTestHelper h) {
+        UUID id = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "gt-" + id.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
+        player.moveTo(at.x, at.y, at.z, 0, 0);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    private static void leave(ServerPlayer player) {
+        player.closeContainer();
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) player.server.getPlayerList().remove(player);
+    }
+
+    /** Runs {@code test} with {@code rows} rows open, and puts the config back. */
+    private static void withRows(int rows, Runnable test) {
+        int was = GearConfig.openRows(rows);
+        try {
+            test.run();
+        } finally {
+            GearConfig.openRows(was);
+        }
+    }
+
+    private static ItemStack rig() {
+        return ApocGear.D3CRM_RIG.toStack();
+    }
+
+    /** A backpack of {@code slots}: any item given the component is one; ours have none yet. */
+    private static ItemStack backpack(int slots) {
+        ItemStack stack = new ItemStack(Items.LEATHER);
+        stack.set(ApocGear.CARRIER.get(), new Carrier(Carrier.Kind.BACKPACK, slots));
+        return stack;
+    }
+
+    private static ItemStack full(ItemStack carrier, Item inside) {
+        carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(inside, 3))));
+        return carrier;
+    }
+
+    private static int count(Inventory inventory, Item item) {
+        return inventory.countItem(item);
+    }
+
+    private static int dropped(GameTestHelper h, ServerPlayer near, java.util.function.Predicate<ItemStack> which) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near.blockPosition()).inflate(2), e -> which.test(e.getItem())).size();
+    }
+
+    // --- locked rows
+
+    /** With one row open, what is picked up fills the hotbar and that row, and stops: the rest is locked. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void lockedRowsTakeNothing(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                for (int i = 0; i < 30; i++) player.getInventory().add(new ItemStack(Items.STONE, 64));
+                h.assertTrue(count(player.getInventory(), Items.STONE) == 18 * 64, "it took " + count(player.getInventory(), Items.STONE));
+                for (int i = 18; i < 36; i++) h.assertTrue(player.getInventory().getItem(i).isEmpty(), "locked slot " + i + " took " + player.getInventory().getItem(i));
+                Slot locked = new Slot(player.getInventory(), 20, 0, 0), open = new Slot(player.getInventory(), 12, 0, 0);
+                h.assertTrue(!locked.isActive() && !locked.mayPlace(new ItemStack(Items.DIRT)), "a locked slot is in use");
+                h.assertTrue(open.isActive() && open.mayPlace(new ItemStack(Items.DIRT)), "an open slot is not in use");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** What gets into a locked slot some other way goes to an open one, or the backpack, or the ground. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void lockedRowsGiveUpWhatGetsIn(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                Inventory inventory = player.getInventory();
+                inventory.setItem(20, new ItemStack(Items.APPLE, 5));
+                Wearing.tidy(player);
+                h.assertTrue(inventory.getItem(20).isEmpty() && count(inventory, Items.APPLE) == 5, "the apples are at " + inventory.getItem(20));
+                for (int i = 0; i < 18; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
+                Gear.of(player).set(GearSlot.BACKPACK, backpack(9));
+                inventory.setItem(21, new ItemStack(Items.BREAD, 4));
+                inventory.setItem(22, new ItemStack(Items.CARROT, 2));
+                Wearing.tidy(player);
+                CarrierInventory pack = Gear.of(player).carrier(Carrier.Kind.BACKPACK);
+                h.assertTrue(pack != null && pack.getStackInSlot(0).is(Items.BREAD) && pack.getStackInSlot(1).is(Items.CARROT), "the backpack holds " + (pack == null ? null : pack.getStackInSlot(0)));
+                Gear.of(player).take(GearSlot.BACKPACK);
+                inventory.setItem(23, new ItemStack(Items.FLINT, 7));
+                Wearing.tidy(player);
+                h.assertTrue(inventory.getItem(23).isEmpty() && dropped(h, player, s -> s.is(Items.FLINT)) == 1, "the flint did not drop");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** In creative mode nothing is locked; with every row open, nothing either. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void creativeLocksNothing(GameTestHelper h) {
+        withRows(0, () -> {
+            ServerPlayer player = player(h);
+            try {
+                h.assertTrue(Locks.locked(player, 9) && Locks.locked(player, 35) && !Locks.locked(player, 8), "rows 0: the hotbar is locked, or the rows are not");
+                player.setGameMode(GameType.CREATIVE);
+                h.assertTrue(!Locks.locked(player, 20), "creative mode locks");
+            } finally {
+                leave(player);
+            }
+        });
+        ServerPlayer player = player(h);
+        h.assertTrue(!Locks.any(player), "with every row open, something is locked");
+        leave(player);
+        h.succeed();
+    }
+
+    // --- carriers
+
+    /** What is put in a rig is on its stack: taken off and put on someone else, it holds the same. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aRigCarriesItsOwn(GameTestHelper h) {
+        ServerPlayer one = player(h), other = player(h);
+        try {
+            Gear.of(one).set(GearSlot.RIG, rig());
+            CarrierInventory inside = Gear.of(one).carrier(Carrier.Kind.RIG);
+            h.assertTrue(inside != null && inside.getSlots() == 8, "the rig has " + (inside == null ? 0 : inside.getSlots()) + " slots");
+            inside.insertItem(3, new ItemStack(Items.ARROW, 20), false);
+            ItemStack off = Gear.of(one).take(GearSlot.RIG);
+            h.assertTrue(CarrierInventory.contents(off).getStackInSlot(3).is(Items.ARROW) && Carrier.full(off), "taken off, it holds " + CarrierInventory.contents(off));
+            Gear.of(other).set(GearSlot.RIG, off);
+            h.assertTrue(Gear.of(other).carrier(Carrier.Kind.RIG).getStackInSlot(3).getCount() == 20, "on another, it holds what it did");
+            h.assertTrue(Gear.of(one).carrier(Carrier.Kind.RIG) == null, "the first still has a rig");
+        } finally {
+            leave(one);
+            leave(other);
+        }
+        h.succeed();
+    }
+
+    /** A full carrier goes in no ordinary slot, a rig's or another's included; empty, it goes where anything does. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aFullCarrierIsOnlyWorn(GameTestHelper h) {
+        ItemStack full = full(rig(), Items.ARROW), empty = rig();
+        Slot chest = new Slot(new SimpleContainer(1), 0, 0, 0);
+        h.assertTrue(!chest.mayPlace(full) && chest.mayPlace(empty), "a chest takes a full rig, or not an empty one");
+        h.assertTrue(!full.canFitInsideContainerItems() && empty.canFitInsideContainerItems(), "a shulker box takes a full rig, or not an empty one");
+        CarrierInventory pack = new CarrierInventory(backpack(9), () -> {});
+        h.assertTrue(!pack.isItemValid(0, full) && pack.isItemValid(0, empty) && !pack.isItemValid(0, new ItemStack(Items.SHULKER_BOX)),
+                "a backpack takes a full rig or a shulker box, or not an empty rig");
+        ServerPlayer player = player(h);
+        try {
+            player.getInventory().setItem(5, full.copy());
+            Wearing.tidy(player);
+            h.assertTrue(player.getInventory().getItem(5).isEmpty() && Carrier.full(Gear.of(player).get(GearSlot.RIG)), "a full rig in the inventory was not put on");
+            player.getInventory().setItem(6, full.copy());
+            Wearing.tidy(player);
+            h.assertTrue(player.getInventory().getItem(6).isEmpty() && dropped(h, player, Carrier::full) == 1, "a second full rig did not drop");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** A full carrier on the ground is put on as it is picked up, if its slot is free; else it is left there. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aFullCarrierPickedUpIsPutOn(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            ItemEntity lying = new ItemEntity(h.getLevel(), player.getX(), player.getY(), player.getZ(), full(rig(), Items.ARROW));
+            h.getLevel().addFreshEntity(lying);
+            lying.playerTouch(player);
+            h.assertTrue(lying.isRemoved() && Carrier.full(Gear.of(player).get(GearSlot.RIG)), "it was not put on");
+            h.assertTrue(player.getInventory().isEmpty(), "it went into the inventory");
+            ItemEntity second = new ItemEntity(h.getLevel(), player.getX(), player.getY(), player.getZ(), full(rig(), Items.FLINT));
+            h.getLevel().addFreshEntity(second);
+            second.playerTouch(player);
+            h.assertTrue(!second.isRemoved() && player.getInventory().isEmpty(), "with a rig on, a second was picked up");
+            second.discard();
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** The rig is to hand: the player's item handler reaches into it, after vanilla's; the backpack it does not reach. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theRigIsToHand(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                IItemHandler bare = player.getCapability(Capabilities.ItemHandler.ENTITY);
+                h.assertTrue(bare != null && bare.getSlots() == 41, "without a rig it has " + (bare == null ? 0 : bare.getSlots()) + " slots");
+                h.assertTrue(bare.insertItem(20, new ItemStack(Items.STONE), true).getCount() == 1, "it puts things in a locked slot");
+                Gear gear = Gear.of(player);
+                gear.set(GearSlot.RIG, rig());
+                gear.set(GearSlot.BACKPACK, full(backpack(9), Items.GOLD_INGOT));
+                gear.carrier(Carrier.Kind.RIG).insertItem(0, new ItemStack(Items.ARROW, 16), false);
+                IItemHandler reach = player.getCapability(Capabilities.ItemHandler.ENTITY);
+                h.assertTrue(reach.getSlots() == 41 + 8, "with a rig it has " + reach.getSlots() + " slots");
+                ItemStack taken = reach.extractItem(41, 6, false);
+                h.assertTrue(taken.getCount() == 6 && gear.carrier(Carrier.Kind.RIG).getStackInSlot(0).getCount() == 10, "it took " + taken + " from the rig");
+                h.assertTrue(CarrierInventory.contents(gear.get(GearSlot.RIG)).getStackInSlot(0).getCount() == 10, "the rig's stack was not written");
+                for (int i = 0; i < reach.getSlots(); i++) h.assertTrue(!reach.getStackInSlot(i).is(Items.GOLD_INGOT), "it reaches into the backpack");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** Death drops what is worn, with what is in it; nothing of it is left on the player. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void deathDropsWhatIsWorn(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            Gear.of(player).set(GearSlot.RIG, full(rig(), Items.ARROW));
+            player.die(h.getLevel().damageSources().generic());
+            h.assertTrue(Gear.of(player).get(GearSlot.RIG).isEmpty(), "the dead still wear the rig");
+            h.assertTrue(dropped(h, player, s -> s.is(ApocGear.D3CRM_RIG.get()) && Carrier.full(s)) == 1, "the rig did not drop full");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    // --- the inventory screen
+
+    /** Its slots: the rig's as many as it has, the backpack's after the open rows, the locked rows' not in use. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void theScreenShowsWhatThereIs(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                LoadoutMenu.open(player);
+                h.assertTrue(player.containerMenu instanceof LoadoutMenu, "it did not open");
+                LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+                h.assertTrue(active(menu, LoadoutMenu.RIG, LoadoutMenu.SECURE) == 0 && active(menu, LoadoutMenu.PACK, LoadoutMenu.RIG) == 0, "with nothing worn it shows slots");
+                h.assertTrue(active(menu, LoadoutMenu.MAIN, LoadoutMenu.PACK) == 9, active(menu, LoadoutMenu.MAIN, LoadoutMenu.PACK) + " inventory slots in use, of one row");
+                h.assertTrue(active(menu, LoadoutMenu.SECURE, LoadoutMenu.HOTBAR) == 0, "without apoc-raid it shows a secure box");
+                Gear.of(player).set(GearSlot.RIG, ApocGear.TYPE56_RIG.toStack());
+                Gear.of(player).set(GearSlot.BACKPACK, backpack(18));
+                h.assertTrue(active(menu, LoadoutMenu.RIG, LoadoutMenu.SECURE) == 4 && active(menu, LoadoutMenu.PACK, LoadoutMenu.RIG) == 18, "rig and backpack slots in use: "
+                        + active(menu, LoadoutMenu.RIG, LoadoutMenu.SECURE) + ", " + active(menu, LoadoutMenu.PACK, LoadoutMenu.RIG));
+                h.assertTrue(menu.getSlot(LoadoutMenu.PACK).y == menu.getSlot(LoadoutMenu.MAIN + 9).y, "the backpack's slots do not follow the open row");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    private static int active(LoadoutMenu menu, int from, int to) {
+        int n = 0;
+        for (int i = from; i < to; i++) if (menu.getSlot(i).isActive()) n++;
+        return n;
+    }
+
+    /** Shift-click: a rig in the hotbar is put on; a thing in the hotbar goes into the backpack, past the open rows. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void shiftClicks(GameTestHelper h) {
+        withRows(0, () -> {
+            ServerPlayer player = player(h);
+            try {
+                player.getInventory().setItem(0, rig());
+                Gear.of(player).set(GearSlot.BACKPACK, backpack(9));
+                player.getInventory().setItem(1, new ItemStack(Items.BREAD, 10));
+                LoadoutMenu.open(player);
+                LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+                menu.clicked(LoadoutMenu.HOTBAR, 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(Gear.of(player).get(GearSlot.RIG).is(ApocGear.D3CRM_RIG.get()) && player.getInventory().getItem(0).isEmpty(), "the rig was not put on");
+                menu.clicked(LoadoutMenu.HOTBAR + 1, 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(Gear.of(player).carrier(Carrier.Kind.BACKPACK).getStackInSlot(0).is(Items.BREAD), "the bread did not go into the backpack");
+                menu.clicked(LoadoutMenu.PACK, 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(player.getInventory().getItem(0).is(Items.BREAD), "back from the backpack it is at " + player.getInventory().getItem(0));
+                menu.clicked(LoadoutMenu.GEAR + GearSlot.RIG.ordinal(), 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(Gear.of(player).carrier(Carrier.Kind.BACKPACK).getStackInSlot(0).is(ApocGear.D3CRM_RIG.get()), "the empty rig did not go into the backpack");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** A full rig taken off on the cursor goes nowhere but back on, or onto the ground. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aFullRigOnTheCursor(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            Gear.of(player).set(GearSlot.RIG, full(rig(), Items.ARROW));
+            LoadoutMenu.open(player);
+            LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+            menu.clicked(LoadoutMenu.GEAR + GearSlot.RIG.ordinal(), 0, ClickType.PICKUP, player);
+            h.assertTrue(Carrier.full(menu.getCarried()), "it is not on the cursor");
+            menu.clicked(LoadoutMenu.HOTBAR, 0, ClickType.PICKUP, player);
+            menu.clicked(LoadoutMenu.MAIN, 0, ClickType.PICKUP, player);
+            h.assertTrue(player.getInventory().getItem(0).isEmpty() && player.getInventory().getItem(9).isEmpty(), "it went into the inventory");
+            menu.clicked(LoadoutMenu.GEAR + GearSlot.RIG.ordinal(), 0, ClickType.PICKUP, player);
+            h.assertTrue(menu.getCarried().isEmpty() && Carrier.full(Gear.of(player).get(GearSlot.RIG)), "it did not go back on");
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Sorting joins what stacks and lays the backpack out from its first slot; the rig on its own. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void sorting(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                Inventory inventory = player.getInventory();
+                inventory.setItem(15, new ItemStack(Items.STONE, 10));
+                inventory.setItem(12, new ItemStack(Items.APPLE, 3));
+                Gear.of(player).set(GearSlot.BACKPACK, backpack(9));
+                Gear.of(player).carrier(Carrier.Kind.BACKPACK).insertItem(4, new ItemStack(Items.STONE, 20), false);
+                Gear.of(player).set(GearSlot.RIG, rig());
+                Gear.of(player).carrier(Carrier.Kind.RIG).insertItem(5, new ItemStack(Items.ARROW, 5), false);
+                LoadoutMenu.open(player);
+                menuSort(player);
+                h.assertTrue(inventory.getItem(9).is(Items.APPLE) && inventory.getItem(10).is(Items.STONE) && inventory.getItem(10).getCount() == 30,
+                        "the backpack starts " + inventory.getItem(9) + ", " + inventory.getItem(10));
+                h.assertTrue(Gear.of(player).carrier(Carrier.Kind.BACKPACK).getStackInSlot(4).isEmpty() && inventory.getItem(15).isEmpty(), "what was there is still there");
+                h.assertTrue(Gear.of(player).carrier(Carrier.Kind.RIG).getStackInSlot(0).is(Items.ARROW), "the rig was not sorted on its own");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** As the sort button's packet does. */
+    private static void menuSort(ServerPlayer player) {
+        LoadoutPackets.sort(player);
+    }
+}

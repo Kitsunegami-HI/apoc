@@ -172,7 +172,7 @@ final class GunHud {
             lines.add(Magazines.without(gun) ? Component.translatable("gui.apoc_guns.looked.without", there) : Component.translatable("gui.apoc_guns.looked.rounds", there, Loads.holds(gun)));
             if (rounds + chambered > 0) lines.add(Component.translatable("gui.apoc_guns.looked.next", RoundTypes.name(Loads.nextIn(gun))));
         }
-        int spare = Magazines.spare(player.getInventory(), gun);
+        int spare = Magazines.spare(player, gun);
         lines.addFirst(Component.translatable("gui.apoc_guns.looked.wear." + condition(Wears.of(gun).left())));
         if (spare >= 0) {
             lines.add(Component.translatable("gui.apoc_guns.looked.magazines", spare));
