@@ -137,7 +137,7 @@ public final class Gunhand {
         }
         if (!gun.loaded(bandit)) {
             // Not all at once: with half its squad reloading, it waits its turn (in cover), a while.
-            java.util.List<Bandit> squad = Squad.members(bandit);
+            java.util.List<Bandit> squad = bandit.brain().squad();
             waiting = waited < WAIT_FOR && Squad.reloading(squad, bandit) * 2 >= squad.size();
             if (waiting) {
                 waited++;

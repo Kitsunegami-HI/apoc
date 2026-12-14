@@ -35,12 +35,20 @@ public final class Brain {
     private long lostAt = -1;
     /** Until when its squad rushes them. */
     private long rushUntil;
+    /** Its squad about it, as of its last thought; itself first of all. */
+    private java.util.List<Bandit> squad;
     /** For tests: an intent held regardless, until the game time. */
     private @Nullable Intent forced;
     private long forcedUntil;
 
     Brain(Bandit bandit) {
         this.bandit = bandit;
+        this.squad = java.util.List.of(bandit);
+    }
+
+    /** Its squad about it (itself among them), by entity id, as of its last thought. */
+    public java.util.List<Bandit> squad() {
+        return squad;
     }
 
     public Intent intent() {
@@ -65,7 +73,7 @@ public final class Brain {
             return;
         }
         forced = null;
-        java.util.List<Bandit> squad = Squad.members(bandit);
+        squad = Squad.members(bandit);
         if (Squad.lead(bandit, squad) && (bandit.tickCount + bandit.getId()) % COMMAND_EVERY < EVERY) Squad.command(bandit, squad);
         Map<Intent, Double> score = new EnumMap<>(Intent.class);
         score.put(Intent.IDLE, 0.1);

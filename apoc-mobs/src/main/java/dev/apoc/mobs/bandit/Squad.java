@@ -64,7 +64,9 @@ public final class Squad {
     /** The lead, every so often: sends one round to the side of whom they are after, if they hide, and has the rest keep them down. Public for GameTests. */
     public static void command(Bandit lead, List<Bandit> members) {
         long now = lead.level().getGameTime();
+        // Whom they are after: whom it is after, or, if no one, the first of them that is after someone.
         LivingEntity target = lead.getTarget();
+        for (int i = 0; target == null && i < members.size(); i++) target = members.get(i).getTarget();
         if (target == null || members.size() < 2) {
             members.forEach(b -> b.order(Order.NONE, null, 0));
             return;
@@ -102,9 +104,9 @@ public final class Squad {
         return n == 0 ? bandit.position() : sum.scale(1.0 / n);
     }
 
-    /** The one its squad is after, if their lead is after someone it knows of too; for keeping to one. */
+    /** The one its squad is after, if their lead is after someone it knows of too; for keeping to one. As of its last thought. */
     public static @Nullable LivingEntity focus(Bandit bandit) {
-        List<Bandit> members = members(bandit);
+        List<Bandit> members = bandit.brain().squad();
         if (members.isEmpty()) return null;
         LivingEntity theirs = members.getFirst().getTarget();
         return theirs != null && bandit.awareness().of(theirs) != null ? theirs : null;
