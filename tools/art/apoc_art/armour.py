@@ -752,6 +752,29 @@ def _ghillie_boots_icon(a: Ramp, b: Ramp, c: Ramp):
     return draw
 
 
+def _armor_repair_kit() -> Canvas:
+    """A coyote pouch rolled open: a ballistic patch, a tube of resin and pliers on it."""
+    c, k, w = COYOTE, P.IRON, P.CALCITE
+    return art("""
+................
+................
+................
+..aaaaaaaaaaaa..
+.abcccccccccccba
+.bccPPPPccRRRcbb
+.bccPQQPcRWWRcbb
+.bccPQQPccRRccbb
+.bccPPPPccRRccbb
+.bccccccccccccbb
+.bcckkkkkkkkccbb
+.bcclllllllkccbb
+.bccccccccccccbb
+.abbbbbbbbbbbbba
+..aaaaaaaaaaaa..
+................
+""", {'a': c[0], 'b': c[2], 'c': c[4], 'P': BLACK[3], 'Q': BLACK[5], 'R': RED[3], 'W': w[6], 'k': k[2], 'l': k[5]})
+
+
 def _make_icon(fn, name: str):
     fn.__name__ = name
     return fn
@@ -800,6 +823,7 @@ ICONS = (
     _make_icon(_ghillie_jacket_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_jacket'),
     _make_icon(_ghillie_pants_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_pants'),
     _make_icon(_ghillie_boots_icon(GH_DES_A, GH_DES_B, GH_DES_C), 'ghillie_desert_boots'),
+    _make_icon(_armor_repair_kit, 'armor_repair_kit'),
 )
 
 

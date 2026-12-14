@@ -178,5 +178,7 @@
   "death.attack.apoc_guns.blunt_impact": "%1$s was shot by %2$s; the armour stopped the bullet but not the blow",
   "death.attack.apoc_guns.blunt_impact.player": "%1$s was shot by %2$s; the armour stopped the bullet but not the blow",
   "death.attack.apoc_guns.blunt_impact.item": "%1$s was shot by %2$s; the armour stopped the bullet but not the blow",
-  "subtitles.apoc_guns.armor.stopped": "Bullet hits armour"
+  "subtitles.apoc_guns.armor.stopped": "Bullet hits armour",
+  "item.apoc_guns.armor_repair_kit": "Armor Repair Kit",
+  "item.apoc_guns.armor_repair_kit.desc": "Hold to use: mends the most worn armor you have on, ten points for each tenth mended; like any repair of your own, what it can have again comes down a little"
 }

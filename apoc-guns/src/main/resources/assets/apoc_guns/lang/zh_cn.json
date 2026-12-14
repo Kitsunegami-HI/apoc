@@ -178,5 +178,7 @@
   "death.attack.apoc_guns.blunt_impact": "%1$s 被 %2$s 一枪打在护甲上，子弹没进去，冲击却要了命",
   "death.attack.apoc_guns.blunt_impact.player": "%1$s 被 %2$s 一枪打在护甲上，子弹没进去，冲击却要了命",
   "death.attack.apoc_guns.blunt_impact.item": "%1$s 被 %2$s 一枪打在护甲上，子弹没进去，冲击却要了命",
-  "subtitles.apoc_guns.armor.stopped": "子弹打在护甲上"
+  "subtitles.apoc_guns.armor.stopped": "子弹打在护甲上",
+  "item.apoc_guns.armor_repair_kit": "护甲维修包",
+  "item.apoc_guns.armor_repair_kit.desc": "按住使用，修身上磨得最重的那件护甲：每修一成用掉十点，也会让它能修回的上限降一点"
 }

@@ -1,7 +1,9 @@
 package dev.apoc.guns.gametest;
 
+import com.mojang.authlib.GameProfile;
 import com.tacz.guns.entity.EntityKineticBullet;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.armour.ArmourKitItem;
 import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.armour.Ballistics;
 import dev.apoc.guns.armour.Penetrations;
@@ -16,6 +18,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -37,6 +40,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -155,7 +159,7 @@ public final class ArmourGameTests {
         h.assertTrue(bare.bullet(), "bare, it took " + bare.kinds());
         h.assertTrue(hit.only(Ballistics.BLUNT.location()), "in a plate carrier, it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost() * 0.25);
-        near(h, "the plate has left", Wears.of(carrier).left(), 1 - bare.lost() / 65.0);
+        near(h, "the plate has left", Wears.of(carrier).left(), 1 - bare.lost() / 130.0);
         done(h, bare, hit);
     }
 
@@ -167,7 +171,7 @@ public final class ArmourGameTests {
         Hit hit = shoot(h, RIFLE, CHEST, 0, wearing(EquipmentSlot.CHEST, vest));
         h.assertTrue(hit.bullet(), "it took " + hit.kinds());
         near(h, "it lost", hit.lost(), bare.lost());
-        near(h, "the vest has left", Wears.of(vest).left(), 1 - 0.5 * bare.lost() / 40.0);
+        near(h, "the vest has left", Wears.of(vest).left(), 1 - 0.5 * bare.lost() / 80.0);
         done(h, bare, hit);
     }
 
@@ -358,6 +362,48 @@ public final class ArmourGameTests {
         near(h, "leather gives a gun", Repairs.gives(new ItemStack(Items.LEATHER), s.gun), 0);
         h.assertTrue(!wear.wears(new ItemStack(Items.DIAMOND_CHESTPLATE)), "vanilla armour wears as guns do");
         s.leave();
+    }
+
+    /**
+     * The repair kit, held in use, mends the most worn piece worn a hundredth at a time, for a point of its own, as a
+     * player's own repairs do; with nothing worn to mend it is not used. Armour lasts twice what it first did.
+     */
+    @GameTest(template = "gametest/empty", batch = "armour")
+    public static void theRepairKit(GameTestHelper h) {
+        near(h, "the plate carrier's points", Armours.of(piece("plate_carrier")).orElseThrow().points(), 130);
+        near(h, "the 6B43's points", Armours.of(piece("heavy_armor")).orElseThrow().points(), 170);
+        near(h, "the bump helmet's points", Armours.of(piece("bump_helmet")).orElseThrow().points(), 52);
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "mender"));
+        GunWear wear = GunWear.get();
+        double loss = Repairs.loss(player);
+        ItemStack kit = new ItemStack(ApocGuns.ARMOUR_KIT.get()), helmet = piece("combat_helmet"), carrier = piece("plate_carrier");
+        h.assertTrue(kit.getMaxDamage() == ArmourKitItem.POINTS && kit.getMaxStackSize() == 1, "the kit: " + kit.getMaxDamage());
+        player.setItemInHand(InteractionHand.MAIN_HAND, kit);
+        h.assertFalse(kit.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction() || player.isUsingItem(), "used with nothing to mend");
+        player.setItemSlot(EquipmentSlot.HEAD, helmet);
+        player.setItemSlot(EquipmentSlot.CHEST, carrier);
+        h.assertFalse(ArmourKitItem.mend(player, kit) || kit.getDamageValue() != 0, "mended what is whole");
+        wear.wearTo(helmet, 0.9);
+        wear.wearTo(carrier, 0.5);
+        h.assertTrue(kit.use(h.getLevel(), player, InteractionHand.MAIN_HAND).getResult().consumesAction() && player.isUsingItem(), "not used");
+        h.assertTrue(ArmourKitItem.mend(player, kit), "mended nothing");
+        near(h, "the carrier after a bit", wear.left(carrier), 0.51);
+        near(h, "what it can have again", wear.most(carrier), 1 - ArmourKitItem.BIT * loss);
+        near(h, "the helmet, not yet", wear.left(helmet), 0.9);
+        h.assertTrue(kit.getDamageValue() == 1, "the kit spent " + kit.getDamageValue());
+        // In use: a bit every EVERY ticks.
+        for (int t = 0; t < 10 * ArmourKitItem.EVERY; t++) kit.getItem().onUseTick(h.getLevel(), player, kit, kit.getUseDuration(player) - t);
+        near(h, "the carrier after ten more", wear.left(carrier), 0.61);
+        h.assertTrue(kit.getDamageValue() == 11, "the kit spent " + kit.getDamageValue());
+        // The carrier mended until it has no more to give than the helmet: then the helmet, then whichever has more.
+        while (Wears.of(carrier).toGive(loss) > Wears.of(helmet).toGive(loss)) ArmourKitItem.mend(player, kit);
+        ArmourKitItem.mend(player, kit);
+        ArmourKitItem.mend(player, kit);
+        h.assertTrue(wear.left(helmet) > 0.9 + 1e-6, "the helmet was not mended once it was the most worn: " + wear.left(helmet));
+        // Spent, the kit is gone.
+        kit.setDamageValue(ArmourKitItem.POINTS - 1);
+        h.assertTrue(ArmourKitItem.mend(player, kit) && kit.isEmpty(), "the last point left " + kit);
+        h.succeed();
     }
 
     /** Chest-only carriers protect the chest, leaving the abdomen bare. */
