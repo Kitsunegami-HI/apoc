@@ -48,6 +48,11 @@ public final class Gunhand {
     private boolean pinned;
     /** Out of rounds: nothing in the gun, no magazine left. */
     private boolean out;
+    /** Ticks it has waited to reload, while half its squad reloads; whether it waits now. */
+    private int waited;
+    private boolean waiting;
+    /** How long (ticks) it waits for its squad to reload before it does all the same. */
+    private static final int WAIT_FOR = 40;
 
     Gunhand(Bandit bandit) {
         this.bandit = bandit;
@@ -64,6 +69,11 @@ public final class Gunhand {
     /** Whether it has nothing left to fire: its gun empty, and no magazine to load. */
     public boolean outOfAmmo() {
         return out;
+    }
+
+    /** Whether it waits to reload, empty, while half its squad reloads. */
+    public boolean waiting() {
+        return waiting;
     }
 
     /** Whether it holds its fire, suppressed. */
@@ -122,11 +132,19 @@ public final class Gunhand {
         if (gun == null) return;
         if (doing == Doing.RELOADING) {
             if (--left > 0) return;
-            gun.load(bandit);
+            if (bandit.takeLoad(gun)) gun.load(bandit); // what it carries goes into the gun only now: saved mid-reload, none is lost
             turn(Doing.NOTHING, 0);
         }
         if (!gun.loaded(bandit)) {
-            if (!bandit.takeLoad(gun)) {
+            // Not all at once: with half its squad reloading, it waits its turn (in cover), a while.
+            java.util.List<Bandit> squad = bandit.brain().squad();
+            waiting = waited < WAIT_FOR && Squad.reloading(squad, bandit) * 2 >= squad.size();
+            if (waiting) {
+                waited++;
+                return;
+            }
+            waited = 0;
+            if (!bandit.hasLoad(gun)) {
                 if (!out) turn(Doing.NOTHING, 0);
                 out = true;
                 return;

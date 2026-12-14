@@ -54,5 +54,9 @@
   "entity.bandit.spot": {
     "subtitle": "subtitles.apoc_mobs.entity.bandit.spot",
     "sounds": [{"name": "minecraft:entity.pillager.celebrate", "type": "event", "pitch": 0.9}]
+  },
+  "entity.bandit.throw": {
+    "subtitle": "subtitles.apoc_mobs.entity.bandit.throw",
+    "sounds": [{"name": "minecraft:entity.vindicator.celebrate", "type": "event", "pitch": 1.1}]
   }
 }

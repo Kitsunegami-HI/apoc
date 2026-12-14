@@ -24,7 +24,10 @@ public class FoeGoal extends Goal {
     /** It changes whom it goes for only for one this much better (in {@link #score}): not back and forth between two alike. */
     private static final double BETTER = 0.5;
 
-    /** The best of those it knows of now; null for none. */
+    /** Its squad's one, if not much worse than the best it knows of: they keep to one together. */
+    private static final double FOCUS = 1.5;
+
+    /** The best of those it knows of now, its squad's if not much worse; null for none. */
     public static @Nullable LivingEntity best(Bandit bandit) {
         LivingEntity best = null;
         double bestScore = Double.MAX_VALUE;
@@ -35,6 +38,8 @@ public class FoeGoal extends Goal {
                 best = who;
             }
         }
+        LivingEntity focus = dev.apoc.mobs.bandit.Squad.focus(bandit);
+        if (focus != null && focus != best && score(bandit, focus) <= bestScore * FOCUS) return focus;
         return best;
     }
 
@@ -66,7 +71,11 @@ public class FoeGoal extends Goal {
     public void tick() {
         // A better one may have come into sight, or the one it is after gone down.
         LivingEntity better = best(bandit), now = bandit.getTarget();
-        if (better != null && better != now && (now == null || score(bandit, better) < score(bandit, now) * BETTER)) bandit.setTarget(better);
+        // Its squad's one it turns to at once (best() has weighed it); another, only if much better.
+        if (better != null && better != now
+                && (now == null || better == dev.apoc.mobs.bandit.Squad.focus(bandit) || score(bandit, better) < score(bandit, now) * BETTER)) {
+            bandit.setTarget(better);
+        }
     }
 
     @Override
