@@ -43,6 +43,8 @@ public final class TacticsGameTests {
 
     private static Bandit drill(GameTestHelper h, Vec3 at, boolean ai) {
         Bandit b = BanditGameTests.bandit(h, at, DRILL);
+        SensesGameTests.Recorder.give(b); // the drill tier has no arms of its own
+        b.tick(); // takes up the gun in its hand
         b.setNoAi(!ai);
         return b;
     }
@@ -150,13 +152,9 @@ public final class TacticsGameTests {
     }
 
     /** A gun with a magazine of so many rounds, that counts what it fires. */
-    private static final class Clip implements Firearm {
+    private static final class Clip {
         private static final Item ITEM = Items.RECOVERY_COMPASS;
         private static final Map<Bandit, Clip> GUNS = new HashMap<>();
-
-        static {
-            Firearms.register(stack -> stack.is(ITEM) ? BY_BANDIT : null);
-        }
 
         private static final Firearm BY_BANDIT = new Firearm() {
             @Override
@@ -184,6 +182,10 @@ public final class TacticsGameTests {
                 if (c != null) c.rounds = c.magazine;
             }
         };
+
+        static {
+            Firearms.register(stack -> stack.is(ITEM) ? BY_BANDIT : null);
+        }
 
         private final int magazine;
         int rounds, fired;

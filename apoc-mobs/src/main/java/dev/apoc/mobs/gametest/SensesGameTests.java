@@ -154,7 +154,9 @@ public final class SensesGameTests {
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 4.5));
         at(h, NOON, () -> {
             try {
-                Bandit b = still(h, new Vec3(8.5, 0, 0.5));
+                // A veteran: it always goes to see what it hears (a thug only some of the time).
+                Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 0.5), ApocMobs.id("veteran"));
+                b.setNoAi(true);
                 h.assertTrue(looks(b, p, PLAIN) == -1, "it saw one behind it");
                 NoiseEvent.post(h.getLevel(), p.position(), 16, ApocMobs.id("test"), p);
                 Awareness.Clue clue = b.awareness().clue();
@@ -379,7 +381,7 @@ public final class SensesGameTests {
     }
 
     /** Dead, it leaves the same rounds for its gun however many it fired: a crossbow's, arrows, as its tier says. */
-    @GameTest(template = MobsGameTests.ARENA)
+    @GameTest(template = MobsGameTests.ARENA, batch = "senses-drop")
     public static void itLeavesASetNumberOfRounds(GameTestHelper h) {
         Marksmanship.Range drop = BanditTier.of(BanditTier.THUG).ammoDrop();
         for (int i = 0; i < 4; i++) {
