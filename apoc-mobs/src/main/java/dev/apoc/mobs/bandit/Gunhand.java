@@ -67,6 +67,11 @@ public final class Gunhand {
         return gun != null;
     }
 
+    /** The part it aims at this burst; null between. */
+    public @Nullable Marksmanship.Part aimingAt() {
+        return part;
+    }
+
     /** What it shoots with, if a gun. */
     public @Nullable Firearm gun() {
         return gun;

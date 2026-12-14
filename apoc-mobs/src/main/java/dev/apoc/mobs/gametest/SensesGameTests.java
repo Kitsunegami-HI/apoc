@@ -291,30 +291,28 @@ public final class SensesGameTests {
                 .thenSucceed();
     }
 
-    /** It aims only at what of them it sees: with their legs and middle behind a wall, at their chest and head. */
+    /** It aims only at what of them it sees: with all but their head behind a wall, at their head, though it seldom would. */
     @GameTest(template = MobsGameTests.ARENA, batch = "senses-aim", timeoutTicks = 900)
     public static void itAimsAtWhatItSees(GameTestHelper h) {
-        // A wall knee-high right before them: legs and middle out of its sight.
-        for (int x = 6; x <= 11; x++) h.setBlock(new BlockPos(x, 0, 9), Blocks.STONE);
+        // A wall chest-high right before them: a block and a slab on it.
+        for (int x = 6; x <= 11; x++) {
+            h.setBlock(new BlockPos(x, 0, 9), Blocks.STONE);
+            h.setBlock(new BlockPos(x, 1, 9), Blocks.STONE_SLAB);
+        }
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 8.2));
         Bandit b = BanditGameTests.bandit(h, new Vec3(8.5, 0, 16.5), ApocMobs.id("veteran"));
         b.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
         Recorder gun = Recorder.give(b);
+        b.setTarget(p);
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(gun.shots.size() >= 12, "it has fired " + gun.shots.size()))
+                .thenWaitUntil(() -> h.assertTrue(gun.shots.size() >= 30, "it has fired " + gun.shots.size()))
                 .thenExecute(() -> {
                     h.getLevel().setDayTime(time);
-                    double feet = p.getY();
-                    List<Double> heights = new ArrayList<>();
-                    for (Recorder.Shot shot : gun.shots) {
-                        double along = Math.abs(p.getZ() - shot.from().z) / Math.abs(shot.aim().z);
-                        heights.add(shot.from().y + shot.aim().y * along - feet);
-                    }
                     TestPlayers.leave(p);
-                    double mean = heights.stream().mapToDouble(Double::doubleValue).average().orElse(0);
-                    h.assertTrue(mean > 1.1 && heights.stream().allMatch(y -> y > 0.65), "it aimed at heights " + heights);
+                    List<Marksmanship.Part> parts = gun.shots.stream().map(Recorder.Shot::part).toList();
+                    h.assertTrue(parts.stream().allMatch(part -> part == Marksmanship.Part.HEAD), "it aimed at " + parts);
                 })
                 .thenSucceed();
     }
@@ -386,7 +384,7 @@ public final class SensesGameTests {
             @Override
             public boolean fire(Bandit by, Vec3 aim, double distance) {
                 Recorder gun = GUNS.get(by);
-                if (gun != null) gun.shots.add(new Shot(by.getEyePosition(), aim));
+                if (gun != null) gun.shots.add(new Shot(by.getEyePosition(), aim, by.hands().aimingAt()));
                 return true;
             }
 
@@ -403,7 +401,7 @@ public final class SensesGameTests {
             Firearms.register(stack -> stack.is(ITEM) ? BY_BANDIT : null);
         }
 
-        record Shot(Vec3 from, Vec3 aim) {}
+        record Shot(Vec3 from, Vec3 aim, Marksmanship.Part part) {}
 
         final List<Shot> shots = new ArrayList<>();
 
