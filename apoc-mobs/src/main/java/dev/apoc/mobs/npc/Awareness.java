@@ -75,6 +75,9 @@ public final class Awareness {
         }
     }
 
+    /** What hides one ({@link Concealment}); tests put their own in its place. */
+    private static java.util.function.ToDoubleFunction<LivingEntity> concealment = Concealment::of;
+
     private final Mob self;
     private final Map<LivingEntity, Float> noticing = new IdentityHashMap<>();
     private final Map<LivingEntity, Sighting> known = new IdentityHashMap<>();
@@ -236,7 +239,7 @@ public final class Awareness {
         if (e.isSprinting()) seconds *= m.sprinting();
         seconds *= lamp ? m.lampNotice() : dark ? m.darkNotice() : 1;
         if (points < LOOKED_AT.length) seconds *= m.partial();
-        if (e.isCrouching() || still) seconds *= 1 + Concealment.of(e) * m.concealment();
+        if (e.isCrouching() || still) seconds *= 1 + concealment.applyAsDouble(e) * m.concealment();
         return new View(points / (float) LOOKED_AT.length, seconds, dark || hazy || points < LOOKED_AT.length);
     }
 
@@ -302,6 +305,13 @@ public final class Awareness {
             if ((box.contains(from) || box.clip(from, to).isPresent()) && past.add(p.getId())) suppression = Math.min(1, suppression + PAST);
         }
         if (past.size() > 64) past.clear();
+    }
+
+    /** For tests: what hides one, in place of {@link Concealment}. Returns what it replaced, to put back. */
+    public static java.util.function.ToDoubleFunction<LivingEntity> setConcealmentForTests(java.util.function.ToDoubleFunction<LivingEntity> test) {
+        java.util.function.ToDoubleFunction<LivingEntity> was = concealment;
+        concealment = test;
+        return was;
     }
 
     /** For tests and commands: how suppressed it is. */
