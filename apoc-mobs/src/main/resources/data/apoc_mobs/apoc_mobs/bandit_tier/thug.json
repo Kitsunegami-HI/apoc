@@ -6,6 +6,9 @@
   "armor": [
     {"weight": 4},
     {"weight": 2, "chest": "minecraft:leather_chestplate"},
-    {"weight": 1, "head": "minecraft:leather_helmet", "chest": "minecraft:leather_chestplate"}
+    {"weight": 1, "head": "minecraft:leather_helmet", "chest": "minecraft:leather_chestplate"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:tactical_cap"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:backwards_cap"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:ushanka_hat"}
   ]
 }

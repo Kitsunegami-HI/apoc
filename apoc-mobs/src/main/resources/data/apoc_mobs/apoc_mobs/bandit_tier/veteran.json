@@ -15,6 +15,12 @@
       "feet": "minecraft:iron_boots"
     },
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 7, "head": "apoc_guns:kevlar_helmet", "chest": "apoc_guns:police_vest"},
-    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:steel_helmet", "chest": "apoc_guns:soft_vest"}
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:steel_helmet", "chest": "apoc_guns:soft_vest"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 3, "head": "apoc_guns:6b47_helmet", "chest": "apoc_guns:6b23_armor"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:press_helmet", "chest": "apoc_guns:press_vest"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:mich_helmet", "chest": "apoc_guns:jpc_carrier"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:zsh_helmet", "chest": "apoc_guns:6b45_armor"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:red_beret", "chest": "apoc_guns:plate_carrier"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:ghillie_woodland_hood", "chest": "apoc_guns:ghillie_woodland_jacket", "legs": "apoc_guns:ghillie_woodland_pants", "feet": "apoc_guns:ghillie_woodland_boots"}
   ]
 }

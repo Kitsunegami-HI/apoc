@@ -19,6 +19,152 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:recovery_compass"}},
       "limit": 1,
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "idea_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:idea_rig"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "type56_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:type56_rig"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "scav_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:scav_vest"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "high_vis_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:high_vis_vest"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "daypack",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:daypack"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "bank_robber_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:bank_robber_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "lifchik_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:lifchik_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "police_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:police_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "tarzan_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tarzan_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "face_cloth",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:face_cloth"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "balaclava",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:balaclava"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "shemagh",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:shemagh"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "neoprene_mask",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:neoprene_mask"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "hockey_mask",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:hockey_mask"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "gp5_gas_mask",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:gp5_gas_mask"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "welding_goggles",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:welding_goggles"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "aviator_glasses",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:aviator_glasses"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "round_glasses",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:round_glasses"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "face_cloth_skull",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:face_cloth", "components": {"apoc_gear:pattern": "skull"}}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "balaclava_ghost",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:balaclava", "components": {"apoc_gear:pattern": "ghost"}}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "hockey_mask_rust",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:hockey_mask", "components": {"apoc_gear:pattern": "rust"}}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:scavengers", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ushanka_hat",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ushanka_hat"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "backwards_cap",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:backwards_cap"}},
+      "category": "armor"
     }
   ]
 }
