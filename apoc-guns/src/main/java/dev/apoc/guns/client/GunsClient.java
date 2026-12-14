@@ -48,6 +48,8 @@ public final class GunsClient {
     public GunsClient(IEventBus modBus) {
         GunHud.register(modBus);
         BenchRenderer.register(modBus);
+        modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) ->
+                event.registerEntityRenderer(dev.apoc.guns.throwable.Grenades.THROWN.get(), net.minecraft.client.renderer.entity.ThrownItemRenderer::new));
         modBus.addListener(ArmourModels::registerLayers);
         modBus.addListener(ArmourModels::registerExtensions);
         modBus.addListener((RegisterItemDecorationsEvent event) -> event.register(ModItems.AMMO.get(), GunsClient::mark));

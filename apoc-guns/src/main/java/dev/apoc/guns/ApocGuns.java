@@ -19,6 +19,7 @@ import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
+import dev.apoc.guns.throwable.Grenades;
 import dev.apoc.guns.wear.Jams;
 import dev.apoc.guns.wear.Repairs;
 import dev.apoc.guns.wear.Wear;
@@ -177,6 +178,8 @@ public final class ApocGuns {
                 .icon(() -> Loads.ammunition(ResourceLocation.fromNamespaceAndPath("tacz", "556x45"), Round.of(id("armor_piercing")), 1))
                 .displayItems((parameters, out) -> {
                     BENCHES.values().forEach(out::accept);
+                    out.accept(Grenades.FRAG);
+                    out.accept(Grenades.FLASHBANG);
                     Magazines.capacities().all().stream().sorted(Comparator.comparing(m -> m.family().ammo() + m.family().kind() + m.size().ordinal()))
                             .forEach(m -> out.accept(MagazineItem.of(m, Rounds.ordinary(Magazines.capacities().holds(m)))));
                     RoundTypes.all().keySet().stream().sorted().forEach(round -> out.acceptAll(Loads.allOf(round)));
@@ -204,6 +207,7 @@ public final class ApocGuns {
         MENUS.register(modBus);
         ArmourItem.register(modBus);
         ITEMS.register(modBus);
+        Grenades.register(modBus);
         SOUNDS.register(modBus);
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
