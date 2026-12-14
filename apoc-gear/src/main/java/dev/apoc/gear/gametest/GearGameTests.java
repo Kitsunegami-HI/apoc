@@ -225,6 +225,16 @@ public final class GearGameTests {
         } finally {
             leave(player);
         }
+        withRows(1, () -> {
+            ServerPlayer another = player(h);
+            try {
+                another.getInventory().setItem(20, full.copy());
+                Wearing.tidy(another);
+                h.assertTrue(another.getInventory().getItem(20).isEmpty() && Carrier.full(Gear.of(another).get(GearSlot.RIG)), "a full rig in a locked slot was not put on");
+            } finally {
+                leave(another);
+            }
+        });
         h.succeed();
     }
 
