@@ -1,6 +1,7 @@
 package dev.apoc.medical.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import dev.apoc.lib.event.InventoryButtonsEvent;
 import dev.apoc.medical.ApocMedical;
 import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.downed.Downed;
@@ -73,6 +74,16 @@ public final class MedicalKeys {
     @SubscribeEvent
     static void addButton(ScreenEvent.Init.Post event) {
         if (event.getScreen() instanceof InventoryScreen inventory) event.addListener(new InventoryButton(inventory));
+    }
+
+    /** On apoc-gear's inventory screen, which takes the vanilla one's place, the same button (lib 1.17.0). */
+    @SubscribeEvent
+    static void addToGear(InventoryButtonsEvent event) {
+        event.add(new ItemStack(MedicalItems.BANDAGE.get()), Component.translatable("apoc_medical.screen.title"), () -> {
+            Minecraft mc = Minecraft.getInstance();
+            mc.player.closeContainer();
+            open(mc, mc.player);
+        });
     }
 
     /** In the recipe book button's row, one place over: apoc-raid's secure box has the first. */

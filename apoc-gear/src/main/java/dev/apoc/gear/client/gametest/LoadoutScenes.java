@@ -1,0 +1,255 @@
+package dev.apoc.gear.client.gametest;
+
+import com.mojang.authlib.GameProfile;
+import com.mojang.datafixers.util.Pair;
+import com.mojang.logging.LogUtils;
+import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Carrier;
+import dev.apoc.gear.CarrierInventory;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearConfig;
+import dev.apoc.gear.GearSlot;
+import dev.apoc.gear.client.LoadoutScreen;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.player.ChatVisiblity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
+import net.minecraft.world.scores.Team;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import org.slf4j.Logger;
+
+/**
+ * Development only (not in the jar): {@code ./gradlew :apoc-gear:runClient -PgearScenes=loadout}, in a flat world, in
+ * Chinese. The two rigs worn by four players, bare and over a chestplate, from the front and behind; then the inventory
+ * screen with one row open, empty, and with a rig, a backpack (a rig made one: there is no backpack of our own yet)
+ * and things in them. Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
+ */
+@EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
+public final class LoadoutScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = "loadout".equals(System.getProperty("apoc.gear.scenes"));
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final double GROUND = -60;
+
+    private enum Stage { TITLE, LANGUAGE, LOADING, FRONT, BACK, CLOSE, SCREEN_EMPTY, SCREEN_FULL, DONE }
+
+    private static Stage stage = Stage.TITLE;
+    private static int ticks;
+
+    private LoadoutScenes() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
+        ticks++;
+        switch (stage) {
+            case TITLE -> {
+                if (MC.screen instanceof AccessibilityOnboardingScreen) {
+                    MC.options.onboardAccessibility = false;
+                    MC.options.save();
+                    MC.setScreen(new TitleScreen());
+                } else if (MC.screen instanceof TitleScreen) {
+                    MC.getLanguageManager().setSelected("zh_cn");
+                    MC.reloadResourcePacks();
+                    next(Stage.LANGUAGE);
+                }
+            }
+            case LANGUAGE -> {
+                if (ticks < 5 || MC.getOverlay() != null || !(MC.screen instanceof TitleScreen)) return;
+                MC.getWindow().setWindowed(1280, 800);
+                MC.options.guiScale().set(3);
+                MC.resizeDisplay();
+                createWorld();
+                next(Stage.LOADING);
+            }
+            case LOADING -> {
+                if (MC.player == null || MC.getSingleplayerServer() == null) return;
+                MC.getTutorial().setStep(TutorialSteps.NONE);
+                MC.options.pauseOnLostFocus = false;
+                MC.options.hideGui = true;
+                onServer(LoadoutScenes::dress);
+                onServer(p -> stand(p, 0, -1.5, 0, 8));
+                next(Stage.FRONT);
+            }
+            case FRONT -> {
+                if (ticks < 80) return;
+                grab("front");
+                onServer(p -> stand(p, 0, 8.5, 180, 8));
+                next(Stage.BACK);
+            }
+            case BACK -> {
+                if (ticks < 40) return;
+                grab("back");
+                onServer(p -> stand(p, -1.6, 1.4, 0, 20));
+                next(Stage.CLOSE);
+            }
+            case CLOSE -> {
+                if (ticks < 40) return;
+                grab("close");
+                MC.options.hideGui = false;
+                onServer(p -> {
+                    GearConfig.openRows(1);
+                    p.setGameMode(GameType.SURVIVAL);
+                    stand(p, 0, -8, 0, 0);
+                });
+                next(Stage.SCREEN_EMPTY);
+            }
+            case SCREEN_EMPTY -> {
+                if (ticks == 20) MC.setScreen(new InventoryScreen(MC.player));
+                if (ticks < 40 || !(MC.screen instanceof LoadoutScreen)) return;
+                grab("screen_empty");
+                MC.player.closeContainer();
+                onServer(LoadoutScenes::fill);
+                next(Stage.SCREEN_FULL);
+            }
+            case SCREEN_FULL -> {
+                if (ticks == 20) MC.setScreen(new InventoryScreen(MC.player));
+                if (ticks < 40 || !(MC.screen instanceof LoadoutScreen)) return;
+                grab("screen_full");
+                next(Stage.DONE);
+                onServer(p -> MC.execute(() -> {
+                    LOG.info("apoc-gear loadout scenes done: pictures in {}", MC.gameDirectory.toPath().resolve("screenshots"));
+                    MC.stop();
+                }));
+            }
+            default -> {}
+        }
+    }
+
+    /** Noon; four players facing north: each rig bare, then over an iron and a diamond chestplate. */
+    private static void dress(ServerPlayer viewer) {
+        ServerLevel level = viewer.serverLevel();
+        level.setDayTime(6000);
+        Scoreboard board = level.getScoreboard();
+        PlayerTeam team = board.getPlayerTeam("gear_scenes");
+        if (team == null) team = board.addPlayerTeam("gear_scenes");
+        team.setNameTagVisibility(Team.Visibility.NEVER);
+        board.addPlayerToTeam(viewer.getScoreboardName(), team);
+        ItemStack[] rigs = {ApocGear.TYPE56_RIG.toStack(), ApocGear.D3CRM_RIG.toStack(), ApocGear.TYPE56_RIG.toStack(), ApocGear.D3CRM_RIG.toStack()};
+        ItemStack[] chests = {ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.DIAMOND_CHESTPLATE)};
+        for (int i = 0; i < 4; i++) {
+            ServerPlayer mannequin = mannequin(level, i, -2.25 + i * 1.5, 3.5, 180);
+            board.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            mannequin.setItemSlot(EquipmentSlot.CHEST, chests[i]);
+            // The mannequins' own connections send nothing: the viewer is told what they wear.
+            viewer.connection.send(new ClientboundSetEquipmentPacket(mannequin.getId(), List.of(Pair.of(EquipmentSlot.CHEST, chests[i].copy()))));
+            Gear.of(mannequin).set(GearSlot.RIG, rigs[i]);
+        }
+    }
+
+    /** What the viewer wears and carries for the full screen. */
+    private static void fill(ServerPlayer viewer) {
+        Gear gear = Gear.of(viewer);
+        gear.set(GearSlot.RIG, ApocGear.D3CRM_RIG.toStack());
+        ItemStack bag = ApocGear.TYPE56_RIG.toStack();
+        bag.set(ApocGear.CARRIER.get(), new Carrier(Carrier.Kind.BACKPACK, 18));
+        gear.set(GearSlot.BACKPACK, bag);
+        CarrierInventory rig = gear.carrier(Carrier.Kind.RIG);
+        rig.setStackInSlot(0, new ItemStack(Items.ARROW, 32));
+        rig.setStackInSlot(1, new ItemStack(Items.ARROW, 32));
+        rig.setStackInSlot(4, new ItemStack(Items.GOLDEN_APPLE, 2));
+        CarrierInventory pack = gear.carrier(Carrier.Kind.BACKPACK);
+        pack.setStackInSlot(0, new ItemStack(Items.BREAD, 12));
+        pack.setStackInSlot(1, new ItemStack(Items.TORCH, 40));
+        pack.setStackInSlot(9, new ItemStack(Items.IRON_INGOT, 7));
+        viewer.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        viewer.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        viewer.getInventory().setItem(0, new ItemStack(Items.IRON_SWORD));
+        viewer.getInventory().setItem(1, new ItemStack(Items.BOW));
+        viewer.getInventory().setItem(9, new ItemStack(Items.COOKED_BEEF, 8));
+    }
+
+    private static ServerPlayer mannequin(ServerLevel level, int index, double x, double z, float yaw) {
+        ClientInformation skin = new ClientInformation("en_us", 2, ChatVisiblity.FULL, true, 127, HumanoidArm.RIGHT, false, false);
+        GameProfile profile = new GameProfile(UUID.nameUUIDFromBytes(("gear_scene_" + index).getBytes()), "gear_" + index);
+        ServerPlayer player = new ServerPlayer(level.getServer(), level, profile, skin);
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        NetworkRegistry.configureMockConnection(connection);
+        level.getServer().getPlayerList().placeNewPlayer(connection, player, new CommonListenerCookie(profile, 0, skin, false));
+        player.setGameMode(GameType.CREATIVE);
+        player.teleportTo(level, x, GROUND, z, yaw, 0);
+        player.setYHeadRot(yaw);
+        player.setYBodyRot(yaw);
+        return player;
+    }
+
+    private static void stand(ServerPlayer player, double x, double z, float yaw, float pitch) {
+        player.getAbilities().flying = true;
+        player.onUpdateAbilities();
+        player.teleportTo(player.serverLevel(), x, GROUND + 0.5, z, yaw, pitch);
+    }
+
+    private static void next(Stage to) {
+        stage = to;
+        ticks = 0;
+        LOG.info("apoc-gear loadout scenes: {}", to);
+    }
+
+    private static void grab(String shot) {
+        String name = "apoc-gear-loadout_" + shot + ".png";
+        Screenshot.grab(MC.gameDirectory, name, MC.getMainRenderTarget(), m -> LOG.info("apoc-gear loadout scene {}: {}", name, m.getString()));
+    }
+
+    private static void onServer(Consumer<ServerPlayer> act) {
+        MinecraftServer server = MC.getSingleplayerServer();
+        server.execute(() -> act.accept(server.getPlayerList().getPlayers().getFirst()));
+    }
+
+    private static void createWorld() {
+        Path saves = MC.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, "apoc-gear-loadout", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the scene world in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+        ResourceKey<WorldPreset> preset = WorldPresets.FLAT;
+        MC.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}

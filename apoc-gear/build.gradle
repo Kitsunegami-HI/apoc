@@ -1,0 +1,17 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// -PgearScenes: the client photographs the inventory screen and the rigs worn, and quits (see
+// dev.apoc.gear.client.gametest.LoadoutScenes).
+neoForge {
+    runs {
+        client {
+            if (project.hasProperty('gearScenes')) systemProperty 'apoc.gear.scenes', project.property('gearScenes').toString()
+        }
+    }
+}

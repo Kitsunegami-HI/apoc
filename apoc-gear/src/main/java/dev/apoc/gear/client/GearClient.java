@@ -1,0 +1,54 @@
+package dev.apoc.gear.client;
+
+import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.loadout.LoadoutMenu;
+import dev.apoc.gear.loadout.LoadoutPackets;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** The inventory screen in vanilla's place, and the rig drawn on players. */
+@EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
+public final class GearClient {
+    private GearClient() {}
+
+    @SubscribeEvent
+    static void screens(RegisterMenuScreensEvent event) {
+        event.register(LoadoutMenu.TYPE.get(), LoadoutScreen::new);
+    }
+
+    /**
+     * Vanilla's inventory screen, about to open (the inventory key, or a screen going back to it): the server is asked to
+     * open ours instead. Not in creative mode, whose own inventory vanilla's gives way to; not on a server without
+     * apoc-gear.
+     */
+    @SubscribeEvent
+    static void opening(ScreenEvent.Opening event) {
+        if (event.getNewScreen() == null || event.getNewScreen().getClass() != InventoryScreen.class) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc.getConnection();
+        if (mc.player == null || mc.gameMode == null || mc.gameMode.hasInfiniteItems() || connection == null || !connection.hasChannel(LoadoutPackets.Open.TYPE)) return;
+        event.setCanceled(true);
+        PacketDistributor.sendToServer(LoadoutPackets.Open.INSTANCE);
+    }
+
+    @SubscribeEvent
+    static void layerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (String name : GearModels.LAYERS) event.registerLayerDefinition(RigLayer.layer(name), () -> GearModels.createLayer(name));
+    }
+
+    @SubscribeEvent
+    static void addLayers(EntityRenderersEvent.AddLayers event) {
+        event.getSkins().forEach(skin -> {
+            if (event.getSkin(skin) instanceof PlayerRenderer player) player.addLayer(new RigLayer<>(player, event.getEntityModels()));
+        });
+    }
+}

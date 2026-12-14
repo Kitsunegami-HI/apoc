@@ -105,7 +105,7 @@ public final class MagazineGameTests {
         h.assertTrue(!s.item.canReload(s.player, s.gun), "it can be reloaded");
         reload(s);
         h.assertTrue(s.count() == 3 && s.player.getInventory().getItem(9).getCount() == 60, "it took what it should not: " + s.count());
-        h.assertTrue(Magazines.spare(s.player.getInventory(), s.gun) == 1, "to it there are " + Magazines.spare(s.player.getInventory(), s.gun) + " with anything in them");
+        h.assertTrue(Magazines.spare(s.player, s.gun) == 1, "to it there are " + Magazines.spare(s.player, s.gun) + " with anything in them");
         s.leave();
     }
 

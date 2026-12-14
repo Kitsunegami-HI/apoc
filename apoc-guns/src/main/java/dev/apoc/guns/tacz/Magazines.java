@@ -28,7 +28,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -150,13 +149,18 @@ public final class Magazines {
         return best;
     }
 
-    /** How many magazines for {@code gun} there are in {@code inventory} with anything in them; -1 if it takes none. */
-    public static int spare(Inventory inventory, ItemStack gun) {
+    /**
+     * How many magazines for {@code gun} {@code holder} has to hand with anything in them; -1 if it takes none. To hand is
+     * where a reload looks: its item handler (the inventory; with apoc-gear, the chest rig too).
+     */
+    public static int spare(LivingEntity holder, ItemStack gun) {
         Magazine.Family family = family(gun);
+        IItemHandler from = holder.getCapability(Capabilities.ItemHandler.ENTITY);
         if (family == null) return -1;
+        if (from == null) return 0;
         int spare = 0;
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
+        for (int i = 0; i < from.getSlots(); i++) {
+            ItemStack stack = from.getStackInSlot(i);
             if (fits(stack, family) && MagazineItem.in(stack).size() > 0) spare++;
         }
         return spare;

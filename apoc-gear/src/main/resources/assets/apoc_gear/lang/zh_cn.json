@@ -1,0 +1,16 @@
+{
+  "itemGroup.apoc_gear.gear": "装备",
+  "item.apoc_gear.type56_rig": "56 式胸挂",
+  "item.apoc_gear.d3crm_rig": "D3CRM 战术胸挂",
+  "apoc_gear.carrier.rig": "胸挂，%s 格",
+  "apoc_gear.carrier.backpack": "背包，%s 格",
+  "apoc_gear.carrier.holds": "装着 %s 样东西：只能穿在身上",
+  "apoc_gear.loadout": "装备栏",
+  "apoc_gear.loadout.rig": "胸挂",
+  "apoc_gear.loadout.no_rig": "没穿胸挂",
+  "apoc_gear.loadout.secure": "安全箱",
+  "apoc_gear.loadout.backpack": "背包",
+  "apoc_gear.loadout.no_backpack": "没背背包",
+  "apoc_gear.sort": "整理",
+  "apoc_gear.sort.tooltip": "整理背包和胸挂：同样的东西并成一组，按种类排好"
+}
