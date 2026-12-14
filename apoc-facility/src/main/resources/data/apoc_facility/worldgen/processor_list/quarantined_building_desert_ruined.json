@@ -1,0 +1,23 @@
+{
+  "processors": [
+    {
+      "processor_type": "apoc_facility:plain_doors",
+      "chance": 0.7,
+      "door": "minecraft:acacia_door"
+    },
+    {
+      "processor_type": "apoc_facility:ruin",
+      "breaches": 4
+    },
+    {
+      "processor_type": "apoc_facility:other_mods",
+      "blocks": [
+        {"at": [24, 2, 15], "state": {"Name": "apoc_raid:spawn_marker"}},
+        {"at": [13, 8, 17], "state": {"Name": "apoc_raid:spawn_marker"}},
+        {"at": [23, 8, 18], "state": {"Name": "apoc_raid:spawn_marker"}},
+        {"at": [11, 8, 22], "state": {"Name": "apoc_medical:folding_surgery_bed", "Properties": {"facing": "south", "part": "head"}}},
+        {"at": [11, 8, 21], "state": {"Name": "apoc_medical:folding_surgery_bed", "Properties": {"facing": "south", "part": "foot"}}}
+      ]
+    }
+  ]
+}
