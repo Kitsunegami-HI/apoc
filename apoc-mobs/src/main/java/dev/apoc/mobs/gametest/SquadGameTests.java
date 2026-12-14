@@ -50,6 +50,7 @@ public final class SquadGameTests {
 
     static Bandit armed(GameTestHelper h, Vec3 at, ResourceLocation tier, boolean ai) {
         Bandit b = BanditGameTests.bandit(h, at, tier);
+        b.setPersistenceRequired(); // with no player near, it would be gone
         SensesGameTests.Recorder.give(b);
         b.tick(); // takes up the gun in its hand
         b.setNoAi(!ai);
@@ -138,7 +139,7 @@ public final class SquadGameTests {
         return Math.toDegrees(Math.acos(a.normalize().dot(b.normalize())));
     }
 
-    /** Sent round, it goes round the wall they hide behind till it sees them. */
+    /** Sent round, it goes round the wall they hide behind till it sees them, about going round all the way. */
     @GameTest(template = MobsGameTests.ARENA, batch = "squad-flank", timeoutTicks = 300)
     public static void itGoesRound(GameTestHelper h) {
         for (int x = 4; x <= 12; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 8), Blocks.STONE);
@@ -150,6 +151,13 @@ public final class SquadGameTests {
         h.getLevel().setDayTime(NOON);
         List.of(lead, mate, goer).forEach(b -> b.setTarget(p));
         Squad.command(lead, Squad.members(lead));
+        boolean[] going = {false}, stopped = {false};
+        h.onEachTick(() -> {
+            if (goer.isNoAi()) return;
+            boolean round = goer.brain().intent() == Brain.Intent.FLANK;
+            if (round) going[0] = true;
+            else if (going[0] && !goer.awareness().inSight(p)) stopped[0] = true;
+        });
         h.startSequence()
                 .thenIdle(65)
                 .thenExecute(() -> {
@@ -162,6 +170,7 @@ public final class SquadGameTests {
                 .thenExecute(() -> {
                     h.getLevel().setDayTime(time);
                     TestPlayers.leave(p);
+                    h.assertTrue(going[0] && !stopped[0], "it did not go round till it saw them");
                 })
                 .thenSucceed();
     }
