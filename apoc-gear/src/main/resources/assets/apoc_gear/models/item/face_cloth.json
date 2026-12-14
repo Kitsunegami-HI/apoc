@@ -9,6 +9,18 @@
         "apoc_gear:pattern": 1
       },
       "model": "apoc_gear:item/face_cloth_skull"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 2
+      },
+      "model": "apoc_gear:item/face_cloth_olive"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 3
+      },
+      "model": "apoc_gear:item/face_cloth_camo"
     }
   ]
 }

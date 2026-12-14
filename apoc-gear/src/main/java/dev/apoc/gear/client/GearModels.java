@@ -19,12 +19,14 @@ import net.minecraft.core.Direction;
  */
 public final class GearModels {
     /** Every layer, by name; a pattern is another sheet on the same layer. */
-    public static final Set<String> LAYERS = Set.of("type56_rig", "type56_rig_over", "type56_rig_heavy", "type56_rig_bulky", "idea_rig", "idea_rig_over", "idea_rig_heavy", "idea_rig_bulky", "bank_robber_rig", "bank_robber_rig_over", "bank_robber_rig_heavy", "bank_robber_rig_bulky", "high_vis_vest", "high_vis_vest_over", "high_vis_vest_heavy", "high_vis_vest_bulky", "scav_vest", "scav_vest_over", "scav_vest_heavy", "scav_vest_bulky", "lifchik_rig", "lifchik_rig_over", "lifchik_rig_heavy", "lifchik_rig_bulky", "police_rig", "police_rig_over", "police_rig_heavy", "police_rig_bulky", "d3crm_rig", "d3crm_rig_over", "d3crm_rig_heavy", "d3crm_rig_bulky", "tarzan_rig", "tarzan_rig_over", "tarzan_rig_heavy", "tarzan_rig_bulky", "rrv_rig", "rrv_rig_over", "rrv_rig_heavy", "rrv_rig_bulky", "6sh117_rig", "6sh117_rig_over", "6sh117_rig_heavy", "6sh117_rig_bulky", "lbt1961_rig", "lbt1961_rig_over", "lbt1961_rig_heavy", "lbt1961_rig_bulky", "smersh_rig", "smersh_rig_over", "smersh_rig_heavy", "smersh_rig_bulky", "alpha_rig", "alpha_rig_over", "alpha_rig_heavy", "alpha_rig_bulky", "daypack", "daypack_over", "daypack_heavy", "daypack_bulky", "hiking_pack", "hiking_pack_over", "hiking_pack_heavy", "hiking_pack_bulky", "face_cloth", "half_respirator", "gas_mask", "tactical_goggles", "shooting_glasses");
+    public static final Set<String> LAYERS = Set.of("type56_rig", "type56_rig_over", "type56_rig_heavy", "type56_rig_bulky", "idea_rig", "idea_rig_over", "idea_rig_heavy", "idea_rig_bulky", "bank_robber_rig", "bank_robber_rig_over", "bank_robber_rig_heavy", "bank_robber_rig_bulky", "high_vis_vest", "high_vis_vest_over", "high_vis_vest_heavy", "high_vis_vest_bulky", "scav_vest", "scav_vest_over", "scav_vest_heavy", "scav_vest_bulky", "lifchik_rig", "lifchik_rig_over", "lifchik_rig_heavy", "lifchik_rig_bulky", "police_rig", "police_rig_over", "police_rig_heavy", "police_rig_bulky", "d3crm_rig", "d3crm_rig_over", "d3crm_rig_heavy", "d3crm_rig_bulky", "tarzan_rig", "tarzan_rig_over", "tarzan_rig_heavy", "tarzan_rig_bulky", "rrv_rig", "rrv_rig_over", "rrv_rig_heavy", "rrv_rig_bulky", "6sh117_rig", "6sh117_rig_over", "6sh117_rig_heavy", "6sh117_rig_bulky", "lbt1961_rig", "lbt1961_rig_over", "lbt1961_rig_heavy", "lbt1961_rig_bulky", "smersh_rig", "smersh_rig_over", "smersh_rig_heavy", "smersh_rig_bulky", "alpha_rig", "alpha_rig_over", "alpha_rig_heavy", "alpha_rig_bulky", "daypack", "daypack_over", "daypack_heavy", "daypack_bulky", "hiking_pack", "hiking_pack_over", "hiking_pack_heavy", "hiking_pack_bulky", "face_cloth", "balaclava", "shemagh", "neoprene_mask", "half_respirator", "tactical_respirator", "hockey_mask", "gas_mask", "gp5_gas_mask", "m50_gas_mask", "tactical_goggles", "welding_goggles", "shooting_glasses", "ballistic_sunglasses", "aviator_glasses", "round_glasses");
     /** Sheets with an emissive {@code _glow.png} full-bright mask overlay. */
     public static final Set<String> GLOWS = Set.of("high_vis_vest", "high_vis_vest_over", "high_vis_vest_heavy", "high_vis_vest_bulky");
     public static final int SIZE = 128;
 
     private static final Set<Direction> SIDES = EnumSet.of(Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH);
+    private static final Set<Direction> FRONT = EnumSet.of(Direction.NORTH);
+    private static final Set<Direction> BACK = EnumSet.of(Direction.SOUTH);
 
     private GearModels() {}
 
@@ -104,10 +106,21 @@ public final class GearModels {
             case "hiking_pack_heavy" -> build_hiking_pack_heavy(head, body);
             case "hiking_pack_bulky" -> build_hiking_pack_bulky(head, body);
             case "face_cloth" -> build_face_cloth(head, body);
+            case "balaclava" -> build_balaclava(head, body);
+            case "shemagh" -> build_shemagh(head, body);
+            case "neoprene_mask" -> build_neoprene_mask(head, body);
             case "half_respirator" -> build_half_respirator(head, body);
+            case "tactical_respirator" -> build_tactical_respirator(head, body);
+            case "hockey_mask" -> build_hockey_mask(head, body);
             case "gas_mask" -> build_gas_mask(head, body);
+            case "gp5_gas_mask" -> build_gp5_gas_mask(head, body);
+            case "m50_gas_mask" -> build_m50_gas_mask(head, body);
             case "tactical_goggles" -> build_tactical_goggles(head, body);
+            case "welding_goggles" -> build_welding_goggles(head, body);
             case "shooting_glasses" -> build_shooting_glasses(head, body);
+            case "ballistic_sunglasses" -> build_ballistic_sunglasses(head, body);
+            case "aviator_glasses" -> build_aviator_glasses(head, body);
+            case "round_glasses" -> build_round_glasses(head, body);
             default -> throw new IllegalArgumentException("Unknown gear model: " + name);
         }
         return LayerDefinition.create(mesh, SIZE, SIZE);
@@ -373,19 +386,63 @@ public final class GearModels {
         head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-9.5F, -7F, -9.5F, 19F, 7F, 19F), PartPose.ZERO);
     }
 
+    private static void build_balaclava(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-9F, -17.2F, -9F, 18F, 18F, 18F, new CubeDeformation(0.35F, 0.15F, 0.35F)), PartPose.ZERO);
+    }
+
+    private static void build_shemagh(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-9F, -7F, -9F, 18F, 7.5F, 18F, new CubeDeformation(0.42F, 0.15F, 0.42F)).texOffs(72, 0).addBox(-6.5F, -3.8F, -10.18F, 13F, 6F, 1F), PartPose.ZERO);
+    }
+
+    private static void build_neoprene_mask(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-9F, -6.2F, -9F, 18F, 6.2F, 18F, new CubeDeformation(0.38F, 0.1F, 0.38F)).texOffs(72, 0).addBox(-3.5F, -6.9F, -10.05F, 7F, 5.7F, 1F), PartPose.ZERO);
+    }
+
     private static void build_half_respirator(PartDefinition head, PartDefinition body) {
         head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(76, 0).addBox(-4.5F, -7F, -11.75F, 9F, 6F, 2F).texOffs(98, 0).addBox(4.5F, -5.5F, -12.25F, 3F, 4F, 2F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH)).mirror().addBox(-7.5F, -5.5F, -12.25F, 3F, 4F, 2F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH)).mirror(false).texOffs(0, 0).addBox(-9.5F, -6F, -9.5F, 19F, 1F, 19F), PartPose.ZERO);
+    }
+
+    private static void build_tactical_respirator(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(76, 20).addBox(-4F, -6.4F, -11.2F, 8F, 5.9F, 2F).texOffs(96, 20).addBox(-3F, -5.6F, -13.2F, 6F, 4.4F, 2F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).texOffs(0, 0).addBox(-9.5F, -3F, -9.5F, 19F, 1F, 19F).texOffs(0, 20).addBox(-9.5F, -5.6F, -9.5F, 19F, 1F, 19F), PartPose.ZERO);
+    }
+
+    private static void build_hockey_mask(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 26).addBox(-7F, -13.4F, -11.85F, 14F, 12.8F, 1F).texOffs(30, 26).addBox(6.5F, -12.6F, -11.7F, 2F, 11.2F, 2F).mirror().addBox(-8.5F, -12.6F, -11.7F, 2F, 11.2F, 2F).mirror(false).texOffs(48, 0).addBox(-9F, -6.4F, -9F, 18F, 1.2F, 18F, new CubeDeformation(0.34F, 0F, 0.34F)).texOffs(0, 0).addBox(-1.5F, -17.38F, -11.5F, 3F, 4.58F, 21F), PartPose.ZERO);
     }
 
     private static void build_gas_mask(PartDefinition head, PartDefinition body) {
         head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(78, 0).addBox(-9.5F, -13F, -11.5F, 19F, 13F, 1F).texOffs(18, 21).addBox(-6.5F, -11.5F, -12.5F, 4F, 3.5F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).mirror().addBox(2.5F, -11.5F, -12.5F, 4F, 3.5F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).mirror(false).texOffs(0, 21).addBox(-2.5F, -5.5F, -15.5F, 5F, 5F, 4F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).texOffs(0, 0).addBox(-9.5F, -10F, -10.5F, 19F, 1F, 20F), PartPose.ZERO);
     }
 
+    private static void build_gp5_gas_mask(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-9F, -17.4F, -9F, 18F, 18F, 18F, new CubeDeformation(0.36F, 0.05F, 0.36F)).texOffs(72, 0).addBox(-6.5F, -12.2F, -10.85F, 13F, 7F, 2F).texOffs(0, 36).addBox(-4.5F, -5.8F, -11.3F, 9F, 5.4F, 2F).texOffs(22, 36).addBox(1.2F, -11.8F, -11.85F, 5F, 5F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).mirror().addBox(-6.2F, -11.8F, -11.85F, 5F, 5F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).mirror(false).texOffs(34, 36).addBox(-2F, -5F, -13.3F, 4F, 4F, 2F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).texOffs(102, 0).addBox(-2.5F, -1.4F, -14F, 5F, 4.8F, 4F), PartPose.ZERO);
+    }
+
+    private static void build_m50_gas_mask(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(72, 19).addBox(-8.5F, -12.6F, -11.3F, 17F, 12.4F, 2F).texOffs(0, 38).addBox(-7.5F, -11.4F, -12.3F, 15F, 4.6F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)).texOffs(32, 38).addBox(-2F, -5.6F, -12.6F, 4F, 4F, 1F).texOffs(110, 19).addBox(2.5F, -5.2F, -13.1F, 5F, 4.8F, 3F).mirror().addBox(-7.5F, -5.2F, -13.1F, 5F, 4.8F, 3F).mirror(false).texOffs(0, 0).addBox(-9F, -11.4F, -9F, 18F, 1F, 18F, new CubeDeformation(0.34F, 0F, 0.34F)).texOffs(0, 19).addBox(-9F, -3.2F, -9F, 18F, 1F, 18F, new CubeDeformation(0.34F, 0F, 0.34F)), PartPose.ZERO);
+    }
+
     private static void build_tactical_goggles(PartDefinition head, PartDefinition body) {
         head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-10.5F, -9F, -10.5F, 21F, 2F, 21F).texOffs(84, 0).addBox(-8F, -10.5F, -11.5F, 16F, 4.5F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.NORTH, Direction.EAST)), PartPose.ZERO);
     }
 
+    private static void build_welding_goggles(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(0, 0).addBox(-10.5F, -9F, -10.5F, 21F, 1.8F, 21F).texOffs(0, 23).addBox(-7.5F, -10F, -11.4F, 15F, 3.4F, 1F).texOffs(84, 0).addBox(1.5F, -10.4F, -12.8F, 5F, 4F, 2F).mirror().addBox(-6.5F, -10.4F, -12.8F, 5F, 4F, 2F).mirror(false).texOffs(32, 23).addBox(-2F, -8.8F, -12.2F, 4F, 0.8F, 1F), PartPose.ZERO);
+    }
+
     private static void build_shooting_glasses(PartDefinition head, PartDefinition body) {
         head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(24, 0).addBox(-7.5F, -9F, -10.5F, 15F, 2F, 1F).texOffs(56, 0).addBox(7.5F, -8.5F, -10.5F, 3F, 1F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH)).mirror().addBox(-10.5F, -8.5F, -10.5F, 3F, 1F, 1F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.NORTH, Direction.EAST, Direction.SOUTH)).mirror(false).texOffs(0, 0).addBox(9.5F, -8.5F, -9.5F, 1F, 1F, 11F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.EAST, Direction.SOUTH)).mirror().addBox(-10.5F, -8.5F, -9.5F, 1F, 1F, 11F, EnumSet.of(Direction.DOWN, Direction.UP, Direction.WEST, Direction.EAST, Direction.SOUTH)).mirror(false), PartPose.ZERO);
+    }
+
+    private static void build_ballistic_sunglasses(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(56, 0).addBox(-8F, -9.9F, -10.8F, 16F, 1.1F, 1F).texOffs(24, 0).addBox(-7.5F, -9.1F, -10.6F, 15F, 2.3F, 1F).texOffs(90, 0).addBox(7.8F, -9.3F, -10.55F, 2F, 1.2F, 1F).mirror().addBox(-9.8F, -9.3F, -10.55F, 2F, 1.2F, 1F).mirror(false).texOffs(0, 0).addBox(9.45F, -9F, -9.8F, 1F, 1F, 11F).mirror().addBox(-10.45F, -9F, -9.8F, 1F, 1F, 11F).mirror(false), PartPose.ZERO);
+    }
+
+    private static void build_aviator_glasses(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(38, 0).addBox(-7.5F, -9.6F, -10.55F, 15F, 0.7F, 1F).texOffs(24, 0).addBox(1F, -9.1F, -10.42F, 6F, 2.8F, 1F).mirror().addBox(-7F, -9.1F, -10.42F, 6F, 2.8F, 1F).mirror(false).texOffs(70, 0).addBox(6.8F, -8.95F, -10.5F, 3F, 0.65F, 1F).mirror().addBox(-9.8F, -8.95F, -10.5F, 3F, 0.65F, 1F).mirror(false).texOffs(0, 0).addBox(9.48F, -8.9F, -9.65F, 1F, 0.55F, 11F).mirror().addBox(-10.48F, -8.9F, -9.65F, 1F, 0.55F, 11F).mirror(false), PartPose.ZERO);
+    }
+
+    private static void build_round_glasses(PartDefinition head, PartDefinition body) {
+        head.addOrReplaceChild("shell", CubeListBuilder.create().texOffs(24, 0).addBox(1.1F, -10.4F, -10.42F, 5F, 3.8F, 1F).mirror().addBox(-6.1F, -10.4F, -10.42F, 5F, 3.8F, 1F).mirror(false).texOffs(48, 0).addBox(-2F, -8.8F, -10.52F, 4F, 0.6F, 1F).texOffs(36, 0).addBox(5.3F, -8.75F, -10.5F, 5F, 0.5F, 1F).mirror().addBox(-10.3F, -8.75F, -10.5F, 5F, 0.5F, 1F).mirror(false).texOffs(0, 0).addBox(9.52F, -8.7F, -9.65F, 1F, 0.4F, 11F).mirror().addBox(-10.52F, -8.7F, -9.65F, 1F, 0.4F, 11F).mirror(false), PartPose.ZERO);
     }
 }

@@ -56,6 +56,13 @@ public final class WearableItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         tooltip.add(Component.translatable("apoc_gear.worn." + slot.name().toLowerCase(java.util.Locale.ROOT)).withStyle(ChatFormatting.GRAY));
+        String pattern = Pattern.of(stack);
+        String patternDesc = pattern == null ? null : getDescriptionId() + ".pattern." + pattern + ".desc";
+        if (patternDesc != null && Language.getInstance().has(patternDesc)) {
+            tooltip.add(Component.translatable(patternDesc).withStyle(ChatFormatting.GRAY));
+        } else if (Language.getInstance().has(getDescriptionId() + ".desc")) {
+            tooltip.add(Component.translatable(getDescriptionId() + ".desc").withStyle(ChatFormatting.GRAY));
+        }
         if (stack.is(ApocTags.Items.FITS_UNDER_VISOR)) tooltip.add(Component.translatable("apoc_gear.worn.fits_under").withStyle(ChatFormatting.GRAY));
         if (stack.is(ApocTags.Items.COVERS_EYES)) tooltip.add(Component.translatable("apoc_gear.worn.covers_eyes").withStyle(ChatFormatting.GRAY));
     }

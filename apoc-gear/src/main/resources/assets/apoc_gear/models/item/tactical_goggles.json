@@ -2,5 +2,19 @@
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "apoc_gear:item/tactical_goggles"
-  }
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "apoc_gear:pattern": 1
+      },
+      "model": "apoc_gear:item/tactical_goggles_smoke"
+    },
+    {
+      "predicate": {
+        "apoc_gear:pattern": 2
+      },
+      "model": "apoc_gear:item/tactical_goggles_clear"
+    }
+  ]
 }

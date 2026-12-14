@@ -4,7 +4,9 @@ import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
 import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.GearQuery;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -96,16 +98,62 @@ public final class ApocGear {
 
     /** A cloth over mouth and nose: a little against the ash; goes under a visor. Comes in patterns. */
     public static final DeferredItem<WearableItem> FACE_CLOTH = worn("face_cloth", GearSlot.FACE);
+    /** A knit balaclava hood over head and neck: warm and thin enough for a visor. Comes in patterns. */
+    public static final DeferredItem<WearableItem> BALACLAVA = worn("balaclava", GearSlot.FACE);
+    /** A woven keffiyeh neck-and-face wrap: guards against ash and wind under any helmet. */
+    public static final DeferredItem<WearableItem> SHEMAGH = worn("shemagh", GearSlot.FACE);
+    /** Contoured cold-weather neoprene lower-face mask; slips cleanly under visors. */
+    public static final DeferredItem<WearableItem> NEOPRENE_MASK = worn("neoprene_mask", GearSlot.FACE);
     /** A rubber half mask with two filters: most of the ash. */
     public static final DeferredItem<WearableItem> HALF_RESPIRATOR = worn("half_respirator", GearSlot.FACE);
+    /** Compact front-filter tactical half respirator for spec-ops raids. */
+    public static final DeferredItem<WearableItem> TACTICAL_RESPIRATOR = worn("tactical_respirator", GearSlot.FACE);
+    /** Scav fibreglass or scrap-iron goalie mask: covers the eyes, light ash barrier. */
+    public static final DeferredItem<WearableItem> HOCKEY_MASK = worn("hockey_mask", GearSlot.FACE);
     /** A full-face gas mask: all of it; covers the eyes. */
     public static final DeferredItem<WearableItem> GAS_MASK = worn("gas_mask", GearSlot.FACE);
+    /** Soviet GP-5 full-hood rubber gas mask with round crimped eyepieces; covers the eyes. */
+    public static final DeferredItem<WearableItem> GP5_GAS_MASK = worn("gp5_gas_mask", GearSlot.FACE);
+    /** Spec-ops M50 gas mask with wide panoramic smoked visor and twin cheek filters; covers the eyes. */
+    public static final DeferredItem<WearableItem> M50_GAS_MASK = worn("m50_gas_mask", GearSlot.FACE);
     /** Ballistic goggles. */
     public static final DeferredItem<WearableItem> TACTICAL_GOGGLES = worn("tactical_goggles", GearSlot.EYES);
+    /** Heavy brass-cupped welding goggles over leather strap. */
+    public static final DeferredItem<WearableItem> WELDING_GOGGLES = worn("welding_goggles", GearSlot.EYES);
     /** Shooting glasses: go under a visor or a gas mask. */
     public static final DeferredItem<WearableItem> SHOOTING_GLASSES = worn("shooting_glasses", GearSlot.EYES);
-    /** Every face and eye piece. */
-    public static final List<DeferredItem<WearableItem>> WEARABLES = List.of(FACE_CLOTH, HALF_RESPIRATOR, GAS_MASK, TACTICAL_GOGGLES, SHOOTING_GLASSES);
+    /** Bold half-frame ballistic sunglasses; fit under a visor or a gas mask. */
+    public static final DeferredItem<WearableItem> BALLISTIC_SUNGLASSES = worn("ballistic_sunglasses", GearSlot.EYES);
+    /** Brass-frame double-bridge aviator sunglasses; thin enough for visors and gas masks. */
+    public static final DeferredItem<WearableItem> AVIATOR_GLASSES = worn("aviator_glasses", GearSlot.EYES);
+    /** Small wire-rimmed round sunglasses; thin enough for visors and gas masks. */
+    public static final DeferredItem<WearableItem> ROUND_GLASSES = worn("round_glasses", GearSlot.EYES);
+    /** Every face and eye piece, in display order. */
+    public static final List<DeferredItem<WearableItem>> WEARABLES = List.of(
+            FACE_CLOTH, BALACLAVA, SHEMAGH, NEOPRENE_MASK, HALF_RESPIRATOR, TACTICAL_RESPIRATOR, HOCKEY_MASK,
+            GAS_MASK, GP5_GAS_MASK, M50_GAS_MASK,
+            TACTICAL_GOGGLES, WELDING_GOGGLES, SHOOTING_GLASSES, BALLISTIC_SUNGLASSES, AVIATOR_GLASSES, ROUND_GLASSES);
+    /** Extra patterns per wearable item, in the exact order listed in {@code assets/apoc_gear/patterns/<item>.json}. */
+    public static final Map<DeferredItem<WearableItem>, List<String>> WEARABLE_PATTERNS = Map.of(
+            FACE_CLOTH, List.of("skull", "olive", "camo"),
+            BALACLAVA, List.of("olive", "snow", "ghost", "scav"),
+            SHEMAGH, List.of("olive"),
+            HOCKEY_MASK, List.of("rust"),
+            GP5_GAS_MASK, List.of("black"),
+            TACTICAL_GOGGLES, List.of("smoke", "clear"),
+            BALLISTIC_SUNGLASSES, List.of("tan"));
+
+    /** Every plain and patterned wearable item stack in deterministic display order. */
+    public static List<ItemStack> allWearableStacks() {
+        List<ItemStack> stacks = new ArrayList<>();
+        for (DeferredItem<WearableItem> item : WEARABLES) {
+            stacks.add(item.toStack());
+            for (String pattern : WEARABLE_PATTERNS.getOrDefault(item, List.of())) {
+                stacks.add(Pattern.in(item.toStack(), pattern));
+            }
+        }
+        return List.copyOf(stacks);
+    }
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
@@ -114,8 +162,7 @@ public final class ApocGear {
                 .icon(() -> D3CRM_RIG.toStack())
                 .displayItems((parameters, out) -> {
                     CARRIERS.forEach(out::accept);
-                    WEARABLES.forEach(out::accept);
-                    out.accept(Pattern.in(FACE_CLOTH.toStack(), "skull"));
+                    allWearableStacks().forEach(out::accept);
                 })
                 .build());
     }

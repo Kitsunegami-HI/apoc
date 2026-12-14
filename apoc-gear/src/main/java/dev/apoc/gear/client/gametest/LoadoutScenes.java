@@ -77,7 +77,7 @@ public final class LoadoutScenes {
     private enum Stage {
         TITLE, LANGUAGE, LOADING,
         ROW1_FRONT, ROW1_BACK, ROW2_FRONT, ROW2_BACK, FIT_COMPARE, BACK_CLOSEUP, NIGHT_GLOW,
-        WORN_FRONT, WORN_BACK, WORN_CLOSE, ICONS, SCREEN_EMPTY, SCREEN_FULL,
+        WORN_FRONT, WORN_BACK, WORN_CLOSE, WORN_ROW2_FRONT, WORN_CLOSE_2, ICONS, SCREEN_EMPTY, SCREEN_FULL,
         DONE
     }
 
@@ -167,25 +167,37 @@ public final class LoadoutScenes {
                 grab("night_glow");
                 onServer(p -> {
                     p.serverLevel().setDayTime(6000);
-                    stand(p, 9.75, -1.5, 0, 8);
+                    stand(p, 11.4, -2.6, 0, 12);
                 });
                 next(Stage.WORN_FRONT);
             }
             case WORN_FRONT -> {
                 if (ticks < 40) return;
                 grab("worn_front");
-                onServer(p -> stand(p, 9.75, 8.5, 180, 8));
+                onServer(p -> stand(p, 11.4, 8.8, 180, 10));
                 next(Stage.WORN_BACK);
             }
             case WORN_BACK -> {
                 if (ticks < 40) return;
                 grab("worn_back");
-                onServer(p -> stand(p, 8.5, 1.6, 0, 22));
+                onServer(p -> stand(p, 9.2, 0.6, -12, 16));
                 next(Stage.WORN_CLOSE);
             }
             case WORN_CLOSE -> {
                 if (ticks < 40) return;
                 grab("worn_close");
+                onServer(p -> stand(p, 11.4, 3.8, 0, 12));
+                next(Stage.WORN_ROW2_FRONT);
+            }
+            case WORN_ROW2_FRONT -> {
+                if (ticks < 40) return;
+                grab("worn_row2_front");
+                onServer(p -> stand(p, 13.8, 6.4, -12, 14));
+                next(Stage.WORN_CLOSE_2);
+            }
+            case WORN_CLOSE_2 -> {
+                if (ticks < 40) return;
+                grab("worn_close_2");
                 MC.options.hideGui = false;
                 openIcons();
                 next(Stage.ICONS);
@@ -257,14 +269,28 @@ public final class LoadoutScenes {
             wear(viewer, mannequin, EquipmentSlot.CHEST, compareChests[i]);
             Gear.of(mannequin).set(GearSlot.RIG, compareRigs[i]);
         }
-        // Face and eye pieces and backpacks, bare and over armour, one under a helmet.
+        // 14 mannequins (2 rows of 7) showcasing all 16 face/eye pieces, key patterns, and helmet/rig/pack combos.
         ItemStack[][] worn = {
+                // Row 1 (z = 3.5): light cloth, balaclavas, shemagh, neoprene & half-masks with eyewear
                 {Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"), ApocGear.SHOOTING_GLASSES.toStack(), ApocGear.DAYPACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.BALACLAVA.toStack(), "ghost"), ApocGear.BALLISTIC_SUNGLASSES.toStack(), ItemStack.EMPTY, ApocGear.BANK_ROBBER_RIG.toStack(), ItemStack.EMPTY, new ItemStack(Items.IRON_HELMET)},
+                {Pattern.in(ApocGear.BALACLAVA.toStack(), "scav"), ApocGear.ROUND_GLASSES.toStack(), ApocGear.DAYPACK.toStack(), ApocGear.SCAV_VEST.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.BALACLAVA.toStack(), "olive"), Pattern.in(ApocGear.TACTICAL_GOGGLES.toStack(), "smoke"), ApocGear.HIKING_PACK.toStack(), ApocGear.D3CRM_RIG.toStack(), new ItemStack(Items.IRON_CHESTPLATE), ItemStack.EMPTY},
+                {ApocGear.SHEMAGH.toStack(), Pattern.in(ApocGear.BALLISTIC_SUNGLASSES.toStack(), "tan"), ItemStack.EMPTY, ApocGear.RRV_RIG.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {ApocGear.NEOPRENE_MASK.toStack(), ApocGear.AVIATOR_GLASSES.toStack(), ItemStack.EMPTY, ApocGear.TARZAN_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE), ItemStack.EMPTY},
                 {ApocGear.HALF_RESPIRATOR.toStack(), ApocGear.TACTICAL_GOGGLES.toStack(), ApocGear.HIKING_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY},
+                // Row 2 (z = 9.5): spec-ops respirator, hockey masks, GP-5/M50/standard gas masks & additional eyewear
+                {ApocGear.TACTICAL_RESPIRATOR.toStack(), ApocGear.WELDING_GOGGLES.toStack(), ApocGear.DAYPACK.toStack(), ApocGear.LBT1961_RIG.toStack(), new ItemStack(Items.IRON_CHESTPLATE), ItemStack.EMPTY},
+                {ApocGear.HOCKEY_MASK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ApocGear.IDEA_RIG.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.HOCKEY_MASK.toStack(), "rust"), ApocGear.ROUND_GLASSES.toStack(), ItemStack.EMPTY, ApocGear.SMERSH_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE), ItemStack.EMPTY},
                 {ApocGear.GAS_MASK.toStack(), ApocGear.SHOOTING_GLASSES.toStack(), ApocGear.HIKING_PACK.toStack(), ApocGear.TYPE56_RIG.toStack(), new ItemStack(Items.IRON_CHESTPLATE), ItemStack.EMPTY},
-                {ApocGear.FACE_CLOTH.toStack(), ApocGear.TACTICAL_GOGGLES.toStack(), ApocGear.DAYPACK.toStack(), ApocGear.D3CRM_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.IRON_HELMET)}};
+                {ApocGear.GP5_GAS_MASK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ApocGear.LIFCHIK_RIG.toStack(), ItemStack.EMPTY, ItemStack.EMPTY},
+                {Pattern.in(ApocGear.GP5_GAS_MASK.toStack(), "black"), ItemStack.EMPTY, ItemStack.EMPTY, ApocGear.RIG_6SH117.toStack(), new ItemStack(Items.IRON_CHESTPLATE), ItemStack.EMPTY},
+                {ApocGear.M50_GAS_MASK.toStack(), ItemStack.EMPTY, ApocGear.DAYPACK.toStack(), ApocGear.ALPHA_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.NETHERITE_HELMET)}};
         for (int i = 0; i < worn.length; i++) {
-            ServerPlayer mannequin = mannequin(level, 20 + i, 7.5 + i * 1.5, 3.5, 180);
+            int row = i < 7 ? 0 : 1;
+            int col = i % 7;
+            ServerPlayer mannequin = mannequin(level, 20 + i, 7.5 + col * 1.3, row == 0 ? 3.5 : 9.5, 180);
             board.addPlayerToTeam(mannequin.getScoreboardName(), team);
             wear(viewer, mannequin, EquipmentSlot.CHEST, worn[i][4]);
             wear(viewer, mannequin, EquipmentSlot.HEAD, worn[i][5]);
@@ -284,12 +310,11 @@ public final class LoadoutScenes {
 
     /** Every piece's icon in a chest, the patterns too. */
     private static void openIcons() {
-        net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(27);
+        net.minecraft.world.SimpleContainer box = new net.minecraft.world.SimpleContainer(54);
         int i = 0;
         for (var item : ApocGear.CARRIERS) box.setItem(i++, item.toStack());
-        for (var item : ApocGear.WEARABLES) box.setItem(i++, item.toStack());
-        box.setItem(i, Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"));
-        net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(1010, MC.player.getInventory(), box);
+        for (var stack : ApocGear.allWearableStacks()) box.setItem(i++, stack);
+        net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.sixRows(1010, MC.player.getInventory(), box);
         MC.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, MC.player.getInventory(), net.minecraft.network.chat.Component.literal("装备图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
