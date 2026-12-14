@@ -132,14 +132,8 @@ public class ThrownGrenade extends ThrowableItemProjectile {
         NoiseEvent.post(level, position(), Grenades.FRAG_LOUDNESS, ApocGuns.id("frag_grenade"), thrower);
     }
 
-    /** How much a grenade's fragments hurt: the most at the middle, none at the edge, less for what is in the way. Breaks nothing. */
+    /** How much a grenade's fragments hurt: the most at the middle, none at the edge, less for what is in the way. (No block breaks: the burst does not touch them.) */
     public static final ExplosionDamageCalculator FRAGMENTS = new ExplosionDamageCalculator() {
-        @Override
-        public boolean shouldBlockExplode(Explosion explosion, net.minecraft.world.level.BlockGetter level, net.minecraft.core.BlockPos pos,
-                net.minecraft.world.level.block.state.BlockState state, float power) {
-            return false;
-        }
-
         @Override
         public float getEntityDamageAmount(Explosion explosion, Entity entity) {
             return fragments(explosion.center(), entity);
