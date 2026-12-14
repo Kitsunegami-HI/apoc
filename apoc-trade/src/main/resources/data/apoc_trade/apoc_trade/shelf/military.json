@@ -255,6 +255,12 @@
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "armor_repair_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:armor_repair_kit"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
       "id": "riot_helmet",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:riot_helmet"}},
       "category": "armor"

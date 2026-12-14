@@ -1,131 +1,131 @@
 {
   "apoc_guns:bump_helmet": {
     "class": 2,
-    "points": 26,
+    "points": 52,
     "blunt": 0.44
   },
   "apoc_guns:riot_helmet": {
     "class": 2,
-    "points": 30,
+    "points": 60,
     "blunt": 0.42
   },
   "apoc_guns:steel_helmet": {
     "class": 2,
-    "points": 36,
+    "points": 72,
     "blunt": 0.4
   },
   "apoc_guns:kevlar_helmet": {
     "class": 3,
-    "points": 40,
+    "points": 80,
     "blunt": 0.34
   },
   "apoc_guns:press_helmet": {
     "class": 3,
-    "points": 46,
+    "points": 92,
     "blunt": 0.36
   },
   "apoc_guns:6b47_helmet": {
     "class": 3,
-    "points": 44,
+    "points": 88,
     "blunt": 0.3
   },
   "apoc_guns:combat_helmet": {
     "class": 4,
-    "points": 50,
+    "points": 100,
     "blunt": 0.3
   },
   "apoc_guns:exfil_helmet": {
     "class": 4,
-    "points": 46,
+    "points": 92,
     "blunt": 0.24
   },
   "apoc_guns:mich_helmet": {
     "class": 4,
-    "points": 52,
+    "points": 104,
     "blunt": 0.28
   },
   "apoc_guns:zsh_helmet": {
     "class": 4,
-    "points": 56,
+    "points": 112,
     "blunt": 0.22
   },
   "apoc_guns:bastion_helmet": {
     "class": 5,
-    "points": 45,
+    "points": 90,
     "blunt": 0.16
   },
   "apoc_guns:altyn_helmet": {
     "class": 5,
-    "points": 58,
+    "points": 116,
     "blunt": 0.15
   },
   "apoc_guns:maska_helmet": {
     "class": 5,
-    "points": 64,
+    "points": 128,
     "blunt": 0.2
   },
   "apoc_guns:soft_vest": {
     "class": 2,
-    "points": 40,
+    "points": 80,
     "blunt": 0.4
   },
   "apoc_guns:module_3m": {
     "class": 2,
-    "points": 46,
+    "points": 92,
     "blunt": 0.44,
     "covers": ["chest"]
   },
   "apoc_guns:6b2_vest": {
     "class": 2,
-    "points": 52,
+    "points": 104,
     "blunt": 0.34
   },
   "apoc_guns:police_vest": {
     "class": 3,
-    "points": 55,
+    "points": 110,
     "blunt": 0.35
   },
   "apoc_guns:press_vest": {
     "class": 3,
-    "points": 64,
+    "points": 128,
     "blunt": 0.38
   },
   "apoc_guns:6b23_armor": {
     "class": 3,
-    "points": 68,
+    "points": 136,
     "blunt": 0.26
   },
   "apoc_guns:jpc_carrier": {
     "class": 4,
-    "points": 72,
+    "points": 144,
     "blunt": 0.32,
     "covers": ["chest"]
   },
   "apoc_guns:plate_carrier": {
     "class": 4,
-    "points": 65,
+    "points": 130,
     "blunt": 0.25
   },
   "apoc_guns:6b45_armor": {
     "class": 4,
-    "points": 50,
+    "points": 100,
     "blunt": 0.16
   },
   "apoc_guns:slick_carrier": {
     "class": 5,
-    "points": 76,
+    "points": 152,
     "blunt": 0.28,
     "covers": ["chest"]
   },
   "apoc_guns:iotv_armor": {
     "class": 5,
-    "points": 66,
+    "points": 132,
     "blunt": 0.12,
     "covers": ["chest", "abdomen", "left_arm", "right_arm"]
   },
   "apoc_guns:heavy_armor": {
     "class": 5,
-    "points": 85,
+    "points": 170,
     "blunt": 0.18,
     "covers": ["chest", "abdomen", "left_arm", "right_arm"]
   }

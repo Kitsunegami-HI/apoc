@@ -4,6 +4,7 @@ import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import dev.apoc.guns.armour.ArmourItem;
+import dev.apoc.guns.armour.ArmourKitItem;
 import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.bench.BenchBlockEntity;
 import dev.apoc.guns.bench.BenchMenu;
@@ -160,6 +161,9 @@ public final class ApocGuns {
             armour("ghillie_desert_pants", ArmorItem.Type.LEGGINGS, 0),
             armour("ghillie_desert_boots", ArmorItem.Type.BOOTS, 0));
 
+    /** Mends the armour worn while held in use ({@link ArmourKitItem}). */
+    public static final DeferredItem<ArmourKitItem> ARMOUR_KIT = ITEMS.registerItem("armor_repair_kit", ArmourKitItem::new);
+
     private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
     /** A bullet the armour stopped. */
     public static final DeferredHolder<SoundEvent, SoundEvent> ARMOUR_STOPPED = SOUNDS.register("armor.stopped",
@@ -180,7 +184,10 @@ public final class ApocGuns {
                 .build());
         TABS.register("armor", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.armor"))
                 .icon(() -> new ItemStack(ARMOUR.get(20).get()))
-                .displayItems((parameters, out) -> ARMOUR.forEach(out::accept))
+                .displayItems((parameters, out) -> {
+                    ARMOUR.forEach(out::accept);
+                    out.accept(ARMOUR_KIT);
+                })
                 .build());
     }
 
