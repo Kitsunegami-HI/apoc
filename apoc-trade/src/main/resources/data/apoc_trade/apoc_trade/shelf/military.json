@@ -106,6 +106,20 @@
       "category": "ammo"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "frag_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:frag_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "flashbang",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:flashbang"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
       "id": "792x57",
       "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 20, "components": {"minecraft:custom_data": {"AmmoId": "tacz:792x57"}}}},
