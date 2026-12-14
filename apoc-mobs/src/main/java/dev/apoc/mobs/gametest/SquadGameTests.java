@@ -144,7 +144,7 @@ public final class SquadGameTests {
         for (int x = 4; x <= 12; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 8), Blocks.STONE);
         Bandit lead = drill(h, new Vec3(6.5, 0, 4.5), false);
         Bandit mate = drill(h, new Vec3(10.5, 0, 4.5), false);
-        Bandit goer = drill(h, new Vec3(8.5, 0, 3.5), false);
+        Bandit goer = drill(h, new Vec3(8.5, 0, 5.5), false); // the nearest of them
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 10.5));
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
