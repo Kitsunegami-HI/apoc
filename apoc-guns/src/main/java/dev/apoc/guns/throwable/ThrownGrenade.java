@@ -127,7 +127,8 @@ public class ThrownGrenade extends ThrowableItemProjectile {
     private void burst(ServerLevel level) {
         Entity thrower = getOwner();
         DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Grenades.FRAG_DAMAGE_TYPE), this, thrower);
-        level.explode(this, source, FRAGMENTS, getX(), getY() + 0.1, getZ(), Grenades.FRAG_RADIUS, false, Level.ExplosionInteraction.NONE);
+        // A little off the ground, as its fragments fly: not along it, where every ridge would shield.
+        level.explode(this, source, FRAGMENTS, getX(), getY() + 0.3, getZ(), Grenades.FRAG_RADIUS, false, Level.ExplosionInteraction.NONE);
         NoiseEvent.post(level, position(), Grenades.FRAG_LOUDNESS, ApocGuns.id("frag_grenade"), thrower);
     }
 
