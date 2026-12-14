@@ -364,6 +364,7 @@ public final class BanditGameTests {
         for (int x = 6; x <= 10; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 12), Blocks.STONE);
         Bandit b = bandit(h, new Vec3(4.5, 0, 11.5), BanditTier.THUG);
         TestGun gun = TestGun.give(b, 2, 100);
+        b.setLoads(20); // it may take more than its two or three magazines to find a place to hide
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
         b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         int[] heard = {0};
