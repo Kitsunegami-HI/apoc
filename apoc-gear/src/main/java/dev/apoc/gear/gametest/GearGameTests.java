@@ -86,9 +86,9 @@ public final class GearGameTests {
         return ApocGear.D3CRM_RIG.toStack();
     }
 
-    /** A backpack of {@code slots}: any item given the component is one; ours have none yet. */
+    /** A backpack of {@code slots}: there is none of our own yet, so a rig made one. */
     private static ItemStack backpack(int slots) {
-        ItemStack stack = new ItemStack(Items.LEATHER);
+        ItemStack stack = ApocGear.TYPE56_RIG.toStack();
         stack.set(ApocGear.CARRIER.get(), new Carrier(Carrier.Kind.BACKPACK, slots));
         return stack;
     }
@@ -102,8 +102,13 @@ public final class GearGameTests {
         return inventory.countItem(item);
     }
 
-    private static int dropped(GameTestHelper h, ServerPlayer near, java.util.function.Predicate<ItemStack> which) {
-        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near.blockPosition()).inflate(2), e -> which.test(e.getItem())).size();
+    private static List<ItemStack> dropped(GameTestHelper h, ServerPlayer near, java.util.function.Predicate<ItemStack> which) {
+        return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(near.blockPosition()).inflate(2), e -> which.test(e.getItem()))
+                .stream().map(ItemEntity::getItem).toList();
+    }
+
+    private static int droppedCount(GameTestHelper h, ServerPlayer near, Item item) {
+        return dropped(h, near, s -> s.is(item)).stream().mapToInt(ItemStack::getCount).sum();
     }
 
     // --- locked rows
@@ -147,7 +152,7 @@ public final class GearGameTests {
                 Gear.of(player).take(GearSlot.BACKPACK);
                 inventory.setItem(23, new ItemStack(Items.FLINT, 7));
                 Wearing.tidy(player);
-                h.assertTrue(inventory.getItem(23).isEmpty() && dropped(h, player, s -> s.is(Items.FLINT)) == 1, "the flint did not drop");
+                h.assertTrue(inventory.getItem(23).isEmpty() && droppedCount(h, player, Items.FLINT) == 7, droppedCount(h, player, Items.FLINT) + " of 7 flint dropped");
             } finally {
                 leave(player);
             }
@@ -168,9 +173,11 @@ public final class GearGameTests {
                 leave(player);
             }
         });
-        ServerPlayer player = player(h);
-        h.assertTrue(!Locks.any(player), "with every row open, something is locked");
-        leave(player);
+        withRows(3, () -> {
+            ServerPlayer player = player(h);
+            h.assertTrue(!Locks.any(player), "with every row open, something is locked");
+            leave(player);
+        });
         h.succeed();
     }
 
@@ -214,7 +221,7 @@ public final class GearGameTests {
             h.assertTrue(player.getInventory().getItem(5).isEmpty() && Carrier.full(Gear.of(player).get(GearSlot.RIG)), "a full rig in the inventory was not put on");
             player.getInventory().setItem(6, full.copy());
             Wearing.tidy(player);
-            h.assertTrue(player.getInventory().getItem(6).isEmpty() && dropped(h, player, Carrier::full) == 1, "a second full rig did not drop");
+            h.assertTrue(player.getInventory().getItem(6).isEmpty() && dropped(h, player, Carrier::full).size() == 1, "a second full rig did not drop");
         } finally {
             leave(player);
         }
@@ -249,18 +256,27 @@ public final class GearGameTests {
             ServerPlayer player = player(h);
             try {
                 IItemHandler bare = player.getCapability(Capabilities.ItemHandler.ENTITY);
-                h.assertTrue(bare != null && bare.getSlots() == 41, "without a rig it has " + (bare == null ? 0 : bare.getSlots()) + " slots");
+                h.assertTrue(bare != null && bare.getSlots() == 41 + 12, "it has " + (bare == null ? 0 : bare.getSlots()) + " slots");
                 h.assertTrue(bare.insertItem(20, new ItemStack(Items.STONE), true).getCount() == 1, "it puts things in a locked slot");
+                h.assertTrue(bare.insertItem(41, new ItemStack(Items.STONE), true).getCount() == 1, "without a rig it puts things in the rig");
                 Gear gear = Gear.of(player);
                 gear.set(GearSlot.RIG, rig());
                 gear.set(GearSlot.BACKPACK, full(backpack(9), Items.GOLD_INGOT));
                 gear.carrier(Carrier.Kind.RIG).insertItem(0, new ItemStack(Items.ARROW, 16), false);
-                IItemHandler reach = player.getCapability(Capabilities.ItemHandler.ENTITY);
-                h.assertTrue(reach.getSlots() == 41 + 8, "with a rig it has " + reach.getSlots() + " slots");
+                IItemHandler reach = bare;
+                h.assertTrue(reach.insertItem(41 + 8, new ItemStack(Items.STONE), true).getCount() == 1, "it puts things past the rig's 8");
                 ItemStack taken = reach.extractItem(41, 6, false);
                 h.assertTrue(taken.getCount() == 6 && gear.carrier(Carrier.Kind.RIG).getStackInSlot(0).getCount() == 10, "it took " + taken + " from the rig");
                 h.assertTrue(CarrierInventory.contents(gear.get(GearSlot.RIG)).getStackInSlot(0).getCount() == 10, "the rig's stack was not written");
                 for (int i = 0; i < reach.getSlots(); i++) h.assertTrue(!reach.getStackInSlot(i).is(Items.GOLD_INGOT), "it reaches into the backpack");
+                // What another mod changes in place (TaCZ's ammunition boxes) is written back within a second.
+                reach.getStackInSlot(41).shrink(4);
+                h.assertTrue(CarrierInventory.contents(gear.get(GearSlot.RIG)).getStackInSlot(0).getCount() == 10, "written before a second");
+                Wearing.tidy(player);
+                h.assertTrue(CarrierInventory.contents(gear.get(GearSlot.RIG)).getStackInSlot(0).getCount() == 6, "a change in place was not written back");
+                // Kept by a mod after the rig is taken off, it reaches nothing of it.
+                ItemStack off = gear.take(GearSlot.RIG);
+                h.assertTrue(reach.extractItem(41, 64, false).isEmpty() && CarrierInventory.contents(off).getStackInSlot(0).getCount() == 6, "the old handler took from the rig taken off");
             } finally {
                 leave(player);
             }
@@ -276,7 +292,8 @@ public final class GearGameTests {
             Gear.of(player).set(GearSlot.RIG, full(rig(), Items.ARROW));
             player.die(h.getLevel().damageSources().generic());
             h.assertTrue(Gear.of(player).get(GearSlot.RIG).isEmpty(), "the dead still wear the rig");
-            h.assertTrue(dropped(h, player, s -> s.is(ApocGear.D3CRM_RIG.get()) && Carrier.full(s)) == 1, "the rig did not drop full");
+            List<ItemStack> rigs = dropped(h, player, s -> s.is(ApocGear.D3CRM_RIG.get()));
+            h.assertTrue(rigs.size() == 1 && CarrierInventory.contents(rigs.getFirst()).getStackInSlot(0).getCount() == 3, "the rig dropped as " + rigs);
         } finally {
             leave(player);
         }
@@ -391,5 +408,93 @@ public final class GearGameTests {
     /** As the sort button's packet does. */
     private static void menuSort(ServerPlayer player) {
         LoadoutPackets.sort(player);
+    }
+
+    /** The backpack worn, shift-clicked off, goes to the inventory or hotbar, never into its own slots. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aBackpackIsNotPutInItself(GameTestHelper h) {
+        withRows(0, () -> {
+            ServerPlayer player = player(h);
+            try {
+                Gear.of(player).set(GearSlot.BACKPACK, backpack(9));
+                LoadoutMenu.open(player);
+                LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+                menu.clicked(LoadoutMenu.GEAR + GearSlot.BACKPACK.ordinal(), 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(Gear.of(player).get(GearSlot.BACKPACK).isEmpty() && Carrier.is(player.getInventory().getItem(0), Carrier.Kind.BACKPACK),
+                        "the backpack went to " + player.getInventory().getItem(0));
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** The 2x2 grid crafts; what a shift-click makes goes into the backpack and the hotbar, none of it dropped. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void crafting(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                player.getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 63));
+                for (int i = 10; i < 18; i++) player.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+                LoadoutMenu.open(player);
+                LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+                h.assertTrue(menu.getSlot(LoadoutMenu.RESULT) instanceof net.minecraft.world.inventory.ResultSlot, "slot 0 is not the result: vanilla sends the result as 0");
+                menu.getSlot(LoadoutMenu.CRAFT).set(new ItemStack(Items.OAK_LOG));
+                h.assertTrue(menu.getSlot(LoadoutMenu.RESULT).getItem().is(Items.OAK_PLANKS), "a log made " + menu.getSlot(LoadoutMenu.RESULT).getItem());
+                menu.clicked(LoadoutMenu.RESULT, 0, ClickType.QUICK_MOVE, player);
+                h.assertTrue(count(player.getInventory(), Items.OAK_PLANKS) == 67 && droppedCount(h, player, Items.OAK_PLANKS) == 0,
+                        count(player.getInventory(), Items.OAK_PLANKS) + " planks kept, " + droppedCount(h, player, Items.OAK_PLANKS) + " dropped");
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** Sorting keeps what only the inventory takes (a shulker box) in the inventory's slots, dropping nothing. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void sortingDropsNothing(GameTestHelper h) {
+        withRows(1, () -> {
+            ServerPlayer player = player(h);
+            try {
+                player.getInventory().setItem(9, new ItemStack(Items.SHULKER_BOX));
+                Gear.of(player).set(GearSlot.BACKPACK, backpack(9));
+                for (int i = 0; i < 9; i++) Gear.of(player).carrier(Carrier.Kind.BACKPACK).setStackInSlot(i, new ItemStack(Items.IRON_SWORD));
+                LoadoutMenu.open(player);
+                menuSort(player);
+                h.assertTrue(count(player.getInventory(), Items.SHULKER_BOX) == 1 && dropped(h, player, s -> true).isEmpty(), "sorting dropped " + dropped(h, player, s -> true));
+            } finally {
+                leave(player);
+            }
+        });
+        h.succeed();
+    }
+
+    /** A full rig dropped for someone else is not put on. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void aFullCarrierForSomeoneElse(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        try {
+            ItemEntity lying = new ItemEntity(h.getLevel(), player.getX(), player.getY(), player.getZ(), full(rig(), Items.ARROW));
+            lying.setTarget(UUID.randomUUID());
+            h.getLevel().addFreshEntity(lying);
+            lying.playerTouch(player);
+            h.assertTrue(!lying.isRemoved() && Gear.of(player).get(GearSlot.RIG).isEmpty(), "it was put on");
+            lying.discard();
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** A hopper does not take up a full carrier; an empty one it does. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void hoppersLeaveFullCarriers(GameTestHelper h) {
+        SimpleContainer box = new SimpleContainer(5);
+        ItemEntity full = new ItemEntity(h.getLevel(), 0, 0, 0, full(rig(), Items.ARROW)), empty = new ItemEntity(h.getLevel(), 0, 0, 0, rig());
+        h.assertTrue(!net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(box, full) && box.isEmpty(), "a hopper took a full rig");
+        h.assertTrue(net.minecraft.world.level.block.entity.HopperBlockEntity.addItem(box, empty) && !box.isEmpty(), "a hopper did not take an empty rig");
+        h.succeed();
     }
 }

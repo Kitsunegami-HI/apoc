@@ -72,6 +72,30 @@ public final class Gear extends ItemStackHandler {
         return held;
     }
 
+    /** Writes back what was changed in place in the rig and the backpack worn (see {@link CarrierInventory#flush}). */
+    public void flush() {
+        if (rig != null && rig.carrier() == get(GearSlot.RIG)) rig.flush();
+        if (backpack != null && backpack.carrier() == get(GearSlot.BACKPACK)) backpack.flush();
+    }
+
+    @Override
+    public void setStackInSlot(int slot, ItemStack stack) {
+        flush();
+        super.setStackInSlot(slot, stack);
+    }
+
+    @Override
+    public ItemStack extractItem(int slot, int amount, boolean simulate) {
+        if (!simulate) flush();
+        return super.extractItem(slot, amount, simulate);
+    }
+
+    @Override
+    public net.minecraft.nbt.CompoundTag serializeNBT(net.minecraft.core.HolderLookup.Provider provider) {
+        flush();
+        return super.serializeNBT(provider);
+    }
+
     /** How many slots the rig or backpack worn has; 0 without one. */
     public int slots(Carrier.Kind kind) {
         CarrierInventory held = carrier(kind);

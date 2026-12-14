@@ -65,11 +65,14 @@ public final class LoadoutMenu extends AbstractContainerMenu {
     public static final int BUTTONS_X = 98, BUTTONS_Y = 143;
     public static final int WIDTH = PACK_X + PACK_COLUMNS * SLOT, HEIGHT = HOTBAR_Y + SLOT;
 
-    /** The slots, in order: armour (head, chest, legs, feet), gear ({@link GearSlot}), off hand, ... */
-    public static final int ARMOUR = 0, GEAR = 4, OFFHAND = 8;
-    /** ...the inventory's 27, the backpack's, the rig's, the secure box's, the hotbar, the crafting result and grid. */
-    public static final int MAIN = 9, PACK = MAIN + 27, RIG = PACK + Carrier.MAX_BACKPACK, SECURE = RIG + Carrier.MAX_RIG,
-            HOTBAR = SECURE + 9, RESULT = HOTBAR + 9, CRAFT = RESULT + 1, END = CRAFT + 4;
+    /**
+     * The slots, in order: the crafting result (first: vanilla's crafting code sends it as slot 0), the grid, armour (head,
+     * chest, legs, feet), gear ({@link GearSlot}), off hand, ...
+     */
+    public static final int RESULT = 0, CRAFT = 1, ARMOUR = 5, GEAR = 9, OFFHAND = 13;
+    /** ...the inventory's 27, the backpack's, the rig's, the secure box's, the hotbar. */
+    public static final int MAIN = 14, PACK = MAIN + 27, RIG = PACK + Carrier.MAX_BACKPACK, SECURE = RIG + Carrier.MAX_RIG,
+            HOTBAR = SECURE + 9, END = HOTBAR + 9;
     private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
     /** Rows of the left column, top down: head, eyes, face, chest, legs, feet. */
     private static final int[] WORN_ROW = {0, 3, 4, 5};
@@ -113,6 +116,8 @@ public final class LoadoutMenu extends AbstractContainerMenu {
         secure.set(secureOpen ? 1 : 0);
         addDataSlot(secure);
         Gear gear = Gear.of(owner);
+        addSlot(new ResultSlot(owner, craft, result, 0, at(RESULT_X), at(RESULT_Y)));
+        for (int i = 0; i < 4; i++) addSlot(new Slot(craft, i, at(CRAFT_X + i % 2 * SLOT), at(CRAFT_Y + i / 2 * SLOT)));
         for (int i = 0; i < WORN.length; i++) addSlot(new WornSlot(inventory, WORN[i], at(WORN_X), at(TOP + WORN_ROW[i] * SLOT), WORN_ICON[i]));
         for (GearSlot slot : GearSlot.values()) {
             int x = slot == GearSlot.RIG || slot == GearSlot.BACKPACK ? WORN_RIGHT_X : WORN_X;
@@ -132,8 +137,6 @@ public final class LoadoutMenu extends AbstractContainerMenu {
             addSlot(new SecureSlot(box, i, at(RIG_X + i % SECURE_COLUMNS * SLOT), at(SECURE_Y + i / SECURE_COLUMNS * SLOT)));
         }
         for (int i = 0; i < 9; i++) addSlot(new Slot(inventory, i, at(PACK_X + i * SLOT), at(HOTBAR_Y)));
-        addSlot(new ResultSlot(owner, craft, result, 0, at(RESULT_X), at(RESULT_Y)));
-        for (int i = 0; i < 4; i++) addSlot(new Slot(craft, i, at(CRAFT_X + i % 2 * SLOT), at(CRAFT_Y + i / 2 * SLOT)));
     }
 
     /** Where the item of a slot whose frame is at {@code frame} sits. */
@@ -150,9 +153,10 @@ public final class LoadoutMenu extends AbstractContainerMenu {
         return secure.get() == 1 && SecureStorage.get().usable() > 0;
     }
 
+    /** It is laid out for the open rows it was made with: the config changed, it closes, to be opened again. */
     @Override
     public boolean stillValid(Player player) {
-        return player.isAlive();
+        return player.isAlive() && openRows == GearConfig.openRows();
     }
 
     @Override
@@ -183,15 +187,17 @@ public final class LoadoutMenu extends AbstractContainerMenu {
         ItemStack stack = slot.getItem();
         ItemStack was = stack.copy();
         boolean moved;
+        // The backpack worn is not moved into its own slots: it would be gone from them as it went in.
+        int packEnd = index == GEAR + GearSlot.BACKPACK.ordinal() ? PACK : RIG;
         if (index == RESULT) {
-            moved = moveItemStackTo(stack, MAIN, RIG, false) || moveItemStackTo(stack, HOTBAR, RESULT, true);
+            moved = then(moveItemStackTo(stack, MAIN, RIG, false), stack, HOTBAR, END, true);
             if (moved) slot.onQuickCraft(stack, was);
         } else if (index >= MAIN && index < RIG) {
-            moved = wear(stack) || moveItemStackTo(stack, HOTBAR, RESULT, false);
-        } else if (index >= HOTBAR && index < RESULT) {
+            moved = wear(stack) || moveItemStackTo(stack, HOTBAR, END, false);
+        } else if (index >= HOTBAR && index < END) {
             moved = wear(stack) || moveItemStackTo(stack, MAIN, RIG, false);
         } else {
-            moved = moveItemStackTo(stack, MAIN, RIG, false) || moveItemStackTo(stack, HOTBAR, RESULT, false);
+            moved = then(moveItemStackTo(stack, MAIN, packEnd, false), stack, HOTBAR, END, false);
         }
         if (!moved) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY, was);
@@ -200,6 +206,11 @@ public final class LoadoutMenu extends AbstractContainerMenu {
         slot.onTake(player, stack);
         if (index == RESULT) player.drop(stack, false);
         return was;
+    }
+
+    /** Whether anything moved: {@code moved} already, or what is left of {@code stack} now into those slots. */
+    private boolean then(boolean moved, ItemStack stack, int from, int to, boolean backwards) {
+        return (!stack.isEmpty() && moveItemStackTo(stack, from, to, backwards)) || moved;
     }
 
     /** Onto the body, if it is something worn and its place is free. */

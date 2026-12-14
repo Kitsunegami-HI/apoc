@@ -10,8 +10,9 @@ import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * What makes an item a chest rig or a backpack: the component {@code apoc_gear:carrier}, its kind and how many slots it
- * has. Ours have it from the start; any stack given it is one. What is in it is the vanilla
+ * What makes one of our items ({@link CarrierItem}, which never stack) a chest rig or a backpack: the component
+ * {@code apoc_gear:carrier}, its kind and how many slots it has. Only our items count, so that nothing stacks with what
+ * is inside it and shulker boxes and bundles, which ask the item, refuse a full one. What is in it is the vanilla
  * {@code minecraft:container} component on the same stack, so it goes wherever the stack goes.
  *
  * @param slots how many: a rig up to {@link #MAX_RIG}, a backpack up to {@link #MAX_BACKPACK}
@@ -63,7 +64,7 @@ public record Carrier(Kind kind, int slots) {
 
     /** {@code stack}'s, if it is a carrier. */
     public static @Nullable Carrier of(ItemStack stack) {
-        return stack.isEmpty() ? null : stack.get(ApocGear.CARRIER.get());
+        return stack.getItem() instanceof CarrierItem ? stack.get(ApocGear.CARRIER.get()) : null;
     }
 
     /** Whether {@code stack} is a carrier of {@code kind}. */

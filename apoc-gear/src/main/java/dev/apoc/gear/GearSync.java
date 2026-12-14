@@ -2,6 +2,7 @@ package dev.apoc.gear;
 
 import java.util.List;
 import java.util.stream.IntStream;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -39,14 +40,28 @@ public record GearSync(int entity, List<ItemStack> stacks) implements CustomPack
         return new GearSync(wearer.getId(), IntStream.range(0, gear.getSlots()).mapToObj(gear::getStackInSlot).toList());
     }
 
-    /** To {@code wearer}, if a player, and to every player near enough to see them. */
+    /**
+     * To {@code wearer}, if a player, all of it; to every other player within the distance their client keeps them in
+     * (that of their kind, in a chunk the player has), the stacks without what is in them: only the wearer sees inside.
+     */
     static void send(LivingEntity wearer) {
         if (!(wearer.level() instanceof ServerLevel level)) return;
-        GearSync sync = of(wearer);
-        if (wearer instanceof ServerPlayer self) to(self, sync);
+        if (wearer instanceof ServerPlayer self) to(self, of(wearer));
+        GearSync seen = seen(wearer);
+        double range = wearer.getType().clientTrackingRange() * 16.0;
         for (ServerPlayer near : level.getChunkSource().chunkMap.getPlayers(new ChunkPos(wearer.blockPosition()), false)) {
-            if (near != wearer) to(near, sync);
+            if (near != wearer && near.distanceToSqr(wearer) <= range * range) to(near, seen);
         }
+    }
+
+    /** What others are sent of {@code wearer}'s: each stack without its contents. */
+    private static GearSync seen(LivingEntity wearer) {
+        GearSync all = of(wearer);
+        return new GearSync(all.entity, all.stacks.stream().map(stack -> {
+            ItemStack shown = stack.copy();
+            shown.remove(DataComponents.CONTAINER);
+            return shown;
+        }).toList());
     }
 
     private static void to(ServerPlayer player, GearSync sync) {
@@ -56,7 +71,7 @@ public record GearSync(int entity, List<ItemStack> stacks) implements CustomPack
     @SubscribeEvent
     static void tracking(PlayerEvent.StartTracking event) {
         Entity target = event.getTarget();
-        if (target instanceof LivingEntity wearer && target.hasData(Gear.TYPE) && event.getEntity() instanceof ServerPlayer player) to(player, of(wearer));
+        if (target instanceof LivingEntity wearer && target.hasData(Gear.TYPE) && event.getEntity() instanceof ServerPlayer player) to(player, seen(wearer));
     }
 
     @SubscribeEvent

@@ -65,10 +65,27 @@ public final class CarrierInventory extends ItemStackHandler {
 
     /** Writes what is in it back to the stack, and says so. Slots call it after changing a stack in place. */
     public void save() {
+        carrier.set(DataComponents.CONTAINER, written());
+        changed.run();
+    }
+
+    /**
+     * Writes it back if a stack in it was changed in place, unseen (other mods' item handlers do: TaCZ takes rounds out of
+     * an ammunition box where it lies), and says so; returns whether it had to. Done each second, before the carrier is
+     * saved, and before it leaves the slot it is worn in.
+     */
+    public boolean flush() {
+        ItemContainerContents now = written();
+        if (now.equals(contents(carrier))) return false;
+        carrier.set(DataComponents.CONTAINER, now);
+        changed.run();
+        return true;
+    }
+
+    private ItemContainerContents written() {
         List<ItemStack> all = new ArrayList<>(stacks);
         all.addAll(beyond);
         while (!all.isEmpty() && all.getLast().isEmpty()) all.removeLast();
-        carrier.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(all));
-        changed.run();
+        return ItemContainerContents.fromItems(all);
     }
 }

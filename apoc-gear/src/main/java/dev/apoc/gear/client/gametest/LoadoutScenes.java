@@ -59,8 +59,8 @@ import org.slf4j.Logger;
 /**
  * Development only (not in the jar): {@code ./gradlew :apoc-gear:runClient -PgearScenes=loadout}, in a flat world, in
  * Chinese. The two rigs worn by four players, bare and over a chestplate, from the front and behind; then the inventory
- * screen with one row open, empty, and with a rig, a backpack (a bundle given the component: there is no backpack of
- * our own yet) and things in them. Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
+ * screen with one row open, empty, and with a rig, a backpack (a rig made one: there is no backpack of our own yet)
+ * and things in them. Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
  */
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class LoadoutScenes {
@@ -179,8 +179,7 @@ public final class LoadoutScenes {
     private static void fill(ServerPlayer viewer) {
         Gear gear = Gear.of(viewer);
         gear.set(GearSlot.RIG, ApocGear.D3CRM_RIG.toStack());
-        ItemStack bag = new ItemStack(Items.BUNDLE);
-        bag.remove(net.minecraft.core.component.DataComponents.BUNDLE_CONTENTS);
+        ItemStack bag = ApocGear.TYPE56_RIG.toStack();
         bag.set(ApocGear.CARRIER.get(), new Carrier(Carrier.Kind.BACKPACK, 18));
         gear.set(GearSlot.BACKPACK, bag);
         CarrierInventory rig = gear.carrier(Carrier.Kind.RIG);

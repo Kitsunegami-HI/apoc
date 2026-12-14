@@ -1,6 +1,7 @@
 package dev.apoc.gear.loadout;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.CarrierInventory;
 import dev.apoc.gear.GearSync;
 import io.netty.buffer.ByteBuf;
 import java.util.ArrayList;
@@ -20,7 +21,8 @@ public final class LoadoutPackets {
     private LoadoutPackets() {}
 
     public static void register(IEventBus modBus) {
-        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
+        // Optional: a client with apoc-gear still joins a server without it, and has the vanilla inventory there.
+        modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1").optional()
                 .playToServer(Open.TYPE, Open.STREAM_CODEC, (payload, context) -> {
                     if (context.player() instanceof ServerPlayer player) LoadoutMenu.open(player);
                 })
@@ -65,7 +67,8 @@ public final class LoadoutPackets {
 
     /**
      * Gathers what is in the slots in use there, joins what stacks, and lays it out again from the first: by item, the
-     * fuller stacks first. What will not go back (nothing should not) is dropped.
+     * fuller stacks first, each in the first free slot that takes it; what the backpack's own slots refuse (a shulker box)
+     * goes first, into the inventory's. What will not go back (nothing should not) is dropped.
      */
     static void sort(LoadoutMenu menu, boolean rig) {
         int from = rig ? LoadoutMenu.RIG : LoadoutMenu.MAIN, to = rig ? LoadoutMenu.SECURE : LoadoutMenu.RIG;
@@ -82,11 +85,13 @@ public final class LoadoutPackets {
         }
         stacks.sort(Comparator.<ItemStack, String>comparing(s -> BuiltInRegistries.ITEM.getKey(s.getItem()).toString())
                 .thenComparing(s -> s.getHoverName().getString()).thenComparing(ItemStack::getCount, Comparator.reverseOrder()));
-        int next = 0;
-        for (ItemStack stack : stacks) {
-            while (!stack.isEmpty() && next < slots.size()) {
-                Slot slot = slots.get(next++);
-                if (slot.mayPlace(stack)) slot.set(stack.split(slot.getMaxStackSize(stack)));
+        List<ItemStack> first = new ArrayList<>(), then = new ArrayList<>();
+        for (ItemStack stack : stacks) (CarrierInventory.holdsThings(stack) ? first : then).add(stack);
+        first.addAll(then);
+        for (ItemStack stack : first) {
+            for (Slot slot : slots) {
+                if (stack.isEmpty()) break;
+                if (!slot.hasItem() && slot.mayPlace(stack)) slot.set(stack.split(slot.getMaxStackSize(stack)));
             }
             if (!stack.isEmpty()) menu.owner().drop(stack, false);
         }
