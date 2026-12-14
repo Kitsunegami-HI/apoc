@@ -29,6 +29,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -42,6 +43,7 @@ import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.StackCopySlot;
 
 /**
  * apoc-gear (decision 80): locked rows take nothing and give up what gets in; a rig holds its own and carries it where
@@ -604,6 +606,24 @@ public final class GearGameTests {
             menu.clicked(LoadoutMenu.HOTBAR, 1, ClickType.PICKUP, player);
             int left = count(player.getInventory(), ApocGear.FILTER.get()) + (menu.getCarried().is(ApocGear.FILTER.get()) ? menu.getCarried().getCount() : 0);
             h.assertTrue(left == 1, "right-clicked onto a whole one: " + left + " left");
+
+            // In a slot that gives out a copy of what is in it each time it is asked.
+            ItemStack[] inside = {ApocGear.GP5_GAS_MASK.toStack()};
+            inside[0].setDamageValue(150);
+            Slot copies = new StackCopySlot(0, 0, 0) {
+                @Override
+                protected ItemStack getStackCopy() {
+                    return inside[0].copy();
+                }
+
+                @Override
+                protected void setStackCopy(ItemStack stack) {
+                    inside[0] = stack.copy();
+                }
+            };
+            ItemStack more = new ItemStack(ApocGear.FILTER.get(), 2);
+            h.assertTrue(more.overrideStackedOnOther(copies, ClickAction.SECONDARY, player) && inside[0].getDamageValue() == 0 && more.getCount() == 1,
+                    "in a slot of copies: the mask at " + inside[0].getDamageValue() + ", filters left " + more.getCount());
         } finally {
             leave(player);
         }

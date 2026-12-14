@@ -64,30 +64,25 @@ public final class Miasma {
     }
 
     /**
-     * {@code player} breathes in {@code dose}: the best piece worn on the head or the face keeps out its share and spends
-     * its filter by as much, and the hazmat suit keeps out its share of the rest. Returns what got through.
+     * {@code player} breathes in {@code dose}: the piece worn on the head or the face that keeps the most of it out does,
+     * and spends its filter by as much; the hazmat suit keeps out its share of the rest. Returns what got through.
      */
     public static float breathe(ServerPlayer player, float dose) {
         if (!Subsystem.MIASMA.on() || player.getAbilities().invulnerable || !(dose > 0)) return 0;
-        ItemStack mask = mask(player);
-        float kept = MiasmaProtection.now(mask);
-        if (kept > 0) MiasmaProtection.spend(mask, dose * kept, player.getRandom());
-        float taken = dose * (1 - kept) * HazmatItem.leak(player);
+        ItemStack mask = mask(player.getItemBySlot(EquipmentSlot.HEAD), GearQuery.get().worn(player).get(GearQuery.FACE), dose);
+        float kept = MiasmaProtection.keeps(mask, dose);
+        MiasmaProtection.spend(mask, kept, player.getRandom());
+        float taken = (dose - kept) * HazmatItem.leak(player);
         if (taken > 0) Bodies.of(player).addDose(MIASMA, taken);
         return taken;
     }
 
-    /** What {@code player} wears on the head or the face (apoc-gear's slot) that keeps out the most now; empty for nothing. */
-    public static ItemStack mask(ServerPlayer player) {
-        return mask(player.getItemBySlot(EquipmentSlot.HEAD), GearQuery.get().worn(player).get(GearQuery.FACE));
-    }
-
-    /** Of {@code head} and {@code face}, the one that keeps out the most now, the head's if they keep out as much; empty for neither. */
-    public static ItemStack mask(ItemStack head, ItemStack face) {
+    /** Of {@code head} and {@code face}, the one that keeps the most of {@code dose} out now, the head's if as much; empty for neither. */
+    public static ItemStack mask(ItemStack head, ItemStack face, float dose) {
         ItemStack best = ItemStack.EMPTY;
         float most = 0;
         for (ItemStack worn : List.of(head, face)) {
-            float kept = MiasmaProtection.now(worn);
+            float kept = MiasmaProtection.keeps(worn, dose);
             if (kept > most) {
                 most = kept;
                 best = worn;
@@ -129,8 +124,11 @@ public final class Miasma {
             body.setDose(MIASMA, 0);
             return;
         }
-        if (!(breathe(player, rate(air)) > 0)) purge(body, (float) (double) MedicalConfig.value(MedicalConfig.MIASMA_CLEARS));
-        if (!(dose(body) > 0) || dose(body) < MedicalConfig.value(MedicalConfig.MIASMA_LETHAL) || player.getAbilities().invulnerable) return;
-        DamagePipeline.kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DEATH)));
+        float taken = breathe(player, rate(air));
+        if (dose(body) > 0 && dose(body) >= MedicalConfig.value(MedicalConfig.MIASMA_LETHAL) && !player.getAbilities().invulnerable) {
+            DamagePipeline.kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DEATH)));
+            return;
+        }
+        if (!(taken > 0)) purge(body, (float) (double) MedicalConfig.value(MedicalConfig.MIASMA_CLEARS));
     }
 }

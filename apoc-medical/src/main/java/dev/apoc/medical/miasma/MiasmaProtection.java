@@ -3,6 +3,7 @@ package dev.apoc.medical.miasma;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.medical.ApocMedical;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -27,7 +28,7 @@ public record MiasmaProtection(float protection, boolean filter) {
         event.register(TYPE);
     }
 
-    /** What {@code stack} keeps out now: its protection, none if it has none or its filter is spent. */
+    /** What share {@code stack} keeps out now: its protection, none if it has none or its filter is spent. */
     public static float now(ItemStack stack) {
         if (stack.isEmpty()) return 0;
         MiasmaProtection own = stack.getItemHolder().getData(TYPE);
@@ -35,9 +36,20 @@ public record MiasmaProtection(float protection, boolean filter) {
         return own.protection();
     }
 
-    /** Whether {@code stack} has a filter, its durability, and it is all spent. */
+    /** How much of {@code dose} {@code stack} keeps out now: its share of it, and with a filter no more than the filter has left. */
+    public static float keeps(ItemStack stack, float dose) {
+        float kept = now(stack) * dose;
+        if (!(kept > 0) || !stack.getItemHolder().getData(TYPE).filter() || stack.has(DataComponents.UNBREAKABLE)) return Math.max(0, kept);
+        return Math.min(kept, stack.getMaxDamage() - stack.getDamageValue());
+    }
+
+    /**
+     * Whether the filter of {@code stack}, its durability, is all spent; so it is if it has no durability (a filter set on
+     * something that has none), never if it is unbreakable.
+     */
     public static boolean spent(ItemStack stack) {
-        return stack.isDamageableItem() && stack.getDamageValue() >= stack.getMaxDamage();
+        if (stack.has(DataComponents.UNBREAKABLE)) return false;
+        return !stack.isDamageableItem() || stack.getDamageValue() >= stack.getMaxDamage();
     }
 
     /** Spends {@code amount} of {@code stack}'s filter, if it has one: whole points of durability, what is left over a point by chance. */

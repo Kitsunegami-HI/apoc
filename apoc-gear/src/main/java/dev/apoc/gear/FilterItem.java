@@ -78,14 +78,14 @@ public final class FilterItem extends Item {
         return stack;
     }
 
-    /** Right-clicked onto a mask in an inventory. */
+    /** Right-clicked onto a mask in an inventory: set back into the slot, which may have given out a copy. */
     @Override
     public boolean overrideStackedOnOther(ItemStack filters, Slot slot, ClickAction action, Player player) {
-        if (action != ClickAction.SECONDARY) return false;
+        if (action != ClickAction.SECONDARY || !slot.allowModification(player)) return false;
         ItemStack mask = slot.getItem();
-        if (!wants(mask) || !slot.allowModification(player)) return false;
+        if (!wants(mask)) return false;
         fit(filters, mask, player);
-        slot.setChanged();
+        slot.set(mask);
         return true;
     }
 

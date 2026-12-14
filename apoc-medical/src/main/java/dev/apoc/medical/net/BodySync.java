@@ -47,7 +47,7 @@ public final class BodySync {
      * 6: symptoms by name (M2.5). 7: two more of them. 8: three more. 9: unconscious coma and temporary faint.
      * 10: two more symptoms, chills and drowsiness (body temperature, M3b).
      */
-    static final String VERSION = "10";
+    static final String VERSION = "11";
 
     /** On the mod bus. */
     public static void register(RegisterPayloadHandlersEvent event) {

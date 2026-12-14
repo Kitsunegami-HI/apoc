@@ -84,6 +84,6 @@ public record Scan(int patient, int load, int overdose, int stage, int seconds, 
     /** On its own channel version; the older packets are in {@code net.BodySync}. */
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent event) {
-        event.registrar(ApocMedical.MODID).versioned("5").playToClient(TYPE, STREAM_CODEC, (scan, context) -> MedicalKeys.scanned(scan));
+        event.registrar(ApocMedical.MODID).versioned("6").playToClient(TYPE, STREAM_CODEC, (scan, context) -> MedicalKeys.scanned(scan));
     }
 }

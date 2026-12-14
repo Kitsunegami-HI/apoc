@@ -18,6 +18,7 @@ import dev.apoc.medical.net.BodySync;
 import dev.apoc.medical.scan.Scan;
 import java.util.Map;
 import java.util.Optional;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,6 +27,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -80,7 +82,9 @@ public final class MiasmaGameTests {
         Miasma.breathe(player, 99);
         Miasma.second(player, body, 40);
         h.assertFalse(player.isDeadOrDying(), "dead of " + Miasma.dose(body));
-        Miasma.second(player, body, 145.05f);
+        // At the mark it kills, even in clean air (which would have let it go down first).
+        body.setDose(Miasma.MIASMA, 350);
+        Miasma.second(player, body, 0);
         TestEvents.Death death = TestEvents.death(player);
         h.assertTrue(death != null && death.message().equals("death.attack.apoc_medical.miasma"), "died of " + death);
         leave(player);
@@ -88,8 +92,9 @@ public final class MiasmaGameTests {
     }
 
     /**
-     * Of the head and the face, the piece that keeps out the most does, and spends its filter by as much; spent, it keeps
-     * out nothing. The suit keeps out its share of what gets past. Kept out, nothing is breathed, and the dose goes down.
+     * Of the head and the face, the piece that keeps out the most does, and spends its filter by as much, never more than
+     * is left of it; spent, it keeps out nothing. A filter on what has no durability is none; an unbreakable one lasts.
+     * The suit keeps out its share of what gets past. Kept out, nothing is breathed, and the dose goes down.
      */
     @GameTest(template = EMPTY)
     public static void theMask(GameTestHelper h) {
@@ -102,15 +107,24 @@ public final class MiasmaGameTests {
         h.assertTrue(shell.getDamageValue() == 50, "the filter spent by " + shell.getDamageValue());
         shell.setDamageValue(shell.getMaxDamage() - 10);
         Miasma.breathe(player, 100);
-        has(h, body, 100);
+        has(h, body, 140);
         h.assertTrue(MiasmaProtection.spent(shell) && shell.getDamageValue() == shell.getMaxDamage() && player.getItemBySlot(EquipmentSlot.HEAD) == shell,
                 "spent: " + shell.getDamageValue() + " of " + shell.getMaxDamage());
         Miasma.breathe(player, 100);
-        has(h, body, 200);
+        has(h, body, 240);
 
-        ItemStack fresh = new ItemStack(Items.TURTLE_HELMET), stone = new ItemStack(Items.STONE);
-        h.assertTrue(Miasma.mask(shell, fresh) == fresh && Miasma.mask(fresh, ItemStack.EMPTY) == fresh && Miasma.mask(ItemStack.EMPTY, fresh) == fresh
-                && Miasma.mask(stone, ItemStack.EMPTY).isEmpty() && Miasma.mask(shell, ItemStack.EMPTY).isEmpty(), "the wrong mask");
+        ItemStack fresh = new ItemStack(Items.TURTLE_HELMET), stone = new ItemStack(Items.STONE), worn = new ItemStack(Items.TURTLE_HELMET);
+        worn.setDamageValue(worn.getMaxDamage() - 3);
+        h.assertTrue(Miasma.mask(shell, fresh, 1) == fresh && Miasma.mask(fresh, ItemStack.EMPTY, 1) == fresh && Miasma.mask(ItemStack.EMPTY, fresh, 1) == fresh
+                && Miasma.mask(stone, ItemStack.EMPTY, 1).isEmpty() && Miasma.mask(shell, ItemStack.EMPTY, 1).isEmpty()
+                && Miasma.mask(worn, fresh, 100) == fresh && Miasma.mask(worn, fresh, 1) == worn, "the wrong mask");
+        ItemStack bare = new ItemStack(Items.TURTLE_HELMET), unbreakable = new ItemStack(Items.TURTLE_HELMET);
+        bare.remove(DataComponents.MAX_DAMAGE);
+        unbreakable.set(DataComponents.UNBREAKABLE, new Unbreakable(true));
+        h.assertTrue(MiasmaProtection.keeps(bare, 100) == 0 && MiasmaProtection.keeps(unbreakable, 100) == 50, "kept by one without durability "
+                + MiasmaProtection.keeps(bare, 100) + ", by an unbreakable one " + MiasmaProtection.keeps(unbreakable, 100));
+        MiasmaProtection.spend(unbreakable, 50, RandomSource.create(1));
+        h.assertTrue(unbreakable.getDamageValue() == 0, "an unbreakable one spent");
 
         int points = 0;
         RandomSource random = RandomSource.create(7);
@@ -125,13 +139,13 @@ public final class MiasmaGameTests {
 
         for (var piece : MedicalItems.HAZMAT) player.setItemSlot(((ArmorItem) piece.get()).getEquipmentSlot(), new ItemStack(piece.get()));
         Miasma.second(player, body, 140);
-        has(h, body, 199.95f);
+        has(h, body, 239.95f);
         player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
         Miasma.breathe(player, 100);
-        has(h, body, 224.95f);
+        has(h, body, 264.95f);
         player.setGameMode(GameType.CREATIVE);
         Miasma.breathe(player, 100);
-        has(h, body, 224.95f);
+        has(h, body, 264.95f);
         leave(player);
         h.succeed();
     }
