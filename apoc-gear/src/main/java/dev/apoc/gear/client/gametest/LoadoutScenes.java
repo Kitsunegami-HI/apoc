@@ -26,6 +26,7 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
 import net.minecraft.resources.ResourceKey;
@@ -38,8 +39,10 @@ import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.ChatVisiblity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelSettings;
@@ -55,13 +58,14 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import org.lwjgl.glfw.GLFW;
 import org.slf4j.Logger;
 
 /**
  * Development only (not in the jar): {@code ./gradlew :apoc-gear:runClient -PgearScenes=loadout}, in a flat world, in
- * Chinese. The two rigs worn by four players, bare and over a chestplate, from the front and behind; four more with the
- * face and eye pieces and the backpacks, one under a helmet; every icon; then the inventory screen with one row open,
- * empty, and with everything worn and things in the rig and backpack. Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
+ * Chinese. All 14 chest rigs in two rows (bare), a comparison row over iron chestplates (with rear close-up and night
+ * glow shot), four more with the face and eye pieces and backpacks, every icon, then the inventory screen empty and full.
+ * Pictures go to {@code screenshots/apoc-gear-loadout_<shot>.png}.
  */
 @EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
 public final class LoadoutScenes {
@@ -70,7 +74,12 @@ public final class LoadoutScenes {
     private static final Minecraft MC = Minecraft.getInstance();
     private static final double GROUND = -60;
 
-    private enum Stage { TITLE, LANGUAGE, LOADING, FRONT, BACK, CLOSE, WORN_FRONT, WORN_BACK, WORN_CLOSE, ICONS, SCREEN_EMPTY, SCREEN_FULL, DONE }
+    private enum Stage {
+        TITLE, LANGUAGE, LOADING,
+        ROW1_FRONT, ROW1_BACK, ROW2_FRONT, ROW2_BACK, FIT_COMPARE, BACK_CLOSEUP, NIGHT_GLOW,
+        WORN_FRONT, WORN_BACK, WORN_CLOSE, ICONS, SCREEN_EMPTY, SCREEN_FULL,
+        DONE
+    }
 
     private static Stage stage = Stage.TITLE;
     private static int ticks;
@@ -107,37 +116,71 @@ public final class LoadoutScenes {
                 MC.options.pauseOnLostFocus = false;
                 MC.options.hideGui = true;
                 onServer(LoadoutScenes::dress);
-                onServer(p -> stand(p, 0, -1.5, 0, 8));
-                next(Stage.FRONT);
+                for (var item : ApocGear.CARRIERS) {
+                    List<Component> lines = item.toStack().getTooltipLines(Item.TooltipContext.EMPTY, MC.player, TooltipFlag.NORMAL);
+                    LOG.info("apoc-gear carrier tooltip: {}", lines.stream().map(Component::getString).toList());
+                }
+                onServer(p -> stand(p, 0, -1.6, 0, 8));
+                next(Stage.ROW1_FRONT);
             }
-            case FRONT -> {
+            case ROW1_FRONT -> {
                 if (ticks < 80) return;
-                grab("front");
-                onServer(p -> stand(p, 0, 8.5, 180, 8));
-                next(Stage.BACK);
+                grab("row1_front");
+                onServer(p -> standAt(p, 0, GROUND + 0.8, 6.8, 180, 12));
+                next(Stage.ROW1_BACK);
             }
-            case BACK -> {
+            case ROW1_BACK -> {
                 if (ticks < 40) return;
-                grab("back");
-                onServer(p -> stand(p, -1.6, 1.4, 0, 20));
-                next(Stage.CLOSE);
+                grab("row1_back");
+                onServer(p -> standAt(p, 0, GROUND + 0.8, 4.6, 0, 12));
+                next(Stage.ROW2_FRONT);
             }
-            case CLOSE -> {
+            case ROW2_FRONT -> {
                 if (ticks < 40) return;
-                grab("close");
-                onServer(p -> stand(p, 8.25, -1.5, 0, 8));
+                grab("row2_front");
+                onServer(p -> standAt(p, 0, GROUND + 0.8, 13.8, 180, 12));
+                next(Stage.ROW2_BACK);
+            }
+            case ROW2_BACK -> {
+                if (ticks < 40) return;
+                grab("row2_back");
+                onServer(p -> standAt(p, -2.5, GROUND + 0.6, 12.0, -35, 10));
+                next(Stage.FIT_COMPARE);
+            }
+            case FIT_COMPARE -> {
+                if (ticks < 40) return;
+                grab("fit_compare");
+                onServer(p -> standAt(p, 0.0, GROUND + 2.1, 18.0, 180, 30));
+                next(Stage.BACK_CLOSEUP);
+            }
+            case BACK_CLOSEUP -> {
+                if (ticks < 40) return;
+                grab("back_closeup");
+                onServer(p -> {
+                    p.serverLevel().setDayTime(18000);
+                    standAt(p, 2.4, GROUND + 0.5, 12.0, 0, 8);
+                });
+                next(Stage.NIGHT_GLOW);
+            }
+            case NIGHT_GLOW -> {
+                if (ticks < 40) return;
+                grab("night_glow");
+                onServer(p -> {
+                    p.serverLevel().setDayTime(6000);
+                    stand(p, 9.75, -1.5, 0, 8);
+                });
                 next(Stage.WORN_FRONT);
             }
             case WORN_FRONT -> {
                 if (ticks < 40) return;
                 grab("worn_front");
-                onServer(p -> stand(p, 8.25, 8.5, 180, 8));
+                onServer(p -> stand(p, 9.75, 8.5, 180, 8));
                 next(Stage.WORN_BACK);
             }
             case WORN_BACK -> {
                 if (ticks < 40) return;
                 grab("worn_back");
-                onServer(p -> stand(p, 7.0, 1.6, 0, 22));
+                onServer(p -> stand(p, 8.5, 1.6, 0, 22));
                 next(Stage.WORN_CLOSE);
             }
             case WORN_CLOSE -> {
@@ -180,7 +223,7 @@ public final class LoadoutScenes {
         }
     }
 
-    /** Noon; four players facing north: each rig bare, then over an iron and a diamond chestplate. */
+    /** Noon; 2 rows of 7 chest rigs (bare), a comparison row over iron chestplates, and 4 worn-gear mannequins. */
     private static void dress(ServerPlayer viewer) {
         ServerLevel level = viewer.serverLevel();
         level.setDayTime(6000);
@@ -189,22 +232,39 @@ public final class LoadoutScenes {
         if (team == null) team = board.addPlayerTeam("gear_scenes");
         team.setNameTagVisibility(Team.Visibility.NEVER);
         board.addPlayerToTeam(viewer.getScoreboardName(), team);
-        ItemStack[] rigs = {ApocGear.TYPE56_RIG.toStack(), ApocGear.D3CRM_RIG.toStack(), ApocGear.TYPE56_RIG.toStack(), ApocGear.D3CRM_RIG.toStack()};
-        ItemStack[] chests = {ItemStack.EMPTY, ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.DIAMOND_CHESTPLATE)};
-        for (int i = 0; i < 4; i++) {
-            ServerPlayer mannequin = mannequin(level, i, -2.25 + i * 1.5, 3.5, 180);
+        for (int i = 0; i < 14; i++) {
+            int row = i < 7 ? 0 : 1;
+            int col = i < 7 ? i : i - 7;
+            double x = -4.5 + col * 1.5;
+            double z = row == 0 ? 3.5 : 9.5;
+            ServerPlayer mannequin = mannequin(level, i, x, z, 180);
             board.addPlayerToTeam(mannequin.getScoreboardName(), team);
-            wear(viewer, mannequin, EquipmentSlot.CHEST, chests[i]);
-            Gear.of(mannequin).set(GearSlot.RIG, rigs[i]);
+            Gear.of(mannequin).set(GearSlot.RIG, ApocGear.CARRIERS.get(i).toStack());
         }
-        // The second row: face and eye pieces and backpacks, bare and over armour, one under a helmet.
+        ItemStack[] compareRigs = {
+                ApocGear.SCAV_VEST.toStack(), ApocGear.SCAV_VEST.toStack(),
+                ApocGear.BANK_ROBBER_RIG.toStack(), ApocGear.D3CRM_RIG.toStack(),
+                ApocGear.HIGH_VIS_VEST.toStack(), ApocGear.HIGH_VIS_VEST.toStack()
+        };
+        ItemStack[] compareChests = {
+                ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE),
+                new ItemStack(Items.IRON_CHESTPLATE), new ItemStack(Items.IRON_CHESTPLATE),
+                ItemStack.EMPTY, new ItemStack(Items.IRON_CHESTPLATE)
+        };
+        for (int i = 0; i < compareRigs.length; i++) {
+            ServerPlayer mannequin = mannequin(level, 14 + i, -3.5 + i * 1.4, 15.5, 180);
+            board.addPlayerToTeam(mannequin.getScoreboardName(), team);
+            wear(viewer, mannequin, EquipmentSlot.CHEST, compareChests[i]);
+            Gear.of(mannequin).set(GearSlot.RIG, compareRigs[i]);
+        }
+        // Face and eye pieces and backpacks, bare and over armour, one under a helmet.
         ItemStack[][] worn = {
                 {Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"), ApocGear.SHOOTING_GLASSES.toStack(), ApocGear.DAYPACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY},
                 {ApocGear.HALF_RESPIRATOR.toStack(), ApocGear.TACTICAL_GOGGLES.toStack(), ApocGear.HIKING_PACK.toStack(), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY},
                 {ApocGear.GAS_MASK.toStack(), ApocGear.SHOOTING_GLASSES.toStack(), ApocGear.HIKING_PACK.toStack(), ApocGear.TYPE56_RIG.toStack(), new ItemStack(Items.IRON_CHESTPLATE), ItemStack.EMPTY},
                 {ApocGear.FACE_CLOTH.toStack(), ApocGear.TACTICAL_GOGGLES.toStack(), ApocGear.DAYPACK.toStack(), ApocGear.D3CRM_RIG.toStack(), new ItemStack(Items.DIAMOND_CHESTPLATE), new ItemStack(Items.IRON_HELMET)}};
         for (int i = 0; i < worn.length; i++) {
-            ServerPlayer mannequin = mannequin(level, 4 + i, 6.0 + i * 1.5, 3.5, 180);
+            ServerPlayer mannequin = mannequin(level, 20 + i, 7.5 + i * 1.5, 3.5, 180);
             board.addPlayerToTeam(mannequin.getScoreboardName(), team);
             wear(viewer, mannequin, EquipmentSlot.CHEST, worn[i][4]);
             wear(viewer, mannequin, EquipmentSlot.HEAD, worn[i][5]);
@@ -231,12 +291,13 @@ public final class LoadoutScenes {
         box.setItem(i, Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"));
         net.minecraft.world.inventory.ChestMenu menu = net.minecraft.world.inventory.ChestMenu.threeRows(1010, MC.player.getInventory(), box);
         MC.setScreen(new net.minecraft.client.gui.screens.inventory.ContainerScreen(menu, MC.player.getInventory(), net.minecraft.network.chat.Component.literal("装备图标")));
+        GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }
 
     /** What the viewer wears and carries for the full screen. */
     private static void fill(ServerPlayer viewer) {
         Gear gear = Gear.of(viewer);
-        gear.set(GearSlot.RIG, ApocGear.D3CRM_RIG.toStack());
+        gear.set(GearSlot.RIG, ApocGear.SMERSH_RIG.toStack());
         gear.set(GearSlot.BACKPACK, ApocGear.HIKING_PACK.toStack());
         gear.set(GearSlot.FACE, Pattern.in(ApocGear.FACE_CLOTH.toStack(), "skull"));
         gear.set(GearSlot.EYES, ApocGear.SHOOTING_GLASSES.toStack());
@@ -271,9 +332,13 @@ public final class LoadoutScenes {
     }
 
     private static void stand(ServerPlayer player, double x, double z, float yaw, float pitch) {
+        standAt(player, x, GROUND + 0.5, z, yaw, pitch);
+    }
+
+    private static void standAt(ServerPlayer player, double x, double y, double z, float yaw, float pitch) {
         player.getAbilities().flying = true;
         player.onUpdateAbilities();
-        player.teleportTo(player.serverLevel(), x, GROUND + 0.5, z, yaw, pitch);
+        player.teleportTo(player.serverLevel(), x, y, z, yaw, pitch);
     }
 
     private static void next(Stage to) {

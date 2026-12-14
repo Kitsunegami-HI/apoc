@@ -1,0 +1,7 @@
+{
+  "values": [
+    {"id": "apoc_guns:ghillie_woodland_jacket", "required": false},
+    {"id": "apoc_guns:ghillie_snow_jacket", "required": false},
+    {"id": "apoc_guns:ghillie_desert_jacket", "required": false}
+  ]
+}

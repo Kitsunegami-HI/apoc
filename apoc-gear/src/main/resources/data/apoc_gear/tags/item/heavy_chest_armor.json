@@ -1,0 +1,7 @@
+{
+  "values": [
+    {"id": "apoc_guns:6b45_armor", "required": false},
+    {"id": "apoc_guns:iotv_armor", "required": false},
+    {"id": "apoc_guns:heavy_armor", "required": false}
+  ]
+}
