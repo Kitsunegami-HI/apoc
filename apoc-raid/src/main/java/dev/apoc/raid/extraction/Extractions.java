@@ -8,6 +8,7 @@ import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.lib.service.SquadView;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.disaster.Disasters;
 import dev.apoc.raid.director.Director;
 import dev.apoc.raid.director.SpawnPools;
@@ -36,7 +37,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.entity.player.Inventory;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
+import net.neoforged.neoforge.items.wrapper.CombinedInvWrapper;
+import net.neoforged.neoforge.items.wrapper.InvWrapper;
 import net.minecraft.world.entity.projectile.FireworkRocketEntity;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -289,7 +292,7 @@ public final class Extractions {
                 }
             }
             case KEY -> {
-                if (!player.getInventory().contains(KEYS)) {
+                if (!has(player, stack -> stack.is(KEYS))) {
                     tell(player, "locked.key");
                     return null;
                 }
@@ -309,19 +312,27 @@ public final class Extractions {
     }
 
     private static boolean carriesIntel(ServerPlayer player, Sortie sortie) {
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            if (Intel.stampedWith(inventory.getItem(i), sortie.id())) return true;
+        return has(player, stack -> Intel.stampedWith(stack, sortie.id()));
+    }
+
+    /** What the player carries: the inventory, and what their chest rig and backpack hold (apoc-gear). */
+    private static IItemHandlerModifiable carried(ServerPlayer player) {
+        return new CombinedInvWrapper(new InvWrapper(player.getInventory()), Worn.query().carried(player));
+    }
+
+    private static boolean has(ServerPlayer player, java.util.function.Predicate<ItemStack> which) {
+        IItemHandlerModifiable carried = carried(player);
+        for (int i = 0; i < carried.getSlots(); i++) {
+            if (which.test(carried.getStackInSlot(i))) return true;
         }
         return false;
     }
 
     private static boolean useKey(ServerPlayer player) {
-        Inventory inventory = player.getInventory();
-        for (int i = 0; i < inventory.getContainerSize(); i++) {
-            ItemStack stack = inventory.getItem(i);
-            if (stack.is(KEYS)) {
-                stack.shrink(1);
+        IItemHandlerModifiable carried = carried(player);
+        for (int i = 0; i < carried.getSlots(); i++) {
+            if (carried.getStackInSlot(i).is(KEYS)) {
+                carried.extractItem(i, 1, false);
                 return true;
             }
         }

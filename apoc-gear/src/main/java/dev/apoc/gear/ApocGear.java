@@ -2,6 +2,8 @@ package dev.apoc.gear;
 
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
+import dev.apoc.lib.service.ApocServices;
+import dev.apoc.lib.service.GearQuery;
 import java.util.List;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
@@ -57,6 +59,7 @@ public final class ApocGear {
         LoadoutMenu.register(modBus);
         LoadoutPackets.register(modBus);
         Reach.register(modBus);
+        ApocServices.provide(GearQuery.KEY, GearQueries.INSTANCE, MODID);
     }
 
     private static DeferredItem<CarrierItem> rig(String name, int slots) {

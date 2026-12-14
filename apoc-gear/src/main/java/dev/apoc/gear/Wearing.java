@@ -45,7 +45,7 @@ public final class Wearing {
         }
         Gear gear = Gear.of(player);
         for (GearSlot slot : new GearSlot[] {GearSlot.FACE, GearSlot.EYES}) {
-            if (!gear.get(slot).isEmpty() && slot.covered(player)) stow(player, gear.take(slot));
+            if (slot.covered(player)) stow(player, gear.take(slot));
         }
     }
 
