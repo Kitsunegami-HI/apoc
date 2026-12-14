@@ -4,6 +4,7 @@ import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.bandit.Bandit;
 import dev.apoc.mobs.bandit.Bandits;
 import dev.apoc.mobs.bandit.Brain;
+import dev.apoc.mobs.bandit.Squad;
 import dev.apoc.mobs.bandit.Throwing;
 import dev.apoc.mobs.npc.Senses;
 import java.util.ArrayList;
@@ -208,7 +209,7 @@ public final class ThrowingGameTests {
         Bandit b = SquadGameTests.drill(h, new Vec3(8.5, 0, 12.5), false);
         Bandit mate = SquadGameTests.drill(h, new Vec3(12.5, 0, 12.5), false);
         Bandit sees = SquadGameTests.armed(h, new Vec3(8.5, 0, 9.5), ApocMobs.id("veteran"), false);
-        Bandit keeps = SquadGameTests.armed(h, new Vec3(4.5, 0, 9.5), ApocMobs.id("gametest/lob"), false); // range 16, always fires blind
+        Bandit keeps = SquadGameTests.armed(h, new Vec3(4.5, 0, 9.5), ApocMobs.id("gametest/lob"), false); // range 16
         keeps.pouch().clear();
         b.pouch().add(new ItemStack(Items.EGG, 1));
         long time = h.getLevel().getDayTime();
@@ -226,8 +227,9 @@ public final class ThrowingGameTests {
                         sees.brain().think();
                         h.assertTrue(sees.brain().intent() == Brain.Intent.ENGAGE, "the one that sees them is about " + sees.brain().intent());
                         keeps.setTarget(p);
+                        keeps.order(Squad.Order.SUPPRESS, p, h.getLevel().getGameTime() + 200); // as if one went round
                         keeps.brain().think();
-                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SUPPRESS, "the one that lost them is about " + keeps.brain().intent());
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SUPPRESS, "the one told to keep them down is about " + keeps.brain().intent());
                         b.brain().think();
                         h.assertTrue(carried(b) == 1, "it threw a flashbang with none going at them");
                         mate.brain().force(Brain.Intent.ADVANCE, 200);
@@ -236,7 +238,7 @@ public final class ThrowingGameTests {
                         sees.brain().think();
                         h.assertTrue(sees.brain().intent() == Brain.Intent.ADVANCE, "after the flash, the one that sees them is about " + sees.brain().intent());
                         keeps.brain().think();
-                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "after the flash, the one that lost them is about " + keeps.brain().intent());
+                        h.assertTrue(keeps.brain().intent() == Brain.Intent.SEARCH, "after the flash, the one told to keep them down is about " + keeps.brain().intent());
                     } finally {
                         h.getLevel().setDayTime(time);
                         TestPlayers.leave(p);

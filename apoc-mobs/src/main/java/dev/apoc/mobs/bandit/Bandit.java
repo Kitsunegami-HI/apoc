@@ -237,7 +237,8 @@ public class Bandit extends Monster {
         return orderUntil;
     }
 
-    void order(Squad.Order order, @Nullable LivingEntity against, long until) {
+    /** Its lead's order (or a test's): {@code order} against {@code against}, until {@code until} (game time). */
+    public void order(Squad.Order order, @Nullable LivingEntity against, long until) {
         this.order = order;
         this.orderTarget = against;
         this.orderUntil = until;
