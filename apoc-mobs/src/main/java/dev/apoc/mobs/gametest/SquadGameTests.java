@@ -213,6 +213,7 @@ public final class SquadGameTests {
                     try {
                         lead.setTarget(theirs);
                         other.awareness().update(SHARP, other::isFoe, 24);
+                        other.brain().think(); // takes in who is about it
                         h.assertTrue(FoeGoal.best(other) == theirs, "it goes for " + FoeGoal.best(other).getName().getString() + ", not its lead's");
                         Vec3 far = h.absoluteVec(new Vec3(8.5, 0, 13.5));
                         theirs.teleportTo(far.x, far.y, far.z);
