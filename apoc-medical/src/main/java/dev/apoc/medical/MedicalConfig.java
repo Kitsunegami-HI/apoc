@@ -363,6 +363,33 @@ public final class MedicalConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Miasma (design doc, medical: body, temperature and miasma). Each second the player breathes the air where they are:",
+                "the region's miasma (apoc-raid's, 0-100; clean air without it), fouler outdoors during a surge's waves. First guesses all.").push("miasma");
+    }
+
+    public static final ModConfigSpec.DoubleValue MIASMA_SAFE_BELOW = BUILDER
+            .comment("Air this foul or cleaner does no harm. Each second nothing gets through, the dose goes down.")
+            .defineInRange("safeBelow", 40.0, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue MIASMA_PER_POINT = BUILDER
+            .comment("Dose breathed in each second for each point the air is fouler than safeBelow, before what is worn keeps any out.")
+            .defineInRange("perPoint", 0.01, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue MIASMA_SURGE_WAVE = BUILDER
+            .comment("Points the air is fouler under the open sky during a surge's waves.")
+            .defineInRange("surgeWave", 50.0, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue MIASMA_CLEARS = BUILDER
+            .comment("Dose that goes down each second nothing is breathed in.")
+            .defineInRange("clears", 0.05, 0.0, 1000.0);
+    public static final Setting<Double> MIASMA_SICK = number("doseSick", 75.0, 50.0, 50.0, 0.0, 1000000.0,
+            "Dose from which the player coughs (and the cough draws monsters).");
+    public static final Setting<Double> MIASMA_BAD = number("doseBad", 225.0, 150.0, 150.0, 0.0, 1000000.0,
+            "Dose from which they cough badly, are dizzy and weak.");
+    public static final Setting<Double> MIASMA_SEVERE = number("doseSevere", 375.0, 250.0, 250.0, 0.0, 1000000.0,
+            "Dose from which the heart falters, crystals grow on the skin and there is less health to have.");
+    public static final Setting<Double> MIASMA_LETHAL = number("doseLethal", 525.0, 350.0, 350.0, 0.0, 1000000.0,
+            "Dose that kills.");
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("What being ill feels like, whichever illness it is.").push("symptoms");
     }
 

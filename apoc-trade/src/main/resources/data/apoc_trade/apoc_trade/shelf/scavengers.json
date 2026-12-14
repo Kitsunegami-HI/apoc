@@ -80,6 +80,12 @@
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "filter",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:filter"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
       "id": "face_cloth",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:face_cloth"}},
       "category": "gear"

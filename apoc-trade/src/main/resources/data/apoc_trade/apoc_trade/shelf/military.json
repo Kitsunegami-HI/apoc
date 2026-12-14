@@ -486,6 +486,12 @@
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "filter",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:filter"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
       "id": "d3crm_rig",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:d3crm_rig"}},
       "category": "gear",

@@ -104,18 +104,18 @@ public final class ApocGear {
     public static final DeferredItem<WearableItem> SHEMAGH = worn("shemagh", GearSlot.FACE);
     /** Contoured cold-weather neoprene lower-face mask; slips cleanly under visors. */
     public static final DeferredItem<WearableItem> NEOPRENE_MASK = worn("neoprene_mask", GearSlot.FACE);
-    /** A rubber half mask with two filters: most of the ash. */
-    public static final DeferredItem<WearableItem> HALF_RESPIRATOR = worn("half_respirator", GearSlot.FACE);
-    /** Compact front-filter tactical half respirator for spec-ops raids. */
-    public static final DeferredItem<WearableItem> TACTICAL_RESPIRATOR = worn("tactical_respirator", GearSlot.FACE);
+    /** A rubber half mask with two filters: most of the ash, half the miasma. The numbers are filters' (see {@link #filtered}). */
+    public static final DeferredItem<WearableItem> HALF_RESPIRATOR = filtered("half_respirator", 150);
+    /** Compact front-filter tactical half respirator for spec-ops raids: three quarters of the miasma. */
+    public static final DeferredItem<WearableItem> TACTICAL_RESPIRATOR = filtered("tactical_respirator", 200);
     /** Scav fibreglass or scrap-iron goalie mask: covers the eyes, light ash barrier. */
     public static final DeferredItem<WearableItem> HOCKEY_MASK = worn("hockey_mask", GearSlot.FACE);
-    /** A full-face gas mask: all of it; covers the eyes. */
-    public static final DeferredItem<WearableItem> GAS_MASK = worn("gas_mask", GearSlot.FACE);
-    /** Soviet GP-5 full-hood rubber gas mask with round crimped eyepieces; covers the eyes. */
-    public static final DeferredItem<WearableItem> GP5_GAS_MASK = worn("gp5_gas_mask", GearSlot.FACE);
-    /** Spec-ops M50 gas mask with wide panoramic smoked visor and twin cheek filters; covers the eyes. */
-    public static final DeferredItem<WearableItem> M50_GAS_MASK = worn("m50_gas_mask", GearSlot.FACE);
+    /** A full-face gas mask: all of the ash and the miasma; covers the eyes. */
+    public static final DeferredItem<WearableItem> GAS_MASK = filtered("gas_mask", 300);
+    /** Soviet GP-5 full-hood rubber gas mask with round crimped eyepieces; covers the eyes. A smaller filter. */
+    public static final DeferredItem<WearableItem> GP5_GAS_MASK = filtered("gp5_gas_mask", 200);
+    /** Spec-ops M50 gas mask with wide panoramic smoked visor and twin cheek filters; covers the eyes. The largest filter. */
+    public static final DeferredItem<WearableItem> M50_GAS_MASK = filtered("m50_gas_mask", 450);
     /** Ballistic goggles. */
     public static final DeferredItem<WearableItem> TACTICAL_GOGGLES = worn("tactical_goggles", GearSlot.EYES);
     /** Heavy brass-cupped welding goggles over leather strap. */
@@ -128,6 +128,8 @@ public final class ApocGear {
     public static final DeferredItem<WearableItem> AVIATOR_GLASSES = worn("aviator_glasses", GearSlot.EYES);
     /** Small wire-rimmed round sunglasses; thin enough for visors and gas masks. */
     public static final DeferredItem<WearableItem> ROUND_GLASSES = worn("round_glasses", GearSlot.EYES);
+    /** A new filter for any of those that take one ({@link FilterItem}). */
+    public static final DeferredItem<FilterItem> FILTER = ITEMS.registerItem("filter", FilterItem::new, new Item.Properties().stacksTo(16));
     /** Every face and eye piece, in display order. */
     public static final List<DeferredItem<WearableItem>> WEARABLES = List.of(
             FACE_CLOTH, BALACLAVA, SHEMAGH, NEOPRENE_MASK, HALF_RESPIRATOR, TACTICAL_RESPIRATOR, HOCKEY_MASK,
@@ -163,6 +165,7 @@ public final class ApocGear {
                 .displayItems((parameters, out) -> {
                     CARRIERS.forEach(out::accept);
                     allWearableStacks().forEach(out::accept);
+                    out.accept(FILTER);
                 })
                 .build());
     }
@@ -189,6 +192,14 @@ public final class ApocGear {
 
     private static DeferredItem<WearableItem> worn(String name, GearSlot slot) {
         return ITEMS.registerItem(name, properties -> new WearableItem(slot, properties));
+    }
+
+    /**
+     * A face piece that takes filters ({@code #apoc_gear:takes_filters}): its durability, {@code filter} points, is the filter,
+     * each point a point of miasma dose kept out (apoc-medical's {@code miasma_protection}).
+     */
+    private static DeferredItem<WearableItem> filtered(String name, int filter) {
+        return ITEMS.registerItem(name, properties -> new WearableItem(GearSlot.FACE, properties.durability(filter)));
     }
 
     public static ResourceLocation id(String path) {

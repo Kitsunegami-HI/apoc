@@ -31,6 +31,7 @@
     {"item": {"id": "apoc_gear:shemagh", "components": {"apoc_gear:pattern": "olive"}}, "weight": 0.7, "worth": 6},
     {"item": "apoc_gear:neoprene_mask", "weight": 1.5, "worth": 8},
     {"item": "apoc_gear:half_respirator", "weight": 1.5, "worth": 30},
+    {"item": "apoc_gear:filter", "max": 2, "weight": 3, "worth": 15},
     {"item": "apoc_gear:tactical_respirator", "weight": 0.6, "worth": 45},
     {"item": "apoc_gear:hockey_mask", "weight": 1, "worth": 10},
     {"item": {"id": "apoc_gear:hockey_mask", "components": {"apoc_gear:pattern": "rust"}}, "weight": 0.5, "worth": 10},

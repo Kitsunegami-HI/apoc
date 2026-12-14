@@ -1,6 +1,6 @@
 """apoc-medical's other items, in the look of the first ten (see {@code medical}): the drugs for illnesses and radiation, what
-the infection is fought with, the health scanner and the thermometer. Each drug has a colour of its own: blue for colds, green for the stomach,
-yellow and black for radiation, red for infections.
+the infection is fought with, the health scanner, the thermometer and the miasma meter. Each drug has a colour of its own: blue for colds,
+green for the stomach, yellow and black for radiation, red for infections, violet for miasma.
 """
 from __future__ import annotations
 
@@ -240,6 +240,37 @@ def thermometer() -> Canvas:
          'R': r[3], 'r': r[4], 's': r[1], 'H': (255, 236, 230, 255)})
 
 
+def miasma_medicine() -> Canvas:
+    """A violet bottle of tablets with a green band on its label, a green and white capsule before it."""
+    c = pill_bottle({'bottle': P.AMETHYST, 'accent': JADE})
+    capsule(c, 10, 10, JADE, 1)
+    return c
+
+
+def miasma_meter() -> Canvas:
+    """A hand meter: a scale from green to violet behind glass, its needle in the violet; a grille and two buttons under it."""
+    k, a, w = P.IRON, P.AMETHYST, P.CALCITE
+    return art("""
+................
+....kkkkkkkk....
+...kmmmmmmmmk...
+...kmGGGGGGml...
+...kmjjjVVVml...
+...kmGGGGnGml...
+...kmGGGnGGml...
+...kmGGnGGGml...
+...kmGGoGGGml...
+...kmmmmmmmml...
+...kmhhhhhhml...
+...kmmmmmmmml...
+...kmRmmmmgml...
+...klllllllll...
+....llllllll....
+................
+""", {'k': k[2], 'm': k[4], 'l': k[3], 'h': k[1], 'G': w[6], 'j': JADE[3], 'V': a[4], 'n': P.CHARCOAL[0], 'o': RED[2],
+         'R': RED[3], 'g': JADE[3]})
+
+
 def inhibitor() -> Canvas:
     b, g, r, w = BRASS, GOLD, RED, P.CALCITE
     return art("""
@@ -364,8 +395,8 @@ def chelating_injector() -> Canvas:
     return c
 
 
-ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag,
-         antibiotics, disinfectant, health_scanner, thermometer, inhibitor, purifying_core, warding_charm)
+ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag, miasma_medicine,
+         antibiotics, disinfectant, health_scanner, thermometer, miasma_meter, inhibitor, purifying_core, warding_charm)
 
 
 def export(root) -> list:

@@ -240,5 +240,18 @@
   "apoc_medical.thermometer.other": "%s：体温 %s ℃，体感 %s ℃",
   "apoc_medical.scan.temperature": "体温 %s ℃",
   "apoc_medical.scan.temperature.felt": "体温 %s ℃，体感 %s ℃",
-  "apoc_medical.warmth": "保暖 +%s ℃"
+  "apoc_medical.warmth": "保暖 +%s ℃",
+  "item.apoc_medical.miasma_medicine": "解浊剂",
+  "item.apoc_medical.miasma_meter": "浊气计",
+  "item.apoc_medical.miasma_meter.desc": "看着谁就测谁那儿的空气，否则测自己",
+  "apoc_medical.hud.metering": "正在测浊气",
+  "apoc_medical.miasma_meter.self": "浊气 %s，吸入的剂量 %s",
+  "apoc_medical.miasma_meter.other": "%s：浊气 %s，吸入的剂量 %s",
+  "apoc_medical.scan.miasma": "浊气剂量 %s",
+  "apoc_medical.symptom.crystals.1": "皮肤上长出晶体",
+  "apoc_medical.symptom.crystals.2": "皮肤上长出晶体",
+  "commands.apoc_medical.miasma": "让 %s 名玩家吸了浊气",
+  "commands.apoc_medical.body.miasma": "  浊气剂量：%s",
+  "death.attack.apoc_medical.miasma": "%1$s浑身结晶而死",
+  "death.attack.apoc_medical.miasma.player": "%1$s在与%2$s交战时浑身结晶而死"
 }
