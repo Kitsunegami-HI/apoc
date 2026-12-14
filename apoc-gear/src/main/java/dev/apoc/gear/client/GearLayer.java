@@ -11,6 +11,7 @@ import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.EntityModelSet;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -24,8 +25,9 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * What is worn in apoc-gear's slots, drawn on the wearer ({@link GearModels}): eye and face pieces on the head; the rig
- * and the backpack on the body, in the fit over body armour when something is worn on the chest. A piece's pattern is
- * another sheet on the same model. Other mods' pieces, which have no model here, are not drawn.
+ * and the backpack on the body, in one of four snug fits selected via {@link ApocGear#rigFit}. A piece's pattern is
+ * another sheet on the same model, and emissive masks ({@link GearModels#GLOWS}) render full-bright. Other mods'
+ * pieces, which have no model here, are not drawn.
  */
 public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>> extends RenderLayer<T, M> {
     private final EntityModelSet models;
@@ -45,13 +47,13 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
                        float partialTick, float ageInTicks, float netHeadYaw, float headPitch) {
         if (entity.isInvisible()) return;
         Gear gear = Gear.of(entity);
-        boolean armoured = !entity.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
+        String bodyFit = ApocGear.rigFit(entity.getItemBySlot(EquipmentSlot.CHEST));
         for (GearSlot slot : GearSlot.values()) {
             ItemStack stack = gear.get(slot);
             if (stack.isEmpty()) continue;
             ResourceLocation item = BuiltInRegistries.ITEM.getKey(stack.getItem());
             boolean onBody = slot == GearSlot.RIG || slot == GearSlot.BACKPACK;
-            String name = item.getPath() + (onBody && armoured ? "_over" : "");
+            String name = item.getPath() + (onBody ? bodyFit : "");
             if (!item.getNamespace().equals(ApocGear.MODID) || !GearModels.LAYERS.contains(name)) continue;
             PieceModel model = baked.computeIfAbsent(name, key -> new PieceModel(models.bakeLayer(layer(key))));
             copy(getParentModel(), model, onBody);
@@ -59,6 +61,10 @@ public final class GearLayer<T extends LivingEntity, M extends HumanoidModel<T>>
             String sheet = pattern == null ? name : item.getPath() + "__" + pattern;
             VertexConsumer buffer = buffers.getBuffer(RenderType.armorCutoutNoCull(ApocGear.id("textures/models/gear/" + sheet + ".png")));
             model.renderToBuffer(pose, buffer, light, OverlayTexture.NO_OVERLAY, -1);
+            if (GearModels.GLOWS.contains(sheet)) {
+                VertexConsumer glow = buffers.getBuffer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")));
+                model.renderToBuffer(pose, glow, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, -1);
+            }
         }
     }
 

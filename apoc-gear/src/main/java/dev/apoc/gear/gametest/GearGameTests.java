@@ -576,4 +576,48 @@ public final class GearGameTests {
         }
         h.succeed();
     }
+
+    /** Every registered chest rig and backpack has its planned slot count and kind, and activates all rig slots on Smersh. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void allRigsHaveExpectedSlots(GameTestHelper h) {
+        int[] rigSlots = {4, 4, 4, 4, 6, 6, 6, 8, 8, 8, 10, 10, 12, 12};
+        int[] packSlots = {9, 27};
+        h.assertTrue(ApocGear.CARRIERS.size() == rigSlots.length + packSlots.length,
+                "unexpected carrier count " + ApocGear.CARRIERS.size());
+        for (int i = 0; i < rigSlots.length; i++) {
+            ItemStack stack = ApocGear.CARRIERS.get(i).toStack();
+            Carrier carrier = Carrier.of(stack);
+            h.assertTrue(carrier != null && carrier.kind() == Carrier.Kind.RIG && carrier.slots() == rigSlots[i],
+                    stack + " had " + carrier);
+            h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
+        }
+        for (int i = 0; i < packSlots.length; i++) {
+            ItemStack stack = ApocGear.CARRIERS.get(rigSlots.length + i).toStack();
+            Carrier carrier = Carrier.of(stack);
+            h.assertTrue(carrier != null && carrier.kind() == Carrier.Kind.BACKPACK && carrier.slots() == packSlots[i],
+                    stack + " had " + carrier);
+            h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
+        }
+        ServerPlayer player = player(h);
+        try {
+            Gear.of(player).set(GearSlot.RIG, ApocGear.SMERSH_RIG.toStack());
+            LoadoutMenu.open(player);
+            LoadoutMenu menu = (LoadoutMenu) player.containerMenu;
+            for (int i = 0; i < Carrier.MAX_RIG; i++) {
+                h.assertTrue(menu.getSlot(LoadoutMenu.RIG + i).isActive(), "rig slot " + i + " inactive on Smersh");
+            }
+        } finally {
+            leave(player);
+        }
+        h.succeed();
+    }
+
+    /** Standard chestplates select {@code _over}, bare chests select {@code ""}, and optional armour tags resolve cleanly. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void rigFitSelectsExpectedTier(GameTestHelper h) {
+        h.assertTrue(ApocGear.rigFit(ItemStack.EMPTY).isEmpty(), "empty chest did not select bare fit");
+        h.assertTrue("_over".equals(ApocGear.rigFit(new ItemStack(Items.IRON_CHESTPLATE))), "iron chestplate did not select _over");
+        h.assertTrue("_over".equals(ApocGear.rigFit(new ItemStack(Items.NETHERITE_CHESTPLATE))), "netherite chestplate did not select _over");
+        h.succeed();
+    }
 }

@@ -2,33 +2,58 @@
 128x128 sheets, and the ghosts its empty slots show. A piece may come in patterns: the same model, another sheet and icon
 (``PATTERNS``); the mod reads which there are from ``assets/apoc_gear/patterns/<item>.json``, written here.
 
-Each rig is built twice, for two fits: snug over the bare body (its harness one unit out from the skin, clear of the
-jacket layer) and over body armour (out past the deepest of apoc-guns' vests: plates at 7 units, the 6B43's belly pad at
-8). The client draws the one that fits what is worn on the chest. Units as in ``armour``: 1 = half a vanilla pixel; the
-body runs 8 either side, 24 down from the neck, 4 to the front and back.
+Each chest rig and backpack is built in four snug fits from parameterised builders: ``<item>`` over the bare body
+(clearing the outer jacket layer), ``<item>_over`` snug over vanilla chestplates and light/medium vests,
+``<item>_heavy`` over heavy ballistic plate armours (6B45, IOTV, 6B43), and ``<item>_bulky`` over ghillie jackets and
+bulky camouflage coats. Units as in ``armour``: 1 = half a vanilla pixel; ``Cube.net`` requires integer X widths and
+Z depths.
 """
 from __future__ import annotations
 
 from . import palette as P
-from .armour import ALTYN_GLASS, BRASS, COYOTE, EMR, KHAKI, MODEL_SIZE, _box, _java_body, fabric, legend, metal_trim
-from .icons import art, write_items
-from .palette import ramp
-from .partmodel import FACES, Model, Part, Texel
-from .px import Canvas, Colour
+from .armour import (
+    ALTYN_GLASS, BLACK, BRASS, COYOTE, DESERT, EMR, FORTRESS, KHAKI, MC_TAN, MODEL_SIZE, OFFWHITE,
+    _box, _java_body, fabric, legend, metal_trim,
+)
+from .icons import RED, art, write_items
+from .palette import Ramp, ramp
+from .partmodel import FACES, Lit, Model, Part, Texel
+from .px import Canvas, Colour, h01
 
-# The harness: z of its inner face, half its width round the waist, where the straps cross the shoulder. A cube must
-# be whole texels wide and deep, so these are whole or half units.
-BARE = {'z': 5, 'half': 9, 'top': 0.6}
-OVER = {'z': 9, 'half': 10.5, 'top': 2.2}
-FITS = {'': BARE, '_over': OVER}
+BARE = {
+    'zf': 5.0, 'df': 1, 'zb': 5.0, 'db': 1, 'side_x': 8.65, 'side_w': 1,
+    'bx': 9.5, 'sz': (-5.5, 5.5), 'vest_widen': 0, 'top_lo': 0.6, 'top_hi': 1.6,
+}
+OVER = {
+    'zf': 5.88, 'df': 1, 'zb': 6.12, 'db': 1, 'side_x': 10.12, 'side_w': 1,
+    'bx': 10.5, 'sz': (-6.4, 6.6), 'vest_widen': 2, 'top_lo': 1.15, 'top_hi': 2.50,
+}
+HEAVY = {
+    'zf': 7.2, 'df': 2, 'zb': 6.8, 'db': 1, 'side_x': 10.16, 'side_w': 1,
+    'bx': 10.5, 'sz': (-8.6, 7.4), 'vest_widen': 2, 'top_lo': 1.62, 'top_hi': 2.72,
+}
+BULKY = {
+    'zf': 7.3, 'df': 2, 'zb': 8.7, 'db': 1, 'side_x': 11.24, 'side_w': 1,
+    'bx': 11.5, 'sz': (-8.7, 9.3), 'vest_widen': 3, 'top_lo': 2.44, 'top_hi': 3.44,
+}
+FITS = {'': BARE, '_over': OVER, '_heavy': HEAVY, '_bulky': BULKY}
 
 STRAP = P.CHARCOAL
+IDEA_BLUE = ramp('idea_blue', '#0a2259', '#103485', '#1849b3', '#2462db', '#3b7ef2', '#649df7', '#99c2fc')
+IDEA_YELLOW = ramp('idea_yellow', '#594300', '#826300', '#ad8505', '#d6a811', '#f2c629', '#ffe052', '#fff099')
+HIVIS_LIME = ramp('hivis_lime', '#3d4d08', '#566b0c', '#718c10', '#8eb016', '#abd41c', '#c5ed26', '#dcf748')
+REFLECT_SILVER = ramp('reflect_silver', '#565e66', '#6e7780', '#88929c', '#a3adb8', '#bfc8d1', '#dae1e8', '#f0f5fa')
+SCAV_MOSS = ramp('scav_moss', '#1d2418', '#2b3523', '#3b4830', '#4d5c3f', '#627351', '#798b66', '#93a47f')
+FADED_CANVAS = ramp('faded_canvas', '#3b3526', '#524a36', '#6b6047', '#85785a', '#9e906f', '#b8aa88', '#cfc2a3')
+
 NO_SOUTH = tuple(f for f in FACES if f != 'SOUTH')
+NO_NORTH = tuple(f for f in FACES if f != 'NORTH')
 NO_DOWN = tuple(f for f in FACES if f != 'DOWN')
+NO_UP = tuple(f for f in FACES if f != 'UP')
+NO_CAPS = tuple(f for f in FACES if f not in ('DOWN', 'UP'))
 NO_SIDES = tuple(f for f in FACES if f not in ('WEST', 'EAST'))
 NO_EAST = tuple(f for f in FACES if f != 'EAST')
 NO_WEST = tuple(f for f in FACES if f != 'WEST')
-NO_NORTH = tuple(f for f in FACES if f != 'NORTH')
 
 
 # --- Icons (16x16) ----------------------------------------------------------------------------------------------------
@@ -54,6 +79,132 @@ def type56_rig() -> Canvas:
 """, legend(KHAKI, s=STRAP[2]))
 
 
+def idea_rig() -> Canvas:
+    return art("""
+................
+...yy......yy...
+...yy......yy...
+...yy......yy...
+..yyyyyyyyyyyy..
+..cdddddddddddc.
+.cdeebdeebdeebdc
+.cdeebdeebdeebdc
+.cyyyyyyyyyyyyc.
+.cdddddddddddc..
+..bccccccccccb..
+.yyyyyyyyyyyyyy.
+................
+................
+................
+................
+""", legend(IDEA_BLUE, y=IDEA_YELLOW[4]))
+
+
+def bank_robber_rig() -> Canvas:
+    return art("""
+................
+...aa......aa...
+...aa......aa...
+....a......a....
+...mm.mm.mm.mm..
+..mddmddmddmddm.
+..cddecddecddec.
+..cddecddecddec.
+..bccccccccccccb
+..abbbbbbbbbbbba
+...aaaaaaaaaaaa.
+................
+................
+................
+................
+................
+""", legend(BLACK, m=P.IRON[3]))
+
+
+def high_vis_vest() -> Canvas:
+    return art("""
+................
+..bb........bb..
+..bSb......bSb..
+..bSbb....bbSb..
+..cdcck..kccdc..
+..cddck..kcddc..
+.bSSSSk..kSSSSb.
+.bcddck..kcddcb.
+.bSSSSk..kSSSSb.
+.bcddcckkccddcb.
+.bdddfckkcfdddb.
+.bddddckkcddddb.
+..bbbb....bbbb..
+................
+................
+................
+""", legend(HIVIS_LIME, S=REFLECT_SILVER[6], k=BLACK[1]))
+
+
+def scav_vest() -> Canvas:
+    return art("""
+................
+..yy........yy..
+..yy........yy..
+..ybb......bby..
+..ycdf....fdcy..
+..bddb....bddb..
+..bcccmmmmcccb..
+..bdddc..cdddb..
+.bbdddc..cdddbb.
+.bceeeb..beeecb.
+.bceccb..bccecb.
+.bbbbbb..bbbbbb.
+................
+................
+................
+................
+""", legend(SCAV_MOSS, y=P.DENIM[4], m=BLACK[2]))
+
+
+def lifchik_rig() -> Canvas:
+    return art("""
+................
+...ss......ss...
+...ss......ss...
+..ccddddddddcc..
+.bbdddbdddbddbb.
+.bdeeedeeedeeeb.
+.bdeeedeeedeeeb.
+.bbcccddddcccbb.
+.ssddbddbddbdss.
+.ssccbccbccbcss.
+..sbbbbbbbbbbss.
+..ssssssssssss..
+................
+................
+................
+................
+""", legend(FADED_CANVAS, s=FADED_CANVAS[1]))
+
+
+def police_rig() -> Canvas:
+    return art("""
+................
+..kk........kk..
+..kR........kk..
+..kRb......bck..
+..kccww..wccck..
+..bcddk..kddcb..
+.bcdcck..kccdcb.
+.bdddkk..kkdddb.
+.beedbdccdbdeeb.
+.beedbeeedbdeeb.
+.bcccbbbbbbcccb.
+..bbbbbbbbbbbb..
+................
+................
+................
+................
+""", legend(P.NAVY, k=BLACK[1], w=OFFWHITE[5], R=BLACK[2]))
+
+
 def d3crm_rig() -> Canvas:
     return art("""
 ................
@@ -73,6 +224,137 @@ ssssssssssssssss
 ................
 ................
 """, legend(COYOTE, s=STRAP[2], m=P.IRON[2]))
+
+
+def tarzan_rig() -> Canvas:
+    return art("""
+................
+..kk........kk..
+..kkb......bkk..
+..bcc......ccb..
+..bddk....kddb..
+.bcddk....kddcb.
+.bdeekm..mkdeeb.
+.bdddk....kdddb.
+.bcddk....kddcb.
+.beeekm..mkeeeb.
+.bbbbbk..kbbbbb.
+................
+................
+................
+................
+................
+""", legend(FORTRESS, k=BLACK[1], m=P.IRON[3]))
+
+
+def rrv_rig() -> Canvas:
+    return art("""
+................
+...cc......cc...
+...cc......cc...
+....cdddddddc...
+...cddddddddc...
+..bbccccccccbb..
+.rRbcddbddbdccd.
+.rRbeedeeedeecd.
+.ccbeedeeedeecb.
+.bbbccccccccbbb.
+..ssssssssssss..
+................
+................
+................
+................
+................
+""", legend(DESERT, s=COYOTE[2], r=RED[2], R=RED[4]))
+
+
+def _6sh117_rig() -> Canvas:
+    return art("""
+................
+..cc........cc..
+..ccb......bcc..
+..bddd....dddb..
+..bdcb....bcdb..
+.bcddbc..cbddcb.
+.bdeeeb..beeedb.
+.bdeeedccdeeebd.
+.bddddeeedddddb.
+.bccbbccccbbccb.
+..bb........bb..
+................
+................
+................
+................
+................
+""", legend(EMR))
+
+
+def lbt1961_rig() -> Canvas:
+    return art("""
+................
+...cc......cc...
+...cc......cc...
+..mbb......bbm..
+.cddddddddddddc.
+.cddeeddddeeddc.
+.cdcccdbbdcccdc.
+.cdffddeeddfddc.
+.bdddccccccdddb.
+..bbbbbbbbbbbb..
+..ssssssssssss..
+................
+................
+................
+................
+................
+""", legend(COYOTE, s=COYOTE[1], m=P.IRON[3]))
+
+
+def smersh_rig() -> Canvas:
+    return art("""
+................
+..dd........dd..
+..dd........dd..
+..ddbb....bbdd..
+..dd........dd..
+..dd..dddd..dd..
+..dddd....dddd..
+.bbcccddddcccbb.
+cdeeddddddddeedc
+ceeebccccccbeeec
+cdddbccccccbdddc
+bbbbb......bbbbb
+................
+................
+................
+................
+""", legend(P.OLIVE))
+
+
+def alpha_rig() -> Canvas:
+    return art("""
+................
+...cc......cc...
+...cc......cc...
+..bccddddddcccb.
+.cddddddddddddc.
+ccdeebdeebdeebdc
+cddeebdeebdeebdc
+cdeeedeeedeeeedc
+cdcccdcccdcccdcc
+ccddddddddddddcc
+.bbbbbbbbbbbbbb.
+.ssssssssssssss.
+................
+................
+................
+................
+""", legend(P.OLIVE, s=BLACK[1]))
+
+
+def _make_icon(fn, name: str):
+    fn.__name__ = name
+    return fn
 
 
 def daypack() -> Canvas:
@@ -236,8 +518,11 @@ b..............b
 GAS = ramp('gas_rubber', '#1e2420', '#2a322c', '#37413a', '#46524a', '#57655c', '#6b7a70', '#839288')
 AMBER = ramp('amber_lens', '#4a2a06', '#6e3f0a', '#94580f', '#b97416', '#d99424', '#f0b53e', '#fbd26a')
 
-ICONS = (type56_rig, d3crm_rig, daypack, hiking_pack, face_cloth, face_cloth_skull, half_respirator, gas_mask, tactical_goggles,
-         shooting_glasses)
+ICONS = (
+    type56_rig, idea_rig, bank_robber_rig, high_vis_vest, scav_vest, lifchik_rig, police_rig,
+    d3crm_rig, tarzan_rig, rrv_rig, _make_icon(_6sh117_rig, '6sh117_rig'), lbt1961_rig, smersh_rig, alpha_rig,
+    daypack, hiking_pack, face_cloth, face_cloth_skull, half_respirator, gas_mask, tactical_goggles, shooting_glasses,
+)
 """Every icon, by item name; an icon named ``<item>_<pattern>`` is that pattern's."""
 
 
@@ -325,23 +610,60 @@ SLOT_ICONS = {
 
 # --- 3D models --------------------------------------------------------------------------------------------------------
 
-def _harness(m: Model, body: Part, fit: dict, strap, *, strap_x: tuple[float, float], panel_top: float,
-             belt: tuple[float, float], back_bottom: float) -> None:
-    """Shoulder straps up the chest, over the shoulders and down the back, and a belt round the waist: its front inside
-    the chest panel, its back half a unit out past the straps'."""
-    z, half, top = fit['z'], fit['half'], fit['top']
-    x0, x1 = strap_x
-    m.box(body, (x0, x1), (panel_top, top), (-z - 1, -z), strap, faces=NO_DOWN, both=True)
-    m.box(body, (x0, x1), (top, top + 1), (-z, z), strap, both=True)
-    m.box(body, (x0, x1), (back_bottom, top), (z, z + 1), strap, both=True)
-    m.box(body, (-half, half), belt, (-z - 0.5, z + 1.5), strap)
+def _fit_dims(fit: dict) -> tuple[float, float, float, float, float, int, float]:
+    zf, zf_out = fit['zf'], fit['zf'] + fit['df']
+    zb, zb_out = fit['zb'], fit['zb'] + fit['db']
+    sx, sw = fit['side_x'], fit['side_w']
+    return zf, zf_out, zb, zb_out, sx, sw, sx + sw
 
+
+def _harness(m: Model, body: Part, fit: dict, strap, *, strap_x: tuple[float, float], panel_top: float,
+             belt: tuple[float, float] | None, back_bottom: float, front_panel_x: float = 0.0) -> None:
+    """Shoulder straps up the chest, across the full z depth over shoulders, down the back, and 4-wall hollow belt."""
+    _, zf_out, zb, zb_out, sx, sw, _ = _fit_dims(fit)
+    bx, (sz_f, sz_b) = fit['bx'], fit['sz']
+    top_lo, top_hi = fit['top_lo'], fit['top_hi']
+    x0, x1 = strap_x
+    # Front and back vertical straps end cleanly between panel_top/back_lo (UP) and top_lo shoulder bridge (DOWN)
+    m.box(body, (x0, x1), (panel_top, top_lo), (-zf_out, -zf_out + 1), strap, faces=NO_CAPS, both=True)
+    m.box(body, (x0, x1), (top_lo, top_hi), (-zf_out, zb_out), strap, both=True)
+    back_lo = max(back_bottom, belt[1]) if belt is not None and back_bottom <= belt[1] else back_bottom
+    m.box(body, (x0, x1), (back_lo, top_lo), (zb, zb_out), strap,
+          faces=NO_CAPS if belt is not None and back_lo == belt[1] else NO_DOWN, both=True)
+    if belt is not None:
+        m.box(body, (-bx, bx), belt, (zb, zb_out), strap)
+        if front_panel_x > 0.0:
+            m.box(body, (-bx, -front_panel_x), belt, (-zf_out, -zf_out + 1), strap, faces=NO_EAST, both=True)
+        else:
+            m.box(body, (-bx, bx), belt, (-zf_out, -zf_out + 1), strap)
+        m.box(body, (sx, sx + sw), (belt[0] + 0.04, belt[1] - 0.04), (sz_f, sz_b), strap, both=True)
+
+
+def _vest_body(m: Model, body: Part, fit: dict, shell_p, strap_p, *,
+               x_in: float = 3.5, x_out: float = 8.5, vneck_up: float = -4.5, bot_up: float = -19.5,
+               back_flank: bool = True) -> None:
+    """Open-chest or V-neck tactical vest shell with split front panels, shoulder straps, full back, and side flanks."""
+    zf, zf_out, zb, zb_out, sx, sw, _ = _fit_dims(fit)
+    x_w = x_out + fit['vest_widen']
+    sz_f, sz_b = fit['sz']
+    top_lo, top_hi = fit['top_lo'], fit['top_hi']
+    m.box(body, (x_in, x_w), (bot_up, vneck_up), (-zf_out, -zf), shell_p, both=True)
+    m.box(body, (x_in + 0.5, x_out - 0.5), (vneck_up, top_lo), (-zf_out, -zf_out + 1), strap_p, faces=NO_CAPS, both=True)
+    m.box(body, (x_in + 0.5, x_out - 0.5), (top_lo, top_hi), (-zf_out, zb_out), strap_p, both=True)
+    m.box(body, (-x_w, x_w), (bot_up, -2.0), (zb, zb_out), shell_p)
+    m.box(body, (x_in + 0.5, x_out - 0.5), (-2.0, top_lo), (zb, zb_out), strap_p, faces=NO_CAPS, both=True)
+    if back_flank:
+        flank_top = min(vneck_up, -5.0) - 0.5
+        m.box(body, (sx, sx + sw), (bot_up + 0.5, flank_top), (sz_f, sz_b), shell_p, both=True)
+
+
+# --- The 14 Chest Rigs ------------------------------------------------------------------------------------------------
 
 def _type56(fit: dict) -> Model:
-    """A cheap canvas rig: a chest panel, three tall magazine pouches, two small ones, cotton straps tied round."""
+    """Classic khaki canvas Type 56 rig: 3 tall buttoned AK pouches, 2 small side pockets, cotton harness & waist tie."""
     m = Model()
     body = m.group('body_shell')
-    z = fit['z']
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
     canvas = fabric(KHAKI, 't56', 3)
 
     def pouch(tx: Texel) -> Colour:
@@ -351,46 +673,347 @@ def _type56(fit: dict) -> Model:
             return KHAKI[1]
         return fabric(KHAKI, 't56_p', 4)(tx)
 
-    m.box(body, (-7, 7), (-16, -5), (-z - 1, -z), canvas)
+    m.box(body, (-7, 7), (-15.0, -5.0), (-zf_out, -zf), canvas)
     for x0 in (-4.75, -1.5, 1.75):
-        m.box(body, (x0, x0 + 3), (-15, -6), (-z - 4, -z - 1), pouch, faces=NO_SOUTH)
-    m.box(body, (5, 7), (-14, -8.5), (-z - 3, -z - 1), pouch, faces=NO_SOUTH, both=True)
-    _harness(m, body, fit, fabric(KHAKI, 't56_s', 2), strap_x=(4, 6), panel_top=-5, belt=(-17, -15), back_bottom=-16)
+        m.box(body, (x0, x0 + 3), (-14.5, -6.0), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+    m.box(body, (5, 7), (-13.5, -8.5), (-zf_out - 2, -zf_out), pouch, faces=NO_SOUTH, both=True)
+    _harness(m, body, fit, fabric(KHAKI, 't56_s', 2), strap_x=(4, 6), panel_top=-5.0, belt=(-17.5, -15.5), back_bottom=-15.5)
+    return m
+
+
+def _idea_rig(fit: dict) -> Model:
+    """Meme DIY blue woven shopping-bag chest rig held together with bright yellow handle straps."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
+
+    def blue_bag(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.j < 2:
+            return IDEA_YELLOW[4]
+        return fabric(IDEA_BLUE, 'idea_bg', 3)(tx)
+
+    def yellow_strap(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH') and tx.i in (0, tx.w - 1) and tx.w >= 2:
+            return IDEA_BLUE[2]
+        return fabric(IDEA_YELLOW, 'idea_ys', 4)(tx)
+
+    def cell(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.j == tx.h // 2:
+            return IDEA_YELLOW[4]
+        return fabric(IDEA_BLUE, 'idea_pc', 4)(tx)
+
+    m.box(body, (-7.5, 7.5), (-14.5, -4.5), (-zf_out, -zf), blue_bag)
+    for i in range(4):
+        x0 = -6.75 + i * 3.5
+        m.box(body, (x0, x0 + 3), (-13.5, -6.5), (-zf_out - 3, -zf_out), cell, faces=NO_SOUTH)
+    _harness(m, body, fit, yellow_strap, strap_x=(4, 6), panel_top=-4.5, belt=(-17.0, -15.0), back_bottom=-15.0)
+    return m
+
+
+def _bank_robber(fit: dict) -> Model:
+    """Low-profile matte-black 4-cell elastic chest rig with metal rifle mags poking out above."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, zb, zb_out, _, _, _ = _fit_dims(fit)
+    band = fabric(BLACK, 'br_bd', 3)
+    cell_p = fabric(BLACK, 'br_cl', 2)
+    m.box(body, (-7.5, 7.5), (-13.5, -6.0), (-zf_out, -zf), band)
+    for i in range(4):
+        x0 = -6.75 + i * 3.5
+        m.box(body, (x0, x0 + 3), (-13.0, -7.0), (-zf_out - 2, -zf_out), cell_p, faces=NO_SOUTH)
+        m.box(body, (x0 + 0.5, x0 + 2.5), (-7.0, -5.0), (-zf_out - 1.5, -zf_out - 0.5),
+              metal_trim(P.IRON, 3), faces=NO_UP)
+    _harness(m, body, fit, fabric(BLACK, 'br_st', 2), strap_x=(4, 6), panel_top=-6.0,
+             belt=(-13.2, -12.0), back_bottom=-12.0, front_panel_x=7.5)
+    m.box(body, (-4, 4), (-7.0, -5.0), (zb, zb_out), band, faces=NO_SIDES)
+    return m
+
+
+def _high_vis_vest(fit: dict) -> Model:
+    """Fluorescent yellow-green safety vest with dual emissive silver retro-reflective stripes (glows in the dark)."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
+
+    def lime_body(tx: Texel):
+        # Black zipper edge down inner seam & dark lower hem trim stay unlit; neon mesh & silver stripes glow via Lit
+        if tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and (tx.j == 0 or tx.j == tx.h - 1):
+            return BLACK[2]
+        if tx.face == 'NORTH' and (abs(tx.x) < 2.2) and -16.0 <= tx.up <= -4.5:
+            return BLACK[1]
+        is_stripe = tx.face in ('NORTH', 'SOUTH', 'WEST', 'EAST') and (
+            (-11.2 <= tx.up <= -9.0) or (-16.2 <= tx.up <= -14.0)
+        )
+        if is_stripe:
+            n = h01('refl', tx.face, tx.i, tx.j)
+            base_c = REFLECT_SILVER[5 if n < 0.7 else 6]
+            glow_c = REFLECT_SILVER[3 if n < 0.7 else 4]
+            return Lit(base_c, glow_c)
+        c = fabric(HIVIS_LIME, 'hv_f', 4)(tx)
+        glow_lime = (max(0, c[0] // 3), max(0, c[1] // 3), max(0, c[2] // 4), 255)
+        return Lit(c, glow_lime)
+
+    def lime_strap(tx: Texel):
+        if tx.face in ('NORTH', 'SOUTH', 'DOWN') and (4.2 <= abs(tx.x) <= 6.2):
+            return Lit(REFLECT_SILVER[5], REFLECT_SILVER[3])
+        c = fabric(HIVIS_LIME, 'hv_s', 4)(tx)
+        glow_lime = (max(0, c[0] // 3), max(0, c[1] // 3), max(0, c[2] // 4), 255)
+        return Lit(c, glow_lime)
+
+    _vest_body(m, body, fit, lime_body, lime_strap, x_in=1.5, x_out=8.5, vneck_up=-4.5, bot_up=-20.0)
+    m.box(body, (-1.5, 1.5), (-20.0, -10.5), (-zf_out, -zf), lime_body, faces=NO_SIDES)
+    pocket_p = fabric(BLACK, 'hv_pk', 2)
+    m.box(body, (2.2, 7.2), (-18.8, -14.8), (-zf_out - 2, -zf_out), pocket_p, faces=NO_SOUTH, both=True)
+    return m
+
+
+def _scav_vest(fit: dict) -> Model:
+    """Tarkov iconic open-front moss fishing vest: weathered slate-grey leather shoulder yokes, buckle & flashlight."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
+    moss = fabric(SCAV_MOSS, 'scav', 3, camo=KHAKI)
+    yoke = fabric(P.DENIM, 'scav_y', 4)
+
+    def zip_pouch(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.j == 1:
+            return BLACK[2]
+        return fabric(SCAV_MOSS, 'scav_p', 4, camo=KHAKI)(tx)
+
+    _vest_body(m, body, fit, moss, yoke, x_in=1.5, x_out=8.5, vneck_up=-5.2, bot_up=-20.5)
+    m.box(body, (-1.5, 1.5), (-14.8, -12.8), (-zf_out, -zf), fabric(BLACK, 'scav_bk', 2), faces=NO_SIDES)
+    m.box(body, (-1.0, 1.0), (-14.8, -12.8), (-zf_out - 1, -zf_out), metal_trim(P.IRON, 2), faces=NO_SOUTH)
+    m.box(body, (2.4, 6.4), (-11.0, -6.2), (-zf_out - 2, -zf_out), zip_pouch, faces=NO_SOUTH, both=True)
+    m.box(body, (2.0, 8.0), (-19.5, -14.2), (-zf_out - 3, -zf_out), zip_pouch, faces=NO_SOUTH, both=True)
+    m.box(body, (4.8, 5.8), (-6.2, -3.6), (-zf_out - 1.5, -zf_out - 0.5), metal_trim(BLACK, 2), faces=NO_UP)
+    return m
+
+
+def _lifchik_rig(fit: dict) -> Model:
+    """Soviet faded-canvas Lifchik: 3 upper rifle pouches, 3 lower grenade pouches, and twin side flare tubes."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
+    canvas = fabric(FADED_CANVAS, 'lif', 3)
+    pouch_p = fabric(FADED_CANVAS, 'lif_p', 4)
+    m.box(body, (-7.5, 7.5), (-17.5, -5.0), (-zf_out, -zf), canvas)
+    for i, x0 in enumerate((-5.25, -1.75, 1.75)):
+        m.box(body, (x0, x0 + 3), (-11.5, -5.5), (-zf_out - 3, -zf_out), pouch_p, faces=NO_SOUTH)
+        m.box(body, (x0 + 0.5, x0 + 2.5), (-16.8, -12.8), (-zf_out - 2, -zf_out), pouch_p, faces=NO_SOUTH)
+    m.box(body, (5.5, 7.5), (-15.5, -7.0), (-zf_out - 2, -zf_out), fabric(P.LEATHER, 'lif_t', 3),
+          faces=NO_SOUTH, both=True)
+    _harness(m, body, fit, fabric(FADED_CANVAS, 'lif_s', 2), strap_x=(4, 6), panel_top=-5.0,
+             belt=(-19.5, -17.8), back_bottom=-17.8)
+    return m
+
+
+def _police_rig(fit: dict) -> Model:
+    """Dark navy law-enforcement duty vest with shoulder walkie-talkie, chest Velcro patch, and mag/cuff pouches."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
+    navy = fabric(P.NAVY, 'polr', 3, molle=True)
+    pouch = fabric(P.NAVY, 'polr_p', 4)
+
+    def center_zip(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and abs(tx.x) < 0.7:
+            return BLACK[1]
+        return navy(tx)
+
+    _vest_body(m, body, fit, navy, fabric(BLACK, 'polr_s', 2), x_in=1.5, x_out=8.5, vneck_up=-4.5, bot_up=-20.0)
+    m.box(body, (-1.5, 1.5), (-19.5, -7.5), (-zf_out, -zf), center_zip, faces=NO_SIDES)
+    m.box(body, (-6.5, -2.5), (-10.0, -7.8), (-zf_out - 1, -zf_out), fabric(OFFWHITE, 'polr_tag', 4), faces=NO_SOUTH)
+    m.box(body, (3.2, 5.2), (-9.2, -5.2), (-zf_out - 2, -zf_out), fabric(BLACK, 'polr_rad', 2), faces=NO_SOUTH)
+    m.box(body, (4.2, 5.2), (-5.2, -1.8), (-zf_out - 1.5, -zf_out - 0.5), metal_trim(BLACK, 1), faces=NO_UP)
+    for x0 in (-7.25, -3.75, 0.75, 4.25):
+        m.box(body, (x0, x0 + 3), (-19.0, -12.0), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
     return m
 
 
 def _d3crm(fit: dict) -> Model:
-    """A modern modular rig: MOLLE chest panel, four rifle magazines standing in open pouches, padded H-harness,
-    a wide belt round to the back with a pistol magazine pouch either side."""
+    """Modern modular Coyote MOLLE micro rig: 4 open-top rifle magazines, padded H-harness & side pistol mag pouches."""
     m = Model()
     body = m.group('body_shell')
-    z, half = fit['z'], fit['half']
+    zf, zf_out, zb, zb_out, _, _, side_out = _fit_dims(fit)
     panel = fabric(COYOTE, 'd3', 3, molle=True)
 
     def pouch(tx: Texel) -> Colour:
         if tx.face == 'NORTH' and tx.j == 0:
             return COYOTE[1]
-        return fabric(COYOTE, 'd3_p', 4, velcro=None)(tx)
+        return fabric(COYOTE, 'd3_p', 4)(tx)
 
-    m.box(body, (-7.5, 7.5), (-14, -4.5), (-z - 1, -z), panel)
+    m.box(body, (-7.5, 7.5), (-14.0, -4.5), (-zf_out, -zf), panel)
     width, gap = 3, 0.5
     left = -(4 * width + 3 * gap) / 2
     for i in range(4):
         x0 = left + i * (width + gap)
-        m.box(body, (x0, x0 + width), (-13.5, -7), (-z - 4, -z - 1), pouch, faces=NO_SOUTH)
-        m.box(body, (x0 + 0.5, x0 + width - 0.5), (-7, -5.5), (-z - 3.5, -z - 1.5), metal_trim(P.IRON, 2), faces=NO_DOWN)
-    _harness(m, body, fit, fabric(STRAP, 'd3_s', 3), strap_x=(3.5, 6.5), panel_top=-4.5, belt=(-13, -11.5), back_bottom=-12)
-    m.box(body, (-3.5, 3.5), (-6, -4.5), (z, z + 1), fabric(STRAP, 'd3_x', 3), faces=NO_SIDES)
-    m.box(body, (-half - 1, -half), (-15.5, -11.5), (-3, 0), fabric(COYOTE, 'd3_pm', 4), faces=NO_EAST, both=True)
+        m.box(body, (x0, x0 + width), (-13.5, -7.0), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+        m.box(body, (x0 + 0.5, x0 + width - 0.5), (-7.0, -5.5), (-zf_out - 2.5, -zf_out - 0.5),
+              metal_trim(P.IRON, 2), faces=NO_UP)
+    _harness(m, body, fit, fabric(STRAP, 'd3_s', 3), strap_x=(3.5, 6.5), panel_top=-4.5,
+             belt=(-13.0, -11.5), back_bottom=-11.5, front_panel_x=7.5)
+    m.box(body, (-3.5, 3.5), (-6.0, -4.5), (zb, zb_out), fabric(STRAP, 'd3_x', 3), faces=NO_SIDES)
+    m.box(body, (-side_out - 1.0, -side_out), (-15.5, -11.5), (-2.0, 1.0), fabric(COYOTE, 'd3_pm', 4),
+          faces=NO_EAST, both=True)
     return m
 
 
-RIGS = {'type56_rig': _type56, 'd3crm_rig': _d3crm}
+def _tarzan(fit: dict) -> Model:
+    """Russian M22 Tarzan split-front woodland tactical vest: front buckles, 4 vertical AK cells & shooting pad."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, _, _, _, _ = _fit_dims(fit)
+    fg = fabric(FORTRESS, 'tarz', 3, camo=P.OLIVE)
+    pouch = fabric(FORTRESS, 'tarz_p', 4, camo=P.OLIVE)
+    _vest_body(m, body, fit, fg, fg, x_in=1.5, x_out=8.5, vneck_up=-4.0, bot_up=-20.5)
+    m.box(body, (-7.5, -4.5), (-4.0, fit['top_lo']), (-zf_out - 1, -zf_out), fabric(BLACK, 'tarz_pad', 2),
+          faces=('DOWN', 'WEST', 'NORTH', 'EAST'))
+    for y0 in (-10.0, -17.0):
+        m.box(body, (-1.5, 1.5), (y0, y0 + 2.0), (-zf_out, -zf), fabric(BLACK, 'tarz_bk', 2), faces=NO_SIDES)
+    for x0 in (-8.0, -4.75, 1.75, 5.0):
+        m.box(body, (x0, x0 + 3), (-19.5, -11.5), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+        m.box(body, (x0, x0 + 3), (-10.5, -5.5), (-zf_out - 2, -zf_out), pouch, faces=NO_SOUTH)
+    return m
 
 
-# --- Backpacks: on the back, past the rig's back straps and belt (bare: 5-6.5; over armour: 9-10.5) -------------------------
+def _rrv(fit: dict) -> Model:
+    """Rhodesian Recon Vest (RRV): multi-terrain tan chest bib + admin pouch, wide MOLLE base, triple mags & IFAK."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, zb, zb_out, _, _, _ = _fit_dims(fit)
+    tan = fabric(DESERT, 'rrv', 3, molle=True, camo=MC_TAN)
+    pouch = fabric(MC_TAN, 'rrv_p', 4)
 
-PACK_FITS = {'': {'z': 6, 'front': 5, 'top': 0.6}, '_over': {'z': 10, 'front': 9, 'top': 2.2}}
+    def ifak_p(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and (tx.i in (3, 4) and 3 <= tx.j <= 6 or tx.j in (4, 5) and 2 <= tx.i <= 5):
+            return RED[3]
+        return pouch(tx)
+
+    m.box(body, (-8.0, 8.0), (-16.5, -8.0), (-zf_out, -zf), tan)
+    m.box(body, (-6.5, 6.5), (-8.0, -3.5), (-zf_out, -zf), tan, faces=NO_UP)
+    m.box(body, (-3.5, 3.5), (-7.2, -3.8), (-zf_out - 2, -zf_out), pouch, faces=NO_SOUTH)
+    for x0 in (-4.75, -1.5, 1.75):
+        m.box(body, (x0, x0 + 3), (-15.5, -8.5), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+    m.box(body, (5.2, 8.2), (-15.5, -9.0), (-zf_out - 3, -zf_out), ifak_p, faces=NO_SOUTH)
+    m.box(body, (-8.2, -5.2), (-15.0, -9.0), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+    _harness(m, body, fit, fabric(COYOTE, 'rrv_s', 3), strap_x=(3.5, 6.5), panel_top=-3.5,
+             belt=(-18.2, -16.8), back_bottom=-16.8)
+    m.box(body, (-3.5, 3.5), (-5.5, -3.5), (zb, zb_out), tan, faces=NO_SIDES)
+    return m
+
+
+def _6sh117(fit: dict) -> Model:
+    """Russian Ratnik 6Sh117 EMR digital camo LBV: double AK cells, grenade pouches, side pouch & rear buttpack."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, _, zb_out, _, _, side_out = _fit_dims(fit)
+    emr = fabric(EMR, '6sh', 3, molle=True, camo=P.OLIVE)
+    pouch = fabric(EMR, '6sh_p', 4, camo=P.OLIVE)
+    _vest_body(m, body, fit, emr, emr, x_in=1.5, x_out=8.5, vneck_up=-4.5, bot_up=-21.0)
+    m.box(body, (-1.5, 1.5), (-13.5, -11.5), (-zf_out, -zf), fabric(BLACK, '6sh_bk', 2), faces=NO_SIDES)
+    for x0 in (-8.25, -4.75, 1.75, 5.25):
+        m.box(body, (x0, x0 + 3), (-20.0, -12.0), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+        m.box(body, (x0, x0 + 3), (-11.0, -6.5), (-zf_out - 2, -zf_out), pouch, faces=NO_SOUTH)
+    m.box(body, (-side_out - 2, -side_out), (-18.5, -11.0), (-2.0, 2.0), pouch, faces=NO_EAST)
+    m.box(body, (-6.5, 6.5), (-21.0, -13.0), (zb_out, zb_out + 3), pouch, faces=NO_NORTH)
+    return m
+
+
+def _lbt1961(fit: dict) -> Model:
+    """SEAL Team LBT-1961A split-front rig: double-stacked chest cells & huge twin side radio/NVG pouches."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, zb, zb_out, sx, _, _ = _fit_dims(fit)
+    coy = fabric(COYOTE, 'lbt', 3, molle=True)
+    pouch = fabric(COYOTE, 'lbt_p', 4)
+
+    def tall_radio(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.j == 1:
+            return BLACK[2]
+        return pouch(tx)
+
+    m.box(body, (-8.5, 8.5), (-17.5, -5.0), (-zf_out, -zf), coy)
+    for x0 in (-7.25, -3.75, 0.75, 4.25):
+        m.box(body, (x0, x0 + 3), (-16.5, -7.0), (-zf_out - 3, -zf_out), pouch, faces=NO_SOUTH)
+        m.box(body, (x0, x0 + 3), (-16.0, -10.5), (-zf_out - 4, -zf_out - 3), fabric(COYOTE, 'lbt_t', 5), faces=NO_SOUTH)
+    m.box(body, (sx, sx + 2.0), (-16.5, -6.5), (-2.5, 2.5), tall_radio, both=True)
+    m.box(body, (sx + 1.0, sx + 2.0), (-6.5, -0.5), (-1.5, -0.5), metal_trim(BLACK, 1), faces=NO_UP)
+    _harness(m, body, fit, fabric(COYOTE, 'lbt_s', 2), strap_x=(4, 7), panel_top=-5.0,
+             belt=(-19.2, -17.8), back_bottom=-17.8)
+    m.box(body, (-4.0, 4.0), (-6.8, -5.0), (zb, zb_out), coy, faces=NO_SIDES)
+    return m
+
+
+def _smersh(fit: dict) -> Model:
+    """Iconic SSO Smersh heavy LBE: open upper chest + wide padded H-harness, massive quad hip ammo packs & huge buttpack."""
+    m = Model()
+    body = m.group('body_shell')
+    _, zf_out, zb, zb_out, _, _, side_out = _fit_dims(fit)
+    ol = fabric(P.OLIVE, 'sm', 3, molle=True)
+    pouch = fabric(P.OLIVE, 'sm_p', 4)
+    trim = fabric(FADED_CANVAS, 'sm_st', 4)
+    _harness(m, body, fit, ol, strap_x=(4, 7), panel_top=-14.5, belt=(-21.5, -14.5), back_bottom=-14.5)
+    m.box(body, (-4.0, 4.0), (-9.0, -7.2), (-zf_out, -zf_out + 1), trim, faces=NO_SIDES)
+    m.box(body, (-4.0, 4.0), (-6.5, -4.5), (zb, zb_out), ol, faces=NO_SIDES)
+    m.box(body, (-7.5, -4.5), (-12.5, -7.5), (-zf_out - 2, -zf_out), fabric(FORTRESS, 'sm_rad', 3), faces=NO_SOUTH)
+    m.box(body, (-side_out - 2.0, -side_out), (-21.8, -13.5), (-6.0, 3.0), pouch, faces=NO_EAST, both=True)
+    def buttpack(tx: Texel) -> Colour:
+        if tx.face in ('NORTH', 'SOUTH', 'DOWN', 'UP') and tx.i in (3, 4, tx.w - 5, tx.w - 4):
+            return trim(tx)
+        return pouch(tx)
+    m.box(body, (-7.5, 7.5), (-22.0, -13.0), (zb_out, zb_out + 4.0), buttpack, faces=NO_NORTH)
+    return m
+
+
+def _alpha_rig(fit: dict) -> Model:
+    """ANA Alpha full-capacity heavy assault chest rig: 4 extra-tall double-stack pouches & oversized side GP pods."""
+    m = Model()
+    body = m.group('body_shell')
+    zf, zf_out, zb, zb_out, _, _, side_out = _fit_dims(fit)
+    ol = fabric(P.OLIVE, 'alp', 3, molle=True)
+    pouch = fabric(FORTRESS, 'alp_p', 4)
+
+    def hood_pouch(tx: Texel) -> Colour:
+        if tx.face == 'NORTH' and tx.i == 1:
+            return BLACK[2]
+        return pouch(tx)
+
+    m.box(body, (-8.5, 8.5), (-18.0, -4.5), (-zf_out, -zf), ol)
+    for x0 in (-7.25, -3.75, 0.75, 4.25):
+        m.box(body, (x0, x0 + 3), (-17.5, -5.5), (-zf_out - 4, -zf_out), hood_pouch, faces=NO_SOUTH)
+    m.box(body, (-side_out - 2.0, -side_out), (-18.5, -9.0), (-3.0, 3.0), pouch, faces=NO_EAST, both=True)
+    _harness(m, body, fit, fabric(P.OLIVE, 'alp_s', 2), strap_x=(4, 7), panel_top=-4.5,
+             belt=(-19.5, -18.2), back_bottom=-18.2)
+    m.box(body, (-4.0, 4.0), (-6.5, -4.5), (zb, zb_out), ol, faces=NO_SIDES)
+    return m
+
+
+RIGS = {
+    'type56_rig': _type56,
+    'idea_rig': _idea_rig,
+    'bank_robber_rig': _bank_robber,
+    'high_vis_vest': _high_vis_vest,
+    'scav_vest': _scav_vest,
+    'lifchik_rig': _lifchik_rig,
+    'police_rig': _police_rig,
+    'd3crm_rig': _d3crm,
+    'tarzan_rig': _tarzan,
+    'rrv_rig': _rrv,
+    '6sh117_rig': _6sh117,
+    'lbt1961_rig': _lbt1961,
+    'smersh_rig': _smersh,
+    'alpha_rig': _alpha_rig,
+}
+
+
+# --- Backpacks: on the back, past the rig's back straps and belt -------------------------------------------------------
+
+PACK_FITS = {
+    '': {'z': 6.0, 'front': 5.0, 'top': 0.65},
+    '_over': {'z': 7.15, 'front': 5.85, 'top': 1.55},
+    '_heavy': {'z': 7.85, 'front': 8.15, 'top': 1.78},
+    '_bulky': {'z': 9.75, 'front': 8.25, 'top': 2.50},
+}
 
 
 def _pack_straps(m: Model, body: Part, fit: dict, strap) -> None:
@@ -521,7 +1144,7 @@ icon (``<item>_<pattern>``). Their order is the index the item model's overrides
 
 
 def models() -> dict[str, Model]:
-    """Every model by layer name: rigs and backpacks ``<item>`` bare and ``<item>_over`` over body armour; head pieces
+    """Every model by layer name: rigs and backpacks in four fits (bare, ``_over``, ``_heavy``, ``_bulky``); head pieces
     ``<item>``."""
     out = {name + suffix: build(fit) for name, build in RIGS.items() for suffix, fit in FITS.items()}
     out |= {name + suffix: build(fit) for name, build in PACKS.items() for suffix, fit in PACK_FITS.items()}
@@ -554,14 +1177,19 @@ import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.core.Direction;
 
 /**
- * Generated by {@code tools/art/apoc_art/gear.py}: the worn gear, 2x fine. Rigs and backpacks in two fits: {@code <item>}
- * over the bare body, {@code <item>_over} over body armour; their cubes hang on the body's {@code shell} child. Face and
- * eye pieces on the head's {@code shell}. Drawn at half scale.
+ * Generated by {@code tools/art/apoc_art/gear.py}: the worn gear, 2x fine. Rigs and backpacks in four snug fits:
+ * {@code <item>} bare, {@code <item>_over} over standard armour, {@code <item>_heavy} over heavy plate armour, and
+ * {@code <item>_bulky} over ghillie jackets; their cubes hang on the body's {@code shell} child. Face and eye pieces
+ * hang on the head's {@code shell}. Drawn at half scale.
  */
 public final class GearModels {
     /** Every layer, by name; a pattern is another sheet on the same layer. */
     public static final Set<String> LAYERS = Set.of(@NAMES@);
+    /** Sheets with an emissive {@code _glow.png} full-bright mask overlay. */
+    public static final Set<String> GLOWS = Set.of(@GLOWS@);
     public static final int SIZE = @SIZE@;
+
+    private static final Set<Direction> SIDES = EnumSet.of(Direction.WEST, Direction.NORTH, Direction.EAST, Direction.SOUTH);
 
     private GearModels() {}
 
@@ -587,14 +1215,22 @@ public final class GearModels {
 '''
 
 
-def generate_java(built: dict[str, Model]) -> str:
+def _method_name(name: str) -> str:
+    return 'build_' + name
+
+
+def generate_java(built: dict[str, Model], glows: list[str]) -> str:
     names = ', '.join(f'"{name}"' for name in built)
-    cases = '\n'.join(f'            case "{name}" -> build_{name}(head, body);' for name in built)
+    glow_names = ', '.join(f'"{name}"' for name in glows)
+    cases = '\n'.join(f'            case "{name}" -> {_method_name(name)}(head, body);' for name in built)
     builders = []
     for name, m in built.items():
         lines = '\n'.join('        ' + line for line in _java_body(m))
-        builders.append(f'    private static void build_{name}(PartDefinition head, PartDefinition body) {{\n{lines}\n    }}')
-    return (JAVA.replace('@NAMES@', names).replace('@CASES@', cases).replace('@SIZE@', str(MODEL_SIZE))
+        builders.append(f'    private static void {_method_name(name)}(PartDefinition head, PartDefinition body) {{\n{lines}\n    }}')
+    return (JAVA.replace('@NAMES@', names)
+            .replace('@GLOWS@', glow_names)
+            .replace('@CASES@', cases)
+            .replace('@SIZE@', str(MODEL_SIZE))
             .replace('@BUILDERS@', '\n\n'.join(builders)))
 
 
@@ -605,15 +1241,19 @@ def export(root) -> list:
     for name, icon in SLOT_ICONS.items():
         out.append(icon.save(a / 'textures/item/slot' / f'{name}.png'))
     painted = sheets()
+    glows: list[str] = []
     for name, m in painted.items():
-        tex, _ = m.paint(MODEL_SIZE)
+        tex, glow = m.paint(MODEL_SIZE)
         out.append(tex.save(a / 'textures/models/gear' / f'{name}.png'))
+        if any(glow.opaque(x, y) for y in range(glow.h) for x in range(glow.w)):
+            glows.append(name)
+            out.append(glow.save(a / 'textures/models/gear' / f'{name}_glow.png'))
     # The models' code from the painted ones: painting is what lays out their texture offsets.
     built = {name: painted[name] for name in models()}
     out += _patterns(a)
     java = root / 'apoc-gear/src/main/java/dev/apoc/gear/client/GearModels.java'
     java.parent.mkdir(parents=True, exist_ok=True)
-    java.write_text(generate_java(built), encoding='utf-8', newline='\n')
+    java.write_text(generate_java(built, glows), encoding='utf-8', newline='\n')
     out.append(java)
     return out
 

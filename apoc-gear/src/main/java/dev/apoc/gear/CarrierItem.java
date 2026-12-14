@@ -2,6 +2,7 @@ package dev.apoc.gear;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -43,6 +44,8 @@ public final class CarrierItem extends Item {
         Carrier carrier = Carrier.of(stack);
         if (carrier == null) return;
         tooltip.add(Component.translatable("apoc_gear.carrier." + carrier.kind().getSerializedName(), carrier.slots()).withStyle(ChatFormatting.GRAY));
+        String desc = getDescriptionId() + ".desc";
+        if (Language.getInstance().has(desc)) tooltip.add(Component.translatable(desc).withStyle(ChatFormatting.GRAY));
         int held = 0;
         for (ItemStack inside : CarrierInventory.contents(stack).nonEmptyItems()) held++;
         if (held > 0) tooltip.add(Component.translatable("apoc_gear.carrier.holds", held).withStyle(ChatFormatting.GRAY));
