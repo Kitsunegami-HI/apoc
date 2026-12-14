@@ -13,7 +13,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * Going round to the side ({@link Brain.Intent#FLANK}, its squad's lead's order): to a place {@link #ROUND} degrees about
  * whom they are after from where it is, the way away from the rest of its squad, as far from them as it is now but
- * {@link #NEAREST} to {@link #FURTHEST} blocks. There, or on the way (with them in sight, its brain sees it done), it stops.
+ * {@link #NEAREST} to {@link #FURTHEST} blocks, looking their way. There, or on the way (with them in sight, its brain sees
+ * it done), it stops.
  */
 public class FlankGoal extends Goal {
     /** How far round it goes, in degrees; how near and far from them it goes, in blocks. */
@@ -42,6 +43,17 @@ public class FlankGoal extends Goal {
         if (at == null) return;
         Vec3 goal = goal(at, Squad.middle(bandit, Squad.members(bandit)), bandit.position());
         bandit.getNavigation().moveTo(goal.x, goal.y, goal.z, 1.1); // as near as there is a way, if not there
+    }
+
+    @Override
+    public boolean requiresUpdateEveryTick() {
+        return true;
+    }
+
+    @Override
+    public void tick() {
+        Vec3 at = target();
+        if (at != null) bandit.getLookControl().setLookAt(at.x, at.y + 1.5, at.z);
     }
 
     /** Where one at {@code me} goes round to, after someone at {@code at}, with the rest of its squad about {@code mates}. */

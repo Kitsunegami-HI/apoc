@@ -139,7 +139,7 @@ public final class SquadGameTests {
         return Math.toDegrees(Math.acos(a.normalize().dot(b.normalize())));
     }
 
-    /** Sent round, it goes round the wall they hide behind till it sees them, about going round all the way. */
+    /** Sent round, it goes round the wall they hide behind, all the way round or till it sees them. */
     @GameTest(template = MobsGameTests.ARENA, batch = "squad-flank", timeoutTicks = 300)
     public static void itGoesRound(GameTestHelper h) {
         for (int x = 4; x <= 12; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 8), Blocks.STONE);
@@ -151,12 +151,13 @@ public final class SquadGameTests {
         h.getLevel().setDayTime(NOON);
         List.of(lead, mate, goer).forEach(b -> b.setTarget(p));
         Squad.command(lead, Squad.members(lead));
+        Vec3 spot = FlankGoal.goal(p.position(), lead.position().add(mate.position()).scale(0.5), goer.position());
         boolean[] going = {false}, stopped = {false};
         h.onEachTick(() -> {
             if (goer.isNoAi()) return;
             boolean round = goer.brain().intent() == Brain.Intent.FLANK;
             if (round) going[0] = true;
-            else if (going[0] && !goer.awareness().inSight(p)) stopped[0] = true;
+            else if (going[0] && !goer.awareness().inSight(p) && goer.position().distanceTo(spot) > 2.5) stopped[0] = true;
         });
         h.startSequence()
                 .thenIdle(65)
@@ -170,7 +171,7 @@ public final class SquadGameTests {
                 .thenExecute(() -> {
                     h.getLevel().setDayTime(time);
                     TestPlayers.leave(p);
-                    h.assertTrue(going[0] && !stopped[0], "it did not go round till it saw them");
+                    h.assertTrue(going[0] && !stopped[0], "it stopped going round short of " + h.relativeVec(spot) + ", not seeing them");
                 })
                 .thenSucceed();
     }
