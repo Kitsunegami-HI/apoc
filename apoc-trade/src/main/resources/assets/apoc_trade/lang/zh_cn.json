@@ -113,6 +113,7 @@
   "apoc_trade.category.attachments": "配件",
   "apoc_trade.category.ammo": "弹药",
   "apoc_trade.category.armor": "护甲",
+  "apoc_trade.category.gear": "装具",
   "apoc_trade.category.misc": "杂项",
   "apoc_trade.category.buyback": "回购",
   "apoc_trade.category.services": "服务",
