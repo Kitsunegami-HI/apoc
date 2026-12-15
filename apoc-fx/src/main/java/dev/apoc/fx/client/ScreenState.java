@@ -2,14 +2,18 @@ package dev.apoc.fx.client;
 
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
 import javax.annotation.Nullable;
+import net.minecraft.client.Minecraft;
 
 /** The screen effects showing on this client, one of each kind; a new one of a kind replaces the old. */
 public final class ScreenState {
     static @Nullable Timed<ScreenCover> cover;
     static @Nullable Timed<ScreenBlur> blur;
     static @Nullable Timed<ScreenFocus> focus;
+    static final FlashState FLASH = new FlashState();
+    private static int flashCount;
 
     private ScreenState() {}
 
@@ -25,15 +29,23 @@ public final class ScreenState {
         focus = Timed.now(f, f.timing());
     }
 
+    public static void flash(ScreenFlash f) {
+        Minecraft mc = Minecraft.getInstance();
+        boolean steady = mc.options != null && mc.options.hideLightningFlash().get();
+        FLASH.trigger(f, FxClock.now(), steady, ((++flashCount) * 0.61803399f) % 1.0f);
+    }
+
     public static void clear() {
         cover = null;
         blur = null;
         focus = null;
+        FLASH.clear();
     }
 
-    /** The level changes: depth of field focuses on a point in the old one, so it ends; the cover and blur stay. */
+    /** The level changes: depth of field focuses on a point in the old one, so it ends; the cover, blur and flash stay. */
     static void changeLevel() {
         focus = null;
+        FLASH.changeLevel(FxClock.now());
     }
 
     /**
@@ -47,6 +59,7 @@ public final class ScreenState {
         if (cover != null && cover.finished()) cover = null;
         if (blur != null && blur.finished()) blur = null;
         if (focus != null && focus.finished()) focus = null;
+        FLASH.tick(FxClock.now());
     }
 
     public static @Nullable Timed<ScreenCover> cover() {
@@ -59,5 +72,13 @@ public final class ScreenState {
 
     public static @Nullable Timed<ScreenFocus> focus() {
         return focus;
+    }
+
+    public static FlashState.Sample flashSample() {
+        return FLASH.sample(FxClock.now());
+    }
+
+    public static boolean flashActive() {
+        return FLASH.sample(FxClock.now()).active();
     }
 }

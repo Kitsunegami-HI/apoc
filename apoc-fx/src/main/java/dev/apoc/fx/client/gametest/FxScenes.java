@@ -90,7 +90,7 @@ public final class FxScenes {
      * A scene: what starts it, how many game ticks to let pass (as well as the settle frames) before the picture, and
      * what to do on each of those ticks.
      */
-    private record Scene(String name, Runnable start, int waitTicks, IntConsumer onTick) {
+    record Scene(String name, Runnable start, int waitTicks, IntConsumer onTick) {
         Scene(String name, Runnable start) {
             this(name, start, 0, t -> {});
         }
@@ -196,6 +196,7 @@ public final class FxScenes {
             SCENES.add(new Scene("view_dazzle_" + view, () -> ViewScenes.dazzled(view), ViewScenes.WAIT, ViewScenes::tick));
         }
         SCENES.add(new Scene("view_dazzle_lamp", () -> ViewScenes.dazzledByLamp("new_binocular"), ViewScenes.WAIT, ViewScenes::tick));
+        TacticalFxScenes.addTo(SCENES);
         // -PfxScenes=<prefix>: only the scenes whose names start with it.
         String only = System.getProperty("apoc.fx.scenes", "all");
         if (!only.isEmpty() && !only.equals("all") && !only.equals("true")) SCENES.removeIf(s -> !s.name().startsWith(only));
@@ -245,9 +246,9 @@ public final class FxScenes {
     private FxScenes() {}
 
     /** Starts an effect now and holds the clock {@code age} ticks into it. */
-    private static void hold(float age, Runnable start) {
-        FxClock.hold(null);
+    static void hold(float age, Runnable start) {
         long t = FxClock.tick();
+        FxClock.hold((double) t);
         start.run();
         FxClock.hold((double) t + age);
     }
@@ -341,6 +342,7 @@ public final class FxScenes {
         FxClient.clearDissolves();
         AtmosphereClient.reset();
         BeamScenes.clear();
+        TacticalFxScenes.clear();
         LightScenes.clear();
         ViewScenes.clear();
         FxClock.hold(null);

@@ -1,10 +1,22 @@
 package dev.apoc.fx.gametest;
 
+import com.mojang.authlib.GameProfile;
 import dev.apoc.fx.ApocFx;
+import dev.apoc.fx.CameraPoint;
 import dev.apoc.fx.CameraShots;
+import dev.apoc.fx.ScreenFlash;
+import dev.apoc.fx.ScreenFx;
+import dev.apoc.fx.Smokes;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.level.block.Blocks;
@@ -44,5 +56,52 @@ public final class FxGameTests {
         double ceiling = h.absolutePos(new BlockPos(1, 2, 1)).getY();
         h.assertTrue(spot.y < ceiling, "the spot " + spot + " went through the ceiling at y=" + ceiling);
         h.succeed();
+    }
+
+    /** Sending a screen flash to a player whose client lacks the apoc-fx channel degrades cleanly and returns false. */
+    @GameTest(template = EMPTY)
+    public static void flashReturnsFalseWithoutChannel(GameTestHelper h) {
+        UUID id = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "fx-" + id.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            boolean sent = ScreenFx.flash(player, ScreenFlash.blind(CameraPoint.world(Vec3.ZERO), 40, 40));
+            h.assertTrue(!sent, "ScreenFx.flash should return false cleanly when client lacks channel");
+            h.succeed();
+        } finally {
+            server.getPlayerList().remove(player);
+        }
+    }
+
+    /** Server-side synced smoke rejects invalid/unloaded inputs, ignores channel-less players safely, and supports early removal. */
+    @GameTest(template = EMPTY)
+    public static void smokesServerLifecycleAndNoChannelSafety(GameTestHelper h) {
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1.0, 1.5));
+        UUID pid = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(
+                new GameProfile(pid, "smk-" + pid.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        player.moveTo(at.x, at.y, at.z, 0, 0);
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        try {
+            h.assertTrue(Smokes.dense(h.getLevel(), at, 0f, 3f, 0xFFFFFF, 1.6f, 40) == 0,
+                    "zero radius smoke should be rejected");
+            int id = Smokes.dense(h.getLevel(), at, 4.0f, 3.0f, 0xE6EAEF, 1.6f, 40);
+            h.assertTrue(id > 0 && Smokes.active(id), "valid smoke should allocate active handle");
+            int hazeId = Smokes.haze(h.getLevel(), at, 4.0f, 2.5f, 0xC8BE64, 40);
+            h.assertTrue(hazeId > 0 && Smokes.active(hazeId), "valid haze should allocate active handle");
+            h.assertTrue(Smokes.remove(id) && !Smokes.active(id), "remove should deactivate handle");
+            h.assertTrue(Smokes.remove(hazeId) && !Smokes.active(hazeId), "remove should deactivate haze");
+            h.succeed();
+        } finally {
+            server.getPlayerList().remove(player);
+        }
     }
 }
