@@ -114,4 +114,28 @@ class SmokeCloudTest {
         assertEquals(0.5, SmokeClouds.age(start, 0.5f, start), 1e-9);
         assertEquals(3.25, SmokeClouds.age(start + 3, 0.25f, start), 1e-9);
     }
+
+    @Test
+    void depthIsThickestThroughTheMiddleAndNoneBeside() {
+        SmokeCloud cloud = SmokeCloud.dense(new Vec3(0, 64, 0), 4.5f, 5f, 0xFFFFFF, 1.55f, 0f, 1);
+        double through = cloud.depth(new Vec3(-10, 64, 0), new Vec3(10, 64, 0));
+        double toMiddle = cloud.depth(new Vec3(-10, 64, 0), new Vec3(0, 64, 0));
+        double edge = cloud.depth(new Vec3(-10, 64, 3.8), new Vec3(10, 64, 3.8));
+        double beside = cloud.depth(new Vec3(-10, 64, 5), new Vec3(10, 64, 5));
+        assertTrue(through > 4, "a fully grown dense smoke hides what is behind it: " + through);
+        assertEquals(through / 2, toMiddle, through * 0.03, "into the middle, about half of it");
+        assertTrue(edge > 0 && edge < 1.2, "its thin edge is seen through: " + edge);
+        assertEquals(0, beside, 1e-9);
+        assertEquals(0, cloud.depth(new Vec3(1, 64, 1), new Vec3(1, 64, 1)), 1e-9);
+    }
+
+    @Test
+    void grownCloudsMatchTheEnvelopeAndEndWithIt() {
+        assertTrue(SmokeCloud.grown(Vec3.ZERO, 4, 4, 0, 1.5f, 0, -1, 100) == null);
+        assertTrue(SmokeCloud.grown(Vec3.ZERO, 4, 4, 0, 1.5f, 0, 100, 100) == null);
+        SmokeCloud mid = SmokeCloud.grown(Vec3.ZERO, 4, 4, 0, 1.5f, 0, 50, 100);
+        assertEquals(4f, mid.radius(), 1e-5);
+        assertEquals(1.5f, mid.density(), 1e-5);
+        assertEquals(SmokeClouds.envelope(8, 100).densityScale() * 1.5f, SmokeCloud.grown(Vec3.ZERO, 4, 4, 0, 1.5f, 0, 8, 100).density(), 1e-6);
+    }
 }

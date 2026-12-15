@@ -99,7 +99,7 @@ public final class Targets {
     static boolean prey(Infected mob, LivingEntity e) {
         if (e == mob || !e.isAlive() || !e.canBeSeenAsEnemy() || mob.isAlliedTo(e)) return false;
         if (e instanceof Player player) {
-            return !player.isCreative() && !player.isSpectator() && mob.getSensing().hasLineOfSight(player);
+            return !player.isCreative() && !player.isSpectator() && dev.apoc.mobs.npc.Smoke.sees(mob, player);
         }
         return e instanceof AbstractVillager || e instanceof IronGolem || e instanceof Bandit || e.getType().is(ApocTags.Entities.COMPANION);
     }

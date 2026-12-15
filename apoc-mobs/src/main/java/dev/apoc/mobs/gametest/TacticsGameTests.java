@@ -111,19 +111,24 @@ public final class TacticsGameTests {
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(!gun.shots.isEmpty(), "it has not fired"))
                 .thenExecute(() -> {
-                    for (int x = 6; x <= 11; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 11), Blocks.STONE);
-                    Vec3 gone = h.absoluteVec(new Vec3(4, 0, 7.5)); // still behind the wall, well to the side
+                    for (int x = 1; x <= 15; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 11), Blocks.STONE);
+                    // Behind the wall and well to the side: half a right angle from where they were, as the bandit sees it.
+                    Vec3 gone = h.absoluteVec(new Vec3(2.5, 0, 9.5));
                     p.teleportTo(gone.x, gone.y, gone.z);
                     before[0] = gun.shots.size();
                 })
-                .thenWaitUntil(() -> h.assertTrue(gun.shots.size() >= before[0] + 2 && b.brain().intent() == Brain.Intent.SUPPRESS,
+                .thenWaitUntil(() -> h.assertTrue(gun.shots.size() >= before[0] + 3 && b.brain().intent() == Brain.Intent.SUPPRESS,
                         "behind a wall, it fired " + (gun.shots.size() - before[0]) + " more, about " + b.brain().intent()))
                 .thenExecute(() -> {
-                    Vec3 was = h.absoluteVec(new Vec3(8.5, 1, 9.5)), is = p.position().add(0, 1, 0);
+                    // Fired blind, the rounds stray widely: taken together, they go where they were.
+                    Vec3 was = h.absoluteVec(new Vec3(8.5, 1, 9.5)), is = p.position().add(0, 1, 0), mean = Vec3.ZERO, from = null;
                     for (SensesGameTests.Recorder.Shot shot : gun.shots.subList(before[0], gun.shots.size())) {
-                        double toWas = shot.aim().dot(was.subtract(shot.from()).normalize()), toIs = shot.aim().dot(is.subtract(shot.from()).normalize());
-                        h.assertTrue(toWas > toIs, "it fired toward where they went, not where it last saw them");
+                        mean = mean.add(shot.aim());
+                        from = shot.from();
                     }
+                    mean = mean.normalize();
+                    h.assertTrue(mean.dot(was.subtract(from).normalize()) > mean.dot(is.subtract(from).normalize()),
+                            "it fired toward where they went, not where it last saw them");
                     TestPlayers.leave(p);
                 })
                 .thenSucceed();

@@ -534,7 +534,7 @@ public class Infected extends Monster {
     private boolean shouldSprint() {
         LivingEntity target = getTarget();
         return target != null && target.isAlive() && !isLying() && distanceToSqr(target) < SPRINT_RANGE * SPRINT_RANGE
-                && getSensing().hasLineOfSight(target) && !getNavigation().isDone();
+                && dev.apoc.mobs.npc.Smoke.sees(this, target) && !getNavigation().isDone();
     }
 
     /** Called when a hit was booked against its core or a limb: the body catches up. */

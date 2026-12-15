@@ -128,19 +128,8 @@ public final class SmokeClouds {
 
     /** Smooth grow-and-fade curve for synced smoke timelines without sudden pop-in/out. */
     public static EnvelopeSample envelope(double ageTicks, int durationTicks) {
-        if (durationTicks <= 0 || ageTicks < 0.0 || ageTicks >= durationTicks) {
-            return new EnvelopeSample(0f, 0f);
-        }
-        double growTicks = Math.max(1.0, Math.min(16.0, durationTicks * 0.2));
-        double fadeTicks = Math.max(1.0, Math.min(50.0, durationTicks * 0.3));
-        float grow = smoothstep((float) (ageTicks / growTicks));
-        float fade = smoothstep((float) ((durationTicks - ageTicks) / fadeTicks));
-        return new EnvelopeSample(0.35f + 0.65f * grow, grow * fade);
-    }
-
-    private static float smoothstep(float x) {
-        float c = Mth.clamp(x, 0f, 1f);
-        return c * c * (3f - 2f * c);
+        SmokeCloud.Growth g = SmokeCloud.growth(ageTicks, durationTicks);
+        return new EnvelopeSample(g.radiusScale(), g.densityScale());
     }
 
     /** Before each frame (prior to Camera.setup): gathers all sound candidate clouds for this frame. */
@@ -167,12 +156,8 @@ public final class SmokeClouds {
         for (Synced s : SYNCED.values()) {
             double age = age(tick, pt, s.startGameTime);
             if (age < 0.0 || age >= s.durationTicks) continue;
-            EnvelopeSample env = envelope(age, s.durationTicks);
-            if (env.densityScale() <= 1.0e-4f) continue;
-            SmokeCloud cloud = new SmokeCloud(
-                    s.center, s.radius * env.radiusScale(), s.height * (0.5f + 0.5f * env.radiusScale()),
-                    s.color, s.density * env.densityScale(), (float) (age / 20.0), s.seed);
-            if (cloud.sound()) CANDIDATES.add(cloud);
+            SmokeCloud cloud = SmokeCloud.grown(s.center, s.radius, s.height, s.color, s.density, s.seed, age, s.durationTicks);
+            if (cloud != null && cloud.sound()) CANDIDATES.add(cloud);
         }
         for (Source source : SOURCES) {
             source.collect(pt, cloud -> {
