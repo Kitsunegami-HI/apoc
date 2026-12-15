@@ -82,10 +82,6 @@ public final class FerrySeat extends Entity {
     public void tick() {
         if (!level().isClientSide()) {
             if (getPassengers().isEmpty() || !(level().getEntity(entityData.get(FERRY)) instanceof Ferry)) discard();
-            // Nobody has the controls in it, and vanilla gets a crouching rider off on their next tick: one who crouched
-            // as they sat, or whose client says they crouch (toggled on, that outlasts the locked controls). It ticks
-            // before them.
-            else getPassengers().forEach(p -> p.setShiftKeyDown(false));
             return;
         }
         if (home == null) home = position();

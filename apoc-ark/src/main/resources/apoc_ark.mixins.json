@@ -14,6 +14,7 @@
     "NetherPortalBlockMixin",
     "PistonBaseBlockMixin",
     "PlayerMixin",
+    "PlayerRidingMixin",
     "ServerGamePacketListenerImplMixin",
     "ServerLevelMixin",
     "ServerLevelWeatherMixin",

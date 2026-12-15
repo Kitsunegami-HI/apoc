@@ -151,7 +151,7 @@ public final class FerryTests {
     /**
      * Nobody crouches their way out of their seat as it flies off: not one who crouched as they sat down, nor one whose
      * client goes on saying they crouch (toggled on, it outlasts the controls being locked). Vanilla gets a crouching rider
-     * off on their next tick.
+     * off on their next tick. The server still has them crouch as their client says: off their seat, it would not say so again.
      */
     @GameTest(template = ROOM, timeoutTicks = 400)
     public static void aCrouchDoesNotGetThemOut(GameTestHelper h) {
@@ -171,6 +171,7 @@ public final class FerryTests {
                 .thenExecuteAfter(1, () -> {
                     h.assertTrue(held.getVehicle() instanceof FerrySeat, "a crouch held as they sat got them out");
                     h.assertTrue(toggled.getVehicle() instanceof FerrySeat, "a crouch sent as they sit got them out");
+                    h.assertTrue(held.isShiftKeyDown() && toggled.isShiftKeyDown(), "the server no longer has them crouch, as their clients do");
                     h.assertTrue(PickupCraft.get().aboard(pad(h), held) && PickupCraft.get().aboard(pad(h), toggled), "they are not aboard");
                     NeoForge.EVENT_BUS.post(new PickupEvent.Departed(h.getLevel(), pad(h), List.of(held, toggled)));
                 })
