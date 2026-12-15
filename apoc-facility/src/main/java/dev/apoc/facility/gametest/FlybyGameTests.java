@@ -3,17 +3,20 @@ package dev.apoc.facility.gametest;
 import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.weapon.BallTurretSeat;
 import dev.apoc.facility.weapon.BallTurretWeapon;
+import dev.apoc.facility.weapon.FixedWeapons;
 import dev.apoc.facility.weapon.Flybys;
 import dev.apoc.lib.event.NearMissEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -97,8 +100,8 @@ public final class FlybyGameTests {
     }
 
     /**
-     * A round going past a player 20 ticks off: the whoosh waits for it, from where it passes, and then goes; none for one
-     * just out of the muzzle, another sort of round, or someone not a player.
+     * A round going past a player 20 ticks off: the whoosh is sent to them when it gets there, from where it passes, and
+     * to no one else; none for one just out of the muzzle, another sort of round, or someone not a player.
      */
     @GameTest(template = RANGE, batch = "aa-flyby", timeoutTicks = 100)
     public static void theWhooshComesWhenTheRoundDoes(GameTestHelper h) {
@@ -106,6 +109,10 @@ public final class FlybyGameTests {
         ServerPlayer player = BallTurretGameTests.player(h, new Vec3(10.5, 0, 10.5), 0, 0);
         IronGolem golem = BallTurretGameTests.golem(h, 20.5, 0, 10.5);
         Vec3 at = h.absoluteVec(new Vec3(12.5, 1.5, 10.5)), near = h.absoluteVec(new Vec3(12.5, 1.5, 12.5));
+        record Heard(ServerPlayer player, ClientboundSoundPacket sound, long when) {}
+        List<Heard> heard = new ArrayList<>();
+        BiConsumer<ServerPlayer, ClientboundSoundPacket> was = Flybys.setSendForTests((p, sound) -> heard.add(new Heard(p, sound, level.getGameTime())));
+        long now = level.getGameTime();
         try {
             NeoForge.EVENT_BUS.post(new NearMissEvent(level, player, null, BallTurretWeapon.ROUND, new NearMissEvent.Pass(30, at, 1.5), 20));
             NeoForge.EVENT_BUS.post(new NearMissEvent(level, player, null, BallTurretWeapon.ROUND, new NearMissEvent.Pass(4, near, 1.5), 20));
@@ -113,24 +120,24 @@ public final class FlybyGameTests {
             NeoForge.EVENT_BUS.post(new NearMissEvent(level, golem, null, BallTurretWeapon.ROUND, new NearMissEvent.Pass(30, near, 1.5), 20));
             h.assertTrue(Flybys.waitingFor(player).equals(List.of(at)), "waiting to be heard: " + Flybys.waitingFor(player));
         } catch (RuntimeException e) {
+            Flybys.setSendForTests(was);
             BallTurretGameTests.leave(player);
             throw e;
         }
-        h.runAfterDelay(17, () -> {
+        h.runAfterDelay(25, () -> {
             try {
-                h.assertTrue(Flybys.waitingFor(player).equals(List.of(at)), "heard before the round got there");
-            } catch (RuntimeException e) {
+                h.assertTrue(heard.size() == 1, "whooshes sent: " + heard.size());
+                Heard one = heard.getFirst();
+                h.assertTrue(one.player == player, "sent to " + one.player.getName().getString());
+                h.assertTrue(one.when == now + 20, "sent " + (one.when - now) + " ticks after the round was fired, not 20");
+                h.assertTrue(one.sound.getSound().value() == FixedWeapons.ORDNANCE_FLYBY.get(), "not the whoosh: " + one.sound.getSound());
+                h.assertTrue(new Vec3(one.sound.getX(), one.sound.getY(), one.sound.getZ()).distanceTo(at) < 1e-6, "from " + one.sound.getX() + ", " + one.sound.getY() + ", " + one.sound.getZ());
+                h.assertTrue(Flybys.waitingFor(player).isEmpty(), "still waiting: " + Flybys.waitingFor(player));
+            } finally {
+                Flybys.setSendForTests(was);
                 BallTurretGameTests.leave(player);
-                throw e;
             }
-            h.runAfterDelay(5, () -> {
-                try {
-                    h.assertTrue(Flybys.waitingFor(player).isEmpty(), "not heard once the round was there");
-                } finally {
-                    BallTurretGameTests.leave(player);
-                }
-                h.succeed();
-            });
+            h.succeed();
         });
     }
 }

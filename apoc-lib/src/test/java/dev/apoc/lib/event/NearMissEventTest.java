@@ -17,8 +17,8 @@ class NearMissEventTest {
     void aRoundGoesPastSomeoneBesideItsWay() {
         NearMissEvent.Pass pass = NearMissEvent.pass(MUZZLE, new Vec3(0, 0.9, 100), BODY);
         assertNotNull(pass, "it goes past them");
-        assertEquals(20, pass.along(), 1e-9, "after 20 blocks");
-        assertEquals(new Vec3(0, 0.9, 20), pass.at(), "nearest them on its way");
+        assertEquals(20, pass.along(), 1e-4, "after 20 blocks, as it passes their middle");
+        assertEquals(0, pass.at().distanceTo(new Vec3(0, 0.9, 20)), 1e-4, "nearest them on its way");
         assertEquals(2.7, pass.miss(), 1e-9, "2.7 blocks from their side");
     }
 
@@ -37,14 +37,28 @@ class NearMissEventTest {
         assertNull(NearMissEvent.pass(MUZZLE, MUZZLE, BODY), "it goes nowhere");
     }
 
+    /** Someone with their feet at the origin, a player's size. */
+    private static final AABB AT_ORIGIN = new AABB(-0.3, 0, -0.3, 0.3, 1.8, 0.3);
+
     @Test
-    void aRoundComesNearestWhereverItsWayLeads() {
-        // Up and away at a slant: nearest them a little short of 20 blocks along.
-        Vec3 to = new Vec3(0, 30.9, 100);
-        NearMissEvent.Pass pass = NearMissEvent.pass(MUZZLE, to, BODY);
-        assertNotNull(pass);
-        Vec3 on = to.subtract(MUZZLE).normalize();
-        assertEquals(BODY.getCenter().subtract(MUZZLE).dot(on), pass.along(), 1e-9);
-        assertEquals(Math.sqrt(BODY.distanceToSqr(pass.at())), pass.miss(), 1e-9);
+    void aRoundAtASlantComesNearestTheBodyNotItsMiddle() {
+        // Worked out apart, by stepping along the way two million times.
+        NearMissEvent.Pass past = NearMissEvent.pass(new Vec3(-10, -5.1, 0), new Vec3(10, 14.9, 0), AT_ORIGIN);
+        assertNotNull(past);
+        assertEquals(1.97990, past.miss(), 1e-4, "it goes by the body's corner, not its middle");
+        assertEquals(Math.sqrt(AT_ORIGIN.distanceToSqr(past.at())), past.miss(), 1e-9);
+        assertEquals(0.415 * Math.sqrt(800), past.along(), 1e-3);
+        NearMissEvent.Pass wide = NearMissEvent.pass(new Vec3(-10, 0.57, 0), new Vec3(10, 20.57, 0), AT_ORIGIN);
+        assertNotNull(wide);
+        assertEquals(5.98919, wide.miss(), 1e-4, "just within six blocks");
+        NearMissEvent.Pass through = NearMissEvent.pass(new Vec3(-10, -8, 0), new Vec3(10, 12, 0), AT_ORIGIN);
+        assertNotNull(through);
+        assertEquals(0, through.miss(), 1e-5, "it goes through a corner of the body");
+    }
+
+    @Test
+    void aRoundNearestTheBodyWhereItStopsDoesNotGoPast() {
+        assertNull(NearMissEvent.pass(new Vec3(-10, -5.1, 0), new Vec3(-1.8, 3.1, 0), AT_ORIGIN),
+                "nearest them where it hits something, short of them");
     }
 }

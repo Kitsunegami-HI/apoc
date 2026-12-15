@@ -4,8 +4,10 @@ import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
 import dev.apoc.lib.event.NearMissEvent;
 import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
+import net.neoforged.neoforge.entity.PartEntity;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
@@ -96,12 +99,18 @@ public final class BallTurretWeapon {
                 : barrelOrigin.add(shotDir.scale(BARREL_LENGTH));
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, FixedWeapons.AA_FIRE.get(), SoundSource.BLOCKS,
                 1.6F, 0.95F + level.random.nextFloat() * 0.1F);
+        // What it hit was not missed: nor, for one of a big thing's parts (a dragon's wing), the thing itself.
         Entity hit = direct == null ? null : direct.entity();
-        NearMissEvent.along(level, muzzle, end, gunner, ROUND, ROUND_SPEED, e -> e == seat || e == hit);
+        Entity whole = hit instanceof PartEntity<?> part ? part.getParent() : hit;
+        List<NearMissEvent> past = NearMissEvent.along(level, muzzle, end, gunner, ROUND, ROUND_SPEED, e -> e == seat || e == hit || e == whole);
 
+        // Those that see the turret or where the round ends, and those it went past, if they see neither: all may see it.
         WeaponPayloads.TurretShot packet = new WeaponPayloads.TurretShot(
                 seat.getId(), muzzle, end, blockHit, flakBurst, left);
-        for (ServerPlayer player : level.getChunkSource().chunkMap.getPlayers(new ChunkPos(core), false)) {
+        Set<ServerPlayer> seeing = new LinkedHashSet<>(level.getChunkSource().chunkMap.getPlayers(new ChunkPos(core), false));
+        seeing.addAll(level.getChunkSource().chunkMap.getPlayers(new ChunkPos(BlockPos.containing(end)), false));
+        for (NearMissEvent e : past) if (e.target() instanceof ServerPlayer player) seeing.add(player);
+        for (ServerPlayer player : seeing) {
             if (player.connection.hasChannel(WeaponPayloads.TurretShot.TYPE)) {
                 PacketDistributor.sendToPlayer(player, packet);
             }

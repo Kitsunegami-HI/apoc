@@ -40,31 +40,34 @@ public final class AaScenes {
     private static final Logger LOG = LogUtils.getLogger();
     private static final boolean ON = "aa".equals(System.getProperty("apoc.facility.scenes"));
     private static final BlockPos CORE = new BlockPos(0, -59, 0);
-    /** Rounds a burst, ticks between them, how far they fly, how steeply they climb, how far they stray. */
+    /** Rounds a burst, ticks between them, how far they fly, how far they stray. */
     private static final int ROUNDS = 16, EVERY = 2;
     private static final double REACH = 150;
-    private static final float CLIMB = 3, STRAY = 0.4F;
+    private static final float STRAY = 0.4F;
     /** Ticks to wait before a burst, for the last one's trails to be gone and the view to settle. */
-    private static final int CLEAR = 110;
+    private static final int CLEAR = 150;
 
     /**
      * @param x     where the camera is, from the turret's core; likewise {@code y}, {@code z}
      * @param yaw   which way it looks; north is 180
+     * @param climb how steeply the rounds go up, in degrees
      * @param after ticks after the burst's last round that it is taken
      * @param time  the time of day
      */
-    private record Shot(String name, double x, double y, double z, float yaw, float pitch, int after, long time) {}
+    private record Shot(String name, double x, double y, double z, float yaw, float pitch, float climb, int after, long time) {}
 
     private static final List<Shot> SHOTS = List.of(
-            new Shot("behind_burst", 0.5, 2.6, 7, 180, 4, 0, 6000),
-            new Shot("side_burst", 30, -0.4, -50, 95, -6, 0, 6000),
-            new Shot("side_1s", 30, -0.4, -50, 95, -6, 20, 6000),
-            new Shot("side_2s", 30, -0.4, -50, 95, -6, 40, 6000),
-            new Shot("side_3s", 30, -0.4, -50, 95, -6, 60, 6000),
-            new Shot("close_burst", 3.5, -0.4, -45, 0, -8, 0, 6000),
-            new Shot("close_2s", 3.5, -0.4, -45, 0, -8, 40, 6000),
-            new Shot("dusk_side_1s", 30, -0.4, -50, 95, -6, 20, 12600),
-            new Shot("night_side_1s", 30, -0.4, -50, 95, -6, 20, 18000));
+            new Shot("behind_burst", 0.5, 2.6, 7, 180, -2, 8, 0, 6000),
+            new Shot("behind_2s", 0.5, 2.6, 7, 180, -2, 8, 40, 6000),
+            new Shot("side_burst", 30, -0.4, -40, 100, -24, 14, 0, 6000),
+            new Shot("side_1s", 30, -0.4, -40, 100, -24, 14, 20, 6000),
+            new Shot("side_2s", 30, -0.4, -40, 100, -24, 14, 40, 6000),
+            new Shot("side_4s", 30, -0.4, -40, 100, -24, 14, 80, 6000),
+            new Shot("side_6s", 30, -0.4, -40, 100, -24, 14, 120, 6000),
+            new Shot("close_burst", 3.5, -0.4, -45, 0, -8, 3, 0, 6000),
+            new Shot("close_2s", 3.5, -0.4, -45, 0, -8, 3, 40, 6000),
+            new Shot("dusk_side_1s", 30, -0.4, -40, 100, -24, 14, 20, 12600),
+            new Shot("night_side_1s", 30, -0.4, -40, 100, -24, 14, 20, 18000));
 
     private enum Stage { TITLE, LOADING, WARMING, SHOOTING, DONE }
 
@@ -115,17 +118,17 @@ public final class AaScenes {
                 mc.player.setYRot(shot.yaw);
                 mc.player.setXRot(shot.pitch);
                 int round = (ticks - CLEAR) / EVERY;
-                if (ticks >= CLEAR && (ticks - CLEAR) % EVERY == 0 && round < ROUNDS) fire(round % 2 == 0);
+                if (ticks >= CLEAR && (ticks - CLEAR) % EVERY == 0 && round < ROUNDS) fire(round % 2 == 0, shot.climb);
                 if (ticks == CLEAR + (ROUNDS - 1) * EVERY + shot.after) due = true;
             }
             default -> {}
         }
     }
 
-    /** One round, as the server would send it: from the left barrel or the right, north and a little up. */
-    private static void fire(boolean left) {
+    /** One round, as the server would send it: from the left barrel or the right, north and {@code climb} degrees up. */
+    private static void fire(boolean left, float climb) {
         Vec3 pivot = Vec3.atLowerCornerOf(CORE).add(BallTurretWeapon.PIVOT);
-        float yaw = 180 + (RANDOM.nextFloat() - 0.5F) * 2 * STRAY, pitch = -CLIMB + (RANDOM.nextFloat() - 0.5F) * 2 * STRAY;
+        float yaw = 180 + (RANDOM.nextFloat() - 0.5F) * 2 * STRAY, pitch = -climb + (RANDOM.nextFloat() - 0.5F) * 2 * STRAY;
         Vec3 on = Vec3.directionFromRotation(pitch, yaw);
         Vec3 right = Vec3.directionFromRotation(0, 180 + 90).normalize();
         Vec3 muzzle = pivot.add(right.scale((left ? -1 : 1) * BallTurretWeapon.BARREL_OFFSET)).add(on.scale(BallTurretWeapon.BARREL_LENGTH));
