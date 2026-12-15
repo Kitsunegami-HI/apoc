@@ -1458,6 +1458,11 @@ public final class OrdnanceGameTests {
                 h.setBlock(5, 2, 6, Blocks.OBSIDIAN);
                 h.setBlock(8, 1, 8, Blocks.GLASS);
                 h.setBlock(4, 1, 8, Blocks.OAK_FENCE);
+                // A shulker box with something in it, in the hole: it drops whole, not blown to nothing.
+                h.setBlock(5, 1, 5, Blocks.SHULKER_BOX);
+                if (h.getBlockEntity(new BlockPos(5, 1, 5)) instanceof net.minecraft.world.Container box) {
+                    box.setItem(0, new ItemStack(net.minecraft.world.item.Items.DIAMOND, 3));
+                }
 
                 // A protection-like listener keeps one block of the hole; everything else in it goes, in one event.
                 BlockPos kept = h.absolutePos(new BlockPos(6, 2, 6));
@@ -1482,9 +1487,13 @@ public final class OrdnanceGameTests {
                 h.assertBlockPresent(Blocks.STONE, new BlockPos(8, 1, 6));
                 assertAir(h, 8, 1, 8, "C4 should still shatter glass within 3.5m");
                 assertAir(h, 4, 1, 8, "C4 should still break the oak fence within 3.5m");
-                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
-                                new AABB(h.absoluteVec(new Vec3(0, -2, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
-                        "blown blocks (the iron door too) must drop nothing");
+                List<ItemEntity> dropped = h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                        new AABB(h.absoluteVec(new Vec3(0, -2, 0)), h.absoluteVec(new Vec3(16, 6, 16))));
+                h.assertTrue(dropped.size() == 1 && dropped.get(0).getItem().is(Blocks.SHULKER_BOX.asItem())
+                                && !dropped.get(0).getItem().getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER,
+                                        net.minecraft.world.item.component.ItemContainerContents.EMPTY).copyOne().isEmpty(),
+                        "blown blocks (the iron door too) must drop nothing but the shulker box, its diamonds inside: " + dropped);
+                dropped.forEach(e -> e.discard());
 
                 // A door goes whole or not at all: a listener keeping its upper half keeps the lower half too. (The
                 // door's floor is obsidian, so it stays standing: a kept door whose floor is blown falls off on its own.)

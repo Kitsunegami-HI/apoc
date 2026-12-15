@@ -331,7 +331,8 @@ public final class OrdnanceBlast {
      * allowed ({@code canEntityDestroy}); a blast with no owner (a dispenser) asks no one. Then one
      * {@link ExplosionEvent.Detonate} is posted with what is left, so protection (the ark's hull, cabins) and anything
      * else that watches explosions sees one blast. A door goes whole or not at all, before and after the event. What is
-     * still listed is destroyed without drops.
+     * still listed is destroyed without drops, but for blocks that hold things (chests, shulker boxes), which drop as
+     * they are.
      *
      * <p>The explosion has no source entity: the ordnance posts its own {@code NoiseEvent}, and a source would have
      * explosion noise added on top.
@@ -376,7 +377,10 @@ public final class OrdnanceBlast {
         for (BlockPos pos : blown) {
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) continue;
-            if (level.destroyBlock(pos, false, actor, 0)) {
+            // A block that holds things (a chest, a shulker box) drops as it is, its things with it or inside it;
+            // the rest is blown to nothing.
+            boolean holds = level.getBlockEntity(pos) instanceof net.minecraft.world.Container;
+            if (level.destroyBlock(pos, holds, actor, 0)) {
                 destroyed.add(pos);
                 was.add(state);
             }
