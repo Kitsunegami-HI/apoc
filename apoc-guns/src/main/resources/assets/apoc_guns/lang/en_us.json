@@ -180,12 +180,5 @@
   "death.attack.apoc_guns.blunt_impact.item": "%1$s was shot by %2$s; the armour stopped the bullet but not the blow",
   "subtitles.apoc_guns.armor.stopped": "Bullet hits armour",
   "item.apoc_guns.armor_repair_kit": "Armor Repair Kit",
-  "item.apoc_guns.armor_repair_kit.desc": "Hold to use: mends the most worn armor you have on, ten points for each tenth mended; like any repair of your own, what it can have again comes down a little",
-  "item.apoc_guns.flashbang": "Flashbang",
-  "item.apoc_guns.flashbang.desc": "Use to throw; goes off in 1.5 s; whites out and deafens those within 12 blocks who see it, blinds creatures 4 s; harmless",
-  "entity.apoc_guns.grenade": "Grenade",
-  "subtitles.apoc_guns.grenade.throw": "Grenade thrown",
-  "subtitles.apoc_guns.grenade.bounce": "Grenade bounces",
-  "subtitles.apoc_guns.grenade.flash": "Flashbang bangs",
-  "subtitles.apoc_guns.grenade.ringing": "Ears ring"
+  "item.apoc_guns.armor_repair_kit.desc": "Hold to use: mends the most worn armor you have on, ten points for each tenth mended; like any repair of your own, what it can have again comes down a little"
 }

@@ -178,7 +178,6 @@ public final class ApocGuns {
                 .icon(() -> Loads.ammunition(ResourceLocation.fromNamespaceAndPath("tacz", "556x45"), Round.of(id("armor_piercing")), 1))
                 .displayItems((parameters, out) -> {
                     BENCHES.values().forEach(out::accept);
-                    out.accept(Grenades.FLASHBANG);
                     Magazines.capacities().all().stream().sorted(Comparator.comparing(m -> m.family().ammo() + m.family().kind() + m.size().ordinal()))
                             .forEach(m -> out.accept(MagazineItem.of(m, Rounds.ordinary(Magazines.capacities().holds(m)))));
                     RoundTypes.all().keySet().stream().sorted().forEach(round -> out.acceptAll(Loads.allOf(round)));
