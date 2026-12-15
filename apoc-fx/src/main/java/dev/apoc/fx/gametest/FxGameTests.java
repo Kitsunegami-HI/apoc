@@ -99,9 +99,22 @@ public final class FxGameTests {
             h.assertTrue(hazeId > 0 && Smokes.active(hazeId), "valid haze should allocate active handle");
             h.assertTrue(Smokes.remove(id) && !Smokes.active(id), "remove should deactivate handle");
             h.assertTrue(Smokes.remove(hazeId) && !Smokes.active(hazeId), "remove should deactivate haze");
-            h.succeed();
-        } finally {
+
+            long startTime = h.getLevel().getGameTime();
+            int expiringId = Smokes.dense(h.getLevel(), at, 3.0f, 2.5f, 0xE6EAEF, 1.6f, 6);
+            h.assertTrue(expiringId > 0 && Smokes.active(expiringId), "short-lived smoke should activate");
+            h.succeedWhen(() -> {
+                long elapsed = h.getLevel().getGameTime() - startTime;
+                if (elapsed < 6) {
+                    h.assertTrue(Smokes.active(expiringId), "smoke expired early at elapsed=" + elapsed);
+                }
+                h.assertTrue(elapsed >= 6 && !Smokes.active(expiringId),
+                        "waiting for server smoke expiry after 6 gameTime ticks (elapsed=" + elapsed + ")");
+                server.getPlayerList().remove(player);
+            });
+        } catch (Throwable t) {
             server.getPlayerList().remove(player);
+            throw t;
         }
     }
 }

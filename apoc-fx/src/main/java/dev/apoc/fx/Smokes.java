@@ -16,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -34,7 +35,7 @@ public final class Smokes {
 
     private record Active(
             int id, ServerLevel level, Vec3 center, float radius, float height, int color,
-            float density, float seed, long startTick, int durationTicks, Set<UUID> sentTo) {
+            float density, float seed, long startGameTime, int durationTicks, Set<UUID> sentTo) {
         double reachSq() {
             double r = SmokeCloud.FAR + radius + RANGE_MARGIN;
             return r * r;
@@ -65,14 +66,14 @@ public final class Smokes {
 
         int duration = Math.min(ticks, MAX_TICKS);
         int rgb = color & 0xFFFFFF;
-        long now = level.getServer().getTickCount();
+        long now = level.getGameTime();
         int id = allocId();
         Active active = new Active(id, level, center, radius, height, rgb, density, seed, now, duration, new HashSet<>());
         ACTIVE.put(id, active);
 
         double reachSq = active.reachSq();
         FxPayloads.AddSmoke packet = new FxPayloads.AddSmoke(
-                id, center.x, center.y, center.z, radius, height, rgb, density, seed, duration, 0);
+                id, center.x, center.y, center.z, radius, height, rgb, density, seed, now, duration);
         for (ServerPlayer sp : level.players()) {
             if (sp.position().distanceToSqr(center) <= reachSq
                     && FxPayloads.sendTo(List.of(sp), packet) > 0) {
@@ -123,13 +124,18 @@ public final class Smokes {
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
         if (ACTIVE.isEmpty()) return;
-        long now = event.getServer().getTickCount();
         Iterator<Active> it = ACTIVE.values().iterator();
         while (it.hasNext()) {
             Active a = it.next();
-            long elapsed = now - a.startTick();
+            long elapsed = a.level().getGameTime() - a.startGameTime();
             if (elapsed >= a.durationTicks()) {
                 it.remove();
+                FxPayloads.RemoveSmoke expire = new FxPayloads.RemoveSmoke(a.id());
+                for (ServerPlayer sp : a.level().players()) {
+                    if (a.sentTo().contains(sp.getUUID())) {
+                        FxPayloads.sendTo(List.of(sp), expire);
+                    }
+                }
                 continue;
             }
             double reachSq = a.reachSq();
@@ -141,7 +147,7 @@ public final class Smokes {
                     catchUp = new FxPayloads.AddSmoke(
                             a.id(), a.center().x, a.center().y, a.center().z,
                             a.radius(), a.height(), a.color(), a.density(), a.seed(),
-                            a.durationTicks(), (int) Math.max(0L, elapsed));
+                            a.startGameTime(), a.durationTicks());
                 }
                 if (FxPayloads.sendTo(List.of(sp), catchUp) > 0) {
                     a.sentTo().add(sp.getUUID());
@@ -156,8 +162,20 @@ public final class Smokes {
     }
 
     @SubscribeEvent
+    static void respawned(PlayerEvent.PlayerRespawnEvent event) {
+        if (!ACTIVE.isEmpty()) clearSentTo(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
     static void loggedOut(PlayerEvent.PlayerLoggedOutEvent event) {
         if (!ACTIVE.isEmpty()) clearSentTo(event.getEntity().getUUID());
+    }
+
+    @SubscribeEvent
+    static void levelUnload(LevelEvent.Unload event) {
+        if (!ACTIVE.isEmpty() && event.getLevel() instanceof ServerLevel unloaded) {
+            ACTIVE.values().removeIf(a -> a.level() == unloaded);
+        }
     }
 
     private static void clearSentTo(UUID playerId) {

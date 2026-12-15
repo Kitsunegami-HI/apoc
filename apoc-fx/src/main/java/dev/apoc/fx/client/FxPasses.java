@@ -33,6 +33,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -139,9 +140,14 @@ public final class FxPasses {
      */
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
+        // Vanilla puts view bobbing in the projection, Iris (with a pack) in the model-view: the product is right either way.
+        new Matrix4f(projection).mul(modelView, VIEW_PROJ).invert(INV_VIEW_PROJ);
         if (smoke) {
-            // Prepare smoke against this frame's actual camera position so teleports from >112m away render on frame 1.
-            smoke = SmokeClouds.prepare(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+            // Prepare smoke against this frame's actual camera & frustum so teleports from >112m render on frame 1
+            // and sightline-blocking clouds are kept over offscreen/peripheral clouds.
+            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+            Vector3f look = camera.getLookVector();
+            smoke = SmokeClouds.prepare(camera.getPosition(), new Vec3(look.x(), look.y(), look.z()), VIEW_PROJ);
             airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
         }
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
@@ -153,8 +159,6 @@ public final class FxPasses {
         depth.copyDepthFrom(main);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        // Vanilla puts view bobbing in the projection, Iris (with a pack) in the model-view: the product is right either way.
-        new Matrix4f(projection).mul(modelView, VIEW_PROJ).invert(INV_VIEW_PROJ);
         depthValid = true;
     }
 
@@ -183,7 +187,7 @@ public final class FxPasses {
             if (localLights && nearValid) LocalLights.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
-            if (smoke && nearValid) SmokeClouds.draw(main, depth, near, INV_VIEW_PROJ);
+            if (smoke && nearValid) SmokeClouds.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);
             if (views) ViewPass.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, heat, VIEW_PROJ, INV_VIEW_PROJ);
         }

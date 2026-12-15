@@ -110,8 +110,14 @@ public final class FxClientEvents {
      */
     @SubscribeEvent
     static void clone(ClientPlayerNetworkEvent.Clone event) {
-        if (respawn || event.getOldPlayer().isDeadOrDying()) FxClient.reset();
-        else FxClient.changeLevel();
+        if (respawn || event.getOldPlayer().isDeadOrDying()) {
+            FxClient.reset();
+            if (!event.getOldPlayer().level().dimension().equals(event.getNewPlayer().level().dimension())) {
+                SmokeClouds.clear();
+            }
+        } else {
+            FxClient.changeLevel();
+        }
         respawn = false;
         CameraView.restore();
     }

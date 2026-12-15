@@ -103,6 +103,23 @@ class ScreenFlashTest {
         assertEquals(0, mid.sample(2.0).stage());
         assertEquals(1f, mid.sample(6.5).blackness(), 1e-6, "weak follow-up must keep original 1.0 blackout");
 
+        // Same-tick double hit (strong then weak, blackness still 0 at startTick) must still preserve 1.0 target.
+        FlashState sameTick = new FlashState();
+        sameTick.trigger(ScreenFlash.blind(ORIGIN, 20, 20), 10.0, true, 0.5f);
+        sameTick.trigger(ScreenFlash.of(ORIGIN, 0.2f, 5, 10), 10.0, true, 0.6f);
+        assertEquals(1f, sameTick.sample(16.0).blackness(), 1e-6, "same-tick weak follow-up must not overwrite 1.0 blackout");
+
+        // Ultra-late tail (< 1e-4 blackness before expiry): tick keeps timeline running and re-hit never replays impact.
+        FlashState ultraLate = new FlashState();
+        ultraLate.trigger(ScreenFlash.of(ORIGIN, 1f, 0, 100), 0.0, false, 0.1f);
+        double nearEnd = 105.9;
+        assertFalse(ultraLate.sample(nearEnd).active(), "precondition: draw blackness already below 1e-4");
+        assertTrue(ultraLate.running(nearEnd), "timeline must remain running until total ticks elapse");
+        ultraLate.tick(nearEnd);
+        assertTrue(ultraLate.running(nearEnd), "tick must not clear flash prematurely before timeline end");
+        ultraLate.trigger(ScreenFlash.blind(ORIGIN, 20, 20), nearEnd, false, 0.8f);
+        assertEquals(0, ultraLate.sample(nearEnd + 0.5).stage(), "ultra-late re-hit must never replay bright impact");
+
         FlashState glancing = new FlashState();
         glancing.trigger(ScreenFlash.of(ORIGIN, 0.35f, 10, 20), 0.0, false, 0.5f);
         assertEquals(0, glancing.sample(1.0).stage());

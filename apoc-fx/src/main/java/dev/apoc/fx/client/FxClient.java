@@ -110,8 +110,11 @@ public final class FxClient {
     /** Adds a server-synced smoke cloud timeline. */
     public static void addSmoke(
             int id, double x, double y, double z, float radius, float height, int color,
-            float density, float seed, int durationTicks, int elapsedTicks) {
-        SmokeClouds.addSynced(id, new Vec3(x, y, z), radius, height, color, density, seed, durationTicks, elapsedTicks);
+            float density, float seed, long startGameTime, int durationTicks) {
+        Minecraft mc = Minecraft.getInstance();
+        SmokeClouds.addSynced(
+                id, new Vec3(x, y, z), radius, height, color, density, seed,
+                startGameTime, durationTicks, mc.level == null ? null : mc.level.dimension());
     }
 
     /** Removes a synced smoke cloud early. */
