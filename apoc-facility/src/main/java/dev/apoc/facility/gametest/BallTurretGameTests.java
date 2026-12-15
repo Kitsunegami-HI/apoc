@@ -312,7 +312,7 @@ public final class BallTurretGameTests {
         });
     }
 
-    private static void placeDirect(GameTestHelper h, BlockPos relCore, boolean hanging) {
+    static void placeDirect(GameTestHelper h, BlockPos relCore, boolean hanging) {
         BlockPos absCore = h.absolutePos(relCore);
         BlockState coreState = (hanging ? MilitaryBlocks.ARK_AA_TURRET_UNDERSLUNG.get() : MilitaryBlocks.ARK_AA_TURRET.get())
                 .defaultBlockState().setValue(BallTurretBlock.FACING, Direction.NORTH);
@@ -320,21 +320,21 @@ public final class BallTurretGameTests {
         BallTurretBlock.placeParts(h.getLevel(), absCore, Direction.NORTH, hanging);
     }
 
-    private static void useSeatPart(GameTestHelper h, BlockPos relCore, ServerPlayer player) {
+    static void useSeatPart(GameTestHelper h, BlockPos relCore, ServerPlayer player) {
         BlockPos absCore = h.absolutePos(relCore);
         BlockPos chairPos = absCore.below();
         h.getLevel().getBlockState(chairPos).useWithoutItem(
                 h.getLevel(), player, new BlockHitResult(Vec3.atCenterOf(chairPos), Direction.UP, chairPos, false));
     }
 
-    private static ServerPlayer player(GameTestHelper h, Vec3 relPos, float yaw, float pitch) {
+    static ServerPlayer player(GameTestHelper h, Vec3 relPos, float yaw, float pitch) {
         ServerPlayer player = h.makeMockServerPlayerInLevel();
         Vec3 abs = h.absoluteVec(relPos);
         player.moveTo(abs.x, abs.y, abs.z, yaw, pitch);
         return player;
     }
 
-    private static IronGolem golem(GameTestHelper h, double x, double y, double z) {
+    static IronGolem golem(GameTestHelper h, double x, double y, double z) {
         IronGolem golem = h.spawn(EntityType.IRON_GOLEM, new Vec3(x, y, z));
         golem.setNoAi(true);
         return golem;
@@ -348,7 +348,7 @@ public final class BallTurretGameTests {
         return Math.abs(a - b) < 1e-3F;
     }
 
-    private static void leave(ServerPlayer... players) {
+    static void leave(ServerPlayer... players) {
         for (ServerPlayer p : players) {
             p.stopRiding();
             p.server.getPlayerList().remove(p);

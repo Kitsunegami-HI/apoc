@@ -1,5 +1,6 @@
 package dev.apoc.mobs.bandit;
 
+import dev.apoc.lib.event.NearMissEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.npc.Concealment;
@@ -67,6 +68,18 @@ public final class Bandits {
             event.addListener(dev.apoc.mobs.npc.Tactics.LOADER);
         });
         NeoForge.EVENT_BUS.addListener(Bandits::heard);
+        NeoForge.EVENT_BUS.addListener(Bandits::shotAt);
+    }
+
+    /**
+     * A round of a foe's goes past a bandit (lib's {@link NearMissEvent}): it is suppressed as by one it sees fly past
+     * ({@link dev.apoc.mobs.npc.Awareness#suppress}), which is how it knows of those that are entities; this is for
+     * those that are not, such as the AA turret's.
+     */
+    private static void shotAt(NearMissEvent event) {
+        if (event.target() instanceof Bandit bandit && event.shooter() instanceof LivingEntity shooter && bandit.isFoe(shooter)) {
+            bandit.awareness().wentPast(event.miss());
+        }
     }
 
     /** Bandits within earshot of a noise (lib's {@link NoiseEvent}) of someone not on their side hear it, by their senses. */

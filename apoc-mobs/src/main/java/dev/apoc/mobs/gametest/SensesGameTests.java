@@ -1,5 +1,6 @@
 package dev.apoc.mobs.gametest;
 
+import dev.apoc.lib.event.NearMissEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.mobs.ApocMobs;
 import dev.apoc.mobs.ai.Targets;
@@ -295,6 +296,30 @@ public final class SensesGameTests {
                     TestPlayers.leave(p);
                 })
                 .thenSucceed();
+    }
+
+    /**
+     * Rounds that are no entities, such as the AA turret's, go past it by lib's {@link NearMissEvent}: a foe's within two
+     * blocks shakes it as one it sees would; one wide of it, a mate's, or no one's does not.
+     */
+    @GameTest(template = MobsGameTests.ARENA, batch = "senses-suppressed")
+    public static void roundsThatAreNoEntitiesShakeItToo(GameTestHelper h) {
+        ServerPlayer p = TestPlayers.fighter(h, BEFORE);
+        Bandit b = still(h, BANDIT), mate = still(h, BANDIT.add(3, 0, 0));
+        ResourceLocation round = ResourceLocation.fromNamespaceAndPath("apoc_test", "round");
+        Vec3 at = b.position().add(1.5, 1, 0);
+        try {
+            NeoForge.EVENT_BUS.post(new NearMissEvent(h.getLevel(), b, p, round, new NearMissEvent.Pass(20, at, 1.2), 0));
+            NeoForge.EVENT_BUS.post(new NearMissEvent(h.getLevel(), b, p, round, new NearMissEvent.Pass(20, at, 3), 0));
+            NeoForge.EVENT_BUS.post(new NearMissEvent(h.getLevel(), b, mate, round, new NearMissEvent.Pass(20, at, 0.5), 0));
+            NeoForge.EVENT_BUS.post(new NearMissEvent(h.getLevel(), b, null, round, new NearMissEvent.Pass(20, at, 0.5), 0));
+            float shaken = b.awareness().suppression();
+            h.assertTrue(Math.abs(shaken - 0.3F) < 1e-4, "one near miss of a foe's, and others not, shook it by " + shaken);
+            h.assertTrue(mate.awareness().suppression() == 0, "its mate was shaken by a round past another");
+        } finally {
+            TestPlayers.leave(p);
+        }
+        h.succeed();
     }
 
     /** It aims only at what of them it sees: with all but their head behind a wall, at their head, though it seldom would. */

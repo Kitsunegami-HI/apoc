@@ -66,5 +66,13 @@
   "ordnance.explode": {
     "subtitle": "subtitles.apoc_facility.ordnance.explode",
     "sounds": [{"name": "minecraft:entity.generic.explode", "type": "event", "pitch": 0.95}]
+  },
+  "ordnance.flyby": {
+    "subtitle": "subtitles.apoc_facility.ordnance.flyby",
+    "sounds": [
+      "apoc_facility:ordnance/flyby_1",
+      "apoc_facility:ordnance/flyby_2",
+      "apoc_facility:ordnance/flyby_3"
+    ]
   }
 }

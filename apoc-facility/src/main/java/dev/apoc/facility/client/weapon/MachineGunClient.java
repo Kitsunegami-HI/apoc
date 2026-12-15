@@ -61,6 +61,10 @@ public final class MachineGunClient {
             flash = sprites;
             return (type, level, x, y, z, dx, dy, dz) -> new MuzzleFlash(level, x, y, z, sprites);
         });
+        event.registerSpriteSet(FixedWeapons.VAPOUR_TRAIL.get(), sprites -> {
+            VapourTrail.sprites = sprites;
+            return (type, level, x, y, z, dx, dy, dz) -> null;
+        });
     }
 
     @SubscribeEvent

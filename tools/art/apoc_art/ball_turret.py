@@ -8,12 +8,13 @@ cooling jackets, glowing mana recoil conduits, and faceted cyan armored glass ca
 from __future__ import annotations
 
 import json
+import math
 
 from . import palette as P
 from .arkkit import brass, copper, mana, navy, white
 from .blockmodel import Block, Painter, Tx
 from .emplacements import gunmetal, steel
-from .px import Colour, h01
+from .px import Canvas, Colour, h01
 
 BLK = 'apoc_facility:block/'
 
@@ -289,10 +290,22 @@ def _composite_item(name: str, parts: list[str], view: dict) -> str:
     })
 
 
+def vapour_trail() -> Canvas:
+    """The white trail a round leaves (particle/vapour_trail): the game draws it as a ribbon along the round's way with
+    its width across x, so all there is to it is how it thins out from the middle to nothing at the edges."""
+    c = Canvas(32, 8)
+    for x in range(32):
+        d = (x + 0.5 - 16) / 16
+        alpha = round(255 * max(0.0, 1 - d * d) ** 2.4)
+        for y in range(8):
+            c.put(x, y, (255, 255, 255, alpha))
+    return c
+
+
 def export(root) -> list:
     from .export import assets
     a = assets(root, 'facility', 'apoc_facility')
-    out = []
+    out = [vapour_trail().save(a / 'textures' / 'particle' / 'vapour_trail.png')]
 
     u_base = upright_base()
     h_base = underslung_base()

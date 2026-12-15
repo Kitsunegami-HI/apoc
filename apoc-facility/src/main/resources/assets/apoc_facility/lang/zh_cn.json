@@ -267,5 +267,6 @@
   "subtitles.apoc_facility.grenade_launcher.fire": "自动榴弹发射器闷响",
   "subtitles.apoc_facility.mortar.fire": "迫击炮发射",
   "subtitles.apoc_facility.recoilless_rifle.fire": "无后坐力炮开火",
-  "subtitles.apoc_facility.ordnance.explode": "炮弹爆炸"
+  "subtitles.apoc_facility.ordnance.explode": "炮弹爆炸",
+  "subtitles.apoc_facility.ordnance.flyby": "炮弹呼啸掠过"
 }
