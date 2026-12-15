@@ -131,7 +131,8 @@ public final class FlybyGameTests {
                 h.assertTrue(one.player == player, "sent to " + one.player.getName().getString());
                 h.assertTrue(one.when == now + 20, "sent " + (one.when - now) + " ticks after the round was fired, not 20");
                 h.assertTrue(one.sound.getSound().value() == FixedWeapons.ORDNANCE_FLYBY.get(), "not the whoosh: " + one.sound.getSound());
-                h.assertTrue(new Vec3(one.sound.getX(), one.sound.getY(), one.sound.getZ()).distanceTo(at) < 1e-6, "from " + one.sound.getX() + ", " + one.sound.getY() + ", " + one.sound.getZ());
+                // The packet keeps a place to an eighth of a block, and gives it back as a float: a block or so out here, far off.
+                h.assertTrue(new Vec3(one.sound.getX(), one.sound.getY(), one.sound.getZ()).distanceTo(at) < 1, "from " + one.sound.getX() + ", " + one.sound.getY() + ", " + one.sound.getZ());
                 h.assertTrue(Flybys.waitingFor(player).isEmpty(), "still waiting: " + Flybys.waitingFor(player));
             } finally {
                 Flybys.setSendForTests(was);
