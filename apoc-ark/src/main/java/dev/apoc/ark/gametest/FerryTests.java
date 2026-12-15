@@ -174,7 +174,11 @@ public final class FerryTests {
                     h.assertTrue(held.getVehicle() instanceof FerrySeat, "a crouch held as they sat got them out");
                     h.assertTrue(toggled.getVehicle() instanceof FerrySeat, "a crouch sent as they sit got them out");
                     h.assertTrue(held.isShiftKeyDown() && toggled.isShiftKeyDown(), "the server no longer has them crouch, as their clients do");
+                    // Where the server picks a player's pose: their connection's tick, which test players' do not have.
+                    held.doTick();
+                    toggled.doTick();
                     h.assertTrue(held.getPose() == Pose.STANDING && toggled.getPose() == Pose.STANDING, "they sit hunched: " + held.getPose() + ", " + toggled.getPose());
+                    h.assertTrue(held.getVehicle() instanceof FerrySeat && toggled.getVehicle() instanceof FerrySeat, "their tick got them out");
                     h.assertTrue(PickupCraft.get().aboard(pad(h), held) && PickupCraft.get().aboard(pad(h), toggled), "they are not aboard");
                     NeoForge.EVENT_BUS.post(new PickupEvent.Departed(h.getLevel(), pad(h), List.of(held, toggled)));
                 })
