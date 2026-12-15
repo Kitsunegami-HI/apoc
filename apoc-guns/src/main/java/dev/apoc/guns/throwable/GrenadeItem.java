@@ -16,17 +16,10 @@ import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 
-/** A grenade: used, it is thrown where the player looks; anyone else throws it as vanilla throws what it can (a dispenser, a bandit). */
+/** A flashbang: used, it is thrown where the player looks; anyone else throws it as vanilla throws what it can (a dispenser, a bandit). */
 public final class GrenadeItem extends Item implements ProjectileItem {
-    private final Grenades.Kind kind;
-
-    public GrenadeItem(Grenades.Kind kind, Properties properties) {
+    public GrenadeItem(Properties properties) {
         super(properties);
-        this.kind = kind;
-    }
-
-    public Grenades.Kind kind() {
-        return kind;
     }
 
     @Override
