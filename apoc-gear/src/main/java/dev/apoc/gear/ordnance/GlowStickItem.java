@@ -27,7 +27,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Thrown or floor-placed chemical glowsticks and burning road flares. Right-click cracks and tosses ahead so it settles
- * as a {@link GlowStickBlock} on landing; sneak + right-click places directly at the targeted block face.
+ * as a {@link GlowStickBlock} on landing (or, where it cannot, lies there as a {@link ThrownGlowStickEntity}); sneak +
+ * right-click places directly at the targeted block face.
  */
 public final class GlowStickItem extends BlockItem implements ProjectileItem {
     public GlowStickItem(GlowStickBlock block, Properties properties) {
@@ -63,16 +64,17 @@ public final class GlowStickItem extends BlockItem implements ProjectileItem {
         }
         level.playSound(null, player.getX(), player.getY(), player.getZ(),
                 SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.55F, 1.65F);
-        if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
+        player.getCooldowns().addCooldown(this, 10);
+        if (level instanceof ServerLevel serverLevel) {
             ThrownGlowStickEntity thrown = new ThrownGlowStickEntity(serverLevel, player, stack.copyWithCount(1));
             Vec3 dir = player.getLookAngle().normalize();
             Vec3 spawn = player.getEyePosition().add(dir.scale(0.35));
             thrown.setPos(spawn.x, spawn.y, spawn.z);
             thrown.setDeltaMovement(dir.scale(0.92).add(0.0, 0.06, 0.0));
-            serverLevel.addFreshEntity(thrown);
+            // Spent only if the stick is really out there (nothing refused it joining the level).
+            if (!serverLevel.addFreshEntity(thrown)) return InteractionResultHolder.fail(stack);
+            stack.consume(1, player);
         }
-        player.getCooldowns().addCooldown(this, 10);
-        stack.consume(1, player);
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 

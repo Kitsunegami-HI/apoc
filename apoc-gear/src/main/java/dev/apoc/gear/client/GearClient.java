@@ -5,6 +5,7 @@ import dev.apoc.gear.client.ordnance.GlowStickIrRenderer;
 import dev.apoc.gear.client.ordnance.HazardZoneRenderer;
 import dev.apoc.gear.client.ordnance.OrdnanceClientFx;
 import dev.apoc.gear.client.ordnance.ReconClient;
+import dev.apoc.gear.client.ordnance.ThrownGlowStickRenderer;
 import dev.apoc.gear.client.ordnance.ThrownOrdnanceRenderer;
 import dev.apoc.gear.client.ordnance.TripwireTrapRenderer;
 import dev.apoc.gear.loadout.LoadoutMenu;
@@ -13,7 +14,6 @@ import dev.apoc.gear.ordnance.Ordnance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
@@ -60,7 +60,7 @@ public final class GearClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Ordnance.THROWN_ORDNANCE.get(), ThrownOrdnanceRenderer::new);
-        event.registerEntityRenderer(Ordnance.THROWN_GLOW_STICK.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Ordnance.THROWN_GLOW_STICK.get(), ThrownGlowStickRenderer::new);
         event.registerEntityRenderer(Ordnance.HAZARD_ZONE.get(), HazardZoneRenderer::new);
         event.registerBlockEntityRenderer(Ordnance.TRIPWIRE_TRAP_BE.get(), TripwireTrapRenderer::new);
         event.registerBlockEntityRenderer(Ordnance.GLOW_STICK_BE.get(), GlowStickIrRenderer::new);

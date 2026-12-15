@@ -5,6 +5,7 @@ import dev.apoc.gear.ApocGear;
 import dev.apoc.lib.event.AreaStrikeEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
@@ -116,10 +117,8 @@ public final class ClaymoreBlock extends BaseEntityBlock {
     @Override
     protected BlockState updateShape(
             BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        // A triggered Claymore whose support goes is removed like any other, and so goes off there and then (onRemove).
         if (dir == Direction.DOWN && !canSurvive(state, level, pos)) {
-            if (level.getBlockEntity(pos) instanceof ClaymoreBlockEntity be && be.isTriggered()) {
-                return state;
-            }
             return Blocks.AIR.defaultBlockState();
         }
         return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
@@ -234,6 +233,7 @@ public final class ClaymoreBlock extends BaseEntityBlock {
         }
 
         // Shatter glass inside the forward shrapnel fan.
+        List<BlockPos> glass = new ArrayList<>();
         int r = Mth.ceil(LETHAL_RANGE);
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-r, -1, -r), pos.offset(r, 3, r))) {
             Vec3 offset = Vec3.atCenterOf(p).subtract(origin);
@@ -243,13 +243,9 @@ public final class ClaymoreBlock extends BaseEntityBlock {
             if (horiz > 0.1 && (offset.x * forward.x + offset.z * forward.z) / horiz < ClaymoreBlockEntity.CONE_COS) {
                 continue;
             }
-            BlockState bs = level.getBlockState(p);
-            if ((bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS)
-                    || bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES))
-                    && OrdnanceBlast.canModifyBlock(level, owner, p, bs)) {
-                level.destroyBlock(p, false, attacker);
-            }
+            if (OrdnanceBlast.isGlass(level.getBlockState(p))) glass.add(p.immutable());
         }
+        OrdnanceBlast.destroyBlocks(level, owner, origin, glass);
 
         OrdnanceBlast.armNearbyCharges(level, origin, 2.5);
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, origin.x, origin.y, origin.z, 1, 0, 0, 0, 0);

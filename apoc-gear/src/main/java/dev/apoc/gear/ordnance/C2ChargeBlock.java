@@ -5,10 +5,10 @@ import dev.apoc.gear.ApocGear;
 import dev.apoc.lib.event.AreaStrikeEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
-import dev.apoc.lib.tag.ApocTags;
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -51,29 +50,34 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
-import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.Tags;
 
 /**
- * C2 linear door-frame breaching charge: mounts onto doors or walls, blasts open wooden doors and {@code #apoc:breakable}
- * obstacles, stuns and damages targets behind the breached doorway, and never breaks indestructible blocks.
+ * C2 linear breaching charge: sticks to doors, walls, floors and ceilings and blows a hole a player gets through in
+ * anything with explosion resistance up to {@link #MAX_RESISTANCE} (earth, wood, wooden doors, glass, wool; not stone).
+ * On a wall the opening is one wide and two tall, two blocks deep; on a floor or ceiling, the block it sits on and the
+ * one beyond. A wooden door goes whole, with its paired double door. Then it stuns and hurts whoever is behind the
+ * breach. Unbreakable blocks (destroy speed below 0) stay.
  */
 public final class C2ChargeBlock extends BaseEntityBlock {
     public static final MapCodec<C2ChargeBlock> CODEC = simpleCodec(C2ChargeBlock::new);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty ARMED = BooleanProperty.create("armed");
     public static final ResourceLocation ACTION_PRIME = ApocGear.id("prime_charge");
+    /** C2 breaks blocks up to this explosion resistance: dirt, sand, wood, wooden doors, glass, wool; stone (6) stays. */
+    public static final float MAX_RESISTANCE = 3.0F;
 
     private static final VoxelShape SHAPE_NORTH = Block.box(4.5, 2.0, 13.5, 11.5, 14.5, 16.0);
     private static final VoxelShape SHAPE_SOUTH = Block.box(4.5, 2.0, 0.0, 11.5, 14.5, 2.5);
     private static final VoxelShape SHAPE_WEST = Block.box(13.5, 2.0, 4.5, 16.0, 14.5, 11.5);
     private static final VoxelShape SHAPE_EAST = Block.box(0.0, 2.0, 4.5, 2.5, 14.5, 11.5);
+    private static final VoxelShape SHAPE_UP = Block.box(4.5, 0.0, 2.0, 11.5, 2.5, 14.5);
+    private static final VoxelShape SHAPE_DOWN = Block.box(4.5, 13.5, 1.5, 11.5, 16.0, 14.0);
 
     public C2ChargeBlock(Properties properties) {
         super(properties);
@@ -101,6 +105,8 @@ public final class C2ChargeBlock extends BaseEntityBlock {
             case SOUTH -> SHAPE_SOUTH;
             case EAST -> SHAPE_EAST;
             case WEST -> SHAPE_WEST;
+            case UP -> SHAPE_UP;
+            case DOWN -> SHAPE_DOWN;
             default -> SHAPE_NORTH;
         };
     }
@@ -112,14 +118,13 @@ public final class C2ChargeBlock extends BaseEntityBlock {
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext ctx) {
-        Direction clicked = ctx.getClickedFace();
-        if (clicked.getAxis().isHorizontal()) {
-            BlockState candidate = defaultBlockState().setValue(FACING, clicked);
+        BlockState clicked = defaultBlockState().setValue(FACING, ctx.getClickedFace());
+        if (canSurvive(clicked, ctx.getLevel(), ctx.getClickedPos())) return clicked;
+        for (Direction looking : ctx.getNearestLookingDirections()) {
+            BlockState candidate = defaultBlockState().setValue(FACING, looking.getOpposite());
             if (canSurvive(candidate, ctx.getLevel(), ctx.getClickedPos())) return candidate;
         }
-        Direction fallback = ctx.getHorizontalDirection().getOpposite();
-        BlockState candidate = defaultBlockState().setValue(FACING, fallback);
-        return canSurvive(candidate, ctx.getLevel(), ctx.getClickedPos()) ? candidate : null;
+        return null;
     }
 
     @Override
@@ -200,16 +205,11 @@ public final class C2ChargeBlock extends BaseEntityBlock {
         BlockPos doorPos = pos.relative(breachDir);
         Entity attacker = owner.resolve(level);
 
-        // Remove the charge block before breaking the attached door so neighbor checks never drop a duplicate item.
+        // Remove the charge block before breaking what it sticks to so neighbor checks never drop a duplicate item.
         level.removeBlock(pos, false);
 
-        Set<BlockPos> toBreak = collectBreachTargets(level, doorPos);
-        for (BlockPos targetPos : toBreak) {
-            BlockState targetState = level.getBlockState(targetPos);
-            if (OrdnanceBlast.canModifyBlock(level, owner, targetPos, targetState)) {
-                level.destroyBlock(targetPos, false, attacker);
-            }
-        }
+        Vec3 at = Vec3.atCenterOf(pos);
+        OrdnanceBlast.destroyBlocks(level, owner, at, breachTargets(level, doorPos, breachDir, OrdnanceBlast.probe(level, at)));
 
         boolean breached = level.getBlockState(doorPos).getCollisionShape(level, doorPos).isEmpty();
         Vec3 forwardVec = Vec3.atLowerCornerOf(breachDir.getNormal());
@@ -256,42 +256,52 @@ public final class C2ChargeBlock extends BaseEntityBlock {
         AreaStrikeEvent.post(level, breachOrigin, (float) reach, 24.0F, ApocGear.id("c2_charge"), attacker);
     }
 
-    private static Set<BlockPos> collectBreachTargets(ServerLevel level, BlockPos target) {
-        Set<BlockPos> out = new LinkedHashSet<>();
-        BlockState state = level.getBlockState(target);
-        if (state.isAir() || state.getDestroySpeed(level, target) < 0.0F) return out;
+    /**
+     * What a charge stuck to {@code support} (blasting along {@code breachDir}) opens. On a wall: the block it is stuck to
+     * and the one above it (the one below instead, if the one above does not yield and the one below does), and the same
+     * two one block further in. On a floor or ceiling: the block it is stuck to and the one beyond. A block further in
+     * goes only if the one in front of it goes or is open. A wooden door's paired double door goes with it.
+     */
+    static List<BlockPos> breachTargets(ServerLevel level, BlockPos support, Direction breachDir, Explosion probe) {
+        List<BlockPos> front = new ArrayList<>();
+        front.add(support);
+        if (breachDir.getAxis().isHorizontal()) {
+            BlockPos above = support.above();
+            BlockPos below = support.below();
+            boolean useBelow = !yields(level, above, probe) && yields(level, below, probe);
+            front.add(useBelow ? below : above);
+        }
 
-        if (state.getBlock() instanceof DoorBlock && (state.is(BlockTags.WOODEN_DOORS) || state.is(ApocTags.Blocks.BREAKABLE))) {
-            addDoorBothHalves(level, target, state, out);
+        Set<BlockPos> out = new LinkedHashSet<>();
+        for (BlockPos pos : front) {
+            boolean goes = yields(level, pos, probe);
+            if (goes) out.add(pos);
+            BlockPos behind = pos.relative(breachDir);
+            if ((goes || level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) && yields(level, behind, probe)) {
+                out.add(behind);
+            }
+        }
+
+        BlockState state = level.getBlockState(support);
+        if (state.getBlock() instanceof DoorBlock && out.contains(support)) {
             // Paired double doors: same DoorBlock + facing, opposite hinge beside it.
             Direction doorFacing = state.getValue(DoorBlock.FACING);
             DoorHingeSide hinge = state.getValue(DoorBlock.HINGE);
             Direction side = hinge == DoorHingeSide.LEFT ? doorFacing.getClockWise() : doorFacing.getCounterClockWise();
-            BlockPos pairPos = target.relative(side);
+            BlockPos pairPos = support.relative(side);
             BlockState pairState = level.getBlockState(pairPos);
             if (pairState.is(state.getBlock())
                     && pairState.getValue(DoorBlock.FACING) == doorFacing
-                    && pairState.getValue(DoorBlock.HINGE) != hinge) {
-                addDoorBothHalves(level, pairPos, pairState, out);
+                    && pairState.getValue(DoorBlock.HINGE) != hinge
+                    && yields(level, pairPos, probe)) {
+                out.add(pairPos);
             }
-            return out;
         }
-
-        if (state.is(ApocTags.Blocks.BREAKABLE)
-                || state.is(Tags.Blocks.GLASS_BLOCKS)
-                || state.is(Tags.Blocks.GLASS_PANES)) {
-            out.add(target);
-        }
-        return out;
+        return new ArrayList<>(out);
     }
 
-    private static void addDoorBothHalves(ServerLevel level, BlockPos pos, BlockState state, Set<BlockPos> out) {
-        out.add(pos);
-        BlockPos other = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
-        BlockState otherState = level.getBlockState(other);
-        if (otherState.is(state.getBlock()) && otherState.getDestroySpeed(level, other) >= 0.0F) {
-            out.add(other);
-        }
+    private static boolean yields(ServerLevel level, BlockPos pos, Explosion probe) {
+        return OrdnanceBlast.yields(level, pos, MAX_RESISTANCE, probe);
     }
 
     @Override
