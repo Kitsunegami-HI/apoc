@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,armed=false": {
+      "model": "apoc_gear:block/c2_charge",
+      "y": 0
+    },
+    "facing=north,armed=true": {
+      "model": "apoc_gear:block/c2_charge_armed",
+      "y": 0
+    },
+    "facing=east,armed=false": {
+      "model": "apoc_gear:block/c2_charge",
+      "y": 90
+    },
+    "facing=east,armed=true": {
+      "model": "apoc_gear:block/c2_charge_armed",
+      "y": 90
+    },
+    "facing=south,armed=false": {
+      "model": "apoc_gear:block/c2_charge",
+      "y": 180
+    },
+    "facing=south,armed=true": {
+      "model": "apoc_gear:block/c2_charge_armed",
+      "y": 180
+    },
+    "facing=west,armed=false": {
+      "model": "apoc_gear:block/c2_charge",
+      "y": 270
+    },
+    "facing=west,armed=true": {
+      "model": "apoc_gear:block/c2_charge_armed",
+      "y": 270
+    }
+  }
+}

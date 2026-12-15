@@ -1,8 +1,12 @@
 package dev.apoc.gear.client;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.client.ordnance.HazardZoneRenderer;
+import dev.apoc.gear.client.ordnance.ThrownOrdnanceRenderer;
+import dev.apoc.gear.client.ordnance.TripwireTrapRenderer;
 import dev.apoc.gear.loadout.LoadoutMenu;
 import dev.apoc.gear.loadout.LoadoutPackets;
+import dev.apoc.gear.ordnance.Ordnance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -46,6 +50,13 @@ public final class GearClient {
     @SubscribeEvent
     static void layerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
         for (String name : GearModels.LAYERS) event.registerLayerDefinition(GearLayer.layer(name), () -> GearModels.createLayer(name));
+    }
+
+    @SubscribeEvent
+    static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Ordnance.THROWN_ORDNANCE.get(), ThrownOrdnanceRenderer::new);
+        event.registerEntityRenderer(Ordnance.HAZARD_ZONE.get(), HazardZoneRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.TRIPWIRE_TRAP_BE.get(), TripwireTrapRenderer::new);
     }
 
     @SubscribeEvent
