@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import dev.apoc.fx.net.FxPayloads;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.junit.jupiter.api.Test;
 
 class SmokeCloudTest {
@@ -27,7 +30,7 @@ class SmokeCloudTest {
 
     @Test
     void smokePayloadsRoundTripAndEnvelopeGrowsAndFades() {
-        FxPayloads.AddSmoke add = new FxPayloads.AddSmoke(7, 1.5, -60.0, 4.25, 4.5f, 3.0f, 0x4C9A52, 1.6f, 2.5f, 300, 40);
+        FxPayloads.AddSmoke add = new FxPayloads.AddSmoke(7, 1.5, -60.0, 4.25, 4.5f, 3.0f, 0x4C9A52, 1.6f, 2.5f, 123456L, 300);
         ByteBuf buf = Unpooled.buffer();
         FxPayloads.AddSmoke.STREAM_CODEC.encode(buf, add);
         FxPayloads.AddSmoke decoded = FxPayloads.AddSmoke.STREAM_CODEC.decode(buf);
@@ -49,5 +52,45 @@ class SmokeCloudTest {
         assertEquals(1f, mid.radiusScale(), 1e-6);
         assertTrue(tail.densityScale() > 0f && tail.densityScale() < 1f);
         assertEquals(0f, done.densityScale(), 1e-6);
+    }
+
+    @Test
+    void frustumCullingAndSightlinePriorityUnderCap() {
+        Matrix4f viewProj = new Matrix4f()
+                .perspective((float) Math.toRadians(70.0), 16f / 9f, 0.05f, 256f)
+                .lookAt(0, 0, 0, 0, 0, 1, 0, 1, 0);
+        Vec3 cam = Vec3.ZERO;
+        Vec3 forward = new Vec3(0, 0, 1);
+
+        List<SmokeCloud> candidates = new ArrayList<>();
+        // 5 clouds completely behind the camera (z = -6..-10).
+        for (int i = 0; i < 5; i++) {
+            candidates.add(SmokeCloud.dense(new Vec3(0, 0, -6.0 - i), 2f, 2f, 0xFFFFFF, 1.5f, 1f, i));
+        }
+        // 1 cloud enveloping the camera.
+        SmokeCloud enveloping = SmokeCloud.dense(new Vec3(0, 0, 0.5), 2f, 2f, 0x111111, 1.5f, 1f, 10);
+        candidates.add(enveloping);
+        // 18 peripheral clouds inside FOV, closer than the dead-ahead clouds below.
+        for (int i = 0; i < 9; i++) {
+            double z = 12.0 + i * 0.7;
+            candidates.add(SmokeCloud.dense(new Vec3(7.0, 0, z), 2f, 2f, 0x222222, 1.5f, 1f, 20 + i));
+            candidates.add(SmokeCloud.dense(new Vec3(-7.0, 0, z), 2f, 2f, 0x222222, 1.5f, 1f, 40 + i));
+        }
+        // 2 dead-ahead sightline-blocking clouds further out (z = 35 and z = 45).
+        SmokeCloud aheadNear = SmokeCloud.dense(new Vec3(0, 0, 35.0), 2f, 2f, 0xAAAAAA, 1.5f, 1f, 91);
+        SmokeCloud aheadFar = SmokeCloud.dense(new Vec3(0, 0, 45.0), 2f, 2f, 0xBBBBBB, 1.5f, 1f, 92);
+        candidates.add(aheadNear);
+        candidates.add(aheadFar);
+
+        List<SmokeClouds.Shown> shown = SmokeClouds.selectShown(candidates, cam, forward, viewProj);
+        assertEquals(SmokeClouds.MOST, shown.size());
+        assertTrue(shown.stream().noneMatch(s -> s.cloud().center().z < 0), "behind-camera clouds must be frustum-culled");
+        assertTrue(shown.stream().anyMatch(s -> s.cloud() == enveloping), "enveloping cloud must be kept");
+        assertTrue(shown.stream().anyMatch(s -> s.cloud() == aheadNear), "sightline-blocking cloud at z=35 must be kept");
+        assertTrue(shown.stream().anyMatch(s -> s.cloud() == aheadFar), "sightline-blocking cloud at z=45 must be kept");
+
+        for (int i = 1; i < shown.size(); i++) {
+            assertTrue(shown.get(i - 1).distance() >= shown.get(i).distance(), "must stay sorted back-to-front");
+        }
     }
 }

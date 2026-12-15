@@ -15,13 +15,17 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Consumer;
+import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
+import org.joml.FrustumIntersection;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -41,15 +45,18 @@ public final class SmokeClouds {
 
     private record Synced(
             int id, Vec3 center, float radius, float height, int color,
-            float density, float seed, double startTick, int durationTicks) {}
+            float density, float seed, long startGameTime, int durationTicks) {}
 
-    private record Shown(SmokeCloud cloud, float strength, double distance) {}
+    record Shown(SmokeCloud cloud, float strength, double distance) {}
 
-    /** Maximum clouds drawn per frame, prioritized nearest first and rendered back-to-front. */
+    private record Candidate(Shown shown, int tier) {}
+
+    /** Maximum clouds drawn per frame, prioritized by camera/sightline impact and rendered back-to-front. */
     static final int MOST = 16;
 
     private static final List<Source> SOURCES = new CopyOnWriteArrayList<>();
     private static final Int2ObjectMap<Synced> SYNCED = new Int2ObjectOpenHashMap<>();
+    private static @Nullable ResourceKey<Level> syncedDimension;
     private static final List<SmokeCloud> CANDIDATES = new ArrayList<>();
     private static final List<Shown> SHOWN = new ArrayList<>();
     private static boolean prepared;
@@ -66,15 +73,18 @@ public final class SmokeClouds {
         SOURCES.remove(source);
     }
 
-    /** Adds or updates a server-synced smoke cloud timeline. */
+    /** Adds or updates a server-synced smoke cloud timeline anchored to shared world {@code gameTime}. */
     public static void addSynced(
             int id, Vec3 center, float radius, float height, int color,
-            float density, float seed, int durationTicks, int elapsedTicks) {
+            float density, float seed, long startGameTime, int durationTicks, @Nullable ResourceKey<Level> dimension) {
         if (durationTicks <= 0 || !new SmokeCloud(center, radius, height, color & 0xFFFFFF, density, 0f, seed).sound()) {
             return;
         }
-        double start = FxClock.now() - Math.max(0, elapsedTicks);
-        SYNCED.put(id, new Synced(id, center, radius, height, color & 0xFFFFFF, density, seed, start, durationTicks));
+        if (syncedDimension != null && dimension != null && !syncedDimension.equals(dimension)) {
+            SYNCED.clear();
+        }
+        if (dimension != null) syncedDimension = dimension;
+        SYNCED.put(id, new Synced(id, center, radius, height, color & 0xFFFFFF, density, seed, startGameTime, durationTicks));
     }
 
     /** Removes a server-synced smoke cloud early. */
@@ -82,16 +92,26 @@ public final class SmokeClouds {
         SYNCED.remove(id);
     }
 
-    /** Drops expired synced clouds on client tick. */
+    /** Drops dimension-mismatched or long-expired synced clouds on client tick (server also sends {@code RemoveSmoke}). */
     public static void tick() {
         if (SYNCED.isEmpty()) return;
-        double now = FxClock.now();
-        SYNCED.values().removeIf(s -> (now - s.startTick) >= s.durationTicks);
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) {
+            clear();
+            return;
+        }
+        if (syncedDimension != null && !syncedDimension.equals(mc.level.dimension())) {
+            clear();
+            return;
+        }
+        long gameTime = mc.level.getGameTime();
+        SYNCED.values().removeIf(s -> (gameTime - s.startGameTime) >= s.durationTicks + 100L);
     }
 
     /** Clears all server-synced smoke clouds (e.g. dimension change or logout). */
     public static void clear() {
         SYNCED.clear();
+        syncedDimension = null;
         CANDIDATES.clear();
         SHOWN.clear();
         prepared = false;
@@ -120,11 +140,17 @@ public final class SmokeClouds {
         SHOWN.clear();
         prepared = false;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || (SOURCES.isEmpty() && SYNCED.isEmpty())) return false;
-        double now = FxClock.now();
+        if (mc.level == null) return false;
+        if (syncedDimension != null && !syncedDimension.equals(mc.level.dimension())) {
+            SYNCED.clear();
+            syncedDimension = null;
+        }
+        if (SOURCES.isEmpty() && SYNCED.isEmpty()) return false;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        double now = mc.level.getGameTime() + pt;
         for (Synced s : SYNCED.values()) {
-            double age = Math.max(0.0, now - s.startTick);
+            double age = now - s.startGameTime;
+            if (age < 0.0 || age >= s.durationTicks) continue;
             EnvelopeSample env = envelope(age, s.durationTicks);
             if (env.densityScale() <= 1.0e-4f) continue;
             SmokeCloud cloud = new SmokeCloud(
@@ -140,36 +166,71 @@ public final class SmokeClouds {
         return !CANDIDATES.isEmpty();
     }
 
-    /** Once the current frame's camera is ready: filters by distance, prioritizes nearest {@link #MOST}, and sorts back-to-front. */
-    public static boolean prepare(Vec3 cam) {
+    /** Once the current frame's camera is ready: frustum-culls, prioritizes enveloping/sightline clouds up to {@link #MOST}, and sorts back-to-front. */
+    public static boolean prepare(Vec3 cam, Vec3 forward, Matrix4f viewProj) {
         if (prepared) return !SHOWN.isEmpty();
         prepared = true;
         SHOWN.clear();
         if (CANDIDATES.isEmpty()) return false;
-        for (SmokeCloud cloud : CANDIDATES) {
+        SHOWN.addAll(selectShown(CANDIDATES, cam, forward, viewProj));
+        return !SHOWN.isEmpty();
+    }
+
+    static List<Shown> selectShown(List<SmokeCloud> candidates, Vec3 cam, Vec3 forward, Matrix4f viewProj) {
+        if (candidates.isEmpty()) return List.of();
+        FrustumIntersection frustum = new FrustumIntersection(viewProj, false);
+        Vec3 fwd = forward.lengthSqr() > 1.0e-8 ? forward.normalize() : new Vec3(0, 0, 1);
+        List<Candidate> visible = new ArrayList<>(candidates.size());
+        for (SmokeCloud cloud : candidates) {
             double dist = cloud.center().distanceTo(cam);
             float strength = cloud.seen(dist);
-            if (strength > 0f) SHOWN.add(new Shown(cloud, strength, dist));
+            if (strength <= 0f) continue;
+
+            Vec3 rel = cloud.center().subtract(cam);
+            double rx = cloud.radius();
+            double ry = cloud.height() * 0.5;
+            double rz = cloud.radius();
+            double normDistSq = (rel.x * rel.x) / (rx * rx) + (rel.y * rel.y) / (ry * ry) + (rel.z * rel.z) / (rz * rz);
+            boolean envelops = normDistSq <= 1.0;
+
+            float boundR = (float) (Math.max(rx, ry) * 1.15);
+            if (!envelops && !frustum.testSphere((float) rel.x, (float) rel.y, (float) rel.z, boundR)) {
+                continue;
+            }
+
+            double ox = -rel.x / rx, oy = -rel.y / ry, oz = -rel.z / rz;
+            double dx = fwd.x / rx, dy = fwd.y / ry, dz = fwd.z / rz;
+            double denom = dx * dx + dy * dy + dz * dz;
+            double t = denom > 1.0e-12 ? Math.max(0.0, -(ox * dx + oy * dy + oz * dz) / denom) : 0.0;
+            double ex = ox + t * dx, ey = oy + t * dy, ez = oz + t * dz;
+            double missSq = ex * ex + ey * ey + ez * ez;
+            int tier = envelops ? 0 : (missSq <= 1.0 ? 1 : 2);
+            visible.add(new Candidate(new Shown(cloud, strength, dist), tier));
         }
-        if (SHOWN.isEmpty()) return false;
-        if (SHOWN.size() > MOST) {
-            SHOWN.sort(Comparator.comparingDouble(Shown::distance));
-            SHOWN.subList(MOST, SHOWN.size()).clear();
+        if (visible.isEmpty()) return List.of();
+        if (visible.size() > MOST) {
+            visible.sort(Comparator.comparingInt(Candidate::tier)
+                    .thenComparingDouble(c -> c.shown().distance()));
+            visible.subList(MOST, visible.size()).clear();
         }
+        List<Shown> out = new ArrayList<>(visible.size());
+        for (Candidate c : visible) out.add(c.shown());
         // Sort back-to-front for alpha compositing.
-        SHOWN.sort((a, b) -> Double.compare(b.distance(), a.distance()));
-        return true;
+        out.sort((a, b) -> Double.compare(b.distance(), a.distance()));
+        return out;
     }
 
     /** Draws every collected smoke cloud over {@code main} using alpha blending. */
-    public static void draw(RenderTarget main, RenderTarget depth, RenderTarget near, Matrix4f invViewProj) {
+    public static void draw(RenderTarget main, RenderTarget depth, RenderTarget near, Matrix4f viewProj, Matrix4f invViewProj) {
         ShaderInstance sh = SmokeShaders.cloud;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (sh == null || level == null) return;
 
-        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
-        if (!prepare(cam)) return;
+        var camera = mc.gameRenderer.getMainCamera();
+        Vec3 cam = camera.getPosition();
+        Vector3f look = camera.getLookVector();
+        if (!prepare(cam, new Vec3(look.x(), look.y(), look.z()), viewProj)) return;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float skyLight = Mth.clamp(level.getSkyDarken(pt), 0f, 1f);
         Vector3f seeing = eye(invViewProj);

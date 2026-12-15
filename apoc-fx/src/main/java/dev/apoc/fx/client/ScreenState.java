@@ -79,6 +79,6 @@ public final class ScreenState {
     }
 
     public static boolean flashActive() {
-        return FLASH.sample(FxClock.now()).active();
+        return FLASH.running(FxClock.now());
     }
 }

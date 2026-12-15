@@ -29,12 +29,19 @@ public final class FlashState {
     private int fadeTicks;
     private float seed;
 
+    /** Whether the current flash timeline has not yet expired at {@code now}, independent of draw threshold. */
+    public boolean running(double now) {
+        if (!active) return false;
+        double total = (double) inTicks + holdTicks + fadeTicks;
+        return Math.max(0.0, now - startTick) < total;
+    }
+
     /** Triggers or smoothly extends an active flash without ever replaying bright impact beats mid-blindness. */
     public void trigger(ScreenFlash incoming, double now, boolean hideLightningFlash, float nextSeed) {
         if (incoming.strength() <= 0f) return;
 
-        Sample current = sample(now);
-        if (current.active()) {
+        if (running(now)) {
+            Sample current = sample(now);
             double inEnd = startTick + inTicks;
             if (playImpact && now >= startTick && now < inEnd) {
                 // Mid-impact: let the single monochrome sequence finish cleanly and extend blackout only.
@@ -112,12 +119,11 @@ public final class FlashState {
 
     /** On dimension change, drop the old world's source point and continue any blackness recovery cleanly. */
     public void changeLevel(double now) {
-        if (!active) return;
-        Sample current = sample(now);
-        if (!current.active()) {
+        if (!running(now)) {
             clear();
             return;
         }
+        Sample current = sample(now);
         if (current.stage() > 0) {
             // Convert any mid-impact world reference into a pure blackout recovery in the new dimension.
             this.playImpact = false;
@@ -170,7 +176,7 @@ public final class FlashState {
     }
 
     public void tick(double now) {
-        if (active && !sample(now).active()) clear();
+        if (active && !running(now)) clear();
     }
 
     private static float smooth(float x) {
