@@ -118,7 +118,7 @@ public final class Gear extends ItemStackHandler {
     }
 
     /** Sends it on ({@link GearSync}), from the server. */
-    void changed() {
+    public void changed() {
         if (holder instanceof LivingEntity wearer && !wearer.level().isClientSide) GearSync.send(wearer);
     }
 

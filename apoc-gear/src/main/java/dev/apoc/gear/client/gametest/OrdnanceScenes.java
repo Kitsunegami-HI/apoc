@@ -8,6 +8,7 @@ import dev.apoc.gear.ordnance.C2ChargeBlock;
 import dev.apoc.gear.ordnance.C4ChargeBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlock;
 import dev.apoc.gear.ordnance.Ordnance;
+import dev.apoc.gear.ordnance.OrdnanceBlast;
 import dev.apoc.gear.ordnance.TripwireTrapBlock;
 import dev.apoc.gear.ordnance.TripwireTrapBlockEntity;
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -236,7 +237,7 @@ public final class OrdnanceScenes {
                 .setValue(TripwireTrapBlock.NEG, false).setValue(TripwireTrapBlock.POS, true)
                 .setValue(TripwireTrapBlock.LOADED, true), 3);
         if (level.getBlockEntity(new BlockPos(3, GROUND, 18)) instanceof TripwireTrapBlockEntity be1) {
-            be1.setPayload(Ordnance.F1_GRENADE.toStack(), null, 0);
+            be1.setPayload(Ordnance.F1_GRENADE.toStack(), OrdnanceBlast.OrdnanceOwner.NONE, 0);
         }
         level.setBlock(new BlockPos(4, GROUND, 18), Ordnance.TRIPWIRE_TRAP_BLOCK.get().defaultBlockState()
                 .setValue(TripwireTrapBlock.AXIS, Direction.Axis.X)
@@ -247,7 +248,7 @@ public final class OrdnanceScenes {
                 .setValue(TripwireTrapBlock.NEG, true).setValue(TripwireTrapBlock.POS, false)
                 .setValue(TripwireTrapBlock.LOADED, true), 3);
         if (level.getBlockEntity(new BlockPos(5, GROUND, 18)) instanceof TripwireTrapBlockEntity be2) {
-            be2.setPayload(Ordnance.MOLOTOV.toStack(), null, 0);
+            be2.setPayload(Ordnance.MOLOTOV.toStack(), OrdnanceBlast.OrdnanceOwner.NONE, 0);
         }
     }
 
@@ -260,11 +261,11 @@ public final class OrdnanceScenes {
     }
 
     private static void openIcons() {
-        SimpleContainer box = new SimpleContainer(27);
-        for (int i = 0; i < Ordnance.ORDNANCE_ITEMS.size(); i++) {
+        SimpleContainer box = new SimpleContainer(54);
+        for (int i = 0; i < Math.min(54, Ordnance.ORDNANCE_ITEMS.size()); i++) {
             box.setItem(i, Ordnance.ORDNANCE_ITEMS.get(i).toStack());
         }
-        ChestMenu menu = ChestMenu.threeRows(1020, MC.player.getInventory(), box);
+        ChestMenu menu = ChestMenu.sixRows(1020, MC.player.getInventory(), box);
         MC.setScreen(new ContainerScreen(menu, MC.player.getInventory(), Component.literal("战术道具图标")));
         GLFW.glfwSetCursorPos(MC.getWindow().getWindow(), 4, 4);
     }

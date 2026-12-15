@@ -26,7 +26,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
- * Registry and event wiring for tactical ordnance items, charges, traps, projectiles, and hazard zones in {@code apoc_gear}.
+ * Registry and event wiring for Batch 1 & Batch 2 tactical ordnance items, charges, traps, glowsticks, recon gadgets,
+ * projectiles, and hazard zones in {@code apoc_gear}.
  */
 public final class Ordnance {
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocGear.MODID);
@@ -49,6 +50,12 @@ public final class Ordnance {
     public static final DeferredBlock<TripwireTrapBlock> TRIPWIRE_TRAP_BLOCK = BLOCKS.registerBlock("tripwire_trap",
             TripwireTrapBlock::new, BlockBehaviour.Properties.of().strength(0.15F).noOcclusion().noCollission().sound(SoundType.CHAIN));
 
+    public static final DeferredBlock<GlowStickBlock> CHEMLIGHT_GREEN_BLOCK = glowBlock(GlowStickBlock.GlowKind.GREEN);
+    public static final DeferredBlock<GlowStickBlock> CHEMLIGHT_RED_BLOCK = glowBlock(GlowStickBlock.GlowKind.RED);
+    public static final DeferredBlock<GlowStickBlock> CHEMLIGHT_BLUE_BLOCK = glowBlock(GlowStickBlock.GlowKind.BLUE);
+    public static final DeferredBlock<GlowStickBlock> CHEMLIGHT_IR_BLOCK = glowBlock(GlowStickBlock.GlowKind.IR);
+    public static final DeferredBlock<GlowStickBlock> ROAD_FLARE_BLOCK = glowBlock(GlowStickBlock.GlowKind.FLARE);
+
     // --- Block Entities -----------------------------------------------------------------------------------------------------
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PlacedChargeBlockEntity>> PLACED_CHARGE_BE =
@@ -60,6 +67,9 @@ public final class Ordnance {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TripwireTrapBlockEntity>> TRIPWIRE_TRAP_BE =
             BLOCK_ENTITIES.register("tripwire_trap", () -> BlockEntityType.Builder.of(
                     TripwireTrapBlockEntity::new, TRIPWIRE_TRAP_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<GlowStickBlockEntity>> GLOW_STICK_BE =
+            BLOCK_ENTITIES.register("glow_stick", () -> BlockEntityType.Builder.of(
+                    GlowStickBlockEntity::new, ROAD_FLARE_BLOCK.get(), CHEMLIGHT_IR_BLOCK.get()).build(null));
 
     // --- Entities -----------------------------------------------------------------------------------------------------------
 
@@ -71,6 +81,14 @@ public final class Ordnance {
                     .updateInterval(2)
                     .build("thrown_ordnance"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<ThrownGlowStickEntity>> THROWN_GLOW_STICK =
+            ENTITIES.register("thrown_glow_stick", () -> EntityType.Builder.<ThrownGlowStickEntity>of(
+                    ThrownGlowStickEntity::new, MobCategory.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(6)
+                    .updateInterval(2)
+                    .build("thrown_glow_stick"));
+
     public static final DeferredHolder<EntityType<?>, EntityType<HazardZoneEntity>> HAZARD_ZONE =
             ENTITIES.register("hazard_zone", () -> EntityType.Builder.<HazardZoneEntity>of(
                     HazardZoneEntity::new, MobCategory.MISC)
@@ -80,7 +98,7 @@ public final class Ordnance {
                     .fireImmune()
                     .build("hazard_zone"));
 
-    // --- Items --------------------------------------------------------------------------------------------------------------
+    // --- Batch 1 Items ------------------------------------------------------------------------------------------------------
 
     public static final DeferredItem<ThrowableOrdnanceItem> M67_GRENADE = throwable(OrdnanceSpec.M67, 4);
     public static final DeferredItem<ThrowableOrdnanceItem> F1_GRENADE = throwable(OrdnanceSpec.F1, 4);
@@ -101,10 +119,45 @@ public final class Ordnance {
     public static final DeferredItem<OrdnanceBlockItem> TRIPWIRE_TRAP = ITEMS.registerItem("tripwire_trap",
             p -> new OrdnanceBlockItem(TRIPWIRE_TRAP_BLOCK.get(), p.stacksTo(8), false));
 
+    // --- Batch 2 Items: Non-Lethal, Smokes, Chemlights & Recon --------------------------------------------------------------
+
+    public static final DeferredItem<ThrowableOrdnanceItem> M84_FLASHBANG = throwable(OrdnanceSpec.M84_FLASHBANG, 4);
+    public static final DeferredItem<ThrowableOrdnanceItem> ZARYA3_FLASHBANG = throwable(OrdnanceSpec.ZARYA3_FLASHBANG, 4);
+    public static final DeferredItem<ThrowableOrdnanceItem> NINE_BANG = throwable(OrdnanceSpec.NINE_BANG, 2);
+    public static final DeferredItem<ThrowableOrdnanceItem> STINGER_GRENADE = throwable(OrdnanceSpec.STINGER, 4);
+    public static final DeferredItem<ThrowableOrdnanceItem> CS_GAS_GRENADE = throwable(OrdnanceSpec.CS_GAS, 2);
+
+    public static final DeferredItem<ThrowableOrdnanceItem> M18_SMOKE = throwable(OrdnanceSpec.M18_SMOKE, 4);
+    public static final DeferredItem<ThrowableOrdnanceItem> M18_SMOKE_GREEN = throwable(OrdnanceSpec.M18_SMOKE_GREEN, 4);
+    public static final DeferredItem<ThrowableOrdnanceItem> M18_SMOKE_RED = throwable(OrdnanceSpec.M18_SMOKE_RED, 4);
+    public static final DeferredItem<ThrowableOrdnanceItem> RDG2B_SMOKE = throwable(OrdnanceSpec.RDG2B_SMOKE, 4);
+
+    public static final DeferredItem<GlowStickItem> CHEMLIGHT_GREEN = glowItem(CHEMLIGHT_GREEN_BLOCK, 16);
+    public static final DeferredItem<GlowStickItem> CHEMLIGHT_RED = glowItem(CHEMLIGHT_RED_BLOCK, 16);
+    public static final DeferredItem<GlowStickItem> CHEMLIGHT_BLUE = glowItem(CHEMLIGHT_BLUE_BLOCK, 16);
+    public static final DeferredItem<GlowStickItem> CHEMLIGHT_IR = glowItem(CHEMLIGHT_IR_BLOCK, 16);
+    public static final DeferredItem<GlowStickItem> ROAD_FLARE = glowItem(ROAD_FLARE_BLOCK, 8);
+
+    public static final DeferredItem<ThrowableOrdnanceItem> DECOY_GRENADE = throwable(OrdnanceSpec.DECOY, 4);
+    public static final DeferredItem<RangefinderItem> RANGEFINDER = ITEMS.registerItem("rangefinder",
+            RangefinderItem::new, new Item.Properties().stacksTo(1));
+    public static final DeferredItem<OptiwandItem> OPTIWAND = ITEMS.registerItem("optiwand",
+            OptiwandItem::new, new Item.Properties().stacksTo(1));
+
+    public static final List<DeferredItem<? extends Item>> BATCH2_ITEMS = List.of(
+            M84_FLASHBANG, ZARYA3_FLASHBANG, NINE_BANG, STINGER_GRENADE, CS_GAS_GRENADE,
+            M18_SMOKE, M18_SMOKE_GREEN, M18_SMOKE_RED, RDG2B_SMOKE,
+            CHEMLIGHT_GREEN, CHEMLIGHT_RED, CHEMLIGHT_BLUE, CHEMLIGHT_IR, ROAD_FLARE,
+            DECOY_GRENADE, RANGEFINDER, OPTIWAND);
+
     public static final List<DeferredItem<? extends Item>> ORDNANCE_ITEMS = List.of(
             M67_GRENADE, F1_GRENADE, RGD5_GRENADE, RGN_GRENADE, VOG25_GRENADE,
             MOLOTOV, AN_M14_THERMITE,
-            C2_CHARGE, C4_CHARGE, M57_DETONATOR, CLAYMORE, TRIPWIRE_TRAP);
+            C2_CHARGE, C4_CHARGE, M57_DETONATOR, CLAYMORE, TRIPWIRE_TRAP,
+            M84_FLASHBANG, ZARYA3_FLASHBANG, NINE_BANG, STINGER_GRENADE, CS_GAS_GRENADE,
+            M18_SMOKE, M18_SMOKE_GREEN, M18_SMOKE_RED, RDG2B_SMOKE,
+            CHEMLIGHT_GREEN, CHEMLIGHT_RED, CHEMLIGHT_BLUE, CHEMLIGHT_IR, ROAD_FLARE,
+            DECOY_GRENADE, RANGEFINDER, OPTIWAND);
 
     static {
         TABS.register("ordnance", () -> CreativeModeTab.builder()
@@ -122,29 +175,49 @@ public final class Ordnance {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
-        modBus.addListener(Ordnance::onCommonSetup);
+        modBus.addListener(Ordnance::commonSetup);
         NeoForge.EVENT_BUS.addListener(Ordnance::onRightClickBlock);
     }
 
-    private static void onCommonSetup(FMLCommonSetupEvent event) {
+    private static void commonSetup(FMLCommonSetupEvent event) {
         event.enqueueWork(() -> {
-            DispenserBlock.registerProjectileBehavior(M67_GRENADE.get());
-            DispenserBlock.registerProjectileBehavior(F1_GRENADE.get());
-            DispenserBlock.registerProjectileBehavior(RGD5_GRENADE.get());
-            DispenserBlock.registerProjectileBehavior(RGN_GRENADE.get());
-            DispenserBlock.registerProjectileBehavior(VOG25_GRENADE.get());
-            DispenserBlock.registerProjectileBehavior(MOLOTOV.get());
-            DispenserBlock.registerProjectileBehavior(AN_M14_THERMITE.get());
+            for (DeferredItem<? extends Item> holder : ORDNANCE_ITEMS) {
+                if (holder.get() instanceof ThrowableOrdnanceItem || holder.get() instanceof GlowStickItem) {
+                    DispenserBlock.registerProjectileBehavior(holder.get());
+                }
+            }
         });
     }
 
-    /** Prevent doors from toggling when the player right-clicks to stick a C2 breaching charge onto them. */
+    /** Prevent doors/trapdoors from toggling when sticking C2 charges or snaking an Optiwand probe under a door. */
     private static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getItemStack().is(C2_CHARGE.get())) return;
         Block clicked = event.getLevel().getBlockState(event.getPos()).getBlock();
-        if (clicked instanceof DoorBlock || clicked instanceof TrapDoorBlock) {
-            event.setUseBlock(TriState.FALSE);
+        if (event.getItemStack().is(C2_CHARGE.get())) {
+            if (clicked instanceof DoorBlock || clicked instanceof TrapDoorBlock) {
+                event.setUseBlock(TriState.FALSE);
+            }
+        } else if (event.getItemStack().is(OPTIWAND.get())) {
+            if (clicked instanceof DoorBlock) {
+                event.setUseBlock(TriState.FALSE);
+            }
         }
+    }
+
+    private static DeferredBlock<GlowStickBlock> glowBlock(GlowStickBlock.GlowKind kind) {
+        return BLOCKS.registerBlock(kind.id,
+                p -> new GlowStickBlock(kind, p),
+                BlockBehaviour.Properties.of()
+                        .instabreak()
+                        .noOcclusion()
+                        .noCollission()
+                        .sound(SoundType.WOOD)
+                        .lightLevel(s -> kind == GlowStickBlock.GlowKind.IR ? 0 : (s.getValue(GlowStickBlock.LIT) ? kind.lightLevel : 0)));
+    }
+
+    private static DeferredItem<GlowStickItem> glowItem(DeferredBlock<GlowStickBlock> block, int stackSize) {
+        return ITEMS.registerItem(block.getId().getPath(),
+                p -> new GlowStickItem(block.get(), p),
+                new Item.Properties().stacksTo(stackSize));
     }
 
     private static DeferredItem<ThrowableOrdnanceItem> throwable(OrdnanceSpec spec, int stackSize) {

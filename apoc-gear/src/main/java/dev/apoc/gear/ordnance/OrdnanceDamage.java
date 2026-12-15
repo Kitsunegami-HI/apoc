@@ -20,6 +20,8 @@ public final class OrdnanceDamage {
     public static final ResourceKey<DamageType> MOLOTOV_FIRE = key("molotov_fire");
     public static final ResourceKey<DamageType> THERMITE_FIRE = key("thermite_fire");
     public static final ResourceKey<DamageType> GRENADE_THUD = key("grenade_thud");
+    public static final ResourceKey<DamageType> RUBBER_PELLET = key("rubber_pellet");
+    public static final ResourceKey<DamageType> TEAR_GAS = key("tear_gas");
 
     private OrdnanceDamage() {}
 

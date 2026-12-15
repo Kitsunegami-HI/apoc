@@ -1,5 +1,6 @@
 {
   "values": [
-    "apoc_gear:grenade_thud"
+    "apoc_gear:grenade_thud",
+    "apoc_gear:rubber_pellet"
   ]
 }

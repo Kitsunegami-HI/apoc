@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/cs_gas_grenade"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/cs_gas_grenade"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/cs_gas_grenade"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/cs_gas_grenade"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/cs_gas_grenade"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/cs_gas_grenade"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/cs_gas_grenade"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/cs_gas_grenade"
+    }
+  }
+}

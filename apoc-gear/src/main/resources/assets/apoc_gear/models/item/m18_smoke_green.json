@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/m18_smoke_green"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/m18_smoke_green"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/m18_smoke_green"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/m18_smoke_green"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/m18_smoke_green"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/m18_smoke_green"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/m18_smoke_green"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/m18_smoke_green"
+    }
+  }
+}

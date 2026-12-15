@@ -63,6 +63,10 @@ public class ClaymoreBlockEntity extends BlockEntity {
         return triggerCountdown >= 0 || detonated;
     }
 
+    public boolean isDetonated() {
+        return detonated;
+    }
+
     public void markDetonated() {
         this.detonated = true;
     }

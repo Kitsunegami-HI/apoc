@@ -1,7 +1,10 @@
 package dev.apoc.gear.client;
 
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.client.ordnance.GlowStickIrRenderer;
 import dev.apoc.gear.client.ordnance.HazardZoneRenderer;
+import dev.apoc.gear.client.ordnance.OrdnanceClientFx;
+import dev.apoc.gear.client.ordnance.ReconClient;
 import dev.apoc.gear.client.ordnance.ThrownOrdnanceRenderer;
 import dev.apoc.gear.client.ordnance.TripwireTrapRenderer;
 import dev.apoc.gear.loadout.LoadoutMenu;
@@ -10,14 +13,16 @@ import dev.apoc.gear.ordnance.Ordnance;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
-import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -55,8 +60,15 @@ public final class GearClient {
     @SubscribeEvent
     static void renderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(Ordnance.THROWN_ORDNANCE.get(), ThrownOrdnanceRenderer::new);
+        event.registerEntityRenderer(Ordnance.THROWN_GLOW_STICK.get(), ThrownItemRenderer::new);
         event.registerEntityRenderer(Ordnance.HAZARD_ZONE.get(), HazardZoneRenderer::new);
         event.registerBlockEntityRenderer(Ordnance.TRIPWIRE_TRAP_BE.get(), TripwireTrapRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.GLOW_STICK_BE.get(), GlowStickIrRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void guiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ApocGear.id("recon_hud"), ReconClient::renderHud);
     }
 
     @SubscribeEvent
@@ -71,10 +83,13 @@ public final class GearClient {
         event.registerReloadListener(Patterns.INSTANCE);
     }
 
-    /** The item property the patterned pieces' models pick their icon by. */
+    /** The item property the patterned pieces' models pick their icon by, plus client local lights & smoke clouds. */
     @SubscribeEvent
     static void setup(FMLClientSetupEvent event) {
-        event.enqueueWork(() -> ApocGear.WEARABLES.forEach(item ->
-                ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack))));
+        event.enqueueWork(() -> {
+            ApocGear.WEARABLES.forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
+            OrdnanceClientFx.init();
+        });
     }
 }

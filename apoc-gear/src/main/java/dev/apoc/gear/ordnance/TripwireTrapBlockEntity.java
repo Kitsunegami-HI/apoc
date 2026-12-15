@@ -51,9 +51,10 @@ public class TripwireTrapBlockEntity extends BlockEntity {
     }
 
     public void setPayload(ItemStack stack, OrdnanceBlast.OrdnanceOwner ownerInfo, int graceTicks) {
+        OrdnanceBlast.OrdnanceOwner safeOwner = ownerInfo != null ? ownerInfo : OrdnanceBlast.OrdnanceOwner.NONE;
         this.payload = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
-        this.owner = stack.isEmpty() ? null : ownerInfo.uuid();
-        this.playerPlaced = !stack.isEmpty() && ownerInfo.playerPlaced();
+        this.owner = stack.isEmpty() ? null : safeOwner.uuid();
+        this.playerPlaced = !stack.isEmpty() && safeOwner.playerPlaced();
         this.graceTicks = stack.isEmpty() ? 0 : graceTicks;
         setChanged();
         if (level != null && !level.isClientSide) {

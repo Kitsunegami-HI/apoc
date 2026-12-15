@@ -122,8 +122,7 @@ public final class ThrowableOrdnanceItem extends Item implements ProjectileItem 
         if (stack.getItem() instanceof ThrowableOrdnanceItem item) {
             OrdnanceSpec spec = item.spec();
             if (spec.isIncendiaryPool()) {
-                shatterMolotov(level, owner, pos);
-                return true;
+                return shatterMolotov(level, owner, pos);
             }
             ThrownOrdnanceEntity entity = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), level);
             entity.setOwnerInfo(owner);
@@ -132,8 +131,7 @@ public final class ThrowableOrdnanceItem extends Item implements ProjectileItem 
             entity.setFromTrap(true);
             entity.setPos(pos.x, pos.y, pos.z);
             entity.setDeltaMovement(Vec3.ZERO);
-            level.addFreshEntity(entity);
-            return true;
+            return level.addFreshEntity(entity);
         }
         if (stack.getItem() instanceof ProjectileItem projItem) {
             Projectile projectile = projItem.asProjectile(level, pos, stack.copyWithCount(1), Direction.UP);
@@ -145,7 +143,11 @@ public final class ThrowableOrdnanceItem extends Item implements ProjectileItem 
         return false;
     }
 
-    static void shatterMolotov(ServerLevel level, OrdnanceBlast.OrdnanceOwner owner, Vec3 center) {
+    static boolean shatterMolotov(ServerLevel level, OrdnanceBlast.OrdnanceOwner owner, Vec3 center) {
+        HazardZoneEntity zone = HazardZoneEntity.molotov(level, center, owner, OrdnanceSpec.MOLOTOV.radius, 200);
+        if (!level.addFreshEntity(zone)) {
+            return false;
+        }
         OrdnanceBlast.shatterGlass(level, owner, center, OrdnanceSpec.MOLOTOV.glassRadius);
         level.playSound(null, center.x, center.y, center.z,
                 SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.4F, 0.9F + level.random.nextFloat() * 0.2F);
@@ -153,10 +155,9 @@ public final class ThrowableOrdnanceItem extends Item implements ProjectileItem 
                 center.x, center.y + 0.2, center.z, 24, 1.0, 0.3, 1.0, 0.08);
         level.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA,
                 center.x, center.y + 0.2, center.z, 8, 0.8, 0.2, 0.8, 0.05);
-        HazardZoneEntity zone = HazardZoneEntity.molotov(level, center, owner, OrdnanceSpec.MOLOTOV.radius, 200);
-        level.addFreshEntity(zone);
         dev.apoc.lib.event.NoiseEvent.post(level, center, OrdnanceSpec.MOLOTOV.noiseLoudness,
                 OrdnanceSpec.MOLOTOV.noiseKind, owner.resolve(level));
+        return true;
     }
 
     @Override
