@@ -148,6 +148,36 @@ public final class FerryTests {
                 .thenSucceed();
     }
 
+    /**
+     * Nobody crouches their way out of their seat as it flies off: not one who crouched as they sat down, nor one whose
+     * client goes on saying they crouch (toggled on, it outlasts the controls being locked). Vanilla gets a crouching rider
+     * off on their next tick.
+     */
+    @GameTest(template = ROOM, timeoutTicks = 400)
+    public static void aCrouchDoesNotGetThemOut(GameTestHelper h) {
+        ServerPlayer held = TestPlayers.join(h.getLevel(), p -> {}), toggled = TestPlayers.join(h.getLevel(), p -> {});
+        h.startSequence()
+                .thenExecute(() -> call(h))
+                .thenExecuteAfter(ARRIVES_IN + 2, () -> {
+                    h.assertTrue(aboard(h, held, 0, 1, 0) && aboard(h, toggled, 0, 1, 1), "they are not aboard");
+                    held.setShiftKeyDown(true);
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Leaving(h.getLevel(), pad(h), List.of(held, toggled)));
+                    h.assertTrue(held.getVehicle() instanceof FerrySeat && toggled.getVehicle() instanceof FerrySeat, "they do not sit");
+                    // What a client that sits sends each tick.
+                    toggled.setPlayerInput(0, 0, false, true);
+                })
+                .thenIdle(1)
+                .thenExecute(() -> toggled.setPlayerInput(0, 0, false, true))
+                .thenExecuteAfter(1, () -> {
+                    h.assertTrue(held.getVehicle() instanceof FerrySeat, "a crouch held as they sat got them out");
+                    h.assertTrue(toggled.getVehicle() instanceof FerrySeat, "a crouch sent as they sit got them out");
+                    h.assertTrue(PickupCraft.get().aboard(pad(h), held) && PickupCraft.get().aboard(pad(h), toggled), "they are not aboard");
+                    NeoForge.EVENT_BUS.post(new PickupEvent.Departed(h.getLevel(), pad(h), List.of(held, toggled)));
+                })
+                .thenWaitUntil(() -> h.assertTrue(ferries(h).isEmpty(), "it is still there"))
+                .thenSucceed();
+    }
+
     /** Whether {@code player} is aboard the ferry there, put so far from the middle of the pad: to its left, up, towards its nose. */
     private static boolean aboard(GameTestHelper h, ServerPlayer player, double left, double up, double ahead) {
         Direction facing = ferry(h).getDirection();
