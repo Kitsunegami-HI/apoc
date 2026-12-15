@@ -60,6 +60,14 @@ public final class SmokeClouds {
     private static final List<SmokeCloud> CANDIDATES = new ArrayList<>();
     private static final List<Shown> SHOWN = new ArrayList<>();
     private static boolean prepared;
+    /**
+     * The world time the clouds were last drawn at. The client counts world time on by itself and the server sets it back
+     * when it runs slow (each second): clouds then stand still until it catches up, instead of jumping back.
+     */
+    private static long shownTick = Long.MIN_VALUE;
+    private static float shownPartial;
+    /** A set-back longer than this is not lag (a new world): the clouds go by the new time at once. */
+    private static final long LONGEST_HOLD = 60;
 
     private SmokeClouds() {}
 
@@ -115,6 +123,7 @@ public final class SmokeClouds {
         CANDIDATES.clear();
         SHOWN.clear();
         prepared = false;
+        shownTick = Long.MIN_VALUE;
     }
 
     /** Smooth grow-and-fade curve for synced smoke timelines without sudden pop-in/out. */
@@ -147,9 +156,16 @@ public final class SmokeClouds {
         }
         if (SOURCES.isEmpty() && SYNCED.isEmpty()) return false;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        double now = mc.level.getGameTime() + pt;
+        long tick = mc.level.getGameTime();
+        if (shownTick != Long.MIN_VALUE && (tick < shownTick || tick == shownTick && pt < shownPartial)
+                && shownTick - tick <= LONGEST_HOLD) {
+            tick = shownTick;
+            pt = shownPartial;
+        }
+        shownTick = tick;
+        shownPartial = pt;
         for (Synced s : SYNCED.values()) {
-            double age = now - s.startGameTime;
+            double age = age(tick, pt, s.startGameTime);
             if (age < 0.0 || age >= s.durationTicks) continue;
             EnvelopeSample env = envelope(age, s.durationTicks);
             if (env.densityScale() <= 1.0e-4f) continue;
@@ -167,18 +183,39 @@ public final class SmokeClouds {
     }
 
     /** Once the current frame's camera is ready: frustum-culls, prioritizes enveloping/sightline clouds up to {@link #MOST}, and sorts back-to-front. */
-    public static boolean prepare(Vec3 cam, Vec3 forward, Matrix4f viewProj) {
+    public static boolean prepare(Vec3 cam, Matrix4f viewProj, Matrix4f invViewProj) {
         if (prepared) return !SHOWN.isEmpty();
         prepared = true;
         SHOWN.clear();
         if (CANDIDATES.isEmpty()) return false;
-        SHOWN.addAll(selectShown(CANDIDATES, cam, forward, viewProj));
+        SHOWN.addAll(selectShown(CANDIDATES, cam, forward(invViewProj), viewProj));
         return !SHOWN.isEmpty();
+    }
+
+    /** Ticks since {@code start}, in whole ticks first: a long plus a float is worked out in floats, 8 ticks apart by day 39. */
+    static double age(long tick, float partial, long start) {
+        return (tick - start) + (double) partial;
+    }
+
+    /**
+     * Where the middle of the screen looks, as the shader sees it: view bobbing and the tilt on being hurt are in the
+     * matrices, not in the camera's look vector.
+     */
+    static Vec3 forward(Matrix4f invViewProj) {
+        Vector3f near = invViewProj.transformProject(new Vector3f(0, 0, -1));
+        Vector3f far = invViewProj.transformProject(new Vector3f(0, 0, 1));
+        Vector3f dir = far.sub(near);
+        if (!dir.isFinite() || dir.lengthSquared() < 1.0e-12f) {
+            Vector3f look = Minecraft.getInstance().gameRenderer.getMainCamera().getLookVector();
+            return new Vec3(look.x(), look.y(), look.z());
+        }
+        dir.normalize();
+        return new Vec3(dir.x, dir.y, dir.z);
     }
 
     static List<Shown> selectShown(List<SmokeCloud> candidates, Vec3 cam, Vec3 forward, Matrix4f viewProj) {
         if (candidates.isEmpty()) return List.of();
-        FrustumIntersection frustum = new FrustumIntersection(viewProj, false);
+        FrustumIntersection frustum = new FrustumIntersection(viewProj);
         Vec3 fwd = forward.lengthSqr() > 1.0e-8 ? forward.normalize() : new Vec3(0, 0, 1);
         List<Candidate> visible = new ArrayList<>(candidates.size());
         for (SmokeCloud cloud : candidates) {
@@ -227,10 +264,8 @@ public final class SmokeClouds {
         ClientLevel level = mc.level;
         if (sh == null || level == null) return;
 
-        var camera = mc.gameRenderer.getMainCamera();
-        Vec3 cam = camera.getPosition();
-        Vector3f look = camera.getLookVector();
-        if (!prepare(cam, new Vec3(look.x(), look.y(), look.z()), viewProj)) return;
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        if (!prepare(cam, viewProj, invViewProj)) return;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float skyLight = Mth.clamp(level.getSkyDarken(pt), 0f, 1f);
         Vector3f seeing = eye(invViewProj);
