@@ -130,6 +130,15 @@ public final class Gunhand {
     private void work() {
         take();
         if (gun == null) return;
+        if (bandit.gunnery().manned() != null) {
+            // On a fixed weapon its own gun is down; a reload under way is put off till it is back on its feet. Pinned
+            // down or not, as on its feet: the weapon is held as its gun would be.
+            float suppression = bandit.awareness().suppression();
+            if (!pinned && suppression >= PINNED) pinned = true;
+            else if (pinned && suppression < UNPINNED) pinned = false;
+            if (doing != Doing.NOTHING && doing != Doing.RELOADING) turn(Doing.NOTHING, 0);
+            return;
+        }
         if (doing == Doing.RELOADING) {
             if (--left > 0) return;
             if (bandit.takeLoad(gun)) gun.load(bandit); // what it carries goes into the gun only now: saved mid-reload, none is lost

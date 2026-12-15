@@ -55,7 +55,10 @@ public final class Bandits {
             if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) event.accept(EGG);
         });
         modBus.addListener(Concealment::register);
-        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> Squad.clear());
+        NeoForge.EVENT_BUS.addListener((net.neoforged.neoforge.event.server.ServerStoppedEvent event) -> {
+            Squad.clear();
+            Gunnery.clear();
+        });
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent event) -> {
             event.addListener(BanditTier.LOADER);
             event.addListener(BanditArms.LOADER);

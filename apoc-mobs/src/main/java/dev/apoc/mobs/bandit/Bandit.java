@@ -76,6 +76,7 @@ public class Bandit extends Monster {
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
 
     private final Gunhand hands = new Gunhand(this);
+    private final Gunnery gunnery = new Gunnery(this);
     private final Awareness awareness = new Awareness(this);
     private final Brain brain = new Brain(this);
     /** Reloads it has left (magazines, or a crossbow's bolts); -1 until it has been given its tier's. */
@@ -124,6 +125,7 @@ public class Bandit extends Monster {
         goalSelector.addGoal(3, new AdvanceGoal(this));
         goalSelector.addGoal(3, new FlankGoal(this));
         goalSelector.addGoal(3, new SearchGoal(this));
+        goalSelector.addGoal(3, new dev.apoc.mobs.bandit.ai.ManGoal(this));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.1, false) {
             @Override
             public boolean canUse() {
@@ -179,6 +181,11 @@ public class Bandit extends Monster {
         return hands;
     }
 
+    /** It on fixed weapons. */
+    public Gunnery gunnery() {
+        return gunnery;
+    }
+
     /** Whom it knows of, and how it came to. */
     public Awareness awareness() {
         return awareness;
@@ -223,11 +230,13 @@ public class Bandit extends Monster {
 
     /** For tests: puts it in {@code squad}, as if it came into the world with them. */
     public void setSquad(UUID squad) {
-        boolean here = !level().isClientSide() && isAddedToLevel();
-        if (here && this.squad != null) Squad.leave(this, this.squad);
+        // Noted at once, whether or not the level has yet told it it is in: a squad not noted shares nothing (who goes
+        // to which gun, whom they keep to); coming in later, it is noted again, which changes nothing.
+        boolean server = !level().isClientSide();
+        if (server && this.squad != null) Squad.leave(this, this.squad);
         this.squad = squad;
         this.squadSince = level().getGameTime();
-        if (here) Squad.enter(this);
+        if (server) Squad.enter(this);
     }
 
     /** Its lead's order, if it stands. */
@@ -338,6 +347,7 @@ public class Bandit extends Monster {
     public void onRemovedFromLevel() {
         super.onRemovedFromLevel();
         if (!level().isClientSide() && squad != null) Squad.leave(this, squad);
+        if (!level().isClientSide()) Gunnery.release(this);
     }
 
     /** For tests: what wears guns, in place of its provider; null puts the provider back. */
@@ -425,6 +435,7 @@ public class Bandit extends Monster {
         if (current != null && (!current.isAlive() || current.isRemoved())) setTarget(null);
         awareness.suppress(this::isFoe);
         if ((tickCount + getId()) % Brain.EVERY == 0) brain.think();
+        gunnery.tick();
         LivingEntity suspect = getTarget() == null ? awareness.suspected(0.5F) : null;
         if (suspect != null) getLookControl().setLookAt(suspect, 30, 30);
         else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z);

@@ -19,7 +19,7 @@ import net.minecraft.world.phys.Vec3;
  * as much (so it does not change its mind back and forth). Its goals each go on only while it is about theirs.
  */
 public final class Brain {
-    public enum Intent { IDLE, ENGAGE, ADVANCE, COVER, SUPPRESS, SEARCH, RETREAT, MELEE, FLANK }
+    public enum Intent { IDLE, ENGAGE, ADVANCE, COVER, SUPPRESS, SEARCH, RETREAT, MELEE, FLANK, MAN }
 
     public static final int EVERY = 5;
     private static final double KEEP = 1.2;
@@ -101,10 +101,40 @@ public final class Brain {
         Awareness.Sighting seen = target == null ? null : bandit.awareness().of(target);
         Tactics tactics = bandit.tier().fighting();
         Gunhand hands = bandit.hands();
+        // On a fixed weapon, it stays on it till it has reason to leave ("六").
+        Gunnery gunnery = bandit.gunnery();
+        net.minecraft.core.BlockPos manning = null;
+        dev.apoc.lib.service.FixedWeaponQuery.Weapon on = gunnery.manned();
+        if (on != null) {
+            if (gunnery.leaves(on, target, seen, tactics)) {
+                gunnery.leave();
+                intent = Intent.IDLE; // what it was about counts for nothing more now
+            } else {
+                manning = on.pos();
+            }
+        }
+        if (manning != null) {
+            intent = Intent.MAN;
+            if (target != null && seen != null) {
+                if (seen.inSight()) {
+                    lost = null;
+                    lostAt = -1;
+                    saw = target;
+                } else if (lostAt < 0 || lost != target) {
+                    lostAt = now;
+                    lost = target;
+                }
+            }
+            return;
+        }
         if (target == null || seen == null) {
             Awareness.Clue clue = bandit.awareness().clue();
             if (clue != null) score.put(Intent.SEARCH, 0.3);
+            double guard = gunnery.guard(tactics);
+            if (guard > 0) score.put(Intent.MAN, guard);
         } else {
+            double man = gunnery.choose(target, seen, tactics);
+            if (man > 0) score.put(Intent.MAN, man);
             double distance = bandit.position().distanceTo(seen.at());
             boolean inSight = seen.inSight(), hurt = bandit.getHealth() < bandit.getMaxHealth() * tactics.retreatBelow();
             if (hurt && distance < tactics.retreatTo()) score.put(Intent.RETREAT, 0.9);
@@ -172,6 +202,7 @@ public final class Brain {
             }
         }
         intent = best;
+        if (best != Intent.MAN) gunnery.drop();
         if (target != null && !hands.reloading()) Throwing.consider(bandit, squad);
     }
 

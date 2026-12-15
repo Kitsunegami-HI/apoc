@@ -4,5 +4,6 @@
   "retreat_to": 16,
   "investigate": 0.8,
   "throw_scatter": [2, 0.08],
-  "smoke_fire": 0.55
+  "smoke_fire": 0.55,
+  "emplacement": 0.8
 }
