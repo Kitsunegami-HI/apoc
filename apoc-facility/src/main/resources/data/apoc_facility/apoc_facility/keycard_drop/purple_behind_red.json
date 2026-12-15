@@ -2,7 +2,9 @@
   "card": "apoc_facility:containment_purple_keycard",
   "structures": [
     "apoc_facility:bunker",
-    "apoc_facility:bunker_desert"
+    "apoc_facility:bunker_desert",
+    "apoc_facility:bio_lab",
+    "apoc_facility:bio_lab_desert"
   ],
   "behind": [
     "apoc_facility:bunker_core"

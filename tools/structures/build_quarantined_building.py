@@ -247,9 +247,9 @@ def build_variant(variant: str) -> StructureBuilder:
     b.set(12, 10, 10, "apoc_facility:cleanroom_light_panel", {"facing": "south", "state": "on"})
     b.place_specimen_tank(11, 8, 11, "east", state="on")
     b.set(11, 8, 9, "apoc_facility:medical_refrigerator", {"facing": "south"},
-          loot_marks(base=26, lock="apoc_facility:military_storage"))                                 # Locked #1
+          loot_marks(base=26))                                 # Locked #1
     b.set(13, 8, 11, "apoc_facility:transit_case", {"facing": "north"},
-          loot_marks(base=26, lock="apoc_facility:military_storage"))                                 # Locked #2
+          loot_marks(base=26))                                 # Locked #2
 
     # 2F dividers
     for y in range(8, 12):

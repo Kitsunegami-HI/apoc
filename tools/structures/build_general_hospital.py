@@ -170,7 +170,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         w.clear_air(35, walk_y, 26, 40, walk_y + 2, 31)
         # Wing doorways (always clear of seams)
         w.clear_air(17, walk_y, 35, 17, walk_y + 1, 36)
-        w.place_double_swing_door(17, walk_y, 35, "west")
+        w.place_double_swing_door(17, walk_y, 36, "west")
         w.clear_air(42, walk_y, 35, 42, walk_y + 1, 36)
         w.place_double_swing_door(42, walk_y, 35, "east")
         w.clear_air(34, walk_y, 16, 34, walk_y + 1, 17)

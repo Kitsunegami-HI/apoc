@@ -750,8 +750,8 @@ class StructureBuilder:
                                 name: str = "apoc_facility:hospital_swing_door") -> None:
         """Place a 2x2 double door aligned along CW[facing] with hinges anchored on the outer doorframes."""
         cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
-        self.place_door(x, y, z, name, facing, hinge="right", lock_categories=None, powered="false")
-        self.place_door(x + cw_dx, y, z + cw_dz, name, facing, hinge="left", lock_categories=None, powered="false")
+        self.place_door(x, y, z, name, facing, hinge="left", lock_categories=None, powered="false")
+        self.place_door(x + cw_dx, y, z + cw_dz, name, facing, hinge="right", lock_categories=None, powered="false")
 
     def place_ward_bed(self, head_x: int, y: int, head_z: int, facing: str) -> None:
         """Place a 2-block hospital_ward_bed pair from its head position."""

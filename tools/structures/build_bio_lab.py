@@ -143,7 +143,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     # Decon entry tunnel (X=12..15, Z=20..25)
     w.fill(12, 0, 20, 15, 0, 24, t["wall_accent"])
     w.fill(12, 1, 20, 15, 1, 24, "apoc_facility:cleanroom_floor_tile")
-    w.clear_air(12, 2, 20, 15, 4, 24)
+    w.clear_air(12, 2, 21, 15, 4, 24)  # outside the cover building's south wall (Z=20)
     w.clear_air(13, 2, 20, 14, 3, 20)
     w.place_double_swing_door(13, 2, 20, "north")
     for sx in (13, 14):
@@ -248,7 +248,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
         w.fill(16, y, 45, 16, y, 55, "apoc_facility:cleanroom_wall_panel")
         w.fill(7, y, 45, 16, y, 45, "apoc_facility:cleanroom_wall_panel")
     w.clear_air(16, -10, 48, 16, -9, 49)
-    w.place_double_swing_door(16, -10, 48, "west")
+    w.place_double_swing_door(16, -10, 49, "west")
     w.place_military_bed(10, -10, 49, "east")  # -> apoc_medical:surgery_bed
     w.set(10, -6, 49, "apoc_facility:surgical_lamp", {"facing": "east", "state": "on"})
     w.set(10, -10, 51, "apoc_facility:vital_monitor", {"facing": "north", "state": "on"})
@@ -276,7 +276,7 @@ def build_variant(variant: str) -> tuple[VoxelWorld, tuple[int, int]]:
     # Vault #1: B1 Reagent Storeroom (tile_1_1_0: X=42..50, Y=-12..-6, Z=8..15, STORAGE key)
     w.build_locked_vault(42, -12, 8, 50, -6, 15)
     w.clear_air(42, -10, 17, 50, -7, 21)  # Approach alcove North of B1 Spine Z=22..26
-    w.clear_air(46, -10, 15, 46, -9, 15)
+    w.clear_air(46, -10, 15, 46, -9, 16)
     for dx in (45, 47):
         w.fill(dx, -10, 14, dx, -9, 14, "apoc_facility:reinforced_door_frame")
     w.set(46, -8, 14, "apoc_facility:reinforced_door_frame")

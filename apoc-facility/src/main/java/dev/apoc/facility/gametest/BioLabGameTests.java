@@ -195,7 +195,7 @@ public final class BioLabGameTests {
 
                 StructureTestHelper.assertReachable(h, relBase, LAB_SIZE, gp(13, 1, 27), List.of(
                         gp(11, 2, 13), gp(21, -10, 27), gp(16, -10, 24), gp(18, -10, 40),
-                        gp(12, -10, 48), gp(48, -10, 24), gp(48, -10, 36), gp(46, -10, 41),
+                        gp(12, -10, 48), gp(48, -10, 24), gp(48, -10, 36), gp(46, -10, 41), gp(46, -10, 15),
                         gp(26, -26, 44), gp(40, -26, 44), gp(44, -21, 44), gp(48, -26, 22), gp(23, -26, 48)
                 ));
             }

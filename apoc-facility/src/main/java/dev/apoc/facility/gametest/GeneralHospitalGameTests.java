@@ -125,7 +125,7 @@ public final class GeneralHospitalGameTests {
                     .setKnownShape(true)
                     .addProcessor(JigsawReplacementProcessor.INSTANCE);
             if (ruined) {
-                settings.addProcessor(new RuinProcessor(3));
+                settings.addProcessor(new RuinProcessor(4));
             }
             for (int[] t : TILE_GRID) {
                 int tx = t[0], tz = t[2];

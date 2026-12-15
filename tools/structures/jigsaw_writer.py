@@ -124,8 +124,8 @@ class VoxelWorld:
     def place_double_swing_door(self, x: int, y: int, z: int, facing: str,
                                 name: str = "apoc_facility:hospital_swing_door") -> None:
         cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
-        self.place_door(x, y, z, name, facing, hinge="right")
-        self.place_door(x + cw_dx, y, z + cw_dz, name, facing, hinge="left")
+        self.place_door(x, y, z, name, facing, hinge="left")
+        self.place_door(x + cw_dx, y, z + cw_dz, name, facing, hinge="right")
 
     def place_airlock_2x3(self, x: int, y: int, z: int, facing: str,
                           name: str = "apoc_facility:cleanroom_airlock_door") -> None:
