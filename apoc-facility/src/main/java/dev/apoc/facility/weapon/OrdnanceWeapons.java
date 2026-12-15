@@ -17,6 +17,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Explosion;
@@ -41,11 +42,12 @@ public final class OrdnanceWeapons {
 
     private OrdnanceWeapons() {}
 
-    static void fire(ServerLevel level, ServerPlayer gunner, EmplacementSeat seat, EmplacementBlockEntity be) {
+    /** {@code gunner} fires one round: a player where they look, anyone else where they have it pointed. */
+    static void fire(ServerLevel level, LivingEntity gunner, EmplacementSeat seat, EmplacementBlockEntity be) {
         BlockPos gunPos = seat.gun();
         EmplacementKind kind = be.kind();
-        float yaw = seat.arcYaw(gunner.getYRot());
-        float pitch = EmplacementSeat.aimPitch(kind, gunner.getXRot());
+        float yaw = seat.barrelYaw(gunner);
+        float pitch = seat.barrelPitch(gunner);
         Vec3 aim = Vec3.directionFromRotation(pitch, yaw);
         Vec3 pivot = Vec3.atLowerCornerOf(gunPos).add(kind.pivot());
         Vec3 muzzle = pivot.add(aim.scale(kind.barrel()));
@@ -137,7 +139,7 @@ public final class OrdnanceWeapons {
     }
 
     private static void applyBackblast(
-            ServerLevel level, ServerPlayer gunner, EmplacementSeat seat,
+            ServerLevel level, LivingEntity gunner, EmplacementSeat seat,
             BlockPos gunPos, Vec3 pivot, Vec3 aim) {
         Vec3 backDir = aim.scale(-1.0);
         Vec3 nozzle = pivot.subtract(aim.scale(EmplacementKind.RECOILLESS_RIFLE.breechBack()));

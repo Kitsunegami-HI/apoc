@@ -31,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
  */
 public class OrdnanceProjectile extends Projectile {
     private static final double COVER_RADIUS = 2.5;
-    private static final int MAX_AGE_TICKS = 240;
+    /** Ticks a round flies before it is gone. */
+    static final int MAX_AGE_TICKS = 240;
 
     private final EmplacementKind kind;
     private BlockPos originGun = BlockPos.ZERO;
@@ -84,17 +85,7 @@ public class OrdnanceProjectile extends Projectile {
         distanceTraveled += vel.length();
         setPos(nextPos.x, nextPos.y, nextPos.z);
 
-        double drag = switch (kind) {
-            case GRENADE_LAUNCHER -> 0.99;
-            case MORTAR -> 1.0;
-            case RECOILLESS_RIFLE -> 0.995;
-        };
-        double gravity = switch (kind) {
-            case GRENADE_LAUNCHER -> 0.04;
-            case MORTAR -> 0.05;
-            case RECOILLESS_RIFLE -> 0.008;
-        };
-        Vec3 nextVel = vel.scale(drag).add(0.0, -gravity, 0.0);
+        Vec3 nextVel = vel.scale(kind.drag()).add(0.0, -kind.gravity(), 0.0);
         setDeltaMovement(nextVel);
         faceVelocity(nextVel);
 
@@ -203,7 +194,7 @@ public class OrdnanceProjectile extends Projectile {
         for (int t = 0; t < MAX_AGE_TICKS; t++) {
             x += vz;
             y += vy;
-            vy -= 0.05;
+            vy -= EmplacementKind.MORTAR.gravity();
             if (y <= 0.0 && vy < 0.0) break;
         }
         return (int) Math.round(Math.abs(x));
