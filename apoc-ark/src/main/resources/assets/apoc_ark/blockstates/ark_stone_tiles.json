@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "apoc_ark:block/ark_stone_tiles"
-    }
+    "": [
+      {
+        "model": "apoc_ark:block/ark_stone_tiles"
+      },
+      {
+        "model": "apoc_ark:block/ark_stone_tiles_b"
+      },
+      {
+        "model": "apoc_ark:block/ark_stone_tiles_c"
+      }
+    ]
   }
 }

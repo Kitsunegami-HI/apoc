@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "apoc_ark:block/ark_pillar_middle",
+    "end": "apoc_ark:block/ark_pillar_end"
+  }
+}

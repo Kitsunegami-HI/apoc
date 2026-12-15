@@ -1,0 +1,20 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "apoc_ark:block/ark_arch_shoulder",
+      "y": 0
+    },
+    "facing=east": {
+      "model": "apoc_ark:block/ark_arch_shoulder",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "apoc_ark:block/ark_arch_shoulder",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "apoc_ark:block/ark_arch_shoulder",
+      "y": 270
+    }
+  }
+}

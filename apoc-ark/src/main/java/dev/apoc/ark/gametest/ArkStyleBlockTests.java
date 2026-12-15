@@ -1,6 +1,7 @@
 package dev.apoc.ark.gametest;
 
 import dev.apoc.ark.ApocArk;
+import dev.apoc.ark.block.ArkPillarBlock;
 import dev.apoc.ark.block.ArkStyleBlocks;
 import java.util.List;
 import net.minecraft.core.BlockPos;
@@ -23,8 +24,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RotatedPillarBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
@@ -46,7 +50,7 @@ public final class ArkStyleBlockTests {
         h.assertTrue(tab != null, "missing building tab");
         tab.buildContents(new CreativeModeTab.ItemDisplayParameters(h.getLevel().enabledFeatures(), false, h.getLevel().registryAccess()));
         h.assertTrue(tab.getIconItem().is(ArkStyleBlocks.RUNE_PANEL.get().asItem()), "wrong building tab icon");
-        h.assertTrue(ArkStyleBlocks.BUILDING_BLOCKS.size() == 19, "expected 19 building materials and cuts");
+        h.assertTrue(ArkStyleBlocks.BUILDING_BLOCKS.size() == 23, "expected 23 building materials and cuts");
         for (var entry : ArkStyleBlocks.BUILDING_BLOCKS) {
             Block block = entry.get();
             h.assertTrue(block.asItem() instanceof BlockItem item && item.getBlock() == block, "missing block item for " + entry.getId());
@@ -89,14 +93,35 @@ public final class ArkStyleBlockTests {
     public static void fixturesGiveLightAndWindowsPassIt(GameTestHelper h) {
         BlockPos pos = h.absolutePos(new BlockPos(2, 1, 2));
         record Light(Block block, int level) {}
-        for (Light light : List.of(new Light(ArkStyleBlocks.RUNE_PANEL.get(), 6), new Light(ArkStyleBlocks.LIGHT_PANEL.get(), 15),
-                new Light(ArkStyleBlocks.LAMP.get(), 14))) {
+        for (Light light : List.of(new Light(ArkStyleBlocks.RUNE_PANEL.get(), 6), new Light(ArkStyleBlocks.COMPASS_TILES.get(), 6),
+                new Light(ArkStyleBlocks.LIGHT_PANEL.get(), 15), new Light(ArkStyleBlocks.LAMP.get(), 14))) {
             BlockState state = light.block().defaultBlockState();
             h.assertTrue(state.getLightEmission(h.getLevel(), pos) == light.level(), "wrong light emission for " + state);
         }
-        for (Block glass : List.of(ArkStyleBlocks.GLASS.get(), ArkStyleBlocks.GLASS_PANE.get())) {
+        for (Block glass : List.of(ArkStyleBlocks.GLASS.get(), ArkStyleBlocks.GLASS_PANE.get(),
+                ArkStyleBlocks.ARCH_SHOULDER.get(), ArkStyleBlocks.ARCH_KEYSTONE.get())) {
             BlockState state = glass.defaultBlockState();
-            h.assertTrue(!state.canOcclude() && state.getLightBlock(h.getLevel(), pos) == 0, glass + " blocks the light");
+            h.assertTrue(!state.canOcclude() && state.getLightBlock(h.getLevel(), pos) == 0
+                    && state.propagatesSkylightDown(h.getLevel(), pos), glass + " blocks the light");
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void inlaysAndArchesTurnWithTheBuilder(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        BlockPos support = h.absolutePos(new BlockPos(2, 1, 2));
+        level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+        for (Block block : List.of(ArkStyleBlocks.STONE_TILES_INLAID.get(), ArkStyleBlocks.STONE_TILES_CORNER.get(),
+                ArkStyleBlocks.ARCH_SHOULDER.get(), ArkStyleBlocks.ARCH_KEYSTONE.get())) {
+            for (Direction facing : Direction.Plane.HORIZONTAL) {
+                player.setYRot(facing.toYRot());
+                place(h, player, block, support, Direction.UP);
+                BlockState state = level.getBlockState(support.above());
+                h.assertTrue(state.getValue(HorizontalDirectionalBlock.FACING) == facing.getOpposite(), "wrong facing for " + state);
+                level.removeBlock(support.above(), false);
+            }
         }
         h.succeed();
     }
@@ -152,6 +177,62 @@ public final class ArkStyleBlockTests {
             level.removeBlock(placed, false);
         }
         h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void pillarCollarsFollowTheEndsOfEachRun(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        Player player = h.makeMockPlayer(GameType.CREATIVE);
+        ArkPillarBlock pillar = ArkStyleBlocks.PILLAR.get();
+        BlockPos first = h.absolutePos(new BlockPos(2, 2, 2));
+        for (Direction along : List.of(Direction.UP, Direction.EAST, Direction.SOUTH)) {
+            BlockPos support = first.relative(along.getOpposite());
+            BlockPos middle = first.relative(along);
+            BlockPos last = middle.relative(along);
+            level.setBlockAndUpdate(support, Blocks.STONE.defaultBlockState());
+            place(h, player, pillar, support, along);
+            checkEnds(h, level.getBlockState(first), true, true);
+            place(h, player, pillar, first, along);
+            place(h, player, pillar, middle, along);
+            checkEnds(h, level.getBlockState(first), true, false);
+            checkEnds(h, level.getBlockState(middle), false, false);
+            checkEnds(h, level.getBlockState(last), false, true);
+
+            level.removeBlock(middle, false);
+            checkEnds(h, level.getBlockState(first), true, true);
+            checkEnds(h, level.getBlockState(last), true, true);
+            Direction.Axis across = along == Direction.UP ? Direction.Axis.X : Direction.Axis.Y;
+            level.setBlockAndUpdate(middle, pillar.defaultBlockState().setValue(ArkPillarBlock.AXIS, across));
+            for (BlockPos pos : List.of(first, middle, last)) checkEnds(h, level.getBlockState(pos), true, true);
+            for (BlockPos pos : List.of(support, first, middle, last)) level.removeBlock(pos, false);
+        }
+        h.succeed();
+    }
+
+    @GameTest(template = ROOM)
+    public static void pillarCollarsRefreshOnNeighbourUpdatesAndTurnWithStructures(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos middle = h.absolutePos(new BlockPos(3, 2, 3));
+        BlockState beam = ArkStyleBlocks.PILLAR.get().defaultBlockState().setValue(ArkPillarBlock.AXIS, Direction.Axis.Z);
+        // Simulate a saved row with no end properties, then change a block beside it.
+        for (BlockPos pos : List.of(middle.north(), middle, middle.south())) {
+            level.setBlock(pos, beam, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+        }
+        checkEnds(h, level.getBlockState(middle), true, true);
+        level.setBlockAndUpdate(middle.east(), Blocks.STONE.defaultBlockState());
+        checkEnds(h, level.getBlockState(middle), false, false);
+        BlockState north = level.getBlockState(middle.north());
+        checkEnds(h, north, true, false);
+        checkEnds(h, north.mirror(Mirror.LEFT_RIGHT), false, true);
+        BlockState east = north.rotate(Rotation.CLOCKWISE_90);
+        h.assertTrue(east.getValue(ArkPillarBlock.AXIS) == Direction.Axis.X, "beam did not turn east");
+        checkEnds(h, east, false, true);
+        h.succeed();
+    }
+
+    private static void checkEnds(GameTestHelper h, BlockState state, boolean negative, boolean positive) {
+        h.assertTrue(state.is(ArkStyleBlocks.PILLAR.get()) && state.getValue(ArkPillarBlock.NEGATIVE_END) == negative
+                && state.getValue(ArkPillarBlock.POSITIVE_END) == positive, "wrong pillar ends on " + state);
     }
 
     private static void place(GameTestHelper h, Player player, Block block, BlockPos support, Direction face) {

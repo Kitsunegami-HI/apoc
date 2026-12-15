@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "apoc_ark:block/ark_polished_stone"
-    }
+    "": [
+      {
+        "model": "apoc_ark:block/ark_polished_stone"
+      },
+      {
+        "model": "apoc_ark:block/ark_polished_stone_b"
+      },
+      {
+        "model": "apoc_ark:block/ark_polished_stone_c"
+      }
+    ]
   }
 }

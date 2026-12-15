@@ -1,6 +1,8 @@
 {
   "replace": false,
   "values": [
-    "apoc_ark:ark_glass"
+    "apoc_ark:ark_glass",
+    "apoc_ark:ark_arch_shoulder",
+    "apoc_ark:ark_arch_keystone"
   ]
 }

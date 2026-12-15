@@ -5,7 +5,6 @@ import java.util.List;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.GlazedTerracottaBlock;
 import net.minecraft.world.level.block.IronBarsBlock;
-import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.StairBlock;
@@ -36,14 +35,23 @@ public final class ArkStyleBlocks {
     // Like patterned terracotta, the inlay turns with the builder so the guide can run along either axis.
     public static final DeferredBlock<GlazedTerracottaBlock> STONE_TILES_INLAID = BLOCKS.register("ark_stone_tiles_inlaid",
             () -> new GlazedTerracottaBlock(masonry(MapColor.TERRACOTTA_WHITE)));
+    public static final DeferredBlock<GlazedTerracottaBlock> STONE_TILES_CORNER = BLOCKS.register("ark_stone_tiles_corner",
+            () -> new GlazedTerracottaBlock(masonry(MapColor.TERRACOTTA_WHITE)));
+    public static final DeferredBlock<Block> COMPASS_TILES = BLOCKS.registerSimpleBlock("ark_compass_tiles",
+            masonry(MapColor.TERRACOTTA_WHITE).lightLevel(state -> 6));
     public static final DeferredBlock<Block> POLISHED_STONE = BLOCKS.registerSimpleBlock("ark_polished_stone", masonry(MapColor.TERRACOTTA_WHITE));
     public static final DeferredBlock<SlabBlock> POLISHED_STONE_SLAB = BLOCKS.register("ark_polished_stone_slab",
             () -> new SlabBlock(masonry(MapColor.TERRACOTTA_WHITE)));
     public static final DeferredBlock<Block> GRAPHITE_FRAME = BLOCKS.registerSimpleBlock("ark_graphite_frame",
             masonry(MapColor.COLOR_GRAY).sound(SoundType.METAL));
-    public static final DeferredBlock<RotatedPillarBlock> PILLAR = BLOCKS.register("ark_pillar",
-            () -> new RotatedPillarBlock(masonry(MapColor.QUARTZ)));
+    public static final DeferredBlock<ArkPillarBlock> PILLAR = BLOCKS.register("ark_pillar",
+            () -> new ArkPillarBlock(masonry(MapColor.QUARTZ)));
     public static final DeferredBlock<TransparentBlock> GLASS = BLOCKS.register("ark_glass", () -> new TransparentBlock(glass()));
+    // A half turn exchanges the two shoulders of a three-block fanlight.
+    public static final DeferredBlock<ArkArchBlock> ARCH_SHOULDER = BLOCKS.register("ark_arch_shoulder",
+            () -> new ArkArchBlock(glass().requiresCorrectToolForDrops()));
+    public static final DeferredBlock<ArkArchBlock> ARCH_KEYSTONE = BLOCKS.register("ark_arch_keystone",
+            () -> new ArkArchBlock(glass().requiresCorrectToolForDrops()));
     public static final DeferredBlock<IronBarsBlock> GLASS_PANE = BLOCKS.register("ark_glass_pane", () -> new IronBarsBlock(glass()));
     public static final DeferredBlock<IronBarsBlock> RAILING = BLOCKS.register("ark_railing",
             () -> new IronBarsBlock(masonry(MapColor.GOLD).sound(SoundType.METAL).noOcclusion()));
@@ -56,8 +64,9 @@ public final class ArkStyleBlocks {
 
     public static final List<DeferredBlock<? extends Block>> BUILDING_BLOCKS = List.of(
             IVORY_PANEL, IVORY_PANEL_STAIRS, IVORY_PANEL_SLAB, IVORY_PANEL_TRIMMED, RUNE_PANEL,
-            STONE_TILES, STONE_TILES_STAIRS, STONE_TILES_SLAB, STONE_TILES_INLAID, POLISHED_STONE, POLISHED_STONE_SLAB,
-            GRAPHITE_FRAME, PILLAR, GLASS, GLASS_PANE, RAILING, LIGHT_PANEL, LAMP, HAZARD_FLOOR);
+            STONE_TILES, STONE_TILES_STAIRS, STONE_TILES_SLAB, STONE_TILES_INLAID, STONE_TILES_CORNER, COMPASS_TILES,
+            POLISHED_STONE, POLISHED_STONE_SLAB, GRAPHITE_FRAME, PILLAR, GLASS, ARCH_SHOULDER, ARCH_KEYSTONE,
+            GLASS_PANE, RAILING, LIGHT_PANEL, LAMP, HAZARD_FLOOR);
 
     private ArkStyleBlocks() {}
 
