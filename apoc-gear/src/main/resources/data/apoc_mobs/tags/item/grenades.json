@@ -1,10 +1,11 @@
 {
-  "replace": false,
   "values": [
     "apoc_gear:m67_grenade",
     "apoc_gear:f1_grenade",
     "apoc_gear:rgd5_grenade",
     "apoc_gear:rgn_grenade",
-    "apoc_gear:vog25_grenade"
+    "apoc_gear:vog25_grenade",
+    "apoc_gear:molotov",
+    "apoc_gear:an_m14_thermite"
   ]
 }

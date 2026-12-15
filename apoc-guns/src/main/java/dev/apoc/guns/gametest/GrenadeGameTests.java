@@ -16,7 +16,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Husk;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.block.Blocks;
@@ -25,7 +24,7 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-/** Hand grenades (design doc, mobs: the first block of the creature AI, "七"): the burst, the flash, the fuse, the throw. */
+/** The flashbang (design doc, mobs: the first block of the creature AI, "七"): the flash, the fuse, the throw. */
 @GameTestHolder(ApocGuns.MODID)
 @PrefixGameTestTemplate(false)
 public final class GrenadeGameTests {
@@ -40,44 +39,21 @@ public final class GrenadeGameTests {
         return husk;
     }
 
-    private static ThrownGrenade grenade(GameTestHelper h, Item kind, Vec3 at, int fuse) {
+    private static ThrownGrenade grenade(GameTestHelper h, Vec3 at, int fuse) {
         Vec3 where = h.absoluteVec(at);
-        ThrownGrenade g = new ThrownGrenade(h.getLevel(), where.x, where.y, where.z, new ItemStack(kind));
+        ThrownGrenade g = new ThrownGrenade(h.getLevel(), where.x, where.y, where.z, new ItemStack(Grenades.FLASHBANG.get()));
         g.setDeltaMovement(Vec3.ZERO);
         g.setFuse(fuse);
         h.getLevel().addFreshEntity(g);
         return g;
     }
 
-    /** The burst hurts the most at the middle, less further off, none past four blocks or behind a wall; it breaks nothing. */
-    @GameTest(template = FIELD, batch = "grenade-frag", timeoutTicks = 100)
-    public static void theBurst(GameTestHelper h) {
-        Husk near = husk(h, new Vec3(7.5, 0, 6.5)), far = husk(h, new Vec3(9.5, 0, 6.5)), beyond = husk(h, new Vec3(11.5, 0, 6.5)),
-                walled = husk(h, new Vec3(3.5, 0, 6.5));
-        for (int y = 0; y < 3; y++) for (int z = 5; z < 8; z++) h.setBlock(new BlockPos(5, y, z), Blocks.STONE);
-        h.setBlock(new BlockPos(6, 0, 8), Blocks.GLASS);
-        grenade(h, Grenades.FRAG.get(), new Vec3(6.5, 0, 6.5), 1);
-        h.startSequence()
-                .thenIdle(5)
-                .thenExecute(() -> {
-                    float nearLost = near.getMaxHealth() - near.getHealth(), farLost = far.getMaxHealth() - far.getHealth();
-                    h.assertTrue(Math.abs(nearLost - 15) < 1.5F, "a block off it took " + nearLost + ", not about 15");
-                    h.assertTrue(farLost > 3 && farLost < 5.5F && farLost < nearLost, "three blocks off it took " + farLost + ", not about 5");
-                    h.assertTrue(beyond.getHealth() == beyond.getMaxHealth(), "five blocks off it took " + (beyond.getMaxHealth() - beyond.getHealth()));
-                    h.assertTrue(walled.getHealth() == walled.getMaxHealth(), "behind a wall it took " + (walled.getMaxHealth() - walled.getHealth()));
-                    h.assertTrue(near.getLastDamageSource() != null && near.getLastDamageSource().is(Grenades.FRAG_DAMAGE_TYPE), "hurt by " + near.getLastDamageSource());
-                    h.assertBlockPresent(Blocks.GLASS, new BlockPos(6, 0, 8));
-                    h.assertBlockPresent(Blocks.STONE, new BlockPos(5, 1, 6));
-                })
-                .thenSucceed();
-    }
-
     /** Dropped, it bounces, comes to lie still on the ground and goes off on its fuse, not before. */
     @GameTest(template = FIELD, batch = "grenade-fuse", timeoutTicks = 200)
     public static void theFuse(GameTestHelper h) {
-        ThrownGrenade g = grenade(h, Grenades.FRAG.get(), new Vec3(6.5, 3, 6.5), Grenades.Kind.FRAG.fuse);
+        ThrownGrenade g = grenade(h, new Vec3(6.5, 3, 6.5), 60); // longer than its own, to see it lie still first
         g.setDeltaMovement(0.1, 0, 0);
-        h.assertTrue(g.fuse() == 60 && g.kind() == Grenades.Kind.FRAG, "a frag grenade with a fuse of " + g.fuse());
+        h.assertTrue(g.fuse() == 60, "a fuse of " + g.fuse());
         double floor = h.absoluteVec(Vec3.ZERO).y;
         h.startSequence()
                 .thenIdle(55)
@@ -95,7 +71,7 @@ public final class GrenadeGameTests {
     public static void theFlash(GameTestHelper h) {
         Husk seeing = husk(h, new Vec3(9.5, 0, 6.5)), walled = husk(h, new Vec3(3.5, 0, 6.5)), far = husk(h, new Vec3(15.5, 0, 15.5));
         for (int y = 0; y < 3; y++) for (int z = 5; z < 8; z++) h.setBlock(new BlockPos(5, y, z), Blocks.STONE);
-        ThrownGrenade g = grenade(h, Grenades.FLASHBANG.get(), new Vec3(6.5, 0, 6.5), 1);
+        ThrownGrenade g = grenade(h, new Vec3(6.5, 0, 6.5), 1);
         Vec3 at = g.position().add(0, 0.2, 0);
         FakePlayer viewer = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "viewer"));
         Vec3 stand = h.absoluteVec(new Vec3(6.5, 0, 11.5));
@@ -123,18 +99,17 @@ public final class GrenadeGameTests {
         FakePlayer thrower = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "thrower"));
         Vec3 stand = h.absoluteVec(new Vec3(6.5, 0, 6.5));
         thrower.moveTo(stand.x, stand.y, stand.z, 0, -20);
-        thrower.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Grenades.FRAG.get(), 2));
+        thrower.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Grenades.FLASHBANG.get(), 2));
         thrower.getMainHandItem().use(h.getLevel(), thrower, InteractionHand.MAIN_HAND);
-        h.assertTrue(thrower.getMainHandItem().getCount() == 1 && thrower.getCooldowns().isOnCooldown(Grenades.FRAG.get()), "it was not used up, or can be thrown again at once");
+        h.assertTrue(thrower.getMainHandItem().getCount() == 1 && thrower.getCooldowns().isOnCooldown(Grenades.FLASHBANG.get()), "it was not used up, or can be thrown again at once");
         var thrown = h.getLevel().getEntitiesOfClass(ThrownGrenade.class, thrower.getBoundingBox().inflate(3));
         h.assertTrue(thrown.size() == 1 && thrown.getFirst().thrower() == thrower && thrown.getFirst().getDeltaMovement().z > 0.5,
                 "thrown: " + thrown);
         thrown.forEach(ThrownGrenade::discard);
         Projectile dispensed = ((ProjectileItem) Grenades.FLASHBANG.get()).asProjectile(h.getLevel(), stand, new ItemStack(Grenades.FLASHBANG.get()), Direction.NORTH);
-        h.assertTrue(dispensed instanceof ThrownGrenade t && t.kind() == Grenades.Kind.FLASH && t.fuse() == 30, "dispensed " + dispensed);
-        h.assertTrue(new ItemStack(Grenades.FRAG.get()).is(TagKey.create(Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("apoc_mobs", "grenades")))
-                && new ItemStack(Grenades.FLASHBANG.get()).is(TagKey.create(Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("apoc_mobs", "flashbangs"))),
-                "bandits would not know them for grenades");
+        h.assertTrue(dispensed instanceof ThrownGrenade t && t.fuse() == Grenades.FUSE, "dispensed " + dispensed);
+        h.assertTrue(new ItemStack(Grenades.FLASHBANG.get()).is(TagKey.create(Registries.ITEM, net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("apoc_mobs", "flashbangs"))),
+                "bandits would not know it for a flashbang");
         h.succeed();
     }
 }

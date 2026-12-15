@@ -25,7 +25,10 @@
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:ghillie_woodland_hood", "chest": "apoc_guns:ghillie_woodland_jacket", "legs": "apoc_guns:ghillie_woodland_pants", "feet": "apoc_guns:ghillie_woodland_boots"}
   ],
   "throwables": [
-    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "item": "apoc_guns:frag_grenade", "count": [1, 2], "chance": 0.6},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:m67_grenade", "count": [1, 2], "chance": 0.35},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:f1_grenade", "count": [1, 1], "chance": 0.25},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:rgn_grenade", "count": [1, 1], "chance": 0.2},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:an_m14_thermite", "count": [1, 1], "chance": 0.1},
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "item": "apoc_guns:flashbang", "count": [1, 1], "chance": 0.5}
   ]
 }

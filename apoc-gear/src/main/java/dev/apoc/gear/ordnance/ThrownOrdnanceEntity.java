@@ -147,26 +147,13 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
 
         byte mode = activeMode();
         if (mode == MODE_THERMITE) {
+            // Lit while still in the air (thrown high), it burns on as it falls, and stops where it comes down.
+            move(spec);
             tickThermiteBurn(spec);
             return;
         }
 
-        Vec3 vel = getDeltaMovement();
-        Vec3 pos = position();
-
-        boolean settledNow = isSettled();
-        if (!settledNow && level() instanceof ServerLevel serverLevel) {
-            HitResult hit = traceStep(serverLevel, pos, vel);
-            if (hit != null) {
-                if (handleImpact(serverLevel, spec, hit, vel)) {
-                    return;
-                }
-            } else {
-                advanceMotion(pos, vel);
-            }
-        } else if (!settledNow) {
-            advanceMotion(pos, vel);
-        }
+        if (move(spec)) return;
 
         if (mode == MODE_NINE_BANG) {
             tickNineBang(spec);
@@ -189,6 +176,19 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         byte mode = entityData.get(DATA_ACTIVE_MODE);
         if (mode == MODE_NONE && isBurning()) return MODE_THERMITE;
         return mode;
+    }
+
+    /** One tick of flight, unless it lies still; true if it hit something and is gone. */
+    private boolean move(OrdnanceSpec spec) {
+        if (isSettled()) return false;
+        Vec3 vel = getDeltaMovement();
+        Vec3 pos = position();
+        if (level() instanceof ServerLevel serverLevel) {
+            HitResult hit = traceStep(serverLevel, pos, vel);
+            if (hit != null) return handleImpact(serverLevel, spec, hit, vel);
+        }
+        advanceMotion(pos, vel);
+        return false;
     }
 
     private void advanceMotion(Vec3 pos, Vec3 vel) {
@@ -272,8 +272,6 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
             this.entityData.set(DATA_BURNING, true);
             this.entityData.set(DATA_ACTIVE_MODE, MODE_THERMITE);
             this.activeTicks = 1;
-            setSettled(true);
-            setDeltaMovement(Vec3.ZERO);
             level.playSound(null, center.x, center.y, center.z,
                     SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.4F, 0.85F);
             NoiseEvent.post(level, center, spec.noiseLoudness, spec.noiseKind, getOwner());

@@ -16,7 +16,9 @@
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:tactical_cap", "chest": "apoc_guns:soft_vest"}
   ],
   "throwables": [
-    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "item": "apoc_guns:frag_grenade", "count": [1, 1], "chance": 0.35},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:m67_grenade", "count": [1, 1], "chance": 0.25},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:rgd5_grenade", "count": [1, 1], "chance": 0.15},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:molotov", "count": [1, 1], "chance": 0.1},
     {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "item": "apoc_guns:flashbang", "count": [1, 1], "chance": 0.2}
   ]
 }

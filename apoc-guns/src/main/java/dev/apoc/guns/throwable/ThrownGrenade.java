@@ -7,12 +7,10 @@ import dev.apoc.lib.event.NoiseEvent;
 import javax.annotation.Nullable;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -22,8 +20,6 @@ import net.minecraft.world.entity.projectile.ThrowableItemProjectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.Explosion;
-import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -32,10 +28,9 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * A grenade in flight or on the ground: it bounces off what it hits, rolls to a stop, and goes off its fuse after it was
- * thrown. A fragmentation grenade bursts ({@link #burst}): hurting all about it, the most at the middle and none at its
- * edge, less for what is in the way, and breaking no block. A flashbang flashes ({@link #flash}): whitening the screen of
- * players who have it in sight, the longer the more they face it, and blinding anyone else in sight a while.
+ * A flashbang in flight or on the ground: it bounces off what it hits, rolls to a stop, and goes off its fuse after it was
+ * thrown ({@link #flash}): whitening the screen of players who have it in sight, the longer the more they face it, and
+ * blinding anyone else in sight a while.
  */
 public class ThrownGrenade extends ThrowableItemProjectile {
     /** Of its speed into what it hits, how much it keeps bouncing off; of its speed along it, how much it keeps. */
@@ -47,28 +42,24 @@ public class ThrownGrenade extends ThrowableItemProjectile {
 
     public ThrownGrenade(EntityType<? extends ThrownGrenade> type, Level level) {
         super(type, level);
-        fuse = Grenades.Kind.FRAG.fuse;
+        fuse = Grenades.FUSE;
     }
 
     public ThrownGrenade(Level level, LivingEntity thrower, ItemStack grenade) {
         super(Grenades.THROWN.get(), thrower, level);
         setItem(grenade);
-        fuse = kind().fuse;
+        fuse = Grenades.FUSE;
     }
 
     public ThrownGrenade(Level level, double x, double y, double z, ItemStack grenade) {
         super(Grenades.THROWN.get(), x, y, z, level);
         setItem(grenade);
-        fuse = kind().fuse;
+        fuse = Grenades.FUSE;
     }
 
     @Override
     protected Item getDefaultItem() {
-        return Grenades.FRAG.get();
-    }
-
-    public Grenades.Kind kind() {
-        return Grenades.kindOf(getItem().getItem());
+        return Grenades.FLASHBANG.get();
     }
 
     /** Ticks until it goes off. */
@@ -85,10 +76,7 @@ public class ThrownGrenade extends ThrowableItemProjectile {
     public void tick() {
         super.tick();
         if (level().isClientSide || isRemoved() || --fuse > 0) return;
-        switch (kind()) {
-            case FRAG -> burst((ServerLevel) level());
-            case FLASH -> flash((ServerLevel) level());
-        }
+        flash((ServerLevel) level());
         discard();
     }
 
@@ -121,30 +109,6 @@ public class ThrownGrenade extends ThrowableItemProjectile {
     public void baseTick() {
         super.baseTick();
         if (isNoGravity() && !level().isClientSide && level().noCollision(this, getBoundingBox().move(0, -0.1, 0))) setNoGravity(false);
-    }
-
-    /** Fragments all about: see {@link Grenades#FRAG_DAMAGE}. */
-    private void burst(ServerLevel level) {
-        Entity thrower = getOwner();
-        DamageSource source = new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Grenades.FRAG_DAMAGE_TYPE), this, thrower);
-        // A little off the ground, as its fragments fly: not along it, where every ridge would shield.
-        level.explode(this, source, FRAGMENTS, getX(), getY() + 0.3, getZ(), Grenades.FRAG_RADIUS, false, Level.ExplosionInteraction.NONE);
-        NoiseEvent.post(level, position(), Grenades.FRAG_LOUDNESS, ApocGuns.id("frag_grenade"), thrower);
-    }
-
-    /** How much a grenade's fragments hurt: the most at the middle, none at the edge, less for what is in the way. (No block breaks: the burst does not touch them.) */
-    public static final ExplosionDamageCalculator FRAGMENTS = new ExplosionDamageCalculator() {
-        @Override
-        public float getEntityDamageAmount(Explosion explosion, Entity entity) {
-            return fragments(explosion.center(), entity);
-        }
-    };
-
-    /** How much fragments from {@code at} hurt {@code entity}. */
-    public static float fragments(Vec3 at, Entity entity) {
-        double off = Math.sqrt(entity.distanceToSqr(at)) / Grenades.FRAG_RADIUS;
-        if (off >= 1) return 0;
-        return (float) (Grenades.FRAG_DAMAGE * (1 - off) * Explosion.getSeenPercent(at, entity));
     }
 
     /** A blinding flash and a bang: see {@link Grenades#FLASH_REACH}. */
