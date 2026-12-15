@@ -147,12 +147,14 @@ public final class SmokeGameTests {
      */
     @GameTest(template = MobsGameTests.ARENA, batch = "smoke-fire", timeoutTicks = 400)
     public static void readyItFiresWhereItReckonsTheyWent(GameTestHelper h) {
-        ServerPlayer p = TestPlayers.fighter(h, new Vec3(6, 0, 9.5));
+        ServerPlayer p = TestPlayers.fighter(h, new Vec3(4.5, 0, 9.5));
         Bandit b = bandit(h, new Vec3(8.5, 0, 14.5), SMOKY, true);
         SensesGameTests.Recorder gun = SensesGameTests.Recorder.give(b);
         b.setTarget(p);
         // They walk east along the bandit's front, into where the smoke will be; lost in it, they go back west.
-        double stop = h.absoluteVec(new Vec3(9, 0, 0)).x, west = h.absoluteVec(new Vec3(6.5, 0, 0)).x;
+        // Back no further than the smoke's thick middle: at its thin edge it would be seen again.
+        // Still going when it loses them (it would reckon nothing on from one standing still): east as far as x 11.
+        double stop = h.absoluteVec(new Vec3(11, 0, 0)).x, west = h.absoluteVec(new Vec3(7.5, 0, 0)).x;
         boolean[] back = {false};
         h.onEachTick(() -> {
             if (!back[0] && p.getX() < stop) p.teleportTo(p.getX() + 0.08, p.getY(), p.getZ());

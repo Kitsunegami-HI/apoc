@@ -240,22 +240,26 @@ public final class SquadGameTests {
         Bandit lead = drill(h, new Vec3(3.5, 0, 12.5), false);
         Bandit other = drill(h, new Vec3(8.5, 0, 8.5), true);
         other.getAttribute(Attributes.MOVEMENT_SPEED).setBaseValue(0);
-        ServerPlayer theirs = TestPlayers.fighter(h, new Vec3(8.5, 0, 6.2));
         ServerPlayer nearer = TestPlayers.fighter(h, new Vec3(7, 0, 7));
+        // The lead's comes after: the two are nearly as near, and which it noticed first it would keep to.
+        ServerPlayer[] leads = {null};
         long time = h.getLevel().getDayTime();
         h.getLevel().setDayTime(NOON);
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(other.getTarget() == nearer, "on its own it does not go for the nearest"))
-                .thenExecute(() -> lead.setTarget(theirs))
-                .thenWaitUntil(() -> h.assertTrue(other.getTarget() == theirs, "it does not turn to its lead's"))
+                .thenExecute(() -> {
+                    leads[0] = TestPlayers.fighter(h, new Vec3(8.5, 0, 6.2));
+                    lead.setTarget(leads[0]);
+                })
+                .thenWaitUntil(() -> h.assertTrue(other.getTarget() == leads[0], "it does not turn to its lead's"))
                 .thenExecute(() -> {
                     Vec3 far = h.absoluteVec(new Vec3(8.5, 0, 2.5));
-                    theirs.teleportTo(far.x, far.y, far.z);
+                    leads[0].teleportTo(far.x, far.y, far.z);
                 })
                 .thenWaitUntil(() -> h.assertTrue(other.getTarget() == nearer, "with its lead's much further, it does not turn back"))
                 .thenExecute(() -> {
                     h.getLevel().setDayTime(time);
-                    TestPlayers.leave(theirs);
+                    TestPlayers.leave(leads[0]);
                     TestPlayers.leave(nearer);
                 })
                 .thenSucceed();

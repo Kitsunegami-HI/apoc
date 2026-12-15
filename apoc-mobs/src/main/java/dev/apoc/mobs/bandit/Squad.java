@@ -136,7 +136,7 @@ public final class Squad {
         Awareness.Sighting where = lead.awareness().of(target);
         Vec3 at = where == null ? target.position() : where.at();
         // The one to go round: one that does not see them, not pinned down, the least hurt, then the nearest to them.
-        Bandit flanker = after.stream().filter(b -> !b.hands().pinned() && !b.awareness().inSight(target))
+        Bandit flanker = after.stream().filter(b -> !b.hands().pinned() && !b.awareness().inSight(target) && b.gunnery().manned() == null)
                 .min(Comparator.comparingDouble((Bandit b) -> -b.getHealth() / b.getMaxHealth()).thenComparingDouble(b -> b.position().distanceToSqr(at)))
                 .orElse(null);
         if (flanker == null) return;
