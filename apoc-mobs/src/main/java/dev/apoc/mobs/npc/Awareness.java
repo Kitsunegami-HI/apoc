@@ -84,6 +84,12 @@ public final class Awareness {
     private final Map<LivingEntity, Float> noticing = new IdentityHashMap<>();
     private final Map<LivingEntity, Sighting> known = new IdentityHashMap<>();
     private final Map<LivingEntity, Track> tracks = new IdentityHashMap<>();
+    /** When each it knows of was last in its sight (game time). */
+    private final Map<LivingEntity, Long> lastSeen = new IdentityHashMap<>();
+    /** Those it looked at last and could have seen but for smoke. */
+    private final Set<LivingEntity> smoked = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+    /** Whether the last {@link #look} saw nothing only for smoke. */
+    private boolean lookSmoked;
     /** Sightings others have told it of, to take in at their tick. */
     private final List<Map.Entry<LivingEntity, Sighting>> told = new ArrayList<>();
     private final Set<Integer> past = new HashSet<>();
@@ -108,6 +114,16 @@ public final class Awareness {
 
     public @Nullable Sighting of(LivingEntity e) {
         return known.get(e);
+    }
+
+    /** Whether it lost {@code e} to smoke: as it last looked, nothing solid was between, only smoke. */
+    public boolean smoked(LivingEntity e) {
+        return smoked.contains(e);
+    }
+
+    /** When {@code e} was last in its sight (game time); long ago for never. */
+    public long lastSeen(LivingEntity e) {
+        return lastSeen.getOrDefault(e, Long.MIN_VALUE / 2);
     }
 
     public boolean inSight(LivingEntity e) {
@@ -158,6 +174,7 @@ public final class Awareness {
     public void update(Senses senses, Predicate<LivingEntity> foe, double height) {
         ServerLevel level = (ServerLevel) self.level();
         long now = level.getGameTime();
+        smoked.clear();
         double dt = UPDATE / 20.0;
         double reach = senses.sight() * Math.max(1, senses.modifiers().lampSight());
         Set<LivingEntity> seen = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
@@ -174,7 +191,11 @@ public final class Awareness {
             if (!known.containsKey(e) && (looked >= MOST_LOOKED_AT || !inView(senses.fov(), e.position()))) continue;
             looked++;
             View view = look(senses, e, track, now, true, hazy);
-            if (view == null) continue;
+            if (view == null) {
+                if (lookSmoked) smoked.add(e);
+                continue;
+            }
+            lastSeen.put(e, now);
             seen.add(e);
             if (known.containsKey(e)) {
                 known.put(e, new Sighting(e.position(), now, true, view.share, view.hard));
@@ -209,11 +230,13 @@ public final class Awareness {
             noticing.remove(who);
         }
         if (clue != null && now - clue.tick() > senses.memory() * 20) clue = null;
+        lastSeen.keySet().removeIf(e -> !known.containsKey(e));
         suppression = Math.max(0, suppression - (float) (CALM * dt));
     }
 
     private void notice(LivingEntity e, View view) {
         noticing.remove(e);
+        lastSeen.put(e, self.level().getGameTime());
         known.put(e, new Sighting(e.position(), self.level().getGameTime(), true, view.share, view.hard));
         onNotice.accept(e);
     }
@@ -222,6 +245,7 @@ public final class Awareness {
     private record View(float share, double seconds, boolean hard) {}
 
     private @Nullable View look(Senses senses, LivingEntity e, @Nullable Track track, long now, boolean facing, boolean hazy) {
+        lookSmoked = false;
         if (self.hasEffect(MobEffects.BLINDNESS)) return null;
         Vec3 eye = self.getEyePosition();
         if (facing && !inView(senses.fov(), e.position())) return null;
@@ -234,12 +258,17 @@ public final class Awareness {
         if (hazy) range *= m.hazeSight();
         double distance = eye.distanceTo(e.getEyePosition());
         if (distance > range) return null;
-        int points = 0;
+        int points = 0, open = 0;
         for (double height : LOOKED_AT) {
             Vec3 point = e.position().add(0, e.getBbHeight() * height, 0);
-            if (level.clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self)).getType() == HitResult.Type.MISS) points++;
+            if (level.clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self)).getType() != HitResult.Type.MISS) continue;
+            open++;
+            if (Smoke.through(level, eye, point)) points++;
         }
-        if (points == 0) return null;
+        if (points == 0) {
+            lookSmoked = open > 0;
+            return null;
+        }
         boolean still = track != null && now - track.moved >= 20;
         double seconds = senses.noticeSeconds(distance);
         if (e.isCrouching()) seconds *= m.crouching();
@@ -277,7 +306,8 @@ public final class Awareness {
         long now = self.level().getGameTime();
         if (source instanceof LivingEntity who && known.containsKey(who)) {
             Sighting s = known.get(who);
-            if (!s.inSight()) known.put(who, new Sighting(at, now, false, 0, true));
+            // Where they stand is where the noise was (a shot is heard at their eyes): a sighting is where one stands.
+            if (!s.inSight()) known.put(who, new Sighting(new Vec3(at.x, who.getY(), at.z), now, false, 0, true));
             return;
         }
         double off = self.position().distanceTo(at) * HEARD_ERROR;

@@ -1,11 +1,17 @@
 package dev.apoc.mobs.bandit;
 
 import dev.apoc.mobs.npc.Awareness;
+import dev.apoc.mobs.npc.Marksmanship;
+import dev.apoc.mobs.npc.Smoke;
 import dev.apoc.mobs.npc.Tactics;
 import java.util.EnumMap;
 import java.util.Map;
 import javax.annotation.Nullable;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What a bandit is about (design doc, mobs: the first block of the creature AI, "四"): every {@link #EVERY} ticks each
@@ -25,6 +31,9 @@ public final class Brain {
     private static final int COMMAND_EVERY = 20;
     /** How much more going at them counts while its squad rushes them (a flashbang just went off). */
     private static final double RUSH = 0.4;
+    /** How far on (ticks, and blocks) it reckons one lost in smoke has gone the way they were going, at most. */
+    private static final int GUESS_AHEAD = 30;
+    private static final double GUESS_FURTHEST = 6;
 
     private final Bandit bandit;
     private Intent intent = Intent.IDLE;
@@ -37,6 +46,15 @@ public final class Brain {
     private long lostAt = -1;
     /** Until when its squad rushes them. */
     private long rushUntil;
+    /** Where and when it last saw whom it is after, and which way they were going (blocks a tick, level). */
+    private @Nullable Vec3 sawAt;
+    private long sawTick;
+    private Vec3 sawGoing = Vec3.ZERO;
+    /** Whether whom it is after is hidden from it by smoke, nothing solid between, as of its last thought. */
+    private boolean smoked;
+    /** Whether it fires into the smoke for now, and until when it keeps to that before trying again. */
+    private boolean intoSmoke;
+    private long smokeUntil;
     /** Its squad about it, as of its last thought; itself first of all. */
     private java.util.List<Bandit> squad;
     /** For tests: an intent held regardless, until the game time. */
@@ -113,15 +131,29 @@ public final class Brain {
                     // It has just lost sight of them: it fires where they were, or goes to look.
                     lost = target;
                     suppressUntil = saw == target && bandit.getRandom().nextFloat() < bandit.tier().shooting().blindFire() ? now + SUPPRESS_FOR : now;
+                    smokeUntil = now;
                 }
-                boolean canFire = distance <= range && hands.armed() && !hands.outOfAmmo();
-                if (now < suppressUntil && canFire) score.put(Intent.SUPPRESS, 0.55);
+                // Gone into smoke, or behind it: as ready as its tactics say, it fires where it reckons they are
+                // (of its own only at one it saw; told to keep them down, at any; never into smoke, ready for none).
+                smoked = bandit.awareness().smoked(target) || hiddenBySmoke(target, seen);
+                if (smoked && now >= smokeUntil) {
+                    intoSmoke = bandit.getRandom().nextFloat() < tactics.smokeFire();
+                    smokeUntil = now + SUPPRESS_FOR;
+                }
+                double reach = bandit.position().distanceTo(guess(target, seen));
+                boolean canFire = reach <= range && hands.armed() && !hands.outOfAmmo() && (!smoked || intoSmoke);
+                if ((smoked && saw == target || now < suppressUntil) && canFire) score.put(Intent.SUPPRESS, 0.55);
                 if (order == Squad.Order.SUPPRESS && canFire) score.put(Intent.SUPPRESS, 0.7); // while one goes round
                 score.put(Intent.SEARCH, 0.4);
             } else {
                 lost = null;
                 lostAt = -1;
+                Vec3 at = target.position();
+                sawGoing = saw == target && sawAt != null && now > sawTick ? at.subtract(sawAt).scale(1.0 / (now - sawTick)).multiply(1, 0, 1) : Vec3.ZERO;
                 saw = target;
+                sawAt = at;
+                sawTick = now;
+                smoked = false;
             }
             if (now < rushUntil) {
                 // A flashbang of theirs just went off: they go at them, firing as they come.
@@ -141,6 +173,31 @@ public final class Brain {
         }
         intent = best;
         if (target != null && !hands.reloading()) Throwing.consider(bandit, squad);
+    }
+
+    /** Whether where it last knew {@code foe} to be is hidden from it by smoke, with nothing solid between. */
+    private boolean hiddenBySmoke(LivingEntity foe, Awareness.Sighting seen) {
+        if (!(bandit.level() instanceof ServerLevel level)) return false;
+        Vec3 eye = bandit.getEyePosition(), at = seen.at().add(0, foe.getBbHeight() * Marksmanship.Part.CHEST.height, 0);
+        return level.clip(new ClipContext(eye, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bandit)).getType() == HitResult.Type.MISS
+                && !Smoke.through(level, eye, at);
+    }
+
+    /**
+     * Where it reckons {@code foe}, out of its sight, is now: where it last saw or heard them; lost in smoke straight from
+     * its sight, on the way they were going (up to {@link #GUESS_AHEAD} ticks, {@link #GUESS_FURTHEST} blocks).
+     */
+    public Vec3 guess(LivingEntity foe, Awareness.Sighting seen) {
+        long seenAt = bandit.awareness().lastSeen(foe);
+        if (!smoked || foe != saw || seen.tick() > seenAt) return seen.at(); // heard, or told, since
+        long ahead = Math.min(GUESS_AHEAD, bandit.level().getGameTime() - seenAt);
+        Vec3 on = sawGoing.scale(ahead);
+        return seen.at().add(on.length() > GUESS_FURTHEST ? on.normalize().scale(GUESS_FURTHEST) : on);
+    }
+
+    /** Whether whom it is after is hidden from it by smoke, as of its last thought. */
+    public boolean smoked() {
+        return smoked;
     }
 
     /** For tests: be about {@code intent} for {@code ticks}, whatever else. */

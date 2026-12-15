@@ -51,7 +51,7 @@ public class HuntGoal extends TargetGoal {
     public boolean canContinueToUse() {
         if (!super.canContinueToUse()) return false;
         if (infected.getTarget() instanceof Player player) {
-            if (infected.getSensing().hasLineOfSight(player)) unseen = 0;
+            if (dev.apoc.mobs.npc.Smoke.sees(infected, player)) unseen = 0;
             else if (++unseen > reducedTickDelay(UNSEEN_TICKS)) return false;
         }
         return true;

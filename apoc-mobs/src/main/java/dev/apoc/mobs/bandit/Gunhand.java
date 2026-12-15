@@ -163,8 +163,10 @@ public final class Gunhand {
         Awareness.Sighting seen = foe == null ? null : awareness.of(foe);
         // Told to keep them down, it fires where it last saw them, though it cannot see them now.
         boolean blind = seen != null && !seen.inSight() && bandit.brain().intent() == Brain.Intent.SUPPRESS;
+        // Firing blind, where it reckons they are: where it last saw or heard them, or on from there in smoke.
+        Vec3 reckoned = blind ? bandit.brain().guess(foe, seen) : null;
         if (pinned || foe == null || !foe.isAlive() || seen == null || !(seen.inSight() || blind)
-                || bandit.position().distanceTo(blind ? seen.at() : foe.position()) > m.range()) {
+                || bandit.position().distanceTo(blind ? reckoned : foe.position()) > m.range()) {
             if (doing != Doing.NOTHING && ++unseen > LOST) {
                 turn(Doing.NOTHING, 0);
                 on = null;
@@ -181,7 +183,7 @@ public final class Gunhand {
         }
         RandomSource random = bandit.getRandom();
         Vec3 eye = bandit.getEyePosition();
-        Vec3 point = blind ? seen.at().add(0, foe.getBbHeight() * Marksmanship.Part.CHEST.height, 0) : aimPoint(foe, m, eye, random);
+        Vec3 point = blind ? reckoned.add(0, foe.getBbHeight() * Marksmanship.Part.CHEST.height, 0) : aimPoint(foe, m, eye, random);
         Vec3 look = point != null ? point : foe.getBoundingBox().getCenter();
         bandit.getLookControl().setLookAt(look.x, look.y, look.z, 30, 30);
         switch (doing) {
@@ -198,7 +200,7 @@ public final class Gunhand {
                 double spread = m.spread() * m.straying(onTicks / 20.0, inBurst, awareness.gait(foe), moving(),
                         suppression, bandit.getHealth() < bandit.getMaxHealth() / 2, blind || seen.hard())
                         * (bandit.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS) ? BLINDED : 1);
-                if (gun.fire(bandit, aim(eye, point, spread, random), bandit.distanceTo(foe))) {
+                if (gun.fire(bandit, aim(eye, point, spread, random), blind ? eye.distanceTo(point) : bandit.distanceTo(foe))) {
                     inBurst++;
                     if (--left <= 0) turn(Doing.WAITING, m.pause().sample(random));
                 }
@@ -216,8 +218,10 @@ public final class Gunhand {
         return part == null ? null : point(foe, part);
     }
 
+    /** Whether it sees {@code point}: nothing solid between, nor thick smoke. */
     private boolean clear(Vec3 eye, Vec3 point) {
-        return bandit.level().clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bandit)).getType() == HitResult.Type.MISS;
+        return bandit.level().clip(new ClipContext(eye, point, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, bandit)).getType() == HitResult.Type.MISS
+                && (!(bandit.level() instanceof net.minecraft.server.level.ServerLevel level) || dev.apoc.mobs.npc.Smoke.through(level, eye, point));
     }
 
     private boolean moving() {

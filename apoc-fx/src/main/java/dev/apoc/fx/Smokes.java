@@ -97,6 +97,24 @@ public final class Smokes {
         return true;
     }
 
+    /**
+     * How much of what lies from {@code from} to {@code to} shows through the smoke in {@code level} now: 1 clear, toward
+     * 0 through thick smoke ({@code exp} of the optical depth). Worked out as the clouds are drawn, by their shape, growth
+     * and fading, their billowing taken at its mean: for mobs that should not see through what players cannot.
+     */
+    public static float clearance(ServerLevel level, Vec3 from, Vec3 to) {
+        if (ACTIVE.isEmpty()) return 1f;
+        long now = level.getGameTime();
+        double depth = 0;
+        for (Active a : ACTIVE.values()) {
+            if (a.level() != level) continue;
+            SmokeCloud cloud = SmokeCloud.grown(
+                    a.center(), a.radius(), a.height(), a.color(), a.density(), a.seed(), now - a.startGameTime(), a.durationTicks());
+            if (cloud != null) depth += cloud.depth(from, to);
+        }
+        return (float) Math.exp(-depth);
+    }
+
     /** Whether a synced cloud handle is currently active on the server. */
     public static boolean active(int id) {
         return id > 0 && ACTIVE.containsKey(id);
