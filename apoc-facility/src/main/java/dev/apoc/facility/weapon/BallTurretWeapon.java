@@ -1,6 +1,8 @@
 package dev.apoc.facility.weapon;
 
+import dev.apoc.facility.ApocFacility;
 import dev.apoc.facility.FacilityConfig;
+import dev.apoc.lib.event.NearMissEvent;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -8,6 +10,7 @@ import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
@@ -35,6 +38,10 @@ public final class BallTurretWeapon {
     public static final double BARREL_LENGTH = 32.0 / 16.0;
     private static final double MIN_HARMONIZE_DISTANCE = 4.0;
     private static final double DEFAULT_HARMONIZE_DISTANCE = 48.0;
+    /** What its rounds are, to those that hear of them going past ({@link NearMissEvent}). */
+    public static final ResourceLocation ROUND = ApocFacility.id("aa_round");
+    /** How fast a round flies, in blocks a tick: as fast as its tracer is drawn, so that it goes past when its tracer does. */
+    public static final double ROUND_SPEED = 24;
 
     private BallTurretWeapon() {}
 
@@ -89,6 +96,8 @@ public final class BallTurretWeapon {
                 : barrelOrigin.add(shotDir.scale(BARREL_LENGTH));
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, FixedWeapons.AA_FIRE.get(), SoundSource.BLOCKS,
                 1.6F, 0.95F + level.random.nextFloat() * 0.1F);
+        Entity hit = direct == null ? null : direct.entity();
+        NearMissEvent.along(level, muzzle, end, gunner, ROUND, ROUND_SPEED, e -> e == seat || e == hit);
 
         WeaponPayloads.TurretShot packet = new WeaponPayloads.TurretShot(
                 seat.getId(), muzzle, end, blockHit, flakBurst, left);

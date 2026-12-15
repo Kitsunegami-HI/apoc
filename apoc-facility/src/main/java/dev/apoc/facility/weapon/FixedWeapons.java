@@ -79,7 +79,11 @@ public final class FixedWeapons {
     public static final DeferredHolder<SoundEvent, SoundEvent> MORTAR_FIRE = sound("mortar.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> RECOILLESS_FIRE = sound("recoilless_rifle.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> ORDNANCE_EXPLODE = sound("ordnance.explode");
+    /** A round going past close: played to the one it passes ({@link Flybys}). */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ORDNANCE_FLYBY = sound("ordnance.flyby");
     public static final Supplier<SimpleParticleType> MUZZLE_FLASH = PARTICLES.register("muzzle_flash", () -> new SimpleParticleType(true));
+    /** Only for its sprite: the white trail the AA turret's rounds leave is drawn by the client from the shot. */
+    public static final Supplier<SimpleParticleType> VAPOUR_TRAIL = PARTICLES.register("vapour_trail", () -> new SimpleParticleType(true));
 
     private FixedWeapons() {}
 

@@ -354,6 +354,11 @@ public final class Awareness {
         if (past.size() > 64) past.clear();
     }
 
+    /** A round that is not an entity went past it, {@code miss} blocks from it: near enough, it suppresses it as one that is. */
+    public void wentPast(double miss) {
+        if (miss <= NEAR_MISS) suppression = Math.min(1, suppression + PAST);
+    }
+
     /** For tests: what hides one, in place of {@link Concealment}. Returns what it replaced, to put back. */
     public static java.util.function.ToDoubleFunction<LivingEntity> setConcealmentForTests(java.util.function.ToDoubleFunction<LivingEntity> test) {
         java.util.function.ToDoubleFunction<LivingEntity> was = concealment;

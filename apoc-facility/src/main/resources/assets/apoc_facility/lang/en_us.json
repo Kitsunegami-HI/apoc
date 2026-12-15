@@ -267,5 +267,6 @@
   "subtitles.apoc_facility.grenade_launcher.fire": "Automatic grenade launcher thumps",
   "subtitles.apoc_facility.mortar.fire": "Mortar thoomps",
   "subtitles.apoc_facility.recoilless_rifle.fire": "Recoilless rifle fires",
-  "subtitles.apoc_facility.ordnance.explode": "Ordnance detonates"
+  "subtitles.apoc_facility.ordnance.explode": "Ordnance detonates",
+  "subtitles.apoc_facility.ordnance.flyby": "Shell whooshes past"
 }

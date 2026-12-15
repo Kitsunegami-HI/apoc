@@ -7,7 +7,7 @@ plugins {
 apply from: rootProject.file('gradle/apoc-mod.gradle')
 
 // -PfacilityScenes=<name>: captures day, night, and interior showcase screenshots of facility structure templates; gun: the heavy
-// machine gun (GunScenes).
+// machine gun (GunScenes); aa: the AA turret's rounds and the trails they leave (AaScenes).
 neoForge {
     runs {
         client {

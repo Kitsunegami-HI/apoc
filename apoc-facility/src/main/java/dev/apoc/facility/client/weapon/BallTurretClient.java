@@ -125,7 +125,7 @@ public final class BallTurretClient {
         if (active != null) PacketDistributor.sendToServer(new WeaponPayloads.Trigger(held));
     }
 
-    /** Handles an inbound turret round packet from the server: recoil, tracer, flak burst, and impact dust. */
+    /** Handles an inbound turret round packet from the server: recoil, tracer and trail, flak burst, and impact dust. */
     public static void shot(WeaponPayloads.TurretShot shot) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
@@ -146,6 +146,7 @@ public final class BallTurretClient {
         }
 
         mc.particleEngine.add(new Tracer(level, muzzle, end, MachineGunClient.flash()));
+        if (VapourTrail.sprites != null) mc.particleEngine.add(new VapourTrail(level, muzzle, end, shot.block() || shot.flak()));
         level.addParticle(FixedWeapons.MUZZLE_FLASH.get(), true,
                 muzzle.x + on.x * 0.15, muzzle.y + on.y * 0.15, muzzle.z + on.z * 0.15, 0.0, 0.0, 0.0);
         if (level.random.nextInt(3) == 0) {
