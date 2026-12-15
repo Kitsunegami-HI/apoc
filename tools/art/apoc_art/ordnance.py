@@ -615,9 +615,9 @@ def _blockstate_tripwire() -> dict:
             {'when': {'axis': 'z'}, 'apply': {'model': 'apoc_gear:block/tripwire_wire'}},
             {'when': {'axis': 'x'}, 'apply': {'model': 'apoc_gear:block/tripwire_wire', 'y': 90}},
             {'when': {'axis': 'z', 'neg': 'false'}, 'apply': {'model': 'apoc_gear:block/tripwire_stake_neg'}},
-            {'when': {'axis': 'x', 'neg': 'false'}, 'apply': {'model': 'apoc_gear:block/tripwire_stake_neg', 'y': 90}},
+            {'when': {'axis': 'x', 'neg': 'false'}, 'apply': {'model': 'apoc_gear:block/tripwire_stake_neg', 'y': 270}},
             {'when': {'axis': 'z', 'pos': 'false'}, 'apply': {'model': 'apoc_gear:block/tripwire_stake_pos'}},
-            {'when': {'axis': 'x', 'pos': 'false'}, 'apply': {'model': 'apoc_gear:block/tripwire_stake_pos', 'y': 90}},
+            {'when': {'axis': 'x', 'pos': 'false'}, 'apply': {'model': 'apoc_gear:block/tripwire_stake_pos', 'y': 270}},
             {'when': {'axis': 'z', 'loaded': 'true'}, 'apply': {'model': 'apoc_gear:block/tripwire_mount'}},
             {'when': {'axis': 'x', 'loaded': 'true'}, 'apply': {'model': 'apoc_gear:block/tripwire_mount', 'y': 90}},
         ]

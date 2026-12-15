@@ -2,6 +2,8 @@ package dev.apoc.gear.ordnance;
 
 import java.util.List;
 import net.minecraft.ChatFormatting;
+import net.minecraft.Util;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -18,9 +20,13 @@ public final class OrdnanceBlockItem extends BlockItem {
         this.retrievable = retrievable;
     }
 
+    public String descriptionKey() {
+        return Util.makeDescriptionId("item", BuiltInRegistries.ITEM.getKey(this)) + ".desc";
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        String key = getDescriptionId() + ".desc";
+        String key = descriptionKey();
         if (Language.getInstance().has(key)) {
             tooltip.add(Component.translatable(key).withStyle(ChatFormatting.GRAY));
         }

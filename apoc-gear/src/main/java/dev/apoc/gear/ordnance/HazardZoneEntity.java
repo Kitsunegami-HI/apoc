@@ -35,13 +35,13 @@ public class HazardZoneEntity extends Entity {
     }
 
     public static HazardZoneEntity molotov(
-            ServerLevel level, Vec3 center, @Nullable Entity owner, double radius, int durationTicks) {
+            ServerLevel level, Vec3 center, OrdnanceBlast.OrdnanceOwner owner, double radius, int durationTicks) {
         HazardZoneEntity zone = new HazardZoneEntity(Ordnance.HAZARD_ZONE.get(), level);
         zone.setPos(center.x, center.y, center.z);
         zone.entityData.set(DATA_RADIUS, (float) radius);
         zone.remainingTicks = durationTicks;
         zone.damagePerPulse = OrdnanceSpec.MOLOTOV.maxDamage;
-        zone.ownerUuid = owner == null ? null : owner.getUUID();
+        zone.ownerUuid = owner.uuid();
         return zone;
     }
 

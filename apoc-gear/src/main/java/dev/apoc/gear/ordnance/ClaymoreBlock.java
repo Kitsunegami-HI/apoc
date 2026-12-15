@@ -101,7 +101,7 @@ public final class ClaymoreBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && placer != null && level.getBlockEntity(pos) instanceof ClaymoreBlockEntity be) {
-            be.setOwner(placer.getUUID());
+            be.setOwner(OrdnanceBlast.OrdnanceOwner.of(placer));
         }
     }
 
@@ -141,6 +141,9 @@ public final class ClaymoreBlock extends BaseEntityBlock {
         if (!player.isShiftKeyDown() || !(level.getBlockEntity(pos) instanceof ClaymoreBlockEntity be)) {
             return InteractionResult.PASS;
         }
+        if (be.isTriggered()) {
+            return InteractionResult.CONSUME;
+        }
         // Only disarm safely when outside the lethal front trigger cone.
         Vec3 forward = Vec3.atLowerCornerOf(state.getValue(FACING).getNormal());
         Vec3 toPlayer = player.position().subtract(Vec3.atCenterOf(pos));
@@ -163,10 +166,10 @@ public final class ClaymoreBlock extends BaseEntityBlock {
         }
     }
 
-    public void detonate(ServerLevel level, BlockPos pos, BlockState state, @Nullable UUID ownerUuid) {
+    public void detonate(ServerLevel level, BlockPos pos, BlockState state, OrdnanceBlast.OrdnanceOwner owner) {
         Direction facing = state.getValue(FACING);
         Vec3 forward = Vec3.atLowerCornerOf(facing.getNormal());
-        Entity attacker = OrdnanceBlast.resolveOwner(level, ownerUuid);
+        Entity attacker = owner.resolve(level);
 
         level.removeBlock(pos, false);
 
@@ -209,7 +212,7 @@ public final class ClaymoreBlock extends BaseEntityBlock {
             BlockState bs = level.getBlockState(p);
             if ((bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_BLOCKS)
                     || bs.is(net.neoforged.neoforge.common.Tags.Blocks.GLASS_PANES))
-                    && OrdnanceBlast.canModifyBlock(level, attacker, p, bs)) {
+                    && OrdnanceBlast.canModifyBlock(level, owner, p, bs)) {
                 level.destroyBlock(p, false, attacker);
             }
         }

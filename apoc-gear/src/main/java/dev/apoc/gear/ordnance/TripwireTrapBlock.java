@@ -169,22 +169,25 @@ public final class TripwireTrapBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof TripwireTrapBlockEntity be)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
-        if (stack.is(ThrowableOrdnanceItem.THROWABLES) && be.payload().isEmpty() && !player.isShiftKeyDown()) {
+        if (ThrowableOrdnanceItem.canMountOnTripwire(stack) && be.payload().isEmpty() && !player.isShiftKeyDown()) {
             if (!level.isClientSide) {
                 if (!PlayerActionEvent.allowed(player, ACTION_ARM_TRIPWIRE)) return ItemInteractionResult.FAIL;
-                be.setPayload(stack, player.getUUID(), 15);
+                be.setPayload(stack, OrdnanceBlast.OrdnanceOwner.of(player), 15);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 level.playSound(null, pos, SoundEvents.TRIPWIRE_ATTACH, SoundSource.BLOCKS, 0.9F, 1.1F);
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (!be.payload().isEmpty() && (player.isShiftKeyDown() || stack.isEmpty())) {
-            if (!level.isClientSide) {
-                ItemStack removed = be.clearPayload();
-                if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
-                level.playSound(null, pos, SoundEvents.TRIPWIRE_DETACH, SoundSource.BLOCKS, 0.9F, 1.1F);
+        if (!be.payload().isEmpty()) {
+            if (player.isShiftKeyDown() || (hand == InteractionHand.MAIN_HAND && stack.isEmpty())) {
+                if (!level.isClientSide) {
+                    ItemStack removed = be.clearPayload();
+                    if (!removed.isEmpty() && !player.addItem(removed)) player.drop(removed, false);
+                    level.playSound(null, pos, SoundEvents.TRIPWIRE_DETACH, SoundSource.BLOCKS, 0.9F, 1.1F);
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+            return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION;
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
@@ -192,6 +195,9 @@ public final class TripwireTrapBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof TripwireTrapBlockEntity be) || be.payload().isEmpty()) {
+            return InteractionResult.PASS;
+        }
+        if (!player.isShiftKeyDown() && !player.getMainHandItem().isEmpty()) {
             return InteractionResult.PASS;
         }
         if (!level.isClientSide) {
@@ -206,7 +212,8 @@ public final class TripwireTrapBlock extends BaseEntityBlock {
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!state.is(newState.getBlock()) && !level.isClientSide) {
             if (level.getBlockEntity(pos) instanceof TripwireTrapBlockEntity be && !be.isSprung() && !be.payload().isEmpty()) {
-                Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, be.clearPayload());
+                Containers.dropItemStack(
+                        level, pos.getX() + 0.5, pos.getY() + 0.2, pos.getZ() + 0.5, be.detachPayloadForRemoval());
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);
@@ -216,6 +223,8 @@ public final class TripwireTrapBlock extends BaseEntityBlock {
     protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
         if (level.isClientSide || !(level instanceof ServerLevel serverLevel)) return;
         if (!(entity instanceof LivingEntity) || entity.isSpectator() || entity.isIgnoringBlockTriggers()) return;
+        net.minecraft.world.phys.AABB wireBox = state.getShape(serverLevel, pos).bounds().move(pos);
+        if (!entity.getBoundingBox().intersects(wireBox)) return;
 
         Direction.Axis axis = state.getValue(AXIS);
         List<BlockPos> chain = collectChain(serverLevel, pos, axis);
@@ -229,13 +238,13 @@ public final class TripwireTrapBlock extends BaseEntityBlock {
         }
         if (!anyLoaded) return;
 
-        record ArmedPayload(BlockPos pos, ItemStack stack, @Nullable UUID owner) {}
+        record ArmedPayload(BlockPos pos, ItemStack stack, OrdnanceBlast.OrdnanceOwner owner) {}
         List<ArmedPayload> armed = new ArrayList<>();
         for (BlockPos p : chain) {
             if (serverLevel.getBlockEntity(p) instanceof TripwireTrapBlockEntity be) {
                 be.markSprung();
                 if (!be.payload().isEmpty()) {
-                    armed.add(new ArmedPayload(p.immutable(), be.payload().copyWithCount(1), be.owner()));
+                    armed.add(new ArmedPayload(p.immutable(), be.payload().copyWithCount(1), be.ownerInfo()));
                 }
             }
         }
@@ -248,9 +257,10 @@ public final class TripwireTrapBlock extends BaseEntityBlock {
         serverLevel.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.8F, 1.85F);
 
         for (ArmedPayload entry : armed) {
-            Entity owner = OrdnanceBlast.resolveOwner(serverLevel, entry.owner());
             Vec3 activateAt = Vec3.atBottomCenterOf(entry.pos()).add(0.0, 0.2, 0.0);
-            ThrowableOrdnanceItem.activateInPlace(serverLevel, activateAt, owner, entry.stack());
+            if (!ThrowableOrdnanceItem.activateInPlace(serverLevel, activateAt, entry.owner(), entry.stack())) {
+                Containers.dropItemStack(serverLevel, activateAt.x, activateAt.y, activateAt.z, entry.stack());
+            }
         }
     }
 

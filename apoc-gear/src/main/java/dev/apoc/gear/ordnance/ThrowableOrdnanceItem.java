@@ -5,6 +5,8 @@ import dev.apoc.lib.event.PlayerActionEvent;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Position;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
@@ -13,24 +15,26 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Hand-thrown tactical ordnance: pull pin on press, release to throw overhand (or underhand roll while sneaking).
- * Any item in {@link #THROWABLES} can also be mounted onto a {@link TripwireTrapBlock} and activated in place via
- * {@link #activateInPlace}.
+ * Hand-thrown tactical ordnance: pull pin on press and hold to charge throw force, then release to throw (sneak for
+ * a gentle underhand roll; fuse begins at release). Implements {@link ProjectileItem} for dispensers and Bandit AI,
+ * and mountable {@link #THROWABLES} items can be rigged on {@link TripwireTrapBlock}.
  */
-public final class ThrowableOrdnanceItem extends Item {
+public final class ThrowableOrdnanceItem extends Item implements ProjectileItem {
     public static final TagKey<Item> THROWABLES = TagKey.create(Registries.ITEM, ApocGear.id("throwables"));
     public static final ResourceLocation ACTION_USE_ORDNANCE = ApocGear.id("use_ordnance");
     private static final int MAX_HOLD_TICKS = 72000;
@@ -73,7 +77,11 @@ public final class ThrowableOrdnanceItem extends Item {
         if (!(user instanceof Player player)) return;
         if (!level.isClientSide && level instanceof ServerLevel serverLevel) {
             if (!PlayerActionEvent.allowed(player, ACTION_USE_ORDNANCE)) return;
-            float speedScale = player.isShiftKeyDown() ? 0.45F : 1.0F;
+            int heldTicks = Math.max(0, getUseDuration(stack, user) - timeLeft);
+            float charge = Mth.clamp(heldTicks / 16.0F, 0.0F, 1.0F);
+            float speedScale = player.isShiftKeyDown()
+                    ? 0.35F + 0.25F * charge
+                    : 0.65F + 0.55F * charge;
             throwFrom(serverLevel, player, stack, speedScale);
             player.getCooldowns().addCooldown(this, 10);
             if (!player.getAbilities().instabuild) {
@@ -101,8 +109,15 @@ public final class ThrowableOrdnanceItem extends Item {
         return entity;
     }
 
-    /** Activates any {@code #apoc_gear:throwables} item in place (e.g. when a tripwire snaps). */
-    public static boolean activateInPlace(ServerLevel level, Vec3 pos, @Nullable Entity owner, ItemStack stack) {
+    /** Returns whether {@code stack} can be mounted onto a {@link TripwireTrapBlock} and activated on trigger. */
+    public static boolean canMountOnTripwire(ItemStack stack) {
+        if (stack.isEmpty() || !stack.is(THROWABLES)) return false;
+        return stack.getItem() instanceof ThrowableOrdnanceItem || stack.getItem() instanceof ProjectileItem;
+    }
+
+    /** Activates any mountable {@code #apoc_gear:throwables} item in place (e.g. when a tripwire snaps). */
+    public static boolean activateInPlace(
+            ServerLevel level, Vec3 pos, OrdnanceBlast.OrdnanceOwner owner, ItemStack stack) {
         if (stack.isEmpty() || !stack.is(THROWABLES)) return false;
         if (stack.getItem() instanceof ThrowableOrdnanceItem item) {
             OrdnanceSpec spec = item.spec();
@@ -111,7 +126,7 @@ public final class ThrowableOrdnanceItem extends Item {
                 return true;
             }
             ThrownOrdnanceEntity entity = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), level);
-            entity.setOwner(owner);
+            entity.setOwnerInfo(owner);
             entity.setItem(stack.copyWithCount(1));
             entity.setFuse(spec.trapFuseTicks);
             entity.setFromTrap(true);
@@ -120,10 +135,17 @@ public final class ThrowableOrdnanceItem extends Item {
             level.addFreshEntity(entity);
             return true;
         }
+        if (stack.getItem() instanceof ProjectileItem projItem) {
+            Projectile projectile = projItem.asProjectile(level, pos, stack.copyWithCount(1), Direction.UP);
+            projectile.setOwner(owner.resolve(level));
+            projectile.setPos(pos.x, pos.y, pos.z);
+            projectile.setDeltaMovement(0.0, 0.05, 0.0);
+            return level.addFreshEntity(projectile);
+        }
         return false;
     }
 
-    static void shatterMolotov(ServerLevel level, @Nullable Entity owner, Vec3 center) {
+    static void shatterMolotov(ServerLevel level, OrdnanceBlast.OrdnanceOwner owner, Vec3 center) {
         OrdnanceBlast.shatterGlass(level, owner, center, OrdnanceSpec.MOLOTOV.glassRadius);
         level.playSound(null, center.x, center.y, center.z,
                 SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.4F, 0.9F + level.random.nextFloat() * 0.2F);
@@ -134,7 +156,16 @@ public final class ThrowableOrdnanceItem extends Item {
         HazardZoneEntity zone = HazardZoneEntity.molotov(level, center, owner, OrdnanceSpec.MOLOTOV.radius, 200);
         level.addFreshEntity(zone);
         dev.apoc.lib.event.NoiseEvent.post(level, center, OrdnanceSpec.MOLOTOV.noiseLoudness,
-                OrdnanceSpec.MOLOTOV.noiseKind, owner);
+                OrdnanceSpec.MOLOTOV.noiseKind, owner.resolve(level));
+    }
+
+    @Override
+    public Projectile asProjectile(Level level, Position at, ItemStack stack, Direction direction) {
+        ThrownOrdnanceEntity entity = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), level);
+        entity.setPos(at.x(), at.y(), at.z());
+        entity.setItem(stack.copyWithCount(1));
+        entity.setFuse(spec.fuseTicks);
+        return entity;
     }
 
     @Override

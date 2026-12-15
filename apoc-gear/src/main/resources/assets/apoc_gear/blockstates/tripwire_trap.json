@@ -33,7 +33,7 @@
       },
       "apply": {
         "model": "apoc_gear:block/tripwire_stake_neg",
-        "y": 90
+        "y": 270
       }
     },
     {
@@ -52,7 +52,7 @@
       },
       "apply": {
         "model": "apoc_gear:block/tripwire_stake_pos",
-        "y": 90
+        "y": 270
       }
     },
     {

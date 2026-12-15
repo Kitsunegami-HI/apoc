@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Block entity shared by {@link C2ChargeBlock} and {@link C4ChargeBlock}, storing owner, fuse, and armed state. */
 public class PlacedChargeBlockEntity extends BlockEntity {
     private @Nullable UUID owner;
+    private boolean playerPlaced;
     private int countdown = -1;
     private boolean detonated;
 
@@ -22,15 +23,20 @@ public class PlacedChargeBlockEntity extends BlockEntity {
         super(Ordnance.PLACED_CHARGE_BE.get(), pos, state);
     }
 
-    public void setOwner(@Nullable UUID owner) {
+    public void setOwner(OrdnanceBlast.OrdnanceOwner ownerInfo) {
         if (this.owner != null && level != null && !level.isClientSide) {
             ActiveCharges.untrack(this.owner, level, worldPosition);
         }
-        this.owner = owner;
+        this.owner = ownerInfo.uuid();
+        this.playerPlaced = ownerInfo.playerPlaced();
         if (this.owner != null && level != null && !level.isClientSide) {
             ActiveCharges.track(this.owner, level, worldPosition);
         }
         setChanged();
+    }
+
+    public OrdnanceBlast.OrdnanceOwner ownerInfo() {
+        return new OrdnanceBlast.OrdnanceOwner(owner, playerPlaced);
     }
 
     public @Nullable UUID owner() {
@@ -91,12 +97,14 @@ public class PlacedChargeBlockEntity extends BlockEntity {
         }
 
         be.countdown--;
+        be.setChanged();
         if (be.countdown <= 0 && !be.detonated) {
             be.detonated = true;
+            OrdnanceBlast.OrdnanceOwner ownerInfo = be.ownerInfo();
             if (state.getBlock() instanceof C2ChargeBlock c2) {
-                c2.detonate(serverLevel, pos, state, be.owner);
+                c2.detonate(serverLevel, pos, state, ownerInfo);
             } else if (state.getBlock() instanceof C4ChargeBlock c4) {
-                c4.detonate(serverLevel, pos, state, be.owner);
+                c4.detonate(serverLevel, pos, state, ownerInfo);
             }
         }
     }
@@ -105,6 +113,7 @@ public class PlacedChargeBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (owner != null) tag.putUUID("Owner", owner);
+        tag.putBoolean("PlayerPlaced", playerPlaced);
         tag.putInt("Countdown", countdown);
     }
 
@@ -112,6 +121,7 @@ public class PlacedChargeBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        playerPlaced = tag.contains("PlayerPlaced") ? tag.getBoolean("PlayerPlaced") : owner != null;
         countdown = tag.contains("Countdown") ? tag.getInt("Countdown") : -1;
     }
 }

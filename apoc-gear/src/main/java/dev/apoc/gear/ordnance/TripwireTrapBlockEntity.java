@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 public class TripwireTrapBlockEntity extends BlockEntity {
     private ItemStack payload = ItemStack.EMPTY;
     private @Nullable UUID owner;
+    private boolean playerPlaced;
     private int graceTicks;
     private boolean sprung;
 
@@ -27,6 +28,10 @@ public class TripwireTrapBlockEntity extends BlockEntity {
 
     public ItemStack payload() {
         return payload;
+    }
+
+    public OrdnanceBlast.OrdnanceOwner ownerInfo() {
+        return new OrdnanceBlast.OrdnanceOwner(owner, playerPlaced);
     }
 
     public @Nullable UUID owner() {
@@ -45,9 +50,10 @@ public class TripwireTrapBlockEntity extends BlockEntity {
         this.sprung = true;
     }
 
-    public void setPayload(ItemStack stack, @Nullable UUID owner, int graceTicks) {
+    public void setPayload(ItemStack stack, OrdnanceBlast.OrdnanceOwner ownerInfo, int graceTicks) {
         this.payload = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
-        this.owner = stack.isEmpty() ? null : owner;
+        this.owner = stack.isEmpty() ? null : ownerInfo.uuid();
+        this.playerPlaced = !stack.isEmpty() && ownerInfo.playerPlaced();
         this.graceTicks = stack.isEmpty() ? 0 : graceTicks;
         setChanged();
         if (level != null && !level.isClientSide) {
@@ -61,15 +67,27 @@ public class TripwireTrapBlockEntity extends BlockEntity {
         }
     }
 
+    /** Clears mounted payload during block interaction and updates blockstate {@code LOADED}. */
     public ItemStack clearPayload() {
         ItemStack out = this.payload;
-        setPayload(ItemStack.EMPTY, null, 0);
+        setPayload(ItemStack.EMPTY, OrdnanceBlast.OrdnanceOwner.NONE, 0);
+        return out;
+    }
+
+    /** Clears mounted payload during block removal without re-writing the removed block state. */
+    public ItemStack detachPayloadForRemoval() {
+        ItemStack out = this.payload;
+        this.payload = ItemStack.EMPTY;
+        this.owner = null;
+        this.playerPlaced = false;
+        this.graceTicks = 0;
         return out;
     }
 
     public static void serverTick(Level level, BlockPos pos, BlockState state, TripwireTrapBlockEntity be) {
         if (level instanceof ServerLevel && be.graceTicks > 0) {
             be.graceTicks--;
+            be.setChanged();
         }
     }
 
@@ -78,6 +96,7 @@ public class TripwireTrapBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (!payload.isEmpty()) tag.put("Payload", payload.save(registries));
         if (owner != null) tag.putUUID("Owner", owner);
+        tag.putBoolean("PlayerPlaced", playerPlaced);
         tag.putInt("GraceTicks", graceTicks);
     }
 
@@ -86,6 +105,7 @@ public class TripwireTrapBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         payload = tag.contains("Payload") ? ItemStack.parseOptional(registries, tag.getCompound("Payload")) : ItemStack.EMPTY;
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        playerPlaced = tag.contains("PlayerPlaced") ? tag.getBoolean("PlayerPlaced") : owner != null;
         graceTicks = tag.getInt("GraceTicks");
     }
 

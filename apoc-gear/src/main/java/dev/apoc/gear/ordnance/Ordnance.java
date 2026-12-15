@@ -9,12 +9,14 @@ import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
@@ -120,7 +122,20 @@ public final class Ordnance {
         ENTITIES.register(modBus);
         ITEMS.register(modBus);
         TABS.register(modBus);
+        modBus.addListener(Ordnance::onCommonSetup);
         NeoForge.EVENT_BUS.addListener(Ordnance::onRightClickBlock);
+    }
+
+    private static void onCommonSetup(FMLCommonSetupEvent event) {
+        event.enqueueWork(() -> {
+            DispenserBlock.registerProjectileBehavior(M67_GRENADE.get());
+            DispenserBlock.registerProjectileBehavior(F1_GRENADE.get());
+            DispenserBlock.registerProjectileBehavior(RGD5_GRENADE.get());
+            DispenserBlock.registerProjectileBehavior(RGN_GRENADE.get());
+            DispenserBlock.registerProjectileBehavior(VOG25_GRENADE.get());
+            DispenserBlock.registerProjectileBehavior(MOLOTOV.get());
+            DispenserBlock.registerProjectileBehavior(AN_M14_THERMITE.get());
+        });
     }
 
     /** Prevent doors from toggling when the player right-clicks to stick a C2 breaching charge onto them. */

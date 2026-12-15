@@ -102,7 +102,7 @@
   "apoc_gear.worn.takes_filters": "Takes filters against miasma: its durability is the filter; spent, it keeps out nothing until changed",
   "itemGroup.apoc_gear.ordnance": "Tactical Ordnance",
   "item.apoc_gear.m67_grenade": "M67 Frag Grenade",
-  "item.apoc_gear.m67_grenade.desc": "Steel baseball shell with Comp B fill · Balanced 4s fuse, 6m lethal fragmentation radius; hold right-click to ready, sneak-throw to roll.",
+  "item.apoc_gear.m67_grenade.desc": "Steel baseball shell with Comp B fill · Balanced 4s fuse, 6m lethal fragmentation radius; hold right-click to charge throw distance (fuse ignites on release), sneak-throw to roll.",
   "item.apoc_gear.f1_grenade": "F-1 Defensive Grenade",
   "item.apoc_gear.f1_grenade.desc": "Cast-iron waffle casing with UZRGM fuze · Classic Soviet 'lemon' grenade; shorter throw, massive 8m heavy shrapnel danger zone.",
   "item.apoc_gear.rgd5_grenade": "RGD-5 Offensive Grenade",

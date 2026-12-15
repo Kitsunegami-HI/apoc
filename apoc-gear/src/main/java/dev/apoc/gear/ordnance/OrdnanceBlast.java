@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.Marker;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -30,12 +30,26 @@ import net.neoforged.neoforge.common.Tags;
  * obstacle destruction (C4/Thermite), sympathetic charge detonation, noise alerts, and horde thinning.
  */
 public final class OrdnanceBlast {
+    /** Identifies who triggered/placed an ordnance item so offline/cross-dimension placers never bypass block protection. */
+    public record OrdnanceOwner(@Nullable UUID uuid, boolean playerPlaced) {
+        public static final OrdnanceOwner NONE = new OrdnanceOwner(null, false);
+
+        public static OrdnanceOwner of(@Nullable Entity entity) {
+            return entity == null ? NONE : new OrdnanceOwner(entity.getUUID(), entity instanceof Player);
+        }
+
+        public @Nullable Entity resolve(ServerLevel level) {
+            return uuid == null ? null : level.getEntity(uuid);
+        }
+    }
+
     private OrdnanceBlast() {}
 
     /** Deals cover-occluded blast/shrapnel damage, shatters glass, arms nearby charges, and posts noise/horde events. */
     public static void detonateShrapnel(
-            ServerLevel level, @Nullable Entity attacker, Vec3 center, double radius, float maxDamage,
+            ServerLevel level, OrdnanceOwner owner, Vec3 center, double radius, float maxDamage,
             double glassRadius, ResourceKey<DamageType> damageType, float noiseLoudness, ResourceLocation kind) {
+        Entity attacker = owner.resolve(level);
         if (radius > 0.0 && maxDamage > 0.0F) {
             AABB area = new AABB(center, center).inflate(radius);
             double rSq = radius * radius;
@@ -58,7 +72,7 @@ public final class OrdnanceBlast {
         }
 
         if (glassRadius > 0.0) {
-            shatterGlass(level, attacker, center, glassRadius);
+            shatterGlass(level, owner, center, glassRadius);
         }
         armNearbyCharges(level, center, Math.min(radius, 3.5));
 
@@ -70,10 +84,11 @@ public final class OrdnanceBlast {
     }
 
     /** Breaks {@code #apoc:breakable} obstacles and glass within {@code radius} (never bedrock or security blocks). */
-    public static void breakBreakables(ServerLevel level, @Nullable Entity attacker, Vec3 center, double radius) {
+    public static void breakBreakables(ServerLevel level, OrdnanceOwner owner, Vec3 center, double radius) {
         int r = Mth.ceil(radius);
         double rSq = radius * radius;
         BlockPos origin = BlockPos.containing(center);
+        Entity actor = owner.resolve(level);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-r, -r, -r), origin.offset(r, r, r))) {
             if (Vec3.atCenterOf(pos).distanceToSqr(center) > rSq) continue;
             BlockState state = level.getBlockState(pos);
@@ -82,32 +97,45 @@ public final class OrdnanceBlast {
                     && !state.is(Tags.Blocks.GLASS_PANES)) {
                 continue;
             }
-            if (!canModifyBlock(level, attacker, pos, state)) continue;
-            level.destroyBlock(pos, false, attacker);
+            if (!canModifyBlock(level, owner, pos, state)) continue;
+            level.destroyBlock(pos, false, actor);
         }
     }
 
     /** Shatters fragile glass blocks and glass panes within {@code radius}. */
-    public static void shatterGlass(ServerLevel level, @Nullable Entity attacker, Vec3 center, double radius) {
+    public static void shatterGlass(ServerLevel level, OrdnanceOwner owner, Vec3 center, double radius) {
         int r = Mth.ceil(radius);
         double rSq = radius * radius;
         BlockPos origin = BlockPos.containing(center);
+        Entity actor = owner.resolve(level);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-r, -r, -r), origin.offset(r, r, r))) {
             if (Vec3.atCenterOf(pos).distanceToSqr(center) > rSq) continue;
             BlockState state = level.getBlockState(pos);
             if (!state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)) continue;
-            if (!canModifyBlock(level, attacker, pos, state)) continue;
-            level.destroyBlock(pos, false, attacker);
+            if (!canModifyBlock(level, owner, pos, state)) continue;
+            level.destroyBlock(pos, false, actor);
         }
     }
 
     /** Checks destructibility and block-modification hooks before an ordnance effect removes a block. */
     public static boolean canModifyBlock(
-            ServerLevel level, @Nullable Entity attacker, BlockPos pos, BlockState state) {
+            ServerLevel level, OrdnanceOwner owner, BlockPos pos, BlockState state) {
         if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) return false;
-        if (attacker instanceof ServerPlayer sp) {
+        Entity attacker = owner.resolve(level);
+        if (owner.playerPlaced()) {
+            // If a player placed/threw this ordnance and is now offline or in another dimension, refuse block edits
+            // so Ark/protected zones cannot be bypassed via delayed detonation or chunk unload.
+            if (!(attacker instanceof ServerPlayer sp)
+                    || sp.level() != level
+                    || sp.hasDisconnected()
+                    || sp.server.getPlayerList().getPlayer(sp.getUUID()) != sp) {
+                return false;
+            }
             if (!level.mayInteract(sp, pos)) return false;
             return !CommonHooks.fireBlockBreak(level, sp.gameMode.getGameModeForPlayer(), sp, pos, state).isCanceled();
+        }
+        if (attacker instanceof LivingEntity living && !CommonHooks.canEntityDestroy(level, pos, living)) {
+            return false;
         }
         return true;
     }

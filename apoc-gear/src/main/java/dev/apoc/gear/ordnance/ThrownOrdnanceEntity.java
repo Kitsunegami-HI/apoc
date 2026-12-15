@@ -2,6 +2,7 @@ package dev.apoc.gear.ordnance;
 
 import java.util.Comparator;
 import java.util.Optional;
+import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ItemSupplier;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
@@ -37,16 +39,57 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
             ThrownOrdnanceEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Boolean> DATA_BURNING = SynchedEntityData.defineId(
             ThrownOrdnanceEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_SETTLED = SynchedEntityData.defineId(
+            ThrownOrdnanceEntity.class, EntityDataSerializers.BOOLEAN);
     private static final int THERMITE_BURN_TICKS = 200;
 
     private int ageTicks;
     private int fuseTicks = 80;
     private int burningTicks;
     private boolean fromTrap;
-    private boolean settled;
+    private @Nullable UUID recordedOwnerUuid;
+    private boolean playerPlaced;
 
     public ThrownOrdnanceEntity(EntityType<? extends ThrownOrdnanceEntity> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected double getDefaultGravity() {
+        return 0.045;
+    }
+
+    @Override
+    public void setOwner(@Nullable Entity owner) {
+        super.setOwner(owner);
+        if (owner != null) {
+            this.recordedOwnerUuid = owner.getUUID();
+            this.playerPlaced = owner instanceof Player;
+        }
+    }
+
+    public void setOwnerInfo(OrdnanceBlast.OrdnanceOwner ownerInfo) {
+        this.recordedOwnerUuid = ownerInfo.uuid();
+        this.playerPlaced = ownerInfo.playerPlaced();
+        if (level() instanceof ServerLevel serverLevel && ownerInfo.uuid() != null) {
+            super.setOwner(ownerInfo.resolve(serverLevel));
+        }
+    }
+
+    public OrdnanceBlast.OrdnanceOwner ownerInfo() {
+        Entity current = getOwner();
+        if (current != null) {
+            return OrdnanceBlast.OrdnanceOwner.of(current);
+        }
+        return new OrdnanceBlast.OrdnanceOwner(recordedOwnerUuid, playerPlaced);
+    }
+
+    public boolean isSettled() {
+        return this.entityData.get(DATA_SETTLED);
+    }
+
+    private void setSettled(boolean settled) {
+        this.entityData.set(DATA_SETTLED, settled);
     }
 
     public void setItem(ItemStack stack) {
@@ -79,6 +122,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_ITEM_STACK, ItemStack.EMPTY);
         builder.define(DATA_BURNING, false);
+        builder.define(DATA_SETTLED, false);
     }
 
     @Override
@@ -100,7 +144,8 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         Vec3 vel = getDeltaMovement();
         Vec3 pos = position();
 
-        if (!settled && level() instanceof ServerLevel serverLevel) {
+        boolean settledNow = isSettled();
+        if (!settledNow && level() instanceof ServerLevel serverLevel) {
             HitResult hit = traceStep(serverLevel, pos, vel);
             if (hit != null) {
                 if (handleImpact(serverLevel, spec, hit, vel)) {
@@ -109,7 +154,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
             } else {
                 advanceMotion(pos, vel);
             }
-        } else if (!settled) {
+        } else if (!settledNow) {
             advanceMotion(pos, vel);
         }
 
@@ -124,7 +169,8 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     private void advanceMotion(Vec3 pos, Vec3 vel) {
         Vec3 nextPos = pos.add(vel);
         setPos(nextPos.x, nextPos.y, nextPos.z);
-        Vec3 nextVel = vel.scale(0.985).add(0.0, -0.045, 0.0);
+        double drag = isInWater() ? 0.8 : 0.99;
+        Vec3 nextVel = vel.scale(drag).add(0.0, -getGravity(), 0.0);
         setDeltaMovement(nextVel);
         double horiz = Math.hypot(nextVel.x, nextVel.z);
         if (horiz > 1.0e-4) {
@@ -135,12 +181,13 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     private boolean handleImpact(ServerLevel level, OrdnanceSpec spec, HitResult hit, Vec3 vel) {
         Vec3 at = hit.getLocation();
         Entity owner = getOwner();
+        OrdnanceBlast.OrdnanceOwner ownerInfo = ownerInfo();
 
         if (spec.isIncendiaryPool()) {
             Vec3 burstAt = hit instanceof BlockHitResult bh
                     ? at.add(Vec3.atLowerCornerOf(bh.getDirection().getNormal()).scale(0.15))
                     : at;
-            ThrowableOrdnanceItem.shatterMolotov(level, owner, burstAt);
+            ThrowableOrdnanceItem.shatterMolotov(level, ownerInfo, burstAt);
             discard();
             return true;
         }
@@ -177,7 +224,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
 
             if (blockHit.getDirection().getAxis().isVertical() && normal.y > 0 && bounced.length() < 0.08) {
                 setDeltaMovement(Vec3.ZERO);
-                settled = true;
+                setSettled(true);
             } else {
                 setDeltaMovement(bounced);
                 if (vel.length() > 0.18) {
@@ -192,14 +239,14 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     private void triggerFuse(ServerLevel level, OrdnanceSpec spec) {
         Vec3 center = position().add(0.0, 0.15, 0.0);
         if (spec.isIncendiaryPool()) {
-            ThrowableOrdnanceItem.shatterMolotov(level, getOwner(), center);
+            ThrowableOrdnanceItem.shatterMolotov(level, ownerInfo(), center);
             discard();
             return;
         }
         if (spec.isThermite()) {
             this.entityData.set(DATA_BURNING, true);
             this.burningTicks = 1;
-            this.settled = true;
+            setSettled(true);
             setDeltaMovement(Vec3.ZERO);
             level.playSound(null, center.x, center.y, center.z,
                     SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.4F, 0.85F);
@@ -212,7 +259,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
 
     private void detonateExplosive(ServerLevel level, OrdnanceSpec spec, Vec3 center) {
         OrdnanceBlast.detonateShrapnel(
-                level, getOwner(), center, spec.radius, spec.maxDamage, spec.glassRadius,
+                level, ownerInfo(), center, spec.radius, spec.maxDamage, spec.glassRadius,
                 OrdnanceDamage.SHRAPNEL_BLAST, spec.noiseLoudness, spec.noiseKind);
     }
 
@@ -245,7 +292,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
             }
         }
         if ((burningTicks - 1) % 25 == 0) {
-            OrdnanceBlast.breakBreakables(serverLevel, getOwner(), center, 1.8);
+            OrdnanceBlast.breakBreakables(serverLevel, ownerInfo(), center, 1.8);
             serverLevel.playSound(null, center.x, center.y, center.z,
                     SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.4F);
         }
@@ -308,7 +355,9 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         tag.putInt("FuseTicks", fuseTicks);
         tag.putInt("BurningTicks", burningTicks);
         tag.putBoolean("FromTrap", fromTrap);
-        tag.putBoolean("Settled", settled);
+        tag.putBoolean("Settled", isSettled());
+        if (recordedOwnerUuid != null) tag.putUUID("RecordedOwner", recordedOwnerUuid);
+        tag.putBoolean("PlayerPlaced", playerPlaced);
     }
 
     @Override
@@ -321,7 +370,10 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         fuseTicks = Math.max(1, tag.getInt("FuseTicks"));
         burningTicks = tag.getInt("BurningTicks");
         fromTrap = tag.getBoolean("FromTrap");
-        settled = tag.getBoolean("Settled");
+        setSettled(tag.getBoolean("Settled"));
+        if (tag.hasUUID("RecordedOwner")) recordedOwnerUuid = tag.getUUID("RecordedOwner");
+        else if (tag.hasUUID("Owner")) recordedOwnerUuid = tag.getUUID("Owner");
+        playerPlaced = tag.contains("PlayerPlaced") ? tag.getBoolean("PlayerPlaced") : recordedOwnerUuid != null;
         this.entityData.set(DATA_BURNING, burningTicks > 0);
     }
 }

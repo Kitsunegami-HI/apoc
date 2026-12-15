@@ -10,6 +10,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import net.minecraft.Util;
+import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
 /** Verifies every Batch 1 tactical ordnance item/block ships icons, 3D models, blockstates, loot tables, damage types, and lang keys. */
@@ -47,6 +49,20 @@ class OrdnanceAssetsTest {
                 "claymore", "tripwire_wire", "tripwire_stake_neg", "tripwire_stake_pos", "tripwire_mount")) {
             assertNotNull(resource("/assets/apoc_gear/models/block/" + m + ".json"), "missing block model: " + m);
         }
+
+        // Regression guard (Item 13): axis=x stakes must use y=270 so neg maps to -X (west) and pos maps to +X (east).
+        JsonObject tripwireState = json("/assets/apoc_gear/blockstates/tripwire_trap.json");
+        int xStakesAt270 = 0;
+        for (var elem : tripwireState.getAsJsonArray("multipart")) {
+            JsonObject part = elem.getAsJsonObject();
+            JsonObject when = part.getAsJsonObject("when");
+            if ("x".equals(when.get("axis").getAsString()) && (when.has("neg") || when.has("pos"))) {
+                assertEquals(270, part.getAsJsonObject("apply").get("y").getAsInt(),
+                        "axis=x end stake must rotate 270 degrees");
+                xStakesAt270++;
+            }
+        }
+        assertEquals(2, xStakesAt270);
     }
 
     @Test
@@ -58,10 +74,11 @@ class OrdnanceAssetsTest {
         assertTrue(zh.has("itemGroup.apoc_gear.ordnance"));
 
         for (String id : ITEMS) {
+            String descKey = Util.makeDescriptionId("item", ResourceLocation.fromNamespaceAndPath("apoc_gear", id)) + ".desc";
             assertTrue(en.has("item.apoc_gear." + id), "en_us missing item: " + id);
             assertTrue(zh.has("item.apoc_gear." + id), "zh_cn missing item: " + id);
-            assertTrue(en.has("item.apoc_gear." + id + ".desc"), "en_us missing desc: " + id);
-            assertTrue(zh.has("item.apoc_gear." + id + ".desc"), "zh_cn missing desc: " + id);
+            assertTrue(en.has(descKey), "en_us missing desc: " + descKey);
+            assertTrue(zh.has(descKey), "zh_cn missing desc: " + descKey);
         }
         for (String id : BLOCKS) {
             assertTrue(en.has("block.apoc_gear." + id), "en_us missing block: " + id);

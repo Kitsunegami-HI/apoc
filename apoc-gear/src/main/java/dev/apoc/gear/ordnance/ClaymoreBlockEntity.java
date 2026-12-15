@@ -25,6 +25,7 @@ public class ClaymoreBlockEntity extends BlockEntity {
     static final double TRIGGER_RANGE = 4.5;
 
     private @Nullable UUID owner;
+    private boolean playerPlaced;
     private int armingTicks = 30;
     private int triggerCountdown = -1;
     private int scanCooldown = 0;
@@ -34,15 +35,20 @@ public class ClaymoreBlockEntity extends BlockEntity {
         super(Ordnance.CLAYMORE_BE.get(), pos, state);
     }
 
-    public void setOwner(@Nullable UUID owner) {
+    public void setOwner(OrdnanceBlast.OrdnanceOwner ownerInfo) {
         if (this.owner != null && level != null && !level.isClientSide) {
             ActiveCharges.untrack(this.owner, level, worldPosition);
         }
-        this.owner = owner;
+        this.owner = ownerInfo.uuid();
+        this.playerPlaced = ownerInfo.playerPlaced();
         if (this.owner != null && level != null && !level.isClientSide) {
             ActiveCharges.track(this.owner, level, worldPosition);
         }
         setChanged();
+    }
+
+    public OrdnanceBlast.OrdnanceOwner ownerInfo() {
+        return new OrdnanceBlast.OrdnanceOwner(owner, playerPlaced);
     }
 
     public @Nullable UUID owner() {
@@ -51,6 +57,10 @@ public class ClaymoreBlockEntity extends BlockEntity {
 
     public boolean isArmed() {
         return armingTicks <= 0;
+    }
+
+    public boolean isTriggered() {
+        return triggerCountdown >= 0 || detonated;
     }
 
     public void markDetonated() {
@@ -86,10 +96,11 @@ public class ClaymoreBlockEntity extends BlockEntity {
 
         if (be.triggerCountdown >= 0) {
             be.triggerCountdown--;
+            be.setChanged();
             if (be.triggerCountdown <= 0) {
                 be.detonated = true;
                 if (state.getBlock() instanceof ClaymoreBlock claymore) {
-                    claymore.detonate(serverLevel, pos, state, be.owner);
+                    claymore.detonate(serverLevel, pos, state, be.ownerInfo());
                 }
             }
             return;
@@ -97,9 +108,9 @@ public class ClaymoreBlockEntity extends BlockEntity {
 
         if (be.armingTicks > 0) {
             be.armingTicks--;
+            be.setChanged();
             if (be.armingTicks == 0) {
                 serverLevel.playSound(null, pos, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5F, 1.9F);
-                be.setChanged();
             }
             return;
         }
@@ -136,6 +147,7 @@ public class ClaymoreBlockEntity extends BlockEntity {
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         if (owner != null) tag.putUUID("Owner", owner);
+        tag.putBoolean("PlayerPlaced", playerPlaced);
         tag.putInt("ArmingTicks", armingTicks);
         tag.putInt("TriggerCountdown", triggerCountdown);
     }
@@ -144,6 +156,7 @@ public class ClaymoreBlockEntity extends BlockEntity {
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
         owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
+        playerPlaced = tag.contains("PlayerPlaced") ? tag.getBoolean("PlayerPlaced") : owner != null;
         armingTicks = tag.contains("ArmingTicks") ? tag.getInt("ArmingTicks") : 0;
         triggerCountdown = tag.contains("TriggerCountdown") ? tag.getInt("TriggerCountdown") : -1;
     }

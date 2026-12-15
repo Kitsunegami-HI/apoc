@@ -126,7 +126,7 @@ public final class C2ChargeBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && placer != null && level.getBlockEntity(pos) instanceof PlacedChargeBlockEntity be) {
-            be.setOwner(placer.getUUID());
+            be.setOwner(OrdnanceBlast.OrdnanceOwner.of(placer));
         }
     }
 
@@ -194,11 +194,11 @@ public final class C2ChargeBlock extends BaseEntityBlock {
         }
     }
 
-    public void detonate(ServerLevel level, BlockPos pos, BlockState state, @Nullable UUID ownerUuid) {
+    public void detonate(ServerLevel level, BlockPos pos, BlockState state, OrdnanceBlast.OrdnanceOwner owner) {
         Direction outward = state.getValue(FACING);
         Direction breachDir = outward.getOpposite();
         BlockPos doorPos = pos.relative(breachDir);
-        Entity attacker = OrdnanceBlast.resolveOwner(level, ownerUuid);
+        Entity attacker = owner.resolve(level);
 
         // Remove the charge block before breaking the attached door so neighbor checks never drop a duplicate item.
         level.removeBlock(pos, false);
@@ -206,7 +206,7 @@ public final class C2ChargeBlock extends BaseEntityBlock {
         Set<BlockPos> toBreak = collectBreachTargets(level, doorPos);
         for (BlockPos targetPos : toBreak) {
             BlockState targetState = level.getBlockState(targetPos);
-            if (OrdnanceBlast.canModifyBlock(level, attacker, targetPos, targetState)) {
+            if (OrdnanceBlast.canModifyBlock(level, owner, targetPos, targetState)) {
                 level.destroyBlock(targetPos, false, attacker);
             }
         }
@@ -245,7 +245,6 @@ public final class C2ChargeBlock extends BaseEntityBlock {
             }
         }
 
-        OrdnanceBlast.shatterGlass(level, attacker, breachOrigin, 2.5);
         OrdnanceBlast.armNearbyCharges(level, breachOrigin, 2.5);
 
         level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, breachOrigin.x, breachOrigin.y, breachOrigin.z, 1, 0, 0, 0, 0);

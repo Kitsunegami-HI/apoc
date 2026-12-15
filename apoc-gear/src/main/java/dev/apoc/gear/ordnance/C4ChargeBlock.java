@@ -106,7 +106,7 @@ public final class C4ChargeBlock extends BaseEntityBlock {
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         if (!level.isClientSide && placer != null && level.getBlockEntity(pos) instanceof PlacedChargeBlockEntity be) {
-            be.setOwner(placer.getUUID());
+            be.setOwner(OrdnanceBlast.OrdnanceOwner.of(placer));
         }
     }
 
@@ -171,13 +171,12 @@ public final class C4ChargeBlock extends BaseEntityBlock {
         }
     }
 
-    public void detonate(ServerLevel level, BlockPos pos, BlockState state, @Nullable UUID ownerUuid) {
-        Entity attacker = OrdnanceBlast.resolveOwner(level, ownerUuid);
+    public void detonate(ServerLevel level, BlockPos pos, BlockState state, OrdnanceBlast.OrdnanceOwner owner) {
         level.removeBlock(pos, false);
         Vec3 center = Vec3.atCenterOf(pos);
-        OrdnanceBlast.breakBreakables(level, attacker, center, 3.5);
+        OrdnanceBlast.breakBreakables(level, owner, center, 3.5);
         OrdnanceBlast.detonateShrapnel(
-                level, attacker, center, 7.0, 46.0F, 4.5,
+                level, owner, center, 7.0, 46.0F, 0.0,
                 OrdnanceDamage.HIGH_EXPLOSIVE, 85.0F, ApocGear.id("c4_charge"));
     }
 

@@ -102,7 +102,7 @@
   "apoc_gear.worn.takes_filters": "装滤芯挡浊气：耐久就是滤芯，用完了就不挡，要换",
   "itemGroup.apoc_gear.ordnance": "战术道具",
   "item.apoc_gear.m67_grenade": "M67 破片手雷",
-  "item.apoc_gear.m67_grenade.desc": "橄榄绿钢壳“圆苹果” · 标准 4 秒引信，6 格破片杀伤半径；按住蓄力投掷，潜行可低抛滚雷。",
+  "item.apoc_gear.m67_grenade.desc": "橄榄绿钢壳“圆苹果” · 标准 4 秒引信，6 格破片杀伤半径；按住蓄力投远（松手脱手开始计引信），潜行可低抛滚雷。",
   "item.apoc_gear.f1_grenade": "F-1“柠檬”防御手雷",
   "item.apoc_gear.f1_grenade.desc": "铸铁菠萝纹壳配 UZRGM 引信 · 经典苏式防御雷；抛距较近，8 格超大重破片覆盖范围。",
   "item.apoc_gear.rgd5_grenade": "RGD-5 进攻手雷",
