@@ -313,8 +313,8 @@ public final class FerryBerthTests {
 
     /**
      * Everyone on the berth goes to the camp, a block each, but not one who has stepped off it, nor one who may not; nor
-     * one who has left their seat before it has got there: stepped out, been teleported, died or logged out and in again.
-     * Nobody else sends the ferry off meanwhile, nor before it is back.
+     * one who has left their seat before it has got there: been got out of it, been teleported, died or logged out and in
+     * again. One who crouches as it leaves goes all the same. Nobody else sends the ferry off meanwhile, nor before it is back.
      */
     @GameTest(template = ROOM, batch = CAMP, timeoutTicks = TIMEOUT)
     public static void everyoneOnTheBerthGoesToTheCamp(GameTestHelper h) {
@@ -346,6 +346,7 @@ public final class FerryBerthTests {
                     h.assertTrue(LANDED.isEmpty() && berthed(h).orElseThrow().leaves() == FerryFlight.STAYS, "it left early");
                     BlockPos off = berth(h).pos().offset(0, 0, 5);
                     staying.getFirst().teleportTo(off.getX() + 0.5, off.getY(), off.getZ() + 0.5);
+                    going.getFirst().setShiftKeyDown(true);
                 })
                 .thenWaitUntil(() -> areSeated(h, Stream.concat(going.stream(), leaving.stream()).toList()))
                 .thenExecute(() -> {
