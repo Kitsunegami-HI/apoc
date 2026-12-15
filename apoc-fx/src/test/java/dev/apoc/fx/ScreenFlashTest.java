@@ -75,6 +75,16 @@ class ScreenFlashTest {
         FlashState.Sample extended = state.sample(40.5);
         assertEquals(0, extended.stage(), "re-flashing while blinded must stay pitch black");
         assertEquals(1f, extended.blackness(), 1e-6);
+
+        // Even late in recovery (below 20% blackout, e.g. ~7% blackness), a second hit must NOT replay impact.
+        FlashState late = new FlashState();
+        late.trigger(ScreenFlash.of(ORIGIN, 1f, 0, 6), 0.0, false, 0.2f);
+        FlashState.Sample tail = late.sample(11.0);
+        assertTrue(tail.active() && tail.blackness() > 0f && tail.blackness() < 0.2f,
+                "precondition: expected tail blackness in (0, 0.2), got " + tail.blackness());
+        late.trigger(ScreenFlash.blind(ORIGIN, 20, 20), 11.0, false, 0.4f);
+        assertEquals(0, late.sample(11.5).stage(), "late-recovery re-flash must never replay bright impact");
+        assertTrue(late.sample(11.5).blackness() >= tail.blackness(), "must stay monotonic/dark");
     }
 
     @Test
@@ -84,6 +94,14 @@ class ScreenFlashTest {
         assertEquals(0, accessible.sample(1.0).stage());
         assertTrue(accessible.sample(3.0).blackness() > 0f && accessible.sample(3.0).blackness() < 1f);
         assertEquals(1f, accessible.sample(6.0).blackness(), 1e-6);
+
+        // Mid smooth-darkening (hideLightningFlash) hit by a weaker flash must NEVER weaken the 1.0 target!
+        FlashState mid = new FlashState();
+        mid.trigger(ScreenFlash.blind(ORIGIN, 20, 20), 0.0, true, 0.5f);
+        assertTrue(mid.sample(1.5).blackness() < 0.2f);
+        mid.trigger(ScreenFlash.of(ORIGIN, 0.2f, 5, 10), 1.5, true, 0.6f);
+        assertEquals(0, mid.sample(2.0).stage());
+        assertEquals(1f, mid.sample(6.5).blackness(), 1e-6, "weak follow-up must keep original 1.0 blackout");
 
         FlashState glancing = new FlashState();
         glancing.trigger(ScreenFlash.of(ORIGIN, 0.35f, 10, 20), 0.0, false, 0.5f);

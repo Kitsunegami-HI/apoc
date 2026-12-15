@@ -223,6 +223,51 @@ public final class FxPayloads {
         }
     }
 
+    /** A world-space volumetric smoke or chemical cloud synced from {@link dev.apoc.fx.Smokes}. */
+    public record AddSmoke(
+            int id, double x, double y, double z, float radius, float height, int color,
+            float density, float seed, int durationTicks, int elapsedTicks) implements CustomPacketPayload {
+        public static final Type<AddSmoke> TYPE = new Type<>(ApocFx.id("add_smoke"));
+        public static final StreamCodec<ByteBuf, AddSmoke> STREAM_CODEC = StreamCodec.of(AddSmoke::write, AddSmoke::read);
+
+        private static void write(ByteBuf buf, AddSmoke p) {
+            VarInt.write(buf, p.id);
+            buf.writeDouble(p.x);
+            buf.writeDouble(p.y);
+            buf.writeDouble(p.z);
+            buf.writeFloat(p.radius);
+            buf.writeFloat(p.height);
+            buf.writeInt(p.color);
+            buf.writeFloat(p.density);
+            buf.writeFloat(p.seed);
+            VarInt.write(buf, p.durationTicks);
+            VarInt.write(buf, p.elapsedTicks);
+        }
+
+        private static AddSmoke read(ByteBuf buf) {
+            return new AddSmoke(
+                    VarInt.read(buf), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                    buf.readFloat(), buf.readFloat(), buf.readInt(),
+                    buf.readFloat(), buf.readFloat(), VarInt.read(buf), VarInt.read(buf));
+        }
+
+        @Override
+        public Type<AddSmoke> type() {
+            return TYPE;
+        }
+    }
+
+    /** Removes a synced smoke cloud early by server id. */
+    public record RemoveSmoke(int id) implements CustomPacketPayload {
+        public static final Type<RemoveSmoke> TYPE = new Type<>(ApocFx.id("remove_smoke"));
+        public static final StreamCodec<ByteBuf, RemoveSmoke> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(RemoveSmoke::new, RemoveSmoke::id);
+
+        @Override
+        public Type<RemoveSmoke> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Sends {@code payload} to those of {@code players} whose client has the channel; returns how many. A connection
      * without it (a vanilla client, a test's mock player) must not be sent the payload at all: that throws.
@@ -260,5 +305,9 @@ public final class FxPayloads {
                 () -> FxClient.atmosphereStrength(p.source(), p.strength(), p.ticks(), p.options().orElse(null))));
         r.playToClient(ClearAtmosphere.TYPE, ClearAtmosphere.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
                 () -> FxClient.clearAtmosphere(p.source().orElse(null), p.ticks())));
+        r.playToClient(AddSmoke.TYPE, AddSmoke.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.addSmoke(
+                p.id(), p.x(), p.y(), p.z(), p.radius(), p.height(), p.color(),
+                p.density(), p.seed(), p.durationTicks(), p.elapsedTicks())));
+        r.playToClient(RemoveSmoke.TYPE, RemoveSmoke.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.removeSmoke(p.id())));
     }
 }

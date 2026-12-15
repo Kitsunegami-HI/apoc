@@ -39,7 +39,7 @@ final class TacticalFxScenes {
 
     static void clear() {
         CLOUDS.clear();
-        home(6000);
+        SmokeClouds.clear();
     }
 
     private static void holdFlash(float age) {

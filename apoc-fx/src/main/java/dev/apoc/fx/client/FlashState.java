@@ -29,41 +29,64 @@ public final class FlashState {
     private int fadeTicks;
     private float seed;
 
-    /** Triggers or smoothly extends an active flash. */
+    /** Triggers or smoothly extends an active flash without ever replaying bright impact beats mid-blindness. */
     public void trigger(ScreenFlash incoming, double now, boolean hideLightningFlash, float nextSeed) {
         if (incoming.strength() <= 0f) return;
 
-        // If already mid-impact (age < IMPACT_TICKS), finish this single impact cleanly and extend blackout only.
-        if (active && playImpact && now >= startTick && (now - startTick) < ScreenFlash.IMPACT_TICKS) {
-            double remFromInEnd = Math.max(0.0, (startTick + inTicks + holdTicks) - (startTick + inTicks));
-            double extraHold = Math.max(0.0, (now + incoming.holdTicks()) - (startTick + inTicks));
-            this.targetBlackness = Math.max(this.targetBlackness, incoming.strength());
-            this.holdTicks = (int) Math.ceil(Math.max(remFromInEnd, extraHold));
-            this.fadeTicks = Math.max(this.fadeTicks, incoming.fadeTicks());
-            return;
-        }
-
         Sample current = sample(now);
-        float curB = current.active() ? current.blackness() : 0f;
-        int remHold = 0;
-        int remFade = 0;
         if (current.active()) {
-            double holdEnd = startTick + inTicks + holdTicks;
+            double inEnd = startTick + inTicks;
+            if (playImpact && now >= startTick && now < inEnd) {
+                // Mid-impact: let the single monochrome sequence finish cleanly and extend blackout only.
+                this.targetBlackness = Math.max(this.targetBlackness, incoming.strength());
+                this.holdTicks = Math.max(this.holdTicks, incoming.holdTicks());
+                this.fadeTicks = Math.max(this.fadeTicks, incoming.fadeTicks());
+                return;
+            }
+
+            if (!playImpact && now >= startTick && now < inEnd) {
+                // Mid smooth darkening (e.g. hideLightningFlash or glancing hit): never downgrade target darkness.
+                if (incoming.strength() <= this.targetBlackness) {
+                    this.holdTicks = Math.max(this.holdTicks, incoming.holdTicks());
+                    this.fadeTicks = Math.max(this.fadeTicks, incoming.fadeTicks());
+                    return;
+                }
+                float curB = current.blackness();
+                this.source = null;
+                this.startTick = now;
+                this.startBlackness = curB;
+                this.targetBlackness = incoming.strength();
+                this.inTicks = curB >= this.targetBlackness ? 0 : ScreenFlash.MIN_FADE;
+                this.holdTicks = Math.max(this.holdTicks, incoming.holdTicks());
+                this.fadeTicks = Math.max(this.fadeTicks, incoming.fadeTicks());
+                return;
+            }
+
+            // Hold or any stage of recovery (even down near clear): extend darkness cleanly, never replay impact.
+            float curB = current.blackness();
+            int remHold = 0;
+            int remFade = 0;
+            double holdEnd = inEnd + holdTicks;
             double fadeEnd = holdEnd + fadeTicks;
             if (now < holdEnd) {
-                remHold = (int) Math.ceil(holdEnd - Math.max(now, startTick + inTicks));
+                remHold = (int) Math.ceil(holdEnd - Math.max(now, inEnd));
                 remFade = fadeTicks;
             } else if (now < fadeEnd) {
                 remFade = (int) Math.ceil(fadeEnd - now);
             }
+
+            this.playImpact = false;
+            this.source = null;
+            this.startTick = now;
+            this.startBlackness = curB;
+            this.targetBlackness = Math.max(curB, incoming.strength());
+            this.inTicks = curB >= this.targetBlackness ? 0 : ScreenFlash.MIN_FADE;
+            this.holdTicks = Math.max(remHold, incoming.holdTicks());
+            this.fadeTicks = Math.max(remFade, incoming.fadeTicks());
+            return;
         }
 
-        // Do not replay the bright impact beats if the player is already substantially darkened (>= 20% blackout),
-        // when reduced lightning flashing is enabled, or on a glancing low-strength flash.
-        boolean suppressImpact = (current.active() && curB >= 0.2f)
-                || hideLightningFlash
-                || incoming.strength() < ScreenFlash.IMPACT_THRESHOLD;
-
+        boolean suppressImpact = hideLightningFlash || incoming.strength() < ScreenFlash.IMPACT_THRESHOLD;
         this.active = true;
         this.startTick = now;
         this.seed = nextSeed;
@@ -79,11 +102,11 @@ public final class FlashState {
         } else {
             this.playImpact = false;
             this.source = null;
-            this.startBlackness = curB;
-            this.targetBlackness = Math.max(curB, incoming.strength());
-            this.inTicks = curB >= this.targetBlackness ? 0 : ScreenFlash.MIN_FADE;
-            this.holdTicks = Math.max(remHold, incoming.holdTicks());
-            this.fadeTicks = Math.max(remFade, incoming.fadeTicks());
+            this.startBlackness = 0f;
+            this.targetBlackness = incoming.strength();
+            this.inTicks = ScreenFlash.MIN_FADE;
+            this.holdTicks = incoming.holdTicks();
+            this.fadeTicks = incoming.fadeTicks();
         }
     }
 

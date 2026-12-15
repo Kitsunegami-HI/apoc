@@ -6,6 +6,7 @@ import dev.apoc.fx.ScreenCover;
 import dev.apoc.fx.client.atmosphere.AtmosphereClient;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import dev.apoc.fx.client.light.LocalLights;
+import dev.apoc.fx.client.smoke.SmokeClouds;
 import dev.apoc.fx.client.view.Views;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -57,6 +58,7 @@ public final class FxClientEvents {
         if (mc.level != null && !mc.isPaused()) {
             Malaise.tick();
             Views.tick();
+            SmokeClouds.tick();
         }
         Dissolves.tick();
         if (mc.player != null && mc.player.isDeadOrDying()) CameraDirector.stop();
@@ -82,6 +84,7 @@ public final class FxClientEvents {
         FxClient.reset();
         AtmosphereClient.reset();
         Dissolves.clear();
+        SmokeClouds.clear();
         LocalLights.reset();
         Views.reset();
         CameraView.restore();
@@ -95,6 +98,7 @@ public final class FxClientEvents {
     static void loggingIn(ClientPlayerNetworkEvent.LoggingIn event) {
         FxClient.reset();
         AtmosphereClient.reset();
+        SmokeClouds.clear();
         LocalLights.reset();
         CameraView.restore();
     }

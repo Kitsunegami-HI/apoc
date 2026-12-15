@@ -6,7 +6,10 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat;
+import dev.apoc.fx.client.FxClock;
 import dev.apoc.fx.client.atmosphere.AtmosphereRenderer;
+import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
+import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -33,40 +36,120 @@ public final class SmokeClouds {
         void collect(float partialTick, Consumer<SmokeCloud> clouds);
     }
 
-    /** Maximum clouds drawn per frame, prioritized nearest first and rendered back-to-front. */
-    static final int MOST = 16;
+    /** Normalized radius &amp; density multiplier along a synced smoke cloud's grow-hold-fade envelope. */
+    public record EnvelopeSample(float radiusScale, float densityScale) {}
+
+    private record Synced(
+            int id, Vec3 center, float radius, float height, int color,
+            float density, float seed, double startTick, int durationTicks) {}
 
     private record Shown(SmokeCloud cloud, float strength, double distance) {}
 
+    /** Maximum clouds drawn per frame, prioritized nearest first and rendered back-to-front. */
+    static final int MOST = 16;
+
     private static final List<Source> SOURCES = new CopyOnWriteArrayList<>();
+    private static final Int2ObjectMap<Synced> SYNCED = new Int2ObjectOpenHashMap<>();
+    private static final List<SmokeCloud> CANDIDATES = new ArrayList<>();
     private static final List<Shown> SHOWN = new ArrayList<>();
+    private static boolean prepared;
 
     private SmokeClouds() {}
 
-    /** Registers a persistent cloud source when the client mod initializes. */
+    /** Registers a persistent client cloud source when the mod initializes. */
     public static void register(Source source) {
         SOURCES.add(source);
     }
 
-    /** Removes a cloud source (for development scenes). */
+    /** Removes a client cloud source (for development scenes). */
     public static void unregister(Source source) {
         SOURCES.remove(source);
     }
 
-    /** Before each frame: gathers active clouds within sight range. */
-    public static boolean frame() {
+    /** Adds or updates a server-synced smoke cloud timeline. */
+    public static void addSynced(
+            int id, Vec3 center, float radius, float height, int color,
+            float density, float seed, int durationTicks, int elapsedTicks) {
+        if (durationTicks <= 0 || !new SmokeCloud(center, radius, height, color & 0xFFFFFF, density, 0f, seed).sound()) {
+            return;
+        }
+        double start = FxClock.now() - Math.max(0, elapsedTicks);
+        SYNCED.put(id, new Synced(id, center, radius, height, color & 0xFFFFFF, density, seed, start, durationTicks));
+    }
+
+    /** Removes a server-synced smoke cloud early. */
+    public static void removeSynced(int id) {
+        SYNCED.remove(id);
+    }
+
+    /** Drops expired synced clouds on client tick. */
+    public static void tick() {
+        if (SYNCED.isEmpty()) return;
+        double now = FxClock.now();
+        SYNCED.values().removeIf(s -> (now - s.startTick) >= s.durationTicks);
+    }
+
+    /** Clears all server-synced smoke clouds (e.g. dimension change or logout). */
+    public static void clear() {
+        SYNCED.clear();
+        CANDIDATES.clear();
         SHOWN.clear();
+        prepared = false;
+    }
+
+    /** Smooth grow-and-fade curve for synced smoke timelines without sudden pop-in/out. */
+    public static EnvelopeSample envelope(double ageTicks, int durationTicks) {
+        if (durationTicks <= 0 || ageTicks < 0.0 || ageTicks >= durationTicks) {
+            return new EnvelopeSample(0f, 0f);
+        }
+        double growTicks = Math.max(1.0, Math.min(16.0, durationTicks * 0.2));
+        double fadeTicks = Math.max(1.0, Math.min(50.0, durationTicks * 0.3));
+        float grow = smoothstep((float) (ageTicks / growTicks));
+        float fade = smoothstep((float) ((durationTicks - ageTicks) / fadeTicks));
+        return new EnvelopeSample(0.35f + 0.65f * grow, grow * fade);
+    }
+
+    private static float smoothstep(float x) {
+        float c = Mth.clamp(x, 0f, 1f);
+        return c * c * (3f - 2f * c);
+    }
+
+    /** Before each frame (prior to Camera.setup): gathers all sound candidate clouds for this frame. */
+    public static boolean frame() {
+        CANDIDATES.clear();
+        SHOWN.clear();
+        prepared = false;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || SOURCES.isEmpty()) return false;
+        if (mc.level == null || (SOURCES.isEmpty() && SYNCED.isEmpty())) return false;
+        double now = FxClock.now();
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
-        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        for (Synced s : SYNCED.values()) {
+            double age = Math.max(0.0, now - s.startTick);
+            EnvelopeSample env = envelope(age, s.durationTicks);
+            if (env.densityScale() <= 1.0e-4f) continue;
+            SmokeCloud cloud = new SmokeCloud(
+                    s.center, s.radius * env.radiusScale(), s.height * (0.5f + 0.5f * env.radiusScale()),
+                    s.color, s.density * env.densityScale(), (float) (age / 20.0), s.seed);
+            if (cloud.sound()) CANDIDATES.add(cloud);
+        }
         for (Source source : SOURCES) {
             source.collect(pt, cloud -> {
-                if (!cloud.sound()) return;
-                double dist = cloud.center().distanceTo(cam);
-                float strength = cloud.seen(dist);
-                if (strength > 0f) SHOWN.add(new Shown(cloud, strength, dist));
+                if (cloud.sound()) CANDIDATES.add(cloud);
             });
+        }
+        return !CANDIDATES.isEmpty();
+    }
+
+    /** Once the current frame's camera is ready: filters by distance, prioritizes nearest {@link #MOST}, and sorts back-to-front. */
+    public static boolean prepare(Vec3 cam) {
+        if (prepared) return !SHOWN.isEmpty();
+        prepared = true;
+        SHOWN.clear();
+        if (CANDIDATES.isEmpty()) return false;
+        for (SmokeCloud cloud : CANDIDATES) {
+            double dist = cloud.center().distanceTo(cam);
+            float strength = cloud.seen(dist);
+            if (strength > 0f) SHOWN.add(new Shown(cloud, strength, dist));
         }
         if (SHOWN.isEmpty()) return false;
         if (SHOWN.size() > MOST) {
@@ -83,9 +166,10 @@ public final class SmokeClouds {
         ShaderInstance sh = SmokeShaders.cloud;
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
-        if (sh == null || level == null || SHOWN.isEmpty()) return;
+        if (sh == null || level == null) return;
 
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        if (!prepare(cam)) return;
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float skyLight = Mth.clamp(level.getSkyDarken(pt), 0f, 1f);
         Vector3f seeing = eye(invViewProj);

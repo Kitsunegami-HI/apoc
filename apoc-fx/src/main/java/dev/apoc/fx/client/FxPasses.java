@@ -139,6 +139,11 @@ public final class FxPasses {
      */
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
+        if (smoke) {
+            // Prepare smoke against this frame's actual camera position so teleports from >112m away render on frame 1.
+            smoke = SmokeClouds.prepare(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+            airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
+        }
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
         if (ScreenState.focus() == null && !Dissolves.overlayNeeded() && !airDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();

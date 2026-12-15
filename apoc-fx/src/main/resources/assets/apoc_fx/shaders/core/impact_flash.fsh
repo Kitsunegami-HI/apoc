@@ -135,7 +135,7 @@ float impactInk(vec2 uv, vec2 pxSize, float coreRad, float abstractAmt, vec3 lig
 
         vec3 ringInfo = ringSample(baseUv, vec2(ScreenSize.y / 720.0 * 7.0) / ScreenSize);
         float thresh = clamp(meanLum * 0.55, 0.04, 0.45);
-        float darkAmt = smoothstep(thresh, thresh * 0.5, ringInfo.x);
+        float darkAmt = 1.0 - smoothstep(thresh * 0.5, thresh, ringInfo.x);
         if (hashVal(spokeId * 1.37 + floor(rad * 7.0 + hA * 11.0) * 13.1) < darkAmt) inkAmt = 1.0;
 
         float speedLines = step(0.986 - abstractAmt * 0.025, hashVal(floor(angNorm * SPOKES * 0.5) * 0.37));
