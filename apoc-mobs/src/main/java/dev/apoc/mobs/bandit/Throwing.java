@@ -28,8 +28,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 /**
  * Bandits throwing grenades and flashbangs (design doc, mobs: the first block of the creature AI, "七"). What it carries
  * is in its pouch ({@link Bandit#pouch}); which is which, the tags {@code #apoc_mobs:grenades} and
- * {@code #apoc_mobs:flashbangs} (apoc-gear writes its hand grenades, molotov and thermite into the first, apoc-guns its
- * flashbang into the second); how it throws one, vanilla's {@link ProjectileItem}.
+ * {@code #apoc_mobs:flashbangs} (apoc-gear writes its hand grenades, molotov and thermite into the first, its three
+ * flashbangs into the second); how it throws one, vanilla's {@link ProjectileItem}.
  *
  * <p>A grenade at someone it knows of eight to twenty-five blocks off, who has hidden from it two seconds or more or stands
  * with another within four blocks; a flashbang at one eight to fifteen blocks off as its squad goes at them (one of them

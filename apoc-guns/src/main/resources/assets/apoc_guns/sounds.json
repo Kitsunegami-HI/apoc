@@ -14,46 +14,5 @@
         "volume": 0.25
       }
     ]
-  },
-  "grenade.throw": {
-    "subtitle": "subtitles.apoc_guns.grenade.throw",
-    "sounds": [
-      {
-        "name": "minecraft:entity.snowball.throw",
-        "type": "event",
-        "pitch": 0.7
-      }
-    ]
-  },
-  "grenade.bounce": {
-    "subtitle": "subtitles.apoc_guns.grenade.bounce",
-    "sounds": [
-      {
-        "name": "minecraft:block.chain.hit",
-        "type": "event",
-        "pitch": 1.4
-      }
-    ]
-  },
-  "grenade.flash": {
-    "subtitle": "subtitles.apoc_guns.grenade.flash",
-    "sounds": [
-      {
-        "name": "minecraft:entity.firework_rocket.large_blast",
-        "type": "event",
-        "pitch": 0.6
-      }
-    ]
-  },
-  "grenade.ringing": {
-    "subtitle": "subtitles.apoc_guns.grenade.ringing",
-    "sounds": [
-      {
-        "name": "minecraft:block.beacon.ambient",
-        "type": "event",
-        "pitch": 2.0,
-        "volume": 0.8
-      }
-    ]
   }
 }
