@@ -49,7 +49,7 @@ final class VapourTrail extends Particle {
      * How thick it is at first; how much of that is the dense young smoke, going in so many ticks, the rest thinning away
      * with the time it has left.
      */
-    private static final float THICK = 0.8F, YOUNG = 0.45F, THINNING = 1.3F;
+    private static final float THICK = 0.68F, YOUNG = 0.45F, THINNING = 1.3F;
     private static final double YOUTH = 28;
     /** Its colour: white, a shade cool. */
     private static final float R = 0.94F, G = 0.95F, B = 0.97F;

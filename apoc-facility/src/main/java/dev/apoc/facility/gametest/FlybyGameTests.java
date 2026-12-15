@@ -41,14 +41,16 @@ public final class FlybyGameTests {
 
     /**
      * Fired north at a golem 28 blocks off: a player 2.5 blocks to the side of its way hears it go past, nearest after
-     * some 15 blocks, and gets the whoosh; one beside the muzzle is told of it too, but the shot drowns the whoosh; the
-     * golem it hits, the gunner, one behind the turret and one 10 blocks aside are not passed.
+     * some 15 blocks, and gets the whoosh, and so does one 5 blocks to the side; one beside the muzzle is told of it too,
+     * but the shot drowns the whoosh; the golem it hits, the gunner, one behind the turret and one 10 blocks aside are
+     * not passed.
      */
     @GameTest(template = RANGE, batch = "aa-flyby", timeoutTicks = 100)
     public static void aRoundGoesPastThoseBesideItsWay(GameTestHelper h) {
         BallTurretGameTests.placeDirect(h, CORE, false);
         ServerPlayer gunner = BallTurretGameTests.player(h, new Vec3(24.5, 0, 41.0), 180, 0);
         ServerPlayer passer = BallTurretGameTests.player(h, new Vec3(27.0, 0, 22.5), 0, 0);
+        ServerPlayer wider = BallTurretGameTests.player(h, new Vec3(29.5, 0, 26.5), 0, 0);
         ServerPlayer beside = BallTurretGameTests.player(h, new Vec3(26.5, 0, 35.5), 0, 0);
         ServerPlayer behind = BallTurretGameTests.player(h, new Vec3(24.5, 0, 46.5), 0, 0);
         IronGolem target = BallTurretGameTests.golem(h, 24.5, 0, 12.5);
@@ -70,7 +72,7 @@ public final class FlybyGameTests {
             seat.pull(gunner, true);
         } catch (RuntimeException e) {
             NeoForge.EVENT_BUS.unregister(listen);
-            BallTurretGameTests.leave(gunner, passer, beside, behind);
+            BallTurretGameTests.leave(gunner, passer, wider, beside, behind);
             throw e;
         }
         h.runAfterDelay(4, () -> {
@@ -86,6 +88,10 @@ public final class FlybyGameTests {
                     h.assertTrue(e.delay() == (int) Math.round(e.travelled() / BallTurretWeapon.ROUND_SPEED), "it gets there in " + e.delay() + " ticks");
                 }
                 h.assertTrue(whooshes.getOrDefault(passer, false), "the player it went past was not to hear it");
+                List<NearMissEvent> wide = past.getOrDefault(wider, List.of());
+                h.assertFalse(wide.isEmpty(), "no round went past the player 5 blocks aside");
+                for (NearMissEvent e : wide) h.assertTrue(e.miss() > 3.5 && e.miss() < NearMissEvent.RADIUS, "it missed the one further off by " + e.miss());
+                h.assertTrue(whooshes.getOrDefault(wider, false), "the player 5 blocks aside was not to hear it");
                 h.assertFalse(past.getOrDefault(beside, List.of()).isEmpty(), "the one beside the muzzle was not told of it");
                 h.assertFalse(whooshes.getOrDefault(beside, false), "the one beside the muzzle was to hear it whoosh");
                 for (LivingEntity none : List.of(target, gunner, behind, aside)) {
@@ -93,7 +99,7 @@ public final class FlybyGameTests {
                 }
             } finally {
                 NeoForge.EVENT_BUS.unregister(listen);
-                BallTurretGameTests.leave(gunner, passer, beside, behind);
+                BallTurretGameTests.leave(gunner, passer, wider, beside, behind);
             }
             h.succeed();
         });
