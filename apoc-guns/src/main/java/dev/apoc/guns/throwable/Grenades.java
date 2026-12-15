@@ -3,6 +3,7 @@ package dev.apoc.guns.throwable;
 import dev.apoc.guns.ApocGuns;
 import java.util.function.Supplier;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -50,6 +51,8 @@ public final class Grenades {
     }
 
     public static void register(IEventBus modBus) {
+        // The frag grenade that was here is apoc-gear's M67 now: one saved in a world comes back as that (as air without gear).
+        ITEMS.addAlias(ApocGuns.id("frag_grenade"), ResourceLocation.fromNamespaceAndPath("apoc_gear", "m67_grenade"));
         ITEMS.register(modBus);
         ENTITIES.register(modBus);
         SOUNDS.register(modBus);

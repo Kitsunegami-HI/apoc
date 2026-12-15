@@ -73,4 +73,18 @@ public final class ThrownByOthersGameTests {
             h.assertTrue(!thrown.isRemoved() && OrdnanceSpec.M67.fuseTicks > thrown.ageTicks(), "it went off within " + thrown.ageTicks() + " ticks");
         });
     }
+
+    /** Thermite lit while still in the air (a high throw) falls on burning, and burns where it comes down. */
+    @GameTest(template = "gametest/arena", batch = "ordnance_others", timeoutTicks = 100, skyAccess = true)
+    public static void thermiteLitInTheAirComesDown(GameTestHelper h) {
+        Vec3 from = h.absoluteVec(new Vec3(8.5, 6, 8.5));
+        ItemStack stack = new ItemStack(Ordnance.AN_M14_THERMITE.get());
+        ThrownOrdnanceEntity thermite = (ThrownOrdnanceEntity) ((ProjectileItem) stack.getItem()).asProjectile(h.getLevel(), from, stack, Direction.UP);
+        thermite.setDeltaMovement(Vec3.ZERO);
+        thermite.setFuse(2);
+        h.getLevel().addFreshEntity(thermite);
+        double floor = h.absoluteVec(Vec3.ZERO).y;
+        h.succeedWhen(() -> h.assertTrue(thermite.isBurning() && thermite.getY() - floor < 0.3,
+                "burning " + thermite.isBurning() + " at " + (thermite.getY() - floor) + " above the ground"));
+    }
 }
