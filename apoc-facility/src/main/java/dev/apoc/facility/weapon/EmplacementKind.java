@@ -108,6 +108,24 @@ public enum EmplacementKind implements StringRepresentable {
         };
     }
 
+    /** What is left of a round's speed after each tick it flies. */
+    public double drag() {
+        return switch (this) {
+            case GRENADE_LAUNCHER -> 0.99;
+            case MORTAR -> 1.0;
+            case RECOILLESS_RIFLE -> 0.995;
+        };
+    }
+
+    /** How much faster a round falls each tick it flies, in blocks a tick. */
+    public double gravity() {
+        return switch (this) {
+            case GRENADE_LAUNCHER -> 0.04;
+            case MORTAR -> 0.05;
+            case RECOILLESS_RIFLE -> 0.008;
+        };
+    }
+
     public float arc() {
         return switch (this) {
             case GRENADE_LAUNCHER -> FacilityConfig.grenadeLauncherArc();
