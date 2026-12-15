@@ -27,19 +27,26 @@ public final class GlowStickIrRenderer implements BlockEntityRenderer<GlowStickB
     public void render(
             GlowStickBlockEntity be, float partialTicks, PoseStack poseStack,
             MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        if (!be.getBlockState().is(Ordnance.CHEMLIGHT_IR_BLOCK.get())) return;
-        Minecraft mc = Minecraft.getInstance();
-        boolean nightVision = BrightWorld.strength() > 0.0F
-                || (mc.player != null && mc.player.hasEffect(MobEffects.NIGHT_VISION));
-        if (!nightVision) return;
-
-        poseStack.pushPose();
-        poseStack.translate(0.5F, 0.0F, 0.5F);
+        if (!be.getBlockState().is(Ordnance.CHEMLIGHT_IR_BLOCK.get()) || !nightVision()) return;
         Direction facing = be.getBlockState().hasProperty(GlowStickBlock.FACING)
                 ? be.getBlockState().getValue(GlowStickBlock.FACING)
                 : Direction.NORTH;
-        poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot() + 22.5F));
+        poseStack.pushPose();
+        poseStack.translate(0.5F, 0.0F, 0.5F);
+        renderGlow(poseStack, buffer, facing);
+        poseStack.popPose();
+    }
 
+    /** Whether the viewer sees infrared now: night vision from apoc-fx's bright world or vanilla's effect. */
+    public static boolean nightVision() {
+        Minecraft mc = Minecraft.getInstance();
+        return BrightWorld.strength() > 0.0F || (mc.player != null && mc.player.hasEffect(MobEffects.NIGHT_VISION));
+    }
+
+    /** The IR glow of a stick lying at the pose's origin (its centre, on the ground), turned to {@code facing}. */
+    public static void renderGlow(PoseStack poseStack, MultiBufferSource buffer, Direction facing) {
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(-facing.toYRot() + 22.5F));
         VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
         Matrix4f mat = poseStack.last().pose();
         // Crisp bright green-white IR tube core matching chemlight_ir model dimensions

@@ -3,7 +3,10 @@ package dev.apoc.gear.ordnance;
 import com.mojang.serialization.MapCodec;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.lib.event.PlayerActionEvent;
-import java.util.UUID;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +23,7 @@ import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -45,12 +49,16 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /**
  * C4 M112 plastic explosive brick with radio receiver: sticks to any 6 faces, detonates remotely via {@link M57DetonatorItem}
- * or on a 3s timer when clicked directly, and demolishes {@code #apoc:breakable} barricades without ruining ordinary walls.
+ * or on a 3s timer when clicked directly. It blows a 3 x 3 hole, two blocks deep, into the face it sits on, through anything
+ * with explosion resistance up to {@link #MAX_RESISTANCE} (stone, bricks, deepslate, concrete, iron doors and bars; not
+ * obsidian or unbreakable blocks), clears {@code #apoc:breakable} barricades and glass around it, and throws shrapnel.
  */
 public final class C4ChargeBlock extends BaseEntityBlock {
     public static final MapCodec<C4ChargeBlock> CODEC = simpleCodec(C4ChargeBlock::new);
     public static final DirectionProperty FACING = BlockStateProperties.FACING;
     public static final BooleanProperty ARMED = C2ChargeBlock.ARMED;
+    /** C4 breaks blocks up to this explosion resistance: stone, cobblestone, bricks, deepslate (6), iron doors (5). */
+    public static final float MAX_RESISTANCE = 6.0F;
 
     private static final VoxelShape SHAPE_UP = Block.box(3.5, 0.0, 4.5, 12.5, 5.0, 11.5);
     private static final VoxelShape SHAPE_DOWN = Block.box(3.5, 11.0, 4.5, 12.5, 16.0, 11.5);
@@ -174,10 +182,41 @@ public final class C4ChargeBlock extends BaseEntityBlock {
     public void detonate(ServerLevel level, BlockPos pos, BlockState state, OrdnanceBlast.OrdnanceOwner owner) {
         level.removeBlock(pos, false);
         Vec3 center = Vec3.atCenterOf(pos);
-        OrdnanceBlast.breakBreakables(level, owner, center, 3.5);
+        Direction into = state.getValue(FACING).getOpposite();
+        Set<BlockPos> targets = new LinkedHashSet<>(holeTargets(level, pos.relative(into), into, OrdnanceBlast.probe(level, center)));
+        targets.addAll(OrdnanceBlast.breakablesWithin(level, center, 3.5));
+        OrdnanceBlast.destroyBlocks(level, owner, center, targets);
         OrdnanceBlast.detonateShrapnel(
                 level, owner, center, 7.0, 46.0F, 0.0,
                 OrdnanceDamage.HIGH_EXPLOSIVE, 85.0F, ApocGear.id("c4_charge"));
+    }
+
+    /**
+     * The hole a charge stuck to {@code support} blows: the 3 x 3 square of the face centred on that block, and the square
+     * behind it. A block behind goes only if the one in front of it goes or is open.
+     */
+    static List<BlockPos> holeTargets(ServerLevel level, BlockPos support, Direction into, Explosion probe) {
+        Direction.Axis[] across = new Direction.Axis[2];
+        int n = 0;
+        for (Direction.Axis axis : Direction.Axis.values()) {
+            if (axis != into.getAxis()) across[n++] = axis;
+        }
+        Direction u = Direction.get(Direction.AxisDirection.POSITIVE, across[0]);
+        Direction v = Direction.get(Direction.AxisDirection.POSITIVE, across[1]);
+        List<BlockPos> out = new ArrayList<>();
+        for (int a = -1; a <= 1; a++) {
+            for (int b = -1; b <= 1; b++) {
+                BlockPos front = support.relative(u, a).relative(v, b);
+                boolean goes = OrdnanceBlast.yields(level, front, MAX_RESISTANCE, probe);
+                if (goes) out.add(front);
+                BlockPos behind = front.relative(into);
+                if ((goes || level.getBlockState(front).getCollisionShape(level, front).isEmpty())
+                        && OrdnanceBlast.yields(level, behind, MAX_RESISTANCE, probe)) {
+                    out.add(behind);
+                }
+            }
+        }
+        return out;
     }
 
     @Override

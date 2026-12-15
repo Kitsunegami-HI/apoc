@@ -31,6 +31,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Persistent non-colliding area hazard created by Molotov cocktails, tactical smoke canisters, and CS tear gas grenades.
+ * Its apoc-fx smoke lives exactly as long as the zone is in the level: gone with it (discarded, unloaded with its chunk),
+ * spawned again with the time left if it is lost while the zone still has time. Pulses go by the zone's saved age, so a
+ * reload neither skips nor repeats one.
  */
 public class HazardZoneEntity extends Entity {
     public enum Kind {
@@ -122,6 +125,11 @@ public class HazardZoneEntity extends Entity {
         return kind().isCloud();
     }
 
+    /** The apoc-fx smoke handle the zone holds now (0 when it has none). */
+    public int smokeHandle() {
+        return smokeHandle;
+    }
+
     public int durationTicks() {
         return Math.max(1, entityData.get(DATA_DURATION));
     }
@@ -163,7 +171,8 @@ public class HazardZoneEntity extends Entity {
             discard();
             return;
         }
-        if (kind.isCloud() && smokeHandle == 0) {
+        if (kind.isCloud() && !Smokes.active(smokeHandle)) {
+            // First tick, back in a loaded chunk, or the fx dropped it: the cloud is drawn for the time the zone has left.
             float r = radius();
             Vec3 cloudCenter = position().add(0.0, r * 0.34, 0.0);
             if (kind.isTearGas()) {
@@ -175,14 +184,15 @@ public class HazardZoneEntity extends Entity {
             }
         }
         remainingTicks--;
-        entityData.set(DATA_AGE, entityData.get(DATA_AGE) + 1);
+        int age = entityData.get(DATA_AGE) + 1;
+        entityData.set(DATA_AGE, age);
 
         if (kind == Kind.FIRE) {
-            tickFire(serverLevel);
+            tickFire(serverLevel, age);
         } else if (kind == Kind.CS_GAS) {
-            tickTearGas(serverLevel);
+            tickTearGas(serverLevel, age);
         } else {
-            tickSmokeScreen(serverLevel);
+            tickSmokeScreen(serverLevel, age);
         }
     }
 
@@ -219,9 +229,9 @@ public class HazardZoneEntity extends Entity {
         }
     }
 
-    private void tickFire(ServerLevel serverLevel) {
+    private void tickFire(ServerLevel serverLevel, int age) {
         float r = radius();
-        if (tickCount % 10 == 1) {
+        if (age % 10 == 1) {
             Vec3 center = position();
             AABB box = new AABB(center.x - r, center.y - 1.2, center.z - r, center.x + r, center.y + 2.4, center.z + r);
             double rSq = r * r;
@@ -236,15 +246,15 @@ public class HazardZoneEntity extends Entity {
                 target.igniteForSeconds(5);
             }
         }
-        if (tickCount % 20 == 1) {
+        if (age % 20 == 1) {
             serverLevel.playSound(null, getX(), getY(), getZ(),
                     SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 0.85F, 0.9F + random.nextFloat() * 0.2F);
         }
     }
 
-    private void tickSmokeScreen(ServerLevel serverLevel) {
+    private void tickSmokeScreen(ServerLevel serverLevel, int age) {
         float r = radius();
-        if (tickCount % 15 == 1) {
+        if (age % 15 == 1) {
             Vec3 center = position();
             AABB box = new AABB(center.x - r, center.y - 1.2, center.z - r,
                     center.x + r, center.y + r * 1.15, center.z + r);
@@ -258,20 +268,20 @@ public class HazardZoneEntity extends Entity {
                 target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 35, 0, false, false));
             }
         }
-        if (tickCount % 30 == 1) {
+        if (age % 30 == 1) {
             serverLevel.playSound(null, getX(), getY(), getZ(),
                     SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.32F, 1.35F);
         }
     }
 
-    private void tickTearGas(ServerLevel serverLevel) {
+    private void tickTearGas(ServerLevel serverLevel, int age) {
         float r = radius();
-        if (tickCount % 20 == 1) {
+        if (age % 20 == 1) {
             Vec3 center = position();
             AABB box = new AABB(center.x - r, center.y - 1.2, center.z - r,
                     center.x + r, center.y + r * 1.1, center.z + r);
             double rSq = r * r;
-            boolean spendFilter = tickCount % 40 == 1;
+            boolean spendFilter = age % 40 == 1;
             Entity owner = OrdnanceBlast.resolveOwner(serverLevel, ownerUuid);
             for (LivingEntity target : serverLevel.getEntitiesOfClass(LivingEntity.class, box,
                     e -> e.isAlive() && !e.isSpectator())) {
@@ -281,8 +291,10 @@ public class HazardZoneEntity extends Entity {
                 if (Explosion.getSeenPercent(center.add(0, 0.4, 0), target) <= 0.0F) continue;
                 if (OrdnanceBlast.tryFilterTearGas(target, spendFilter)) continue;
 
-                if (target.getHealth() > 2.0F && damagePerPulse > 0.0F) {
-                    target.hurt(OrdnanceDamage.hazard(serverLevel, OrdnanceDamage.TEAR_GAS, owner), damagePerPulse);
+                // Never below 2 HP: it stings, it does not kill.
+                float sting = Math.min(damagePerPulse, target.getHealth() - 2.0F);
+                if (sting > 0.0F) {
+                    target.hurt(OrdnanceDamage.hazard(serverLevel, OrdnanceDamage.TEAR_GAS, owner), sting);
                 }
                 target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 50, 0));
                 target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 50, 0));
@@ -292,26 +304,31 @@ public class HazardZoneEntity extends Entity {
                 } else {
                     target.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 45, 0, false, false));
                 }
-                if (tickCount % 40 == 1) {
+                if (spendFilter) {
                     serverLevel.playSound(null, target.getX(), target.getEyeY(), target.getZ(),
                             SoundEvents.PLAYER_BREATH, SoundSource.PLAYERS, 0.75F, 0.65F);
                     NoiseEvent.post(serverLevel, target.position(), 22.0F, ApocGear.id("tear_gas_cough"), target);
                 }
             }
         }
-        if (tickCount % 30 == 1) {
+        if (age % 30 == 1) {
             serverLevel.playSound(null, getX(), getY(), getZ(),
                     SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.36F, 1.55F);
         }
     }
 
+    /**
+     * Every way out of the level ends here: discarded, killed, changing dimension, and unloaded with its chunk (vanilla's
+     * unload calls {@code setRemoved}, which is final and passes {@code remove}, but the entity manager still ends its
+     * tracking, which calls this).
+     */
     @Override
-    public void remove(RemovalReason reason) {
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
         if (!level().isClientSide && smokeHandle > 0) {
             Smokes.remove(smokeHandle);
             smokeHandle = 0;
         }
-        super.remove(reason);
     }
 
     @Override

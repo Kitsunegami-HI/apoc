@@ -1,6 +1,7 @@
 package dev.apoc.gear.gametest;
 
 import com.mojang.authlib.GameProfile;
+import dev.apoc.fx.Smokes;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
 import dev.apoc.gear.GearSlot;
@@ -43,6 +44,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
@@ -52,7 +54,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
@@ -471,6 +475,15 @@ public final class OrdnanceGameTests {
                 h.assertBlockState(new BlockPos(7, 1, 6), BlockState::isAir, () -> "C4 should shatter glass within 3.5m");
                 h.assertBlockPresent(Blocks.GLASS, new BlockPos(10, 1, 7));
                 h.assertBlockPresent(Blocks.STONE, new BlockPos(6, 1, 8));
+                // On the floor it blows a 3 x 3 hole into the stone floor under it (the owner is online and allowed).
+                for (int x = 5; x <= 7; x++) {
+                    for (int z = 6; z <= 8; z++) {
+                        BlockPos floor = new BlockPos(x, 0, z);
+                        h.assertBlockState(floor, BlockState::isAir, () -> "C4 should blow the stone floor at " + floor);
+                    }
+                }
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 0, 7));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(6, 0, 9));
             } finally {
                 leave(owner);
                 releaseArena(h);
@@ -559,7 +572,13 @@ public final class OrdnanceGameTests {
                     && h.getBlockEntity(new BlockPos(12, 2, 8)) instanceof ClaymoreBlockEntity be2
                     && be2.isTriggered()) {
                 brokeTriggeredSupport.set(true);
+                float before = front2.getHealth();
                 h.getLevel().destroyBlock(h.absolutePos(new BlockPos(12, 1, 8)), false);
+                // The same tick: it went off where it stood, instead of floating until its countdown ran out.
+                h.assertBlockState(new BlockPos(12, 2, 8), BlockState::isAir,
+                        () -> "triggered Claymore must go off the tick its support goes");
+                h.assertTrue(front2.isDeadOrDying() || front2.getHealth() < before,
+                        "triggered Claymore must detonate the tick its support goes");
             }
         });
 
@@ -1319,6 +1338,469 @@ public final class OrdnanceGameTests {
                 NeoForge.EVENT_BUS.unregister(upperDoorProtect);
                 NeoForge.EVENT_BUS.unregister(blockTripSpawn);
                 leave(doorPlacer);
+                releaseArena(h);
+            }
+        });
+    }
+
+    // ---- Charges open holes, through one explosion event per blast.
+
+    /** Sets {@code state} at {@code rel} and fires the charge there with no owner; returns how many Detonate events it posted. */
+    private static int fireCharge(GameTestHelper h, BlockPos rel, BlockState state, Consumer<ExplosionEvent.Detonate> listener) {
+        h.setBlock(rel, state);
+        BlockPos abs = h.absolutePos(rel);
+        BlockState placed = h.getLevel().getBlockState(abs);
+        AtomicInteger posted = new AtomicInteger();
+        Consumer<ExplosionEvent.Detonate> count = e -> {
+            posted.incrementAndGet();
+            listener.accept(e);
+        };
+        NeoForge.EVENT_BUS.addListener(ExplosionEvent.Detonate.class, count);
+        try {
+            if (placed.getBlock() instanceof C2ChargeBlock c2) {
+                c2.detonate(h.getLevel(), abs, placed, OrdnanceBlast.OrdnanceOwner.NONE);
+            } else if (placed.getBlock() instanceof C4ChargeBlock c4) {
+                c4.detonate(h.getLevel(), abs, placed, OrdnanceBlast.OrdnanceOwner.NONE);
+            } else {
+                h.fail("no charge stands at " + rel);
+            }
+        } finally {
+            NeoForge.EVENT_BUS.unregister(count);
+        }
+        return posted.get();
+    }
+
+    private static void assertAir(GameTestHelper h, int x, int y, int z, String what) {
+        h.assertBlockState(new BlockPos(x, y, z), BlockState::isAir, () -> what + " at " + x + "," + y + "," + z);
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_c2_hole", timeoutTicks = 60)
+    public static void c2OpensWalkableHoleButNotThroughStone(GameTestHelper h) {
+        prepareArena(h);
+        h.runAtTickTime(2, () -> {
+            try {
+                // A: dirt in front, planks behind, three tall: a 1 x 2 opening through both.
+                for (int x = 1; x <= 3; x++) {
+                    for (int y = 1; y <= 3; y++) {
+                        h.setBlock(x, y, 7, Blocks.DIRT);
+                        h.setBlock(x, y, 6, Blocks.OAK_PLANKS);
+                    }
+                }
+                BlockState south = Ordnance.C2_CHARGE_BLOCK.get().defaultBlockState().setValue(C2ChargeBlock.FACING, Direction.SOUTH);
+                int a = fireCharge(h, new BlockPos(2, 1, 8), south, e -> {});
+                h.assertTrue(a == 1, "C2 should post exactly one Detonate, posted " + a);
+                assertAir(h, 2, 1, 7, "C2 should break the dirt it sticks to");
+                assertAir(h, 2, 2, 7, "C2 should break the dirt above it (two tall)");
+                assertAir(h, 2, 1, 6, "C2 should break the planks behind");
+                assertAir(h, 2, 2, 6, "C2 should break the planks behind, above");
+                h.assertBlockPresent(Blocks.DIRT, new BlockPos(2, 3, 7));
+                h.assertBlockPresent(Blocks.OAK_PLANKS, new BlockPos(2, 3, 6));
+                h.assertBlockPresent(Blocks.DIRT, new BlockPos(1, 1, 7));
+                h.assertBlockPresent(Blocks.DIRT, new BlockPos(3, 1, 7));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(2, 0, 7));
+
+                // B: a two-tall dirt wall under stone; stuck to the upper block, the opening takes the one below.
+                for (int x = 6; x <= 8; x++) {
+                    h.setBlock(x, 1, 7, Blocks.DIRT);
+                    h.setBlock(x, 2, 7, Blocks.DIRT);
+                    h.setBlock(x, 3, 7, Blocks.STONE);
+                }
+                int b = fireCharge(h, new BlockPos(7, 2, 8), south, e -> {});
+                h.assertTrue(b == 1, "C2 should post exactly one Detonate, posted " + b);
+                assertAir(h, 7, 2, 7, "C2 should break the dirt it sticks to");
+                assertAir(h, 7, 1, 7, "C2 should take the dirt below when the one above is stone");
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(7, 3, 7));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(7, 0, 7));
+
+                // C: two-thick stone stays whole.
+                for (int x = 11; x <= 13; x++) {
+                    for (int y = 1; y <= 3; y++) {
+                        h.setBlock(x, y, 7, Blocks.STONE);
+                        h.setBlock(x, y, 6, Blocks.STONE);
+                    }
+                }
+                fireCharge(h, new BlockPos(12, 1, 8), south, e -> {});
+                for (int y = 1; y <= 2; y++) {
+                    h.assertBlockPresent(Blocks.STONE, new BlockPos(12, y, 7));
+                    h.assertBlockPresent(Blocks.STONE, new BlockPos(12, y, 6));
+                }
+
+                // D: lying on a floor of two stacked planks, it breaks the one under it and the one beyond.
+                h.setBlock(7, 1, 12, Blocks.OAK_PLANKS);
+                h.setBlock(7, 2, 12, Blocks.OAK_PLANKS);
+                BlockState up = Ordnance.C2_CHARGE_BLOCK.get().defaultBlockState().setValue(C2ChargeBlock.FACING, Direction.UP);
+                int d = fireCharge(h, new BlockPos(7, 3, 12), up, e -> {});
+                h.assertTrue(d == 1, "C2 should post exactly one Detonate, posted " + d);
+                assertAir(h, 7, 2, 12, "floor C2 should break the planks it lies on");
+                assertAir(h, 7, 1, 12, "floor C2 should break the planks beyond");
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(7, 0, 12));
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_c4_hole", timeoutTicks = 60)
+    public static void c4BlowsHoleThroughStoneAndIronDoorButNotObsidian(GameTestHelper h) {
+        prepareArena(h);
+        h.runAtTickTime(2, () -> {
+            try {
+                for (int x = 3; x <= 9; x++) {
+                    for (int y = 1; y <= 3; y++) {
+                        h.setBlock(x, y, 6, Blocks.STONE);
+                        h.setBlock(x, y, 5, Blocks.STONE);
+                    }
+                }
+                h.setBlock(6, 1, 4, Blocks.STONE);
+                h.setBlock(7, 1, 6, Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+                h.setBlock(7, 2, 6, Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+                h.setBlock(5, 2, 6, Blocks.OBSIDIAN);
+                h.setBlock(8, 1, 8, Blocks.GLASS);
+                h.setBlock(4, 1, 8, Blocks.OAK_FENCE);
+
+                // A protection-like listener keeps one block of the hole; everything else in it goes, in one event.
+                BlockPos kept = h.absolutePos(new BlockPos(6, 2, 6));
+                BlockState c4 = Ordnance.C4_CHARGE_BLOCK.get().defaultBlockState().setValue(C4ChargeBlock.FACING, Direction.SOUTH);
+                int posted = fireCharge(h, new BlockPos(6, 1, 7), c4, e -> e.getAffectedBlocks().removeIf(kept::equals));
+                h.assertTrue(posted == 1, "C4 hole and barricade clearing should be one Detonate, posted " + posted);
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(6, 2, 6));
+
+                for (int x = 5; x <= 7; x++) {
+                    assertAir(h, x, 0, 6, "C4 hole, front, floor row");
+                    assertAir(h, x, 0, 5, "C4 hole, behind, floor row");
+                    assertAir(h, x, 1, 6, "C4 hole, front");
+                    assertAir(h, x, 1, 5, "C4 hole, behind");
+                }
+                assertAir(h, 7, 2, 6, "C4 should take the iron door's upper half");
+                assertAir(h, 7, 2, 5, "C4 hole, behind the iron door");
+                h.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(5, 2, 6));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(5, 2, 5));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(6, 1, 4));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(6, 3, 6));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(4, 1, 6));
+                h.assertBlockPresent(Blocks.STONE, new BlockPos(8, 1, 6));
+                assertAir(h, 8, 1, 8, "C4 should still shatter glass within 3.5m");
+                assertAir(h, 4, 1, 8, "C4 should still break the oak fence within 3.5m");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, -2, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "blown blocks (the iron door too) must drop nothing");
+
+                // A door goes whole or not at all: a listener keeping its upper half keeps the lower half too. (The
+                // door's floor is obsidian, so it stays standing: a kept door whose floor is blown falls off on its own.)
+                for (int x = 11; x <= 13; x++) {
+                    for (int y = 1; y <= 3; y++) h.setBlock(x, y, 12, Blocks.STONE);
+                }
+                h.setBlock(12, 0, 12, Blocks.OBSIDIAN);
+                h.setBlock(12, 1, 12, Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+                h.setBlock(12, 2, 12, Blocks.IRON_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+                BlockPos upper = h.absolutePos(new BlockPos(12, 2, 12));
+                fireCharge(h, new BlockPos(12, 1, 13), c4, e -> e.getAffectedBlocks().removeIf(upper::equals));
+                h.assertBlockPresent(Blocks.IRON_DOOR, new BlockPos(12, 2, 12));
+                h.assertBlockPresent(Blocks.IRON_DOOR, new BlockPos(12, 1, 12));
+                assertAir(h, 11, 1, 12, "the rest of the second hole still goes");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    // ---- Glow sticks that cannot become a block lie there as the thrown entity.
+
+    private static ThrownGlowStickEntity dropStick(GameTestHelper h, ItemStack stack, Vec3 rel, ServerPlayer owner) {
+        ThrownGlowStickEntity stick = new ThrownGlowStickEntity(Ordnance.THROWN_GLOW_STICK.get(), h.getLevel());
+        stick.setItem(stack);
+        if (owner != null) stick.setOwner(owner);
+        Vec3 at = h.absoluteVec(rel);
+        stick.setPos(at.x, at.y, at.z);
+        stick.setDeltaMovement(0.0, -0.3, 0.0);
+        h.getLevel().addFreshEntity(stick);
+        return stick;
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_glow_entity", timeoutTicks = 80)
+    public static void glowStickRestsAsEntityWhereItCannotBecomeABlock(GameTestHelper h) {
+        prepareArena(h);
+        BlockPos refusedAbs = h.absolutePos(new BlockPos(9, 1, 9));
+        AtomicReference<Entity> placer = new AtomicReference<>();
+        Consumer<BlockEvent.EntityPlaceEvent> refuse = e -> {
+            if (e.getPos().equals(refusedAbs)) {
+                placer.set(e.getEntity());
+                e.setCanceled(true);
+            }
+        };
+        Consumer<EntityJoinLevelEvent> noSticks = e -> {
+            if (!e.loadedFromDisk() && e.getEntity() instanceof ThrownGlowStickEntity) e.setCanceled(true);
+        };
+        AtomicReference<ServerPlayer> throwerRef = new AtomicReference<>();
+        AtomicReference<ThrownGlowStickEntity> onSlabRef = new AtomicReference<>();
+        AtomicReference<ThrownGlowStickEntity> refusedRef = new AtomicReference<>();
+        NeoForge.EVENT_BUS.addListener(BlockEvent.EntityPlaceEvent.class, refuse);
+        Runnable cleanup = () -> {
+            NeoForge.EVENT_BUS.unregister(refuse);
+            NeoForge.EVENT_BUS.unregister(noSticks);
+            if (throwerRef.get() != null) leave(throwerRef.get());
+            releaseArena(h);
+        };
+
+        h.runAtTickTime(2, () -> {
+            try {
+                ServerPlayer thrower = player(h, 2.5, 1.0, 2.5, 0.0F, 0.0F);
+                throwerRef.set(thrower);
+                // A throw that never gets into the level spends nothing.
+                thrower.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.CHEMLIGHT_GREEN.get(), 2));
+                NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, noSticks);
+                thrower.gameMode.useItem(thrower, h.getLevel(), thrower.getMainHandItem(), InteractionHand.MAIN_HAND);
+                NeoForge.EVENT_BUS.unregister(noSticks);
+                h.assertTrue(thrower.getMainHandItem().getCount() == 2,
+                        "a chemlight whose entity was refused must not be spent, have " + thrower.getMainHandItem().getCount());
+                thrower.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+
+                h.setBlock(4, 1, 4, Blocks.STONE_SLAB);
+                onSlabRef.set(dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_GREEN.get()), new Vec3(4.5, 2.2, 4.5), null));
+                refusedRef.set(dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_RED.get()), new Vec3(9.5, 1.6, 9.5), thrower));
+                dropStick(h, new ItemStack(Ordnance.CHEMLIGHT_BLUE.get()), new Vec3(12.5, 1.6, 12.5), null);
+            } catch (Throwable t) {
+                cleanup.run();
+                throw t;
+            }
+        });
+
+        h.runAtTickTime(20, () -> {
+            try {
+                ThrownGlowStickEntity onSlab = onSlabRef.get();
+                h.assertTrue(onSlab.isAlive() && onSlab.isResting(), "a stick on a slab (no sturdy floor) should lie there as an entity");
+                h.assertTrue(Math.abs(onSlab.getY() - h.absoluteVec(new Vec3(0, 1.5, 0)).y) < 0.05,
+                        "the stick should lie on top of the slab, y=" + onSlab.getY());
+                h.assertBlockPresent(Blocks.STONE_SLAB, new BlockPos(4, 1, 4));
+                assertAir(h, 4, 2, 4, "no glow block above the slab");
+
+                ThrownGlowStickEntity refused = refusedRef.get();
+                h.assertTrue(refused.isAlive() && refused.isResting(), "a stick whose placing was refused should lie there as an entity");
+                assertAir(h, 9, 1, 9, "a refused placing must leave no block");
+                h.assertTrue(placer.get() == throwerRef.get(), "the place event should name the thrower, got " + placer.get());
+
+                h.assertTrue(h.getBlockState(new BlockPos(12, 1, 12)).is(Ordnance.CHEMLIGHT_BLUE_BLOCK.get()),
+                        "a stick on a sturdy floor still becomes a block");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "no stick may pop as an item");
+
+                ServerPlayer thrower = throwerRef.get();
+                InteractionResult picked = thrower.interactOn(refused, InteractionHand.MAIN_HAND);
+                h.assertTrue(picked.consumesAction() && refused.isRemoved(), "right-clicking a lying chemlight should pick it up");
+                h.assertTrue(thrower.getInventory().countItem(Ordnance.CHEMLIGHT_RED.get()) == 1,
+                        "the picked-up chemlight should be in the inventory");
+
+                // Its ground goes: it falls.
+                h.setBlock(4, 1, 4, Blocks.AIR);
+            } catch (Throwable t) {
+                cleanup.run();
+                throw t;
+            }
+        });
+
+        h.runAtTickTime(36, () -> {
+            try {
+                ThrownGlowStickEntity onSlab = onSlabRef.get();
+                h.assertTrue(onSlab.isAlive() && onSlab.isResting()
+                                && Math.abs(onSlab.getY() - h.absoluteVec(new Vec3(0, 1.0, 0)).y) < 0.05,
+                        "a lying stick whose ground goes should fall to the floor, y=" + onSlab.getY());
+                h.succeed();
+            } finally {
+                cleanup.run();
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_flare_entity", timeoutTicks = 90)
+    public static void roadFlareEntityBurnsOutAndLeavesNothing(GameTestHelper h) {
+        prepareArena(h);
+        AtomicInteger flareNoise = new AtomicInteger();
+        Consumer<NoiseEvent> heard = e -> {
+            if (e.kind().equals(ApocGear.id("road_flare"))) flareNoise.incrementAndGet();
+        };
+        NeoForge.EVENT_BUS.addListener(NoiseEvent.class, heard);
+        AtomicReference<ThrownGlowStickEntity> flareRef = new AtomicReference<>();
+        Runnable cleanup = () -> {
+            NeoForge.EVENT_BUS.unregister(heard);
+            releaseArena(h);
+        };
+
+        h.runAtTickTime(2, () -> {
+            h.setBlock(6, 1, 6, Blocks.STONE_SLAB);
+            flareRef.set(dropStick(h, new ItemStack(Ordnance.ROAD_FLARE.get()), new Vec3(6.5, 2.2, 6.5), null));
+        });
+        h.runAtTickTime(10, () -> {
+            try {
+                ThrownGlowStickEntity flare = flareRef.get();
+                h.assertTrue(flare.isAlive() && flare.isResting(), "a road flare on a slab should lie there burning");
+                flare.setBurnTicks(40);
+                flareNoise.set(0);
+            } catch (Throwable t) {
+                cleanup.run();
+                throw t;
+            }
+        });
+        h.runAtTickTime(15, () -> {
+            try {
+                h.assertTrue(flareNoise.get() >= 1, "a burning flare entity should make noise like the block");
+                h.assertTrue(flareRef.get().isAlive(), "the flare should still burn");
+            } catch (Throwable t) {
+                cleanup.run();
+                throw t;
+            }
+        });
+        h.runAtTickTime(60, () -> {
+            try {
+                h.assertTrue(flareRef.get().isRemoved(), "a burnt-out flare entity should be gone");
+                h.assertTrue(h.getLevel().getEntitiesOfClass(ItemEntity.class,
+                                new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16)))).isEmpty(),
+                        "a burnt-out flare leaves no item");
+                assertAir(h, 6, 2, 6, "a burnt-out flare leaves no block");
+                h.succeed();
+            } finally {
+                cleanup.run();
+            }
+        });
+    }
+
+    // ---- Hazard zones.
+
+    @GameTest(template = ARENA, batch = "ordnance_cs_floor", timeoutTicks = 80)
+    public static void tearGasNeverTakesATargetBelowTwoHealth(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<Husk> nearFloorRef = new AtomicReference<>();
+        AtomicReference<Husk> belowFloorRef = new AtomicReference<>();
+        h.runAtTickTime(2, () -> {
+            Husk nearFloor = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 7));
+            nearFloor.setHealth(2.5F);
+            Husk belowFloor = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 1, 7));
+            belowFloor.setHealth(1.5F);
+            nearFloorRef.set(nearFloor);
+            belowFloorRef.set(belowFloor);
+            h.getLevel().addFreshEntity(HazardZoneEntity.cloud(
+                    h.getLevel(), h.absoluteVec(new Vec3(7.5, 1.0, 7.5)), null, HazardZoneEntity.Kind.CS_GAS, 4.5, 60));
+        });
+        h.runAtTickTime(50, () -> {
+            try {
+                Husk nearFloor = nearFloorRef.get();
+                Husk belowFloor = belowFloorRef.get();
+                h.assertTrue(nearFloor.isAlive() && nearFloor.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "the husk should have stood in the gas");
+                h.assertTrue(Math.abs(nearFloor.getHealth() - 2.0F) < 1.0E-4F,
+                        "CS gas should sting down to 2 HP and no further, have " + nearFloor.getHealth());
+                h.assertTrue(belowFloor.isAlive() && belowFloor.getHealth() == 1.5F,
+                        "CS gas should not hurt a target already below 2 HP, have " + belowFloor.getHealth());
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_zone_smoke", timeoutTicks = 40)
+    public static void hazardZoneSmokeLivesExactlyAsLongAsTheZone(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<HazardZoneEntity> unloadedRef = new AtomicReference<>();
+        AtomicReference<HazardZoneEntity> discardedRef = new AtomicReference<>();
+        AtomicInteger lost = new AtomicInteger();
+        h.runAtTickTime(2, () -> {
+            HazardZoneEntity unloaded = HazardZoneEntity.cloud(
+                    h.getLevel(), h.absoluteVec(new Vec3(4.5, 1.0, 4.5)), null, HazardZoneEntity.Kind.SMOKE_WHITE, 3.0, 200);
+            HazardZoneEntity discarded = HazardZoneEntity.cloud(
+                    h.getLevel(), h.absoluteVec(new Vec3(11.5, 1.0, 11.5)), null, HazardZoneEntity.Kind.CS_GAS, 3.0, 200);
+            h.getLevel().addFreshEntity(unloaded);
+            h.getLevel().addFreshEntity(discarded);
+            unloadedRef.set(unloaded);
+            discardedRef.set(discarded);
+        });
+        h.runAtTickTime(5, () -> {
+            try {
+                int handle = unloadedRef.get().smokeHandle();
+                h.assertTrue(handle > 0 && Smokes.active(handle), "a smoke zone should hold a live fx cloud");
+                // The fx loses the cloud while the zone still has time.
+                Smokes.remove(handle);
+                lost.set(handle);
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(8, () -> {
+            try {
+                HazardZoneEntity unloaded = unloadedRef.get();
+                int again = unloaded.smokeHandle();
+                h.assertTrue(again > 0 && again != lost.get() && Smokes.active(again),
+                        "a zone with time left should draw its lost cloud again");
+                // As vanilla unloads a chunk's entities: setRemoved, which passes remove().
+                unloaded.setRemoved(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+                h.assertTrue(!Smokes.active(again), "a zone unloaded with its chunk must release its fx cloud");
+
+                HazardZoneEntity discarded = discardedRef.get();
+                int gas = discarded.smokeHandle();
+                h.assertTrue(gas > 0 && Smokes.active(gas), "a CS zone should hold a live fx cloud");
+                discarded.discard();
+                h.assertTrue(!Smokes.active(gas), "a discarded zone must release its fx cloud");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_zone_age", timeoutTicks = 80)
+    public static void hazardZonePulsesGoBySavedAgeAcrossReload(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<Husk> maskedRef = new AtomicReference<>();
+        AtomicReference<Husk> bareRef = new AtomicReference<>();
+        h.runAtTickTime(2, () -> {
+            Husk masked = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(6, 1, 7));
+            ItemStack mask = new ItemStack(ApocGear.GAS_MASK.get());
+            mask.setDamageValue(0);
+            Gear.of(masked).set(GearSlot.FACE, mask);
+            Husk bare = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 1, 7));
+            maskedRef.set(masked);
+            bareRef.set(bare);
+
+            // A CS zone saved at age 41 (its filter pulse at age 41 already spent) and loaded back.
+            HazardZoneEntity saved = HazardZoneEntity.cloud(
+                    h.getLevel(), h.absoluteVec(new Vec3(7.5, 1.0, 7.5)), null, HazardZoneEntity.Kind.CS_GAS, 4.5, 200);
+            CompoundTag tag = saved.saveWithoutId(new CompoundTag());
+            tag.putInt("Age", 41);
+            tag.putInt("RemainingTicks", 159);
+            HazardZoneEntity loaded = new HazardZoneEntity(Ordnance.HAZARD_ZONE.get(), h.getLevel());
+            loaded.load(tag);
+            h.getLevel().addFreshEntity(loaded);
+        });
+        h.runAtTickTime(14, () -> {
+            try {
+                h.assertTrue(Gear.of(maskedRef.get()).get(GearSlot.FACE).getDamageValue() == 0,
+                        "a reloaded zone must not spend a filter point again before its next due age");
+                h.assertTrue(bareRef.get().getHealth() == bareRef.get().getMaxHealth(),
+                        "a reloaded zone must not pulse before its next due age (61)");
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(34, () -> {
+            try {
+                h.assertTrue(bareRef.get().getHealth() < bareRef.get().getMaxHealth(), "the zone should pulse at age 61");
+                h.assertTrue(Gear.of(maskedRef.get()).get(GearSlot.FACE).getDamageValue() == 0,
+                        "age 61 is a pulse but no filter spend");
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+        h.runAtTickTime(54, () -> {
+            try {
+                int spent = Gear.of(maskedRef.get()).get(GearSlot.FACE).getDamageValue();
+                h.assertTrue(spent == 1, "the filter should be spent once, at age 81; spent " + spent);
+                h.succeed();
+            } finally {
                 releaseArena(h);
             }
         });

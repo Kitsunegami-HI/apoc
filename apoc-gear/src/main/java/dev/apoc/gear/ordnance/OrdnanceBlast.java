@@ -12,8 +12,13 @@ import dev.apoc.lib.event.AreaStrikeEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.tag.ApocTags;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -35,6 +40,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -48,7 +54,8 @@ import net.neoforged.neoforge.event.level.ExplosionEvent;
 
 /**
  * Shared ordnance blast resolution: cover-occluded shrapnel damage, flashbang monochrome-to-blackout stun,
- * stinger rubber-pellet knockback, gas-mask filter mitigation, glass shattering, and noise alerts.
+ * stinger rubber-pellet knockback, gas-mask filter mitigation, block breaking (one explosion event per blast), and noise
+ * alerts.
  */
 public final class OrdnanceBlast {
     /** Identifies who triggered/placed an ordnance item so offline/cross-dimension placers never bypass block protection. */
@@ -266,86 +273,170 @@ public final class OrdnanceBlast {
 
     /** Breaks {@code #apoc:breakable} obstacles and glass within {@code radius} (never bedrock or security blocks). */
     public static void breakBreakables(ServerLevel level, OrdnanceOwner owner, Vec3 center, double radius) {
-        int r = Mth.ceil(radius);
-        double rSq = radius * radius;
-        BlockPos origin = BlockPos.containing(center);
-        Entity actor = owner.resolve(level);
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-r, -r, -r), origin.offset(r, r, r))) {
-            if (Vec3.atCenterOf(pos).distanceToSqr(center) > rSq) continue;
-            BlockState state = level.getBlockState(pos);
-            if (!state.is(ApocTags.Blocks.BREAKABLE)
-                    && !state.is(Tags.Blocks.GLASS_BLOCKS)
-                    && !state.is(Tags.Blocks.GLASS_PANES)) {
-                continue;
-            }
-            if (!canModifyBlock(level, owner, pos, state)) continue;
-            level.destroyBlock(pos, false, actor);
-        }
+        destroyBlocks(level, owner, center, breakablesWithin(level, center, radius));
     }
 
     /** Shatters fragile glass blocks and glass panes within {@code radius}. */
     public static void shatterGlass(ServerLevel level, OrdnanceOwner owner, Vec3 center, double radius) {
+        destroyBlocks(level, owner, center, glassWithin(level, center, radius));
+    }
+
+    /** {@code #apoc:breakable} obstacles and glass whose centres lie within {@code radius} of {@code center}. */
+    public static List<BlockPos> breakablesWithin(ServerLevel level, Vec3 center, double radius) {
+        return within(level, center, radius, state -> state.is(ApocTags.Blocks.BREAKABLE) || isGlass(state));
+    }
+
+    /** Glass blocks and panes whose centres lie within {@code radius} of {@code center}. */
+    public static List<BlockPos> glassWithin(ServerLevel level, Vec3 center, double radius) {
+        return within(level, center, radius, OrdnanceBlast::isGlass);
+    }
+
+    public static boolean isGlass(BlockState state) {
+        return state.is(Tags.Blocks.GLASS_BLOCKS) || state.is(Tags.Blocks.GLASS_PANES);
+    }
+
+    private static List<BlockPos> within(ServerLevel level, Vec3 center, double radius, Predicate<BlockState> wanted) {
+        List<BlockPos> out = new ArrayList<>();
+        if (radius <= 0.0) return out;
         int r = Mth.ceil(radius);
         double rSq = radius * radius;
         BlockPos origin = BlockPos.containing(center);
-        Entity actor = owner.resolve(level);
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-r, -r, -r), origin.offset(r, r, r))) {
             if (Vec3.atCenterOf(pos).distanceToSqr(center) > rSq) continue;
-            BlockState state = level.getBlockState(pos);
-            if (!state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)) continue;
-            if (!canModifyBlock(level, owner, pos, state)) continue;
-            level.destroyBlock(pos, false, actor);
+            if (wanted.test(level.getBlockState(pos))) out.add(pos.immutable());
         }
+        return out;
     }
 
-    /** Checks destructibility, claim/protection hooks, and atomic door halves before an ordnance effect removes a block. */
-    public static boolean canModifyBlock(
-            ServerLevel level, OrdnanceOwner owner, BlockPos pos, BlockState state) {
-        if (!canModifySingleBlock(level, owner, pos, state)) return false;
-        if (state.getBlock() instanceof DoorBlock) {
-            BlockPos otherPos = state.getValue(DoorBlock.HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
-            BlockState otherState = level.getBlockState(otherPos);
-            if (otherState.is(state.getBlock()) && !canModifySingleBlock(level, owner, otherPos, otherState)) {
-                return false;
+    /**
+     * An explosion that is never set off, only asked: block explosion resistance can depend on the explosion (NeoForge),
+     * so charges measure what they would break against one centred where they sit.
+     */
+    public static Explosion probe(ServerLevel level, Vec3 center) {
+        return new Explosion(level, null, center.x, center.y, center.z, 1.0F, false, Explosion.BlockInteraction.DESTROY);
+    }
+
+    /** Whether a blast that breaks up to {@code maxResistance} breaks the block at {@code pos}: not air, not unbreakable. */
+    public static boolean yields(ServerLevel level, BlockPos pos, float maxResistance, Explosion probe) {
+        BlockState state = level.getBlockState(pos);
+        if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) return false;
+        return state.getExplosionResistance(level, pos, probe) <= maxResistance;
+    }
+
+    /**
+     * Breaks {@code candidates} for a blast at {@code center} the way every ordnance item breaks blocks, as one explosion.
+     *
+     * <p>First whoever set it off is asked about each block: a player owner must be online in this level and allowed to
+     * break it ({@code mayInteract} and the break event); a recorded non-player owner must still be in this level and
+     * allowed ({@code canEntityDestroy}); a blast with no owner (a dispenser) asks no one. Then one
+     * {@link ExplosionEvent.Detonate} is posted with what is left, so protection (the ark's hull, cabins) and anything
+     * else that watches explosions sees one blast. A door goes whole or not at all, before and after the event. What is
+     * still listed is destroyed without drops.
+     *
+     * <p>The explosion has no source entity: the ordnance posts its own {@code NoiseEvent}, and a source would have
+     * explosion noise added on top.
+     *
+     * @return the positions destroyed
+     */
+    public static List<BlockPos> destroyBlocks(
+            ServerLevel level, OrdnanceOwner owner, Vec3 center, Collection<BlockPos> candidates) {
+        if (candidates.isEmpty()) return List.of();
+        Entity actor = owner.resolve(level);
+        if (!ownerPresent(level, owner, actor)) return List.of();
+
+        Set<BlockPos> wanted = new LinkedHashSet<>();
+        for (BlockPos candidate : candidates) {
+            BlockPos pos = candidate.immutable();
+            wanted.add(pos);
+            BlockPos partner = doorPartner(level, pos);
+            if (partner != null) wanted.add(partner);
+        }
+        List<BlockPos> allowed = new ArrayList<>();
+        for (BlockPos pos : wanted) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) continue;
+            if (ownerAllows(level, owner, actor, pos, state)) allowed.add(pos);
+        }
+        keepDoorsWhole(level, allowed);
+        if (allowed.isEmpty()) return List.of();
+
+        double reach = 1.0;
+        for (BlockPos pos : allowed) reach = Math.max(reach, Math.sqrt(Vec3.atCenterOf(pos).distanceToSqr(center)) + 0.5);
+        Explosion explosion = new Explosion(level, null, center.x, center.y, center.z, (float) reach, false,
+                Explosion.BlockInteraction.DESTROY, allowed);
+        NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(level, explosion, new ArrayList<>()));
+
+        List<BlockPos> blown = new ArrayList<>(new LinkedHashSet<>(explosion.getToBlow().stream().map(BlockPos::immutable).toList()));
+        keepDoorsWhole(level, blown);
+        // All of it goes first, with no shape updates, so nothing listed breaks off (and drops) because something under or
+        // beside it went first (a door whose floor is blown); then the neighbours are told, so what hung on the blown
+        // blocks and was not blown itself comes off as it would.
+        List<BlockPos> destroyed = new ArrayList<>();
+        List<BlockState> was = new ArrayList<>();
+        for (BlockPos pos : blown) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) continue;
+            if (level.destroyBlock(pos, false, actor, 0)) {
+                destroyed.add(pos);
+                was.add(state);
             }
+        }
+        for (int i = 0; i < destroyed.size(); i++) {
+            BlockPos pos = destroyed.get(i);
+            BlockState now = level.getBlockState(pos);
+            was.get(i).updateIndirectNeighbourShapes(level, pos, Block.UPDATE_CLIENTS, Block.UPDATE_LIMIT - 1);
+            now.updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS, Block.UPDATE_LIMIT - 1);
+            now.updateIndirectNeighbourShapes(level, pos, Block.UPDATE_CLIENTS, Block.UPDATE_LIMIT - 1);
+        }
+        return destroyed;
+    }
+
+    /** A player owner online in this level, a recorded non-player owner still in it, or no owner at all. */
+    private static boolean ownerPresent(ServerLevel level, OrdnanceOwner owner, @Nullable Entity actor) {
+        if (owner.playerPlaced()) {
+            // A player who set it off and is now offline or in another dimension breaks nothing, so a delayed
+            // detonation or a chunk unload never gets round the ark or other protected zones.
+            return actor instanceof ServerPlayer sp
+                    && sp.level() == level
+                    && !sp.hasDisconnected()
+                    && sp.server.getPlayerList().getPlayer(sp.getUUID()) == sp;
+        }
+        if (owner.uuid() != null) {
+            // Recorded non-player owner (e.g. a bandit) removed or in another dimension before detonation.
+            return actor instanceof LivingEntity living && living.level() == level;
         }
         return true;
     }
 
-    private static boolean canModifySingleBlock(
-            ServerLevel level, OrdnanceOwner owner, BlockPos pos, BlockState state) {
-        if (state.isAir() || state.getDestroySpeed(level, pos) < 0.0F) return false;
-        Entity attacker = owner.resolve(level);
-        if (owner.playerPlaced()) {
-            // If a player placed/threw this ordnance and is now offline or in another dimension, refuse block edits
-            // so Ark/protected zones cannot be bypassed via delayed detonation or chunk unload.
-            if (!(attacker instanceof ServerPlayer sp)
-                    || sp.level() != level
-                    || sp.hasDisconnected()
-                    || sp.server.getPlayerList().getPlayer(sp.getUUID()) != sp) {
-                return false;
-            }
+    private static boolean ownerAllows(
+            ServerLevel level, OrdnanceOwner owner, @Nullable Entity actor, BlockPos pos, BlockState state) {
+        if (owner.playerPlaced() && actor instanceof ServerPlayer sp) {
             if (!level.mayInteract(sp, pos)) return false;
-            if (CommonHooks.fireBlockBreak(level, sp.gameMode.getGameModeForPlayer(), sp, pos, state).isCanceled()) {
-                return false;
-            }
-        } else if (owner.uuid() != null) {
-            // Recorded non-player owner (e.g. Bandit NPC) removed or in another dimension before detonation.
-            if (!(attacker instanceof LivingEntity living) || living.level() != level) {
-                return false;
-            }
-            if (!CommonHooks.canEntityDestroy(level, pos, living)) {
-                return false;
-            }
+            return !CommonHooks.fireBlockBreak(level, sp.gameMode.getGameModeForPlayer(), sp, pos, state).isCanceled();
         }
-        // Check region/explosion guards (e.g. Ark hull/cabins) even for ownerless dispenser launches.
-        BlockPos target = pos.immutable();
-        Explosion explosion = new Explosion(
-                level, null,
-                target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5,
-                1.0F, false, Explosion.BlockInteraction.DESTROY, new ArrayList<>(List.of(target)));
-        NeoForge.EVENT_BUS.post(new ExplosionEvent.Detonate(level, explosion, new ArrayList<>()));
-        return explosion.getToBlow().contains(target);
+        if (owner.uuid() != null && actor instanceof LivingEntity living) {
+            return CommonHooks.canEntityDestroy(level, pos, living);
+        }
+        return owner.uuid() == null;
+    }
+
+    /** Drops each door half whose other half is standing but not listed. */
+    private static void keepDoorsWhole(ServerLevel level, List<BlockPos> positions) {
+        Set<BlockPos> listed = new HashSet<>(positions);
+        positions.removeIf(pos -> {
+            BlockPos partner = doorPartner(level, pos);
+            return partner != null && !listed.contains(partner);
+        });
+    }
+
+    /** The other half of the door at {@code pos}, if a door stands there whole. */
+    private static @Nullable BlockPos doorPartner(ServerLevel level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof DoorBlock)) return null;
+        DoubleBlockHalf half = state.getValue(DoorBlock.HALF);
+        BlockPos other = half == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
+        BlockState otherState = level.getBlockState(other);
+        return otherState.is(state.getBlock()) && otherState.getValue(DoorBlock.HALF) != half ? other : null;
     }
 
     /** Arms any adjacent placed charges within {@code radius} with a short 2-tick sympathetic fuse. */

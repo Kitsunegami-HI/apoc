@@ -27,7 +27,7 @@ public final class OrdnanceClientFx {
                 state -> new LocalLight(0x3898FF, 0.80F, 9, Flicker.STEADY, 0.42F));
         LocalLights.register(Ordnance.ROAD_FLARE_BLOCK.get(),
                 state -> state.getValue(GlowStickBlock.LIT)
-                        ? new LocalLight(0xFF4824, 0.82F, 14, Flicker.PULSE, 0.65F)
+                        ? new LocalLight(0xFF4824, 0.82F, 14, Flicker.STEADY, 0.65F)
                         : null);
         // chemlight_ir intentionally has NO LocalLight entry so it stays completely dark to the naked eye.
     }
