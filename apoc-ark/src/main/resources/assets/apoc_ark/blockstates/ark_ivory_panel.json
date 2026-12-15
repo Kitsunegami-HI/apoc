@@ -1,7 +1,15 @@
 {
   "variants": {
-    "": {
-      "model": "apoc_ark:block/ark_ivory_panel"
-    }
+    "": [
+      {
+        "model": "apoc_ark:block/ark_ivory_panel"
+      },
+      {
+        "model": "apoc_ark:block/ark_ivory_panel_b"
+      },
+      {
+        "model": "apoc_ark:block/ark_ivory_panel_c"
+      }
+    ]
   }
 }

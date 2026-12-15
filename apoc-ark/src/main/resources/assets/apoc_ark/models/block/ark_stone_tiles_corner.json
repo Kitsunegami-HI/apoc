@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "side": "apoc_ark:block/ark_stone_tiles",
+    "end": "apoc_ark:block/ark_stone_tiles_corner"
+  }
+}
