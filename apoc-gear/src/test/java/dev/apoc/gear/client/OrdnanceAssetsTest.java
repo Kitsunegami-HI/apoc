@@ -14,15 +14,22 @@ import net.minecraft.Util;
 import net.minecraft.resources.ResourceLocation;
 import org.junit.jupiter.api.Test;
 
-/** Verifies every Batch 1 tactical ordnance item/block ships icons, 3D models, blockstates, loot tables, damage types, and lang keys. */
+/** Verifies every Batch 1 & Batch 2 tactical ordnance item/block ships icons, 3D models, blockstates, loot tables, damage types, and lang keys. */
 class OrdnanceAssetsTest {
     private static final List<String> ITEMS = List.of(
             "m67_grenade", "f1_grenade", "rgd5_grenade", "rgn_grenade", "vog25_grenade",
             "molotov", "an_m14_thermite",
-            "c2_charge", "c4_charge", "m57_detonator", "claymore", "tripwire_trap");
-    private static final List<String> BLOCKS = List.of("c2_charge", "c4_charge", "claymore", "tripwire_trap");
+            "c2_charge", "c4_charge", "m57_detonator", "claymore", "tripwire_trap",
+            "m84_flashbang", "zarya3_flashbang", "nine_bang", "stinger_grenade", "cs_gas_grenade",
+            "m18_smoke", "m18_smoke_green", "m18_smoke_red", "rdg2b_smoke",
+            "chemlight_green", "chemlight_red", "chemlight_blue", "chemlight_ir", "road_flare",
+            "decoy_grenade", "rangefinder", "optiwand");
+    private static final List<String> BLOCKS = List.of(
+            "c2_charge", "c4_charge", "claymore", "tripwire_trap",
+            "chemlight_green", "chemlight_red", "chemlight_blue", "chemlight_ir", "road_flare");
     private static final List<String> DAMAGE_TYPES = List.of(
-            "shrapnel_blast", "high_explosive", "breach_blast", "molotov_fire", "thermite_fire", "grenade_thud");
+            "shrapnel_blast", "high_explosive", "breach_blast", "molotov_fire", "thermite_fire",
+            "grenade_thud", "rubber_pellet", "tear_gas");
 
     @Test
     void everyOrdnanceItemHasIconAnd3dWorldModel() {
@@ -46,7 +53,9 @@ class OrdnanceAssetsTest {
         }
         for (String m : List.of(
                 "c2_charge", "c2_charge_armed", "c4_charge", "c4_charge_armed",
-                "claymore", "tripwire_wire", "tripwire_stake_neg", "tripwire_stake_pos", "tripwire_mount")) {
+                "claymore", "tripwire_wire", "tripwire_stake_neg", "tripwire_stake_pos", "tripwire_mount",
+                "chemlight_green", "chemlight_red", "chemlight_blue", "chemlight_ir",
+                "road_flare", "road_flare_spent")) {
             assertNotNull(resource("/assets/apoc_gear/models/block/" + m + ".json"), "missing block model: " + m);
         }
 

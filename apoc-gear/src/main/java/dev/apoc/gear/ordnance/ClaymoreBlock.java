@@ -5,6 +5,7 @@ import dev.apoc.gear.ApocGear;
 import dev.apoc.lib.event.AreaStrikeEvent;
 import dev.apoc.lib.event.NoiseEvent;
 import dev.apoc.lib.event.PlayerActionEvent;
+import java.util.List;
 import java.util.UUID;
 import javax.annotation.Nullable;
 import net.minecraft.core.BlockPos;
@@ -41,6 +42,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -114,9 +117,38 @@ public final class ClaymoreBlock extends BaseEntityBlock {
     protected BlockState updateShape(
             BlockState state, Direction dir, BlockState neighbor, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         if (dir == Direction.DOWN && !canSurvive(state, level, pos)) {
+            if (level.getBlockEntity(pos) instanceof ClaymoreBlockEntity be && be.isTriggered()) {
+                return state;
+            }
             return Blocks.AIR.defaultBlockState();
         }
         return super.updateShape(state, dir, neighbor, level, pos, neighborPos);
+    }
+
+    @Override
+    protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+        if (params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof ClaymoreBlockEntity be
+                && be.isTriggered()) {
+            return List.of();
+        }
+        return super.getDrops(state, params);
+    }
+
+    @Override
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
+        OrdnanceBlast.OrdnanceOwner pendingBlastOwner = null;
+        if (!state.is(newState.getBlock())
+                && level instanceof ServerLevel
+                && level.getBlockEntity(pos) instanceof ClaymoreBlockEntity be
+                && be.isTriggered()
+                && !be.isDetonated()) {
+            pendingBlastOwner = be.ownerInfo();
+            be.markDetonated();
+        }
+        super.onRemove(state, level, pos, newState, movedByPiston);
+        if (pendingBlastOwner != null && level instanceof ServerLevel serverLevel) {
+            detonate(serverLevel, pos, state, pendingBlastOwner);
+        }
     }
 
     @Override
@@ -171,7 +203,9 @@ public final class ClaymoreBlock extends BaseEntityBlock {
         Vec3 forward = Vec3.atLowerCornerOf(facing.getNormal());
         Entity attacker = owner.resolve(level);
 
-        level.removeBlock(pos, false);
+        if (level.getBlockState(pos).is(this)) {
+            level.removeBlock(pos, false);
+        }
 
         Vec3 origin = Vec3.atBottomCenterOf(pos).add(0.0, 0.4, 0.0);
         AABB area = new AABB(origin, origin).inflate(LETHAL_RANGE);

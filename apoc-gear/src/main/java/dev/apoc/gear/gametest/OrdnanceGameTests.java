@@ -2,18 +2,26 @@ package dev.apoc.gear.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
 import dev.apoc.gear.ordnance.C2ChargeBlock;
 import dev.apoc.gear.ordnance.C4ChargeBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlock;
 import dev.apoc.gear.ordnance.ClaymoreBlockEntity;
+import dev.apoc.gear.ordnance.GlowStickBlock;
+import dev.apoc.gear.ordnance.GlowStickBlockEntity;
 import dev.apoc.gear.ordnance.HazardZoneEntity;
 import dev.apoc.gear.ordnance.M57DetonatorItem;
+import dev.apoc.gear.ordnance.OptiwandItem;
 import dev.apoc.gear.ordnance.Ordnance;
 import dev.apoc.gear.ordnance.OrdnanceBlast;
 import dev.apoc.gear.ordnance.OrdnanceBlockItem;
+import dev.apoc.gear.ordnance.OrdnanceDamage;
 import dev.apoc.gear.ordnance.OrdnanceSpec;
 import dev.apoc.gear.ordnance.PlacedChargeBlockEntity;
+import dev.apoc.gear.ordnance.RangefinderItem;
 import dev.apoc.gear.ordnance.ThrowableOrdnanceItem;
+import dev.apoc.gear.ordnance.ThrownGlowStickEntity;
 import dev.apoc.gear.ordnance.ThrownOrdnanceEntity;
 import dev.apoc.gear.ordnance.TripwireTrapBlock;
 import dev.apoc.gear.ordnance.TripwireTrapBlockEntity;
@@ -27,34 +35,46 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Husk;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.ProjectileItem;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.event.level.ExplosionEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -181,6 +201,9 @@ public final class OrdnanceGameTests {
 
         AtomicBoolean verifiedEarlyFuse = new AtomicBoolean();
         h.onEachTick(() -> {
+            if (!vog.isAlive() && vog.ageTicks() < OrdnanceSpec.VOG25.fuseTicks) {
+                h.fail("VOG-25 detonated prematurely at age=" + vog.ageTicks());
+            }
             if (vog.isAlive() && vog.ageTicks() < OrdnanceSpec.VOG25.fuseTicks - 2) {
                 if (exposed.getHealth() == exposedHp) verifiedEarlyFuse.set(true);
                 else h.fail("exposed husk damaged before VOG-25 fuse elapsed");
@@ -190,6 +213,8 @@ public final class OrdnanceGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(!vog.isAlive(), "waiting for VOG-25 detonation (age=" + vog.ageTicks() + ")");
             try {
+                h.assertTrue(vog.ageTicks() >= OrdnanceSpec.VOG25.fuseTicks,
+                        "VOG-25 detonated before fuse elapsed (age=" + vog.ageTicks() + ")");
                 h.assertTrue(verifiedEarlyFuse.get(), "VOG-25 exploded too early before fuse duration");
                 h.assertTrue(exposed.isDeadOrDying() || exposed.getHealth() < exposedHp, "exposed husk unharmed by VOG-25");
                 h.assertTrue(behindWall.getHealth() == shelteredHp, "stone wall failed to shield husk behind cover");
@@ -231,15 +256,30 @@ public final class OrdnanceGameTests {
         armedRgn.setDeltaMovement(0.0, 0.05, 0.0);
         h.getLevel().addFreshEntity(armedRgn);
 
+        AtomicBoolean sawBounceBeforeArm = new AtomicBoolean();
         AtomicBoolean sawSettledBeforeDetonate = new AtomicBoolean();
+        h.onEachTick(() -> {
+            if (closeRgn.isAlive() && closeRgn.ageTicks() < OrdnanceSpec.RGN.impactArmTicks
+                    && closeRgn.getDeltaMovement().z < -0.02) {
+                sawBounceBeforeArm.set(true);
+            }
+            if (!armedRgn.isAlive() && armedRgn.ageTicks() < OrdnanceSpec.RGN.impactArmTicks) {
+                h.fail("armed RGN detonated before impact arming delay (age=" + armedRgn.ageTicks() + ")");
+            }
+        });
         h.succeedWhen(() -> {
             h.assertTrue(closeRgn.isAlive(), "close bounced RGN must survive past impact arming window");
             if (closeRgn.isSettled() && closeRgn.ageTicks() >= 30) {
                 sawSettledBeforeDetonate.set(true);
             }
             h.assertTrue(!armedRgn.isAlive(), "armed RGN should impact-detonate");
+            h.assertTrue(armedRgn.ageTicks() >= OrdnanceSpec.RGN.impactArmTicks,
+                    "armed RGN detonated before arming window (age=" + armedRgn.ageTicks() + ")");
             h.assertTrue(armedRgn.ageTicks() < OrdnanceSpec.RGN.fuseTicks - 10,
                     "armed RGN waited for backup fuse instead of impact detonation (age=" + armedRgn.ageTicks() + ")");
+            h.assertTrue(armedRgn.getY() <= h.absoluteVec(new Vec3(0, 1.8, 0)).y,
+                    "armed RGN detonated mid-air instead of ground impact (y=" + armedRgn.getY() + ")");
+            h.assertTrue(sawBounceBeforeArm.get(), "closeRgn did not rebound off wall as expected");
             h.assertTrue(sawSettledBeforeDetonate.get(), "waiting for closeRgn to settle on floor (age=" + closeRgn.ageTicks() + ")");
             closeRgn.discard();
             releaseArena(h);
@@ -481,16 +521,27 @@ public final class OrdnanceGameTests {
         Husk behind = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 10));
         float behindHp = behind.getHealth();
         Husk front = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 6));
+        float frontStartHp = front.getHealth();
+
+        // Second Claymore atop a breakable oak plank support: breaking support once triggered must not drop item or cancel blast.
+        h.setBlock(12, 1, 8, Blocks.OAK_PLANKS);
+        h.setBlock(12, 1, 6, Blocks.STONE);
+        h.setBlock(12, 2, 8, Ordnance.CLAYMORE_BLOCK.get().defaultBlockState().setValue(ClaymoreBlock.FACING, Direction.NORTH));
+        Husk front2 = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 2, 6));
 
         ServerPlayer behindDisarmer = player(h, 7.5, 1.0, 9.5, 0, 0);
+        AtomicInteger preTriggerTicks = new AtomicInteger();
         AtomicBoolean testedTriggeredVeto = new AtomicBoolean();
-        AtomicBoolean verifiedEarlyArmingDelay = new AtomicBoolean();
+        AtomicBoolean brokeTriggeredSupport = new AtomicBoolean();
 
         h.onEachTick(() -> {
             if (h.getBlockState(new BlockPos(7, 1, 8)).is(Ordnance.CLAYMORE_BLOCK.get())
                     && h.getBlockEntity(new BlockPos(7, 1, 8)) instanceof ClaymoreBlockEntity be) {
                 if (!be.isArmed()) {
-                    verifiedEarlyArmingDelay.set(true);
+                    preTriggerTicks.incrementAndGet();
+                    if (front.getHealth() < frontStartHp) {
+                        h.fail("Claymore damaged front husk during 30t arming delay");
+                    }
                 } else if (be.isTriggered() && !testedTriggeredVeto.get()) {
                     testedTriggeredVeto.set(true);
                     behindDisarmer.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
@@ -503,17 +554,33 @@ public final class OrdnanceGameTests {
                             "triggered Claymore must NOT allow sneak-disarm refund");
                 }
             }
+            if (!brokeTriggeredSupport.get()
+                    && h.getBlockState(new BlockPos(12, 2, 8)).is(Ordnance.CLAYMORE_BLOCK.get())
+                    && h.getBlockEntity(new BlockPos(12, 2, 8)) instanceof ClaymoreBlockEntity be2
+                    && be2.isTriggered()) {
+                brokeTriggeredSupport.set(true);
+                h.getLevel().destroyBlock(h.absolutePos(new BlockPos(12, 1, 8)), false);
+            }
         });
 
         h.succeedWhen(() -> {
             h.assertBlockState(new BlockPos(7, 1, 8), BlockState::isAir, () -> "waiting for Claymore detonation");
+            h.assertBlockState(new BlockPos(12, 2, 8), BlockState::isAir, () -> "waiting for support-broken Claymore detonation");
             try {
-                h.assertTrue(verifiedEarlyArmingDelay.get(), "Claymore must respect 30t arming delay");
+                h.assertTrue(preTriggerTicks.get() >= 29,
+                        "Claymore must stay unarmed for 30t arming delay (preTriggerTicks=" + preTriggerTicks.get() + ")");
                 h.assertTrue(testedTriggeredVeto.get(), "triggered disarm veto check did not execute");
+                h.assertTrue(brokeTriggeredSupport.get(), "triggered support break check did not execute");
                 h.assertTrue(front.isDeadOrDying() || front.getHealth() < 10.0F,
                         "front husk should take lethal directional shrapnel");
                 h.assertTrue(behind.getHealth() == behindHp,
                         "husk 2m behind Claymore should take zero blast damage");
+                h.assertTrue(front2.isDeadOrDying() || front2.getHealth() < 10.0F,
+                        "triggered Claymore with support broken must still detonate");
+                List<ItemEntity> claymoreDrops = h.getLevel().getEntitiesOfClass(
+                        ItemEntity.class, AABB.ofSize(h.absoluteVec(new Vec3(12.5, 2.2, 8.5)), 6, 6, 6));
+                h.assertTrue(claymoreDrops.stream().noneMatch(d -> d.getItem().is(Ordnance.CLAYMORE.get())),
+                        "breaking support under triggered Claymore must NEVER refund claymore item");
             } finally {
                 leave(behindDisarmer);
                 releaseArena(h);
@@ -601,25 +668,49 @@ public final class OrdnanceGameTests {
 
         Husk nearGrenade = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(4, 1, 7));
         float hpBefore = nearGrenade.getHealth();
-        Husk highJumper = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7));
-        highJumper.moveTo(h.absoluteVec(new Vec3(7.5, 1.45, 7.5)));
+        Vec3 fbCenter = h.absoluteVec(new Vec3(11.5, 1.2, 4.5));
 
+        AtomicReference<Husk> jumperRef = new AtomicReference<>();
+        AtomicInteger hoverTicks = new AtomicInteger();
         AtomicBoolean spawnedGroundTripper = new AtomicBoolean();
         AtomicBoolean triggeredFallback = new AtomicBoolean();
+        AtomicBoolean sawFallbackApple = new AtomicBoolean();
         h.onEachTick(() -> {
             if (!spawnedGroundTripper.get()
                     && h.getBlockState(new BlockPos(5, 1, 7)).is(Ordnance.TRIPWIRE_TRAP_BLOCK.get())
                     && h.getBlockEntity(new BlockPos(5, 1, 7)) instanceof TripwireTrapBlockEntity westBe
                     && !westBe.isInGrace()) {
-                // Before spawning ground tripper, jumper above wire bounds (y=1.45) must NOT have sprung the wire (Item 11).
-                spawnedGroundTripper.set(true);
-                h.assertTrue(h.getBlockState(new BlockPos(7, 1, 7)).is(Ordnance.TRIPWIRE_TRAP_BLOCK.get()),
-                        "entity above wire shape should not spring tripwire");
-                highJumper.discard();
-                h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 7));
+                // Keep a no-gravity husk strictly inside the same block space above the wire VoxelShape for 6 live ticks.
+                Husk jumper = jumperRef.get();
+                if (jumper == null) {
+                    jumper = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 2, 7));
+                    jumper.setNoGravity(true);
+                    jumper.setDeltaMovement(Vec3.ZERO);
+                    jumper.moveTo(h.absoluteVec(new Vec3(7.5, 1.45, 7.5)));
+                    jumperRef.set(jumper);
+                } else {
+                    jumper.setDeltaMovement(Vec3.ZERO);
+                    if (hoverTicks.incrementAndGet() >= 6) {
+                        h.assertTrue(h.getBlockState(new BlockPos(7, 1, 7)).is(Ordnance.TRIPWIRE_TRAP_BLOCK.get()),
+                                "entity hovering above wire shape for 6t must not spring tripwire");
+                        jumper.discard();
+                        spawnedGroundTripper.set(true);
+                        h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 7));
+                    }
+                }
             }
             if (!triggeredFallback.getAndSet(true)) {
                 h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(11, 1, 4));
+            }
+            if (!sawFallbackApple.get() && h.getBlockState(new BlockPos(11, 1, 4)).isAir()) {
+                List<ItemEntity> fbDrops = h.getLevel().getEntitiesOfClass(ItemEntity.class, AABB.ofSize(fbCenter, 8, 6, 8));
+                for (ItemEntity d : fbDrops) {
+                    if (d.getItem().is(Items.APPLE)) {
+                        sawFallbackApple.set(true);
+                        d.discard();
+                        break;
+                    }
+                }
             }
         });
 
@@ -630,9 +721,7 @@ public final class OrdnanceGameTests {
             h.assertBlockState(new BlockPos(11, 1, 4), BlockState::isAir, () -> "fallback wire should spring");
             h.assertTrue(nearGrenade.isDeadOrDying() || nearGrenade.getHealth() < hpBefore,
                     "waiting for tripped VOG-25 detonation to injure victim");
-            Vec3 fbCenter = h.absoluteVec(new Vec3(11.5, 1.2, 4.5));
-            List<ItemEntity> fbDrops = h.getLevel().getEntitiesOfClass(ItemEntity.class, AABB.ofSize(fbCenter, 3, 3, 3));
-            h.assertTrue(fbDrops.stream().anyMatch(d -> d.getItem().is(Items.APPLE)),
+            h.assertTrue(sawFallbackApple.get(),
                     "non-activatable payload must drop cleanly instead of vanishing");
             leave(placer);
             releaseArena(h);
@@ -664,5 +753,574 @@ public final class OrdnanceGameTests {
             leave(p);
             releaseArena(h);
         }
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_flashbang", timeoutTicks = 70)
+    public static void flashbangLosFacingAndEyeProtection(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<Husk> seenRef = new AtomicReference<>();
+        AtomicReference<Husk> walledRef = new AtomicReference<>();
+        AtomicReference<Husk> farRef = new AtomicReference<>();
+
+        h.runAtTickTime(2, () -> {
+            for (int z = 5; z <= 9; z++) {
+                for (int y = 1; y <= 3; y++) {
+                    h.setBlock(5, y, z, Blocks.STONE);
+                }
+            }
+            Husk seen = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 2));
+            Husk walled = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(1, 1, 2));
+            Husk far = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(14, 1, 14));
+            seenRef.set(seen);
+            walledRef.set(walled);
+            farRef.set(far);
+
+            Vec3 flashAt = h.absoluteVec(new Vec3(7.5, 1.25, 7.5));
+            ServerPlayer viewer = player(h, 7.5, 1.0, 12.5, 180.0F, 0.0F);
+            try {
+                viewer.setYRot(180.0F);
+                viewer.setYHeadRot(180.0F);
+                int facingHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                viewer.setYRot(90.0F);
+                viewer.setYHeadRot(90.0F);
+                int sideHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+                viewer.setYRot(0.0F);
+                viewer.setYHeadRot(0.0F);
+                int awayFarHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+
+                viewer.setYRot(180.0F);
+                viewer.setYHeadRot(180.0F);
+                Gear.of(viewer).set(GearSlot.EYES, new ItemStack(ApocGear.TACTICAL_GOGGLES.get()));
+                int gogglesHold = OrdnanceBlast.computeFlashHoldTicks(viewer, flashAt, OrdnanceSpec.M84_FLASHBANG);
+
+                h.assertTrue(facingHold > sideHold && sideHold > awayFarHold && awayFarHold == 0,
+                        "expected facing > side > away(0) at 5m, got " + facingHold + "/" + sideHold + "/" + awayFarHold);
+                h.assertTrue(gogglesHold > 0 && gogglesHold < facingHold,
+                        "expected eye protection to shorten flash hold (" + gogglesHold + " vs " + facingHold + ")");
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            } finally {
+                leave(viewer);
+            }
+
+            // Wall at x=2 blocks walled (1,1,2) from flash at (2.5, 1.05, 2.5); far (14,1,14) is ~16.9m (> 12m reach).
+            for (int z = 1; z <= 4; z++) {
+                for (int y = 1; y <= 3; y++) {
+                    h.setBlock(2, y, z, Blocks.STONE);
+                }
+            }
+
+            ThrownOrdnanceEntity flash = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), h.getLevel());
+            flash.setItem(new ItemStack(Ordnance.M84_FLASHBANG.get()));
+            flash.setFuse(6);
+            Vec3 p = h.absoluteVec(new Vec3(3.5, 1.05, 2.5));
+            flash.setPos(p.x, p.y, p.z);
+            h.getLevel().addFreshEntity(flash);
+        });
+
+        h.runAtTickTime(14, () -> {
+            try {
+                Husk seen = seenRef.get();
+                Husk walled = walledRef.get();
+                Husk far = farRef.get();
+                h.assertTrue(seen != null && seen.hasEffect(MobEffects.BLINDNESS) && seen.hasEffect(MobEffects.MOVEMENT_SLOWDOWN),
+                        "open-LOS husk should be blinded and slowed by M84");
+                h.assertTrue(seen.getHealth() == seen.getMaxHealth(), "M84 flashbang should deal zero HP damage");
+                h.assertTrue(walled != null && !walled.hasEffect(MobEffects.BLINDNESS),
+                        "wall-shielded husk should not be blinded");
+                h.assertTrue(far != null && !far.hasEffect(MobEffects.BLINDNESS),
+                        "far husk beyond 12m radius should not be blinded");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_nine_bang", timeoutTicks = 90)
+    public static void nineBangMultiPopPersistence(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<ThrownOrdnanceEntity> bangRef = new AtomicReference<>();
+        AtomicReference<Husk> lateVictimRef = new AtomicReference<>();
+
+        h.runAtTickTime(2, () -> {
+            ThrownOrdnanceEntity nine = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), h.getLevel());
+            nine.setItem(new ItemStack(Ordnance.NINE_BANG.get()));
+            nine.setFuse(4);
+            Vec3 p = h.absoluteVec(new Vec3(7.5, 1.1, 7.5));
+            nine.setPos(p.x, p.y, p.z);
+            h.getLevel().addFreshEntity(nine);
+            bangRef.set(nine);
+        });
+
+        // Spawn a fresh victim well after bang #1 (t=6) to verify later sub-bangs are still firing around t=24-40.
+        h.runAtTickTime(20, () -> {
+            Husk late = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(9, 1, 7));
+            lateVictimRef.set(late);
+        });
+
+        h.runAtTickTime(34, () -> {
+            try {
+                ThrownOrdnanceEntity nine = bangRef.get();
+                Husk late = lateVictimRef.get();
+                h.assertTrue(nine != null && !nine.isRemoved(), "9-Bang should still be mid-sequence around tick 34");
+                h.assertTrue(late != null && late.hasEffect(MobEffects.BLINDNESS),
+                        "late target near active 9-Bang should be blinded by follow-up sub-bang");
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+
+        h.runAtTickTime(65, () -> {
+            try {
+                ThrownOrdnanceEntity nine = bangRef.get();
+                h.assertTrue(nine != null && nine.isRemoved(), "9-Bang should discard after 9 bangs finish");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_stinger", timeoutTicks = 60)
+    public static void stingerBluntKnockbackAndSlow(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<Husk> victimRef = new AtomicReference<>();
+        AtomicReference<Vec3> startPosRef = new AtomicReference<>();
+        AtomicReference<Float> startHpRef = new AtomicReference<>(0.0F);
+
+        h.runAtTickTime(2, () -> {
+            Husk victim = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(9, 1, 7));
+            victimRef.set(victim);
+            startPosRef.set(victim.position());
+            startHpRef.set(victim.getHealth());
+
+            ThrownOrdnanceEntity stinger = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), h.getLevel());
+            stinger.setItem(new ItemStack(Ordnance.STINGER_GRENADE.get()));
+            stinger.setFuse(5);
+            Vec3 p = h.absoluteVec(new Vec3(7.5, 1.1, 7.5));
+            stinger.setPos(p.x, p.y, p.z);
+            h.getLevel().addFreshEntity(stinger);
+        });
+
+        h.runAtTickTime(18, () -> {
+            try {
+                Husk victim = victimRef.get();
+                h.assertTrue(victim != null && victim.isAlive(), "Stinger rubber blast must be non-lethal");
+                h.assertTrue(victim.getHealth() < startHpRef.get(), "Stinger should inflict low blunt sting damage");
+                h.assertTrue(victim.position().distanceTo(startPosRef.get()) > 0.35,
+                        "Stinger should physically push victim outward");
+                h.assertTrue(victim.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && victim.hasEffect(MobEffects.WEAKNESS),
+                        "Stinger should apply Slowness and Weakness");
+                h.assertTrue(victim.getLastDamageSource() != null && victim.getLastDamageSource().is(OrdnanceDamage.RUBBER_PELLET),
+                        "expected RUBBER_PELLET damage type");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_cs_gas", timeoutTicks = 120)
+    public static void csGasHurtsUnprotectedAndSpendsGasMaskFilter(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<Husk> bareRef = new AtomicReference<>();
+        AtomicReference<Husk> maskedRef = new AtomicReference<>();
+        AtomicReference<Husk> spentRef = new AtomicReference<>();
+        AtomicReference<Float> bareHpRef = new AtomicReference<>(0.0F);
+        AtomicReference<Float> maskedHpRef = new AtomicReference<>(0.0F);
+
+        h.runAtTickTime(2, () -> {
+            Husk bare = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(8, 1, 7));
+            Husk masked = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(6, 1, 7));
+            ItemStack freshMask = new ItemStack(ApocGear.GAS_MASK.get());
+            freshMask.setDamageValue(0);
+            Gear.of(masked).set(GearSlot.FACE, freshMask);
+
+            Husk spent = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 8));
+            ItemStack spentMask = new ItemStack(ApocGear.GAS_MASK.get());
+            spentMask.setDamageValue(spentMask.getMaxDamage());
+            Gear.of(spent).set(GearSlot.FACE, spentMask);
+
+            bareRef.set(bare);
+            maskedRef.set(masked);
+            spentRef.set(spent);
+            bareHpRef.set(bare.getHealth());
+            maskedHpRef.set(masked.getHealth());
+
+            HazardZoneEntity gas = HazardZoneEntity.cloud(
+                    h.getLevel(), h.absoluteVec(new Vec3(7.5, 1.0, 7.5)), null,
+                    HazardZoneEntity.Kind.CS_GAS, 4.5, 90);
+            h.getLevel().addFreshEntity(gas);
+        });
+
+        h.runAtTickTime(50, () -> {
+            try {
+                Husk bare = bareRef.get();
+                Husk masked = maskedRef.get();
+                Husk spent = spentRef.get();
+                h.assertTrue(bare != null && bare.getHealth() < bareHpRef.get()
+                                && bare.hasEffect(MobEffects.MOVEMENT_SLOWDOWN) && bare.hasEffect(MobEffects.WEAKNESS),
+                        "unprotected husk in CS gas should take sting damage and debuffs");
+                ItemStack maskAfter = Gear.of(masked).get(GearSlot.FACE);
+                h.assertTrue(masked.getHealth() == maskedHpRef.get()
+                                && !masked.hasEffect(MobEffects.WEAKNESS) && !masked.hasEffect(MobEffects.BLINDNESS),
+                        "filtered gas mask should completely protect wearer from CS tear gas");
+                h.assertTrue(maskAfter.getDamageValue() > 0 && maskAfter.getDamageValue() < maskAfter.getMaxDamage(),
+                        "filter durability should decrement inside CS gas, got " + maskAfter.getDamageValue());
+                h.assertTrue(spent != null && spent.hasEffect(MobEffects.WEAKNESS),
+                        "spent filter gas mask (damage == maxDamage) should cease protecting");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_smoke", timeoutTicks = 70)
+    public static void smokeCloudBlindsMobsInside(GameTestHelper h) {
+        prepareArena(h);
+        AtomicReference<Husk> inSmokeRef = new AtomicReference<>();
+        AtomicReference<Husk> outsideRef = new AtomicReference<>();
+
+        h.runAtTickTime(2, () -> {
+            inSmokeRef.set(h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(7, 1, 7)));
+            outsideRef.set(h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(14, 1, 7)));
+
+            ThrownOrdnanceEntity smoke = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), h.getLevel());
+            smoke.setItem(new ItemStack(Ordnance.M18_SMOKE_GREEN.get()));
+            smoke.setFuse(5);
+            Vec3 p = h.absoluteVec(new Vec3(7.5, 1.05, 7.5));
+            smoke.setPos(p.x, p.y, p.z);
+            h.getLevel().addFreshEntity(smoke);
+        });
+
+        h.runAtTickTime(30, () -> {
+            try {
+                Husk inSmoke = inSmokeRef.get();
+                Husk outside = outsideRef.get();
+                var zones = h.getLevel().getEntitiesOfClass(HazardZoneEntity.class,
+                        new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16))),
+                        z -> z.kind() == HazardZoneEntity.Kind.SMOKE_GREEN);
+                h.assertTrue(zones.size() == 1, "expected M18 green smoke HazardZoneEntity, found " + zones.size());
+                h.assertTrue(inSmoke != null && inSmoke.hasEffect(MobEffects.BLINDNESS),
+                        "mob inside dense tactical smoke should receive blindness");
+                h.assertTrue(outside != null && !outside.hasEffect(MobEffects.BLINDNESS),
+                        "mob outside smoke radius must remain unblinded");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_lights", timeoutTicks = 70)
+    public static void chemlightsIrZeroLightAndRoadFlare(GameTestHelper h) {
+        prepareArena(h);
+        h.runAtTickTime(2, () -> {
+            ServerPlayer thrower = player(h, 5.5, 1.0, 5.5, 0.0F, 40.0F);
+            try {
+                thrower.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.CHEMLIGHT_GREEN.get(), 2));
+                thrower.gameMode.useItem(thrower, h.getLevel(), thrower.getMainHandItem(), InteractionHand.MAIN_HAND);
+            } finally {
+                leave(thrower);
+            }
+            var projectiles = h.getLevel().getEntitiesOfClass(ThrownGlowStickEntity.class,
+                    new AABB(h.absoluteVec(new Vec3(0, 0, 0)), h.absoluteVec(new Vec3(16, 6, 16))));
+            h.assertTrue(projectiles.size() == 1, "throwing chemlight should spawn ThrownGlowStickEntity");
+
+            h.setBlock(3, 1, 3, Ordnance.CHEMLIGHT_GREEN_BLOCK.get().defaultBlockState());
+            h.setBlock(4, 1, 3, Ordnance.CHEMLIGHT_IR_BLOCK.get().defaultBlockState());
+            h.setBlock(5, 1, 3, Ordnance.ROAD_FLARE_BLOCK.get().defaultBlockState());
+        });
+
+        h.runAtTickTime(12, () -> {
+            try {
+                BlockState green = h.getBlockState(new BlockPos(3, 1, 3));
+                BlockState ir = h.getBlockState(new BlockPos(4, 1, 3));
+                BlockState flare = h.getBlockState(new BlockPos(5, 1, 3));
+                h.assertTrue(green.getLightEmission(h.getLevel(), h.absolutePos(new BlockPos(3, 1, 3))) == 9,
+                        "green chemlight light level should be 9");
+                h.assertTrue(ir.getLightEmission(h.getLevel(), h.absolutePos(new BlockPos(4, 1, 3))) == 0,
+                        "IR chemlight must emit ZERO block light to bare eyes and mobs");
+                h.assertTrue(flare.getLightEmission(h.getLevel(), h.absolutePos(new BlockPos(5, 1, 3))) == 14,
+                        "lit road flare should emit light level 14");
+
+                if (h.getBlockEntity(new BlockPos(5, 1, 3)) instanceof GlowStickBlockEntity be) {
+                    be.setRemainingTicks(0);
+                } else {
+                    h.fail("expected GlowStickBlockEntity on road flare");
+                }
+            } catch (Throwable t) {
+                releaseArena(h);
+                throw t;
+            }
+        });
+
+        h.runAtTickTime(16, () -> {
+            try {
+                BlockState spent = h.getBlockState(new BlockPos(5, 1, 3));
+                h.assertTrue(!spent.getValue(GlowStickBlock.LIT)
+                                && spent.getLightEmission(h.getLevel(), h.absolutePos(new BlockPos(5, 1, 3))) == 0,
+                        "burned-out road flare should extinguish to LIT=false and light 0");
+                h.succeed();
+            } finally {
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_decoy_tags", timeoutTicks = 90)
+    public static void decoyNoiseTagsProjectileItemAndTripwireMountsBatch2(GameTestHelper h) {
+        prepareArena(h);
+        AtomicInteger decoyNoises = new AtomicInteger();
+        AtomicReference<Husk> trapTargetRef = new AtomicReference<>();
+        Consumer<NoiseEvent> noiseListener = ev -> {
+            if (ev.kind().equals(OrdnanceSpec.DECOY.noiseKind) && ev.loudness() >= 70.0F) {
+                decoyNoises.incrementAndGet();
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(noiseListener);
+
+        h.runAtTickTime(2, () -> {
+            try {
+                // Verify Bandit thrower integration: ProjectileItem + #apoc_mobs:grenades & #apoc_mobs:flashbangs.
+                TagKey<net.minecraft.world.item.Item> mobGrenades = TagKey.create(
+                        Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "grenades"));
+                TagKey<net.minecraft.world.item.Item> mobFlashbangs = TagKey.create(
+                        Registries.ITEM, ResourceLocation.fromNamespaceAndPath("apoc_mobs", "flashbangs"));
+                h.assertTrue(new ItemStack(Ordnance.M67_GRENADE.get()).is(mobGrenades)
+                                && new ItemStack(Ordnance.M84_FLASHBANG.get()).is(mobFlashbangs)
+                                && new ItemStack(Ordnance.NINE_BANG.get()).is(mobFlashbangs),
+                        "apoc-gear ordnance should belong to #apoc_mobs:grenades and #apoc_mobs:flashbangs");
+                Projectile p = ((ProjectileItem) Ordnance.M84_FLASHBANG.get()).asProjectile(
+                        h.getLevel(), h.absoluteVec(new Vec3(4.5, 2.0, 4.5)),
+                        new ItemStack(Ordnance.M84_FLASHBANG.get()), Direction.NORTH);
+                h.assertTrue(p instanceof ThrownOrdnanceEntity t
+                                && OrdnanceSpec.fromStack(t.getItem()) == OrdnanceSpec.M84_FLASHBANG,
+                        "ProjectileItem.asProjectile should instantiate ThrownOrdnanceEntity");
+
+                // Start a decoy grenade
+                ThrownOrdnanceEntity decoy = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), h.getLevel());
+                decoy.setItem(new ItemStack(Ordnance.DECOY_GRENADE.get()));
+                decoy.setFuse(3);
+                Vec3 dp = h.absoluteVec(new Vec3(3.5, 1.1, 3.5));
+                decoy.setPos(dp.x, dp.y, dp.z);
+                h.getLevel().addFreshEntity(decoy);
+
+                // Mount M84 flashbang onto a tripwire_trap!
+                ServerPlayer placer = player(h, 10.5, 1.0, 9.0, 180.0F, 0.0F);
+                try {
+                    BlockPos belowAbs = h.absolutePos(new BlockPos(10, 0, 7));
+                    placer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.TRIPWIRE_TRAP.get()));
+                    placer.gameMode.useItemOn(placer, h.getLevel(), placer.getMainHandItem(), InteractionHand.MAIN_HAND,
+                            new BlockHitResult(Vec3.atCenterOf(belowAbs).add(0, 0.5, 0), Direction.UP, belowAbs, false));
+
+                    placer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.M84_FLASHBANG.get()));
+                    BlockPos wireAbs = h.absolutePos(new BlockPos(10, 1, 7));
+                    placer.gameMode.useItemOn(placer, h.getLevel(), placer.getMainHandItem(), InteractionHand.MAIN_HAND,
+                            new BlockHitResult(Vec3.atCenterOf(wireAbs), Direction.UP, wireAbs, false));
+                    h.assertTrue(h.getBlockState(new BlockPos(10, 1, 7)).getValue(TripwireTrapBlock.LOADED),
+                            "Batch 2 M84 flashbang should mount cleanly onto tripwire_trap");
+                } finally {
+                    leave(placer);
+                }
+            } catch (Throwable t) {
+                NeoForge.EVENT_BUS.unregister(noiseListener);
+                releaseArena(h);
+                throw t;
+            }
+        });
+
+        h.runAtTickTime(22, () -> trapTargetRef.set(h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(10, 1, 7))));
+
+        h.runAtTickTime(60, () -> {
+            try {
+                Husk victim = trapTargetRef.get();
+                h.assertTrue(decoyNoises.get() >= 2,
+                        "decoy should emit multiple simulated gunfire NoiseEvents, saw " + decoyNoises.get());
+                h.assertBlockState(new BlockPos(10, 1, 7), BlockState::isAir, () -> "tripwire should snap");
+                h.assertTrue(victim != null && victim.hasEffect(MobEffects.BLINDNESS),
+                        "mounted M84 flashbang on tripwire should blind triggering victim");
+                h.succeed();
+            } finally {
+                NeoForge.EVENT_BUS.unregister(noiseListener);
+                releaseArena(h);
+            }
+        });
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_recon", timeoutTicks = 120)
+    public static void reconActionVetoAndOptiwandProbeView(GameTestHelper h) {
+        prepareArena(h);
+        Consumer<PlayerActionEvent> veto = event -> {
+            if (event.action().equals(RangefinderItem.ACTION_RECON)) {
+                event.deny(Component.literal("recon veto"));
+            }
+        };
+        h.setBlock(7, 1, 7, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+        h.setBlock(7, 2, 7, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+
+        ServerPlayer p = player(h, 7.5, 1.0, 9.0, 180.0F, 0.0F);
+        try {
+            BlockPos door = OptiwandItem.findTargetDoor(h.getLevel(), p, OptiwandItem.PROBE_REACH);
+            h.assertTrue(door != null && door.equals(h.absolutePos(new BlockPos(7, 1, 7))),
+                    "Optiwand should locate lower door half through block raycast");
+            OptiwandItem.ProbeView view = OptiwandItem.computeProbeView(h.getLevel(), p, door);
+            h.assertTrue(view != null && view.cameraPos().z < door.getZ() + 0.5,
+                    "Optiwand probe camera should sit on far side of closed door");
+
+            RangefinderItem.Reading reading = RangefinderItem.measure(h.getLevel(), p, 1.0F);
+            h.assertTrue(reading.hit() && reading.distance() < 5.0,
+                    "Rangefinder laser should measure close door obstacle, got " + reading.distance());
+
+            NeoForge.EVENT_BUS.addListener(veto);
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.RANGEFINDER.get()));
+            h.assertTrue(!p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND).consumesAction(),
+                    "vetoed rangefinder should fail");
+            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.OPTIWAND.get()));
+            h.assertTrue(!p.gameMode.useItem(p, h.getLevel(), p.getMainHandItem(), InteractionHand.MAIN_HAND).consumesAction(),
+                    "vetoed optiwand should fail");
+            h.succeed();
+        } finally {
+            NeoForge.EVENT_BUS.unregister(veto);
+            leave(p);
+            releaseArena(h);
+        }
+    }
+
+    @GameTest(template = ARENA, batch = "ordnance_hardening", timeoutTicks = 200)
+    public static void dispenserRemovedNpcSplitDoorAndBlockedJoinSafety(GameTestHelper h) {
+        prepareArena(h);
+
+        // 1. Dispenser throw (ownerless) respects position-based ExplosionEvent.Detonate protection.
+        h.setBlock(3, 1, 2, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+        if (h.getBlockEntity(new BlockPos(3, 1, 2)) instanceof DispenserBlockEntity disp) {
+            disp.setItem(0, Ordnance.M67_GRENADE.toStack());
+        }
+        for (int z = 1; z <= 3; z++) {
+            h.setBlock(7, 1, z, Blocks.STONE);
+            h.setBlock(7, 2, z, Blocks.STONE);
+        }
+        h.setBlock(6, 1, 1, Blocks.GLASS);
+        h.setBlock(6, 1, 3, Blocks.GLASS);
+        BlockPos protectedGlassAbs = h.absolutePos(new BlockPos(6, 1, 1));
+        Husk dispVictim = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(5, 1, 4));
+        float dispStartHp = dispVictim.getHealth();
+        h.setBlock(2, 1, 2, Blocks.REDSTONE_BLOCK);
+
+        // 2. Removed NPC owner refuses block edits on delayed fuse while still dealing entity damage.
+        Husk removedNpc = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 1, 3));
+        Husk npcVictim = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 1, 4));
+        float npcStartHp = npcVictim.getHealth();
+        h.setBlock(12, 1, 2, Blocks.GLASS);
+        ThrownOrdnanceEntity npcGrenade = new ThrownOrdnanceEntity(Ordnance.THROWN_ORDNANCE.get(), h.getLevel());
+        npcGrenade.setItem(Ordnance.M67_GRENADE.toStack());
+        npcGrenade.setOwner(removedNpc);
+        npcGrenade.setFuse(6);
+        Vec3 npcPos = h.absoluteVec(new Vec3(12.5, 1.3, 3.5));
+        npcGrenade.setPos(npcPos.x, npcPos.y, npcPos.z);
+        h.getLevel().addFreshEntity(npcGrenade);
+        removedNpc.discard();
+
+        // 3. Split-protection wooden door: canceling BreakEvent on UPPER preserves BOTH halves atomically.
+        h.setBlock(5, 1, 8, Blocks.OAK_DOOR.defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.SOUTH).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER));
+        h.setBlock(5, 2, 8, Blocks.OAK_DOOR.defaultBlockState()
+                .setValue(DoorBlock.FACING, Direction.SOUTH).setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER));
+        BlockPos upperDoorAbs = h.absolutePos(new BlockPos(5, 2, 8));
+        ServerPlayer doorPlacer = player(h, 5.5, 1.0, 11.0, 180, 0);
+        try {
+            doorPlacer.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Ordnance.C2_CHARGE.get()));
+            BlockPos lowerDoorAbs = h.absolutePos(new BlockPos(5, 1, 8));
+            doorPlacer.gameMode.useItemOn(doorPlacer, h.getLevel(), doorPlacer.getMainHandItem(), InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(lowerDoorAbs).add(0, 0, 0.5), Direction.SOUTH, lowerDoorAbs, false));
+            h.assertTrue(h.getBlockState(new BlockPos(5, 1, 9)).is(Ordnance.C2_CHARGE_BLOCK.get()), "C2 should stick to door");
+            if (h.getBlockEntity(new BlockPos(5, 1, 9)) instanceof PlacedChargeBlockEntity be) {
+                be.arm(6);
+            }
+        } catch (Throwable t) {
+            leave(doorPlacer);
+            releaseArena(h);
+            throw t;
+        }
+
+        // 4. Blocked entity spawn on tripwire activation drops mounted item cleanly instead of losing it.
+        h.setBlock(12, 1, 12, Ordnance.TRIPWIRE_TRAP_BLOCK.get().defaultBlockState().setValue(TripwireTrapBlock.LOADED, true));
+        if (h.getBlockEntity(new BlockPos(12, 1, 12)) instanceof TripwireTrapBlockEntity tripBe) {
+            tripBe.setPayload(Ordnance.M67_GRENADE.toStack(), OrdnanceBlast.OrdnanceOwner.NONE, 0);
+        }
+        Vec3 blockedWirePos = h.absoluteVec(new Vec3(12.5, 1.2, 12.5));
+
+        AtomicBoolean sawProtectedGlassEvent = new AtomicBoolean();
+        Consumer<ExplosionEvent.Detonate> expProtect = e -> {
+            if (e.getAffectedBlocks().removeIf(protectedGlassAbs::equals)) {
+                sawProtectedGlassEvent.set(true);
+            }
+        };
+        AtomicBoolean sawUpperDoorBreakEvent = new AtomicBoolean();
+        Consumer<BlockEvent.BreakEvent> upperDoorProtect = e -> {
+            if (e.getPos().equals(upperDoorAbs)) {
+                sawUpperDoorBreakEvent.set(true);
+                e.setCanceled(true);
+            }
+        };
+        AtomicBoolean sawBlockedJoin = new AtomicBoolean();
+        Consumer<EntityJoinLevelEvent> blockTripSpawn = e -> {
+            if (!e.loadedFromDisk()
+                    && e.getEntity() instanceof ThrownOrdnanceEntity te
+                    && te.position().distanceToSqr(blockedWirePos) < 4.0) {
+                sawBlockedJoin.set(true);
+                e.setCanceled(true);
+            }
+        };
+        NeoForge.EVENT_BUS.addListener(ExplosionEvent.Detonate.class, expProtect);
+        NeoForge.EVENT_BUS.addListener(BlockEvent.BreakEvent.class, upperDoorProtect);
+        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class, blockTripSpawn);
+
+        h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(12, 1, 12));
+        AtomicBoolean capturedBlockedDrop = new AtomicBoolean();
+        h.onEachTick(() -> {
+            if (!capturedBlockedDrop.get() && h.getBlockState(new BlockPos(12, 1, 12)).isAir()) {
+                List<ItemEntity> drops = h.getLevel().getEntitiesOfClass(
+                        ItemEntity.class, AABB.ofSize(blockedWirePos, 6, 4, 6));
+                if (drops.stream().anyMatch(d -> d.getItem().is(Ordnance.M67_GRENADE.get()))) {
+                    capturedBlockedDrop.set(true);
+                }
+            }
+        });
+
+        h.succeedWhen(() -> {
+            h.assertBlockState(new BlockPos(6, 1, 3), BlockState::isAir, () -> "waiting for dispensed M67 detonation");
+            h.assertTrue(!npcGrenade.isAlive(), "waiting for removed-NPC grenade detonation");
+            h.assertBlockState(new BlockPos(5, 1, 9), BlockState::isAir, () -> "waiting for split-door C2 detonation");
+            h.assertBlockState(new BlockPos(12, 1, 12), BlockState::isAir, () -> "waiting for blocked-spawn tripwire");
+            try {
+                h.assertTrue(dispVictim.getHealth() < dispStartHp,
+                        "dispensed M67 should still deal entity damage");
+                h.assertTrue(sawProtectedGlassEvent.get(), "ExplosionEvent.Detonate did not run for protected glass");
+                h.assertBlockPresent(Blocks.GLASS, new BlockPos(6, 1, 1));
+
+                h.assertBlockPresent(Blocks.GLASS, new BlockPos(12, 1, 2));
+                h.assertTrue(npcVictim.getHealth() < npcStartHp,
+                        "removed-NPC grenade should still deal entity damage");
+
+                h.assertTrue(sawUpperDoorBreakEvent.get(), "BreakEvent did not run for upper oak door half");
+                h.assertBlockPresent(Blocks.OAK_DOOR, new BlockPos(5, 1, 8));
+                h.assertBlockPresent(Blocks.OAK_DOOR, new BlockPos(5, 2, 8));
+
+                h.assertTrue(sawBlockedJoin.get(), "blocked tripwire EntityJoinLevelEvent should have fired");
+                h.assertTrue(capturedBlockedDrop.get(),
+                        "tripwire must drop mounted grenade when entity spawn is cancelled");
+            } finally {
+                NeoForge.EVENT_BUS.unregister(expProtect);
+                NeoForge.EVENT_BUS.unregister(upperDoorProtect);
+                NeoForge.EVENT_BUS.unregister(blockTripSpawn);
+                leave(doorPlacer);
+                releaseArena(h);
+            }
+        });
     }
 }

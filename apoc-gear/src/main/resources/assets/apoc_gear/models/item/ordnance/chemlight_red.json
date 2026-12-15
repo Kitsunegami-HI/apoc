@@ -1,0 +1,162 @@
+{
+  "textures": {
+    "particle": "apoc_gear:item/ordnance/chemlight_red",
+    "all": "apoc_gear:item/ordnance/chemlight_red"
+  },
+  "elements": [
+    {
+      "from": [6.7, 1.4, 6.7],
+      "to": [9.3, 12.8, 9.3],
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      },
+      "faces": {
+        "north": {
+          "uv": [0.5, 0.5, 1.8, 6.2],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [0.5, 0.5, 1.8, 6.2],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [0.5, 0.5, 1.8, 6.2],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [0.5, 0.5, 1.8, 6.2],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [3, 0.5, 4.3, 1.8],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [3, 0.5, 4.3, 1.8],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.5, 0.8, 6.5],
+      "to": [9.5, 2.2, 9.5],
+      "faces": {
+        "north": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5.5, 0.5, 7, 2],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5.5, 0.5, 7, 2],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [6.5, 12.6, 6.5],
+      "to": [9.5, 14, 9.5],
+      "faces": {
+        "north": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [8, 0.5, 9.5, 1.2],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [5.5, 0.5, 7, 2],
+          "texture": "#all"
+        },
+        "down": {
+          "uv": [5.5, 0.5, 7, 2],
+          "texture": "#all"
+        }
+      }
+    },
+    {
+      "from": [7.3, 14, 7.6],
+      "to": [8.7, 15.2, 8.4],
+      "faces": {
+        "north": {
+          "uv": [10.5, 0.5, 11.2, 1.1],
+          "texture": "#all"
+        },
+        "south": {
+          "uv": [10.5, 0.5, 11.2, 1.1],
+          "texture": "#all"
+        },
+        "west": {
+          "uv": [12.5, 0.5, 12.9, 1.1],
+          "texture": "#all"
+        },
+        "east": {
+          "uv": [12.5, 0.5, 12.9, 1.1],
+          "texture": "#all"
+        },
+        "up": {
+          "uv": [14, 0.5, 14.7, 0.9],
+          "texture": "#all"
+        }
+      }
+    }
+  ],
+  "display": {
+    "thirdperson_righthand": {
+      "rotation": [20, 10, -10],
+      "translation": [0, 2.0, 1.0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [20, -10, 10],
+      "translation": [0, 2.0, 1.0],
+      "scale": [0.45, 0.45, 0.45]
+    },
+    "firstperson_righthand": {
+      "rotation": [10, 22, -14],
+      "translation": [1.2, 1.8, 0.4],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "firstperson_lefthand": {
+      "rotation": [10, -22, 14],
+      "translation": [1.2, 1.8, 0.4],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "ground": {
+      "rotation": [90, 25, 0],
+      "translation": [0, 1.2, 0],
+      "scale": [0.52, 0.52, 0.52]
+    },
+    "fixed": {
+      "rotation": [0, 0, -25],
+      "translation": [0, 0, 0],
+      "scale": [0.75, 0.75, 0.75]
+    }
+  }
+}

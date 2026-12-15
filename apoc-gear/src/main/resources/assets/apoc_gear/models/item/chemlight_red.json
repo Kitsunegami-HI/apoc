@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/chemlight_red"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/chemlight_red"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/chemlight_red"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/chemlight_red"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/chemlight_red"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/chemlight_red"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/chemlight_red"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/chemlight_red"
+    }
+  }
+}

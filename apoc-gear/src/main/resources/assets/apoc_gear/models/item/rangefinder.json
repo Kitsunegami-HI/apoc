@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/rangefinder"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/rangefinder"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/rangefinder"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/rangefinder"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/rangefinder"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/rangefinder"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/rangefinder"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/rangefinder"
+    }
+  }
+}

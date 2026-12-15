@@ -1,5 +1,6 @@
 package dev.apoc.gear.ordnance;
 
+import dev.apoc.lib.event.NoiseEvent;
 import java.util.Comparator;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,21 +32,28 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Thrown (or tripwire-triggered) tactical ordnance projectile with damped block bounces, impact arming (RGN / Molotov),
- * and multi-stage thermite burn for AN-M14.
+ * Thrown (or tripwire-triggered / bandit-tossed) tactical ordnance projectile supporting damped bounces, impact arming
+ * (RGN / Molotov), thermite burn, flashbangs, 9-Bang multi-pop, Stinger, smokes, CS gas, and tactical decoys.
  */
 public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     private static final EntityDataAccessor<ItemStack> DATA_ITEM_STACK = SynchedEntityData.defineId(
             ThrownOrdnanceEntity.class, EntityDataSerializers.ITEM_STACK);
     private static final EntityDataAccessor<Boolean> DATA_BURNING = SynchedEntityData.defineId(
             ThrownOrdnanceEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> DATA_ACTIVE_MODE = SynchedEntityData.defineId(
+            ThrownOrdnanceEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> DATA_SETTLED = SynchedEntityData.defineId(
             ThrownOrdnanceEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private static final byte MODE_NONE = 0, MODE_THERMITE = 1, MODE_NINE_BANG = 2, MODE_DECOY = 3;
     private static final int THERMITE_BURN_TICKS = 200;
+    private static final int NINE_BANG_DURATION = 48;
+    private static final int DECOY_DURATION = 240;
 
     private int ageTicks;
     private int fuseTicks = 80;
-    private int burningTicks;
+    private int activeTicks;
+    private int decoyNextShotTick;
     private boolean fromTrap;
     private @Nullable UUID recordedOwnerUuid;
     private boolean playerPlaced;
@@ -122,6 +130,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_ITEM_STACK, ItemStack.EMPTY);
         builder.define(DATA_BURNING, false);
+        builder.define(DATA_ACTIVE_MODE, MODE_NONE);
         builder.define(DATA_SETTLED, false);
     }
 
@@ -136,7 +145,8 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         OrdnanceSpec spec = OrdnanceSpec.fromStack(getItem());
         ageTicks++;
 
-        if (isBurning()) {
+        byte mode = activeMode();
+        if (mode == MODE_THERMITE) {
             // Lit while still in the air (thrown high), it burns on as it falls, and stops where it comes down.
             move(spec);
             tickThermiteBurn(spec);
@@ -145,12 +155,27 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
 
         if (move(spec)) return;
 
+        if (mode == MODE_NINE_BANG) {
+            tickNineBang(spec);
+            return;
+        }
+        if (mode == MODE_DECOY) {
+            tickDecoy(spec);
+            return;
+        }
+
         if (level().isClientSide) {
             level().addParticle(spec.isIncendiaryPool() ? ParticleTypes.FLAME : ParticleTypes.SMOKE,
                     getX(), getY() + 0.12, getZ(), 0.0, 0.02, 0.0);
         } else if (level() instanceof ServerLevel serverLevel && ageTicks >= fuseTicks) {
             triggerFuse(serverLevel, spec);
         }
+    }
+
+    private byte activeMode() {
+        byte mode = entityData.get(DATA_ACTIVE_MODE);
+        if (mode == MODE_NONE && isBurning()) return MODE_THERMITE;
+        return mode;
     }
 
     /** One tick of flight, unless it lies still; true if it hit something and is gone. */
@@ -237,7 +262,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
     }
 
     private void triggerFuse(ServerLevel level, OrdnanceSpec spec) {
-        Vec3 center = position().add(0.0, 0.15, 0.0);
+        Vec3 center = position().add(0.0, 0.2, 0.0);
         if (spec.isIncendiaryPool()) {
             ThrowableOrdnanceItem.shatterMolotov(level, ownerInfo(), center);
             discard();
@@ -245,14 +270,98 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         }
         if (spec.isThermite()) {
             this.entityData.set(DATA_BURNING, true);
-            this.burningTicks = 1;
+            this.entityData.set(DATA_ACTIVE_MODE, MODE_THERMITE);
+            this.activeTicks = 1;
             level.playSound(null, center.x, center.y, center.z,
                     SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 1.4F, 0.85F);
-            dev.apoc.lib.event.NoiseEvent.post(level, center, spec.noiseLoudness, spec.noiseKind, getOwner());
+            NoiseEvent.post(level, center, spec.noiseLoudness, spec.noiseKind, getOwner());
+            return;
+        }
+        if (spec.isMultiBang()) {
+            OrdnanceBlast.detonateFlashbang(level, getOwner(), this, center, spec, 0.85F);
+            this.entityData.set(DATA_ACTIVE_MODE, MODE_NINE_BANG);
+            this.activeTicks = 1;
+            smallHop(0.14);
+            return;
+        }
+        if (spec.isFlashbang()) {
+            OrdnanceBlast.detonateFlashbang(level, getOwner(), this, center, spec, 1.0F);
+            discard();
+            return;
+        }
+        if (spec.isStinger()) {
+            OrdnanceBlast.detonateStinger(level, ownerInfo(), center, spec);
+            discard();
+            return;
+        }
+        if (spec.isSmokeOrGas()) {
+            level.playSound(null, center.x, center.y, center.z,
+                    SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2F, 1.4F);
+            NoiseEvent.post(level, center, spec.noiseLoudness, spec.noiseKind, getOwner());
+            HazardZoneEntity cloud = HazardZoneEntity.cloud(
+                    level, position(), getOwner(), spec.hazardKind(), spec.radius, spec.cloudDurationTicks());
+            level.addFreshEntity(cloud);
+            discard();
+            return;
+        }
+        if (spec.isDecoy()) {
+            this.entityData.set(DATA_ACTIVE_MODE, MODE_DECOY);
+            this.activeTicks = 1;
+            this.decoyNextShotTick = 1;
             return;
         }
         detonateExplosive(level, spec, center);
         discard();
+    }
+
+    private void tickNineBang(OrdnanceSpec spec) {
+        if (level().isClientSide) {
+            level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.15, getZ(), 0.0, 0.03, 0.0);
+            return;
+        }
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+        if (activeTicks > NINE_BANG_DURATION) {
+            discard();
+            return;
+        }
+        if (activeTicks % 6 == 0) {
+            Vec3 center = position().add(0.0, 0.22, 0.0);
+            OrdnanceBlast.detonateFlashbang(serverLevel, getOwner(), this, center, spec, 0.85F);
+            smallHop(0.12);
+        }
+        activeTicks++;
+    }
+
+    private void tickDecoy(OrdnanceSpec spec) {
+        if (level().isClientSide) {
+            if (tickCount % 5 == 0) {
+                level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.12, getZ(), 0.0, 0.02, 0.0);
+            }
+            return;
+        }
+        if (!(level() instanceof ServerLevel serverLevel)) return;
+        if (activeTicks > DECOY_DURATION) {
+            serverLevel.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.2, getZ(), 5, 0.15, 0.1, 0.15, 0.02);
+            discard();
+            return;
+        }
+        if (activeTicks >= decoyNextShotTick) {
+            Vec3 at = position().add(0.0, 0.18, 0.0);
+            serverLevel.playSound(null, at.x, at.y, at.z,
+                    SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.55F, 1.55F + random.nextFloat() * 0.35F);
+            serverLevel.sendParticles(ParticleTypes.CRIT, at.x, at.y, at.z, 6, 0.15, 0.15, 0.15, 0.18);
+            serverLevel.sendParticles(ParticleTypes.SMOKE, at.x, at.y, at.z, 4, 0.1, 0.1, 0.1, 0.02);
+            NoiseEvent.post(serverLevel, at, spec.noiseLoudness, spec.noiseKind, getOwner());
+            smallHop(0.06);
+            boolean burstFollowup = random.nextFloat() < 0.45F;
+            decoyNextShotTick = activeTicks + (burstFollowup ? 4 + random.nextInt(4) : 14 + random.nextInt(14));
+        }
+        activeTicks++;
+    }
+
+    private void smallHop(double yVel) {
+        setSettled(false);
+        setDeltaMovement((random.nextDouble() - 0.5) * 0.18, yVel, (random.nextDouble() - 0.5) * 0.18);
     }
 
     private void detonateExplosive(ServerLevel level, OrdnanceSpec spec, Vec3 center) {
@@ -278,7 +387,7 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         }
         if (!(level() instanceof ServerLevel serverLevel)) return;
         Vec3 center = position().add(0.0, 0.2, 0.0);
-        if ((burningTicks - 1) % 10 == 0) {
+        if ((activeTicks - 1) % 10 == 0) {
             AABB area = new AABB(center, center).inflate(spec.radius);
             double rSq = spec.radius * spec.radius;
             for (Entity target : serverLevel.getEntities((Entity) null, area,
@@ -289,13 +398,13 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
                 target.igniteForSeconds(4);
             }
         }
-        if ((burningTicks - 1) % 25 == 0) {
+        if ((activeTicks - 1) % 25 == 0) {
             OrdnanceBlast.breakBreakables(serverLevel, ownerInfo(), center, 1.8);
             serverLevel.playSound(null, center.x, center.y, center.z,
                     SoundEvents.FIRE_AMBIENT, SoundSource.BLOCKS, 1.0F, 1.4F);
         }
-        burningTicks++;
-        if (burningTicks > THERMITE_BURN_TICKS) {
+        activeTicks++;
+        if (activeTicks > THERMITE_BURN_TICKS) {
             discard();
         }
     }
@@ -351,7 +460,9 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         }
         tag.putInt("AgeTicks", ageTicks);
         tag.putInt("FuseTicks", fuseTicks);
-        tag.putInt("BurningTicks", burningTicks);
+        tag.putInt("ActiveTicks", activeTicks);
+        tag.putByte("ActiveMode", activeMode());
+        tag.putInt("DecoyNext", decoyNextShotTick);
         tag.putBoolean("FromTrap", fromTrap);
         tag.putBoolean("Settled", isSettled());
         if (recordedOwnerUuid != null) tag.putUUID("RecordedOwner", recordedOwnerUuid);
@@ -366,12 +477,15 @@ public class ThrownOrdnanceEntity extends Projectile implements ItemSupplier {
         }
         ageTicks = tag.getInt("AgeTicks");
         fuseTicks = Math.max(1, tag.getInt("FuseTicks"));
-        burningTicks = tag.getInt("BurningTicks");
+        activeTicks = tag.contains("ActiveTicks") ? tag.getInt("ActiveTicks") : tag.getInt("BurningTicks");
+        byte mode = tag.contains("ActiveMode") ? tag.getByte("ActiveMode") : (activeTicks > 0 ? MODE_THERMITE : MODE_NONE);
+        entityData.set(DATA_ACTIVE_MODE, mode);
+        entityData.set(DATA_BURNING, mode == MODE_THERMITE && activeTicks > 0);
+        decoyNextShotTick = tag.getInt("DecoyNext");
         fromTrap = tag.getBoolean("FromTrap");
         setSettled(tag.getBoolean("Settled"));
         if (tag.hasUUID("RecordedOwner")) recordedOwnerUuid = tag.getUUID("RecordedOwner");
         else if (tag.hasUUID("Owner")) recordedOwnerUuid = tag.getUUID("Owner");
         playerPlaced = tag.contains("PlayerPlaced") ? tag.getBoolean("PlayerPlaced") : recordedOwnerUuid != null;
-        this.entityData.set(DATA_BURNING, burningTicks > 0);
     }
 }
