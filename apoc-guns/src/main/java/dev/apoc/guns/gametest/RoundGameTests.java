@@ -68,7 +68,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class RoundGameTests {
     private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point");
     /** What TaCZ asks for that has no property of its own, and what this mod does. */
-    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage");
+    private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", dev.apoc.guns.armour.Penetrations.KEY);
 
     private RoundGameTests() {}
 

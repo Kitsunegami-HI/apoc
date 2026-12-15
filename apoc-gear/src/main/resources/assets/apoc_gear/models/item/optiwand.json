@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/optiwand"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/optiwand"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/optiwand"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/optiwand"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/optiwand"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/optiwand"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/optiwand"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/optiwand"
+    }
+  }
+}

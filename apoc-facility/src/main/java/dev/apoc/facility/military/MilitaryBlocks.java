@@ -7,6 +7,8 @@ import dev.apoc.facility.medical.MedicalBlocks;
 import dev.apoc.facility.weapon.BallTurretBlock;
 import dev.apoc.facility.weapon.BallTurretItem;
 import dev.apoc.facility.weapon.BallTurretPartBlock;
+import dev.apoc.facility.weapon.EmplacementBlock;
+import dev.apoc.facility.weapon.EmplacementKind;
 import dev.apoc.facility.weapon.HeavyMachineGunBlock;
 import java.util.ArrayList;
 import java.util.List;
@@ -294,9 +296,12 @@ public final class MilitaryBlocks {
             () -> new BallTurretBlock(true, turretProp()), b -> new BallTurretItem(b, new Item.Properties()));
     public static final DeferredBlock<BallTurretPartBlock> ARK_AA_TURRET_PART = regBlockOnly("ark_aa_turret_part",
             () -> new BallTurretPartBlock(turretProp()));
+    public static final DeferredBlock<FixedWeaponBlock> GRENADE_LAUNCHER = reg("grenade_launcher",
+            () -> new EmplacementBlock(EmplacementKind.GRENADE_LAUNCHER, prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<FixedWeaponBlock> MORTAR = reg("mortar",
-            () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.MORTAR,
-                    prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+            () -> new EmplacementBlock(EmplacementKind.MORTAR, prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
+    public static final DeferredBlock<FixedWeaponBlock> RECOILLESS_RIFLE = reg("recoilless_rifle",
+            () -> new EmplacementBlock(EmplacementKind.RECOILLESS_RIFLE, prop(MapColor.METAL, 3.0f, 8.0f, SoundType.METAL).noOcclusion()));
     public static final DeferredBlock<FixedWeaponBlock> AUTO_TURRET = reg("auto_turret",
             () -> new FixedWeaponBlock(HorizontalPropBlock.ShapePreset.AUTO_TURRET,
                     prop(MapColor.METAL, 3.5f, 9.0f, SoundType.METAL).noOcclusion()));

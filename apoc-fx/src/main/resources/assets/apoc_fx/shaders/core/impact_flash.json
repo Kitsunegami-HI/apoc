@@ -1,0 +1,16 @@
+{
+  "vertex": "apoc_fx:fullscreen",
+  "fragment": "apoc_fx:impact_flash",
+  "samplers": [
+    { "name": "DiffuseSampler" },
+    { "name": "DepthSampler" },
+    { "name": "NearSampler" }
+  ],
+  "uniforms": [
+    { "name": "InvViewProjMat", "type": "matrix4x4", "count": 16, "values": [1.0,0.0,0.0,0.0, 0.0,1.0,0.0,0.0, 0.0,0.0,1.0,0.0, 0.0,0.0,0.0,1.0] },
+    { "name": "ScreenSize", "type": "float", "count": 2, "values": [1.0, 1.0] },
+    { "name": "LightScreen", "type": "float", "count": 4, "values": [0.5, 0.5, 1.0, 0.0] },
+    { "name": "FlashParams", "type": "float", "count": 4, "values": [0.0, 0.0, 0.0, 0.0] },
+    { "name": "NearHand", "type": "float", "count": 1, "values": [1.5] }
+  ]
+}

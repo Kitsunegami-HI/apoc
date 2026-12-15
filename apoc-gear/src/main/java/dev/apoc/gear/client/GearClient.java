@@ -1,0 +1,95 @@
+package dev.apoc.gear.client;
+
+import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.client.ordnance.GlowStickIrRenderer;
+import dev.apoc.gear.client.ordnance.HazardZoneRenderer;
+import dev.apoc.gear.client.ordnance.OrdnanceClientFx;
+import dev.apoc.gear.client.ordnance.ReconClient;
+import dev.apoc.gear.client.ordnance.ThrownGlowStickRenderer;
+import dev.apoc.gear.client.ordnance.ThrownOrdnanceRenderer;
+import dev.apoc.gear.client.ordnance.TripwireTrapRenderer;
+import dev.apoc.gear.loadout.LoadoutMenu;
+import dev.apoc.gear.loadout.LoadoutPackets;
+import dev.apoc.gear.ordnance.Ordnance;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.item.ItemProperties;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/** The inventory screen in vanilla's place, what is worn drawn on players, and the patterned pieces' icons. */
+@EventBusSubscriber(modid = ApocGear.MODID, value = Dist.CLIENT)
+public final class GearClient {
+    private GearClient() {}
+
+    @SubscribeEvent
+    static void screens(RegisterMenuScreensEvent event) {
+        event.register(LoadoutMenu.TYPE.get(), LoadoutScreen::new);
+    }
+
+    /**
+     * Vanilla's inventory screen, about to open (the inventory key, or a screen going back to it): the server is asked to
+     * open ours instead. Not in creative mode, whose own inventory vanilla's gives way to; not on a server without
+     * apoc-gear.
+     */
+    @SubscribeEvent
+    static void opening(ScreenEvent.Opening event) {
+        if (event.getNewScreen() == null || event.getNewScreen().getClass() != InventoryScreen.class) return;
+        Minecraft mc = Minecraft.getInstance();
+        ClientPacketListener connection = mc.getConnection();
+        if (mc.player == null || mc.gameMode == null || mc.gameMode.hasInfiniteItems() || connection == null || !connection.hasChannel(LoadoutPackets.Open.TYPE)) return;
+        event.setCanceled(true);
+        PacketDistributor.sendToServer(LoadoutPackets.Open.INSTANCE);
+    }
+
+    @SubscribeEvent
+    static void layerDefinitions(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        for (String name : GearModels.LAYERS) event.registerLayerDefinition(GearLayer.layer(name), () -> GearModels.createLayer(name));
+    }
+
+    @SubscribeEvent
+    static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Ordnance.THROWN_ORDNANCE.get(), ThrownOrdnanceRenderer::new);
+        event.registerEntityRenderer(Ordnance.THROWN_GLOW_STICK.get(), ThrownGlowStickRenderer::new);
+        event.registerEntityRenderer(Ordnance.HAZARD_ZONE.get(), HazardZoneRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.TRIPWIRE_TRAP_BE.get(), TripwireTrapRenderer::new);
+        event.registerBlockEntityRenderer(Ordnance.GLOW_STICK_BE.get(), GlowStickIrRenderer::new);
+    }
+
+    @SubscribeEvent
+    static void guiLayers(RegisterGuiLayersEvent event) {
+        event.registerAboveAll(ApocGear.id("recon_hud"), ReconClient::renderHud);
+    }
+
+    @SubscribeEvent
+    static void addLayers(EntityRenderersEvent.AddLayers event) {
+        event.getSkins().forEach(skin -> {
+            if (event.getSkin(skin) instanceof PlayerRenderer player) player.addLayer(new GearLayer<>(player, event.getEntityModels()));
+        });
+    }
+
+    @SubscribeEvent
+    static void reloadListeners(RegisterClientReloadListenersEvent event) {
+        event.registerReloadListener(Patterns.INSTANCE);
+    }
+
+    /** The item property the patterned pieces' models pick their icon by, plus client local lights & smoke clouds. */
+    @SubscribeEvent
+    static void setup(FMLClientSetupEvent event) {
+        event.enqueueWork(() -> {
+            ApocGear.WEARABLES.forEach(item ->
+                    ItemProperties.register(item.get(), Patterns.property(), (stack, level, entity, seed) -> Patterns.index(stack)));
+            OrdnanceClientFx.init();
+        });
+    }
+}

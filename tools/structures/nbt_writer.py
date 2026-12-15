@@ -924,7 +924,9 @@ class StructureBuilder:
             if not allow_weapons:
                 assert name not in (
                     "apoc_facility:heavy_machine_gun",
+                    "apoc_facility:grenade_launcher",
                     "apoc_facility:mortar",
+                    "apoc_facility:recoilless_rifle",
                     "apoc_facility:auto_turret",
                 ), f"Fixed weapon not allowed in this structure at {pos}: {name}"
 
@@ -996,17 +998,23 @@ class StructureBuilder:
 
         # 4. Fixed weapon placement checks
         for (wx, wy, wz), (name, props, _) in self.cells.items():
-            if name == "apoc_facility:heavy_machine_gun":
+            if name in ("apoc_facility:heavy_machine_gun", "apoc_facility:grenade_launcher", "apoc_facility:recoilless_rifle"):
                 f = props["facing"]
                 dx, _, dz = OPEN_DELTA[f]
                 fx, fz = wx + dx, wz + dz
                 front_name, front_props, _ = self.cells[(fx, wy, fz)]
                 if front_name == "apoc_facility:sandbag":
-                    assert int(front_props.get("layers", "3")) <= 2, f"HMG muzzle blocked at {(fx, wy, fz)}"
+                    assert int(front_props.get("layers", "3")) <= 2, f"Weapon muzzle blocked at {(fx, wy, fz)}"
                 bx, bz = wx - dx, wz - dz
                 assert self._is_walkable_space(bx, wy, bz) and self._is_walkable_space(bx, wy + 1, bz), (
-                    f"HMG missing gunner standing space at {(bx, wy, bz)}"
+                    f"{name} missing gunner standing space at {(bx, wy, bz)}"
                 )
+                if name == "apoc_facility:recoilless_rifle":
+                    for k in (1, 2, 3):
+                        rx, rz = wx - k * dx, wz - k * dz
+                        assert self._is_walkable_space(rx, wy, rz), (
+                            f"Recoilless rifle backblast obstructed at {(rx, wy, rz)}"
+                        )
             elif name == "apoc_facility:mortar":
                 for sky_y in range(wy + 1, self.sy):
                     assert self.cells[(wx, sky_y, wz)][0] in ("minecraft:air", "minecraft:structure_void"), (

@@ -1,0 +1,18 @@
+{
+  "armor.stopped": {
+    "subtitle": "subtitles.apoc_guns.armor.stopped",
+    "sounds": [
+      {
+        "name": "minecraft:item.shield.block",
+        "type": "event",
+        "pitch": 1.35
+      },
+      {
+        "name": "minecraft:block.anvil.land",
+        "type": "event",
+        "pitch": 1.8,
+        "volume": 0.25
+      }
+    ]
+  }
+}

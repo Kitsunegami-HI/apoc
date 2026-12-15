@@ -25,10 +25,13 @@
     "apoc_medical:radiation_medicine",
     "apoc_medical:chelating_injector",
     "apoc_medical:iv_bag",
+    "apoc_medical:miasma_medicine",
     "apoc_medical:disinfectant",
     "apoc_medical:antibiotics",
     "apoc_medical:inhibitor",
     "apoc_medical:purifying_core",
-    "apoc_medical:warding_charm"
+    "apoc_medical:warding_charm",
+    "apoc_medical:thermometer",
+    "apoc_medical:miasma_meter"
   ]
 }

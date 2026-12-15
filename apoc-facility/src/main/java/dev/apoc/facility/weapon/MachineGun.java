@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Marker;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -31,7 +32,10 @@ import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
 
-/** A heavy machine gun's round: it strikes at once, from the muzzle to whatever is in the gunner's sights. */
+/**
+ * A heavy machine gun's round: it strikes at once, from the muzzle to whatever is in a player's sights, or along where
+ * anyone else has the gun pointed.
+ */
 public final class MachineGun {
     /** Where the gun turns, in its block, and how far out its muzzle is from there: the model's. */
     public static final Vec3 PIVOT = new Vec3(0.5, 19.6 / 16, 0.5);
@@ -44,11 +48,12 @@ public final class MachineGun {
     /** Something in a round's way, and where. */
     private record Struck(Entity entity, Vec3 at) {}
 
-    /** {@code gunner} fires one round. */
-    static void fire(ServerLevel level, ServerPlayer gunner, GunSeat seat) {
+    /** {@code gunner} fires one round: a player where they look, anyone else where they have it pointed. */
+    static void fire(ServerLevel level, LivingEntity gunner, GunSeat seat) {
         BlockPos gun = seat.gun();
         double range = FacilityConfig.machineGunRange();
-        Vec3 pivot = Vec3.atLowerCornerOf(gun).add(PIVOT), aim = aim(level, gunner, seat, pivot, range);
+        Vec3 pivot = Vec3.atLowerCornerOf(gun).add(PIVOT);
+        Vec3 aim = gunner instanceof ServerPlayer player ? aim(level, player, seat, pivot, range) : seat.aimed();
         // Looked for from where the gun turns: what its barrel is in, it hits.
         Vec3 muzzle = pivot.add(aim.scale(BARREL)), to = muzzle.add(aim.scale(range)), from = pivot, end = null;
         boolean block = false;
@@ -118,7 +123,7 @@ public final class MachineGun {
     }
 
     /** What a round strikes between two points, in order. */
-    private static List<Struck> struck(ServerLevel level, ServerPlayer gunner, Vec3 from, Vec3 to) {
+    private static List<Struck> struck(ServerLevel level, LivingEntity gunner, Vec3 from, Vec3 to) {
         return level.getEntities(gunner, new AABB(from, to).inflate(1), e -> e.canBeHitByProjectile() && !e.isSpectator()).stream()
                 .flatMap(e -> {
                     AABB box = e.getBoundingBox().inflate(e.getPickRadius());
@@ -132,21 +137,22 @@ public final class MachineGun {
      * The hit of a round that came along {@code aim} to {@code at}. What struck is a marker there, moving as a round does:
      * by that apoc-mobs tells a hit to the core and apoc-medical the part of the body. It is never in the world.
      */
-    private static DamageSource round(ServerLevel level, ServerPlayer gunner, Vec3 at, Vec3 aim) {
+    private static DamageSource round(ServerLevel level, LivingEntity gunner, Vec3 at, Vec3 aim) {
         Marker round = new Marker(EntityType.MARKER, level);
         round.setPos(at.subtract(aim.scale(0.5)));
         round.setDeltaMovement(aim.scale(3));
         return new DamageSource(level.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(FixedWeapons.MACHINE_GUN_DAMAGE), round, gunner);
     }
 
-    /** Breaks the glass a round came to, if it is and the gunner could. */
-    private static boolean shatter(ServerLevel level, ServerPlayer gunner, BlockHitResult wall) {
+    /** Breaks the glass a round came to, if it is: a player's round only where they could break it, anyone else's as a blast does. */
+    private static boolean shatter(ServerLevel level, LivingEntity gunner, BlockHitResult wall) {
         if (wall.getType() != HitResult.Type.BLOCK) return false;
         BlockPos pos = wall.getBlockPos();
         BlockState state = level.getBlockState(pos);
         if (!state.is(Tags.Blocks.GLASS_BLOCKS) && !state.is(Tags.Blocks.GLASS_PANES)) return false;
-        if (state.getDestroySpeed(level, pos) < 0 || !level.mayInteract(gunner, pos)) return false;
-        if (CommonHooks.fireBlockBreak(level, gunner.gameMode.getGameModeForPlayer(), gunner, pos, state).isCanceled()) return false;
+        if (state.getDestroySpeed(level, pos) < 0) return false;
+        if (gunner instanceof ServerPlayer player && (!level.mayInteract(player, pos)
+                || CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos, state).isCanceled())) return false;
         return level.destroyBlock(pos, false, gunner);
     }
 }

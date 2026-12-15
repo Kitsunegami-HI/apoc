@@ -6,17 +6,28 @@ import dev.apoc.mobs.MobsSounds;
 import dev.apoc.mobs.ai.Targets;
 import dev.apoc.mobs.bandit.ai.AdvanceGoal;
 import dev.apoc.mobs.bandit.ai.CoverGoal;
+import dev.apoc.mobs.bandit.ai.FlankGoal;
 import dev.apoc.mobs.bandit.ai.FoeGoal;
+import dev.apoc.mobs.bandit.ai.RetreatGoal;
+import dev.apoc.mobs.bandit.ai.SearchGoal;
+import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.entity.Infected;
+import dev.apoc.mobs.npc.Awareness;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 import javax.annotation.Nullable;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSource;
@@ -27,12 +38,10 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
-import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
 import net.minecraft.world.entity.ai.navigation.GroundPathNavigation;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
@@ -43,8 +52,10 @@ import net.minecraft.world.level.Level;
  * A bandit: someone with a gun, at odds with players and the infected alike. What tier it is of decides how good it is and
  * what it has ({@link BanditTier}, {@link BanditArms}): the {@code tier} it is spawned with, or {@link BanditTier#THUG}.
  *
- * <p>Whom it fights, {@link #isFoe} says; what its hands do, {@link Gunhand}; and where its legs take it, the goals of
- * {@code dev.apoc.mobs.bandit.ai}, which know nothing of each other.
+ * <p>Whom it fights, {@link #isFoe} says; whom of them it knows of, its {@link Awareness}, by its tier's senses: spotting
+ * one, it calls out, and the bandits near take it in a moment later. What its hands do, {@link Gunhand}; what it is about,
+ * its {@link Brain}; where its legs take it, the goals of {@code dev.apoc.mobs.bandit.ai}, which know nothing of each
+ * other. Those that came into the world with it are its {@link Squad}; what it carries to throw, its {@link #pouch}.
  */
 public class Bandit extends Monster {
     /** What bandits go for besides players. */
@@ -53,6 +64,11 @@ public class Bandit extends Monster {
     public static final int SKINS = 3;
     /** How far from where it was put it wanders, in blocks. */
     private static final int HOME = 16;
+    /** How far above and below it looks, in blocks: they hold towers. */
+    private static final double HEIGHT = 24;
+    /** How far its call carries to other bandits, in blocks; how long they take to take it in, in ticks (and as much again at most); how long between calls. */
+    private static final double CALL = 32;
+    private static final int HEARD = 10, CALL_EVERY = 200;
     /** What wears guns. */
     private static Supplier<GunWear> wear = GunWear::get;
 
@@ -60,13 +76,40 @@ public class Bandit extends Monster {
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(Bandit.class, EntityDataSerializers.BOOLEAN);
 
     private final Gunhand hands = new Gunhand(this);
+    private final Gunnery gunnery = new Gunnery(this);
+    private final Awareness awareness = new Awareness(this);
+    private final Brain brain = new Brain(this);
+    /** Reloads it has left (magazines, or a crossbow's bolts); -1 until it has been given its tier's. */
+    private int loads = -1;
+    /** Where it looks, having heard something it does not go to see; until when (game time). */
+    private @Nullable net.minecraft.world.phys.Vec3 glance;
+    private long glanceUntil;
+    /** When it last called out (game time); long ago at first. */
+    private long called = LONG_AGO;
+    /** Those it fights, though not its foes, for having hurt it or one of its mates: until the game time noted. */
+    private final java.util.Map<LivingEntity, Long> grudges = new java.util.IdentityHashMap<>();
+    /** How long a grudge lasts, in ticks. */
+    private static final int GRUDGE = 1200;
+    /** A game time long before any: what has never happened happened then (so that now less it does not overflow). */
+    private static final long LONG_AGO = Long.MIN_VALUE / 2;
     private ResourceLocation tier = BanditTier.THUG;
     /** Whether it has been given what its tier has. */
     private boolean geared;
+    /** Its squad, and when it joined (game time): others join it only just after. */
+    private @Nullable UUID squad;
+    private long squadSince = LONG_AGO;
+    /** Its lead's order: what, against whom, until when (game time). */
+    private Squad.Order order = Squad.Order.NONE;
+    private @Nullable LivingEntity orderTarget;
+    private long orderUntil;
+    /** What it carries to throw; when it last threw. */
+    private final List<ItemStack> pouch = new ArrayList<>();
+    private long lastThrow = LONG_AGO;
 
     public Bandit(EntityType<? extends Bandit> type, Level level) {
         super(type, level);
         ((GroundPathNavigation) getNavigation()).setCanOpenDoors(true);
+        awareness.onNotice(this::spotted);
     }
 
     static AttributeSupplier.Builder createAttributes() {
@@ -78,33 +121,40 @@ public class Bandit extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
         goalSelector.addGoal(2, new CoverGoal(this));
+        goalSelector.addGoal(2, new RetreatGoal(this));
         goalSelector.addGoal(3, new AdvanceGoal(this));
+        goalSelector.addGoal(3, new FlankGoal(this));
+        goalSelector.addGoal(3, new SearchGoal(this));
+        goalSelector.addGoal(3, new dev.apoc.mobs.bandit.ai.ManGoal(this));
         goalSelector.addGoal(4, new MeleeAttackGoal(this, 1.1, false) {
             @Override
             public boolean canUse() {
-                return !hands.armed() && super.canUse();
+                return brain.intent() == Brain.Intent.MELEE && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return !hands.armed() && super.canContinueToUse();
+                return brain.intent() == Brain.Intent.MELEE && super.canContinueToUse();
             }
         });
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.7) {
             @Override
             public boolean canUse() {
-                return getTarget() == null && super.canUse();
+                return brain.intent() == Brain.Intent.IDLE && super.canUse();
             }
 
             @Override
             public boolean canContinueToUse() {
-                return getTarget() == null && super.canContinueToUse();
+                return brain.intent() == Brain.Intent.IDLE && super.canContinueToUse();
             }
         });
-        goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8));
-        goalSelector.addGoal(7, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this).setAlertOthers());
-        targetSelector.addGoal(2, new FoeGoal(this));
+        goalSelector.addGoal(7, new RandomLookAroundGoal(this) {
+            @Override
+            public boolean canUse() {
+                return brain.intent() == Brain.Intent.IDLE && awareness.suspected(0.5F) == null && level().getGameTime() >= glanceUntil && super.canUse();
+            }
+        });
+        targetSelector.addGoal(1, new FoeGoal(this));
     }
 
     @Override
@@ -131,6 +181,130 @@ public class Bandit extends Monster {
         return hands;
     }
 
+    /** It on fixed weapons. */
+    public Gunnery gunnery() {
+        return gunnery;
+    }
+
+    /** Whom it knows of, and how it came to. */
+    public Awareness awareness() {
+        return awareness;
+    }
+
+    /** What it is about. */
+    public Brain brain() {
+        return brain;
+    }
+
+    /** Whether it has a reload's worth left for {@code gun} (given its tier's, the first time it looks). */
+    boolean hasLoad(Firearm gun) {
+        if (loads < 0) loads = (int) Math.min(Integer.MAX_VALUE, (long) tier().magazines().sample(random) * gun.loadsPerMagazine());
+        return loads > 0;
+    }
+
+    /** Takes a reload's worth out of what it carries for {@code gun}, as the reload is done, if it has any left. */
+    boolean takeLoad(Firearm gun) {
+        if (!hasLoad(gun)) return false;
+        loads--;
+        return true;
+    }
+
+    /** Reloads it has left; for tests. */
+    public int loads() {
+        return loads;
+    }
+
+    /** For tests: how many reloads it has left. */
+    public void setLoads(int loads) {
+        this.loads = loads;
+    }
+
+    /** Its squad; null for none (only before it comes into the world). */
+    public @Nullable UUID squad() {
+        return squad;
+    }
+
+    long squadSince() {
+        return squadSince;
+    }
+
+    /** For tests: puts it in {@code squad}, as if it came into the world with them. */
+    public void setSquad(UUID squad) {
+        // Noted at once, whether or not the level has yet told it it is in: a squad not noted shares nothing (who goes
+        // to which gun, whom they keep to); coming in later, it is noted again, which changes nothing.
+        boolean server = !level().isClientSide();
+        if (server && this.squad != null) Squad.leave(this, this.squad);
+        this.squad = squad;
+        this.squadSince = level().getGameTime();
+        if (server) Squad.enter(this);
+    }
+
+    /** Its lead's order, if it stands. */
+    public Squad.Order order() {
+        return order;
+    }
+
+    @Nullable LivingEntity orderTarget() {
+        return orderTarget;
+    }
+
+    long orderUntil() {
+        return orderUntil;
+    }
+
+    /** Its lead's order (or a test's): {@code order} against {@code against}, until {@code until} (game time). */
+    public void order(Squad.Order order, @Nullable LivingEntity against, long until) {
+        this.order = order;
+        this.orderTarget = against;
+        this.orderUntil = until;
+    }
+
+    /** It has gone round to the side, or given up: its order is done. */
+    public void flanked() {
+        if (order == Squad.Order.FLANK) order(Squad.Order.NONE, null, 0);
+    }
+
+    /** What it carries to throw; tests may fill it. */
+    public List<ItemStack> pouch() {
+        return pouch;
+    }
+
+    long lastThrow() {
+        return lastThrow;
+    }
+
+    /** It threw something at {@code when} (game time); tests set it back. */
+    public void threw(long when) {
+        lastThrow = when;
+    }
+
+    /** It heard something at {@code at} it does not go to see: it looks that way a while. */
+    public void glance(net.minecraft.world.phys.Vec3 at) {
+        glance = at;
+        glanceUntil = level().getGameTime() + 40;
+    }
+
+    /** It has spotted {@code foe}: it calls out (not every time), and the bandits near take it in, grudges and all. */
+    private void spotted(LivingEntity foe) {
+        long now = level().getGameTime();
+        if (now - called >= CALL_EVERY) {
+            called = now;
+            playSound(MobsSounds.BANDIT_SPOT.get(), 2, 0.95F + random.nextFloat() * 0.1F);
+        }
+        Long grudge = grudges.get(foe);
+        for (Bandit other : level().getEntitiesOfClass(Bandit.class, getBoundingBox().inflate(CALL), b -> b != this && b.isAlive() && distanceToSqr(b) <= CALL * CALL)) {
+            if (grudge != null) other.grudges.merge(foe, grudge, Math::max);
+            other.awareness.tell(foe, foe.position(), HEARD + random.nextInt(HEARD + 1));
+        }
+    }
+
+    /** Told to go for {@code target} (by a command, a test, another mod), it knows of them, where they are now. */
+    @Override
+    public void setTarget(@Nullable LivingEntity target) {
+        super.setTarget(target);
+        if (target != null && !level().isClientSide() && awareness.of(target) == null) awareness.tell(target, target.position(), 0);
+    }
+
     public BanditTier tier() {
         return BanditTier.of(tier);
     }
@@ -141,7 +315,13 @@ public class Bandit extends Monster {
     @Override
     public void onAddedToLevel() {
         super.onAddedToLevel();
-        if (level().isClientSide() || geared) return;
+        if (level().isClientSide()) return;
+        if (squad == null) {
+            squad = Squad.join(this);
+            squadSince = level().getGameTime();
+        }
+        Squad.enter(this);
+        if (geared) return;
         geared = true;
         BanditTier data = tier();
         getAttribute(Attributes.MAX_HEALTH).setBaseValue(data.health());
@@ -152,8 +332,22 @@ public class Bandit extends Monster {
         wear.get().wearTo(weapon, data.gun().sample(random));
         give(EquipmentSlot.MAINHAND, weapon);
         hands.load();
-        data.outfit(random).forEach((slot, armor) -> give(slot, armor.copy()));
+        pouch.addAll(data.pouch(random));
+        data.outfit(random).forEach((slot, armor) -> {
+            ItemStack piece = armor.copy();
+            wear.get().wearTo(piece, data.gun().sample(random)); // armour that wears as guns do (apoc-guns'), as worn as its gun
+            give(slot, piece);
+        });
         restrictTo(blockPosition(), HOME);
+        setYBodyRot(getYRot()); // it stands and looks the way it was put facing
+        setYHeadRot(getYRot());
+    }
+
+    @Override
+    public void onRemovedFromLevel() {
+        super.onRemovedFromLevel();
+        if (!level().isClientSide() && squad != null) Squad.leave(this, squad);
+        if (!level().isClientSide()) Gunnery.release(this);
     }
 
     /** For tests: what wears guns, in place of its provider; null puts the provider back. */
@@ -173,6 +367,12 @@ public class Bandit extends Monster {
         tag.putString("tier", tier.toString());
         tag.putInt("skin", skin());
         tag.putBoolean("geared", geared);
+        tag.putInt("loads", loads);
+        if (squad != null) tag.putUUID("squad", squad);
+        if (lastThrow != LONG_AGO) tag.putLong("threw", lastThrow);
+        ListTag carried = new ListTag();
+        for (ItemStack s : pouch) if (!s.isEmpty()) carried.add(s.save(registryAccess()));
+        if (!carried.isEmpty()) tag.put("pouch", carried);
         if (hasRestriction()) tag.put("home", NbtUtils.writeBlockPos(getRestrictCenter()));
     }
 
@@ -183,14 +383,24 @@ public class Bandit extends Monster {
         if (id != null) tier = id;
         entityData.set(SKIN, Math.floorMod(tag.getInt("skin"), SKINS));
         geared = tag.getBoolean("geared");
+        loads = tag.contains("loads") ? tag.getInt("loads") : -1;
+        if (tag.hasUUID("squad")) squad = tag.getUUID("squad"); // squadSince stays: none join it now
+        lastThrow = tag.contains("threw") ? tag.getLong("threw") : LONG_AGO;
+        pouch.clear();
+        for (Tag t : tag.getList("pouch", Tag.TAG_COMPOUND)) ItemStack.parse(registryAccess(), t).ifPresent(pouch::add);
         NbtUtils.readBlockPos(tag, "home").ifPresent(home -> restrictTo(home, HOME));
     }
 
     // --- friend and foe
 
-    /** Those it goes for when it sees them: players, and those in {@link #FOES}, unless they are lying dormant. */
+    /**
+     * Those it goes for when it sees them: players, and those in {@link #FOES}, unless they are lying dormant; and whoever
+     * has hurt it or one of its mates lately.
+     */
     public boolean isFoe(LivingEntity e) {
         if (e == this || !e.isAlive() || !e.canBeSeenAsEnemy() || isAlliedTo(e)) return false;
+        Long grudge = grudges.get(e);
+        if (grudge != null && grudge >= level().getGameTime()) return true;
         if (e instanceof Player player) return !player.isCreative() && !player.isSpectator();
         return e.getType().is(FOES) && !(e instanceof Infected infected && infected.isDormant());
     }
@@ -200,15 +410,35 @@ public class Bandit extends Monster {
         return other instanceof Bandit || super.isAlliedTo(other);
     }
 
-    /** They do not hurt each other, however much they get in each other's way. */
+    /** They do not hurt each other, however much they get in each other's way. Hit by a foe, it knows of them. */
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return !(source.getEntity() instanceof Bandit other && other != this) && super.hurt(source, amount);
+        if (source.getEntity() instanceof Bandit other && other != this) return false;
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && !level().isClientSide() && isAlive() && source.getEntity() instanceof LivingEntity by && by != this && !isAlliedTo(by)
+                && !(by instanceof Player player && (player.isCreative() || player.isSpectator()))) {
+            grudges.put(by, level().getGameTime() + GRUDGE);
+            awareness.hitBy(tier().sensing(), by, source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE));
+        }
+        return hurt;
     }
 
     @Override
     protected void customServerAiStep() {
         super.customServerAiStep();
+        if ((tickCount + getId()) % Awareness.UPDATE == 0) {
+            awareness.update(tier().sensing(), this::isFoe, HEIGHT);
+            long now = level().getGameTime();
+            grudges.entrySet().removeIf(g -> g.getValue() < now || !g.getKey().isAlive());
+        }
+        LivingEntity current = getTarget();
+        if (current != null && (!current.isAlive() || current.isRemoved())) setTarget(null);
+        awareness.suppress(this::isFoe);
+        if ((tickCount + getId()) % Brain.EVERY == 0) brain.think();
+        gunnery.tick();
+        LivingEntity suspect = getTarget() == null ? awareness.suspected(0.5F) : null;
+        if (suspect != null) getLookControl().setLookAt(suspect, 30, 30);
+        else if (getTarget() == null && glance != null && level().getGameTime() < glanceUntil) getLookControl().setLookAt(glance.x, glance.y + 1.5, glance.z);
         hands.tick();
         // As the infected do: a downed target is left for anyone else in reach.
         LivingEntity target = getTarget();
@@ -216,6 +446,17 @@ public class Bandit extends Monster {
             LivingEntity other = FoeGoal.best(this);
             if (other != null && !Targets.downed(other)) setTarget(other);
         }
+    }
+
+    /** Besides what it has, a set number of rounds for its gun, however many it fired. */
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        Firearm gun = hands.gun();
+        int rounds = tier().ammoDrop().sample(random);
+        if (gun != null && rounds > 0) gun.ammo(this, rounds).forEach(this::spawnAtLocation);
+        pouch.forEach(this::spawnAtLocation); // and what it had left to throw
+        pouch.clear();
     }
 
     // --- sounds

@@ -5,7 +5,9 @@
     "apoc_medical:strain",
     "apoc_medical:overdose",
     "apoc_medical:radiation",
+    "apoc_medical:miasma",
     "apoc_medical:infection",
-    "apoc_medical:illness"
+    "apoc_medical:illness",
+    "apoc_medical:hypothermia"
   ]
 }

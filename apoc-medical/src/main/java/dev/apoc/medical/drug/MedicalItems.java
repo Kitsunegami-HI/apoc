@@ -1,8 +1,10 @@
 package dev.apoc.medical.drug;
 
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.miasma.MiasmaMeterItem;
 import dev.apoc.medical.radiation.HazmatItem;
 import dev.apoc.medical.scan.ScannerItem;
+import dev.apoc.medical.temperature.ThermometerItem;
 import java.util.List;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
@@ -62,6 +64,8 @@ public final class MedicalItems {
     public static final DeferredItem<DrugItem> RADIATION_MEDICINE = drug("radiation_medicine", 8);
     public static final DeferredItem<DrugItem> CHELATING_INJECTOR = drug("chelating_injector", 4);
     public static final DeferredItem<DrugItem> IV_BAG = drug("iv_bag", 4);
+    /** Takes miasma breathed in out again. */
+    public static final DeferredItem<DrugItem> MIASMA_MEDICINE = drug("miasma_medicine", 8);
 
     /** Against the infection (#187), each by its drug data's effect. They pass for used whether there was one or not. */
     public static final DeferredItem<DrugItem> DISINFECTANT = drug("disinfectant", 16);
@@ -73,13 +77,17 @@ public final class MedicalItems {
     public static final List<DeferredItem<DrugItem>> ALL = List.of(BANDAGE, HERBAL_DRESSING, HERBAL_TEA, TOURNIQUET, HEMOSTATIC_DRESSING,
             HEMOSTATIC_GEL, SPLINT, WOODEN_SPLINT, BURN_DRESSING, CIVILIAN_KIT, TACTICAL_KIT, FIELD_KIT, MEDIC_BAG, FIRST_AID_CASE,
             PAINKILLER, SUTURE_KIT, SURGERY_KIT, TRAUMA_KIT, COLD_MEDICINE, STOMACH_MEDICINE, IODINE, RAD_KIT,
-            RADIATION_MEDICINE, CHELATING_INJECTOR, IV_BAG, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
+            RADIATION_MEDICINE, CHELATING_INJECTOR, IV_BAG, MIASMA_MEDICINE, DISINFECTANT, ANTIBIOTICS, INHIBITOR, PURIFYING_CORE, WARDING_CHARM);
 
     /** The hazmat suit, head to foot. */
     public static final List<DeferredItem<HazmatItem>> HAZMAT = List.of(hazmat(ArmorItem.Type.HELMET), hazmat(ArmorItem.Type.CHESTPLATE),
             hazmat(ArmorItem.Type.LEGGINGS), hazmat(ArmorItem.Type.BOOTS));
 
     public static final DeferredItem<ScannerItem> HEALTH_SCANNER = ITEMS.registerItem("health_scanner", ScannerItem::new, new Item.Properties().stacksTo(1));
+    /** Tells the core temperature, and how warm it feels. */
+    public static final DeferredItem<ThermometerItem> THERMOMETER = ITEMS.registerItem("thermometer", ThermometerItem::new, new Item.Properties().stacksTo(1));
+    /** Tells how foul the air is, and the dose of miasma breathed. */
+    public static final DeferredItem<MiasmaMeterItem> MIASMA_METER = ITEMS.registerItem("miasma_meter", MiasmaMeterItem::new, new Item.Properties().stacksTo(1));
 
     private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ApocMedical.MODID);
     /** Surgery on whoever uses it ({@link Surgery}). Placeholder looks. */
@@ -122,7 +130,11 @@ public final class MedicalItems {
 
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.FOOD_AND_DRINKS) ALL.forEach(event::accept);
-        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) event.accept(HEALTH_SCANNER);
+        if (event.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+            event.accept(HEALTH_SCANNER);
+            event.accept(THERMOMETER);
+            event.accept(MIASMA_METER);
+        }
         if (event.getTabKey() == CreativeModeTabs.COMBAT) HAZMAT.forEach(event::accept);
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(SURGERY_BED_ITEM);

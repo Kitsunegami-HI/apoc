@@ -1,0 +1,31 @@
+{
+  "values": {
+    "minecraft:campfire": {
+      "celsius": 30
+    },
+    "minecraft:soul_campfire": {
+      "celsius": 25
+    },
+    "minecraft:fire": {
+      "celsius": 25
+    },
+    "minecraft:soul_fire": {
+      "celsius": 20
+    },
+    "minecraft:lava": {
+      "celsius": 35
+    },
+    "minecraft:magma_block": {
+      "celsius": 8
+    },
+    "minecraft:furnace": {
+      "celsius": 15
+    },
+    "minecraft:smoker": {
+      "celsius": 15
+    },
+    "minecraft:blast_furnace": {
+      "celsius": 15
+    }
+  }
+}

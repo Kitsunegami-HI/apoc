@@ -1,0 +1,22 @@
+{
+  "weight": 1,
+  "warning": 3,
+  "active_min": 12,
+  "active_max": 18,
+  "easing": 4,
+  "ramp": 1,
+  "reach": 1,
+  "spread": 2,
+  "default_intensity": 0.5,
+  "region_types": { "apoc_raid:frozen": 1.0 },
+  "atmosphere": "apoc_raid:cold_wave",
+  "warning_atmosphere": "apoc_raid:cold_wave_warning",
+  "sounds": { "warning": "apoc_raid:disaster.cold_wave.warning", "loop": "apoc_raid:disaster.cold_wave.wind" },
+  "effects": [
+    { "type": "apoc_raid:climate", "celsius": -25, "indoor": 0.4 },
+    { "type": "apoc_raid:director", "sight": 40 },
+    { "type": "apoc_raid:noise", "factor": 0.8 },
+    { "type": "apoc_raid:extraction", "beam": 64, "camp_beam": 96, "signal_factor": 1.3 },
+    { "type": "apoc_raid:region", "eye_epoch": true }
+  ]
+}

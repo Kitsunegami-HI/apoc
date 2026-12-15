@@ -21,11 +21,13 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FurnaceBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -64,13 +66,24 @@ public final class SafehouseStructureGameTests {
         StructureTemplate template = h.getLevel().getStructureManager().get(ApocFacility.id("safehouse/woodland")).orElseThrow();
         StructurePlaceSettings turned = new StructurePlaceSettings().setKnownShape(true).setRotation(Rotation.CLOCKWISE_90);
         BlockPos cell = new BlockPos(7, 1, 15), pad = new BlockPos(7, 6, 11);
-        turned.addProcessor(new OtherModsProcessor(List.of(swap(cell, "minecraft:furnace", "north"), swap(pad, "apoc_nowhere:nothing", "north"))));
+        BlockPos foot = new BlockPos(10, 1, 10), head = new BlockPos(10, 1, 9);
+        turned.addProcessor(new OtherModsProcessor(List.of(
+                swap(cell, "minecraft:furnace", "north"),
+                swap(pad, "apoc_nowhere:nothing", "north"),
+                swapBed(foot, "minecraft:white_bed", "north", "foot"),
+                swapBed(head, "minecraft:white_bed", "north", "head"))));
         BlockPos origin = h.absolutePos(new BlockPos(30, 1, 5));
         template.placeInWorld(h.getLevel(), origin, origin, turned, h.getLevel().random, Block.UPDATE_CLIENTS);
         var furnace = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, cell)));
         h.assertTrue(furnace.is(Blocks.FURNACE) && furnace.getValue(FurnaceBlock.FACING) == Direction.EAST, "not a furnace turned east: " + furnace);
         var floor = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, pad)));
         h.assertTrue(floor.is(Blocks.WHITE_CONCRETE), "a block of no mod's left " + floor);
+        var placedFoot = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, foot)));
+        var placedHead = h.getLevel().getBlockState(origin.offset(StructureTemplate.calculateRelativePosition(turned, head)));
+        h.assertTrue(placedFoot.is(Blocks.WHITE_BED) && placedFoot.getValue(BedBlock.FACING) == Direction.EAST
+                && placedFoot.getValue(BedBlock.PART) == BedPart.FOOT, "bed foot not turned east: " + placedFoot);
+        h.assertTrue(placedHead.is(Blocks.WHITE_BED) && placedHead.getValue(BedBlock.FACING) == Direction.EAST
+                && placedHead.getValue(BedBlock.PART) == BedPart.HEAD, "bed head not turned east: " + placedHead);
         h.succeed();
     }
 
@@ -121,9 +134,20 @@ public final class SafehouseStructureGameTests {
     public static void theSafehouseHasRoomForThem(GameTestHelper h) {
         var lists = h.getLevel().registryAccess().lookupOrThrow(Registries.PROCESSOR_LIST);
         var list = lists.getOrThrow(ResourceKey.create(Registries.PROCESSOR_LIST, ApocFacility.id("safehouse"))).value();
-        List<BlockPos> places = list.list().stream().filter(OtherModsProcessor.class::isInstance)
-                .flatMap(p -> ((OtherModsProcessor) p).swaps().stream()).map(OtherModsProcessor.Swap::at).toList();
-        h.assertTrue(places.size() == 3, "not three places but " + places);
+        List<OtherModsProcessor.Swap> swaps = list.list().stream().filter(OtherModsProcessor.class::isInstance)
+                .flatMap(p -> ((OtherModsProcessor) p).swaps().stream()).toList();
+        h.assertTrue(swaps.size() == 5, "not five swaps but " + swaps);
+        OtherModsProcessor.Swap bedFoot = swaps.get(3), bedHead = swaps.get(4);
+        h.assertTrue(bedFoot.state().getString("Name").equals("apoc_medical:folding_surgery_bed")
+                && bedFoot.state().getCompound("Properties").getString("facing").equals("north")
+                && bedFoot.state().getCompound("Properties").getString("part").equals("foot"),
+                "fourth swap must be folding_surgery_bed foot facing north: " + bedFoot);
+        h.assertTrue(bedHead.state().getString("Name").equals("apoc_medical:folding_surgery_bed")
+                && bedHead.state().getCompound("Properties").getString("facing").equals("north")
+                && bedHead.state().getCompound("Properties").getString("part").equals("head")
+                && bedFoot.at().north().equals(bedHead.at()),
+                "fifth swap must be folding_surgery_bed head north of foot: " + bedHead);
+        List<BlockPos> places = swaps.stream().map(OtherModsProcessor.Swap::at).toList();
         for (String variant : List.of("woodland", "desert")) {
             BlockPos origin = new BlockPos(0, 1, 0);
             StructureTestHelper.placeStructure(h, ApocFacility.id("safehouse/" + variant), origin, Blocks.GRASS_BLOCK);
@@ -136,8 +160,24 @@ public final class SafehouseStructureGameTests {
                     h.assertTrue(h.getBlockState(origin.offset(at)).isSolidRender(h.getLevel(), h.absolutePos(origin.offset(at))), "nothing solid at " + at);
                 }
             }
+            for (BlockPos cell : places.subList(3, 5)) {
+                for (BlockPos at : List.of(cell, cell.above(), cell.west(), cell.west().above())) h.assertBlockPresent(Blocks.AIR, origin.offset(at));
+                for (BlockPos at : List.of(cell.below(), cell.east())) {
+                    h.assertTrue(h.getBlockState(origin.offset(at)).isSolidRender(h.getLevel(), h.absolutePos(origin.offset(at))), "nothing solid at " + at);
+                }
+            }
         }
         h.succeed();
+    }
+
+    private static OtherModsProcessor.Swap swapBed(BlockPos at, String block, String facing, String part) {
+        CompoundTag properties = new CompoundTag();
+        properties.putString("facing", facing);
+        properties.putString("part", part);
+        CompoundTag state = new CompoundTag();
+        state.putString("Name", block);
+        state.put("Properties", properties);
+        return new OtherModsProcessor.Swap(at, state);
     }
 
     private static OtherModsProcessor.Swap swap(BlockPos at, String block, String facing) {

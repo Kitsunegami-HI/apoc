@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/nine_bang"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/nine_bang"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/nine_bang"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/nine_bang"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/nine_bang"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/nine_bang"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/nine_bang"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/nine_bang"
+    }
+  }
+}

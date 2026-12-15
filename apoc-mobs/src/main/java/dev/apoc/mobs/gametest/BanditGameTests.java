@@ -14,6 +14,7 @@ import dev.apoc.mobs.bandit.gun.Firearm;
 import dev.apoc.mobs.bandit.gun.Firearms;
 import dev.apoc.mobs.entity.Infected;
 import dev.apoc.mobs.entity.InfectedTypes;
+import dev.apoc.mobs.npc.Marksmanship;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
@@ -68,6 +69,16 @@ public final class BanditGameTests {
 
     // --- gear
 
+    /** An outfit of armour from a mod that is not there (apoc-guns' here) is left out; the tier and its other outfits stay. */
+    @GameTest(template = MobsGameTests.ARENA)
+    public static void outfitsOfAbsentModsAreLeftOut(GameTestHelper h) {
+        h.assertTrue(!net.neoforged.fml.ModList.get().isLoaded("apoc_guns"), "apoc-guns is here");
+        BanditTier veteran = BanditTier.LOADER.get(ApocMobs.id("veteran")).orElseThrow();
+        h.assertTrue(veteran.armor().size() == 2, "a veteran may wear " + veteran.armor().size() + " outfits");
+        h.assertTrue(veteran.armor().stream().flatMap(o -> o.worn().values().stream()).noneMatch(ItemStack::isEmpty), "an outfit has nothing in it");
+        h.succeed();
+    }
+
     /** One has the weapon, armour and health of the tier it is spawned with, and keeps what it has when it is saved. */
     @GameTest(template = MobsGameTests.ARENA)
     public static void itHasWhatItsTierHas(GameTestHelper h) {
@@ -93,7 +104,7 @@ public final class BanditGameTests {
         h.succeed();
     }
 
-    /** Its gun is as worn as those of its tier are, if a mod wears guns; each tier's are worn, and the better the less. */
+    /** Its gun, and what it wears that wears as guns do, are as worn as its tier's guns are, if a mod wears guns; each tier's are worn, and the better the less. */
     @GameTest(template = MobsGameTests.ARENA, batch = "bandit-guns")
     public static void itsGunIsWorn(GameTestHelper h) {
         Map<Item, Double> worn = new HashMap<>();
@@ -134,6 +145,13 @@ public final class BanditGameTests {
                     Bandit b = bandit(h, new Vec3(8.5, 0, 8.5), tier);
                     Double left = worn.get(b.getMainHandItem().getItem());
                     h.assertTrue(left != null && left >= gun.min() && left <= gun.max(), "one of " + tier + " has a gun with " + left + " left");
+                    // What it wears is as worn as its gun, where it wears as guns do (here, all).
+                    for (EquipmentSlot slot : new EquipmentSlot[] {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
+                        ItemStack piece = b.getItemBySlot(slot);
+                        if (piece.isEmpty()) continue;
+                        Double pieceLeft = worn.get(piece.getItem());
+                        h.assertTrue(pieceLeft != null && pieceLeft >= gun.min() && pieceLeft <= gun.max(), "one of " + tier + " wears " + piece + " with " + pieceLeft + " left");
+                    }
                     b.discard();
                 }
             }
@@ -243,7 +261,8 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 8.5));
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
         ServerPlayer down = TestPlayers.fighter(h, new Vec3(8.5, 0, 5.5));
-        ServerPlayer up = TestPlayers.fighter(h, new Vec3(8.5, 0, 15.5));
+        // Both before it: behind it, out of its sight, it would not know of them.
+        ServerPlayer up = TestPlayers.fighter(h, new Vec3(8.5, 0, 1.5));
         List<Predicate<LivingEntity>> was = new ArrayList<>();
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(b.getTarget() == down, "it did not take the nearer first: " + b.getTarget()))
@@ -267,7 +286,7 @@ public final class BanditGameTests {
     @GameTest(template = MobsGameTests.EMPTY)
     public static void itIsAPoorShot(GameTestHelper h) {
         for (ResourceLocation tier : TIERS) {
-            double spread = BanditTier.of(tier).spread();
+            double spread = BanditTier.of(tier).shooting().spread();
             double near = hits(h, spread, 10, 0), mid = hits(h, spread, 20, 0), far = hits(h, spread, 40, 0);
             boolean best = tier.getPath().equals("veteran");
             h.assertTrue(best ? mid > 0.38 && mid < 0.5 : mid > 0.24 && mid < 0.36, "at 20 blocks " + mid + " of the rounds of " + tier + " hit");
@@ -287,7 +306,7 @@ public final class BanditGameTests {
         RandomSource random = RandomSource.create(20);
         int hit = 0, rounds = 8000;
         for (int i = 0; i < rounds; i++) {
-            Vec3 way = Gunhand.aim(eye, at, spread, random);
+            Vec3 way = Gunhand.aim(eye, at.getBoundingBox().getCenter(), spread, random);
             if (box.clip(eye, eye.add(way.scale(distance * 2))).filter(p -> p.y >= box.getYsize() * from).isPresent()) hit++;
         }
         return hit / (double) rounds;
@@ -299,6 +318,7 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 14.5));
         TestGun gun = TestGun.give(b, 1000, 40);
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 4.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         long[] raised = {-1};
         h.onEachTick(() -> {
             if (raised[0] < 0 && b.hands().doing() == Gunhand.Doing.RAISING) raised[0] = h.getLevel().getGameTime();
@@ -307,7 +327,7 @@ public final class BanditGameTests {
                 .thenWaitUntil(() -> h.assertTrue(gun.fired.size() >= 12, "it has fired " + gun.fired.size()))
                 .thenExecute(() -> {
                     TestPlayers.leave(p);
-                    BanditTier tier = b.tier();
+                    Marksmanship tier = b.tier().shooting();
                     long first = gun.fired.getFirst() - raised[0];
                     h.assertTrue(raised[0] >= 0 && first >= tier.raise() - 1 && first <= tier.raise() + 20, "it fired " + first + " ticks after raising its gun");
                     List<Integer> bursts = new ArrayList<>(List.of(1));
@@ -331,6 +351,7 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 8.5));
         TestGun gun = TestGun.give(b, 1000, 40);
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 7.7));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(gun.fired.size() >= 4, "it has fired " + gun.fired.size()))
                 .thenExecute(() -> TestPlayers.leave(p))
@@ -343,7 +364,9 @@ public final class BanditGameTests {
         for (int x = 6; x <= 10; x++) for (int y = 0; y < 3; y++) h.setBlock(new BlockPos(x, y, 12), Blocks.STONE);
         Bandit b = bandit(h, new Vec3(4.5, 0, 11.5), BanditTier.THUG);
         TestGun gun = TestGun.give(b, 2, 100);
+        b.setLoads(20); // it may take more than its two or three magazines to find a place to hide
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 2.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         int[] heard = {0};
         Consumer<PlayLevelSoundEvent.AtPosition> hear = e -> {
             if (e.getSound() != null && e.getSound().value() == MobsSounds.BANDIT_RELOAD.get()) heard[0]++;
@@ -373,6 +396,7 @@ public final class BanditGameTests {
         Bandit b = rooted(h, new Vec3(8.5, 0, 14.5));
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CROSSBOW));
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 8.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         p.setHealth(20);
         float[] lost = {0};
         h.onEachTick(() -> {
@@ -393,6 +417,7 @@ public final class BanditGameTests {
         Bandit b = bandit(h, new Vec3(8.5, 0, 14.5), BanditTier.THUG);
         b.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
         ServerPlayer p = TestPlayers.fighter(h, new Vec3(8.5, 0, 4.5));
+        b.setTarget(p); // so as not to wait on its looking about: this is of its shooting, not its seeing
         h.startSequence()
                 .thenWaitUntil(() -> h.assertTrue(p.getLastHurtByMob() == b, "it has not struck"))
                 .thenExecute(() -> TestPlayers.leave(p))

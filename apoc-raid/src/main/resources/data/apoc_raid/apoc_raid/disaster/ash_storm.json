@@ -16,7 +16,7 @@
     { "type": "apoc_raid:noise", "factor": 0.6 },
     { "type": "apoc_raid:extraction", "beam": 32, "camp_beam": 64, "signal_factor": 1.6 },
     { "type": "apoc_raid:region", "miasma": 10, "eye_epoch": true },
-    { "type": "apoc_raid:exposure", "exhaustion": 0.05, "protection": "apoc_raid:ash_masks" },
+    { "type": "apoc_raid:exposure", "exhaustion": 0.05, "protection": "apoc_raid:ash_masks", "ash_protection": true },
     { "type": "apoc_raid:drops", "item": "apoc_raid:ash_crystal", "chance": 0.25, "min_intensity": 0.5 }
   ]
 }

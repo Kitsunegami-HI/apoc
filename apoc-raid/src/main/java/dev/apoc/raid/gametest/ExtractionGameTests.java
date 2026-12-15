@@ -224,6 +224,39 @@ public final class ExtractionGameTests {
         h.succeed();
     }
 
+    /** Keys and intel in the chest rig or backpack (apoc-gear, here a stand-in) open a point as those in the inventory do. */
+    @GameTest(template = EMPTY, batch = BATCH)
+    public static void keysAndIntelInTheRig(GameTestHelper h) {
+        h.setBlock(MARKER, Extractions.MARKER.get());
+        ExtractionMarkerBlockEntity marker = h.getBlockEntity(MARKER);
+        BlockPos at = h.absolutePos(MARKER);
+        Squads squads = Squads.of(h.getLevel().getServer());
+        StandInGear stand = StandInGear.install();
+        ServerPlayer withKey = onSortie(h, at, 1.5, 1, 1.5);
+        ServerPlayer withIntel = onSortie(h, at, 1.5, 1, 1.5);
+        try {
+            marker.setRequires(Requirement.INTEL);
+            ItemStack intel = new ItemStack(Intel.FIELD_NOTES.get());
+            Intel.stampWith(h.getLevel().getServer(), intel, Sorties.current(withIntel).id());
+            stand.carried(withIntel).setStackInSlot(3, intel);
+            Extractions.tick(withIntel, 10_000);
+            h.assertTrue(Extractions.countingDown(withIntel), "intel in the rig did not open the point");
+
+            marker.setRequires(Requirement.KEY);
+            stand.carried(withKey).setStackInSlot(7, new ItemStack(Extractions.EXTRACTION_KEY.get(), 2));
+            Extractions.tick(withKey, 0);
+            h.assertTrue(Extractions.countingDown(withKey), "a key in the backpack did not open the point");
+            Extractions.tick(withKey, RaidConfig.fixedSeconds() * 20L);
+            h.assertFalse(Sorties.current(withKey).active(), "the key holder did not extract");
+            h.assertTrue(stand.carried(withKey).getStackInSlot(7).getCount() == 1, "extracting left " + stand.carried(withKey).getStackInSlot(7) + " keys, not 1");
+        } finally {
+            StandInGear.remove();
+            removeMarker(h);
+            cleanUp(squads, withKey, withIntel);
+        }
+        h.succeed();
+    }
+
     /**
      * The camp under the ark: the director spawns nothing within campNoSpawnRadius (campNoSpawn), but region queries do
      * not report it as a safe zone (owner, 2026-12-09).

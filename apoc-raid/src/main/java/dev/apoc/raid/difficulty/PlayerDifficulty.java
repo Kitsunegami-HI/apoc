@@ -3,6 +3,7 @@ package dev.apoc.raid.difficulty;
 import com.mojang.serialization.Codec;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.sortie.Sortie;
 import dev.apoc.raid.sortie.Sorties;
 import java.util.Arrays;
@@ -23,6 +24,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -145,11 +147,13 @@ public final class PlayerDifficulty {
     /**
      * The gear part of everything the player takes out, 0-1, as a sortie sets out: for each armor slot the best piece for
      * it, worn or anywhere in the inventory, and the best weapon anywhere in the inventory or the off hand. Moving gear
-     * off the body or the hotbar before setting out, to put it back on after, changes nothing (#87). What is in the secure
-     * box does not count.
+     * off the body or the hotbar before setting out, to put it back on after, changes nothing (#87); nor does putting it in
+     * the chest rig or the backpack (apoc-gear). What is in the secure box does not count.
      */
     public static double loadout(Player player, DifficultyRules rules) {
-        List<ItemStack> carried = player.getInventory().items;
+        List<ItemStack> carried = new java.util.ArrayList<>(player.getInventory().items);
+        IItemHandlerModifiable inside = Worn.query().carried(player);
+        for (int i = 0; i < inside.getSlots(); i++) carried.add(inside.getStackInSlot(i));
         double armor = 0;
         for (EquipmentSlot slot : ARMOR_SLOTS) {
             double best = armor(player.getItemBySlot(slot), slot);

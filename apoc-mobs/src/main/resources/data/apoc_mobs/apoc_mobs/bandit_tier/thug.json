@@ -1,11 +1,20 @@
 {
-  "spread": 2.4,
-  "burst": [2, 3],
-  "pause": [35, 55],
+  "senses": "apoc_mobs:thug",
+  "marksmanship": "apoc_mobs:thug",
+  "tactics": "apoc_mobs:thug",
+  "magazines": [2, 3],
+  "ammo_drop": [8, 16],
   "gun": [0.15, 0.45],
   "armor": [
     {"weight": 4},
     {"weight": 2, "chest": "minecraft:leather_chestplate"},
-    {"weight": 1, "head": "minecraft:leather_helmet", "chest": "minecraft:leather_chestplate"}
+    {"weight": 1, "head": "minecraft:leather_helmet", "chest": "minecraft:leather_chestplate"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:tactical_cap"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:backwards_cap"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:ushanka_hat"}
+  ],
+  "throwables": [
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:rgd5_grenade", "count": [1, 1], "chance": 0.15},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:molotov", "count": [1, 1], "chance": 0.1}
   ]
 }

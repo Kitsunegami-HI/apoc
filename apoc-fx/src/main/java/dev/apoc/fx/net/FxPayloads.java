@@ -7,6 +7,7 @@ import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.Dissolving;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.FxClient;
 import io.netty.buffer.ByteBuf;
@@ -79,6 +80,16 @@ public final class FxPayloads {
 
         @Override
         public Type<Focus> type() {
+            return TYPE;
+        }
+    }
+
+    public record Flash(ScreenFlash flash) implements CustomPacketPayload {
+        public static final Type<Flash> TYPE = new Type<>(ApocFx.id("flash"));
+        public static final StreamCodec<ByteBuf, Flash> STREAM_CODEC = ScreenFlash.STREAM_CODEC.map(Flash::new, Flash::flash);
+
+        @Override
+        public Type<Flash> type() {
             return TYPE;
         }
     }
@@ -212,6 +223,51 @@ public final class FxPayloads {
         }
     }
 
+    /** A world-space volumetric smoke or chemical cloud synced from {@link dev.apoc.fx.Smokes}. */
+    public record AddSmoke(
+            int id, double x, double y, double z, float radius, float height, int color,
+            float density, float seed, long startGameTime, int durationTicks) implements CustomPacketPayload {
+        public static final Type<AddSmoke> TYPE = new Type<>(ApocFx.id("add_smoke"));
+        public static final StreamCodec<ByteBuf, AddSmoke> STREAM_CODEC = StreamCodec.of(AddSmoke::write, AddSmoke::read);
+
+        private static void write(ByteBuf buf, AddSmoke p) {
+            VarInt.write(buf, p.id);
+            buf.writeDouble(p.x);
+            buf.writeDouble(p.y);
+            buf.writeDouble(p.z);
+            buf.writeFloat(p.radius);
+            buf.writeFloat(p.height);
+            buf.writeInt(p.color);
+            buf.writeFloat(p.density);
+            buf.writeFloat(p.seed);
+            buf.writeLong(p.startGameTime);
+            VarInt.write(buf, p.durationTicks);
+        }
+
+        private static AddSmoke read(ByteBuf buf) {
+            return new AddSmoke(
+                    VarInt.read(buf), buf.readDouble(), buf.readDouble(), buf.readDouble(),
+                    buf.readFloat(), buf.readFloat(), buf.readInt(),
+                    buf.readFloat(), buf.readFloat(), buf.readLong(), VarInt.read(buf));
+        }
+
+        @Override
+        public Type<AddSmoke> type() {
+            return TYPE;
+        }
+    }
+
+    /** Removes a synced smoke cloud early by server id. */
+    public record RemoveSmoke(int id) implements CustomPacketPayload {
+        public static final Type<RemoveSmoke> TYPE = new Type<>(ApocFx.id("remove_smoke"));
+        public static final StreamCodec<ByteBuf, RemoveSmoke> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(RemoveSmoke::new, RemoveSmoke::id);
+
+        @Override
+        public Type<RemoveSmoke> type() {
+            return TYPE;
+        }
+    }
+
     /**
      * Sends {@code payload} to those of {@code players} whose client has the channel; returns how many. A connection
      * without it (a vanilla client, a test's mock player) must not be sent the payload at all: that throws.
@@ -231,12 +287,14 @@ public final class FxPayloads {
      * dedicated server never loads them.
      */
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar r = event.registrar("1");
+        // "2" since 0.9.1: AddSmoke carries the world time it started at in place of how far it had run.
+        PayloadRegistrar r = event.registrar("2");
         r.playToClient(PlayShot.TYPE, PlayShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.play(p.shot())));
         r.playToClient(StopShot.TYPE, StopShot.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::stopShot));
         r.playToClient(Cover.TYPE, Cover.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.cover(p.cover())));
         r.playToClient(Blur.TYPE, Blur.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.blur(p.blur())));
         r.playToClient(Focus.TYPE, Focus.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.focus(p.focus())));
+        r.playToClient(Flash.TYPE, Flash.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.flash(p.flash())));
         r.playToClient(ClearScreen.TYPE, ClearScreen.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(FxClient::clearScreen));
         r.playToClient(DissolveEntity.TYPE, DissolveEntity.STREAM_CODEC,
                 (p, ctx) -> ctx.enqueueWork(() -> FxClient.dissolveEntity(p.entity(), p.shape(), p.ticks(), p.color(), p.elapsed(), p.takenAway())));
@@ -248,5 +306,9 @@ public final class FxPayloads {
                 () -> FxClient.atmosphereStrength(p.source(), p.strength(), p.ticks(), p.options().orElse(null))));
         r.playToClient(ClearAtmosphere.TYPE, ClearAtmosphere.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(
                 () -> FxClient.clearAtmosphere(p.source().orElse(null), p.ticks())));
+        r.playToClient(AddSmoke.TYPE, AddSmoke.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.addSmoke(
+                p.id(), p.x(), p.y(), p.z(), p.radius(), p.height(), p.color(),
+                p.density(), p.seed(), p.startGameTime(), p.durationTicks())));
+        r.playToClient(RemoveSmoke.TYPE, RemoveSmoke.STREAM_CODEC, (p, ctx) -> ctx.enqueueWork(() -> FxClient.removeSmoke(p.id())));
     }
 }

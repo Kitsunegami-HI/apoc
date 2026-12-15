@@ -1,161 +1,426 @@
 {
   "parent": "minecraft:block/block",
+  "loader": "neoforge:composite",
   "textures": {
-    "particle": "apoc_facility:block/dark_iron",
-    "d": "apoc_facility:block/dark_iron",
-    "i": "apoc_facility:block/iron_frame",
-    "o": "apoc_facility:block/olive_plate"
+    "particle": "apoc_facility:block/mortar_base"
   },
-  "elements": [
-    {
-      "from": [3, 0, 5],
-      "to": [13, 2, 14],
-      "faces": {
-        "north": {
-          "uv": [3, 14, 13, 16],
-          "texture": "#d"
+  "children": {
+    "block": {
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_facility:block/mortar_base",
+        "all": "apoc_facility:block/mortar_base"
+      },
+      "elements": [
+        {
+          "from": [2.5, 0, 3],
+          "to": [13.5, 1.8, 13],
+          "faces": {
+            "north": {
+              "uv": [6.25, 3.25, 9, 3.7],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [9.5, 3.25, 12.25, 3.7],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [12.75, 3.25, 15.25, 3.7],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [0.25, 4.5, 2.75, 4.95],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [0.25, 0.25, 3, 2.75],
+              "texture": "#all"
+            }
+          }
         },
-        "south": {
-          "uv": [3, 14, 13, 16],
-          "texture": "#d"
+        {
+          "from": [4.5, 1.8, 5],
+          "to": [11.5, 2.8, 11],
+          "faces": {
+            "north": {
+              "uv": [12.5, 5.5, 14.25, 5.75],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 6.5, 2, 6.75],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [2.5, 6.5, 4, 6.75],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [4.5, 6.5, 6, 6.75],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.5, 0.25, 9.25, 1.75],
+              "texture": "#all"
+            }
+          }
         },
-        "east": {
-          "uv": [2, 14, 11, 16],
-          "texture": "#d"
+        {
+          "from": [6.2, 2.8, 6.2],
+          "to": [9.8, 4.2, 9.8],
+          "faces": {
+            "north": {
+              "uv": [13.25, 4.5, 14.15, 4.85],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [14.75, 4.5, 15.65, 4.85],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [0.25, 5.5, 1.15, 5.85],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [14.75, 4.5, 15.65, 4.85],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [9.75, 0.25, 10.65, 1.15],
+              "texture": "#all"
+            }
+          }
         },
-        "west": {
-          "uv": [5, 14, 14, 16],
-          "texture": "#d"
+        {
+          "from": [2.7, 0, 1.4],
+          "to": [5.1, 1, 3],
+          "faces": {
+            "north": {
+              "uv": [6.5, 6.5, 7.1, 6.75],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [6.5, 6.5, 7.1, 6.75],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.75, 6.5, 8.15, 6.75],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.75, 6.5, 8.15, 6.75],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [1.75, 5.5, 2.35, 5.9],
+              "texture": "#all"
+            }
+          }
         },
-        "up": {
-          "uv": [3, 5, 13, 14],
-          "texture": "#i"
+        {
+          "from": [10.9, 0, 1.4],
+          "to": [13.3, 1, 3],
+          "faces": {
+            "north": {
+              "uv": [6.5, 6.5, 7.1, 6.75],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [6.5, 6.5, 7.1, 6.75],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [7.75, 6.5, 8.15, 6.75],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [7.75, 6.5, 8.15, 6.75],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [1.75, 5.5, 2.35, 5.9],
+              "texture": "#all"
+            }
+          }
         },
-        "down": {
-          "uv": [3, 2, 13, 11],
-          "texture": "#d"
+        {
+          "from": [4.2, 5.4, 3.8],
+          "to": [11.8, 6.8, 5],
+          "faces": {
+            "north": {
+              "uv": [3.25, 4.5, 5.15, 4.85],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.75, 4.5, 7.65, 4.85],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [8.75, 5.5, 9.05, 5.85],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [8.75, 5.5, 9.05, 5.85],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [8.25, 4.5, 10.15, 4.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [10.75, 4.5, 12.65, 4.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [5.2, 6.8, 4],
+          "to": [6.4, 10, 5.2],
+          "faces": {
+            "north": {
+              "uv": [11.25, 0.25, 11.55, 1.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [12.25, 0.25, 12.55, 1.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [11.25, 0.25, 11.55, 1.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13.25, 0.25, 13.55, 1.05],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.75, 5.5, 8.05, 5.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.75, 5.5, 8.05, 5.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [9.6, 6.8, 4],
+          "to": [10.8, 10, 5.2],
+          "faces": {
+            "north": {
+              "uv": [11.25, 0.25, 11.55, 1.05],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [12.25, 0.25, 12.55, 1.05],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [11.25, 0.25, 11.55, 1.05],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [13.25, 0.25, 13.55, 1.05],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [7.75, 5.5, 8.05, 5.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.75, 5.5, 8.05, 5.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [2.8, 9.2, 3.8],
+          "to": [5.2, 11.6, 5.8],
+          "faces": {
+            "north": {
+              "uv": [14.25, 0.25, 14.85, 0.85],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [0.25, 3.25, 0.85, 3.85],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [1.5, 3.25, 2, 3.85],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [2.5, 3.25, 3, 3.85],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [1.75, 5.5, 2.35, 6],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [3, 5.5, 3.6, 6],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [2, 10.2, 4.2],
+          "to": [2.8, 12.6, 5.4],
+          "faces": {
+            "north": {
+              "uv": [5.5, 3.25, 5.7, 3.85],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [5.5, 3.25, 5.7, 3.85],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [3.5, 3.25, 3.8, 3.85],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [3.5, 3.25, 3.8, 3.85],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [11.75, 5.5, 11.95, 5.8],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [11.75, 5.5, 11.95, 5.8],
+              "texture": "#all"
+            }
+          }
+        },
+        {
+          "from": [3.2, 11.6, 3.2],
+          "to": [4.6, 13, 6.2],
+          "faces": {
+            "north": {
+              "uv": [9.75, 5.5, 10.1, 5.85],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [10.75, 5.5, 11.1, 5.85],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [4.25, 5.5, 5, 5.85],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [5.5, 5.5, 6.25, 5.85],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [4.5, 3.25, 4.85, 4],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [4.5, 3.25, 4.85, 4],
+              "texture": "#all"
+            }
+          }
         }
-      }
+      ]
     },
-    {
-      "from": [5, 2, 10],
-      "to": [11, 3.8, 13],
-      "faces": {
-        "north": {
-          "uv": [5, 12.2, 11, 14],
-          "texture": "#i"
-        },
-        "south": {
-          "uv": [5, 12.2, 11, 14],
-          "texture": "#i"
-        },
-        "east": {
-          "uv": [3, 12.2, 6, 14],
-          "texture": "#i"
-        },
-        "west": {
-          "uv": [10, 12.2, 13, 14],
-          "texture": "#i"
-        },
-        "up": {
-          "uv": [5, 10, 11, 13],
-          "texture": "#i"
-        },
-        "down": {
-          "uv": [5, 3, 11, 6],
-          "texture": "#d"
+    "leg_3.2": {
+      "transform": {
+        "matrix": [
+          [0.984808, 0.173648, 0.0, -0.015832],
+          [-0.165149, 0.936608, -0.309017, 0.114984],
+          [-0.05366, 0.304322, 0.951057, -0.01045]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_facility:block/mortar_base",
+        "all": "apoc_facility:block/mortar_base"
+      },
+      "elements": [
+        {
+          "from": [3.2, 1.8, 2.8],
+          "to": [4.6, 11.5, 4.2],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [3.5, 0.25, 3.85, 2.675],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [4.5, 0.25, 4.85, 2.675],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 0.25, 5.85, 2.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [6.5, 0.25, 6.85, 2.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [6.75, 5.5, 7.1, 5.85],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.75, 5.5, 8.1, 5.85],
+              "texture": "#all"
+            }
+          }
         }
-      }
+      ]
     },
-    {
-      "from": [3, 2, 4.5],
-      "to": [4.5, 8.5, 6],
-      "faces": {
-        "north": {
-          "uv": [11.5, 7.5, 13, 14],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [3, 7.5, 4.5, 14],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [10, 7.5, 11.5, 14],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [4.5, 7.5, 6, 14],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [3, 4.5, 4.5, 6],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [3, 10, 4.5, 11.5],
-          "texture": "#d"
+    "leg_11.4": {
+      "transform": {
+        "matrix": [
+          [0.984808, -0.173648, 0.0, 0.031025],
+          [0.165149, 0.936608, -0.309017, -0.050165],
+          [0.05366, 0.304322, 0.951057, -0.06411]
+        ]
+      },
+      "parent": "minecraft:block/block",
+      "textures": {
+        "particle": "apoc_facility:block/mortar_base",
+        "all": "apoc_facility:block/mortar_base"
+      },
+      "elements": [
+        {
+          "from": [11.4, 1.8, 2.8],
+          "to": [12.8, 11.5, 4.2],
+          "neoforge_data": {
+            "ambient_occlusion": false
+          },
+          "faces": {
+            "north": {
+              "uv": [3.5, 0.25, 3.85, 2.675],
+              "texture": "#all"
+            },
+            "south": {
+              "uv": [4.5, 0.25, 4.85, 2.675],
+              "texture": "#all"
+            },
+            "west": {
+              "uv": [5.5, 0.25, 5.85, 2.675],
+              "texture": "#all"
+            },
+            "east": {
+              "uv": [6.5, 0.25, 6.85, 2.675],
+              "texture": "#all"
+            },
+            "up": {
+              "uv": [6.75, 5.5, 7.1, 5.85],
+              "texture": "#all"
+            },
+            "down": {
+              "uv": [7.75, 5.5, 8.1, 5.85],
+              "texture": "#all"
+            }
+          }
         }
-      }
-    },
-    {
-      "from": [11.5, 2, 4.5],
-      "to": [13, 8.5, 6],
-      "faces": {
-        "north": {
-          "uv": [3, 7.5, 4.5, 14],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [11.5, 7.5, 13, 14],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [10, 7.5, 11.5, 14],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [4.5, 7.5, 6, 14],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [11.5, 4.5, 13, 6],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [11.5, 10, 13, 11.5],
-          "texture": "#d"
-        }
-      }
-    },
-    {
-      "from": [3, 8, 4.5],
-      "to": [13, 9.5, 6],
-      "faces": {
-        "north": {
-          "uv": [3, 6.5, 13, 8],
-          "texture": "#i"
-        },
-        "south": {
-          "uv": [3, 6.5, 13, 8],
-          "texture": "#i"
-        },
-        "east": {
-          "uv": [10, 6.5, 11.5, 8],
-          "texture": "#i"
-        },
-        "west": {
-          "uv": [4.5, 6.5, 6, 8],
-          "texture": "#i"
-        },
-        "up": {
-          "uv": [3, 4.5, 13, 6],
-          "texture": "#i"
-        },
-        "down": {
-          "uv": [3, 10, 13, 11.5],
-          "texture": "#i"
-        }
-      }
+      ]
     }
-  ]
+  }
 }

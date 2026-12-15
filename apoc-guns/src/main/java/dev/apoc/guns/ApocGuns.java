@@ -3,6 +3,9 @@ package dev.apoc.guns;
 import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import dev.apoc.guns.armour.ArmourItem;
+import dev.apoc.guns.armour.ArmourKitItem;
+import dev.apoc.guns.armour.Armours;
 import dev.apoc.guns.bench.BenchBlockEntity;
 import dev.apoc.guns.bench.BenchMenu;
 import dev.apoc.guns.bench.ReloadingBenchBlock;
@@ -16,6 +19,7 @@ import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
+import dev.apoc.guns.throwable.Grenades;
 import dev.apoc.guns.wear.Jams;
 import dev.apoc.guns.wear.Repairs;
 import dev.apoc.guns.wear.Wear;
@@ -24,6 +28,7 @@ import dev.apoc.lib.service.ApocServices;
 import dev.apoc.lib.service.GunWear;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import net.minecraft.core.component.DataComponentType;
@@ -33,9 +38,12 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Unit;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -109,6 +117,58 @@ public final class ApocGuns {
 
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
     public static final DeferredItem<MagazineItem> MAGAZINE = ITEMS.register("magazine", MagazineItem::new);
+    /** Helmets and body armour; against bullets as their class says (data, {@code apoc_guns/armour}). */
+    public static final List<DeferredItem<ArmourItem>> ARMOUR = List.of(
+            armour("bump_helmet", ArmorItem.Type.HELMET, 1),
+            armour("riot_helmet", ArmorItem.Type.HELMET, 2),
+            armour("steel_helmet", ArmorItem.Type.HELMET, 2),
+            armour("kevlar_helmet", ArmorItem.Type.HELMET, 2),
+            armour("press_helmet", ArmorItem.Type.HELMET, 2),
+            armour("6b47_helmet", ArmorItem.Type.HELMET, 3),
+            armour("combat_helmet", ArmorItem.Type.HELMET, 3),
+            armour("exfil_helmet", ArmorItem.Type.HELMET, 3),
+            armour("mich_helmet", ArmorItem.Type.HELMET, 3),
+            armour("zsh_helmet", ArmorItem.Type.HELMET, 3),
+            armour("bastion_helmet", ArmorItem.Type.HELMET, 3),
+            armour("altyn_helmet", ArmorItem.Type.HELMET, 4),
+            armour("maska_helmet", ArmorItem.Type.HELMET, 4),
+            armour("soft_vest", ArmorItem.Type.CHESTPLATE, 3),
+            armour("module_3m", ArmorItem.Type.CHESTPLATE, 2),
+            armour("6b2_vest", ArmorItem.Type.CHESTPLATE, 4),
+            armour("police_vest", ArmorItem.Type.CHESTPLATE, 4),
+            armour("press_vest", ArmorItem.Type.CHESTPLATE, 3),
+            armour("6b23_armor", ArmorItem.Type.CHESTPLATE, 5),
+            armour("jpc_carrier", ArmorItem.Type.CHESTPLATE, 4),
+            armour("plate_carrier", ArmorItem.Type.CHESTPLATE, 5),
+            armour("6b45_armor", ArmorItem.Type.CHESTPLATE, 5),
+            armour("slick_carrier", ArmorItem.Type.CHESTPLATE, 4),
+            armour("iotv_armor", ArmorItem.Type.CHESTPLATE, 6),
+            armour("heavy_armor", ArmorItem.Type.CHESTPLATE, 6),
+            armour("ushanka_hat", ArmorItem.Type.HELMET, 0),
+            armour("tactical_cap", ArmorItem.Type.HELMET, 0),
+            armour("backwards_cap", ArmorItem.Type.HELMET, 0),
+            armour("blue_beret", ArmorItem.Type.HELMET, 0),
+            armour("red_beret", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_woodland_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_woodland_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_woodland_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_woodland_boots", ArmorItem.Type.BOOTS, 0),
+            armour("ghillie_snow_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_snow_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_snow_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_snow_boots", ArmorItem.Type.BOOTS, 0),
+            armour("ghillie_desert_hood", ArmorItem.Type.HELMET, 0),
+            armour("ghillie_desert_jacket", ArmorItem.Type.CHESTPLATE, 0),
+            armour("ghillie_desert_pants", ArmorItem.Type.LEGGINGS, 0),
+            armour("ghillie_desert_boots", ArmorItem.Type.BOOTS, 0));
+
+    /** Mends the armour worn while held in use ({@link ArmourKitItem}). */
+    public static final DeferredItem<ArmourKitItem> ARMOUR_KIT = ITEMS.registerItem("armor_repair_kit", ArmourKitItem::new);
+
+    private static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MODID);
+    /** A bullet the armour stopped. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARMOUR_STOPPED = SOUNDS.register("armor.stopped",
+            () -> SoundEvent.createVariableRangeEvent(id("armor.stopped")));
 
     private static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MODID);
 
@@ -123,6 +183,17 @@ public final class ApocGuns {
                     RoundTypes.all().keySet().stream().sorted().forEach(round -> out.acceptAll(Loads.allOf(round)));
                 })
                 .build());
+        TABS.register("armor", () -> CreativeModeTab.builder().title(Component.translatable("itemGroup.apoc_guns.armor"))
+                .icon(() -> new ItemStack(ARMOUR.get(20).get()))
+                .displayItems((parameters, out) -> {
+                    ARMOUR.forEach(out::accept);
+                    out.accept(ARMOUR_KIT);
+                })
+                .build());
+    }
+
+    private static DeferredItem<ArmourItem> armour(String name, ArmorItem.Type type, int armour) {
+        return ITEMS.registerItem(name, properties -> new ArmourItem(type, armour, properties));
     }
 
     public ApocGuns(IEventBus modBus, ModContainer container) {
@@ -132,11 +203,15 @@ public final class ApocGuns {
         BLOCKS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
         MENUS.register(modBus);
+        ArmourItem.register(modBus);
         ITEMS.register(modBus);
+        Grenades.register(modBus);
+        SOUNDS.register(modBus);
         TABS.register(modBus);
         modBus.addListener((RegisterPayloadHandlersEvent event) -> event.registrar("1")
                 .playToClient(RoundTypes.Payload.TYPE, RoundTypes.Payload.STREAM_CODEC, (payload, context) -> RoundTypes.Payload.received(payload))
                 .playToClient(FeedData.Payload.TYPE, FeedData.Payload.STREAM_CODEC, (payload, context) -> FeedData.Payload.received(payload))
+                .playToClient(Armours.Payload.TYPE, Armours.Payload.STREAM_CODEC, (payload, context) -> Armours.Payload.received(payload))
                 .playToClient(Repairs.Payload.TYPE, Repairs.Payload.STREAM_CODEC, (payload, context) -> Repairs.Payload.received(payload))
                 .playToServer(Jams.Payload.TYPE, Jams.Payload.STREAM_CODEC, (payload, context) -> Jams.clear((ServerPlayer) context.player()))
                 .playToServer(Magazines.TakeOut.TYPE, Magazines.TakeOut.STREAM_CODEC, (payload, context) -> Magazines.TakeOut.handle((ServerPlayer) context.player())));

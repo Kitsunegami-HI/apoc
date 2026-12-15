@@ -1,14 +1,18 @@
 package dev.apoc.raid.disaster;
 
 import com.mojang.logging.LogUtils;
+import dev.apoc.lib.body.Cold;
 import dev.apoc.lib.data.CodecJsonLoader;
+import dev.apoc.lib.event.ClimateEvent;
 import dev.apoc.lib.event.DisasterEvent;
 import dev.apoc.lib.region.RegionPos;
 import dev.apoc.lib.region.SurgePhase;
+import dev.apoc.lib.service.GearQuery;
 import dev.apoc.lib.service.RegionQuery;
 import dev.apoc.raid.ApocRaid;
 import dev.apoc.raid.RaidConfig;
 import dev.apoc.raid.RaidSounds;
+import dev.apoc.raid.Worn;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.region.RegionProfile;
 import dev.apoc.raid.region.RegionProfiles;
@@ -34,6 +38,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -71,7 +76,8 @@ import org.slf4j.Logger;
 public final class Disasters {
     private static final Logger LOG = LogUtils.getLogger();
 
-    public static final ResourceLocation ASH_STORM = ApocRaid.id("ash_storm");
+    public static final ResourceLocation ASH_STORM = ApocRaid.id("ash_storm"), COLD_WAVE = ApocRaid.id("cold_wave"),
+            ACID_RAIN = ApocRaid.id("acid_rain");
     /** How often regions reached, players' notices and the cost of the open sky are looked at, in server ticks. */
     static final int CHECK_EVERY = 20;
     /** How often the director's monsters' follow range is brought in line with where they stand. */
@@ -87,6 +93,10 @@ public final class Disasters {
     public static final DeferredItem<Item> ASH_CRYSTAL = ITEMS.registerSimpleItem("ash_crystal");
     public static final DeferredHolder<SoundEvent, SoundEvent> ASH_STORM_WARNING = sound("disaster.ash_storm.warning");
     public static final DeferredHolder<SoundEvent, SoundEvent> ASH_STORM_WIND = sound("disaster.ash_storm.wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COLD_WAVE_WARNING = sound("disaster.cold_wave.warning");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COLD_WAVE_WIND = sound("disaster.cold_wave.wind");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ACID_RAIN_WARNING = sound("disaster.acid_rain.warning");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ACID_RAIN_RAIN = sound("disaster.acid_rain.rain");
 
     public static final CodecJsonLoader<DisasterKind> LOADER = new CodecJsonLoader<>("apoc_raid/disaster", DisasterKind.CODEC) {};
 
@@ -436,6 +446,7 @@ public final class Disasters {
         }
         if (kind.isEmpty()) return;
         Optional<DisasterEffect.Exposure> exposure = kind.get().effect(DisasterEffect.Exposure.class);
+        Optional<DisasterEffect.Corrosion> corrosion = kind.get().effect(DisasterEffect.Corrosion.class);
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
             Storm.Here h = s.here(player.getX(), player.getZ(), now, RegionPos.sizeBlocks());
@@ -445,18 +456,51 @@ public final class Disasters {
                 playWarning(player, kind.get());
             }
             if (exposure.isPresent() && exposed(player, exposure.get())) {
-                player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * CHECK_EVERY / 20.0));
+                double through = 1 - protection(player, exposure.get());
+                if (through > 0) player.causeFoodExhaustion((float) (exposure.get().exhaustion() * h.intensity() * through * CHECK_EVERY / 20.0));
             }
+            // Without body temperature it freezes only out in the open; under a roof the cold is for ClimateEvent alone.
+            if (openAbove(player) && !player.isCreative()) Cold.second(player, climate(kind.get(), h.intensity(), player));
+            corrosion.ifPresent(effect -> Corrosion.second(player, effect, h.intensity()));
         }
     }
 
-    /** Out under the open sky (nothing that blocks motion above the head), in survival, with nothing on the head that helps. */
+    /** What a disaster of {@code kind} at {@code intensity} adds to what {@code entity} feels, in degrees Celsius: less under a roof. */
+    static float climate(DisasterKind kind, float intensity, LivingEntity entity) {
+        if (intensity <= 0) return 0;
+        return kind.effect(DisasterEffect.Climate.class).map(c -> c.celsius() * intensity * (openAbove(entity) ? 1 : c.indoor())).orElse(0f);
+    }
+
+    /** The disaster's cold, where someone works out how warm they are (apoc-medical); the term is named for the disaster. */
+    @SubscribeEvent
+    static void onClimate(ClimateEvent event) {
+        if (!(event.entity().level() instanceof ServerLevel level)) return;
+        here(level, event.entity().getX(), event.entity().getZ()).filter(h -> h.kind() != null).ifPresent(h -> {
+            float climate = climate(h.kind(), h.intensity(), event.entity());
+            if (climate != 0) event.add(h.storm().kind(), climate);
+        });
+    }
+
+    /** Nothing that blocks motion above the head: out in the open. */
+    static boolean openAbove(LivingEntity entity) {
+        BlockPos head = BlockPos.containing(entity.getEyePosition());
+        return head.getY() >= entity.level().getHeight(Heightmap.Types.MOTION_BLOCKING, head.getX(), head.getZ());
+    }
+
+    /** Out under the open sky (nothing that blocks motion above the head), in survival. */
     static boolean exposed(ServerPlayer player, DisasterEffect.Exposure exposure) {
-        if (player.isCreative() || player.isSpectator() || exposure.exhaustion() <= 0) return false;
-        BlockPos head = BlockPos.containing(player.getEyePosition());
-        if (head.getY() < player.level().getHeight(Heightmap.Types.MOTION_BLOCKING, head.getX(), head.getZ())) return false;
-        ItemStack worn = player.getItemBySlot(EquipmentSlot.HEAD);
-        return exposure.protection().map(tag -> !worn.is(tag)).orElse(true);
+        return !player.isCreative() && !player.isSpectator() && exposure.exhaustion() > 0 && openAbove(player);
+    }
+
+    /**
+     * How much of the exposure {@code entity} keeps out, 0–1: the best of what is on the head and on the face (apoc-gear's
+     * face slot), each by {@link AshProtection} where the exposure is graded so ({@code "ash_protection": true}), else
+     * all of it for what is in its protection tag.
+     */
+    public static double protection(LivingEntity entity, DisasterEffect.Exposure exposure) {
+        double head = AshProtection.of(entity.getItemBySlot(EquipmentSlot.HEAD), exposure);
+        double face = AshProtection.of(Worn.query().worn(entity).get(GearQuery.FACE), exposure);
+        return Math.max(head, face);
     }
 
     /** The warning, to everyone within a ring of it, with where it is: a message and a distant sound. */

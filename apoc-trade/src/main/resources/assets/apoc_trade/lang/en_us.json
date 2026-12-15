@@ -113,6 +113,7 @@
   "apoc_trade.category.attachments": "Attachments",
   "apoc_trade.category.ammo": "Ammunition",
   "apoc_trade.category.armor": "Armour",
+  "apoc_trade.category.gear": "Gear",
   "apoc_trade.category.misc": "Other",
   "apoc_trade.category.buyback": "Buy-back",
   "apoc_trade.category.services": "Services",

@@ -5,7 +5,7 @@ import java.util.EnumSet;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
 
-/** Goes to where its target is in sight, and near enough to shoot at. */
+/** With its target in sight but too far off to shoot at, goes nearer. */
 public class AdvanceGoal extends Goal {
     /** It looks for a way there this often (ticks). */
     private static final int REPATH = 10;
@@ -21,8 +21,7 @@ public class AdvanceGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = bandit.getTarget();
-        return target != null && target.isAlive() && bandit.hands().armed() && !bandit.hands().reloading()
-                && !(bandit.closerThan(target, bandit.tier().range() * 0.8) && bandit.getSensing().hasLineOfSight(target));
+        return target != null && target.isAlive() && bandit.brain().intent() == dev.apoc.mobs.bandit.Brain.Intent.ADVANCE;
     }
 
     @Override

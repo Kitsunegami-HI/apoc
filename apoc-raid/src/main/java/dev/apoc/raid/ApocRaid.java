@@ -13,6 +13,7 @@ import dev.apoc.raid.corpse.Corpses;
 import dev.apoc.raid.difficulty.PlayerDifficulty;
 import dev.apoc.raid.difficulty.RaidDifficultyQuery;
 import dev.apoc.lib.service.RegionQuery;
+import dev.apoc.lib.service.SecureStorage;
 import dev.apoc.raid.director.DirectorIndex;
 import dev.apoc.raid.director.PlacedBlocks;
 import dev.apoc.raid.director.SpawnMarkers;
@@ -26,7 +27,9 @@ import dev.apoc.raid.search.SearchHints;
 import dev.apoc.raid.search.SearchMenu;
 import dev.apoc.raid.secure.OpenSecureBox;
 import dev.apoc.raid.secure.SecureBox;
+import dev.apoc.raid.disaster.AshProtection;
 import dev.apoc.raid.secure.SecureBoxMenu;
+import dev.apoc.raid.secure.SecureBoxStorage;
 import dev.apoc.raid.sortie.Intel;
 import dev.apoc.raid.sortie.SortieSummary;
 import dev.apoc.raid.sortie.Sorties;
@@ -65,6 +68,9 @@ public final class ApocRaid {
         SecureBox.register(modBus);
         SecureBoxMenu.register(modBus);
         modBus.addListener(OpenSecureBox::register);
+        AshProtection.register(modBus);
+        // ...shown on apoc-gear's inventory screen too (lib 1.17.0).
+        ApocServices.provide(SecureStorage.KEY, SecureBoxStorage.INSTANCE, MODID);
         modBus.addListener(SortieSummary::register);
         ApocServices.provide(SquadView.KEY, RaidSquadView.INSTANCE, MODID);
         RegionType.register(modBus);

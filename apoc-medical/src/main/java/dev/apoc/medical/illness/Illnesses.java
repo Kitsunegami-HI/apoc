@@ -8,7 +8,9 @@ import dev.apoc.medical.drug.Drug;
 import dev.apoc.medical.drug.Drugs;
 import dev.apoc.medical.drug.Overdose;
 import dev.apoc.medical.infection.Infection;
+import dev.apoc.medical.miasma.Miasma;
 import dev.apoc.medical.radiation.Radiation;
+import dev.apoc.medical.temperature.Temperature;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -34,6 +36,8 @@ public final class Illnesses {
     private static final Map<ResourceLocation, ToIntFunction<Body>> DRIVEN = Map.of(
             INFECTION, Infection::stageOf,
             Radiation.RADIATION, Radiation::stage,
+            Miasma.MIASMA, Miasma::stage,
+            Temperature.HYPOTHERMIA, Temperature::stage,
             OVERDOSE, body -> body.drugLoad() > 0 ? Overdose.stage(body.drugLoad()) : 0);
 
     private static volatile Map<ResourceLocation, Illness> byId = Map.of();

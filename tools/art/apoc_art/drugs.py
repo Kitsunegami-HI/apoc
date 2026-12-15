@@ -1,6 +1,6 @@
 """apoc-medical's other items, in the look of the first ten (see {@code medical}): the drugs for illnesses and radiation, what
-the infection is fought with, and the health scanner. Each drug has a colour of its own: blue for colds, green for the stomach,
-yellow and black for radiation, red for infections.
+the infection is fought with, the health scanner, the thermometer and the miasma meter. Each drug has a colour of its own: blue for colds,
+green for the stomach, yellow and black for radiation, red for infections, violet for miasma.
 """
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ from .px import Canvas, mix
 
 GOLD = ramp('holy', '#6b4a12', '#a3761f', '#d6a83a', '#f2d06b', '#fbe9a6', '#fffbe6')
 JADE = ramp('jade', '#1f3d33', '#33604f', '#4f8a70', '#79b394', '#a9d6ba', '#d7f0de')
+AI2 = ramp('ai2_orange', '#4a1906', '#7d2e08', '#b2470c', '#df6612', '#f5821c', '#ffa43b', '#ffc973')
 
 
 def over(c: Canvas, cells: dict, edge) -> None:
@@ -216,6 +217,61 @@ def health_scanner() -> Canvas:
 """, {'w': w[5], 'W': w[6], 'v': w[3], 'D': g[0], 'G': g[4], 'c': P.MANA[4], 'C': P.MANA[5], 'R': r[4], 'r': r[2], 'k': w[3], 'b': k[2]})
 
 
+def thermometer() -> Canvas:
+    """A glass thermometer lying across the icon, its red column halfway up."""
+    r = RED
+    return art("""
+................
+.............vv.
+............wWv.
+...........wWk..
+..........wWv...
+.........wWk....
+........wRv.....
+.......wRk......
+......wRv.......
+.....wRk........
+...rRRs.........
+..rRRRRs........
+..rHRRRs........
+...sRRs.........
+....ss..........
+................
+""", {'w': (214, 232, 240, 255), 'W': (240, 250, 255, 255), 'v': (150, 176, 190, 255), 'k': (78, 88, 98, 255),
+         'R': r[3], 'r': r[4], 's': r[1], 'H': (255, 236, 230, 255)})
+
+
+def miasma_medicine() -> Canvas:
+    """A violet bottle of tablets with a green band on its label, a green and white capsule before it."""
+    c = pill_bottle({'bottle': P.AMETHYST, 'accent': JADE})
+    capsule(c, 10, 10, JADE, 1)
+    return c
+
+
+def miasma_meter() -> Canvas:
+    """A hand meter: a scale from green to violet behind glass, its needle in the violet; a grille and two buttons under it."""
+    k, a, w = P.IRON, P.AMETHYST, P.CALCITE
+    return art("""
+................
+....kkkkkkkk....
+...kmmmmmmmmk...
+...kmGGGGGGml...
+...kmjjjVVVml...
+...kmGGGGnGml...
+...kmGGGnGGml...
+...kmGGnGGGml...
+...kmGGoGGGml...
+...kmmmmmmmml...
+...kmhhhhhhml...
+...kmmmmmmmml...
+...kmRmmmmgml...
+...klllllllll...
+....llllllll....
+................
+""", {'k': k[2], 'm': k[4], 'l': k[3], 'h': k[1], 'G': w[6], 'j': JADE[3], 'V': a[4], 'n': P.CHARCOAL[0], 'o': RED[2],
+         'R': RED[3], 'g': JADE[3]})
+
+
 def inhibitor() -> Canvas:
     b, g, r, w = BRASS, GOLD, RED, P.CALCITE
     return art("""
@@ -284,32 +340,25 @@ def warding_charm() -> Canvas:
 
 
 def rad_kit() -> Canvas:
-    """A compact orange-yellow pocket civil-defense case (AI-2 style), ajar to show colored pill tubes inside."""
-    z, k, w, r, b, g = HAZARD, P.CHARCOAL, P.CALCITE, RED, P.DENIM, HERB
-    c = Canvas(16, 16)
-    x0, x1, y0, y1 = 2, 13, 2, 13
-    for y in range(y0, y1 + 1):
-        for x in range(x0, x1 + 1):
-            if (x, y) in ((x0, y0), (x1, y0), (x0, y1), (x1, y1)):
-                continue
-            tone = 5 if x + y < 12 else 4 if x + y < 18 else 3
-            c.put(x, y, z[tone])
-    # Open lower compartment showing colorful tubes inside.
-    for y in range(6, 12):
-        for x in range(4, 12):
-            c.put(x, y, z[1])
-    for y in range(7, 11):
-        c.put(5, y, r[3] if y < 9 else r[2])
-        c.put(7, y, w[6] if y < 9 else w[4])
-        c.put(9, y, b[4] if y < 9 else b[3])
-        c.put(10, y, g[5] if y < 9 else g[3])
-    # Lid rib & black latch at bottom.
-    for x in range(4, 12):
-        c.put(x, 4, z[5])
-    c.put(7, 13, k[3])
-    c.put(8, 13, k[2])
-    ink_outline(c)
-    return c
+    """Soviet AI-2 pocket civil-defense medkit: safety-orange clamshell with embossed circle-cross, text and clasp."""
+    return art("""
+................
+...6666666654...
+..655411144432..
+..654136314432..
+..544166513332..
+..544135313332..
+..544411133332..
+..544444333332..
+..544121212332..
+..544433333332..
+..542323223232..
+..433334533321..
+...1113641111...
+...2222222221...
+................
+................
+""", {str(i): AI2[i] for i in range(len(AI2))})
 
 
 def chelating_injector() -> Canvas:
@@ -340,8 +389,8 @@ def chelating_injector() -> Canvas:
     return c
 
 
-ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag,
-         antibiotics, disinfectant, health_scanner, inhibitor, purifying_core, warding_charm)
+ITEMS = (cold_medicine, stomach_medicine, iodine_tablets, rad_kit, radiation_medicine, chelating_injector, iv_bag, miasma_medicine,
+         antibiotics, disinfectant, health_scanner, thermometer, miasma_meter, inhibitor, purifying_core, warding_charm)
 
 
 def export(root) -> list:

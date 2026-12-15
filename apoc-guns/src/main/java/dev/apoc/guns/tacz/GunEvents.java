@@ -13,6 +13,7 @@ import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
+import dev.apoc.guns.armour.Ballistics;
 import dev.apoc.guns.wear.Wears;
 import java.util.Optional;
 import net.minecraft.core.registries.Registries;
@@ -56,6 +57,7 @@ public final class GunEvents {
         Tacz.listen(EventPriority.NORMAL, EntityHurtByGunEvent.Pre.class, GunEvents::hits);
         Tacz.listen(EventPriority.NORMAL, ItemStackedOnOtherEvent.class, GunEvents::stacked);
         Wears.listen();
+        Ballistics.listen();
     }
 
     /**
@@ -85,6 +87,11 @@ public final class GunEvents {
         Loads.next(shooter.getMainHandItem()).ifPresent(round -> bullet.getPersistentData().putString(ROUND, round.toString()));
         double damage = Wears.damage(shooter.getMainHandItem(), shooter);
         if (damage < 1) bullet.getPersistentData().putDouble(WORN, damage);
+    }
+
+    /** The special round {@code bullet} is, if it is one. */
+    public static Optional<RoundType> round(EntityKineticBullet bullet) {
+        return Optional.ofNullable(ResourceLocation.tryParse(bullet.getPersistentData().getString(ROUND))).flatMap(RoundTypes::get);
     }
 
     private static void hits(EntityHurtByGunEvent.Pre event) {

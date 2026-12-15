@@ -1,0 +1,10 @@
+{
+  "senses": "apoc_mobs:thug",
+  "marksmanship": "apoc_mobs:gametest/lob",
+  "tactics": "apoc_mobs:gametest/lob",
+  "magazines": [1, 1],
+  "throwables": [
+    {"item": "minecraft:snowball", "count": [2, 2]},
+    {"item": "minecraft:egg", "chance": 0}
+  ]
+}

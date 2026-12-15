@@ -33,6 +33,10 @@ public final class MobsSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_DEATH = sound("entity.bandit.death");
     /** A bandit reloading: the time to go for it. */
     public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_RELOAD = sound("entity.bandit.reload");
+    /** A bandit calls out, having spotted someone. Borrowed from vanilla until there is a voice of its own. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_SPOT = sound("entity.bandit.spot");
+    /** A bandit calls out, throwing a grenade or a flashbang. Borrowed from vanilla until there is a voice of its own. */
+    public static final DeferredHolder<SoundEvent, SoundEvent> BANDIT_THROW = sound("entity.bandit.throw");
 
     private MobsSounds() {}
 

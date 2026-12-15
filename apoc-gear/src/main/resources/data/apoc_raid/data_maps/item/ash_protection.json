@@ -1,0 +1,34 @@
+{
+  "values": {
+    "apoc_gear:face_cloth": {
+      "protection": 0.3
+    },
+    "apoc_gear:balaclava": {
+      "protection": 0.3
+    },
+    "apoc_gear:shemagh": {
+      "protection": 0.4
+    },
+    "apoc_gear:neoprene_mask": {
+      "protection": 0.4
+    },
+    "apoc_gear:half_respirator": {
+      "protection": 0.8
+    },
+    "apoc_gear:tactical_respirator": {
+      "protection": 0.85
+    },
+    "apoc_gear:hockey_mask": {
+      "protection": 0.2
+    },
+    "apoc_gear:gas_mask": {
+      "protection": 1.0
+    },
+    "apoc_gear:gp5_gas_mask": {
+      "protection": 1.0
+    },
+    "apoc_gear:m50_gas_mask": {
+      "protection": 1.0
+    }
+  }
+}

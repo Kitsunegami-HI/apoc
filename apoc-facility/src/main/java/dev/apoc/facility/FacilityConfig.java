@@ -136,6 +136,177 @@ public final class FacilityConfig {
 
     static {
         BUILDER.pop();
+        BUILDER.comment("Tripod automatic grenade launcher.").push("grenadeLauncher");
+    }
+
+    public static final ModConfigSpec.IntValue GRENADE_LAUNCHER_AMMO_MIN = BUILDER
+            .comment("Fewest rounds found per surge.")
+            .defineInRange("ammoMin", 16, 0, 100_000);
+
+    public static final ModConfigSpec.IntValue GRENADE_LAUNCHER_AMMO_MAX = BUILDER
+            .comment("Most rounds found per surge.")
+            .defineInRange("ammoMax", 36, 0, 100_000);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_DIRECT_DUD_DAMAGE = BUILDER
+            .comment("Kinetic impact damage dealt by an unarmed grenade hitting inside minimum arming distance.")
+            .defineInRange("directDudDamage", 9.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_BLAST_DAMAGE = BUILDER
+            .comment("Peak blast damage dealt by an armed grenade.")
+            .defineInRange("blastDamage", 18.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_BLAST_RADIUS = BUILDER
+            .comment("HE-Frag blast radius, in blocks.")
+            .defineInRange("blastRadius", 4.0, 0.5, 32.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_ARMING_DISTANCE = BUILDER
+            .comment("Minimum distance a grenade must travel before its fuze arms, in blocks.")
+            .defineInRange("armingDistance", 8.0, 0.0, 64.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_RATE = BUILDER
+            .comment("Rounds a second.")
+            .defineInRange("rate", 3.5, 0.1, 20.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_SPEED = BUILDER
+            .comment("Muzzle velocity, in blocks per tick.")
+            .defineInRange("speed", 2.1, 0.2, 10.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_ARC = BUILDER
+            .comment("Horizontal traverse to either side, in degrees.")
+            .defineInRange("arc", 55.0, 0.0, 180.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_UP = BUILDER
+            .comment("Maximum elevation angle, in degrees.")
+            .defineInRange("up", 35.0, 0.0, 89.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_DOWN = BUILDER
+            .comment("Maximum depression angle, in degrees.")
+            .defineInRange("down", 20.0, 0.0, 89.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_RECOIL = BUILDER
+            .comment("Camera pitch kick per round, in degrees.")
+            .defineInRange("recoil", 0.6, 0.0, 45.0);
+
+    public static final ModConfigSpec.DoubleValue GRENADE_LAUNCHER_NOISE = BUILDER
+            .comment("How far firing is heard, in blocks.")
+            .defineInRange("noise", 72.0, 0.0, 256.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Field 82mm mortar emplacement.").push("mortar");
+    }
+
+    public static final ModConfigSpec.IntValue MORTAR_AMMO_MIN = BUILDER
+            .comment("Fewest shells found per surge.")
+            .defineInRange("ammoMin", 6, 0, 100_000);
+
+    public static final ModConfigSpec.IntValue MORTAR_AMMO_MAX = BUILDER
+            .comment("Most shells found per surge.")
+            .defineInRange("ammoMax", 14, 0, 100_000);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_BLAST_DAMAGE = BUILDER
+            .comment("Peak blast damage dealt by a detonated mortar shell.")
+            .defineInRange("blastDamage", 34.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_BLAST_RADIUS = BUILDER
+            .comment("Mortar blast radius, in blocks.")
+            .defineInRange("blastRadius", 6.5, 0.5, 32.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_ARMING_DISTANCE = BUILDER
+            .comment("Minimum distance a shell must travel from the tube before arming, in blocks.")
+            .defineInRange("armingDistance", 6.0, 0.0, 64.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_RATE = BUILDER
+            .comment("Shells a second.")
+            .defineInRange("rate", 0.5, 0.05, 10.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_SPEED = BUILDER
+            .comment("Muzzle velocity, in blocks per tick.")
+            .defineInRange("speed", 1.85, 0.2, 10.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_ARC = BUILDER
+            .comment("Horizontal traverse to either side, in degrees.")
+            .defineInRange("arc", 45.0, 0.0, 180.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_MIN_ELEVATION = BUILDER
+            .comment("Lowest firing elevation above horizontal, in degrees.")
+            .defineInRange("minElevation", 45.0, 10.0, 89.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_MAX_ELEVATION = BUILDER
+            .comment("Highest firing elevation above horizontal, in degrees.")
+            .defineInRange("maxElevation", 85.0, 10.0, 89.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_RECOIL = BUILDER
+            .comment("Camera pitch kick per shell, in degrees.")
+            .defineInRange("recoil", 1.2, 0.0, 45.0);
+
+    public static final ModConfigSpec.DoubleValue MORTAR_NOISE = BUILDER
+            .comment("How far firing is heard, in blocks.")
+            .defineInRange("noise", 96.0, 0.0, 256.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Tripod anti-armor recoilless rifle.").push("recoillessRifle");
+    }
+
+    public static final ModConfigSpec.IntValue RECOILLESS_AMMO_MIN = BUILDER
+            .comment("Fewest rounds found per surge.")
+            .defineInRange("ammoMin", 4, 0, 100_000);
+
+    public static final ModConfigSpec.IntValue RECOILLESS_AMMO_MAX = BUILDER
+            .comment("Most rounds found per surge.")
+            .defineInRange("ammoMax", 8, 0, 100_000);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_DIRECT_DAMAGE = BUILDER
+            .comment("Direct piercing damage on entity hit.")
+            .defineInRange("directDamage", 42.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_BLAST_DAMAGE = BUILDER
+            .comment("Peak splash damage around impact point.")
+            .defineInRange("blastDamage", 20.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_BLAST_RADIUS = BUILDER
+            .comment("HE splash radius on impact, in blocks.")
+            .defineInRange("blastRadius", 3.2, 0.5, 32.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_BACKBLAST_DAMAGE = BUILDER
+            .comment("Overpressure fire damage dealt inside the rear Venturi backblast cone.")
+            .defineInRange("backblastDamage", 14.0, 0.0, 1000.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_BACKBLAST_RANGE = BUILDER
+            .comment("Rear Venturi backblast hazard cone length, in blocks.")
+            .defineInRange("backblastRange", 4.5, 0.0, 16.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_RATE = BUILDER
+            .comment("Rounds a second.")
+            .defineInRange("rate", 0.35, 0.05, 10.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_SPEED = BUILDER
+            .comment("Muzzle velocity, in blocks per tick.")
+            .defineInRange("speed", 4.0, 0.5, 12.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_ARC = BUILDER
+            .comment("Horizontal traverse to either side, in degrees.")
+            .defineInRange("arc", 50.0, 0.0, 180.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_UP = BUILDER
+            .comment("Maximum elevation angle, in degrees.")
+            .defineInRange("up", 25.0, 0.0, 89.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_DOWN = BUILDER
+            .comment("Maximum depression angle, in degrees.")
+            .defineInRange("down", 15.0, 0.0, 89.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_RECOIL = BUILDER
+            .comment("Camera pitch kick per round, in degrees.")
+            .defineInRange("recoil", 1.5, 0.0, 45.0);
+
+    public static final ModConfigSpec.DoubleValue RECOILLESS_NOISE = BUILDER
+            .comment("How far firing is heard, in blocks.")
+            .defineInRange("noise", 110.0, 0.0, 256.0);
+
+    static {
+        BUILDER.pop();
         BUILDER.comment("Safehouses: the place round a safehouse generator that is on.").push("safehouse");
     }
 
@@ -294,6 +465,162 @@ public final class FacilityConfig {
 
     public static float arkAaTurretNoise() {
         return (float) (SPEC.isLoaded() ? ARK_AA_TURRET_NOISE.get() : 80.0);
+    }
+
+    public static int grenadeLauncherAmmoMin() {
+        return SPEC.isLoaded() ? GRENADE_LAUNCHER_AMMO_MIN.get() : 16;
+    }
+
+    public static int grenadeLauncherAmmoMax() {
+        return SPEC.isLoaded() ? GRENADE_LAUNCHER_AMMO_MAX.get() : 36;
+    }
+
+    public static float grenadeLauncherDirectDudDamage() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_DIRECT_DUD_DAMAGE.get() : 9.0);
+    }
+
+    public static float grenadeLauncherBlastDamage() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_BLAST_DAMAGE.get() : 18.0);
+    }
+
+    public static double grenadeLauncherBlastRadius() {
+        return SPEC.isLoaded() ? GRENADE_LAUNCHER_BLAST_RADIUS.get() : 4.0;
+    }
+
+    public static double grenadeLauncherArmingDistance() {
+        return SPEC.isLoaded() ? GRENADE_LAUNCHER_ARMING_DISTANCE.get() : 8.0;
+    }
+
+    public static float grenadeLauncherRate() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_RATE.get() : 3.5);
+    }
+
+    public static double grenadeLauncherSpeed() {
+        return SPEC.isLoaded() ? GRENADE_LAUNCHER_SPEED.get() : 2.1;
+    }
+
+    public static float grenadeLauncherArc() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_ARC.get() : 55.0);
+    }
+
+    public static float grenadeLauncherUp() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_UP.get() : 35.0);
+    }
+
+    public static float grenadeLauncherDown() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_DOWN.get() : 20.0);
+    }
+
+    public static float grenadeLauncherRecoil() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_RECOIL.get() : 0.6);
+    }
+
+    public static float grenadeLauncherNoise() {
+        return (float) (SPEC.isLoaded() ? GRENADE_LAUNCHER_NOISE.get() : 72.0);
+    }
+
+    public static int mortarAmmoMin() {
+        return SPEC.isLoaded() ? MORTAR_AMMO_MIN.get() : 6;
+    }
+
+    public static int mortarAmmoMax() {
+        return SPEC.isLoaded() ? MORTAR_AMMO_MAX.get() : 14;
+    }
+
+    public static float mortarBlastDamage() {
+        return (float) (SPEC.isLoaded() ? MORTAR_BLAST_DAMAGE.get() : 34.0);
+    }
+
+    public static double mortarBlastRadius() {
+        return SPEC.isLoaded() ? MORTAR_BLAST_RADIUS.get() : 6.5;
+    }
+
+    public static double mortarArmingDistance() {
+        return SPEC.isLoaded() ? MORTAR_ARMING_DISTANCE.get() : 6.0;
+    }
+
+    public static float mortarRate() {
+        return (float) (SPEC.isLoaded() ? MORTAR_RATE.get() : 0.5);
+    }
+
+    public static double mortarSpeed() {
+        return SPEC.isLoaded() ? MORTAR_SPEED.get() : 1.85;
+    }
+
+    public static float mortarArc() {
+        return (float) (SPEC.isLoaded() ? MORTAR_ARC.get() : 45.0);
+    }
+
+    public static float mortarMinElevation() {
+        return (float) (SPEC.isLoaded() ? MORTAR_MIN_ELEVATION.get() : 45.0);
+    }
+
+    public static float mortarMaxElevation() {
+        return (float) (SPEC.isLoaded() ? MORTAR_MAX_ELEVATION.get() : 85.0);
+    }
+
+    public static float mortarRecoil() {
+        return (float) (SPEC.isLoaded() ? MORTAR_RECOIL.get() : 1.2);
+    }
+
+    public static float mortarNoise() {
+        return (float) (SPEC.isLoaded() ? MORTAR_NOISE.get() : 96.0);
+    }
+
+    public static int recoillessAmmoMin() {
+        return SPEC.isLoaded() ? RECOILLESS_AMMO_MIN.get() : 4;
+    }
+
+    public static int recoillessAmmoMax() {
+        return SPEC.isLoaded() ? RECOILLESS_AMMO_MAX.get() : 8;
+    }
+
+    public static float recoillessDirectDamage() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_DIRECT_DAMAGE.get() : 42.0);
+    }
+
+    public static float recoillessBlastDamage() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_BLAST_DAMAGE.get() : 20.0);
+    }
+
+    public static double recoillessBlastRadius() {
+        return SPEC.isLoaded() ? RECOILLESS_BLAST_RADIUS.get() : 3.2;
+    }
+
+    public static float recoillessBackblastDamage() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_BACKBLAST_DAMAGE.get() : 14.0);
+    }
+
+    public static double recoillessBackblastRange() {
+        return SPEC.isLoaded() ? RECOILLESS_BACKBLAST_RANGE.get() : 4.5;
+    }
+
+    public static float recoillessRate() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_RATE.get() : 0.35);
+    }
+
+    public static double recoillessSpeed() {
+        return SPEC.isLoaded() ? RECOILLESS_SPEED.get() : 4.0;
+    }
+
+    public static float recoillessArc() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_ARC.get() : 50.0);
+    }
+
+    public static float recoillessUp() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_UP.get() : 25.0);
+    }
+
+    public static float recoillessDown() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_DOWN.get() : 15.0);
+    }
+
+    public static float recoillessRecoil() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_RECOIL.get() : 1.5);
+    }
+
+    public static float recoillessNoise() {
+        return (float) (SPEC.isLoaded() ? RECOILLESS_NOISE.get() : 110.0);
     }
 
     public static int safehouseGeneratorDurability() {

@@ -15,6 +15,7 @@ import dev.apoc.lib.service.ItemValues;
 import dev.apoc.trade.TradeConfig;
 import dev.apoc.trade.point.TradeIcon;
 import dev.apoc.trade.trust.TrustCondition;
+import dev.apoc.trade.value.DisasterPrices;
 import dev.apoc.trade.value.Values;
 import dev.apoc.trade.wallet.Mailbox;
 import dev.apoc.trade.wallet.TradeRewards;
@@ -147,14 +148,14 @@ public record Shelf(Optional<Component> title, int restockMinutes, List<Offer> o
             this(id, icon, Optional.of(price), reward, limit, condition, category, lockedText);
         }
 
-        /** What it costs: as the data asks, or by what the goods are worth. */
+        /** What it costs: as the data asks, or by what the goods are worth (more of some while a disaster is on, {@link DisasterPrices}). */
         public List<Cost> price() {
             return asked.orElseGet(() -> {
                 double worth = 0;
                 for (ItemStack stack : goods()) {
                     double value = ItemValues.of(stack);
                     if (value <= 0) return List.of(NO_PRICE);
-                    worth += value;
+                    worth += value * DisasterPrices.factor(stack);
                 }
                 if (worth == 0) return List.of(NO_PRICE);
                 return List.of(new Costs.Money((long) Math.ceil(worth * TradeConfig.rules().values().shelf() - 1e-6)));

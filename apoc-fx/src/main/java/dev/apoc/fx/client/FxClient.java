@@ -5,15 +5,18 @@ import dev.apoc.fx.CameraShot;
 import dev.apoc.fx.DissolveShape;
 import dev.apoc.fx.ScreenBlur;
 import dev.apoc.fx.ScreenCover;
+import dev.apoc.fx.ScreenFlash;
 import dev.apoc.fx.ScreenFocus;
 import dev.apoc.fx.client.atmosphere.AtmosphereState;
 import dev.apoc.fx.client.dissolve.Dissolves;
+import dev.apoc.fx.client.smoke.SmokeClouds;
 import java.util.List;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Where the server's payloads land on the client (on the main thread). Also the client-side way in: a client feature
@@ -40,6 +43,10 @@ public final class FxClient {
 
     public static void focus(ScreenFocus focus) {
         ScreenState.focus(focus);
+    }
+
+    public static void flash(ScreenFlash flash) {
+        ScreenState.flash(flash);
     }
 
     public static void clearScreen() {
@@ -95,6 +102,26 @@ public final class FxClient {
         AtmosphereState.clear(source, ticks, FxClock.now());
     }
 
+    /** Clears all active synced smoke clouds on the client. */
+    public static void clearSmokes() {
+        SmokeClouds.clear();
+    }
+
+    /** Adds a server-synced smoke cloud timeline. */
+    public static void addSmoke(
+            int id, double x, double y, double z, float radius, float height, int color,
+            float density, float seed, long startGameTime, int durationTicks) {
+        Minecraft mc = Minecraft.getInstance();
+        SmokeClouds.addSynced(
+                id, new Vec3(x, y, z), radius, height, color, density, seed,
+                startGameTime, durationTicks, mc.level == null ? null : mc.level.dimension());
+    }
+
+    /** Removes a synced smoke cloud early. */
+    public static void removeSmoke(int id) {
+        SmokeClouds.removeSynced(id);
+    }
+
     /**
      * Ends the camera and screen effects at once: leaving the world, logging in, respawning after death. Dissolves end
      * with the level; atmospheres with the level or the dimension (they outlast a respawn).
@@ -112,6 +139,7 @@ public final class FxClient {
      */
     public static void changeLevel() {
         ScreenState.changeLevel();
+        SmokeClouds.clear();
         CameraDirector.reset();
     }
 }

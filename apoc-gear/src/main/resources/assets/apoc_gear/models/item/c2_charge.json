@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/c2_charge"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/c2_charge"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/c2_charge"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/c2_charge"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/c2_charge"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/c2_charge"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/c2_charge"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/c2_charge"
+    }
+  }
+}

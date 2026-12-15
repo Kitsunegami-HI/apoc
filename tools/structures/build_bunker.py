@@ -873,9 +873,12 @@ def _audit_bunker(b: BunkerWorld) -> dict[str, int]:
         ns = name.split(":", 1)[0]
         assert ns in ("minecraft", "apoc_facility"), f"Disallowed block at {pos}: {name}"
         assert name not in FORBIDDEN_BLOCKS, f"Forbidden vanilla block at {pos}: {name}"
-        assert name not in ("apoc_facility:heavy_machine_gun", "apoc_facility:mortar"), (
-            f"Bunker must not place heavy_machine_gun or mortar at {pos}: {name}"
-        )
+        assert name not in (
+            "apoc_facility:heavy_machine_gun",
+            "apoc_facility:grenade_launcher",
+            "apoc_facility:mortar",
+            "apoc_facility:recoilless_rifle",
+        ), f"Bunker must not place fixed weapon at {pos}: {name}"
         if name == "apoc_facility:keycard_reader":
             readers.append((pos, nbt))
         if name in ("apoc_facility:armory_grate_door", "apoc_facility:vault_steel_door", "apoc_facility:blast_airlock_door") and props.get("half") == "lower":

@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/claymore"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/claymore"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/claymore"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/claymore"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/claymore"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/claymore"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/claymore"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/claymore"
+    }
+  }
+}

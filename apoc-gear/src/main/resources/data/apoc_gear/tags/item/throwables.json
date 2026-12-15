@@ -1,0 +1,21 @@
+{
+  "values": [
+    "apoc_gear:m67_grenade",
+    "apoc_gear:f1_grenade",
+    "apoc_gear:rgd5_grenade",
+    "apoc_gear:rgn_grenade",
+    "apoc_gear:vog25_grenade",
+    "apoc_gear:molotov",
+    "apoc_gear:an_m14_thermite",
+    "apoc_gear:m84_flashbang",
+    "apoc_gear:zarya3_flashbang",
+    "apoc_gear:nine_bang",
+    "apoc_gear:stinger_grenade",
+    "apoc_gear:cs_gas_grenade",
+    "apoc_gear:m18_smoke",
+    "apoc_gear:m18_smoke_green",
+    "apoc_gear:m18_smoke_red",
+    "apoc_gear:rdg2b_smoke",
+    "apoc_gear:decoy_grenade"
+  ]
+}

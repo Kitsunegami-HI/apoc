@@ -29,5 +29,7 @@
   "item.apoc_mobs.bandit_spawn_egg": "土匪刷怪蛋",
   "subtitles.apoc_mobs.entity.bandit.hurt": "土匪：受伤",
   "subtitles.apoc_mobs.entity.bandit.death": "土匪：死亡",
-  "subtitles.apoc_mobs.entity.bandit.reload": "土匪：换弹"
+  "subtitles.apoc_mobs.entity.bandit.reload": "土匪：换弹",
+  "subtitles.apoc_mobs.entity.bandit.spot": "土匪：发现敌人",
+  "subtitles.apoc_mobs.entity.bandit.throw": "土匪：扔雷了"
 }

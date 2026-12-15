@@ -100,7 +100,11 @@ public final class Debriefs {
      */
     static SortieSummary died(MinecraftServer server, Fallen fallen, Optional<Corpses.Look> look) {
         List<ItemStack> items = look.map(l -> l.left().items()).orElse(List.of());
-        List<ItemStack> intel = items.stream().filter(s -> Intel.stampedWith(s, fallen.sortie())).toList();
+        // Intel in a rig or backpack on the corpse is the corpse's too.
+        List<ItemStack> intel = items.stream()
+                .flatMap(s -> java.util.stream.Stream.concat(java.util.stream.Stream.of(s),
+                        s.getOrDefault(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY).nonEmptyStream()))
+                .filter(s -> Intel.stampedWith(s, fallen.sortie())).toList();
         Optional<CorpseReport> report = look.map(l -> report(server, l.left(), l.sighting() == Corpses.Sighting.MISSING));
         return new SortieSummary(Outcome.DIED, fallen.sortie(), Outcome.DIED.id(), fallen.durationTicks(), fallen.kills(),
                 Settlement.listed(items), Settlement.listed(intel), report);

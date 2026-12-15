@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/m84_flashbang"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/m84_flashbang"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/m84_flashbang"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/m84_flashbang"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/m84_flashbang"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/m84_flashbang"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/m84_flashbang"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/m84_flashbang"
+    }
+  }
+}

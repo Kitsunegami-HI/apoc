@@ -19,18 +19,21 @@ import dev.apoc.fx.client.beam.LightBeams;
 import dev.apoc.fx.client.dissolve.DissolveOverlay;
 import dev.apoc.fx.client.dissolve.Dissolves;
 import dev.apoc.fx.client.light.LocalLights;
+import dev.apoc.fx.client.smoke.SmokeClouds;
 import dev.apoc.fx.client.view.BrightWorld;
 import dev.apoc.fx.client.view.ViewPass;
 import dev.apoc.fx.client.view.Views;
 import javax.annotation.Nullable;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
@@ -66,7 +69,7 @@ public final class FxPasses {
     private static @Nullable TextureTarget heat;
     private static final Matrix4f VIEW_PROJ = new Matrix4f(), INV_VIEW_PROJ = new Matrix4f();
     /** {@code airDepth}: local lights, the atmosphere, the beams or a view need the two copies of the depth. */
-    private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, views, airDepth, unwell;
+    private static boolean wantDepth, depthValid, dissolving, localLights, atmosphere, beams, smoke, views, airDepth, unwell, flash, flashImpact;
 
     private FxPasses() {}
 
@@ -78,9 +81,13 @@ public final class FxPasses {
         localLights = FxConfig.localLights() && LocalLights.frame();
         atmosphere = AtmosphereClient.frame() && AtmosphereRenderer.active();
         beams = LightBeams.frame();
+        smoke = SmokeClouds.frame();
         views = Views.frame();
         unwell = Malaise.drawn();
-        airDepth = localLights || beams || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
+        FlashState.Sample fs = ScreenState.flashSample();
+        flash = fs.active();
+        flashImpact = fs.stage() > 0;
+        airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
         wantDepth = ScreenState.focus() != null || dissolving || airDepth;
         if (!anyActive() && !wantDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
@@ -107,7 +114,7 @@ public final class FxPasses {
     }
 
     private static boolean anyActive() {
-        return localLights || atmosphere || beams || views || unwell || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
+        return localLights || atmosphere || beams || smoke || views || unwell || flash || ScreenState.focus() != null || ScreenState.blur() != null || CameraDirector.has(CameraShot.CINEMA);
     }
 
     private static TextureTarget fit(@Nullable TextureTarget t, int width, int height, boolean withDepth, boolean stencil) {
@@ -132,6 +139,14 @@ public final class FxPasses {
      */
     public static void captureDepth(Matrix4f modelView, Matrix4f projection) {
         if (!wantDepth || depth == null) return;
+        // Vanilla puts view bobbing in the projection, Iris (with a pack) in the model-view: the product is right either way.
+        new Matrix4f(projection).mul(modelView, VIEW_PROJ).invert(INV_VIEW_PROJ);
+        if (smoke) {
+            // Prepare smoke against this frame's actual camera & frustum so teleports from >112m render on frame 1
+            // and sightline-blocking clouds are kept over offscreen/peripheral clouds.
+            smoke = SmokeClouds.prepare(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), VIEW_PROJ, INV_VIEW_PROJ);
+            airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
+        }
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.
         if (ScreenState.focus() == null && !Dissolves.overlayNeeded() && !airDepth) return;
         RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
@@ -141,8 +156,6 @@ public final class FxPasses {
         depth.copyDepthFrom(main);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
-        // Vanilla puts view bobbing in the projection, Iris (with a pack) in the model-view: the product is right either way.
-        new Matrix4f(projection).mul(modelView, VIEW_PROJ).invert(INV_VIEW_PROJ);
         depthValid = true;
     }
 
@@ -161,7 +174,7 @@ public final class FxPasses {
             return;
         }
 
-        if (localLights || atmosphere || beams || views) {
+        if (localLights || atmosphere || beams || smoke || views || flashImpact) {
             // The depth as it is now: the hand is in it (vanilla and Sodium cleared the depth before drawing the hand).
             boolean nearValid = airDepth && depthValid && near != null && near.width == main.width && near.height == main.height;
             if (nearValid) {
@@ -171,6 +184,7 @@ public final class FxPasses {
             if (localLights && nearValid) LocalLights.draw(main, copy, depth, near, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawAir(main, copy, nearValid ? depth : null, nearValid ? near : null, VIEW_PROJ, INV_VIEW_PROJ);
             if (beams && nearValid) LightBeams.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
+            if (smoke && nearValid) SmokeClouds.draw(main, depth, near, VIEW_PROJ, INV_VIEW_PROJ);
             if (atmosphere) AtmosphereRenderer.drawGrade(main, copy);
             if (views) ViewPass.draw(main, copy, nearValid ? depth : null, nearValid ? near : null, heat, VIEW_PROJ, INV_VIEW_PROJ);
         }
@@ -222,6 +236,37 @@ public final class FxPasses {
             sh.safeGetUniform("Gray").set(m.gray());
             // An hour on, it starts over: a float keeps no more than that exactly enough.
             sh.safeGetUniform("Time").set((float) (seconds % 3600));
+            quad(sh, main);
+        }
+
+        FlashState.Sample fs = ScreenState.flashSample();
+        if (fs.active() && FxShaders.impactFlash != null) {
+            float uvX = 0.5f, uvY = 0.5f, lightDepth = 1.0f, hasSource = 0f;
+            if (fs.stage() > 0 && fs.source() != null && mc.level != null) {
+                Vec3 srcWorld = fs.source().resolve(mc.level, mc.getTimer().getGameTimeDeltaPartialTick(false));
+                if (srcWorld != null) {
+                    Vec3 rel = srcWorld.subtract(mc.gameRenderer.getMainCamera().getPosition());
+                    Vector4f clip = new Vector4f((float) rel.x, (float) rel.y, (float) rel.z, 1f);
+                    VIEW_PROJ.transform(clip);
+                    if (clip.w > 1.0e-3f) {
+                        uvX = clip.x / clip.w * 0.5f + 0.5f;
+                        uvY = clip.y / clip.w * 0.5f + 0.5f;
+                        lightDepth = Mth.clamp(clip.z / clip.w * 0.5f + 0.5f, 0f, 1f);
+                        hasSource = 1f;
+                    }
+                }
+            }
+            blit(main, copy, GL11.GL_NEAREST);
+            ShaderInstance sh = FxShaders.impactFlash;
+            sh.setSampler("DiffuseSampler", copy.getColorTextureId());
+            boolean hasDepth = depthValid && depth != null && near != null;
+            sh.setSampler("DepthSampler", hasDepth ? depth.getDepthTextureId() : copy.getColorTextureId());
+            sh.setSampler("NearSampler", hasDepth ? near.getDepthTextureId() : copy.getColorTextureId());
+            sh.safeGetUniform("InvViewProjMat").set(INV_VIEW_PROJ);
+            sh.safeGetUniform("ScreenSize").set((float) main.width, (float) main.height);
+            sh.safeGetUniform("LightScreen").set(uvX, uvY, lightDepth, hasSource);
+            sh.safeGetUniform("FlashParams").set((float) fs.stage(), fs.blackness(), fs.collapse(), fs.seed());
+            sh.safeGetUniform("NearHand").set(AtmosphereRenderer.NEAR_HAND);
             quad(sh, main);
         }
 

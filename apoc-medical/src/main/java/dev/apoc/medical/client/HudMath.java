@@ -62,9 +62,17 @@ public final class HudMath {
         if (state.pain() >= 1f) v = Math.max(v, Math.min(0.45f, state.pain() * 0.07f));
         BodyState.Symptoms symptoms = state.feel().symptoms();
         v = Math.max(v, Math.min(1, symptoms.drowsy()) * 0.5f);
+        int drowsiness = symptoms.level(Symptom.DROWSINESS);
+        if (drowsiness > 0) v = Math.max(v, drowsiness >= Symptom.BAD ? 0.55f : 0.3f);
         if (symptoms.level(Symptom.FAINTNESS) > 0) v = Math.max(v, 0.6f);
         if (state.downed()) v = Math.max(v, 0.7f);
         return Mth.clamp(v, 0, 1);
+    }
+
+    /** How much frost at the edge of sight, 0–1: the chills, more of it badly. */
+    public static float frost(BodyState.Symptoms symptoms) {
+        int chills = symptoms.level(Symptom.CHILLS);
+        return chills == 0 ? 0 : chills >= Symptom.BAD ? 0.8f : 0.4f;
     }
 
     /** What the player feels, in words, a few to a line. */

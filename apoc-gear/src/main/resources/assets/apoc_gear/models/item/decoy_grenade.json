@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/decoy_grenade"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/decoy_grenade"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/decoy_grenade"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/decoy_grenade"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/decoy_grenade"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/decoy_grenade"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/decoy_grenade"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/decoy_grenade"
+    }
+  }
+}

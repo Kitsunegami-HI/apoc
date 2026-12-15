@@ -261,7 +261,7 @@ public final class MedicalConfig {
     }
 
     public static final Setting<Double> COLD_CHANCE = number("coldChance", 0.0015, 0.003, 0.003, 0.0, 1.0,
-            "Chance of a cold, each second in powder snow, or wet or snowed on in a cold biome (#c:is_cold). A first guess.");
+            "Chance of a cold, each second the player is chilled (core temperature below [rules.temperature] chilledBelow). A first guess.");
     public static final Setting<Double> WOUND_INFECTION_CHANCE = number("woundInfectionChance", 0.001, 0.002, 0.002, 0.0, 1.0,
             "Chance that a wound goes bad, each second the player bleeds from one that is not treated. A first guess.");
     public static final Setting<Double> DIRTY_FOOD_CHANCE = number("dirtyFoodChance", 0.15, 0.3, 0.3, 0.0, 1.0,
@@ -279,6 +279,113 @@ public final class MedicalConfig {
     public static final Setting<Double> DOSE_SEVERE = number("doseSevere", 675.0, 450.0, 450.0, 0.0, 1000000.0,
             "Dose from which the skin burns, bleeds open by themselves and there is less health to have.");
     public static final Setting<Double> DOSE_LETHAL = number("doseLethal", 900.0, 600.0, 600.0, 0.0, 1000000.0,
+            "Dose that kills.");
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Body temperature (design doc, raid: M3b natural disasters and body temperature). Each second the player feels",
+                "how warm it is around them, in degrees Celsius, and their core temperature goes towards it. First guesses all.").push("temperature");
+    }
+
+    public static final ModConfigSpec.DoubleValue COMFORT = BUILDER
+            .comment("Below this felt temperature the core cools; above it, it warms back up to 37.")
+            .defineInRange("comfort", 10.0, -100.0, 100.0);
+    public static final Setting<Double> COOLING = number("cooling", 0.00015, 0.00025, 0.00025, 0.0, 1.0,
+            "Degrees the core loses each second, for each degree the player feels below comfort.");
+    public static final ModConfigSpec.DoubleValue WARMING = BUILDER
+            .comment("Degrees the core gains each second while the player feels at least comfort, before the extra below.")
+            .defineInRange("warming", 0.005, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue WARMING_PER_DEGREE = BUILDER
+            .comment("Degrees more the core gains each second, for each degree the player feels above comfort.")
+            .defineInRange("warmingPerDegree", 0.0005, 0.0, 1.0);
+    public static final ModConfigSpec.DoubleValue PLACE_SCALE = BUILDER
+            .comment("What a place feels like: this times vanilla's temperature there (the biome's, colder above y 80), plus the offset below.")
+            .defineInRange("placeScale", 30.0, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue PLACE_OFFSET = BUILDER
+            .comment("Added to the place's temperature.")
+            .defineInRange("placeOffset", -6.0, -1000.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue PLACE_MAX = BUILDER
+            .comment("No place feels warmer than this: there is no heat stroke.")
+            .defineInRange("placeMax", 30.0, -100.0, 100.0);
+    public static final ModConfigSpec.DoubleValue NIGHT = BUILDER
+            .comment("Degrees added at night (negative: colder); half of it under a roof.")
+            .defineInRange("night", -5.0, -100.0, 100.0);
+    public static final ModConfigSpec.DoubleValue SNOW = BUILDER
+            .comment("Degrees added while snowed on.")
+            .defineInRange("snow", -6.0, -100.0, 100.0);
+    public static final ModConfigSpec.DoubleValue WATER = BUILDER
+            .comment("Degrees added while in water.")
+            .defineInRange("water", -10.0, -100.0, 100.0);
+    public static final ModConfigSpec.DoubleValue WET = BUILDER
+            .comment("Degrees added while rained on, or still wet from water or rain.")
+            .defineInRange("wet", -6.0, -100.0, 100.0);
+    public static final ModConfigSpec.IntValue WET_SECONDS = BUILDER
+            .comment("Seconds the player stays wet once out of the water or the rain. Their clothes warm half as much while wet.")
+            .defineInRange("wetSeconds", 120, 0, 36000);
+    public static final ModConfigSpec.DoubleValue HOT_FOOD = BUILDER
+            .comment("Degrees added for a while after eating something hot (#apoc_medical:hot_food).")
+            .defineInRange("hotFood", 10.0, 0.0, 100.0);
+    public static final ModConfigSpec.IntValue HOT_FOOD_SECONDS = BUILDER
+            .comment("Seconds something hot eaten keeps the player warm.")
+            .defineInRange("hotFoodSeconds", 180, 0, 36000);
+    public static final ModConfigSpec.IntValue HEAT_RADIUS = BUILDER
+            .comment("Blocks out to which a heat source (data map apoc_medical:heat) warms: all of its heat next to it, none past this.",
+                    "Only the warmest one near counts.")
+            .defineInRange("heatRadius", 4, 1, 8);
+    public static final ModConfigSpec.DoubleValue FROZEN = BUILDER
+            .comment("Degrees the core loses each second while freezing (powder snow, and anything else that freezes as vanilla does);",
+                    "twice that once fully frozen.")
+            .defineInRange("frozen", 0.05, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue CHILL_PER_DAMAGE = BUILDER
+            .comment("Degrees the core loses for each point of cold damage taken (#apoc_medical:chilling).")
+            .defineInRange("chillPerDamage", 0.1, 0.0, 10.0);
+    public static final ModConfigSpec.DoubleValue LOWEST = BUILDER
+            .comment("The core never goes below this.")
+            .defineInRange("lowest", 25.0, 0.0, 37.0);
+    public static final ModConfigSpec.DoubleValue CHILLED_BELOW = BUILDER
+            .comment("Below this core temperature the player feels chilled, and can catch a cold.")
+            .defineInRange("chilledBelow", 36.0, 0.0, 37.0);
+    public static final ModConfigSpec.DoubleValue SHIVERING_BELOW = BUILDER
+            .comment("Below this they shiver and are weak.")
+            .defineInRange("shiveringBelow", 35.0, 0.0, 37.0);
+    public static final ModConfigSpec.DoubleValue NUMB_BELOW = BUILDER
+            .comment("Below this they are numb, badly weak and drowsy.")
+            .defineInRange("numbBelow", 33.0, 0.0, 37.0);
+    public static final ModConfigSpec.DoubleValue FREEZING_BELOW = BUILDER
+            .comment("Below this the cold kills them, a point at a time.")
+            .defineInRange("freezingBelow", 31.0, 0.0, 37.0);
+    public static final ModConfigSpec.IntValue FREEZING_EVERY = BUILDER
+            .comment("Seconds between those points.")
+            .defineInRange("freezingEverySeconds", 4, 1, 3600);
+    public static final ModConfigSpec.DoubleValue FREEZING_DAMAGE = BUILDER
+            .comment("How much each takes, spread over the whole body.")
+            .defineInRange("freezingDamage", 1.0, 0.0, 100.0);
+
+    static {
+        BUILDER.pop();
+        BUILDER.comment("Miasma (design doc, medical: body, temperature and miasma). Each second the player breathes the air where they are:",
+                "the region's miasma (apoc-raid's, 0-100; clean air without it), fouler outdoors during a surge's waves. First guesses all.").push("miasma");
+    }
+
+    public static final ModConfigSpec.DoubleValue MIASMA_SAFE_BELOW = BUILDER
+            .comment("Air this foul or cleaner does no harm. Each second nothing gets through, the dose goes down.")
+            .defineInRange("safeBelow", 40.0, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue MIASMA_PER_POINT = BUILDER
+            .comment("Dose breathed in each second for each point the air is fouler than safeBelow, before what is worn keeps any out.")
+            .defineInRange("perPoint", 0.01, 0.0, 100.0);
+    public static final ModConfigSpec.DoubleValue MIASMA_SURGE_WAVE = BUILDER
+            .comment("Points the air is fouler under the open sky during a surge's waves.")
+            .defineInRange("surgeWave", 50.0, 0.0, 1000.0);
+    public static final ModConfigSpec.DoubleValue MIASMA_CLEARS = BUILDER
+            .comment("Dose that goes down each second nothing is breathed in.")
+            .defineInRange("clears", 0.05, 0.0, 1000.0);
+    public static final Setting<Double> MIASMA_SICK = number("doseSick", 75.0, 50.0, 50.0, 0.0, 1000000.0,
+            "Dose from which the player coughs (and the cough draws monsters).");
+    public static final Setting<Double> MIASMA_BAD = number("doseBad", 225.0, 150.0, 150.0, 0.0, 1000000.0,
+            "Dose from which they cough badly, are dizzy and weak.");
+    public static final Setting<Double> MIASMA_SEVERE = number("doseSevere", 375.0, 250.0, 250.0, 0.0, 1000000.0,
+            "Dose from which the heart falters, crystals grow on the skin and there is less health to have.");
+    public static final Setting<Double> MIASMA_LETHAL = number("doseLethal", 525.0, 350.0, 350.0, 0.0, 1000000.0,
             "Dose that kills.");
 
     static {

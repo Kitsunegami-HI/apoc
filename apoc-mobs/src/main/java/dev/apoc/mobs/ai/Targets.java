@@ -86,6 +86,11 @@ public final class Targets {
         return givenAway(e) ? range * MobsConfig.lampRange() : range;
     }
 
+    /** Whether {@code e} has a lamp on ({@link LampQuery}, or what tests have in its place). */
+    public static boolean lamplit(LivingEntity e) {
+        return lit.test(e);
+    }
+
     /** Whether {@code e} is a player with a lamp on, in the dark. */
     private static boolean givenAway(@Nullable LivingEntity e) {
         return e instanceof Player && e.level().getMaxLocalRawBrightness(BlockPos.containing(e.getEyePosition())) < DARK && lit.test(e);
@@ -94,7 +99,7 @@ public final class Targets {
     static boolean prey(Infected mob, LivingEntity e) {
         if (e == mob || !e.isAlive() || !e.canBeSeenAsEnemy() || mob.isAlliedTo(e)) return false;
         if (e instanceof Player player) {
-            return !player.isCreative() && !player.isSpectator() && mob.getSensing().hasLineOfSight(player);
+            return !player.isCreative() && !player.isSpectator() && dev.apoc.mobs.npc.Smoke.sees(mob, player);
         }
         return e instanceof AbstractVillager || e instanceof IronGolem || e instanceof Bandit || e.getType().is(ApocTags.Entities.COMPANION);
     }

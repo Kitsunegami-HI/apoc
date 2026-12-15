@@ -1,0 +1,33 @@
+{
+  "parent": "neoforge:item/default",
+  "loader": "neoforge:separate_transforms",
+  "textures": {
+    "particle": "apoc_gear:item/tripwire_trap"
+  },
+  "base": {
+    "parent": "minecraft:item/generated",
+    "textures": {
+      "layer0": "apoc_gear:item/tripwire_trap"
+    }
+  },
+  "perspectives": {
+    "thirdperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/tripwire_trap"
+    },
+    "thirdperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/tripwire_trap"
+    },
+    "firstperson_righthand": {
+      "parent": "apoc_gear:item/ordnance/tripwire_trap"
+    },
+    "firstperson_lefthand": {
+      "parent": "apoc_gear:item/ordnance/tripwire_trap"
+    },
+    "ground": {
+      "parent": "apoc_gear:item/ordnance/tripwire_trap"
+    },
+    "fixed": {
+      "parent": "apoc_gear:item/ordnance/tripwire_trap"
+    }
+  }
+}

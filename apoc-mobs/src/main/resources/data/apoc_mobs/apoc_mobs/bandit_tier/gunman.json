@@ -1,11 +1,24 @@
 {
-  "spread": 2.1,
-  "burst": [2, 4],
-  "pause": [30, 50],
+  "senses": "apoc_mobs:gunman",
+  "marksmanship": "apoc_mobs:gunman",
+  "tactics": "apoc_mobs:gunman",
+  "magazines": [3, 4],
+  "ammo_drop": [20, 40],
   "gun": [0.25, 0.6],
   "armor": [
     {"weight": 3, "chest": "minecraft:leather_chestplate"},
     {"weight": 3, "head": "minecraft:chainmail_helmet", "chest": "minecraft:chainmail_chestplate"},
-    {"weight": 1, "head": "minecraft:iron_helmet", "chest": "minecraft:chainmail_chestplate", "legs": "minecraft:chainmail_leggings"}
+    {"weight": 1, "head": "minecraft:iron_helmet", "chest": "minecraft:chainmail_chestplate", "legs": "minecraft:chainmail_leggings"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:steel_helmet", "chest": "apoc_guns:soft_vest"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:bump_helmet", "chest": "apoc_guns:module_3m"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 2, "head": "apoc_guns:riot_helmet", "chest": "apoc_guns:6b2_vest"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:ushanka_hat", "chest": "apoc_guns:6b2_vest"},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}], "weight": 1, "head": "apoc_guns:tactical_cap", "chest": "apoc_guns:soft_vest"}
+  ],
+  "throwables": [
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:m67_grenade", "count": [1, 1], "chance": 0.25},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:rgd5_grenade", "count": [1, 1], "chance": 0.15},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:molotov", "count": [1, 1], "chance": 0.1},
+    {"neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}], "item": "apoc_gear:m84_flashbang", "count": [1, 1], "chance": 0.2}
   ]
 }

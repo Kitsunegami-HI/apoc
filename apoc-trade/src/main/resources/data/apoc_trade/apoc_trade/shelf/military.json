@@ -106,6 +106,125 @@
       "category": "ammo"
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m67_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m67_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "rgd5_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:rgd5_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "f1_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:f1_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "rgn_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:rgn_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "vog25_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:vog25_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "molotov",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:molotov"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 1}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "an_m14_thermite",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:an_m14_thermite"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m84_flashbang",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m84_flashbang"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "zarya3_flashbang",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:zarya3_flashbang"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "nine_bang",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:nine_bang"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "stinger_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:stinger_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "cs_gas_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:cs_gas_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m18_smoke",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m18_smoke"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 1}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m18_smoke_green",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m18_smoke_green"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 1}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m18_smoke_red",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m18_smoke_red"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 1}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "rdg2b_smoke",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:rdg2b_smoke"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "decoy_grenade",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:decoy_grenade"}},
+      "category": "ammo",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "tacz"}],
       "id": "792x57",
       "reward": {"type": "apoc:item", "item": {"id": "tacz:ammo", "count": 20, "components": {"minecraft:custom_data": {"AmmoId": "tacz:792x57"}}}},
@@ -175,6 +294,46 @@
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
     },
     {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "steel_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:steel_helmet"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "soft_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:soft_vest"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "kevlar_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:kevlar_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "police_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:police_vest"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "combat_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:combat_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "plate_carrier",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:plate_carrier"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
       "id": "helmet",
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:iron_helmet"}},
       "category": "armor"
@@ -206,6 +365,377 @@
       "reward": {"type": "apoc:item", "item": {"id": "minecraft:diamond_helmet"}},
       "category": "armor",
       "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "bump_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:bump_helmet"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "armor_repair_kit",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:armor_repair_kit"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "riot_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:riot_helmet"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "module_3m",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:module_3m"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "6b2_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:6b2_vest"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "tactical_cap",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:tactical_cap"}},
+      "category": "armor"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "press_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:press_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "6b47_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:6b47_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "press_vest",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:press_vest"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "6b23_armor",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:6b23_armor"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "blue_beret",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:blue_beret"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "mich_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:mich_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "exfil_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:exfil_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "zsh_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:zsh_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "jpc_carrier",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:jpc_carrier"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "6b45_armor",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:6b45_armor"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "red_beret",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:red_beret"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "bastion_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:bastion_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "altyn_helmet",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:altyn_helmet"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "slick_carrier",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:slick_carrier"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "iotv_armor",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:iotv_armor"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_woodland_hood",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_hood"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_woodland_jacket",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_jacket"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_woodland_pants",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_pants"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_woodland_boots",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_woodland_boots"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_snow_hood",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_hood"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_snow_jacket",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_jacket"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_snow_pants",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_pants"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_snow_boots",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_snow_boots"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_desert_hood",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_hood"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_desert_jacket",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_jacket"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_desert_pants",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_pants"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_guns"}],
+      "id": "ghillie_desert_boots",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_guns:ghillie_desert_boots"}},
+      "category": "armor",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "chemlight_green",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:chemlight_green", "count": 4}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "chemlight_red",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:chemlight_red", "count": 4}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "chemlight_blue",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:chemlight_blue", "count": 4}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "chemlight_ir",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:chemlight_ir", "count": 4}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "road_flare",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:road_flare", "count": 2}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "rangefinder",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:rangefinder"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "optiwand",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:optiwand"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "shooting_glasses",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:shooting_glasses"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "tactical_goggles",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tactical_goggles"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "half_respirator",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:half_respirator"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "filter",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:filter"}},
+      "category": "gear"
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "d3crm_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:d3crm_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "rrv_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:rrv_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "hiking_pack",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:hiking_pack"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "tactical_respirator",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:tactical_respirator"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "gas_mask",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:gas_mask"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "ballistic_sunglasses",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:ballistic_sunglasses"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 2}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "6sh117_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:6sh117_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "lbt1961_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:lbt1961_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "m50_gas_mask",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:m50_gas_mask"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 3}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "alpha_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:alpha_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_gear"}],
+      "id": "smersh_rig",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_gear:smersh_rig"}},
+      "category": "gear",
+      "condition": {"type": "apoc_trade:trust", "faction": "apoc_trade:military", "level": 4}
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_optics"}],

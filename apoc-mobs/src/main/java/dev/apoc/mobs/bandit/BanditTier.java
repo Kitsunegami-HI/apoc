@@ -5,6 +5,8 @@ import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.apoc.lib.data.CodecJsonLoader;
 import dev.apoc.mobs.ApocMobs;
+import dev.apoc.mobs.npc.Marksmanship;
+import dev.apoc.mobs.npc.Senses;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -18,41 +20,64 @@ import net.minecraft.util.random.WeightedEntry;
 import net.minecraft.util.random.WeightedRandom;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.common.conditions.ConditionalOps;
 
 /**
- * How good a bandit is: {@code data/<namespace>/apoc_mobs/bandit_tier/<path>.json}. What it fights with is in
+ * How good a bandit is: {@code data/<namespace>/apoc_mobs/bandit_tier/<path>.json}. How it sees and hears, and how it
+ * shoots, are data of their own it names ({@link Senses}, {@link Marksmanship}); what it fights with is in
  * {@link BanditArms}, as that hangs on what mods are installed.
  *
- * @param health how much it has
- * @param spread how far its shots stray to either side, in degrees: two in three within it. Half as far up and down
- * @param raise  how many ticks it takes to bring its gun up, before the first round
- * @param burst  how many rounds it fires at a time
- * @param pause  how many ticks it waits between
- * @param range  how far off it opens fire, in blocks
- * @param armor  what it may be wearing
- * @param gun    how much its gun has left, of a new one's, if a mod wears guns ({@link dev.apoc.lib.service.GunWear})
+ * @param health       how much it has
+ * @param senses       how it sees and hears
+ * @param marksmanship how it shoots
+ * @param tactics      how it fights besides
+ * @param magazines    how many full magazines it carries besides the one in its gun; out of them, it is out
+ * @param armor        what it may be wearing
+ * @param gun          how much its gun has left, of a new one's, if a mod wears guns ({@link dev.apoc.lib.service.GunWear})
+ * @param ammoDrop     rounds for its gun it leaves dead, however many it fired
+ * @param throwables   what it may carry to throw: each so many, as likely as it says
  */
-public record BanditTier(float health, float spread, int raise, Range burst, Range pause, float range, List<Outfit> armor, Share gun) {
+public record BanditTier(float health, ResourceLocation senses, ResourceLocation marksmanship, ResourceLocation tactics,
+        Marksmanship.Range magazines, List<Outfit> armor, Share gun, Marksmanship.Range ammoDrop, List<Throwable> throwables) {
+    /** The tier of those that are not said to be of another; and the senses and marksmanship of tiers that name none. */
+    public static final ResourceLocation THUG = ApocMobs.id("thug");
+
     public static final Codec<BanditTier> CODEC = RecordCodecBuilder.create(i -> i.group(
             ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("health", 20F).forGetter(BanditTier::health),
-            Codec.floatRange(0, 45).fieldOf("spread").forGetter(BanditTier::spread),
-            ExtraCodecs.NON_NEGATIVE_INT.optionalFieldOf("raise", 10).forGetter(BanditTier::raise),
-            Range.CODEC.fieldOf("burst").forGetter(BanditTier::burst),
-            Range.CODEC.fieldOf("pause").forGetter(BanditTier::pause),
-            ExtraCodecs.POSITIVE_FLOAT.optionalFieldOf("range", 28F).forGetter(BanditTier::range),
-            Outfit.CODEC.listOf().optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
-            Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(BanditTier::gun)
+            ResourceLocation.CODEC.optionalFieldOf("senses", THUG).forGetter(BanditTier::senses),
+            ResourceLocation.CODEC.optionalFieldOf("marksmanship", THUG).forGetter(BanditTier::marksmanship),
+            ResourceLocation.CODEC.optionalFieldOf("tactics", THUG).forGetter(BanditTier::tactics),
+            Marksmanship.Range.CODEC.optionalFieldOf("magazines", new Marksmanship.Range(3, 3)).forGetter(BanditTier::magazines),
+            // An outfit may carry neoforge:conditions, so one of another mod's armour is left out without it.
+            ConditionalOps.decodeListWithElementConditions(Outfit.CODEC).optionalFieldOf("armor", List.of()).forGetter(BanditTier::armor),
+            Share.CODEC.optionalFieldOf("gun", Share.ALL).forGetter(BanditTier::gun),
+            Marksmanship.Range.CODEC.optionalFieldOf("ammo_drop", new Marksmanship.Range(0, 0)).forGetter(BanditTier::ammoDrop),
+            ConditionalOps.decodeListWithElementConditions(Throwable.CODEC).optionalFieldOf("throwables", List.of()).forGetter(BanditTier::throwables)
     ).apply(i, BanditTier::new));
 
     public static final CodecJsonLoader<BanditTier> LOADER = new CodecJsonLoader<>("apoc_mobs/bandit_tier", CODEC) {};
 
-    /** The tier of those that are not said to be of another. */
-    public static final ResourceLocation THUG = ApocMobs.id("thug");
     /** What one is whose tier is not in the data. */
-    private static final BanditTier UNKNOWN = new BanditTier(20, 2.4F, 10, new Range(2, 3), new Range(30, 50), 28, List.of(), Share.ALL);
+    private static final BanditTier UNKNOWN = new BanditTier(20, THUG, THUG, THUG, new Marksmanship.Range(3, 3), List.of(), Share.ALL,
+            new Marksmanship.Range(0, 0), List.of());
 
     public static BanditTier of(ResourceLocation id) {
         return LOADER.get(id).orElse(UNKNOWN);
+    }
+
+    /** How it sees and hears. */
+    public Senses sensing() {
+        return Senses.of(senses);
+    }
+
+    /** How it shoots. */
+    public Marksmanship shooting() {
+        return Marksmanship.of(marksmanship);
+    }
+
+    /** How it fights besides. */
+    public dev.apoc.mobs.npc.Tactics fighting() {
+        return dev.apoc.mobs.npc.Tactics.of(tactics);
     }
 
     /** What one wears: an outfit at random, by weight. */
@@ -60,15 +85,26 @@ public record BanditTier(float health, float spread, int raise, Range burst, Ran
         return WeightedRandom.getRandomItem(random, armor).map(Outfit::worn).orElse(Map.of());
     }
 
-    /** From one number to another, both included: {@code [2, 4]}. */
-    public record Range(int min, int max) {
-        static final Codec<Range> CODEC = ExtraCodecs.POSITIVE_INT.listOf(2, 2).comapFlatMap(
-                l -> l.get(0) <= l.get(1) ? DataResult.success(new Range(l.get(0), l.get(1))) : DataResult.error(() -> l + " is backwards"),
-                r -> List.of(r.min, r.max));
-
-        int sample(RandomSource random) {
-            return random.nextIntBetweenInclusive(min, max);
+    /** What it gives one to carry to throw: {@code count} of {@code item}, as likely as {@code chance}. */
+    List<ItemStack> pouch(RandomSource random) {
+        List<ItemStack> pouch = new java.util.ArrayList<>();
+        for (Throwable t : throwables) {
+            if (random.nextFloat() >= t.chance()) continue;
+            // In stacks as they stack (a stack over its size is not saved).
+            for (int n = t.count().sample(random), most = Math.max(1, t.item().getMaxStackSize()); n > 0; n -= most) {
+                pouch.add(t.item().copyWithCount(Math.min(n, most)));
+            }
         }
+        return pouch;
+    }
+
+    /** Something to throw it may carry. */
+    public record Throwable(ItemStack item, Marksmanship.Range count, float chance) {
+        static final Codec<Throwable> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Outfit.ITEM.fieldOf("item").forGetter(Throwable::item),
+                Marksmanship.Range.CODEC.optionalFieldOf("count", new Marksmanship.Range(1, 1)).forGetter(Throwable::count),
+                Codec.floatRange(0, 1).optionalFieldOf("chance", 1F).forGetter(Throwable::chance)
+        ).apply(i, Throwable::new));
     }
 
     /** From one share of something to another: {@code [0.2, 0.5]}. */

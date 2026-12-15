@@ -1,0 +1,406 @@
+{
+  "values": {
+    "minecraft:leather_helmet": {
+      "celsius": 3
+    },
+    "minecraft:leather_chestplate": {
+      "celsius": 7
+    },
+    "minecraft:leather_leggings": {
+      "celsius": 5
+    },
+    "minecraft:leather_boots": {
+      "celsius": 3
+    },
+    "apoc_medical:hazmat_helmet": {
+      "celsius": 1
+    },
+    "apoc_medical:hazmat_chestplate": {
+      "celsius": 3
+    },
+    "apoc_medical:hazmat_leggings": {
+      "celsius": 2
+    },
+    "apoc_medical:hazmat_boots": {
+      "celsius": 1
+    },
+    "apoc_guns:steel_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:kevlar_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:combat_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:soft_vest": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:police_vest": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:plate_carrier": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:heavy_armor": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 4
+    },
+    "apoc_guns:bump_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:riot_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:press_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:6b47_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:exfil_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:mich_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:zsh_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:bastion_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:altyn_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:maska_helmet": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:module_3m": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:6b2_vest": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:press_vest": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:6b23_armor": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:jpc_carrier": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:6b45_armor": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:slick_carrier": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:iotv_armor": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 4
+    },
+    "apoc_guns:ushanka_hat": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 5
+    },
+    "apoc_guns:tactical_cap": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:backwards_cap": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:blue_beret": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:red_beret": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:ghillie_woodland_hood": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_woodland_jacket": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:ghillie_woodland_pants": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_woodland_boots": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:ghillie_snow_hood": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_snow_jacket": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:ghillie_snow_pants": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_snow_boots": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    },
+    "apoc_guns:ghillie_desert_hood": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_desert_jacket": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 3
+    },
+    "apoc_guns:ghillie_desert_pants": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 2
+    },
+    "apoc_guns:ghillie_desert_boots": {
+      "neoforge:conditions": [
+        {
+          "type": "neoforge:mod_loaded",
+          "modid": "apoc_guns"
+        }
+      ],
+      "celsius": 1
+    }
+  }
+}

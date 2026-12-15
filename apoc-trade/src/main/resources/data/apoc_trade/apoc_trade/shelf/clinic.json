@@ -18,6 +18,12 @@
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "thermometer",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:thermometer"}},
+      "limit": 2
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
       "id": "stomach_medicine",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:stomach_medicine"}},
       "limit": 4
@@ -33,6 +39,18 @@
       "id": "radiation_medicine",
       "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:radiation_medicine"}},
       "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "miasma_medicine",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:miasma_medicine"}},
+      "limit": 4
+    },
+    {
+      "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],
+      "id": "miasma_meter",
+      "reward": {"type": "apoc:item", "item": {"id": "apoc_medical:miasma_meter"}},
+      "limit": 2
     },
     {
       "neoforge:conditions": [{"type": "neoforge:mod_loaded", "modid": "apoc_medical"}],

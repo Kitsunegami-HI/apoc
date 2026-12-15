@@ -19,6 +19,7 @@ import dev.apoc.medical.illness.Illnesses;
 import dev.apoc.medical.infection.Infection;
 import dev.apoc.medical.injury.Conditions;
 import dev.apoc.medical.injury.Injuries;
+import dev.apoc.medical.miasma.Miasma;
 import dev.apoc.medical.radiation.Radiation;
 import java.util.Arrays;
 import java.util.Collection;
@@ -97,6 +98,11 @@ public final class MedicalCommand {
                                 .then(Commands.argument("dose", FloatArgumentType.floatArg(0))
                                         .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"),
                                                 player -> Radiation.expose(player, FloatArgumentType.getFloat(c, "dose")), "commands.apoc_medical.irradiate")))))
+                .then(Commands.literal("miasma")
+                        .then(Commands.argument("targets", EntityArgument.players())
+                                .then(Commands.argument("dose", FloatArgumentType.floatArg(0))
+                                        .executes(c -> each(c.getSource(), EntityArgument.getPlayers(c, "targets"),
+                                                player -> Miasma.breathe(player, FloatArgumentType.getFloat(c, "dose")), "commands.apoc_medical.miasma")))))
                 .then(Commands.literal("cure")
                         .then(Commands.argument("targets", EntityArgument.players())
                                 .executes(c -> cure(c.getSource(), EntityArgument.getPlayers(c, "targets"))))));
@@ -137,6 +143,7 @@ public final class MedicalCommand {
             Infection.cure(body);
             List.copyOf(body.illnesses().keySet()).forEach(id -> body.setIllness(id, -1));
             body.setDose(Radiation.RADIATION, 0);
+            body.setDose(Miasma.MIASMA, 0);
         }
         source.sendSuccess(() -> Component.translatable("commands.apoc_medical.cure", targets.size()), true);
         return targets.size();
@@ -194,6 +201,7 @@ public final class MedicalCommand {
         }
         if (body.carrier()) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.carrier"), false);
         if (Radiation.dose(body) > 0) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.radiation", number(Radiation.dose(body))), false);
+        if (Miasma.dose(body) > 0) source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.miasma", number(Miasma.dose(body))), false);
         body.illnesses().forEach((id, ticks) -> source.sendSuccess(() -> Component.translatable("commands.apoc_medical.body.illness",
                 Component.translatable(Illnesses.nameKey(id)), ticks / 20, Illnesses.stage(body, id)), false));
         return 1;

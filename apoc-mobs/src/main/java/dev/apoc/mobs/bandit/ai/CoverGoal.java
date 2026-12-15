@@ -11,10 +11,10 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Reloading, gets out of its target's sight: to the nearest place it finds behind something, or else just away. */
+/** Taking cover ({@link dev.apoc.mobs.bandit.Brain.Intent#COVER}: reloading, or suppressed): out of its target's sight, to the nearest place it finds behind something, or else just away. */
 public class CoverGoal extends Goal {
-    /** How far it goes, in blocks, and how many places it tries. */
-    private static final int REACH = 8, TRIES = 24;
+    /** How many places it tries (how far it goes is its tactics' {@code cover_radius}). */
+    private static final int TRIES = 24;
     /** How much of it must be hidden, from the feet. */
     private static final double TALL = 1.5;
 
@@ -31,8 +31,8 @@ public class CoverGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = bandit.getTarget();
-        if (!bandit.hands().reloading()) looked = false;
-        if (target == null || !bandit.hands().reloading() || looked || hidden(bandit.position(), target)) return false;
+        if (!wants()) looked = false;
+        if (target == null || !wants() || looked || hidden(bandit.position(), target)) return false;
         looked = true;
         way = wayOut(target);
         return way != null;
@@ -40,7 +40,11 @@ public class CoverGoal extends Goal {
 
     @Override
     public boolean canContinueToUse() {
-        return bandit.hands().reloading() && !bandit.getNavigation().isDone();
+        return wants() && !bandit.getNavigation().isDone();
+    }
+
+    private boolean wants() {
+        return bandit.brain().intent() == dev.apoc.mobs.bandit.Brain.Intent.COVER;
     }
 
     @Override
@@ -56,13 +60,13 @@ public class CoverGoal extends Goal {
     private @Nullable Path wayOut(LivingEntity target) {
         Path nearest = null;
         for (int i = 0; i < TRIES; i++) {
-            Vec3 at = DefaultRandomPos.getPos(bandit, REACH, 3);
+            Vec3 at = DefaultRandomPos.getPos(bandit, (int) bandit.tier().fighting().coverRadius(), 3);
             if (at == null || !hidden(at, target)) continue;
             Path path = bandit.getNavigation().createPath(at.x, at.y, at.z, 0);
             if (path != null && path.canReach() && (nearest == null || path.getNodeCount() < nearest.getNodeCount())) nearest = path;
         }
         if (nearest != null) return nearest;
-        Vec3 away = DefaultRandomPos.getPosAway(bandit, REACH, 3, target.position());
+        Vec3 away = DefaultRandomPos.getPosAway(bandit, (int) bandit.tier().fighting().coverRadius(), 3, target.position());
         return away == null ? null : bandit.getNavigation().createPath(away.x, away.y, away.z, 0);
     }
 

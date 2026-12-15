@@ -1,0 +1,7 @@
+{
+  "grade": {"wash": "#9AA05A", "wash_amount": 0.06, "saturation": 0.9, "exposure": -0.05},
+  "haze": {"color": "#8A8C66", "visibility": 320, "falloff": 60, "sky": 0.45, "indoor": 6, "indoor_density": 0.5, "gust": 0.3,
+           "directional": 0.95, "directional_color": "#5E6040"},
+  "wind": {"speed": 2.2, "gust": 0.4, "gust_period": 180, "shake": 0.04},
+  "night": 0.2
+}
