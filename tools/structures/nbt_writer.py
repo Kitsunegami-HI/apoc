@@ -85,7 +85,7 @@ CCW = {"north": "west", "west": "south", "south": "east", "east": "north"}
 MODEL_X0_DIR = {"north": (-1, 0, 0), "east": (0, 0, -1), "south": (1, 0, 0), "west": (0, 0, 1)}
 
 AIR_LIKE = {"minecraft:air", "minecraft:cave_air", "minecraft:void_air", "minecraft:structure_void"}
-PANE_BLOCKS = {"apoc_facility:wire_mesh_fence", "apoc_facility:rusted_iron_grate", "minecraft:iron_bars"}
+PANE_BLOCKS = {"apoc_facility:wire_mesh_fence", "apoc_facility:rusted_iron_grate", "minecraft:iron_bars", "minecraft:glass_pane"}
 FENCE_BLOCKS = {"minecraft:spruce_fence", "minecraft:birch_fence", "minecraft:oak_fence"}
 WALL_BLOCKS = {"apoc_facility:weathered_concrete_wall", "minecraft:sandstone_wall"}
 
@@ -118,6 +118,7 @@ FULL_CUBE_BLOCKS = {
     "apoc_facility:cleanroom_dado_panel",
     "apoc_facility:cleanroom_floor_tile",
     "minecraft:gray_concrete",
+    "minecraft:black_concrete",
     "minecraft:light_gray_concrete",
     "minecraft:white_concrete",
     "minecraft:orange_concrete",
@@ -199,6 +200,7 @@ TABLE_BLOCKS = {
     "apoc_facility:radio_station",
     "apoc_facility:rugged_terminal",
     "apoc_facility:gun_workbench",
+    "apoc_facility:reception_counter",
 }
 
 
@@ -335,6 +337,43 @@ def audit_blockstates(cells: dict, in_bounds_fn) -> None:
             hn, hp = nb_cell(x + dx, y, z + dz)
             if hn != "apoc_facility:military_hospital_bed_head" or hp.get("facing") != f:
                 errors.append(f"Bed foot@{pos} facing={f} missing matching head at {(x+dx, y, z+dz)} (got {hn} {hp})")
+        elif name == "apoc_facility:hospital_ward_bed_head":
+            dx, _, dz = DIR_VEC[OPP[f]]
+            fn, fp = nb_cell(x + dx, y, z + dz)
+            if fn != "apoc_facility:hospital_ward_bed_foot" or fp.get("facing") != f:
+                errors.append(f"Ward bed head@{pos} facing={f} missing matching foot at {(x+dx, y, z+dz)} (got {fn} {fp})")
+        elif name == "apoc_facility:hospital_ward_bed_foot":
+            dx, _, dz = DIR_VEC[f]
+            hn, hp = nb_cell(x + dx, y, z + dz)
+            if hn != "apoc_facility:hospital_ward_bed_head" or hp.get("facing") != f:
+                errors.append(f"Ward bed foot@{pos} facing={f} missing matching head at {(x+dx, y, z+dz)} (got {hn} {hp})")
+
+        # 1b. 30-cell wrecked ambulance (2x3x5, WreckVehicleBlock)
+        elif name == "apoc_facility:ambulance":
+            cw_dx, _, cw_dz = DIR_VEC[CW[f]]
+            opp_dx, _, opp_dz = DIR_VEC[OPP[f]]
+            part = int(props.get("part", "0"))
+            if part == 0:
+                for vz in range(5):
+                    for vy in range(3):
+                        for vx in range(2):
+                            ep = vx + 2 * (vy + 3 * vz)
+                            px = x + cw_dx * vx + opp_dx * vz
+                            py = y + vy
+                            pz = z + cw_dz * vx + opp_dz * vz
+                            cn, cp = nb_cell(px, py, pz)
+                            if cn != name or cp.get("facing") != f or cp.get("part") != str(ep):
+                                errors.append(f"Ambulance@{pos} f={f} cell {ep} mismatch at {(px, py, pz)}: got {cn} {cp}")
+            else:
+                vx = part % 2
+                vy = (part // 2) % 3
+                vz = part // 6
+                ox = x - cw_dx * vx - opp_dx * vz
+                oy = y - vy
+                oz = z - cw_dz * vx - opp_dz * vz
+                on, op = nb_cell(ox, oy, oz)
+                if on != name or op.get("facing") != f or op.get("part") != "0":
+                    errors.append(f"Orphan ambulance cell@{pos} part={part} f={f}: missing origin at {(ox, oy, oz)} (got {on} {op})")
 
         # 2. Two-part weapon cases
         elif name == "apoc_facility:weapon_case_left":
@@ -707,6 +746,59 @@ class StructureBuilder:
     def place_wood_door(self, x: int, y: int, z: int, name: str, facing: str, hinge: str = "left") -> None:
         self.place_door(x, y, z, name, facing, hinge=hinge, lock_categories=None, powered="false")
 
+    def place_double_swing_door(self, x: int, y: int, z: int, facing: str,
+                                name: str = "apoc_facility:hospital_swing_door") -> None:
+        """Place a 2x2 double door aligned along CW[facing] with hinges anchored on the outer doorframes."""
+        cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
+        self.place_door(x, y, z, name, facing, hinge="left", lock_categories=None, powered="false")
+        self.place_door(x + cw_dx, y, z + cw_dz, name, facing, hinge="right", lock_categories=None, powered="false")
+
+    def place_ward_bed(self, head_x: int, y: int, head_z: int, facing: str) -> None:
+        """Place a 2-block hospital_ward_bed pair from its head position."""
+        dx, _, dz = OPEN_DELTA[OPP[facing]]
+        self.set(head_x, y, head_z, "apoc_facility:hospital_ward_bed_head", {"facing": facing})
+        self.set(head_x + dx, y, head_z + dz, "apoc_facility:hospital_ward_bed_foot", {"facing": facing})
+
+    def place_military_bed(self, head_x: int, y: int, head_z: int, facing: str) -> None:
+        """Place a 2-block military_hospital_bed pair (standalone fallback for apoc_medical surgery beds)."""
+        dx, _, dz = OPEN_DELTA[OPP[facing]]
+        self.set(head_x, y, head_z, "apoc_facility:military_hospital_bed_head", {"facing": facing})
+        self.set(head_x + dx, y, head_z + dz, "apoc_facility:military_hospital_bed_foot", {"facing": facing})
+
+    def place_tall_locker(self, x: int, y: int, z: int, facing: str, nbt: dict | None = None) -> None:
+        """Place a 2-tall locker pair with optional loot NBT on the bottom cell."""
+        self.set(x, y, z, "apoc_facility:tall_locker_bottom", {"facing": facing}, nbt)
+        self.set(x, y + 1, z, "apoc_facility:tall_locker_top", {"facing": facing})
+
+    def place_specimen_tank(self, x: int, y: int, z: int, facing: str, state: str = "on") -> None:
+        """Place a 2-block-tall bio_specimen_tank pair."""
+        self.set(x, y, z, "apoc_facility:bio_specimen_tank", {"facing": facing, "half": "lower", "state": state})
+        self.set(x, y + 1, z, "apoc_facility:bio_specimen_tank", {"facing": facing, "half": "upper", "state": state})
+
+    def place_airlock_2x3(self, x: int, y: int, z: int, facing: str,
+                          name: str = "apoc_facility:cleanroom_airlock_door") -> None:
+        """Place a 2x3 unlocked heavy airlock door anchored at its left bottom cell along CW[facing]."""
+        cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
+        for col, hinge in enumerate(("left", "right")):
+            cx, cz = x + cw_dx * col, z + cw_dz * col
+            for dy, rname in enumerate(("bottom", "middle", "top")):
+                self.set(cx, y + dy, cz, name, {
+                    "facing": facing, "open": "false", "hinge": hinge, "row": rname,
+                })
+
+    def place_ambulance(self, ox: int, oy: int, oz: int, facing: str) -> None:
+        """Place all 30 cells (2x3x5) of apoc_facility:ambulance anchored at its nose-left-bottom origin."""
+        cw_dx, _, cw_dz = DIR_VEC[CW[facing]]
+        opp_dx, _, opp_dz = DIR_VEC[OPP[facing]]
+        for vz in range(5):
+            for vy in range(3):
+                for vx in range(2):
+                    part = vx + 2 * (vy + 3 * vz)
+                    px = ox + cw_dx * vx + opp_dx * vz
+                    py = oy + vy
+                    pz = oz + cw_dz * vx + opp_dz * vz
+                    self.set(px, py, pz, "apoc_facility:ambulance", {"facing": facing, "part": str(part)})
+
     def place_reader(self, x: int, y: int, z: int, facing: str, lock_categories: list[str]) -> None:
         nbt = {
             "id": "apoc_facility:security_lock",
@@ -773,7 +865,20 @@ class StructureBuilder:
             return True
         if name == "apoc_facility:barrier_gate_pole" and props.get("open") == "true":
             return True
-        if name in ("apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall") and props.get("open") == "true":
+        if name in ("apoc_facility:military_tent_wall", "apoc_facility:desert_tent_wall", "apoc_facility:quarantine_tarp") and props.get("open") == "true":
+            return True
+        if name in (
+            "apoc_facility:hospital_swing_door",
+            "apoc_facility:heavy_bunker_door",
+            "apoc_facility:cleanroom_airlock_door",
+            "apoc_facility:hermetic_blast_door",
+            "apoc_facility:heavy_bulkhead_door",
+            "minecraft:spruce_door",
+            "minecraft:acacia_door",
+            "minecraft:oak_door",
+            "minecraft:birch_door",
+            "minecraft:dark_oak_door",
+        ):
             return True
         return False
 

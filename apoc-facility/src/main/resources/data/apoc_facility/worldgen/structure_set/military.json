@@ -55,6 +55,46 @@
     {
       "structure": "apoc_facility:bunker_desert",
       "weight": 6
+    },
+    {
+      "structure": "apoc_facility:clinic",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:clinic_desert",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:triage_camp",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:triage_camp_desert",
+      "weight": 8
+    },
+    {
+      "structure": "apoc_facility:quarantined_building",
+      "weight": 5
+    },
+    {
+      "structure": "apoc_facility:quarantined_building_desert",
+      "weight": 5
+    },
+    {
+      "structure": "apoc_facility:general_hospital",
+      "weight": 4
+    },
+    {
+      "structure": "apoc_facility:general_hospital_desert",
+      "weight": 4
+    },
+    {
+      "structure": "apoc_facility:bio_lab",
+      "weight": 4
+    },
+    {
+      "structure": "apoc_facility:bio_lab_desert",
+      "weight": 4
     }
   ],
   "placement": {

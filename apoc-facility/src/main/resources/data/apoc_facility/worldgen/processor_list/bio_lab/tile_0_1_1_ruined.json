@@ -1,0 +1,11 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:ruin", "breaches": 3},
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [18, 7, 8], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [12, 7, 16], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [10, 7, 17], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "east", "part": "head"}}},
+      {"at": [9, 7, 17], "state": {"Name": "apoc_medical:surgery_bed", "Properties": {"facing": "east", "part": "foot"}}}
+    ]}
+  ]
+}

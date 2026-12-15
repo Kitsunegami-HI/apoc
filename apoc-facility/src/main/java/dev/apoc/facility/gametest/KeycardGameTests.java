@@ -98,6 +98,29 @@ public final class KeycardGameTests {
         h.succeed();
     }
 
+    /** In the general hospital: the yellow card about it and in its storeroom, and the blue one behind the yellow door. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theHospitalLeadsFromYellowToBlue(GameTestHelper h) {
+        check(h, 7, "general_hospital", "general_hospital/woodland/start", "hospital_anchor", Map.of(
+                NONE, new Room(30, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.02)),
+                STORAGE, new Room(4, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.3)),
+                YELLOW, new Room(5, Map.of(FacilityItems.BASE_BLUE_KEYCARD, 0.25)),
+                BLUE, room(4), ARMORY, room(4)));
+        h.succeed();
+    }
+
+    /** In the bio-lab: the yellow card as in the hospital, the red one behind the yellow door and the purple behind the red. */
+    @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
+    public static void theBioLabLeadsFromYellowToPurple(GameTestHelper h) {
+        check(h, 8, "bio_lab", "bio_lab/woodland/start", "biolab_anchor", Map.of(
+                NONE, new Room(17, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.02)),
+                STORAGE, new Room(4, Map.of(FacilityItems.HOSPITAL_YELLOW_KEYCARD, 0.3)),
+                YELLOW, new Room(5, Map.of(FacilityItems.BUNKER_RED_KEYCARD, 0.35)),
+                RED, new Room(5, Map.of(FacilityItems.CONTAINMENT_PURPLE_KEYCARD, 0.35)),
+                PURPLE, room(5)));
+        h.succeed();
+    }
+
     /** In the small ones: the first card, whether the room is locked or not; but none in a safehouse. */
     @GameTest(template = EMPTY, batch = BATCH, timeoutTicks = 400)
     public static void theSmallBuildingsHaveTheFirst(GameTestHelper h) {

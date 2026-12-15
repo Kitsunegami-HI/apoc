@@ -1,0 +1,11 @@
+{
+  "card": "apoc_facility:bunker_red_keycard",
+  "structures": [
+    "apoc_facility:bio_lab",
+    "apoc_facility:bio_lab_desert"
+  ],
+  "behind": [
+    "apoc_facility:military_hospital"
+  ],
+  "chance": 0.35
+}

@@ -1,0 +1,9 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:ruin", "breaches": 4},
+    {"processor_type": "apoc_facility:other_mods", "blocks": [
+      {"at": [20, 8, 16], "state": {"Name": "apoc_raid:spawn_marker"}},
+      {"at": [18, 20, 20], "state": {"Name": "apoc_raid:spawn_marker"}}
+    ]}
+  ]
+}

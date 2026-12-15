@@ -1,0 +1,11 @@
+{
+  "card": "apoc_facility:hospital_yellow_keycard",
+  "structures": [
+    "apoc_facility:general_hospital",
+    "apoc_facility:general_hospital_desert",
+    "apoc_facility:bio_lab",
+    "apoc_facility:bio_lab_desert"
+  ],
+  "behind": [],
+  "chance": 0.02
+}

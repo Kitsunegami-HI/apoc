@@ -1,0 +1,33 @@
+{
+  "type": "apoc_facility:level_ground",
+  "max_slope": 9,
+  "biomes": "#apoc_facility:has_structure/general_hospital_desert",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "beard_thin",
+  "start_pool": "apoc_facility:general_hospital/desert/start",
+  "start_jigsaw_name": "apoc_facility:hospital_anchor",
+  "size": 7,
+  "start_height": {
+    "absolute": 0
+  },
+  "project_start_to_heightmap": "WORLD_SURFACE_WG",
+  "max_distance_from_center": 116,
+  "use_expansion_hack": false,
+  "liquid_settings": "ignore_waterlogging",
+  "pool_aliases": [
+    {
+      "type": "minecraft:random_group",
+      "groups": [
+        {"weight": 1, "data": []},
+        {"weight": 2, "data": [
+          {"type": "minecraft:direct", "alias": "apoc_facility:general_hospital/desert/start", "target": "apoc_facility:general_hospital/desert/ruined/start"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:general_hospital/desert/tile_0_0_0", "target": "apoc_facility:general_hospital/desert/ruined/tile_0_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:general_hospital/desert/tile_0_0_1", "target": "apoc_facility:general_hospital/desert/ruined/tile_0_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:general_hospital/desert/tile_1_0_0", "target": "apoc_facility:general_hospital/desert/ruined/tile_1_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:general_hospital/desert/tile_1_0_1", "target": "apoc_facility:general_hospital/desert/ruined/tile_1_0_1"}
+        ]}
+      ]
+    }
+  ]
+}

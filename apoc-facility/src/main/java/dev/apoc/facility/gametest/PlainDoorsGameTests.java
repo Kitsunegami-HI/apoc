@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.Rotation;
@@ -145,11 +146,17 @@ public final class PlainDoorsGameTests {
         }
         h.assertTrue(SiteGameTests.keysRolled(level, open.getFirst()).isEmpty(), "with no room locked, a key lies there");
 
-        SiteGameTests.hangKeyDoor(level, new BlockPos(plain.box().minX(), plain.box().maxY(), plain.box().minZ()), storage);
-        for (BlockPos at : open) {
-            h.assertTrue(SiteKeys.roomsFor(level, plain, at).equals(List.of(storage)), "with another room locked, at " + at + " are the keys to " + SiteKeys.roomsFor(level, plain, at));
-            List<ItemStack> keys = SiteGameTests.keysRolled(level, at);
-            h.assertTrue(!keys.isEmpty() && keys.stream().allMatch(key -> key.is(FacilityItems.STOREROOM_KEY.get())), "with another room locked, at " + at + " lie " + keys);
+        BlockPos door = new BlockPos(plain.box().minX(), plain.box().maxY(), plain.box().minZ());
+        SiteGameTests.hangKeyDoor(level, door, storage);
+        try {
+            for (BlockPos at : open) {
+                h.assertTrue(SiteKeys.roomsFor(level, plain, at).equals(List.of(storage)), "with another room locked, at " + at + " are the keys to " + SiteKeys.roomsFor(level, plain, at));
+                List<ItemStack> keys = SiteGameTests.keysRolled(level, at);
+                h.assertTrue(!keys.isEmpty() && keys.stream().allMatch(key -> key.is(FacilityItems.STOREROOM_KEY.get())), "with another room locked, at " + at + " lie " + keys);
+            }
+        } finally {
+            // The test world is kept from one run to the next: left there, the door would make this outpost a locked one next time.
+            level.setBlock(door, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         }
         h.succeed();
     }

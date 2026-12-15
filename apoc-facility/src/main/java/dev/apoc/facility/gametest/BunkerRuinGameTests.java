@@ -207,7 +207,7 @@ public final class BunkerRuinGameTests {
      * The ordinary world's land, from the tests' seed. The test world's is flat at its very bottom, where a bunker,
      * which goes 43 blocks down, would not fit.
      */
-    private record Land(ChunkGenerator generator, RandomState random) {
+    record Land(ChunkGenerator generator, RandomState random) {
         Land(GameTestHelper h) {
             this(h.getLevel().registryAccess().registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.NORMAL).value().overworld().orElseThrow().generator(), h);
         }
