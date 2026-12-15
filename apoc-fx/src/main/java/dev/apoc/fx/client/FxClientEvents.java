@@ -112,9 +112,9 @@ public final class FxClientEvents {
     static void clone(ClientPlayerNetworkEvent.Clone event) {
         if (respawn || event.getOldPlayer().isDeadOrDying()) {
             FxClient.reset();
-            if (!event.getOldPlayer().level().dimension().equals(event.getNewPlayer().level().dimension())) {
-                SmokeClouds.clear();
-            }
+            // The server forgets whom it sent its smoke to on a respawn and sends again to whoever is near: a cloud
+            // kept here past that would never hear that it was taken away early.
+            SmokeClouds.clear();
         } else {
             FxClient.changeLevel();
         }

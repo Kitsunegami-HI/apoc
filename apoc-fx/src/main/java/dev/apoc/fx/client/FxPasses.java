@@ -33,7 +33,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -145,9 +144,7 @@ public final class FxPasses {
         if (smoke) {
             // Prepare smoke against this frame's actual camera & frustum so teleports from >112m render on frame 1
             // and sightline-blocking clouds are kept over offscreen/peripheral clouds.
-            var camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-            Vector3f look = camera.getLookVector();
-            smoke = SmokeClouds.prepare(camera.getPosition(), new Vec3(look.x(), look.y(), look.z()), VIEW_PROJ);
+            smoke = SmokeClouds.prepare(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition(), VIEW_PROJ, INV_VIEW_PROJ);
             airDepth = localLights || beams || smoke || flashImpact || atmosphere && AtmosphereRenderer.needsDepth() || views && Views.needsDepth();
         }
         // Something dissolving but nothing of it in sight (no glow drawn so far this frame, no sparks): no copy.

@@ -93,4 +93,25 @@ class SmokeCloudTest {
             assertTrue(shown.get(i - 1).distance() >= shown.get(i).distance(), "must stay sorted back-to-front");
         }
     }
+
+    @Test
+    void aCloudPartlyOnScreenIsKeptAndTheMiddleOfTheScreenIsWhereItLooks() {
+        Matrix4f viewProj = new Matrix4f()
+                .perspective((float) Math.toRadians(70.0), 16f / 9f, 0.05f, 256f)
+                .lookAt(0, 0, 0, 0, 0, 1, 0, 1, 0);
+        // Its centre is above the top of the screen (35 degrees up at 10 ahead is 7.0) but its lower part is on it.
+        SmokeCloud high = SmokeCloud.dense(new Vec3(0, 8.8, 10), 2f, 4f, 0xFFFFFF, 1.5f, 1f, 1);
+        assertEquals(1, SmokeClouds.selectShown(List.of(high), Vec3.ZERO, new Vec3(0, 0, 1), viewProj).size(),
+                "a cloud partly on screen must not be culled");
+
+        Vec3 forward = SmokeClouds.forward(new Matrix4f(viewProj).invert());
+        assertEquals(1.0, forward.z, 1e-4, "forward from the matrices: " + forward);
+    }
+
+    @Test
+    void ageKeepsWholeTicksLateInAWorld() {
+        long start = 67_108_864L; // 39 days of world time: floats there are 8 ticks apart
+        assertEquals(0.5, SmokeClouds.age(start, 0.5f, start), 1e-9);
+        assertEquals(3.25, SmokeClouds.age(start + 3, 0.25f, start), 1e-9);
+    }
 }

@@ -100,17 +100,24 @@ public final class FxGameTests {
             h.assertTrue(Smokes.remove(id) && !Smokes.active(id), "remove should deactivate handle");
             h.assertTrue(Smokes.remove(hazeId) && !Smokes.active(hazeId), "remove should deactivate haze");
 
-            long startTime = h.getLevel().getGameTime();
             int expiringId = Smokes.dense(h.getLevel(), at, 3.0f, 2.5f, 0xE6EAEF, 1.6f, 6);
             h.assertTrue(expiringId > 0 && Smokes.active(expiringId), "short-lived smoke should activate");
-            h.succeedWhen(() -> {
-                long elapsed = h.getLevel().getGameTime() - startTime;
-                if (elapsed < 6) {
-                    h.assertTrue(Smokes.active(expiringId), "smoke expired early at elapsed=" + elapsed);
+            // Checked once each, not waited for: a smoke gone too soon or too late fails here.
+            h.runAfterDelay(5, () -> {
+                try {
+                    h.assertTrue(Smokes.active(expiringId), "6-tick smoke already gone after 5 ticks");
+                } catch (RuntimeException e) {
+                    server.getPlayerList().remove(player);
+                    throw e;
                 }
-                h.assertTrue(elapsed >= 6 && !Smokes.active(expiringId),
-                        "waiting for server smoke expiry after 6 gameTime ticks (elapsed=" + elapsed + ")");
-                server.getPlayerList().remove(player);
+            });
+            h.runAfterDelay(8, () -> {
+                try {
+                    h.assertTrue(!Smokes.active(expiringId), "6-tick smoke still there after 8 ticks");
+                } finally {
+                    server.getPlayerList().remove(player);
+                }
+                h.succeed();
             });
         } catch (Throwable t) {
             server.getPlayerList().remove(player);
