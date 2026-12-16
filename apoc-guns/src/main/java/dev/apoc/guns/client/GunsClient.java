@@ -57,7 +57,7 @@ public final class GunsClient {
         modBus.addListener((RegisterItemDecorationsEvent event) -> BuiltInRegistries.ITEM.forEach(item -> {
             if (item != ModItems.MODERN_KINETIC_GUN.get()) event.register(item, GunsClient::bar);
         }));
-        modBus.addListener((FMLClientSetupEvent event) -> Tacz.client(LocalPlayerUnload.class, "client.LocalPlayerUnloadMixin"));
+        modBus.addListener((FMLClientSetupEvent event) -> Tacz.client(() -> LocalPlayerUnload.class.getDeclaredMethod("unloadAmmo"), "client.LocalPlayerUnloadMixin"));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(CalibreColours.LISTENER));

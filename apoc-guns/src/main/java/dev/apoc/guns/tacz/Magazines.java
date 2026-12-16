@@ -37,7 +37,7 @@ import net.neoforged.neoforge.items.IItemHandler;
  * that it has none; one that says nothing of it, as TaCZ made it, has one that holds what is in it. So has one that says a
  * size which does not hold what is in it, or which its family has not (as a gun may say that takes its calibre's
  * ammunition now), as a magazine of another family becomes one of this
- * ({@link Capacities#sizeFor(Magazine.Family, Magazine.Size, int)}); and it says that size from then on ({@link #settle}).
+ * ({@link Capacities#sizeFor(Magazine.Family, Magazine.Size, int)}). Either says that size from then on ({@link #settle}).
  * Reloading, it is changed for the fullest in the inventory, if that has more in it.
  */
 public final class Magazines {
@@ -94,16 +94,16 @@ public final class Magazines {
     }
 
     /**
-     * A gun that says a size of magazine which does not hold what is in it, or which its family has not, says the one it is
-     * taken to have ({@link #inserted}) from now on. Else, as it is fired, it would be taken to have smaller and smaller
-     * ones, by what is left in it, and the smallest would come out of it.
+     * A gun that says nothing of its magazine, or a size of it which does not hold what is in it or which its family has not,
+     * says the one it is taken to have ({@link #inserted}) from now on. Else, as it is fired, it would be taken to have
+     * smaller and smaller ones, by what is left in it, and the smallest would come out of it.
      */
     static void settle(ItemStack gun) {
         Optional<Magazine.Size> said = gun.get(ApocGuns.INSERTED);
-        Magazine.Family family = said == null || said.isEmpty() ? null : family(gun);
+        Magazine.Family family = said != null && said.isEmpty() ? null : family(gun);
         if (family == null) return;
         Magazine.Size size = inserted(gun, family).orElseThrow().size();
-        if (size != said.get()) gun.set(ApocGuns.INSERTED, Optional.of(size));
+        if (said == null || size != said.get()) gun.set(ApocGuns.INSERTED, Optional.of(size));
     }
 
     /** The player wants the empty magazine out of the gun in their hand, which TaCZ thinks there is nothing in. */

@@ -8,6 +8,7 @@ import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.block.AmmoStorageBlock;
 import com.tacz.guns.block.entity.AmmoStorageBlockEntity;
 import com.tacz.guns.entity.shooter.ShooterDataHolder;
+import com.tacz.guns.inventory.AmmoStorageInventory;
 import com.tacz.guns.item.AmmoBoxItem;
 import com.tacz.guns.item.AmmoItem;
 import com.tacz.guns.item.ModernKineticGunItem;
@@ -39,7 +40,8 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
  * out if it is not there; one adds a method TaCZ's ammo box does not have, and is left out if it has one. A mixin may be
  * left out otherwise too: another mod's may be at odds with it. So the methods must be there, and each mixin must have gone
  * in, which is told by a method of it in TaCZ's class that says it is from there ({@link MixinMerged}); the ammo box's
- * method must be that one. One left out, guns are as TaCZ has them, with a line in the log.
+ * method must be that one. One left out, guns are as TaCZ has them, with a line in the log. The client's own mixin is
+ * checked by the client, and turns off only what it does ({@link #client}).
  */
 public final class Tacz {
     private static final Logger LOG = LogUtils.getLogger();
@@ -67,8 +69,9 @@ public final class Tacz {
     public static Map<Class<?>, String> mixins() {
         return Map.of(AbstractGunItem.class, "AbstractGunItemMixin", AmmoBoxItem.class, "AmmoBoxItemMixin", AmmoItem.class, "AmmoItemMixin",
                 AmmoStorageBlockEntity.class, "AmmoStorageBlockEntityMixin", AmmoStorageBlock.class, "AmmoStorageBlockMixin",
-                AttachmentDataUtils.class, "AttachmentDataUtilsMixin", CommonDataManager.class, "CommonDataManagerMixin",
-                GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin", ModernKineticGunItem.class, "ModernKineticGunItemMixin");
+                AmmoStorageInventory.class, "AmmoStorageInventoryMixin", AttachmentDataUtils.class, "AttachmentDataUtilsMixin",
+                CommonDataManager.class, "CommonDataManagerMixin", GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin",
+                ModernKineticGunItem.class, "ModernKineticGunItemMixin");
     }
 
     /** Throws if this TaCZ has not all that this mod goes round, or one of {@code mixins} did not go into it. */
@@ -94,16 +97,31 @@ public final class Tacz {
         }
         AmmoStorageBlock.class.getDeclaredMethod("fillAmmoBox", AmmoStorageBlockEntity.class, ItemStack.class, IAmmoBox.class, Player.class);
         AmmoStorageBlockEntity.class.getDeclaredMethod("extractAmmo", ResourceLocation.class, int.class, boolean.class);
+        // What the ammo storage block stores, and which of it a stack is of.
+        AmmoStorageInventory.class.getDeclaredMethod("findMatchingSlot", ItemStack.class);
+        AmmoStorageInventory.class.getDeclaredMethod("insertIntoSlot", int.class, ItemStack.class, long.class, boolean.class);
         for (Map.Entry<Class<?>, String> mixin : mixins.entrySet()) wentIn(mixin.getKey(), mixin.getValue());
     }
 
-    /** On the client: its own mixin, {@code mixin}, went into {@code target} too, as the others did ({@link #start}); or this TaCZ is not known. */
-    public static void client(Class<?> target, String mixin) {
-        if (!known) return;
+    /** A method of TaCZ's, found: one the client's own mixin goes round ({@link #client}). */
+    @FunctionalInterface
+    public interface Target {
+        Method method() throws ReflectiveOperationException;
+    }
+
+    /**
+     * On the client: whether its own mixin, {@code mixin}, went round {@code target}, as the others went round theirs
+     * ({@link #start}). {@code target} is found here, so that one this TaCZ has not is told so too. If it did not, what it
+     * does is as TaCZ has it, with a line in the log, and nothing else is turned off: on the server the client may be a
+     * client of, it is not, and the client would not do as the server does.
+     */
+    public static boolean client(Target target, String mixin) {
         try {
-            wentIn(target, mixin);
-        } catch (NoSuchMethodException | LinkageError e) {
-            unknown(e);
+            wentIn(target.method().getDeclaringClass(), mixin);
+            return true;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            LOG.error("apoc-guns' {} is left out: what it does is as TaCZ has it. {}", MIXINS + mixin, e.toString());
+            return false;
         }
     }
 
