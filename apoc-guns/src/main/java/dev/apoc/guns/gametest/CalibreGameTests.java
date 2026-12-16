@@ -435,8 +435,8 @@ public final class CalibreGameTests {
     /**
      * Folded ammunition of which there were more than make a stack of the calibre's (50 of a pack's 12 gauge, of which 64
      * made a stack; 36 of TaCZ's do) is a stack of the calibre's, and the rest is gone; it stacks with new ones, a copy and
-     * one saved again are the same as it, and the server's pass over what a player has open leaves it as it is. Fewer than
-     * a stack stay as many.
+     * one saved again are the same as it, and the server's pass over what a player has open leaves it as it is. One put in a
+     * player's inventory without being read or copied is cut by that pass. Fewer than a stack stay as many.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void anOverfullStackIsCutToAStack(GameTestHelper h) {
@@ -450,10 +450,14 @@ public final class CalibreGameTests {
         BlockPos at = new BlockPos(1, 1, 1);
         h.setBlock(at, Blocks.CHEST);
         ChestBlockEntity chest = h.getBlockEntity(at);
+        ItemStack unread = pack(50);
         player.getInventory().items.set(9, read);
+        player.getInventory().items.set(10, unread);
         player.containerMenu = ChestMenu.threeRows(1, player.getInventory(), chest);
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
         h.assertTrue(player.getInventory().getItem(9) == read && ItemStack.matches(read, copy), "after a tick it is " + read + ", " + read.getComponentsPatch());
+        h.assertTrue(player.getInventory().getItem(10) == unread && ammo(unread).equals(TACZ_TWELVE) && unread.getCount() == most && ItemStack.isSameItemSameComponents(unread, fresh),
+                "one never read is, after a tick, " + unread + ", " + unread.getComponentsPatch());
         ItemStack fewer = oversized(h, 30);
         h.assertTrue(ammo(fewer).equals(TACZ_TWELVE) && fewer.getCount() == 30, "30 of them are " + fewer);
         h.succeed();
