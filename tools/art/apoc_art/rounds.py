@@ -24,6 +24,7 @@ KINDS: dict[str, tuple[str, Ramp]] = {
     'overpressure': ('强装弹', ramp('r_red', '#3f0a0d', '#6d1218', '#a01f24', '#d23438', '#f0595a', '#ff9a94')),
     'armor_piercing': ('穿甲弹', ramp('r_blue', '#0b2038', '#123a5e', '#1c5c8f', '#2f8ac6', '#63bdea', '#b5e6fb')),
     'hollow_point': ('空尖弹', ramp('r_green', '#0d2a12', '#15461d', '#22692c', '#369a41', '#66c968', '#b5efb0')),
+    'subsonic': ('亚音速弹', ramp('r_slate', '#191e28', '#2b3343', '#414b5f', '#5d6a80', '#7f8fa6', '#c3cbd8')),
     'incendiary': ('燃烧弹', ramp('r_orange', '#42180a', '#742d0f', '#ad4a14', '#e0701c', '#f99a3c', '#ffd08a')),
     'explosive': ('高爆弹', ramp('r_yellow', '#453408', '#75590c', '#ab8612', '#e0b81e', '#f7dc4e', '#fff3a8')),
     'slug': ('独头弹', ramp('r_white', '#3d4043', '#63676b', '#8d9296', '#b9bec1', '#dfe3e5', '#ffffff')),
@@ -36,6 +37,7 @@ TIPS = {
     'overpressure': ('..5..', '.354.', '33542', '3w542', 'w3w42', 'bbbbb', '32221'),
     'armor_piercing': ('..5..', '..5..', '..4..', '.354.', '.354.', 'bbbbb', '33221'),
     'hollow_point': ('45.43', '45.43', '35042', '33542', '33542', 'bbbbb', '32221'),
+    'subsonic': ('.454.', '34542', '34431', '21111', '34431', 'bbbbb', '32221'),
     'incendiary': ('.5...', '.54.5', '.5545', '45w54', '3www2', 'bbbbb', '32221'),
     'explosive': ('.kkk.', '.kkk.', '33542', '33542', 'kkkkk', 'bbbbb', '32221'),
     'slug': ('.444.', '45543', '45542', '41413', '41413', '41413', 'bbbbb'),
@@ -150,8 +152,8 @@ FORMS = {
 }
 """The five, each by what part of it a texel is, and how far in from that part's edge."""
 
-ROUNDS_OF = {'rifle': [k for k in KINDS if k != 'slug'], 'pistol': [k for k in KINDS if k != 'slug'], 'shell': list(KINDS)}
-"""The special rounds there are of each; of the others, the ordinary one alone."""
+ROUNDS_OF = {'rifle': [k for k in KINDS if k != 'slug'], 'pistol': [k for k in KINDS if k != 'slug'], 'shell': [k for k in KINDS if k != 'subsonic']}
+"""The special rounds there are of each; of the others, the ordinary one alone. A shell is never subsonic."""
 
 
 def _form(form: str, kind: str):
