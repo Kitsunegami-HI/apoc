@@ -32,7 +32,7 @@
     "eft:aks74um": "eft:aks74un", "bluearchivejp:eoh_shield": "bluearchivejp:eoh", "bluearchivejp:wf465_mod_s": "bluearchivejp:wf465", "ww2:mosin*": "ww2:mosin38", "ww2:*": "ww2:mp40", "lradd:*": "lradd:mk47", "rainforest:*": "rainforest:vz64"
   },
   "sizes": {},
-  "sizes_before": {"eft:545x39_hp rifle": [30, 45, 60], "eft:762x39_hp rifle": [30, 40, 50], "eft:556x45_warmage rifle": [30, 45, 60]},
+  "sizes_before": {"eft:556x45_warmage rifle": [30, 45, 60]},
   "rounds": {"lradd:arrow": 0.5, "lradd:nail": 0.2},
   "big_bore": ["bluearchivejp:eimi_sr_ammo", "bluearchivejp:hiyori_ammo", "bluearchivejp:ml139"],
   "penetration": {
@@ -50,5 +50,6 @@
     "lradd:nail", "lradd:flintlock_bullet"
   ],
   "except": {"apoc_guns:subsonic": ["eft:2070_75", "bluearchivejp:hiyori_ammo", "bluearchivejp:ml139", "bluearchivejp:380t", "eft:9x39_fmj", "eft:127x55_ps12a"]},
-  "made_in": {"apoc_guns:slug": ["eft:2070_75"]}
+  "made_in": {"apoc_guns:slug": ["eft:2070_75"]},
+  "left_on": ["bluearchivejp:ba_ticket", "bluearchivejp:divine_fragment"]
 }

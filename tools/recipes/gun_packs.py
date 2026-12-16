@@ -3,9 +3,10 @@
     python -I -X utf8 tools/recipes/gun_packs.py [--was WAS] TACZ OUT PACK...
 
 TACZ is TaCZ's own jar, and each PACK a gun pack's zip: read as data and never unpacked or run. OUT is the folder of the
-mod of nothing but data that comes of it, apoc_gunpacks, which is written anew. WAS, if given, is an apoc_gunpacks written
-before (it may be OUT itself): what is found, pressed and fed differently from it is told. gun_packs.json, beside this, says
-where each gun is found, how likely, and what cannot be told from the packs:
+mod of nothing but data that comes of it, apoc_gunpacks, which is written anew: in full beside it first, and put in its
+place only if nothing is found wrong, so that a run that fails leaves OUT as it was. WAS, if given, is an apoc_gunpacks
+written before (it may be OUT itself): what is found, pressed and fed differently from it is told. gun_packs.json, beside
+this, says where each gun is found, how likely, and what cannot be told from the packs:
 
     packs        by namespace: how likely its guns are, next to the other packs', and in which tiers its attachments are found
     tiers        which guns are found with the old ones, the cold war's and the modern ones; the first that fits, and that has
@@ -14,25 +15,32 @@ where each gun is found, how likely, and what cannot be told from the packs:
     like         what a gun with no recipe, or no price for it, costs: as much as that one
     sizes        how many rounds a magazine holds, by calibre and kind, where the packs' guns hold oddly few
     sizes_before as sizes, of the families the packs' guns were in before their ammunition was folded into a calibre: those
-                 are no more, but how much is found of the calibre's magazines goes by them
+                 are no more, but how likely the calibre's magazines are to be found goes by them. Only which sizes such a
+                 family had counts there, not how many rounds they held
     rounds       what a round with no price costs
     big_bore     rounds made as apoc-guns makes the large calibres. Any other dearer than DEAR is only found
     penetration  how well a bullet of a calibre that is not TaCZ's gets through armour, as apoc-guns' penetration/tacz.json
     colours      the colour of the magazines of a calibre that is not TaCZ's
-    not_rounds   ammunition that is no cartridge: fuel, batteries, call-ins, missiles, arrows, nails. No special round is
-                 pressed of it
+    not_rounds   ammunition that is no cartridge: fuel, batteries, call-ins, missiles, arrows, nails, tokens. No special
+                 round is pressed of it
     except       by special round: other calibres it is not pressed in, as making no sense there
     made_in      by special round that is made only in some calibres: those of the packs it is made in too
+    left_on      the packs' recipes, not the gun smith table's, for what is in not_rounds, that are left as they are
 
 calibres.json, beside this, says which ammunition is one calibre, as apoc-guns reads it (data/<namespace>/apoc_guns/calibre):
 by the calibre's own ammunition, which every gun of the calibre takes, what other ammunition is the same thing under another
 pack's name ("same"), and which of that becomes a special round of it rather than an ordinary one ("rounds"). Here as in the
-game every gun takes its calibre's own, and all that is written of ammunition is of that. What is found goes by what was
-found while each gun took its pack's ammunition: as much of a calibre, and of its magazines, as before.
+game every gun takes its calibre's own, and all that is written of ammunition is of that. How likely a calibre's ammunition,
+and each family of its magazines, is to be found goes by what was found while each gun took its pack's ammunition: as likely
+as before. How many rounds a find gives does not: that goes by what one of the calibre's own is worth, and by the most of it
+there is at a time (TaCZ's own list's, where it has the calibre), as for anything else that is found.
 
 Guns keep their packs' recipes, which apoc-trade lets nobody use. Ammunition is pressed at apoc-guns' benches, that which some
 gun takes; attachments and magazines are made as TaCZ's own are, by gun_recipes.py and magazines.py. The packs' own recipes
-for ammunition are put out of the way, and it fails if one is not.
+for ammunition, of any sort, are put out of the way but those left_on, and it fails if one is not.
+
+apoc-guns' special pressings and round/slug.json are written here whole, in the place of its own, to say more calibres in
+them. So whenever apoc-guns changes those files, this is to be run again, or the modpack keeps what they said before.
 """
 
 import argparse
@@ -57,6 +65,9 @@ PRIZE = POOLS.parent / "loot_prize" / "tacz_rifles.json"
 GUNS = ROOT / "apoc-guns" / "src" / "main" / "resources" / "data" / "apoc_guns" / "apoc_guns"
 BIG_BORE = GUNS / "reloading" / "big_bore.json"
 AMMO = re.compile(rf"(?:^|/)data/({PART})/index/ammo/({PART}(?:/{PART})*)\.json$")
+RECIPE = re.compile(rf"(?:^|/)data/({PART})/recipes?/({PART}(?:/{PART})*)\.json$")
+# The ammunition a recipe's result makes, as 1.20 writes it (nbt) or 1.21 (components, as an object or as SNBT).
+MADE = re.compile(r'AmmoId\W+([a-z0-9_.-]+:[a-z0-9_./-]+)')
 COMMENTS = re.compile(r'("(?:\\.|[^"\\])*")|//[^\n]*|/\*.*?\*/', re.S)
 TIERS = ("old", "cold_war", "modern")
 # All the packs' things of a tier together are this likely, next to TaCZ's own there.
@@ -160,8 +171,41 @@ def canonical(guns, canon):
 
 
 def naming(ids):
-    """What finds any of ids in a text, as a whole id: eft:127x55_ps12 is not in eft:127x55_ps12a."""
+    """What finds any of ids in a text, as a whole id: eft:127x55_ps12 is not in eft:127x55_ps12a. Of none, nothing."""
+    if not ids:
+        return re.compile(r"(?!)")
     return re.compile(r"(?<![a-z0-9_.:/-])(?:" + "|".join(map(re.escape, sorted(ids, key=len, reverse=True))) + r")(?![a-z0-9_./-])")
+
+
+def other_ammo_recipes(path):
+    """A pack's recipes for ammunition that are not the gun smith table's (read_pack has those): on a crafting table, say. By
+    id, what each makes, or "?" where that cannot be told. Read as TaCZ for 1.21 reads them: what a pack has for it in
+    compat_1_21_1, rather than what it has for others."""
+    out = {}
+    with zipfile.ZipFile(path) as pack:
+        for entry in sorted(pack.namelist(), key=lambda n: "compat_1_21_1/" in n):
+            m = RECIPE.search(entry)
+            if not m or ELSEWHERE.search(entry) or pack.getinfo(entry).file_size > BIGGEST:
+                continue
+            try:
+                recipe = read_json(pack.read(entry).decode("utf-8-sig"))
+            except ValueError:
+                continue
+            result = recipe.get("result") if isinstance(recipe, dict) else None
+            id_ = f"{m[1]}:{m[2]}"
+            if (isinstance(result, dict) and not str(recipe.get("type", "")).endswith("gun_smith_table_crafting")
+                    and full(str(result.get("item") or result.get("id") or "")) == "tacz:ammo"):
+                made = MADE.search(json.dumps(result))
+                out[id_] = made[1] if made else "?"
+            else:
+                out.pop(id_, None)
+    return out
+
+
+def ours(folder):
+    """Whether a folder is empty, or an apoc_gunpacks written before."""
+    toml = folder / "META-INF" / "neoforge.mods.toml"
+    return not any(folder.iterdir()) or toml.exists() and 'modId = "apoc_gunpacks"' in toml.read_text(encoding="utf-8")
 
 
 def size_in(size, holds):
@@ -192,14 +236,16 @@ def pressed(folders):
 
 
 def written(out):
-    """What an apoc_gunpacks has, of what is told against another: what of each ammunition and magazine is found, by tier;
-    how many rounds each family's magazines hold; which guns are said to take magazines; how ammunition is pressed; and what
-    it is worth."""
+    """What an apoc_gunpacks has, of what is told against another: what of each ammunition and magazine is found, by tier,
+    and of ammunition the most at a time and what each is worth; how many rounds each family's magazines hold; which guns are
+    said to take magazines; how ammunition is pressed; what it is worth; and its copies of apoc-guns' own files."""
     data = out / "data" / "apoc_gunpacks"
     files = lambda path: json.loads((data / path).read_text(encoding="utf-8")) if (data / path).exists() else {"items": [], "special": []}
-    has = {"ammo": {}, "magazines": {}}
+    has = {"ammo": {}, "each": {}, "magazines": {}}
     for t in TIERS:
-        has["ammo"][t] = {e["item"]["components"]["minecraft:custom_data"]["AmmoId"]: e["weight"] for e in files(f"apoc_raid/loot_pool/{t}_ammo.json")["items"]}
+        ammo = files(f"apoc_raid/loot_pool/{t}_ammo.json")["items"]
+        has["ammo"][t] = {e["item"]["components"]["minecraft:custom_data"]["AmmoId"]: e["weight"] for e in ammo}
+        has["each"][t] = {e["item"]["components"]["minecraft:custom_data"]["AmmoId"]: (e.get("max"), e.get("worth")) for e in ammo}
         for sort in magazines.WEIGHT:
             has["magazines"][t, sort] = {(w["ammo"], w["kind"], w.get("size", "standard")): e["weight"] for e in files(f"apoc_raid/loot_pool/{t}_magazines_{sort}.json")["items"]
                                          for w in [e["item"]["components"]["apoc_guns:magazine"]]}
@@ -211,6 +257,8 @@ def written(out):
                     for file in sorted((data / "apoc_guns" / "feed").glob("*.json"), key=lambda f: int(f.stem) if f.stem.isdigit() else 0)]
     has["pressed"] = pressed([folder for folder in (out / "data").glob("*/apoc_guns/reloading") if folder.parent.parent.name != "apoc_guns"])
     has["values"] = {e["item"]["predicates"]["minecraft:custom_data"]["AmmoId"]: e["value"] for e in files("apoc_trade/value/ammo.json")["special"]}
+    mine = out / "data" / "apoc_guns"
+    has["copies"] = {file.relative_to(mine).as_posix(): file.read_text(encoding="utf-8") for file in sorted(mine.rglob("*.json"))} if mine.exists() else {}
     return has
 
 
@@ -221,6 +269,26 @@ def main():
     parser.add_argument("out", type=Path)
     parser.add_argument("pack", type=Path, nargs="+")
     args = parser.parse_args()
+    if args.out.exists() and not ours(args.out):
+        sys.exit(f"{args.out} is something else")
+    # Written in full beside OUT, and put in its place only once nothing is found wrong: a run that fails leaves OUT as it was.
+    work = args.out.with_name(args.out.name + ".new")
+    if work.exists():
+        if not ours(work):
+            sys.exit(f"{work} is something else")
+        shutil.rmtree(work)
+    try:
+        generate(args, work)
+    except BaseException:
+        shutil.rmtree(work, ignore_errors=True)
+        raise
+    if args.out.exists():
+        shutil.rmtree(args.out)
+    work.rename(args.out)
+
+
+def generate(args, out):
+    """Writes apoc_gunpacks into out, which is not there yet; fails if anything written is wrong. Says what it wrote."""
     config = json.loads(CONFIG.read_text(encoding="utf-8"))
     table, canon = calibres()
     price, rounds = prices(), {**magazines.worth_of_rounds(), **config["rounds"]}
@@ -257,36 +325,53 @@ def main():
             sys.exit(f"gun_packs.json makes {kind} in more calibres, but it is made in all there are, or is no round")
         widened[kind] = {**kinds[kind], "ammo": kinds[kind]["ammo"] + [a for a in more if a not in kinds[kind]["ammo"]]}
     kinds.update(widened)
-    bad = [f"{same} {kind}" for ammo, of in table.items() for same, kind in of.get("rounds", {}).items()
-           if kind not in kinds or kinds[kind].get("ammo") and ammo not in kinds[kind]["ammo"]]
+    # And how they are pressed, as this mod has apoc-guns press them: not of what is no cartridge, nor where one makes no
+    # sense.
+    copies = {}
+    for file in sorted((GUNS / "reloading").glob("*.json")):
+        pressing = json.loads(file.read_text(encoding="utf-8"))
+        if "round" in pressing:
+            pressing["except"] = list(dict.fromkeys(pressing.get("except", []) + config["not_rounds"] + config["except"].get(pressing["round"], [])))
+            copies[f"apoc_guns:{file.stem}"] = pressing
+    bad = sorted(set(config["except"]) - {pressing["round"] for pressing in copies.values()})
     if bad:
-        sys.exit("calibres.json makes these special rounds, that there are none of, or none of in their calibre: " + ", ".join(bad))
+        sys.exit("gun_packs.json says where these are not pressed, but apoc-guns presses no such special round: " + ", ".join(bad))
+    # A special round is not to be had of a calibre where its pressings say it makes no sense, not even by folding.
+    pressings = lambda kind: [p for p in copies.values() if p["round"] == kind]
+    pressed_in = lambda kind, ammo: not pressings(kind) or any((not p.get("ammo") or ammo in p["ammo"]) and ammo not in p["except"] for p in pressings(kind))
+    bad = [f"{same} {kind}" for ammo, of in table.items() for same, kind in of.get("rounds", {}).items()
+           if kind not in kinds or kinds[kind].get("ammo") and ammo not in kinds[kind]["ammo"] or not pressed_in(kind, ammo)]
+    if bad:
+        sys.exit("calibres.json makes these special rounds, that there are none of, or none of in their calibre, or that are not pressed in it "
+                 "as making no sense there: " + ", ".join(bad))
     paths = {}
     for ammo, of in table.items():
         if of["same"] and paths.setdefault(ammo.split(":", 1)[1], ammo) != ammo:
             sys.exit(f"{ammo} and {paths[ammo.split(':', 1)[1]]} would be written to one file of apoc_guns/calibre")
 
     was = written(args.was) if args.was else None
-    if args.out.exists():
-        toml = args.out / "META-INF" / "neoforge.mods.toml"
-        if any(args.out.iterdir()) and not (toml.exists() and 'modId = "apoc_gunpacks"' in toml.read_text(encoding="utf-8")):
-            sys.exit(f"{args.out} is something else")
-        shutil.rmtree(args.out)
-    # Said first, so that what is left of a run that fails is known for this mod's, and written over the next time.
-    (args.out / "META-INF").mkdir(parents=True)
-    (args.out / "META-INF" / "neoforge.mods.toml").write_text(TOML, encoding="utf-8", newline="\n")
-    (args.out / "pack.mcmeta").write_text('{\n  "pack": { "description": "苍穹方舟 枪包数据", "pack_format": 48 }\n}\n', encoding="utf-8", newline="\n")
-    data = args.out / "data"
+    out.mkdir(parents=True)
+    (out / "META-INF").mkdir()
+    (out / "META-INF" / "neoforge.mods.toml").write_text(TOML, encoding="utf-8", newline="\n")
+    (out / "pack.mcmeta").write_text('{\n  "pack": { "description": "苍穹方舟 枪包数据", "pack_format": 48 }\n}\n', encoding="utf-8", newline="\n")
+    data = out / "data"
     stack = stacks(index)
     magazines.DATA = data / "apoc_gunpacks"
 
-    # What the packs' own recipes cost; attachments' written anew.
-    worth, boxes, attachments, packs_ammo = {}, {}, {}, []
+    # What the packs' own recipes cost; attachments' written anew. Theirs for ammunition, of any sort, put out of the way: but
+    # those gun_packs.json leaves on.
+    worth, boxes, attachments, packs_ammo, left_on = {}, {}, {}, [], {}
     for pack in args.pack:
         recipes, _, _ = read_pack(pack)
         rows, bad = gun_recipes.rewrite(pack, data, price)
         complaints += [line for line in bad if not re.search(r"^[^:]+:(ammo|gun)/", line)]
         attachments.update({made: now for how, made, _, now, *_ in rows if how not in ("gone", "ammo", "blueprint")})
+        for id_, made in other_ammo_recipes(pack).items():
+            if id_ in config["left_on"]:
+                left_on[id_] = made
+            else:
+                write(data, id_, NONE)
+                packs_ammo.append(id_)
         for id_, recipe in recipes.items():
             kind, made, count = recipe["result"].get("type"), full(recipe["result"].get("id", "")), recipe["result"].get("count", 1)
             if kind == "ammo":
@@ -337,11 +422,8 @@ def main():
     found_only = sorted(ammo for ammo in takes if ammo.split(":")[0] != "tacz" and ammo in rounds and ammo not in config["big_bore"] and (ammo not in boxes or rounds[ammo] > DEAR))
     # Special rounds, as apoc-guns presses them, in this mod in the place of its own: not of what is no cartridge, nor where
     # one makes no sense; and made in more calibres, where gun_packs.json says. This mod comes after apoc-guns, so these win.
-    for file in sorted((GUNS / "reloading").glob("*.json")):
-        pressing = json.loads(file.read_text(encoding="utf-8"))
-        if "round" in pressing:
-            pressing["except"] = list(dict.fromkeys(pressing.get("except", []) + config["not_rounds"] + config["except"].get(pressing["round"], [])))
-            write(data, f"apoc_guns:{file.stem}", json.dumps(pressing, indent=2) + "\n", "apoc_guns/reloading")
+    for id_, pressing in copies.items():
+        write(data, id_, json.dumps(pressing, indent=2) + "\n", "apoc_guns/reloading")
     for kind, made in widened.items():
         write(data, kind, json.dumps(made, indent=2) + "\n", "apoc_guns/round")
     # Which ammunition is one calibre, for apoc-guns to fold; how well what is not TaCZ's gets through armour; what colour its magazines are.
@@ -350,7 +432,7 @@ def main():
             says = {"ammo": ammo, "same": of["same"], **({"rounds": of["rounds"]} if of.get("rounds") else {})}
             write(data, "apoc_gunpacks:" + ammo.split(":", 1)[1], "{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v)}" for k, v in says.items()) + "\n}\n", "apoc_guns/calibre")
     magazines.write("apoc_guns/penetration/gunpacks.json", **config["penetration"])
-    colours = args.out / "assets" / "apoc_gunpacks" / "apoc_guns" / "calibres.json"
+    colours = out / "assets" / "apoc_gunpacks" / "apoc_guns" / "calibres.json"
     colours.parent.mkdir(parents=True)
     colours.write_text("{\n" + ",\n".join(f"  {json.dumps(a)}: {json.dumps(c)}" for a, c in config["colours"].items()) + "\n}\n", encoding="utf-8", newline="\n")
 
@@ -363,6 +445,10 @@ def main():
     everything = magazines.families(canonical(read, canon), named)
     # And as they were while each gun took its pack's ammunition: what is found of their magazines goes by these.
     before = magazines.families(read, named)
+    bad = [f"{family} (sizes)" for family in config["sizes"] if tuple(family.split(" ")) not in everything]
+    bad += [f"{family} (sizes_before)" for family in config["sizes_before"] if tuple(family.split(" ")) not in before]
+    if bad:
+        sys.exit("gun_packs.json says how many rounds the magazines of families there are none of hold: " + ", ".join(bad))
     for families, sizes in ((everything, config["sizes"]), (before, {**config["sizes"], **config["sizes_before"]})):
         for family in base:
             families[family] = families[family][0], base[family][1]
@@ -404,9 +490,9 @@ def main():
 
         magazines.write(f"apoc_raid/loot_pool/{t}_guns.json", structures=builtin["structures"], sort="weapon",
                         items=[entry(gun, "gun", likely[gun] * weigh, worth[gun]) for gun in sorted(there, key=worth.get)])
-        # Ammunition: as much as when each gun took its pack's own, which was more of all but TaCZ's, of which there is
+        # Ammunition: as likely as when each gun took its pack's own, which was more of all but TaCZ's, of which there is
         # enough already. What there was of what is now folded is found of its calibre's own, TaCZ's or not; so many at a
-        # time as TaCZ's own list has of it there.
+        # time as TaCZ's own list has of it there, or else as many as of anything that is worth as much.
         ammo_there = pool(f"tacz/{t}_ammo.json")
         known = {e["item"]["components"]["minecraft:custom_data"]["AmmoId"]: e.get("max") for e in ammo_there["items"]}
         fresh = {ammo: sum(likely[gun] for gun in of if tier[gun] == t) for ammo, of in took_ammo.items() if ammo in rounds and ammo not in known}
@@ -450,9 +536,9 @@ def main():
     magazines.write("apoc_trade/value/ammo.json", special=[special(ammo, "ammo", rounds[ammo]) for ammo in sorted(takes) if ammo in rounds and not ammo.startswith("tacz:")])
     magazines.write("apoc_trade/value/magazines.json", special=magazines.values(new))
 
-    # A pack's recipe for ammunition must be put out of the way: a gun smith table's would make what is folded, a stack of the
-    # calibre's at a time, or a load of a special round, out of the benches' reach. And nothing written may say what is folded,
-    # but which calibre it is folded into.
+    # A pack's recipe for ammunition must be put out of the way: a gun smith table's, or a crafting table's, would make what is
+    # folded, a stack of the calibre's at a time, or a load of a special round, out of the benches' reach. Those left on may
+    # only make what is no cartridge. And nothing written may say what is folded, but which calibre it is folded into.
     bad = []
     for id_ in packs_ammo:
         space, path = id_.split(":", 1)
@@ -461,8 +547,12 @@ def main():
             bad.append(id_)
     if bad:
         sys.exit("these packs' recipes for ammunition are not put out of the way: " + ", ".join(bad))
+    bad = [f"{id_} (no recipe of theirs for ammunition but the gun smith table's)" for id_ in config["left_on"] if id_ not in left_on]
+    bad += [f"{id_} (makes {made})" for id_, made in left_on.items() if made not in config["not_rounds"]]
+    if bad:
+        sys.exit("gun_packs.json leaves on what is not a pack's recipe for what is no cartridge: " + ", ".join(bad))
     folded, table_files = naming(canon), data / "apoc_gunpacks" / "apoc_guns" / "calibre"
-    bad = [f"{file.relative_to(args.out).as_posix()} ({m[0]})" for file in sorted(args.out.rglob("*")) if file.is_file() and table_files not in file.parents
+    bad = [f"{file.relative_to(out).as_posix()} ({m[0]})" for file in sorted(out.rglob("*")) if file.is_file() and table_files not in file.parents
            for m in [folded.search(file.read_text(encoding="utf-8"))] if m]
     if bad:
         sys.exit("these name what is folded into a calibre: " + ", ".join(bad))
@@ -482,14 +572,14 @@ def main():
         print(f"  {family}: {' '.join(of)}")
     fed = {gun for of in by.values() for gun in of}
     print("  without magazines: " + " ".join(sorted(set(guns) - fed)))
-    report(args, table, canon, rounds, took_ammo, everything, before, read, guns, was)
+    report(out, table, canon, rounds, took_ammo, everything, before, read, guns, was)
     for line in complaints:
         print("! " + line, file=sys.stderr)
 
 
-def report(args, table, canon, rounds, took_ammo, everything, before, read, guns, was):
+def report(out, table, canon, rounds, took_ammo, everything, before, read, guns, was):
     """What the calibres change: of what is found, what it costs, where it is pressed, and what magazines are fed."""
-    now = written(args.out)
+    now = written(out)
     print(f"calibres: {sum(1 for of in table.values() if of['same'])} of {len(table)} have ammunition folded into them, "
           f"{len(canon)} kinds of it, {sum(len(of.get('rounds', {})) for of in table.values())} of which become special rounds")
     print("prices of what guns took that is folded, before and now:")
@@ -497,7 +587,7 @@ def report(args, table, canon, rounds, took_ammo, everything, before, read, guns
         print(f"  {ammo} {rounds.get(ammo, '-')} -> {canon[ammo]} {rounds.get(canon[ammo], '-')}  (guns: {len(took_ammo[ammo])})")
     print("new families of magazines: " + (", ".join(f"{a} {k} {'/'.join(map(str, h.values()))}" for (a, k), (_, h) in everything.items() if (a, k) not in before) or "none"))
 
-    print("supply of ammunition, by calibre and tier: what TaCZ's own lists have + what this mod's have" + (", before -> now" if was else ""))
+    print("how likely ammunition is to be found (its weight in the lists), by calibre and tier: TaCZ's own lists + this mod's" + (", before -> now" if was else ""))
     theirs = {t: {} for t in TIERS}
     for t in TIERS:
         for e in pool(f"tacz/{t}_ammo.json")["items"]:
@@ -518,6 +608,14 @@ def report(args, table, canon, rounds, took_ammo, everything, before, read, guns
     if not was:
         print("  (with --was, as against what was written before)")
         return
+    # Not how many rounds: a container buys what it holds with what it has to spend, so a find of something dearer gives
+    # fewer; and no more than the most there is at a time.
+    print("what one find of this mod's lists gives at most, by what is folded into it, before -> now (most x worth of one), where that changes:")
+    for t in TIERS:
+        for a, (most, each) in sorted(now["each"][t].items()):
+            then = [(b, *of) for b, of in sorted(was["each"][t].items()) if canon.get(b, b) == a]
+            if any((m, w) != (most, each) for _, m, w in then):
+                print(f"  {t:8} {a:32} " + ", ".join(f"{b} {m}x{w:g}" for b, m, w in then) + f" -> {most}x{each:g}")
 
     # Magazines found, by the family the guns of each are now in.
     old_families = magazines.families(read, was["feeds"])
@@ -529,7 +627,7 @@ def report(args, table, canon, rounds, took_ammo, everything, before, read, guns
         to = {now_family[gun] for gun in old_families.get(family, ([], {}))[0] if gun in now_family}
         return to.pop() if len(to) == 1 else (canon.get(family[0], family[0]), family[1])
 
-    print("supply of magazines, by tier, sort and family (that the guns of each are in now), of all sizes: TaCZ's own lists + this mod's, before -> now")
+    print("how likely magazines are to be found, by tier, sort and family (that the guns of each are in now), of all sizes: TaCZ's own lists + this mod's, before -> now")
     for t in TIERS:
         for sort in magazines.WEIGHT:
             repo, old, new = {}, {}, {}
@@ -556,6 +654,10 @@ def report(args, table, canon, rounds, took_ammo, everything, before, read, guns
         later = now["pressed"].get(to) or mine_pressed.get(to) or ("found only" if to in now["values"] else "-")
         if then != later or to != ammo:
             print(f"  {ammo} {then} -> {to} {later}")
+    # This mod's copies of apoc-guns' own files take their place: one that changes may be one that apoc-guns changed since.
+    print("copies of apoc-guns' own files (in data/apoc_guns), before -> now: " + (", ".join(
+        f"{path} {'new' if path not in was['copies'] else 'gone' if path not in now['copies'] else 'changed'}"
+        for path in sorted(set(was["copies"]) | set(now["copies"])) if was["copies"].get(path) != now["copies"].get(path)) or "the same"))
 
     print("magazines of pack guns that change, before -> now, by family:")
     moves = {}
@@ -578,7 +680,7 @@ def report(args, table, canon, rounds, took_ammo, everything, before, read, guns
             to = size if sizes.get(size, 0) >= n else next((s for s in magazines.SIZES if sizes.get(s, 0) >= n), magazines.SIZES[max(magazines.SIZES.index(s) for s in sizes)])
             print(f"  {ammo} {kind} {size} {n} -> {into[0]} {kind} {to} {sizes[to]}" + (f"  over-full by {n - sizes[to]}" if n > sizes[to] else ""))
     if off:
-        print("! not as much found as before: " + ", ".join(off), file=sys.stderr)
+        print("! not as likely to be found as before: " + ", ".join(off), file=sys.stderr)
 
 
 if __name__ == "__main__":
