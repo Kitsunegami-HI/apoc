@@ -4,8 +4,10 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.tacz.guns.api.GunProperties;
 import com.tacz.guns.api.TimelessAPI;
+import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.api.event.common.GunReloadEvent;
+import com.tacz.guns.config.common.AmmoConfig;
 import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.entity.sync.ModSyncedEntityData;
 import com.tacz.guns.init.ModItems;
@@ -211,6 +213,19 @@ public final class RoundGameTests {
         s.leave();
     }
 
+    /** One fed out of the inventory shoots each round as fast as it is, though TaCZ asks how fast before it has taken it. */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void oneFedOutOfTheInventoryShootsEachAsFastAsItIs(GameTestHelper h) {
+        Shooter s = new Shooter(h, "minigun", 0, false);
+        s.carry(s.ammo(SUBSONIC, 1), s.ammo(null, 1));
+        steady(s);
+        h.assertTrue(s.fire(1).equals(List.of("subsonic")) && s.fire(1).equals(List.of("")), "it fired something else");
+        // Aimed, a minigun still throws them up to 1.7% faster or slower.
+        near(h, "the subsonic one's speed", speed(s, s.bullets.get(0)), 0.65F, 0.02F);
+        near(h, "the ordinary one's after it", speed(s, s.bullets.get(1)), 1, 0.02F);
+        s.leave();
+    }
+
     /** A reload broken off does not leave its rounds for the next. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aReloadBrokenOffIsForgotten(GameTestHelper h) {
@@ -278,47 +293,55 @@ public final class RoundGameTests {
         s.leave();
     }
 
-    /** What the bullet does not tell: how fast it goes, and how straight, aimed or not. */
+    /** What the bullet does not tell: how fast it goes, each its own, and how straight, aimed or not. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void theyFlyAsTheySay(GameTestHelper h) {
         Shooter s = new Shooter(h, "taurus500", 0, false);
-        near(h, "an empty gun's speed", s.value("ammo_speed", 100F), 100);
         s.carry(s.ammo(null, 1), s.ammo(AP, 1));
         s.load(2);
-        near(h, "speed", s.value("ammo_speed", 100F), 110);
+        steady(s);
         s.fire(1);
-        near(h, "the next one's speed", s.value("ammo_speed", 100F), 100);
+        s.fire(1);
+        near(h, "an armour-piercing bullet's speed", speed(s, s.bullets.get(0)), 1.1F);
+        near(h, "the ordinary one's after it", speed(s, s.bullets.get(1)), 1);
         s.carry(s.ammo(ApocGuns.id("explosive"), 1));
         s.load(1);
+        ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 0F);
         near(h, "spread", s.value("inaccuracy", 2F), 2);
-        s.player.setOnGround(true);
-        ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 1F);
+        steady(s);
         near(h, "spread when aiming", s.value("inaccuracy", 2F), 0.5F);
         s.leave();
     }
 
-    /** A subsonic round flies slower, gets through armour less well and hits less hard. */
+    /**
+     * A subsonic round flies slower, gets through armour less well and hits less hard. What is slowed is the bullet, not what
+     * its shooter's own movement gives it: one walking gives it the walk, and one in the air the fall too, as fast as ever.
+     */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aSubsonicRoundIsSlowerAndWeaker(GameTestHelper h) {
-        EntityKineticBullet plain = aimed(h, null), quiet = aimed(h, SUBSONIC);
-        double ordinary = plain.getDeltaMovement().length(), subsonic = quiet.getDeltaMovement().length();
-        h.assertTrue(Math.abs(subsonic / ordinary - 0.65) < 0.02, "a subsonic bullet flies at " + subsonic + ", an ordinary one at " + ordinary);
+        EntityKineticBullet plain = aimed(h, null, Vec3.ZERO, true), quiet = aimed(h, SUBSONIC, Vec3.ZERO, true);
+        double ordinary = ordinarySpeed(new Shooter(h, REVOLVER, 0, false));
+        near(h, "an ordinary bullet's speed", (float) (plain.getDeltaMovement().length() / ordinary), 1);
+        near(h, "a subsonic bullet's speed", (float) (quiet.getDeltaMovement().length() / ordinary), 0.65F);
         near(h, "penetration", (float) Penetrations.of(quiet.getAmmoId(), GunEvents.round(quiet)), (float) Penetrations.of(plain.getAmmoId(), Optional.empty()) * 0.75F);
         near(h, "damage", hurt(h, quiet), hurt(h, plain) * 0.9F);
-        Shooter s = new Shooter(h, REVOLVER, 0, false);
-        s.carry(s.ammo(SUBSONIC, 1));
-        s.load(1);
-        near(h, "speed", s.value("ammo_speed", 100F), 65);
-        s.leave();
+        // Straight ahead is +z. On the ground a shooter gives a bullet only the way it walks, in the air its fall or climb too.
+        flies(h, "walking", aimed(h, SUBSONIC, new Vec3(0.5, 0.5, -0.5), true), new Vec3(0.5, 0, -0.5 + 0.65 * ordinary));
+        flies(h, "falling", aimed(h, SUBSONIC, new Vec3(0.5, -0.75, -0.5), false), new Vec3(0.5, -0.75, -0.5 + 0.65 * ordinary));
+        h.succeed();
     }
 
-    /** A bullet of {@code round} (null for an ordinary one), just fired from a revolver held steady and aimed, which throws it hardly off its line. */
-    private static EntityKineticBullet aimed(GameTestHelper h, ResourceLocation round) {
+    /**
+     * A bullet of {@code round} (null for an ordinary one), just fired from a revolver held steady and aimed, which throws it
+     * hardly off its line, by one moving by {@code moving} a tick, on the ground or not.
+     */
+    private static EntityKineticBullet aimed(GameTestHelper h, ResourceLocation round, Vec3 moving, boolean onGround) {
         Shooter s = new Shooter(h, REVOLVER, 0, false);
         s.carry(s.ammo(round, 1));
         s.load(1);
-        s.player.setOnGround(true);
-        ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 1F);
+        steady(s);
+        s.player.setKnownMovement(moving);
+        s.player.setOnGround(onGround);
         s.fire(1);
         h.assertTrue(s.bullets.size() == 1, "the revolver fired " + s.bullets.size() + " bullets");
         EntityKineticBullet bullet = s.bullets.getFirst();
@@ -366,17 +389,31 @@ public final class RoundGameTests {
         minigun.leave();
     }
 
-    /** A slug is one ball of all the shot. */
+    /**
+     * A slug is one ball of all the shot, and flies faster. The pellets of an ordinary shell fly as fast as TaCZ shoots them;
+     * those of a special one each as its round says.
+     */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aSlugIsOneBall(GameTestHelper h) {
         Shooter s = new Shooter(h, "m870", 0, false);
-        s.carry(s.ammo(null, 1), s.ammo(ApocGuns.id("slug"), 1));
-        s.load(2);
+        s.carry(s.ammo(SUBSONIC, 1), s.ammo(null, 1), s.ammo(ApocGuns.id("slug"), 1));
+        s.load(3);
         s.bolt();
+        steady(s);
         h.assertTrue(s.fire(1).equals(List.of("slug")), "a slug came as " + s.bullets.size());
+        near(h, "a slug's speed", speed(s, s.bullets.getFirst()), 1.1F);
+        s.bullets.forEach(EntityKineticBullet::discard);
+        s.bullets.clear();
         s.bolt();
         int shot = s.fire(1).size();
         h.assertTrue(shot > 1, "shot came as " + shot);
+        // Even aimed, the m870 throws each pellet up to 6.4% faster or slower.
+        for (EntityKineticBullet pellet : s.bullets) near(h, "an ordinary pellet's speed", speed(s, pellet), 1, 0.07F);
+        s.bullets.forEach(EntityKineticBullet::discard);
+        s.bullets.clear();
+        s.bolt();
+        h.assertTrue(Set.copyOf(s.fire(1)).equals(Set.of("subsonic")), "a subsonic shell's pellets came as something else");
+        for (EntityKineticBullet pellet : s.bullets) near(h, "a subsonic pellet's speed", speed(s, pellet), 0.65F, 0.07F * 0.65F);
         s.leave();
     }
 
@@ -467,7 +504,35 @@ public final class RoundGameTests {
     }
 
     private static void near(GameTestHelper h, String what, float is, float should) {
-        h.assertTrue(Math.abs(is - should) < 0.01 * Math.max(1, Math.abs(should)), what + " is " + is + ", not " + should);
+        near(h, what, is, should, 0.01F);
+    }
+
+    /** {@code is} is {@code should}, give or take {@code within} (that much of it, if it is over 1). */
+    private static void near(GameTestHelper h, String what, float is, float should, float within) {
+        h.assertTrue(Math.abs(is - should) < within * Math.max(1, Math.abs(should)), what + " is " + is + ", not " + should);
+    }
+
+    /** {@code s} aims, standing: its gun throws a bullet as little off its line as it can. */
+    private static void steady(Shooter s) {
+        s.player.setOnGround(true);
+        ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 1F);
+    }
+
+    /** How fast {@code s}'s gun shoots an ordinary bullet, in blocks a tick: what TaCZ makes of the gun's speed. */
+    private static double ordinarySpeed(Shooter s) {
+        float speed = IGunOperator.fromLivingEntity(s.player).getCacheProperty().getCache(GunProperties.AMMO_SPEED);
+        return speed * AmmoConfig.GLOBAL_BULLET_SPEED_MODIFIER.get() / 20;
+    }
+
+    /** How fast {@code bullet} flies, as a share of an ordinary one out of {@code s}'s gun; {@code s} stands still. */
+    private static float speed(Shooter s, EntityKineticBullet bullet) {
+        return (float) (bullet.getDeltaMovement().length() / ordinarySpeed(s));
+    }
+
+    /** {@code bullet} flies by {@code should} a tick, give or take how little off its line an aimed revolver throws it. */
+    private static void flies(GameTestHelper h, String what, EntityKineticBullet bullet, Vec3 should) {
+        bullet.discard();
+        h.assertTrue(bullet.getDeltaMovement().distanceTo(should) < 0.05, what + ", a subsonic bullet flies by " + bullet.getDeltaMovement() + " a tick, not " + should);
     }
 
     /** A bullet of {@code round}, just fired, and nobody in the way yet. */
