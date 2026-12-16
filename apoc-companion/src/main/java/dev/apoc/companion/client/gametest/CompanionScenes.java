@@ -1,0 +1,221 @@
+package dev.apoc.companion.client.gametest;
+
+import com.mojang.logging.LogUtils;
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.Outfit;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+import net.minecraft.FileUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.screens.AccessibilityOnboardingScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.tutorial.TutorialSteps;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import org.slf4j.Logger;
+
+/**
+ * Development only (not in the jar): companions in a flat world wearing what there is to wear, photographed
+ * ({@code ./gradlew :apoc-companion:runClient -PcompanionScenes}, with {@code -PcompanionWith=apoc-guns} for the 3D
+ * armour). Left to right: the field outfit bare, the shop outfit bare, vanilla iron armour, apoc-guns' armour (if it is
+ * there), apoc-gear's rig, backpack, mask and goggles over a helmet and trousers, and a heavy set. Pictures go to
+ * {@code screenshots/apoc-companion_<shot>.png}; the client quits after the last.
+ */
+@EventBusSubscriber(modid = ApocCompanion.MODID, value = Dist.CLIENT)
+public final class CompanionScenes {
+    private static final Logger LOG = LogUtils.getLogger();
+    private static final boolean ENABLED = System.getProperty("apoc.companion.scenes") != null;
+    private static final Minecraft MC = Minecraft.getInstance();
+    private static final double GROUND = -60;
+    private static final double SPACING = 3.0;
+    /** The camera's height over the ground (her middle), and how far off it stands. */
+    private static final double EYE = 0.85, OFF = 1.9;
+
+    /** A picture: where the camera stands and looks, and what to do first. */
+    private record Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before) {}
+
+    private static final List<Shot> SHOTS = new ArrayList<>();
+    private static final List<Integer> ROW = new ArrayList<>();
+    private static int stage = -3, ticks;
+
+    private CompanionScenes() {}
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post event) {
+        if (!ENABLED) return;
+        ticks++;
+        switch (stage) {
+            case -3 -> {
+                if (MC.screen instanceof AccessibilityOnboardingScreen) {
+                    MC.options.onboardAccessibility = false;
+                    MC.options.save();
+                    MC.setScreen(new TitleScreen());
+                } else if (MC.screen instanceof TitleScreen) {
+                    MC.getLanguageManager().setSelected("zh_cn");
+                    MC.reloadResourcePacks();
+                    next(-2);
+                }
+            }
+            case -2 -> {
+                if (ticks < 5 || MC.getOverlay() != null || !(MC.screen instanceof TitleScreen)) return;
+                MC.getWindow().setWindowed(1280, 800);
+                MC.options.guiScale().set(3);
+                MC.resizeDisplay();
+                createWorld();
+                next(-1);
+            }
+            case -1 -> {
+                if (MC.player == null || MC.getSingleplayerServer() == null) return;
+                MC.getTutorial().setStep(TutorialSteps.NONE);
+                MC.options.pauseOnLostFocus = false;
+                MC.options.hideGui = true;
+                onServer(CompanionScenes::setUp);
+                next(0);
+            }
+            default -> {
+                if (stage >= SHOTS.size()) {
+                    if (ticks > 20) MC.stop();
+                    return;
+                }
+                Shot shot = SHOTS.get(stage);
+                if (ticks == 1) {
+                    if (shot.name().equals("screen")) MC.options.hideGui = false;
+                    onServer(p -> {
+                        // A spectator, so the camera may stand lower than a player's eyes over the ground.
+                        p.setGameMode(shot.name().equals("screen") ? GameType.CREATIVE : GameType.SPECTATOR);
+                        p.getAbilities().flying = true;
+                        p.onUpdateAbilities();
+                        p.teleportTo(p.serverLevel(), shot.x(), shot.y() - p.getEyeHeight(), shot.z(), shot.yaw(), shot.pitch());
+                        shot.before().accept(p);
+                    });
+                }
+                if (ticks < (stage == 0 ? 100 : 40)) return;
+                Screenshot.grab(MC.gameDirectory, "apoc-companion_" + shot.name() + ".png", MC.getMainRenderTarget(), m -> LOG.info("apoc-companion scenes: {}", m.getString()));
+                if (MC.screen != null && MC.player != null) MC.player.closeContainer();
+                next(stage + 1);
+            }
+        }
+    }
+
+    private static void next(int s) {
+        stage = s;
+        ticks = 0;
+    }
+
+    private static void onServer(Consumer<ServerPlayer> task) {
+        MinecraftServer server = MC.getSingleplayerServer();
+        if (server == null || MC.player == null) return;
+        server.execute(() -> {
+            ServerPlayer player = server.getPlayerList().getPlayer(MC.player.getUUID());
+            if (player != null) task.accept(player);
+        });
+    }
+
+    /** The row of companions, and the shots of them. */
+    private static void setUp(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        List<Map<Object, String>> outfits = List.of(
+                Map.of(),
+                Map.of("outfit", "shop"),
+                Map.of(EquipmentSlot.HEAD, "minecraft:iron_helmet", EquipmentSlot.CHEST, "minecraft:iron_chestplate",
+                        EquipmentSlot.LEGS, "minecraft:iron_leggings", EquipmentSlot.FEET, "minecraft:iron_boots", EquipmentSlot.MAINHAND, "minecraft:iron_sword"),
+                Map.of(EquipmentSlot.HEAD, "apoc_guns:6b47_helmet", EquipmentSlot.CHEST, "apoc_guns:plate_carrier",
+                        EquipmentSlot.LEGS, "apoc_guns:combat_pants_black", EquipmentSlot.FEET, "apoc_guns:combat_boots_black"),
+                Map.of(EquipmentSlot.HEAD, "apoc_guns:steel_helmet", EquipmentSlot.LEGS, "apoc_guns:gorka_pants", EquipmentSlot.FEET, "apoc_guns:jungle_boots",
+                        GearSlot.RIG, "apoc_gear:d3crm_rig", GearSlot.BACKPACK, "apoc_gear:hiking_pack", GearSlot.FACE, "apoc_gear:half_respirator",
+                        GearSlot.EYES, "apoc_gear:tactical_goggles"),
+                Map.of(EquipmentSlot.HEAD, "apoc_guns:maska_helmet", EquipmentSlot.CHEST, "apoc_guns:heavy_armor",
+                        EquipmentSlot.LEGS, "apoc_guns:juggernaut_plate_pants", EquipmentSlot.FEET, "apoc_guns:juggernaut_plate_boots",
+                        GearSlot.RIG, "apoc_gear:alpha_rig"),
+                Map.of(EquipmentSlot.HEAD, "apoc_guns:ushanka_hat", EquipmentSlot.CHEST, "apoc_guns:ghillie_snow_jacket",
+                        EquipmentSlot.LEGS, "apoc_guns:ghillie_snow_pants", EquipmentSlot.FEET, "apoc_guns:ghillie_snow_boots"));
+        double start = -(outfits.size() - 1) * SPACING / 2;
+        for (int i = 0; i < outfits.size(); i++) {
+            CompanionEntity c = ApocCompanion.COMPANION.get().create(level);
+            if (c == null) continue;
+            double x = start + i * SPACING;
+            c.moveTo(x, GROUND, 0, 180, 0);
+            c.setYHeadRot(180);
+            c.setYBodyRot(180);
+            c.setNoAi(true);
+            for (Map.Entry<Object, String> e : outfits.get(i).entrySet()) {
+                if (e.getKey().equals("outfit")) {
+                    c.setOutfit(Outfit.byName(e.getValue()));
+                    continue;
+                }
+                Item item = BuiltInRegistries.ITEM.getOptional(ResourceLocation.parse(e.getValue())).orElse(null);
+                if (item == null) {
+                    LOG.info("apoc-companion scenes: no {} here", e.getValue());
+                    continue;
+                }
+                if (e.getKey() instanceof EquipmentSlot slot) c.setItemSlot(slot, new ItemStack(item));
+                else if (e.getKey() instanceof GearSlot slot) Gear.of(c).set(slot, new ItemStack(item));
+            }
+            level.addFreshEntity(c);
+            ROW.add(c.getId());
+        }
+        double width = (outfits.size() - 1) * SPACING;
+        SHOTS.add(new Shot("row_front", 0, GROUND + 1.2, -width * 0.62 - 2, 0, 8, p -> {}));
+        SHOTS.add(new Shot("row_back", 0, GROUND + 1.2, width * 0.62 + 2, 180, 8, p -> {}));
+        for (int i = 0; i < outfits.size(); i++) {
+            double x = start + i * SPACING;
+            SHOTS.add(new Shot("front_" + i, x, GROUND + EYE, -OFF, 0, 0, p -> {}));
+            SHOTS.add(new Shot("side_" + i, x + OFF, GROUND + EYE, 0, 90, 0, p -> {}));
+            SHOTS.add(new Shot("back_" + i, x, GROUND + EYE, OFF, 180, 0, p -> {}));
+            SHOTS.add(new Shot("head_" + i, x + 0.45, GROUND + 1.35, -0.95, 25, 5, p -> {}));
+        }
+        int dressed = Math.min(4, outfits.size() - 1);
+        double dx = start + dressed * SPACING;
+        SHOTS.add(new Shot("screen", dx, GROUND + 1.62, -1.6, 0, 20, p -> {
+            if (p.serverLevel().getEntity(ROW.get(dressed)) instanceof CompanionEntity c) c.interact(p, InteractionHand.MAIN_HAND);
+        }));
+    }
+
+    private static void createWorld() {
+        Path saves = MC.getLevelSource().getBaseDir();
+        String name;
+        try {
+            name = FileUtil.findAvailableName(saves, "apoc-companion", "");
+        } catch (IOException e) {
+            throw new IllegalStateException("no folder for the scene world in " + saves, e);
+        }
+        GameRules rules = new GameRules();
+        rules.getRule(GameRules.RULE_DAYLIGHT).set(false, null);
+        rules.getRule(GameRules.RULE_WEATHER_CYCLE).set(false, null);
+        rules.getRule(GameRules.RULE_DOMOBSPAWNING).set(false, null);
+        LevelSettings settings = new LevelSettings(name, GameType.CREATIVE, false, Difficulty.PEACEFUL, true, rules, WorldDataConfiguration.DEFAULT);
+        ResourceKey<WorldPreset> preset = WorldPresets.FLAT;
+        MC.createWorldOpenFlows().createFreshLevel(name, settings, new WorldOptions(1L, false, false),
+                access -> access.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value().createWorldDimensions(),
+                new TitleScreen());
+    }
+}

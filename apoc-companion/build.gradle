@@ -1,0 +1,47 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+// Everything the mods share is in gradle/apoc-mod.gradle; this mod's own properties are in gradle.properties beside it.
+apply from: rootProject.file('gradle/apoc-mod.gradle')
+
+// The one gameplay mod allowed to use another apoc mod's classes (the lead's decision, 2026-12-16): apoc-gear's slots
+// and models. apoc-gear is one of its mods in every run, GameTests included.
+evaluationDependsOn(':apoc-gear')
+dependencies {
+    implementation project(':apoc-gear')
+}
+neoForge {
+    mods {
+        create('apoc_gear') { sourceSet(project(':apoc-gear').sourceSets.main) }
+    }
+}
+
+// -PcompanionWith=apoc-medical,apoc-guns: those mods in the client run too (apoc-guns brings Timeless and Classics Zero),
+// to try her health screen and the 3D armour on her. -PcompanionScenes: the client photographs her and quits (see
+// dev.apoc.companion.client.gametest.CompanionScenes).
+List<String> with = (project.findProperty('companionWith') ?: '').toString().split(',')*.trim().findAll { it }
+with.each { evaluationDependsOn(":${it}") }
+if (with.contains('apoc-guns')) {
+    repositories {
+        exclusiveContent {
+            forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+            filter { includeGroup 'maven.modrinth' }
+        }
+    }
+    dependencies { runtimeOnly 'maven.modrinth:timeless-and-classics-zero:ynVt8gti' }
+}
+dependencies {
+    with.each { runtimeOnly project(":${it}") }
+}
+neoForge {
+    mods {
+        with.each { String name -> create(project(":${name}").property('mod_id').toString()) { sourceSet(project(":${name}").sourceSets.main) } }
+    }
+    runs {
+        client {
+            if (project.hasProperty('companionScenes')) systemProperty 'apoc.companion.scenes', (project.property('companionScenes') ?: 'all').toString()
+        }
+    }
+}
