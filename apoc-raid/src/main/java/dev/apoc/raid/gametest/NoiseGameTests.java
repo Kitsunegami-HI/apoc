@@ -101,10 +101,10 @@ public final class NoiseGameTests {
     }
 
     /**
-     * A quieter round's shot is heard less far, as lib's {@link GunshotLoudness} says it was (here a stand-in for apoc-guns:
-     * a subsonic round, half), silenced or not; once a second like any other, so a quiet one right after an ordinary one is
-     * not heard again, and an ordinary one right after a quiet one is, at once. The gun mods' compat passes on only that a
-     * shot went off, and whether silenced: {@link Gunshots} asks how loud it was.
+     * A quieter round's shot out of one of TaCZ's guns is heard less far, as lib's {@link GunshotLoudness} says it was (here a
+     * stand-in for apoc-guns: a subsonic round, half), silenced or not; once a second like any other, so a quiet one right
+     * after an ordinary one is not heard again, and an ordinary one right after a quiet one is, at once. TaCZ's compat passes
+     * on that a shot went off, and whether silenced, to {@link Gunshots#ofRound}, which asks how loud it was.
      */
     @GameTest(template = EMPTY)
     public static void aQuieterRoundIsHeardLessFar(GameTestHelper h) {
@@ -113,17 +113,40 @@ public final class NoiseGameTests {
         float silenced = (float) RaidConfig.noise().silencedGunshot();
         try {
             StandInLoudness.set(player, 0.5);
-            Gunshots.shot(player, false, 1000);
-            Gunshots.shot(player, false, 1005);
+            Gunshots.ofRound(player, false, 1000);
+            Gunshots.ofRound(player, false, 1005);
             h.assertTrue(GunModTests.heard(player).equals(List.of(loud / 2)), "subsonic fire was heard as " + GunModTests.heard(player));
             StandInLoudness.set(player, 1);
-            Gunshots.shot(player, false, 1010);
+            Gunshots.ofRound(player, false, 1010);
             h.assertTrue(GunModTests.heard(player).equals(List.of(loud / 2, loud)), "an ordinary round right after was heard as " + GunModTests.heard(player));
             StandInLoudness.set(player, 0.5);
-            Gunshots.shot(player, false, 1015);
+            Gunshots.ofRound(player, false, 1015);
             h.assertTrue(GunModTests.heard(player).equals(List.of(loud / 2, loud)), "a subsonic one right after an ordinary one: " + GunModTests.heard(player));
-            Gunshots.shot(player, true, 1031);
+            Gunshots.ofRound(player, true, 1031);
             h.assertTrue(GunModTests.heard(player).equals(List.of(loud / 2, loud, silenced / 2)), "a second on, silenced: " + GunModTests.heard(player));
+        } finally {
+            StandInLoudness.clear(player);
+            leave(h, player);
+        }
+        h.succeed();
+    }
+
+    /**
+     * Other gun mods' shots ({@link Gunshots#shot}, as Superb Warfare's compat passes them on) do not ask how loud their round
+     * was: apoc-guns tells TaCZ's shots alone, by shooter and tick, and one of theirs in the same tick as a subsonic one of
+     * TaCZ's would be told as it. Here the stand-in says half, and they are heard as loud as ever.
+     */
+    @GameTest(template = EMPTY)
+    public static void otherGunModsShotsAreOrdinary(GameTestHelper h) {
+        ServerPlayer player = playerAt(h, new Vec3(1.5, 1, 1.5));
+        float loud = (float) RaidConfig.noise().gunshot();
+        float silenced = (float) RaidConfig.noise().silencedGunshot();
+        try {
+            StandInLoudness.set(player, 0.5);
+            Gunshots.shot(player, false, 1000);
+            h.assertTrue(GunModTests.heard(player).equals(List.of(loud)), "a shot was heard as " + GunModTests.heard(player));
+            Gunshots.shot(player, true, 1020);
+            h.assertTrue(GunModTests.heard(player).equals(List.of(loud, silenced)), "a second on, silenced: " + GunModTests.heard(player));
         } finally {
             StandInLoudness.clear(player);
             leave(h, player);

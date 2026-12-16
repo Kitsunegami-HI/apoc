@@ -18,9 +18,9 @@ public final class TaczCompat {
         GunMods.loot("tacz", new TaczLoot());
     }
 
-    /** After each shot, however many pellets. */
+    /** After each shot, however many pellets: as loud as its round. */
     private static void onShot(GunFirePostEvent event) {
-        if (event.getLogicalSide().isServer()) Gunshots.shot(event.getShooter(), silenced(event.getShooter()));
+        if (event.getLogicalSide().isServer()) Gunshots.ofRound(event.getShooter(), silenced(event.getShooter()));
     }
 
     /** Whether the gun {@code shooter} holds is silenced, as TaCZ itself keeps it for its sounds: how far one is heard, and that. */
