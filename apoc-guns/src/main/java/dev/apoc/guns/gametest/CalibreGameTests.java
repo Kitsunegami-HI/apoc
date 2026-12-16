@@ -72,8 +72,13 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.animal.allay.Allay;
+import net.minecraft.world.entity.animal.horse.Donkey;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.MinecartHopper;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickAction;
@@ -83,6 +88,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.CommonHooks;
@@ -463,6 +469,58 @@ public final class CalibreGameTests {
     }
 
     /**
+     * Such a stack (50 of a pack's 12 gauge, of which 64 made a stack; 36 of TaCZ's do) is cut to a stack where vanilla puts
+     * it into a container of its own ({@link SimpleContainer}): out of a save, into a player's ender chest, a donkey's chest
+     * and what an allay carries; and off the ground, into a hopper and a hopper minecart. The rest is gone. Out of the same
+     * save, the player's inventory and a chest keep all of it.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void someContainersKeepAStacksWorth(GameTestHelper h) {
+        int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
+        HolderLookup.Provider registries = h.getLevel().registryAccess();
+        ListTag save = new ListTag();
+        save.add(pack(50).save(registries, new CompoundTag()));
+        save.getCompound(0).putByte("Slot", (byte) 0);
+        CompoundTag items = new CompoundTag();
+        items.put("Items", save);
+
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "keeper"));
+        player.getInventory().load(save);
+        player.getEnderChestInventory().fromTag(save, registries);
+        BlockPos at = new BlockPos(1, 1, 1);
+        h.setBlock(at, Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(at);
+        chest.loadWithComponents(items, registries);
+        Donkey donkey = Objects.requireNonNull(EntityType.DONKEY.create(h.getLevel()));
+        CompoundTag chested = items.copy();
+        chested.putBoolean("ChestedHorse", true);
+        donkey.readAdditionalSaveData(chested);
+        Allay allay = Objects.requireNonNull(EntityType.ALLAY.create(h.getLevel()));
+        CompoundTag carried = new CompoundTag();
+        carried.put("Inventory", save);
+        allay.readAdditionalSaveData(carried);
+        kept(h, "the inventory", player.getInventory().getItem(0), 50);
+        kept(h, "the chest", chest.getItem(0), 50);
+        kept(h, "the ender chest", player.getEnderChestInventory().getItem(0), most);
+        kept(h, "the donkey's chest", donkey.getSlot(500).get(), most);
+        kept(h, "the allay", allay.getInventory().getItem(0), most);
+
+        BlockPos under = new BlockPos(3, 1, 1);
+        h.setBlock(under, Blocks.HOPPER);
+        HopperBlockEntity hopper = h.getBlockEntity(under);
+        Vec3 above = h.absoluteVec(Vec3.atCenterOf(under.above()));
+        ItemEntity dropped = new ItemEntity(h.getLevel(), above.x, above.y, above.z, oversized(h, 50));
+        HopperBlockEntity.addItem(hopper, dropped);
+        MinecartHopper cart = new MinecartHopper(h.getLevel(), above.x, above.y, above.z);
+        ItemEntity alsoDropped = new ItemEntity(h.getLevel(), above.x, above.y, above.z, oversized(h, 50));
+        HopperBlockEntity.addItem(cart, alsoDropped);
+        kept(h, "the hopper", hopper.getItem(0), most);
+        kept(h, "the hopper minecart", cart.getItem(0), most);
+        h.assertTrue(dropped.isRemoved() && alsoDropped.isRemoved(), "on the ground there is left " + dropped.getItem() + " and " + alsoDropped.getItem());
+        h.succeed();
+    }
+
+    /**
      * A magazine of folded ammunition is one of the calibre's for its kind of gun, with what is in it in the same order: as big
      * as it was if that size of the calibre's holds them, else the smallest that does, or the biggest there is. TaCZ's 9 mm
      * pistol magazines hold 17, 20 and 30.
@@ -748,9 +806,19 @@ public final class CalibreGameTests {
 
     /** {@code count} of folded 12 gauge, a stack of a pack's, out of a save: TaCZ's 12 gauge, of which fewer make a stack. */
     private static ItemStack oversized(GameTestHelper h, int count) {
+        return saved(h, pack(count));
+    }
+
+    /** {@code count} of folded 12 gauge as a pack's are saved, of which 64 make a stack: not read or copied since. */
+    private static ItemStack pack(int count) {
         ItemStack old = AmmoItemBuilder.create().setId(TWELVE).setCount(count).build();
         old.set(DataComponents.MAX_STACK_SIZE, 64);
-        return saved(h, old);
+        return old;
+    }
+
+    /** {@code stack}, which is in {@code where}, is {@code count} of TaCZ's 12 gauge. */
+    private static void kept(GameTestHelper h, String where, ItemStack stack, int count) {
+        h.assertTrue(stack.getItem() instanceof IAmmo && ammo(stack).equals(TACZ_TWELVE) && stack.getCount() == count, where + " has " + stack + ", " + stack.getComponentsPatch() + ", not " + count);
     }
 
     private static ResourceLocation tacz(String path) {
