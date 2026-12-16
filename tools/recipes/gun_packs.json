@@ -22,7 +22,7 @@
       "bluearchivejp:mikasmg", "bluearchivejp:rb31_miyako", "bluearchivejp:ayane_229", "bluearchivejp:iroha_38", "bluearchivejp:nagisa_ppk", "bluearchivejp:wf465_mod_s"
     ],
     "loose": ["rainforest:56", "ww2:c96", "ww2:kar98k", "ww2:mosin*", "ww2:m1garand", "ww2:auto5", "eft:mp133", "eft:mp153", "eft:rsh12", "eft:m9130*", "lrl:db_long_super"],
-    "kind": {"dmr": ["rainforest:frf2", "bluearchivejp:makoto2000"]}
+    "kind": {"dmr": ["rainforest:frf2", "bluearchivejp:makoto2000", "bluearchivejp:aru_psg", "bluearchivejp:midori_g3"]}
   },
   "like": {
     "lrl:ai_awp*": "tacz:ai_awp", "lrl:m700*": "tacz:m700", "lrl:ak12*": "tacz:ak12", "lrl:ak200*": "tacz:ak12", "lrl:ak47*": "tacz:ak47", "lrl:ash12*": "lradd:ash12", "lrl:aug*": "tacz:aug", "lrl:hk416d*": "tacz:hk416d", "lrl:m16a4*": "tacz:m16a4",
@@ -31,7 +31,24 @@
     "lrl:mp7*": "tacz:hk_mp7a1", "lrl:p90*": "tacz:p90", "lrl:pp19*": "lradd:pp19", "lrl:ump45*": "tacz:ump45", "lrl:vector45*": "tacz:vector45",
     "eft:aks74um": "eft:aks74un", "bluearchivejp:eoh_shield": "bluearchivejp:eoh", "bluearchivejp:wf465_mod_s": "bluearchivejp:wf465", "ww2:mosin*": "ww2:mosin38", "ww2:*": "ww2:mp40", "lradd:*": "lradd:mk47", "rainforest:*": "rainforest:vz64"
   },
-  "sizes": {"eft:545x39_hp rifle": [30, 45, 60], "eft:762x39_hp rifle": [30, 40, 50], "eft:556x45_warmage rifle": [30, 45, 60]},
+  "sizes": {},
+  "sizes_before": {"eft:545x39_hp rifle": [30, 45, 60], "eft:762x39_hp rifle": [30, 40, 50], "eft:556x45_warmage rifle": [30, 45, 60]},
   "rounds": {"lradd:arrow": 0.5, "lradd:nail": 0.2},
-  "big_bore": ["eft:127x99_hp", "eft:127x54_sts130pt", "eft:eft_m382", "bluearchivejp:eimi_sr_ammo", "bluearchivejp:hiyori_ammo", "bluearchivejp:ml139"]
+  "big_bore": ["bluearchivejp:eimi_sr_ammo", "bluearchivejp:hiyori_ammo", "bluearchivejp:ml139"],
+  "penetration": {
+    "eft:9x39_fmj": 30, "eft:127x55_ps12a": 40, "eft:9x21_sp12": 25, "eft:366_tkm_fmj": 30, "eft:2070_75": 4, "eft:22lr": 10, "ww2:762x33": 22, "ww2:792x33": 30,
+    "bluearchivejp:38ammo": 45, "bluearchivejp:99ammo": 50, "bluearchivejp:380t": 12, "bluearchivejp:hiyori_ammo": 80, "bluearchivejp:ml139": 80
+  },
+  "colours": {
+    "eft:9x39_fmj": "#6B7F2A", "eft:127x55_ps12a": "#E0C030", "eft:9x21_sp12": "#F2D4A0", "eft:366_tkm_fmj": "#B0503A", "eft:2070_75": "#7FD6E8", "eft:22lr": "#C8A0E8",
+    "ww2:762x33": "#5E7C9A", "ww2:792x33": "#A04070", "bluearchivejp:38ammo": "#E8E070", "bluearchivejp:99ammo": "#606030", "bluearchivejp:380t": "#F0A0A0"
+  },
+  "not_rounds": [
+    "bluearchivejp:eoh_s_ammo", "bluearchivejp:gs_rocket", "bluearchivejp:misaki_missile", "bluearchivejp:al1s_ammo", "bluearchivejp:al1s_ar_ammo", "bluearchivejp:eimi_sr_ammo",
+    "bluearchivejp:toki_hg_ammo", "bluearchivejp:mine_aed_battery", "bluearchivejp:fuel", "bluearchivejp:gasolene", "bluearchivejp:ayane_ex", "bluearchivejp:miyako_ex",
+    "bluearchivejp:nagisa118_ex", "bluearchivejp:shiroko_missile", "bluearchivejp:ba_ticket", "bluearchivejp:divine_fragment", "lradd:2mm_ec", "lradd:fusion_cell", "lradd:arrow",
+    "lradd:nail", "lradd:flintlock_bullet"
+  ],
+  "except": {"apoc_guns:subsonic": ["eft:2070_75", "bluearchivejp:hiyori_ammo", "bluearchivejp:ml139", "bluearchivejp:380t", "eft:9x39_fmj", "eft:127x55_ps12a"]},
+  "made_in": {"apoc_guns:slug": ["eft:2070_75"]}
 }
