@@ -164,14 +164,14 @@ public final class ScreenGameTests {
     }
 
     /** A player whose connection takes the packet, as a real client's does. */
-    private static ServerPlayer listening(GameTestHelper h) {
+    static ServerPlayer listening(GameTestHelper h) {
         ServerPlayer p = survivor(h);
         ChannelAttributes.getOrCreateAdHocChannels(p.connection.getConnection()).add(BodyWatch.Seen.TYPE.id());
         return p;
     }
 
     /** The bodies {@code player}'s client was sent since the last call. */
-    private static List<BodyWatch.Seen> seen(ServerPlayer player) {
+    static List<BodyWatch.Seen> seen(ServerPlayer player) {
         EmbeddedChannel channel = (EmbeddedChannel) player.connection.getConnection().channel();
         List<BodyWatch.Seen> out = new ArrayList<>();
         for (Object m; (m = channel.readOutbound()) != null; ) {

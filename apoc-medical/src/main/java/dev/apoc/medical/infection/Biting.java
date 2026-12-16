@@ -6,6 +6,7 @@ import dev.apoc.medical.MedicalConfig;
 import dev.apoc.medical.Subsystem;
 import dev.apoc.medical.body.Bodies;
 import dev.apoc.medical.body.Body;
+import dev.apoc.medical.damage.DamagePipeline;
 import java.util.function.Supplier;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.resources.ResourceKey;
@@ -30,8 +31,8 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 /**
  * The infection's last minute ({@link Infection#LAST}; decision 57): with an empty hand the player bites whoever they
- * strike, and lives a while longer for each bite. Whoever is bitten is infected. An animal or a companion, which has
- * no body of its own here, dies of it in the end.
+ * strike, and lives a while longer for each bite. Whoever is bitten is infected. An animal or a companion dies of it in
+ * the end; one with a body ({@link Bodies#has}) dies outright then, not downed.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Biting {
@@ -77,7 +78,9 @@ public final class Biting {
     static void tick(EntityTickEvent.Post event) {
         if (event.getEntity().tickCount % 20 != 0 || !(event.getEntity() instanceof LivingEntity bitten) || !(bitten.level() instanceof ServerLevel level)) return;
         if (!bitten.hasData(DIES_AT) || !bitten.isAlive() || !Subsystem.INFECTION.on()) return;
-        if (level.getGameTime() >= bitten.getData(DIES_AT)) bitten.hurt(Infection.source(bitten), Float.MAX_VALUE);
+        if (level.getGameTime() < bitten.getData(DIES_AT)) return;
+        if (Bodies.has(bitten)) DamagePipeline.kill(bitten, Infection.source(bitten));
+        else bitten.hurt(Infection.source(bitten), Float.MAX_VALUE);
     }
 
     /** Ash off someone in their last minute, for all to see. */

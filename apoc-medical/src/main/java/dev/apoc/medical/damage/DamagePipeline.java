@@ -20,6 +20,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -33,8 +35,8 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 /**
  * The three ways into a player's health, all apoc-medical's (design doc, medical, principle 2): damage, healing and
  * death. Damage and healing are booked into the body first; vanilla is then told the change that brings its health to
- * what the body shows as, so absorption, the combat tracker and kill credit work as they always do. Players only, for
- * now; other entities stay vanilla.
+ * what the body shows as, so absorption, the combat tracker and kill credit work as they always do. Players, and the
+ * non-players with a body ({@link Bodies#has}) the same way; other entities stay vanilla.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class DamagePipeline {
@@ -43,8 +45,8 @@ public final class DamagePipeline {
 
     /** A death apoc-medical decided, overturned by another mod (see {@link #overturned}). */
     public static final ResourceLocation OVERTURNED = ApocMedical.id("death_overturned");
-    /** Players whose damage this time raises their health (downed from under the downed health): written in Post. */
-    private static final Set<ServerPlayer> RISING = Collections.newSetFromMap(new WeakHashMap<>());
+    /** Those whose damage this time raises their health (downed from under the downed health): written in Post. */
+    private static final Set<LivingEntity> RISING = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<>()));
 
     private DamagePipeline() {}
 
@@ -58,7 +60,8 @@ public final class DamagePipeline {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onDamage(LivingDamageEvent.Pre event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (!bodied(player)) return;
         float damage = event.getNewDamage();
         if (!(damage > 0)) return;
         Body body = Reconciler.settle(player);
@@ -71,7 +74,7 @@ public final class DamagePipeline {
             if (before - toBody <= 0) body.setFatal(true);
         } else {
             Hits.Hit hit = Hits.of(player, event.getContainer());
-            Infection.exposed(player, body, source, hit);
+            if (player instanceof ServerPlayer p) Infection.exposed(p, body, source, hit);
             book(player, body, source, hit.shares(), toBody);
         }
         float after = body.health();
@@ -82,7 +85,7 @@ public final class DamagePipeline {
             // Vanilla records nothing when health does not drop (a limb hit, any hit on a downed player); keep the
             // combat record and the hunger cost as they would be.
             player.getCombatTracker().recordDamage(source, toBody);
-            player.causeFoodExhaustion(source.getFoodExhaustion());
+            if (player instanceof Player p) p.causeFoodExhaustion(source.getFoodExhaustion());
         }
     }
 
@@ -107,7 +110,7 @@ public final class DamagePipeline {
      *
      * Does not write vanilla health; the caller does.
      */
-    public static void book(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
+    public static void book(LivingEntity player, Body body, DamageSource source, float[] shares, float amount) {
         if (!(amount > 0)) return;
         boolean wasDowned = body.downed();
         boolean wasOut = body.unconscious();
@@ -122,7 +125,7 @@ public final class DamagePipeline {
         float toChest = Subsystem.PARTS.on() || wasDowned ? body.hit(shares, amount, MedicalConfig.limbOverflow(), MedicalConfig.abdomenOverflow())
                 : hitWhole(body, amount);
         float[] sameShot = Gunfire.already(player, source, perPart);
-        if (!player.isCreative() && !player.isSpectator()) Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
+        if (!(player instanceof Player p && (p.isCreative() || p.isSpectator()))) Injuries.inflict(body, source, sameShot, perPart, player.getRandom());
         if (body.dead() && (wasDowned || wasLethal || !Subsystem.DOWNED.on())) return;
         boolean direct = source.is(MedicalTags.DIRECT_DEATH);
         boolean lingering = source.is(MedicalTags.LINGERING);
@@ -154,9 +157,9 @@ public final class DamagePipeline {
 
     /**
      * Damage apoc-medical deals itself, past vanilla's hurt (bleeding): booked like any hit, then vanilla health is
-     * written to match. When it kills, the player dies by {@code source} through {@link #kill}.
+     * written to match. When it kills, the entity dies by {@code source} through {@link #kill}.
      */
-    public static void hurtDirectly(ServerPlayer player, Body body, DamageSource source, float[] shares, float amount) {
+    public static void hurtDirectly(LivingEntity player, Body body, DamageSource source, float[] shares, float amount) {
         if (!(amount > 0) || player.isDeadOrDying()) return;
         book(player, body, source, shares, amount);
         if (body.dead()) {
@@ -166,8 +169,8 @@ public final class DamagePipeline {
         Bodies.apply(player, body);
     }
 
-    /** Players whose death apoc-medical has decided and is carrying out, with the damage it is killing them by. */
-    private static final Map<ServerPlayer, DamageSource> KILLING = Collections.synchronizedMap(new WeakHashMap<>());
+    /** Those whose death apoc-medical has decided and is carrying out, with the damage it is killing them by. */
+    private static final Map<LivingEntity, DamageSource> KILLING = Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Kills a player whose body apoc-medical has decided is dead, through vanilla's hurt so the death goes the usual way
@@ -175,23 +178,23 @@ public final class DamagePipeline {
      * every tick until it lands, the player is gone, or the body is alive again (a totem); meanwhile the reconciliation
      * leaves the body alone ({@link #killing}).
      */
-    public static void kill(ServerPlayer player, DamageSource source) {
+    public static void kill(LivingEntity player, DamageSource source) {
         killLater(player, source);
         strike(player);
     }
 
-    /** As {@link #kill}, from the next tick on (for a player still joining a level). */
-    static void killLater(ServerPlayer player, DamageSource source) {
+    /** As {@link #kill}, from the next tick on (for one still joining a level). */
+    static void killLater(LivingEntity player, DamageSource source) {
         Bodies.of(player).setFatal(true);
         KILLING.put(player, source);
     }
 
-    /** Whether apoc-medical is killing the player ({@link #kill}). */
-    public static boolean killing(ServerPlayer player) {
+    /** Whether apoc-medical is killing the entity ({@link #kill}). */
+    public static boolean killing(LivingEntity player) {
         return KILLING.containsKey(player);
     }
 
-    private static void strike(ServerPlayer player) {
+    private static void strike(LivingEntity player) {
         DamageSource source = KILLING.get(player);
         if (source == null) return;
         Body body = Bodies.peek(player);
@@ -208,11 +211,11 @@ public final class DamagePipeline {
     /** Blows that were refused, tried again. */
     @SubscribeEvent
     static void strikeAgain(ServerTickEvent.Post event) {
-        ServerPlayer[] pending;
+        LivingEntity[] pending;
         synchronized (KILLING) {
-            pending = KILLING.keySet().toArray(ServerPlayer[]::new);
+            pending = KILLING.keySet().toArray(LivingEntity[]::new);
         }
-        for (ServerPlayer player : pending) strike(player);
+        for (LivingEntity player : pending) strike(player);
     }
 
     /**
@@ -222,8 +225,8 @@ public final class DamagePipeline {
      * ahead anyway; otherwise it stands as a totem's would, the head and chest back to at least a point each and the body
      * fitted to the health the player was left with, no part past its cap. Called from the reconciliation, which finds such a player.
      */
-    static void overturned(ServerPlayer player, Body body) {
-        ViolationLog.record(OVERTURNED, "{} was given back {} health after apoc-medical decided they were dead", player.getScoreboardName(), player.getHealth());
+    static void overturned(LivingEntity player, Body body) {
+        ViolationLog.record(OVERTURNED, "{} was given back {} health after apoc-medical decided they were dead", Reconciler.who(player), player.getHealth());
         if (deathsStand()) {
             kill(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Downed.BLEED_OUT)));
             return;
@@ -246,10 +249,11 @@ public final class DamagePipeline {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
     static void deathCancelled(LivingDeathEvent event) {
-        if (!event.isCanceled() || !(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (!event.isCanceled() || !bodied(player)) return;
         Body body = Bodies.peek(player);
         if (body == null || !body.dead() || !deathsStand()) return;
-        ViolationLog.record(OVERTURNED, "{}: the death apoc-medical decided was cancelled by another mod; went ahead (disableTotems)", player.getScoreboardName());
+        ViolationLog.record(OVERTURNED, "{}: the death apoc-medical decided was cancelled by another mod; went ahead (disableTotems)", Reconciler.who(player));
         event.setCanceled(false);
         HealthWrites.asMedical(() -> player.setHealth(0));
     }
@@ -260,7 +264,8 @@ public final class DamagePipeline {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void afterDamage(LivingDamageEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (!bodied(player)) return;
         boolean rising = RISING.remove(player);
         Body body = Bodies.peek(player);
         if (body != null && (rising || Math.abs(player.getHealth() - body.health()) <= Bodies.EPSILON)) Bodies.apply(player, body);
@@ -269,7 +274,8 @@ public final class DamagePipeline {
     /** Heals go to the parts, each in proportion to what it is missing; vanilla adds what the body's health rose by. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void onHeal(LivingHealEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || player.getHealth() <= 0) return;
+        LivingEntity player = event.getEntity();
+        if (!bodied(player) || player.getHealth() <= 0) return;
         float amount = event.getAmount();
         if (!(amount > 0)) return;
         Body body = Reconciler.settle(player);
@@ -283,26 +289,28 @@ public final class DamagePipeline {
     /**
      * A death goes ahead if apoc-medical decided it (the head gave out) or the damage is {@code #apoc_medical:passthrough}
      * ({@code /kill}, falling out of the world). Any other death was decided elsewhere, past the body: it is cancelled
-     * and the player is downed instead ({@link Subsystem#DOWNED} off: it goes ahead too). Highest priority, so nobody acts on a death that is not happening.
+     * and the entity is downed instead ({@link Subsystem#DOWNED} off: it goes ahead too). Highest priority, so nobody acts on a death that is not happening.
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     static void onDeath(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (!bodied(player)) return;
         DamageSource source = event.getSource();
         if (source.is(MedicalTags.PASSTHROUGH)) return;
         Body body = Bodies.of(player);
         if (body.dead() || !Subsystem.DOWNED.on()) return;
         event.setCanceled(true);
         ViolationLog.record(UNEXPLAINED_DEATH, "{} would have died of {} with the head still holding; downed instead",
-                player.getScoreboardName(), source.getMsgId());
+                Reconciler.who(player), source.getMsgId());
         Downed.enter(player, body, source, body.hp(Part.HEAD) <= 0);
         Bodies.apply(player, body);
     }
 
-    /** A downed player who dies for good: the final death, when the corpse comes. Only deaths nobody cancelled. */
+    /** A downed player (or non-player with a body) who dies for good: the final death, when the corpse comes. Only deaths nobody cancelled. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void afterDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && Downed.is(player)) {
+        LivingEntity player = event.getEntity();
+        if (bodied(player) && Downed.is(player)) {
             NeoForge.EVENT_BUS.post(new DownedEvent.Die(player, event.getSource()));
         }
     }
@@ -319,10 +327,16 @@ public final class DamagePipeline {
      */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void totemUsed(LivingUseTotemEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (!bodied(player)) return;
         Body body = Bodies.of(player);
         for (Part p : new Part[] {Part.HEAD, Part.CHEST}) body.set(p, Math.max(body.hp(p), 1));
         body.fitTo(1);
         Bodies.expect(body, body.health());
+    }
+
+    /** Whether the pipeline takes {@code entity}'s health: on the server, a player or a non-player with a body. */
+    private static boolean bodied(LivingEntity entity) {
+        return !entity.level().isClientSide && Bodies.has(entity);
     }
 }

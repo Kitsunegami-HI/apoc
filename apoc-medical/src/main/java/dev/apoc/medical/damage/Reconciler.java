@@ -13,6 +13,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -24,7 +26,8 @@ import org.slf4j.Logger;
 /**
  * Health changed past the damage and heal events (a mod calling {@code setHealth}, say) is found by comparing each
  * online player's health with their body's: at the end of the player's own tick, which comes just before the server
- * sends them their health, and again at the end of the server tick for anything written after. The difference is booked
+ * sends them their health, and again at the end of the server tick for anything written after; a non-player with a body
+ * at the end of the server tick. The difference is booked
  * into the body as a whole ({@link Body#fitWithin}): a drop scales every part down by the same factor, a rise brings
  * every part that is emptier than the new health up to it but no part past its cap (disabled parts stay disabled,
  * heavily hurt ones stop at half). Vanilla health is then written back to what the body shows: what the other mod wrote,
@@ -47,33 +50,35 @@ public final class Reconciler {
         if (event.getEntity() instanceof ServerPlayer player) settle(player);
     }
 
-    /** Whatever was written after the players' ticks. */
+    /** Whatever was written after the players' ticks, and the non-players with a body. */
     @SubscribeEvent
     static void onServerTick(ServerTickEvent.Post event) {
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) settle(player);
+        for (LivingEntity entity : Bodies.all(event.getServer())) settle(entity);
     }
 
     /**
      * A player gets their body as they enter a level (joining, respawning, changing dimension), so it starts from the
-     * health they arrive with rather than from whatever is done to them first.
+     * health they arrive with rather than from whatever is done to them first; a non-player with a body gets its own
+     * there too ({@link Bodies}).
      */
     @SubscribeEvent
     static void onJoin(EntityJoinLevelEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getLevel().isClientSide || !(event.getEntity() instanceof LivingEntity entity) || !Bodies.has(entity)) return;
         // A body saved dead (the player left while the killing blow was being refused) is killed as soon as it can be.
-        if (Bodies.of(player).dead() && player.getHealth() > 0) {
-            DamagePipeline.killLater(player, new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Downed.BLEED_OUT)));
+        if (Bodies.of(entity).dead() && entity.getHealth() > 0) {
+            DamagePipeline.killLater(entity, new DamageSource(entity.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Downed.BLEED_OUT)));
         }
     }
 
     /**
-     * Books any difference between the player's health and their body's into the body, and returns the body; after it
-     * the two agree exactly. Also run at the start of each damage and heal, so they start from agreement.
+     * Books any difference between the entity's health and its body's into the body, and returns the body; after it
+     * the two agree exactly. Also run at the start of each damage and heal, so they start from agreement. Server side,
+     * for an entity with a body.
      */
-    public static Body settle(ServerPlayer player) {
+    public static Body settle(LivingEntity player) {
         Body body = Bodies.of(player);
         Throwable trace = HealthWrites.takeTrace(player);
-        String who = player.getScoreboardName();
+        String who = who(player);
         if (HealthWrites.takeRefusedDeath(player) && !body.dead()) {
             ViolationLog.record(DamagePipeline.UNEXPLAINED_DEATH, "{}: a write would have set health to zero with the head still holding; downed instead", who);
             warn(trace, "A write would have set the health of {} to zero outside apoc-medical's damage events; refused, downed instead", who);
@@ -111,6 +116,11 @@ public final class Reconciler {
         ViolationLog.record(GUARD, "{}: health went from {} to {} outside the damage and heal events; booked into the body", who, expected, actual);
         warn(trace, "Health of {} went from {} to {} outside apoc-medical's damage and heal events", who, expected, actual);
         return body;
+    }
+
+    /** Who {@code entity} is in the logs: a player by name, anything else by name and UUID. */
+    static String who(LivingEntity entity) {
+        return entity instanceof Player ? entity.getScoreboardName() : entity.getName().getString() + " " + entity.getStringUUID();
     }
 
     /** In development: logs {@code message}, with where the write came from if it was traced. */

@@ -17,14 +17,19 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.player.PlayerModelPart;
 
 /**
  * A player from the front in their own skin, as a mirror shows them (their left arm on the left, as the HUD's figure), a
- * block to each part: coloured as the HUD colours it, with the marks of its wounds. A click picks the part.
+ * block to each part: coloured as the HUD colours it, with the marks of its wounds. A click picks the part. A non-player
+ * with a body (a companion) has no player skin to show: it is drawn in a default player skin (one of vanilla's, picked
+ * by its UUID as vanilla picks one for a player without a skin), all of it shown.
  */
 public final class BodyFigure extends AbstractWidget {
     /** The figure's size, in pixels of the skin. */
@@ -35,12 +40,12 @@ public final class BodyFigure extends AbstractWidget {
     private static final int MARK = 7, MARK_STEP = 8;
 
     private final int scale;
-    private final AbstractClientPlayer player;
+    private final LivingEntity player;
     private final Supplier<BodyState> state;
     private final Supplier<Part> picked;
     private final Consumer<Part> pick;
 
-    BodyFigure(int x, int y, int scale, AbstractClientPlayer player, Supplier<BodyState> state, Supplier<Part> picked, Consumer<Part> pick) {
+    BodyFigure(int x, int y, int scale, LivingEntity player, Supplier<BodyState> state, Supplier<Part> picked, Consumer<Part> pick) {
         super(x, y, WIDTH * scale, HEIGHT * scale, Component.empty());
         this.scale = scale;
         this.player = player;
@@ -106,7 +111,7 @@ public final class BodyFigure extends AbstractWidget {
 
     /** The front of the player's skin, then its second layer where they wear it. */
     private void skin(GuiGraphics g) {
-        PlayerSkin skin = player.getSkin();
+        PlayerSkin skin = player instanceof AbstractClientPlayer p ? p.getSkin() : DefaultPlayerSkin.get(player.getUUID());
         ResourceLocation t = skin.texture();
         // A slim arm is a pixel narrower, at its outer side.
         int arm = skin.model() == PlayerSkin.Model.SLIM ? 3 : 4;
@@ -116,12 +121,17 @@ public final class BodyFigure extends AbstractWidget {
         face(g, t, 12, 8, arm, 12, 44, 20);
         face(g, t, 4, 20, 4, 12, 20, 52);
         face(g, t, 8, 20, 4, 12, 4, 20);
-        if (player.isModelPartShown(PlayerModelPart.HAT)) face(g, t, 4, 0, 8, 8, 40, 8);
-        if (player.isModelPartShown(PlayerModelPart.JACKET)) face(g, t, 4, 8, 8, 12, 20, 36);
-        if (player.isModelPartShown(PlayerModelPart.LEFT_SLEEVE)) face(g, t, 4 - arm, 8, arm, 12, 52, 52);
-        if (player.isModelPartShown(PlayerModelPart.RIGHT_SLEEVE)) face(g, t, 12, 8, arm, 12, 44, 36);
-        if (player.isModelPartShown(PlayerModelPart.LEFT_PANTS_LEG)) face(g, t, 4, 20, 4, 12, 4, 52);
-        if (player.isModelPartShown(PlayerModelPart.RIGHT_PANTS_LEG)) face(g, t, 8, 20, 4, 12, 4, 36);
+        if (shown(PlayerModelPart.HAT)) face(g, t, 4, 0, 8, 8, 40, 8);
+        if (shown(PlayerModelPart.JACKET)) face(g, t, 4, 8, 8, 12, 20, 36);
+        if (shown(PlayerModelPart.LEFT_SLEEVE)) face(g, t, 4 - arm, 8, arm, 12, 52, 52);
+        if (shown(PlayerModelPart.RIGHT_SLEEVE)) face(g, t, 12, 8, arm, 12, 44, 36);
+        if (shown(PlayerModelPart.LEFT_PANTS_LEG)) face(g, t, 4, 20, 4, 12, 4, 52);
+        if (shown(PlayerModelPart.RIGHT_PANTS_LEG)) face(g, t, 8, 20, 4, 12, 4, 36);
+    }
+
+    /** Whether the skin's second layer is worn there: as the player has it; all of it on a default skin. */
+    private boolean shown(PlayerModelPart part) {
+        return !(player instanceof Player p) || p.isModelPartShown(part);
     }
 
     /** {@code w × h} of the skin from u,v, at x,y on the figure: turned about, as a mirror does. */

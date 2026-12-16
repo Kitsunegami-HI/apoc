@@ -13,6 +13,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.Vec3;
@@ -50,17 +51,17 @@ final class TestPlayers {
         player.server.getPlayerList().remove(player);
     }
 
-    /** Hurts the player now, past the half-second of invulnerability after the last hit. */
-    static boolean hurt(ServerPlayer player, DamageSource source, float amount) {
+    /** Hurts the player (or any entity) now, past the half-second of invulnerability after the last hit. */
+    static boolean hurt(LivingEntity player, DamageSource source, float amount) {
         player.invulnerableTime = 0;
         return player.hurt(source, amount);
     }
 
     /**
-     * An arrow striking the player (facing south) at {@code height} blocks above their feet and {@code side} blocks to
-     * their right (negative: left), coming straight at them from the front.
+     * An arrow striking the player (or any entity, facing south) at {@code height} blocks above their feet and
+     * {@code side} blocks to their right (negative: left), coming straight at them from the front.
      */
-    static DamageSource arrowAt(ServerPlayer target, double height, double side, @Nullable Entity owner) {
+    static DamageSource arrowAt(LivingEntity target, double height, double side, @Nullable Entity owner) {
         Arrow arrow = new Arrow(EntityType.ARROW, target.level());
         // Facing south (+z), the right hand points west (-x).
         arrow.setPos(target.getX() - side, target.getY() + height, target.getZ() + 2);

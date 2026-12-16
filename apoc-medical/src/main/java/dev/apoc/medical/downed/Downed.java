@@ -21,6 +21,8 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -41,6 +43,11 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
  * lethal wound stays, the chest a hidden tenth that drains away over {@code lethalWoundSeconds} (about ten minutes), and
  * any new damage that reaches it kills. A surgery kit stops the drain ({@link #stabilize}); a surgery kit used on someone
  * lying on a surgery bed ends the wound ({@link #operate}).
+ *
+ * <p>A non-player with a body ({@link Bodies#has}: a companion) goes down, faints, is got up and dies by the same rules
+ * and clocks, but neither crawls nor lies down here: while it is down, out cold or fainted it holds still
+ * ({@link #holdsStill}): its AI does not run ({@code LivingEntityMixin} makes it immobile, as vanilla makes the dying),
+ * and it cannot walk or jump. Its look is its renderer's, from the synced marks.
  */
 @EventBusSubscriber(modid = ApocMedical.MODID)
 public final class Downed {
@@ -71,9 +78,9 @@ public final class Downed {
     private Downed() {}
 
     /**
-     * Downs the player (chest at zero, crawling): see {@link #enter(ServerPlayer, Body, DamageSource, boolean)}.
+     * Downs the player (chest at zero, crawling): see {@link #enter(LivingEntity, Body, DamageSource, boolean)}.
      */
-    public static void enter(ServerPlayer player, Body body, DamageSource cause) {
+    public static void enter(LivingEntity player, Body body, DamageSource cause) {
         enter(player, body, cause, false);
     }
 
@@ -82,7 +89,7 @@ public final class Downed {
      * immobilized). Gives a lethal wound, syncs clients, stops what they were doing ({@link #knockedOver}), and posts
      * {@link DownedEvent.Down} (which stops a use from the medical screen). Nothing if already downed.
      */
-    public static void enter(ServerPlayer player, Body body, DamageSource cause, boolean unconscious) {
+    public static void enter(LivingEntity player, Body body, DamageSource cause, boolean unconscious) {
         if (body.downed()) return;
         if (!unconscious) body.set(Part.CHEST, 0);
         body.setDowned(true);
@@ -102,11 +109,11 @@ public final class Downed {
      * were doing stops as when going down, a use from the medical screen too. Nothing if already downed, dead, or
      * {@link Subsystem#DOWNED} is off.
      */
-    public static void faint(ServerPlayer player, Body body, int ticks) {
+    public static void faint(LivingEntity player, Body body, int ticks) {
         if (body.downed() || player.isDeadOrDying() || !Subsystem.DOWNED.on() || ticks <= 0) return;
         body.setFaintTicks(Math.max(body.faintTicks(), ticks));
         knockedOver(player);
-        Treatments.cancel(player);
+        if (player instanceof ServerPlayer user) Treatments.cancel(user);
         pose(player);
         Bodies.sync(player);
     }
@@ -114,17 +121,21 @@ public final class Downed {
     /**
      * What going down or out stops, before the player is laid on the ground: a vanilla sleep (the night would pass, and the
      * bed would keep them when they come to), a ride that does not carry the downed (a surgery bed among them), a use in
-     * hand, an open container.
+     * hand, an open container; for a mob, the way it was walking.
      */
-    private static void knockedOver(ServerPlayer player) {
-        if (player.isSleeping()) player.stopSleepInBed(true, true);
-        if (player.isPassenger() && !carried(player)) player.stopRiding();
-        player.stopUsingItem();
-        if (player.containerMenu != player.inventoryMenu) player.closeContainer();
+    private static void knockedOver(LivingEntity entity) {
+        if (entity.isSleeping()) {
+            if (entity instanceof Player player) player.stopSleepInBed(true, true);
+            else entity.stopSleeping();
+        }
+        if (entity.isPassenger() && !carried(entity)) entity.stopRiding();
+        entity.stopUsingItem();
+        if (entity instanceof Player player && player.containerMenu != player.inventoryMenu) player.closeContainer();
+        if (entity instanceof Mob mob) mob.getNavigation().stop();
     }
 
     /** Wakes {@code player} from a temporary blackout and starts the pain shock cooldown. */
-    public static void wake(ServerPlayer player, Body body) {
+    public static void wake(LivingEntity player, Body body) {
         if (body.downed()) return;
         body.setFaintTicks(0);
         body.setShockCooldown(20 * MedicalConfig.value(MedicalConfig.PAIN_SHOCK_COOLDOWN));
@@ -139,7 +150,7 @@ public final class Downed {
      *
      * @param rescuer who helped them up; null for on their own
      */
-    public static void revive(ServerPlayer player, @Nullable Entity rescuer) {
+    public static void revive(LivingEntity player, @Nullable Entity rescuer) {
         Body body = Bodies.of(player);
         if (!body.downed()) return;
         body.setDowned(false);
@@ -157,26 +168,26 @@ public final class Downed {
         NeoForge.EVENT_BUS.post(new DownedEvent.Revive(player, rescuer));
     }
 
-    /** Whether the player is downed. Either side. */
-    public static boolean is(Player player) {
+    /** Whether the player (or non-player with a body) is downed. Either side. */
+    public static boolean is(LivingEntity player) {
         Body body = Bodies.peek(player);
         return body != null && body.downed();
     }
 
     /** Whether the player is in a dying coma (downed with head at zero). Either side. */
-    public static boolean unconscious(Player player) {
+    public static boolean unconscious(LivingEntity player) {
         Body body = Bodies.peek(player);
         return body != null && body.unconscious();
     }
 
     /** Whether the player is temporarily blacked out without being downed. Either side. */
-    public static boolean fainted(Player player) {
+    public static boolean fainted(LivingEntity player) {
         Body body = Bodies.peek(player);
         return body != null && body.fainted();
     }
 
     /** Whether the player is out cold (either dying coma or temporary blackout): lies flat, cannot move or act. Either side. */
-    public static boolean out(Player player) {
+    public static boolean out(LivingEntity player) {
         Body body = Bodies.peek(player);
         return body != null && (body.unconscious() || body.fainted());
     }
@@ -187,7 +198,7 @@ public final class Downed {
     }
 
     /** Whether the player rides something that carries the downed ({@code #apoc:carries_downed}). Either side. */
-    public static boolean carried(Player player) {
+    public static boolean carried(LivingEntity player) {
         return player.getVehicle() != null && player.getVehicle().getType().is(ApocTags.Entities.CARRIES_DOWNED);
     }
 
@@ -204,7 +215,7 @@ public final class Downed {
      * The surgery kit's work: the lethal wound no longer drains (design doc: a surgery kit stops the loss). Nothing for a
      * player without one.
      */
-    public static void stabilize(ServerPlayer player) {
+    public static void stabilize(LivingEntity player) {
         Body body = Bodies.of(player);
         if (body.lethal()) body.setStabilized(true);
     }
@@ -213,7 +224,7 @@ public final class Downed {
      * Surgery's work (a surgery kit on someone lying on a surgery bed): the lethal wound is over (a downed player is got up
      * first); the chest is an ordinary heavily hurt part again.
      */
-    public static void operate(ServerPlayer player) {
+    public static void operate(LivingEntity player) {
         revive(player, null);
         Body body = Bodies.of(player);
         body.setLethal(false);
@@ -221,14 +232,15 @@ public final class Downed {
     }
 
     /**
-     * Every tick, for every player: the crawl held (or let go once up again, whatever the way up); for downed players the
-     * rescue moved on ({@link Rescue}) and, when nobody is at it, one tick off the clock; for fainted players the waking
-     * moved on and one tick off the faint, both at once, whichever ends it first; for lethally wounded players who are up
-     * and not stabilized (fainted or not), the chest drained toward zero, a step each second. Whoever runs out bleeds out.
+     * Every tick, for every player and non-player with a body: the crawl held (or let go once up again, whatever the way
+     * up), or a non-player held still; for the downed the rescue moved on ({@link Rescue}) and, when nobody is at it, one
+     * tick off the clock; for the fainted the waking moved on and one tick off the faint, both at once, whichever ends it
+     * first; for the lethally wounded who are up and not stabilized (fainted or not), the chest drained toward zero, a
+     * step each second. Whoever runs out bleeds out.
      */
     @SubscribeEvent
     static void tick(ServerTickEvent.Post event) {
-        for (ServerPlayer player : event.getServer().getPlayerList().getPlayers()) {
+        for (LivingEntity player : Bodies.all(event.getServer())) {
             Body body = Bodies.peek(player);
             if (body == null || player.isDeadOrDying()) continue;
             pose(player);
@@ -246,7 +258,7 @@ public final class Downed {
     }
 
     /** One tick of the lethal wound's clock; each second the chest comes down to what is left of it. */
-    private static void drain(ServerPlayer player, Body body) {
+    private static void drain(LivingEntity player, Body body) {
         if (body.lethalTicks() > 0) body.setLethalTicks(body.lethalTicks() - 1);
         if (body.lethalTicks() <= 0) {
             bleedOut(player);
@@ -260,8 +272,18 @@ public final class Downed {
         }
     }
 
-    /** Updates crawl/flat-lying pose and immobilization modifiers for {@code player} on either side. */
-    public static void pose(Player player) {
+    /**
+     * Updates crawl/flat-lying pose and immobilization modifiers for {@code entity} on either side; a non-player with a
+     * body is only held still, on the server.
+     */
+    public static void pose(LivingEntity entity) {
+        if (!(entity instanceof Player player)) {
+            if (entity.level().isClientSide) return;
+            boolean still = entity.isAlive() && holdsStill(entity);
+            hold(entity.getAttribute(Attributes.MOVEMENT_SPEED), NO_MOVE, still);
+            hold(entity.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, still);
+            return;
+        }
         boolean alive = player.isAlive();
         boolean flat = alive && liesFlat(player);
         boolean crawl = alive && !flat && crawls(player);
@@ -316,6 +338,15 @@ public final class Downed {
         if (!player.level().isClientSide && !out(player)) hold(player.getAttribute(Attributes.JUMP_STRENGTH), NO_JUMP, on);
     }
 
+    /**
+     * Whether a non-player with a body is in no state to act (down, out cold or fainted): it holds still, its AI stopped
+     * ({@code LivingEntityMixin}). Never a player, who crawls or lies down instead. Either side.
+     */
+    public static boolean holdsStill(LivingEntity entity) {
+        Body body = Bodies.peek(entity);
+        return body != null && (body.downed() || body.unconscious() || body.fainted()) && !(entity instanceof Player) && Bodies.has(entity);
+    }
+
     private static void hold(@Nullable AttributeInstance attribute, AttributeModifier modifier, boolean on) {
         if (attribute == null || attribute.hasModifier(modifier.id()) == on) return;
         if (on) attribute.addTransientModifier(modifier);
@@ -323,7 +354,7 @@ public final class Downed {
     }
 
     /** Kills the player with {@link #BLEED_OUT}: the final death of a downed player who was not got up in time. */
-    public static void bleedOut(ServerPlayer player) {
+    public static void bleedOut(LivingEntity player) {
         player.hurt(new DamageSource(player.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(BLEED_OUT)), Float.MAX_VALUE);
     }
 }

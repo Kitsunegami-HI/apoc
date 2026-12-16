@@ -2,6 +2,7 @@ package dev.apoc.medical.gametest;
 
 import dev.apoc.lib.event.DownedEvent;
 import dev.apoc.medical.ApocMedical;
+import dev.apoc.medical.body.Bodies;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -60,10 +62,11 @@ public final class TestEvents {
         }
     }
 
-    /** Deaths nobody cancelled. */
+    /** Deaths nobody cancelled, of players and of non-players with a body. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     static void died(LivingDeathEvent event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        LivingEntity player = event.getEntity();
+        if (player.level().isClientSide || !Bodies.has(player)) return;
         Component message = player.getCombatTracker().getDeathMessage();
         String key = message.getContents() instanceof TranslatableContents t ? t.getKey() : message.getString();
         DEATHS.put(player.getUUID(), new Death(key, event.getSource().getEntity()));

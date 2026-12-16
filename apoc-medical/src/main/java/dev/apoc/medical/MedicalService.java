@@ -15,19 +15,19 @@ import net.minecraft.world.entity.player.Player;
 /**
  * apoc-medical's side of the lib's {@link MedicalApi}: the downed mark; injuries, which go on a part of the body (the
  * part the last hit landed on, else the chest; see {@link Injuries#partFor}) and do what the injury data says; doses,
- * kept on the body. Only players have bodies yet; for anything else the caller's fallback applies, as it would without
- * apoc-medical.
+ * kept on the body. Players have bodies, and so do the non-players in {@code #apoc_medical:has_body}; for anything else
+ * the caller's fallback applies, as it would without apoc-medical.
  */
 final class MedicalService implements MedicalApi {
     @Override
     public boolean isDowned(LivingEntity entity) {
-        return entity instanceof Player player && Downed.is(player);
+        return Bodies.has(entity) && Downed.is(entity);
     }
 
     @Override
     public void injure(LivingEntity entity, ResourceLocation injury, float severity, @Nullable MobEffectInstance fallback) {
-        if (entity instanceof ServerPlayer player) {
-            Body body = Bodies.of(player);
+        if (kept(entity)) {
+            Body body = Bodies.of(entity);
             if (Injuries.on(injury)) body.addWound(Injuries.partFor(body, injury), injury, severity);
         }
         else if (fallback != null) entity.addEffect(new MobEffectInstance(fallback));
@@ -35,7 +35,12 @@ final class MedicalService implements MedicalApi {
 
     @Override
     public void addDose(LivingEntity entity, ResourceLocation dose, float amount, @Nullable MobEffectInstance fallback) {
-        if (entity instanceof ServerPlayer player) Bodies.of(player).addDose(dose, amount);
+        if (kept(entity)) Bodies.of(entity).addDose(dose, amount);
         else if (fallback != null) entity.addEffect(new MobEffectInstance(fallback));
+    }
+
+    /** Whether apoc-medical keeps {@code entity}'s body here: on the server, a player or a non-player with a body. */
+    private static boolean kept(LivingEntity entity) {
+        return entity instanceof ServerPlayer || !(entity instanceof Player) && !entity.level().isClientSide && Bodies.has(entity);
     }
 }
