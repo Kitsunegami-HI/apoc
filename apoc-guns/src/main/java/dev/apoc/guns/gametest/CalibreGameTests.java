@@ -507,7 +507,7 @@ public final class CalibreGameTests {
      * as apoc-gear's menus have, it takes none, and the slot is as it was, click after click: TaCZ would take less than none
      * out of the slot, which puts that many more in it. Nor does one that holds just as many as it can take any. Rounds still
      * come out of it onto an empty slot, and one that holds fewer fills; onto other ammunition, and a creative one onto its
-     * own, it is as TaCZ has it.
+     * own, it is as TaCZ has it. A gold one holds twice as many as an iron one, and fills with more than an iron one holds.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void aBoxThatHoldsMoreTakesNoMore(GameTestHelper h) {
@@ -539,6 +539,11 @@ public final class CalibreGameTests {
         h.assertTrue(!CommonHooks.onItemStackedOn(over, AmmoItemBuilder.create().setId(TACZ_NINE).setCount(5).build(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL)
                 && !CommonHooks.onItemStackedOn(creative, slot.getItem(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL)
                 && !CommonHooks.onItemStackedOn(all, slot.getItem(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL), "onto 9 mm, or as a creative one, it is not as TaCZ has it");
+        ItemStack gold = box(TACZ_TWELVE, holds + 42);
+        type.setAmmoLevel(gold, 1);
+        menu.setCarried(gold);
+        menu.clicked(0, 1, ClickType.PICKUP, player);
+        h.assertTrue(type.getAmmoCount(gold) == holds + 48 && handler.getStackInSlot(0).isEmpty(), "a gold one has " + type.getAmmoCount(gold) + ", and the slot " + handler.getStackInSlot(0).getCount());
         h.succeed();
     }
 
