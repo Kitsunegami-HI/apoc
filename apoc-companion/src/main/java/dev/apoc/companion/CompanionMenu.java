@@ -91,11 +91,11 @@ public final class CompanionMenu extends AbstractContainerMenu {
         return was;
     }
 
-    /** Puts {@code stack} on her where it goes, if that place is free: armour, then gear, then her main hand. */
+    /** Puts {@code stack} on her where it goes, if that place is free: armour, then gear, then her main hand (her off hand only by hand). */
     private boolean toHer(ItemStack stack) {
         for (int i = 0; i < HER; i++) {
             Slot s = slots.get(i);
-            if (i == 4) continue;
+            if (i == 4 || i == 5) continue;
             if (!s.hasItem() && s.mayPlace(stack) && moveItemStackTo(stack, i, i + 1, false)) return true;
         }
         Slot hand = slots.get(4);

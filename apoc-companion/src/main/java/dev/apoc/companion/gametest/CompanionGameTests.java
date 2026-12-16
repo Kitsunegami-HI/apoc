@@ -1,0 +1,166 @@
+package dev.apoc.companion.gametest;
+
+import com.mojang.authlib.GameProfile;
+import dev.apoc.companion.ApocCompanion;
+import dev.apoc.companion.CompanionEntity;
+import dev.apoc.companion.CompanionMenu;
+import dev.apoc.companion.Outfit;
+import dev.apoc.gear.ApocGear;
+import dev.apoc.gear.Gear;
+import dev.apoc.gear.GearSlot;
+import io.netty.channel.embedded.EmbeddedChannel;
+import java.util.UUID;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** Her equipment screen: what goes where, that nothing is made or lost, her outfit, and what she drops. */
+@GameTestHolder(ApocCompanion.MODID)
+@PrefixGameTestTemplate(false)
+public final class CompanionGameTests {
+    private static final String EMPTY = "gametest/empty";
+
+    private CompanionGameTests() {}
+
+    private static ServerPlayer player(GameTestHelper h) {
+        UUID id = UUID.randomUUID();
+        MinecraftServer server = h.getLevel().getServer();
+        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "gt-" + id.toString().substring(0, 8)), false);
+        ServerPlayer player = new ServerPlayer(server, h.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+        Connection connection = new Connection(PacketFlow.SERVERBOUND);
+        new EmbeddedChannel(connection);
+        server.getPlayerList().placeNewPlayer(connection, player, cookie);
+        Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
+        player.moveTo(at.x, at.y, at.z, 0, 0);
+        player.setGameMode(GameType.SURVIVAL);
+        return player;
+    }
+
+    private static void leave(ServerPlayer player) {
+        player.closeContainer();
+        if (player.server.getPlayerList().getPlayer(player.getUUID()) == player) player.server.getPlayerList().remove(player);
+    }
+
+    private static CompanionEntity companion(GameTestHelper h) {
+        return h.spawn(ApocCompanion.COMPANION.get(), new Vec3(2.5, 1, 2.5));
+    }
+
+    /**
+     * Her screen as using her opens it. The test players' connections cannot carry NeoForge's screen-opening payload, so
+     * the menu is made here as {@link CompanionEntity#mobInteract} makes it.
+     */
+    private static CompanionMenu open(GameTestHelper h, ServerPlayer player, CompanionEntity companion) {
+        CompanionMenu menu = new CompanionMenu(1, player.getInventory(), companion);
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    /** Shift-clicking from the player's inventory puts each thing on her where it goes, and back again. */
+    @GameTest(template = EMPTY)
+    public static void shiftClickDressesHer(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        CompanionEntity companion = companion(h);
+        player.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
+        player.getInventory().setItem(10, new ItemStack(Items.IRON_BOOTS));
+        player.getInventory().setItem(11, ApocGear.D3CRM_RIG.toStack());
+        player.getInventory().setItem(12, new ItemStack(Items.IRON_SWORD));
+        CompanionMenu menu = open(h, player, companion);
+        for (int inv = 9; inv <= 12; inv++) menu.quickMoveStack(player, CompanionMenu.HER + inv - 9);
+        h.assertTrue(companion.getItemBySlot(EquipmentSlot.HEAD).is(Items.IRON_HELMET), "the helmet did not go on her head");
+        h.assertTrue(companion.getItemBySlot(EquipmentSlot.FEET).is(Items.IRON_BOOTS), "the boots did not go on her feet");
+        h.assertTrue(Gear.of(companion).get(GearSlot.RIG).is(ApocGear.D3CRM_RIG.get()), "the rig did not go on her");
+        h.assertTrue(companion.getMainHandItem().is(Items.IRON_SWORD), "the sword did not go in her hand");
+        for (int inv = 9; inv <= 12; inv++) h.assertTrue(player.getInventory().getItem(inv).isEmpty(), "slot " + inv + " still has " + player.getInventory().getItem(inv));
+        menu.quickMoveStack(player, 0);
+        h.assertTrue(companion.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), "the helmet stayed on her");
+        h.assertTrue(player.getInventory().contains(new ItemStack(Items.IRON_HELMET)), "the helmet did not come back");
+        leave(player);
+        h.succeed();
+    }
+
+    /** A second helmet does not go over the first; a stone does not go on her at all except in her hand. */
+    @GameTest(template = EMPTY)
+    public static void onlyWhatFitsGoesOn(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        CompanionEntity companion = companion(h);
+        companion.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));
+        companion.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STICK));
+        player.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
+        player.getInventory().setItem(10, new ItemStack(Items.STONE, 5));
+        CompanionMenu menu = open(h, player, companion);
+        menu.quickMoveStack(player, CompanionMenu.HER);
+        menu.quickMoveStack(player, CompanionMenu.HER + 1);
+        h.assertTrue(companion.getItemBySlot(EquipmentSlot.HEAD).is(Items.LEATHER_HELMET), "the second helmet replaced the first");
+        h.assertTrue(player.getInventory().countItem(Items.IRON_HELMET) == 1, "the iron helmet was lost or doubled");
+        h.assertTrue(player.getInventory().countItem(Items.STONE) == 5, "stone went onto her: " + player.getInventory().countItem(Items.STONE));
+        h.assertFalse(menu.slots.get(0).mayPlace(new ItemStack(Items.STONE)), "her head slot takes stone");
+        leave(player);
+        h.succeed();
+    }
+
+    @GameTest(template = EMPTY)
+    public static void theOutfitButtonChangesHerClothes(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        CompanionEntity companion = companion(h);
+        CompanionMenu menu = open(h, player, companion);
+        h.assertTrue(companion.outfit() == Outfit.FIELD, "she does not start in her field clothes");
+        h.assertTrue(menu.clickMenuButton(player, CompanionMenu.CHANGE_OUTFIT), "the button did nothing");
+        h.assertTrue(companion.outfit() == Outfit.SHOP, "she did not change into the trader's clothes");
+        menu.clickMenuButton(player, CompanionMenu.CHANGE_OUTFIT);
+        h.assertTrue(companion.outfit() == Outfit.FIELD, "she did not change back");
+        leave(player);
+        h.succeed();
+    }
+
+    /** Far off, the screen closes; sneaking does not open it. */
+    @GameTest(template = EMPTY)
+    public static void theScreenNeedsHerNear(GameTestHelper h) {
+        ServerPlayer player = player(h);
+        CompanionEntity companion = companion(h);
+        player.setShiftKeyDown(true);
+        companion.interact(player, InteractionHand.MAIN_HAND);
+        h.assertFalse(player.containerMenu instanceof CompanionMenu, "sneaking opened her screen");
+        player.setShiftKeyDown(false);
+        CompanionMenu menu = open(h, player, companion);
+        h.assertTrue(menu.stillValid(player), "her screen is not valid beside her");
+        player.teleportTo(player.getX() + 20, player.getY(), player.getZ());
+        h.assertFalse(menu.stillValid(player), "her screen stays open 20 blocks away");
+        leave(player);
+        h.succeed();
+    }
+
+    /** She drops everything she wears and holds, apoc-gear's too, once. */
+    @GameTest(template = EMPTY)
+    public static void sheDropsWhatSheWears(GameTestHelper h) {
+        CompanionEntity companion = companion(h);
+        companion.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+        companion.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+        Gear.of(companion).set(GearSlot.BACKPACK, ApocGear.DAYPACK.toStack());
+        companion.kill();
+        h.runAfterDelay(5, () -> {
+            AABB around = new AABB(h.absolutePos(new net.minecraft.core.BlockPos(2, 1, 2))).inflate(4);
+            var drops = h.getLevel().getEntitiesOfClass(ItemEntity.class, around);
+            long chest = drops.stream().filter(e -> e.getItem().is(Items.IRON_CHESTPLATE)).count();
+            long sword = drops.stream().filter(e -> e.getItem().is(Items.IRON_SWORD)).count();
+            long pack = drops.stream().filter(e -> e.getItem().is(ApocGear.DAYPACK.get())).count();
+            h.assertTrue(chest == 1 && sword == 1 && pack == 1, "dropped chest " + chest + ", sword " + sword + ", backpack " + pack);
+            h.assertTrue(Gear.of(companion).get(GearSlot.BACKPACK).isEmpty(), "the backpack is still on her as well");
+            drops.forEach(ItemEntity::discard);
+            h.succeed();
+        });
+    }
+}
