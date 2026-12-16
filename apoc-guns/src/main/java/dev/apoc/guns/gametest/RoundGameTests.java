@@ -21,6 +21,7 @@ import dev.apoc.guns.tacz.GunEvents;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Loudness;
 import dev.apoc.lib.service.GunshotLoudness;
+import it.unimi.dsi.fastutil.Pair;
 import java.io.IOException;
 import java.io.Reader;
 import java.io.UncheckedIOException;
@@ -371,6 +372,23 @@ public final class RoundGameTests {
             h.assertTrue(GunshotLoudness.get().of(s.player) == 1, "the tick after, its shooter is told " + GunshotLoudness.get().of(s.player));
             s.leave();
         });
+    }
+
+    /**
+     * TaCZ has other players hear a subsonic round's gunshot half as far (rounded down), as the trigger is pulled; an ordinary
+     * one's as far as ever.
+     */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void aSubsonicShotIsHeardHalfAsFarByOthers(GameTestHelper h) {
+        Shooter s = new Shooter(h, REVOLVER, 0, false);
+        Pair<Integer, Boolean> silence = IGunOperator.fromLivingEntity(s.player).getCacheProperty().getCache(GunProperties.SILENCE);
+        int far = silence.left();
+        s.carry(s.ammo(null, 1), s.ammo(SUBSONIC, 1));
+        s.load(2);
+        h.assertTrue(far > 1 && s.whole("sound_distance", far) == far / 2, "a subsonic round is heard " + s.whole("sound_distance", far) + " blocks off, of " + far);
+        s.fire(1);
+        h.assertTrue(s.whole("sound_distance", far) == far, "an ordinary one is heard " + s.whole("sound_distance", far) + " blocks off, of " + far);
+        s.leave();
     }
 
     /**

@@ -109,6 +109,11 @@ final class Shooter {
         return item.modifyProperty(IGunOperator.fromLivingEntity(player).getDataHolder(), gun, player, what, Float.class, value);
     }
 
+    /** The same, of one of its whole numbers. */
+    int whole(String what, int value) {
+        return item.modifyProperty(IGunOperator.fromLivingEntity(player).getDataHolder(), gun, player, what, Integer.class, value);
+    }
+
     Rounds loaded() {
         return gun.getOrDefault(ApocGuns.LOADED, Rounds.NONE);
     }
