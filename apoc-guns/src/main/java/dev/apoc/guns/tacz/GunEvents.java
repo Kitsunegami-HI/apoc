@@ -1,5 +1,7 @@
 package dev.apoc.guns.tacz;
 
+import com.tacz.guns.api.GunProperties;
+import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.EntityHurtByGunEvent;
 import com.tacz.guns.api.event.common.GunDamageSourcePart;
 import com.tacz.guns.api.event.common.GunFireEvent;
@@ -7,6 +9,7 @@ import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.api.event.common.GunReloadEvent;
 import com.tacz.guns.api.item.IAmmoBox;
 import com.tacz.guns.entity.EntityKineticBullet;
+import com.tacz.guns.resource.modifier.AttachmentCacheProperty;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
 import dev.apoc.guns.ApocGuns;
@@ -25,6 +28,7 @@ import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.neoforge.event.ItemStackedOnOtherEvent;
 import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
@@ -36,6 +40,10 @@ public final class GunEvents {
     private static final String ROUND = ApocGuns.id("round").toString(), WORN = ApocGuns.id("worn").toString();
     private static final ResourceKey<DamageType> CORE = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("core_breaker"));
     private static final ResourceKey<DamageType> CORE_THROUGH_ARMOR = ResourceKey.create(Registries.DAMAGE_TYPE, ApocGuns.id("core_breaker_ignore_armor"));
+    /** How fast a gun shoots, among its values. */
+    private static final String SPEED = GunProperties.AMMO_SPEED.name();
+    /** How far other players hear a shot, among them: TaCZ asks for it once each time the trigger is pulled. */
+    private static final String HEARD = GunProperties.RuntimeOnly.SOUND_DISTANCE;
 
     private GunEvents() {}
 
@@ -65,8 +73,10 @@ public final class GunEvents {
      * what it would have a gun's script change it with).
      */
     public static <T> T change(T value, ItemStack gun, LivingEntity shooter, String function, String what) {
-        // The damage is asked for as a bullet hits, when the gun has long had another round in it.
-        if (!function.equals("modify_property") || what.equals("damage")) return value;
+        // The damage is asked for as a bullet hits, when the gun has long had another round in it; the speed once for a whole
+        // burst, and before a gun fed out of the inventory has taken the round it fires: each bullet gets its own as it comes into
+        // the world (fired).
+        if (!function.equals("modify_property") || what.equals("damage") || what.equals(SPEED)) return value;
         value = byRound(value, gun, shooter, what);
         if (!what.equals("inaccuracy") || !(value instanceof Float wide)) return value;
         @SuppressWarnings("unchecked")
@@ -75,7 +85,9 @@ public final class GunEvents {
     }
 
     private static <T> T byRound(T value, ItemStack gun, LivingEntity shooter, String what) {
-        RoundType round = Loads.next(gun).flatMap(RoundTypes::get).orElse(null);
+        // How far the shot is heard is asked as the trigger is pulled, before a gun fed out of the inventory has taken the round it fires.
+        Optional<ResourceLocation> next = what.equals(HEARD) ? Loads.nextShot(shooter, gun) : Loads.next(gun);
+        RoundType round = next.flatMap(RoundTypes::get).orElse(null);
         GunData data = round == null ? null : Loads.data(gun);
         if (data == null) return value;
         if (what.equals("inaccuracy") && InaccuracyType.getInaccuracyType(shooter).isAim()) what = "aim_inaccuracy";
@@ -84,9 +96,30 @@ public final class GunEvents {
 
     private static void fired(EntityJoinLevelEvent event) {
         if (event.getLevel().isClientSide() || !(event.getEntity() instanceof EntityKineticBullet bullet) || !(bullet.getOwner() instanceof LivingEntity shooter)) return;
-        Loads.next(shooter.getMainHandItem()).ifPresent(round -> bullet.getPersistentData().putString(ROUND, round.toString()));
+        Optional<ResourceLocation> round = Loads.next(shooter.getMainHandItem());
+        round.ifPresent(id -> bullet.getPersistentData().putString(ROUND, id.toString()));
+        Optional<RoundType> type = round.flatMap(RoundTypes::get);
+        type.ifPresent(it -> speed(bullet, shooter, it));
+        Loudness.fired(shooter, type, bullet.getAmmoId());
         double damage = Wears.damage(shooter.getMainHandItem(), shooter);
         if (damage < 1) bullet.getPersistentData().putDouble(WORN, damage);
+    }
+
+    /**
+     * {@code bullet}, just shot as fast as the gun shoots an ordinary one, flies as fast as its round makes that. What its
+     * shooter's own movement gave it, as any projectile is given it (the fall or climb only in the air), it keeps as it was.
+     * (A gun whose script works out its own spread, which none of TaCZ's does, gives it the shooter's movement as the server
+     * has it: for a player a little off what is taken away here.)
+     */
+    private static void speed(EntityKineticBullet bullet, LivingEntity shooter, RoundType round) {
+        AttachmentCacheProperty cache = IGunOperator.fromLivingEntity(shooter).getCacheProperty();
+        Float speed = cache == null ? null : cache.getCache(GunProperties.AMMO_SPEED);
+        float was = speed == null ? 1 : speed;
+        double times = round.change(SPEED, bullet.getAmmoId(), was) / was;
+        if (times == 1 || !Double.isFinite(times)) return;
+        Vec3 moving = shooter.getKnownMovement();
+        Vec3 carried = new Vec3(moving.x, shooter.onGround() ? 0 : moving.y, moving.z);
+        bullet.setDeltaMovement(bullet.getDeltaMovement().subtract(carried).scale(times).add(carried));
     }
 
     /** The special round {@code bullet} is, if it is one. */

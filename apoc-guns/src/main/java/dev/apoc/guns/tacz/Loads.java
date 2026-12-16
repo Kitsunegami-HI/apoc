@@ -29,6 +29,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 
@@ -74,6 +75,25 @@ public final class Loads {
     public static Optional<ResourceLocation> next(ItemStack gun) {
         Rounds loaded = gun.get(ApocGuns.LOADED);
         return loaded == null ? Optional.empty() : loaded.next();
+    }
+
+    /**
+     * The special round {@code shooter}'s next shot out of {@code gun} is, if it is one, asked before the shot: the one first in
+     * it ({@link #next}); or, for a gun fed out of the inventory, which takes its round only as it fires, the one it will take,
+     * as TaCZ looks for it: the first of the gun's ammunition there that can be taken out, slot by slot (out of an ammo box,
+     * an ordinary one). None if it will take none, as in creative mode.
+     */
+    public static Optional<ResourceLocation> nextShot(LivingEntity shooter, ItemStack gun) {
+        GunData data = data(gun);
+        if (data == null || data.getReloadData().getType() != FeedType.INVENTORY) return next(gun);
+        IItemHandler from = shooter.getCapability(Capabilities.ItemHandler.ENTITY);
+        if (from == null || !returnsAmmo(shooter, gun, data)) return Optional.empty();
+        for (int i = 0; i < from.getSlots(); i++) {
+            ItemStack stack = from.getStackInSlot(i);
+            if (stack.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gun, stack) && !from.extractItem(i, 1, true).isEmpty()) return Round.of(stack).special();
+            if (stack.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gun, stack) && box.getAmmoCount(stack) > 0) return Optional.empty();
+        }
+        return Optional.empty();
     }
 
     /** What is in a gun with special rounds in it, as far as can be told from its stack; null for others. */
@@ -254,7 +274,7 @@ public final class Loads {
         if (returnsAmmo(whose, gun, data)) give(whose, ammunition(data.getAmmoId(), round, 1));
     }
 
-    /** Whether rounds taken out of it go back to them, as TaCZ has it. */
+    /** Whether rounds taken out of it go back to them, as TaCZ has it; for a gun fed out of the inventory, whether it takes them out of it. */
     private static boolean returnsAmmo(LivingEntity whose, ItemStack gun, GunData data) {
         return IGunOperator.fromLivingEntity(whose).needCheckAmmo() && !data.getReloadData().isInfinite() && data.getReloadData().getType() != FeedType.FUEL
                 && !((IGun) gun.getItem()).useDummyAmmo(gun) && TimelessAPI.getCommonAmmoIndex(data.getAmmoId()).isPresent();

@@ -320,13 +320,14 @@ public final class ArmourGameTests {
         h.succeed();
     }
 
-    /** Calibres by the data, the rest by the default; armour-piercing more, hollow-point less, a slug its own. */
+    /** Calibres by the data, the rest by the default; armour-piercing more, hollow-point and subsonic less, a slug its own. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void penetration(GameTestHelper h) {
         ResourceLocation nine = ResourceLocation.fromNamespaceAndPath("tacz", "9mm"), gauge = ResourceLocation.fromNamespaceAndPath("tacz", "12g");
         near(h, "9 mm", Penetrations.of(nine, Optional.empty()), 15);
         near(h, "9 mm armour-piercing", Penetrations.of(nine, RoundTypes.get(ApocGuns.id("armor_piercing"))), 21);
         near(h, "9 mm hollow-point", Penetrations.of(nine, RoundTypes.get(ApocGuns.id("hollow_point"))), 9);
+        near(h, "9 mm subsonic", Penetrations.of(nine, RoundTypes.get(ApocGuns.id("subsonic"))), 11.25);
         near(h, "buckshot", Penetrations.of(gauge, Optional.empty()), 5);
         near(h, "a slug", Penetrations.of(gauge, RoundTypes.get(ApocGuns.id("slug"))), 25);
         near(h, "one not in the data", Penetrations.of(ResourceLocation.fromNamespaceAndPath("nowhere", "x"), Optional.empty()), 25);
