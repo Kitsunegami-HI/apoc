@@ -60,8 +60,12 @@ public final class CompanionScenes {
     /** The camera's height over the ground (her middle), and how far off it stands. */
     private static final double EYE = 0.85, OFF = 1.9;
 
-    /** A picture: where the camera stands and looks, and what to do first. */
-    private record Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before) {}
+    /** A picture: where the camera stands and looks, what to do first on the server, and on the client a little later. */
+    private record Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before, Runnable client) {
+        Shot(String name, double x, double y, double z, float yaw, float pitch, Consumer<ServerPlayer> before) {
+            this(name, x, y, z, yaw, pitch, before, () -> {});
+        }
+    }
 
     private static final List<Shot> SHOTS = new ArrayList<>();
     private static final List<Integer> ROW = new ArrayList<>();
@@ -108,16 +112,17 @@ public final class CompanionScenes {
                 }
                 Shot shot = SHOTS.get(stage);
                 if (ticks == 1) {
-                    if (shot.name().equals("screen")) MC.options.hideGui = false;
+                    if (shot.name().equals("screen") || shot.name().equals("health")) MC.options.hideGui = false;
                     onServer(p -> {
                         // A spectator, so the camera may stand lower than a player's eyes over the ground.
-                        p.setGameMode(shot.name().equals("screen") ? GameType.CREATIVE : GameType.SPECTATOR);
+                        p.setGameMode(shot.name().equals("screen") || shot.name().equals("health") ? GameType.CREATIVE : GameType.SPECTATOR);
                         p.getAbilities().flying = true;
                         p.onUpdateAbilities();
                         p.teleportTo(p.serverLevel(), shot.x(), shot.y() - p.getEyeHeight(), shot.z(), shot.yaw(), shot.pitch());
                         shot.before().accept(p);
                     });
                 }
+                if (ticks == 20) shot.client().run();
                 if (ticks < (stage == 0 ? 100 : 40)) return;
                 Screenshot.grab(MC.gameDirectory, "apoc-companion_" + shot.name() + ".png", MC.getMainRenderTarget(), m -> LOG.info("apoc-companion scenes: {}", m.getString()));
                 if (MC.screen != null && MC.player != null) MC.player.closeContainer();
@@ -193,11 +198,30 @@ public final class CompanionScenes {
             SHOTS.add(new Shot("back_" + i, x, GROUND + EYE, OFF, 180, 0, p -> {}));
             SHOTS.add(new Shot("head_" + i, x + 0.45, GROUND + 1.35, -0.95, 25, 5, p -> {}));
         }
+        // With apoc-medical: the first goes down (magic hurts the chest, as in medical's tests) and lies there; the health
+        // screen opens on the second, as the medical key does on whoever is looked at.
+        double x0 = start, x1 = start + SPACING;
+        SHOTS.add(new Shot("downed", x0 + OFF, GROUND + EYE, 0, 90, 10, p -> {
+            if (p.serverLevel().getEntity(ROW.get(0)) instanceof CompanionEntity c) c.hurt(p.serverLevel().damageSources().magic(), 100);
+        }));
+        SHOTS.add(new Shot("health", x1, GROUND + 1.62, -1.6, 0, 20, p -> {}, CompanionScenes::openHealth));
         int dressed = Math.min(4, outfits.size() - 1);
         double dx = start + dressed * SPACING;
         SHOTS.add(new Shot("screen", dx, GROUND + 1.62, -1.6, 0, 20, p -> {
             if (p.serverLevel().getEntity(ROW.get(dressed)) instanceof CompanionEntity c) c.interact(p, InteractionHand.MAIN_HAND);
         }));
+    }
+
+    /** apoc-medical's screen on the second companion, through the key's own (private) way of opening it, if medical is here. */
+    private static void openHealth() {
+        if (MC.level == null || ROW.size() < 2 || !(MC.level.getEntity(ROW.get(1)) instanceof CompanionEntity c)) return;
+        try {
+            var open = Class.forName("dev.apoc.medical.client.MedicalKeys").getDeclaredMethod("open", Minecraft.class, net.minecraft.world.entity.LivingEntity.class);
+            open.setAccessible(true);
+            open.invoke(null, MC, c);
+        } catch (ReflectiveOperationException e) {
+            LOG.info("apoc-companion scenes: no medical screen here ({})", e.toString());
+        }
     }
 
     private static void createWorld() {
