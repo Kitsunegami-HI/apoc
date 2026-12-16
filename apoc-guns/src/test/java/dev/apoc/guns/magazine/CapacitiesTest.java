@@ -80,4 +80,18 @@ class CapacitiesTest {
         assertEquals(Size.DRUM, capacities.sizeFor(RIFLE, 45));
         assertEquals(Size.DRUM, capacities.sizeFor(RIFLE, 100));
     }
+
+    /** One that was of another family stays as big if that size of this one holds what is in it; else as above. */
+    @Test
+    void anotherFamilysKeepsItsSizeIfItCan() {
+        Capacities capacities = of(gun("a", 30, 40, 50, 60));
+        assertEquals(Size.EXTENDED, capacities.sizeFor(RIFLE, Size.EXTENDED, 0));
+        assertEquals(Size.EXTENDED, capacities.sizeFor(RIFLE, Size.EXTENDED, 40));
+        assertEquals(Size.DRUM, capacities.sizeFor(RIFLE, Size.EXTENDED, 45));
+        assertEquals(Size.EXTENDED, capacities.sizeFor(RIFLE, Size.STANDARD, 31));
+        assertEquals(Size.DRUM, capacities.sizeFor(RIFLE, Size.DRUM, 100));
+        Capacities one = new Capacities(List.of(gun("b", 10, 10, 10, 10)), List.of(new FeedData.Guns(List.of(id("b")), true, Optional.empty())), List.of());
+        assertEquals(Size.STANDARD, one.sizeFor(RIFLE, Size.EXTENDED, 0), "a size there is not");
+        assertEquals(Size.STANDARD, one.sizeFor(RIFLE, Size.DRUM, 20));
+    }
 }

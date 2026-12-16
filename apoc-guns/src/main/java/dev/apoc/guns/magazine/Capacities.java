@@ -92,6 +92,12 @@ public final class Capacities {
         return all;
     }
 
+    /** The size a magazine that was {@code was} is, of {@code family}, with {@code rounds} in it: the same if that holds them, else as {@link #sizeFor(Family, int)}. */
+    public Size sizeFor(Family family, Size was, int rounds) {
+        int holds = holds(new Magazine(family, was));
+        return holds > 0 && holds >= rounds ? was : sizeFor(family, rounds);
+    }
+
     /** The smallest of a family that holds {@code rounds}, or the biggest there is. */
     public Size sizeFor(Family family, int rounds) {
         Size biggest = Size.STANDARD;

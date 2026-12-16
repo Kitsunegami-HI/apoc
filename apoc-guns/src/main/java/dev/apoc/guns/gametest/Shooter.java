@@ -39,13 +39,18 @@ final class Shooter {
     final ModernKineticGunScriptAPI api = new ModernKineticGunScriptAPI();
     final List<EntityKineticBullet> bullets = new ArrayList<>();
 
+    /** With one of TaCZ's own guns. */
     Shooter(GameTestHelper h, String id, int rounds, boolean chambered) {
+        this(h, ResourceLocation.fromNamespaceAndPath("tacz", id), rounds, chambered);
+    }
+
+    Shooter(GameTestHelper h, ResourceLocation id, int rounds, boolean chambered) {
         this.h = h;
         player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "shooter"));
         player.setGameMode(GameType.SURVIVAL);
         Vec3 at = h.absoluteVec(new Vec3(1.5, 1, 1.5));
         player.moveTo(at.x, at.y, at.z, 0, 0);
-        gun = GunItemBuilder.create().setId(ResourceLocation.fromNamespaceAndPath("tacz", id)).setAmmoCount(rounds).setAmmoInBarrel(chambered).build(h.getLevel().registryAccess());
+        gun = GunItemBuilder.create().setId(id).setAmmoCount(rounds).setAmmoInBarrel(chambered).build(h.getLevel().registryAccess());
         item = (AbstractGunItem) gun.getItem();
         data = TimelessAPI.getCommonGunIndex(item.getGunId(gun)).orElseThrow().getGunData();
         item.setFireMode(gun, data.getFireModeSet().getFirst());
