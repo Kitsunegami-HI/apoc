@@ -4,6 +4,7 @@ import com.tacz.guns.api.GunProperties;
 import com.tacz.guns.api.entity.IGunOperator;
 import com.tacz.guns.api.event.common.GunFirePostEvent;
 import com.tacz.guns.resource.modifier.AttachmentCacheProperty;
+import dev.apoc.lib.service.GunshotLoudness;
 import dev.apoc.raid.compat.GunMods;
 import dev.apoc.raid.noise.Gunshots;
 import it.unimi.dsi.fastutil.Pair;
@@ -18,9 +19,11 @@ public final class TaczCompat {
         GunMods.loot("tacz", new TaczLoot());
     }
 
-    /** After each bullet. */
+    /** After each shot, however many pellets: as loud as its round makes it (apoc-guns tells it, lib 1.21.0). */
     private static void onShot(GunFirePostEvent event) {
-        if (event.getLogicalSide().isServer()) Gunshots.shot(event.getShooter(), silenced(event.getShooter()));
+        if (event.getLogicalSide().isServer()) {
+            Gunshots.shot(event.getShooter(), silenced(event.getShooter()), GunshotLoudness.get().of(event.getShooter()));
+        }
     }
 
     /** Whether the gun {@code shooter} holds is silenced, as TaCZ itself keeps it for its sounds: how far one is heard, and that. */
