@@ -85,7 +85,7 @@ public final class LampGameTests {
                 .thenIdle(LOOKED)
                 .thenWaitUntil(() -> {
                     int light = h.getLevel().getBrightness(LightLayer.BLOCK, h.absolutePos(new BlockPos(29, 10, 24)));
-                    if (light < 10) LockSupport.parkNanos(5_000_000L);
+                    if (light < 10) rest();
                     h.assertTrue(light >= 10, "the wall is lit, not " + light);
                 })
                 .thenSucceed();
@@ -123,6 +123,12 @@ public final class LampGameTests {
             assertDark(h, "there is stone right in front of it");
             h.succeed();
         });
+    }
+
+    /** 5 ms of real time: parked once, the server thread may be woken at once by work handed to it (chunks, light). */
+    private static void rest() {
+        long until = System.nanoTime() + 5_000_000L;
+        for (long left = 5_000_000L; left > 0; left = until - System.nanoTime()) LockSupport.parkNanos(left);
     }
 
     private static void toggle(GameTestHelper h) {

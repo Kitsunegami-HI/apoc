@@ -901,10 +901,12 @@ public final class CabinTests {
                 .thenExecute(() -> {
                     h.assertTrue(level.players().isEmpty(), "somebody is in the stand-in cabins' dimension");
                     // The room stands at 0 512 in the end in every run (endIsTheCabins). In a world kept from run to run the
-                    // cows of the runs before are in it still, and once there are a T1's eight, no more come in.
+                    // cows of the runs before are in it still, and once there are a T1's eight, no more come in; and their
+                    // furnace too, with the iron they smelted, which would do for this run's.
                     CabinRoom.counted(level, plot, CabinTier.T1).forEach(Entity::discard);
                     level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
                     FurnaceBlockEntity box = (FurnaceBlockEntity) level.getBlockEntity(furnace);
+                    box.clearContent();
                     box.setItem(0, new ItemStack(Items.RAW_IRON, 8));
                     box.setItem(1, new ItemStack(Items.COAL, 8));
                     h.assertTrue(level.addFreshEntity(cow), "no cow in the cabin");

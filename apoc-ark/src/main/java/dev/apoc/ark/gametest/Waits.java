@@ -14,8 +14,17 @@ final class Waits {
      */
     static Runnable eachTick(Runnable check) {
         return () -> {
-            LockSupport.parkNanos(5_000_000);
+            rest();
             check.run();
         };
+    }
+
+    /**
+     * 5 ms of real time. Parked once, the server thread may be woken at once: other threads that hand it work (chunks
+     * loaded, light) unpark it.
+     */
+    static void rest() {
+        long until = System.nanoTime() + 5_000_000L;
+        for (long left = 5_000_000L; left > 0; left = until - System.nanoTime()) LockSupport.parkNanos(left);
     }
 }
