@@ -36,8 +36,11 @@ public final class Animator {
     public void play(String layerName, Clip clip, float fade, float now) {
         Layer l = layer(layerName);
         if (l.clip == clip && !l.stopping) return;
-        l.previous = l.stopping ? null : l.clip;
-        l.previousStarted = l.started;
+        // From what it was showing: if it was stopping, the clip still fading out (and its start) stays as it is.
+        if (!l.stopping) {
+            l.previous = l.clip;
+            l.previousStarted = l.started;
+        }
         l.clip = clip;
         l.started = now;
         l.switched = now;

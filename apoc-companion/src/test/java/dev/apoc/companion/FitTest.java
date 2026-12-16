@@ -12,6 +12,7 @@ import dev.apoc.companion.client.fit.BodyFit;
 import dev.apoc.companion.client.fit.Covers;
 import dev.apoc.companion.client.fit.FittedMesh;
 import dev.apoc.companion.client.fit.PlayerPart;
+import dev.apoc.companion.client.fit.TextureMask;
 import dev.apoc.companion.client.render.Rig;
 import dev.apoc.companion.geo.GeoJson;
 import dev.apoc.companion.geo.cache.object.GeoBone;
@@ -117,7 +118,6 @@ class FitTest {
         FittedMesh mesh = FittedMesh.build(parts, BodyFit.of(rig), index(rig));
         // A leg's four sides run its length, so each is cut into slices; its top and bottom are not.
         assertTrue(mesh.quads() > 6 * 4, "the trouser leg was not cut: " + mesh.quads() + " faces");
-        assertEquals(1, mesh.hulls().size());
     }
 
     @Test
@@ -128,13 +128,12 @@ class FitTest {
         Map<PlayerPart, List<ModelPart>> parts = new EnumMap<>(PlayerPart.class);
         parts.put(PlayerPart.HAT, List.of(model.head));
         FittedMesh helmet = FittedMesh.build(parts, BodyFit.of(rig), index);
-        Set<GeoCube> hidden = new Covers(rig, index).hidden(List.of(helmet), true);
+        Set<GeoCube> hidden = new Covers(rig, index).hidden(List.of(new Covers.Covering(helmet, List.of())), true);
         assertTrue(all(rig, "Ear").stream().allMatch(hidden::contains), "her ears show under a helmet");
         assertTrue(all(rig, "Eyes").stream().noneMatch(hidden::contains), "a helmet hid her eyes");
         assertTrue(all(rig, "Mouth").stream().noneMatch(hidden::contains), "a helmet hid her mouth");
         assertTrue(rig.bone("Head").getCubes().stream().noneMatch(hidden::contains), "a helmet hid her head itself: "
-                + rig.bone("Head").getCubes().stream().filter(hidden::contains).map(c -> c.size() + " r" + c.rotation()).toList() + " hull "
-                + java.util.Arrays.toString(helmet.hulls().get(0).corners()));
+                + rig.bone("Head").getCubes().stream().filter(hidden::contains).map(c -> c.size() + " r" + c.rotation()).toList());
         List<GeoCube> hair = all(rig, "Hair");
         long hid = hair.stream().filter(hidden::contains).count();
         assertTrue(hid > 0, "no hair was hidden under a helmet");
@@ -153,13 +152,53 @@ class FitTest {
         parts.put(PlayerPart.LEFT_ARM, List.of(model.leftArm));
         parts.put(PlayerPart.RIGHT_ARM, List.of(model.rightArm));
         FittedMesh chest = FittedMesh.build(parts, BodyFit.of(rig), index);
-        Set<GeoCube> hidden = new Covers(rig, index).hidden(List.of(chest), false);
+        Set<GeoCube> hidden = new Covers(rig, index).hidden(List.of(new Covers.Covering(chest, List.of())), false);
         assertTrue(rig.bone("UpperBody").getCubes().stream().noneMatch(hidden::contains), "a chest piece hid her body itself: "
-                + rig.bone("UpperBody").getCubes().stream().filter(hidden::contains).map(c -> c.size() + " r" + c.rotation()).toList() + " hulls "
-                + chest.hulls().stream().map(h -> h.part() + "@" + h.bone() + java.util.Arrays.toString(h.corners())).toList());
+                + rig.bone("UpperBody").getCubes().stream().filter(hidden::contains).map(c -> c.size() + " r" + c.rotation()).toList() );
         assertTrue(all(rig, "LeftArm").stream().filter(c -> rig.bone("LeftArm").getCubes().contains(c)).noneMatch(hidden::contains),
                 "a chest piece hid her upper arm");
         assertTrue(all(rig, "Head").stream().noneMatch(hidden::contains), "a chest piece hid something of her head");
+    }
+
+    /** A 64 by 32 armour texture painted only where {@code painted} says (texel x, y). */
+    private static TextureMask mask(java.util.function.BiPredicate<Integer, Integer> painted) {
+        boolean[] texels = new boolean[64 * 32];
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) texels[y * 64 + x] = painted.test(x, y);
+        return new TextureMask(64, 32, texels);
+    }
+
+    /** Vanilla leggings paint only the bottom of the torso: they do not hide her chest. */
+    @Test
+    void whatATextureLeavesClearHidesNothing() throws Exception {
+        Rig rig = rig(Outfit.FIELD);
+        Map<String, Integer> index = index(rig);
+        HumanoidModel<?> model = armour(0.5F);
+        Map<PlayerPart, List<ModelPart>> parts = new EnumMap<>(PlayerPart.class);
+        parts.put(PlayerPart.BODY, List.of(model.body));
+        FittedMesh legs = FittedMesh.build(parts, BodyFit.of(rig), index);
+        // The torso's faces are rows 20 to 31 (front at 20-27 by 20-31, as vanilla lays them out); only rows 27 and on painted.
+        TextureMask bottom = mask((x, y) -> y >= 27);
+        Set<GeoCube> painted = new Covers(rig, index).hidden(List.of(new Covers.Covering(legs, List.of())), false);
+        Set<GeoCube> clear = new Covers(rig, index).hidden(List.of(new Covers.Covering(legs, List.of(bottom))), false);
+        List<GeoCube> top = all(rig, "FieldTop");
+        assertTrue(top.stream().anyMatch(painted::contains), "a torso painted all over hid nothing of her top");
+        assertTrue(top.stream().noneMatch(clear::contains), "a torso painted at the waist only hid her top: " + top.stream().filter(clear::contains).count());
+    }
+
+    /** A chest piece whose sleeves are painted on the upper arm only does not hide her hands. */
+    @Test
+    void sleevesPaintedAboveHideNoHands() throws Exception {
+        Rig rig = rig(Outfit.FIELD);
+        Map<String, Integer> index = index(rig);
+        HumanoidModel<?> model = armour(1.0F);
+        Map<PlayerPart, List<ModelPart>> parts = new EnumMap<>(PlayerPart.class);
+        parts.put(PlayerPart.LEFT_ARM, List.of(model.leftArm));
+        parts.put(PlayerPart.RIGHT_ARM, List.of(model.rightArm));
+        FittedMesh sleeves = FittedMesh.build(parts, BodyFit.of(rig), index);
+        TextureMask upper = mask((x, y) -> y < 26);
+        Set<GeoCube> hidden = new Covers(rig, index).hidden(List.of(new Covers.Covering(sleeves, List.of(upper))), false);
+        assertTrue(all(rig, "LeftHand").stream().noneMatch(hidden::contains), "her left hand was hidden under a sleeve painted above the elbow");
+        assertTrue(all(rig, "RightHand").stream().noneMatch(hidden::contains), "her right hand was hidden under a sleeve painted above the elbow");
     }
 
     @Test

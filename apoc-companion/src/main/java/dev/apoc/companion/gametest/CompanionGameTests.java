@@ -143,9 +143,10 @@ public final class CompanionGameTests {
         h.succeed();
     }
 
-    /** She drops everything she wears and holds, apoc-gear's too, once. */
+    /** She drops everything she wears and holds, apoc-gear's too, once; whatever the mob loot rule says. */
     @GameTest(template = EMPTY)
     public static void sheDropsWhatSheWears(GameTestHelper h) {
+        h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(false, h.getLevel().getServer());
         CompanionEntity companion = companion(h);
         companion.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
         companion.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
@@ -160,6 +161,7 @@ public final class CompanionGameTests {
             h.assertTrue(chest == 1 && sword == 1 && pack == 1, "dropped chest " + chest + ", sword " + sword + ", backpack " + pack);
             h.assertTrue(Gear.of(companion).get(GearSlot.BACKPACK).isEmpty(), "the backpack is still on her as well");
             drops.forEach(ItemEntity::discard);
+            h.getLevel().getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_DOMOBLOOT).set(true, h.getLevel().getServer());
             h.succeed();
         });
     }

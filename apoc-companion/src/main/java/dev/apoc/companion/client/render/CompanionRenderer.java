@@ -60,7 +60,11 @@ public final class CompanionRenderer extends EntityRenderer<CompanionEntity> {
     @Override
     public void render(CompanionEntity companion, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffers, int light) {
         CompanionModels.Loaded loaded = CompanionModels.of(companion.outfit());
-        if (loaded == null) return;
+        // Invisible, she is not drawn, nor what she wears or holds (her name is, as vanilla's are).
+        if (loaded == null || companion.isInvisibleTo(net.minecraft.client.Minecraft.getInstance().player)) {
+            super.render(companion, yaw, partialTick, pose, buffers, light);
+            return;
+        }
         Rig rig = loaded.rig();
         float now = (companion.tickCount + partialTick) / 20F;
         animate(companion, loaded, now, partialTick);

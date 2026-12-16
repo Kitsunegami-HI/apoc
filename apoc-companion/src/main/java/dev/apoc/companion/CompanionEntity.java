@@ -8,12 +8,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.PathfinderMob;
@@ -23,6 +21,8 @@ import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.EnchantmentEffectComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
 /**
@@ -40,7 +40,7 @@ public class CompanionEntity extends PathfinderMob {
     public CompanionEntity(EntityType<? extends CompanionEntity> type, Level level) {
         super(type, level);
         setPersistenceRequired();
-        for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 2.0F);
+        for (EquipmentSlot slot : EquipmentSlot.values()) setDropChance(slot, 0);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -91,10 +91,20 @@ public class CompanionEntity extends PathfinderMob {
         return false;
     }
 
-    /** What she wears from apoc-gear drops with her, as her vanilla equipment does. */
+    /**
+     * Everything she wears and holds drops with her, apoc-gear's slots too: what players gave her, so whatever the mob
+     * loot rule (as an allay's held item, which drops here too). Mob's own drop of equipment by chance is set to never,
+     * so nothing drops twice; what may not drop (curse of vanishing) goes.
+     */
     @Override
-    protected void dropCustomDeathLoot(ServerLevel level, DamageSource source, boolean recentlyHit) {
-        super.dropCustomDeathLoot(level, source, recentlyHit);
+    protected void dropEquipment() {
+        super.dropEquipment();
+        for (EquipmentSlot slot : EquipmentSlot.values()) {
+            ItemStack stack = getItemBySlot(slot);
+            if (stack.isEmpty()) continue;
+            setItemSlot(slot, ItemStack.EMPTY);
+            if (!EnchantmentHelper.has(stack, EnchantmentEffectComponents.PREVENT_EQUIPMENT_DROP)) spawnAtLocation(stack);
+        }
         Gear gear = Gear.of(this);
         gear.flush();
         for (GearSlot slot : GearSlot.values()) {

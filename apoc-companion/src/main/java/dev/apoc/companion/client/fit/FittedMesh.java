@@ -23,28 +23,46 @@ public final class FittedMesh {
 
     private final float[] pos, uv, weight, normal;
     private final int[] bones;
+    private final PlayerPart[] regions;
     private final int quads;
-    private final List<Hull> hulls;
 
-    /** A cube of the model as placed on her: its eight corners, the bone it is mostly on and the player part it came from, for {@link Covers}. */
-    public record Hull(float[] corners, int bone, PlayerPart part) {}
-
-    private FittedMesh(float[] pos, float[] uv, int[] bones, float[] weight, float[] normal, int quads, List<Hull> hulls) {
+    private FittedMesh(float[] pos, float[] uv, int[] bones, float[] weight, float[] normal, PlayerPart[] regions) {
         this.pos = pos;
         this.uv = uv;
         this.bones = bones;
         this.weight = weight;
         this.normal = normal;
-        this.quads = quads;
-        this.hulls = hulls;
-    }
-
-    public List<Hull> hulls() {
-        return hulls;
+        this.regions = regions;
+        this.quads = regions.length;
     }
 
     public int quads() {
         return quads;
+    }
+
+    /** The part of her a face covers. */
+    public PlayerPart region(int quad) {
+        return regions[quad];
+    }
+
+    /** A corner of a face as she stands at rest: where its bones' rest transforms put it (model units). */
+    public void restCorner(int quad, int corner, Matrix4f[] rest, Vector3f out) {
+        int v = quad * 4 + corner;
+        Vector3f p = new Vector3f(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+        rest[bones[v * 2]].transformPosition(p, out);
+        float w = weight[v];
+        if (w > 0) out.lerp(rest[bones[v * 2 + 1]].transformPosition(p, new Vector3f()), w);
+    }
+
+    /** The rectangle of the texture a face shows: smallest u, v, then largest. */
+    public float[] uvRect(int quad) {
+        float u0 = Float.MAX_VALUE, v0 = Float.MAX_VALUE, u1 = -Float.MAX_VALUE, v1 = -Float.MAX_VALUE;
+        for (int k = 0; k < 4; k++) {
+            int v = quad * 4 + k;
+            u0 = Math.min(u0, uv[v * 2]); u1 = Math.max(u1, uv[v * 2]);
+            v0 = Math.min(v0, uv[v * 2 + 1]); v1 = Math.max(v1, uv[v * 2 + 1]);
+        }
+        return new float[] {u0, v0, u1, v1};
     }
 
     /**
@@ -83,10 +101,15 @@ public final class FittedMesh {
      */
     public void render(PoseStack.Pose[] poses, VertexConsumer buffer, int light, int overlay, int colour) {
         Vector3f a = new Vector3f(), b = new Vector3f(), n = new Vector3f();
+        quads:
         for (int q = 0; q < quads; q++) {
             int first = q * 4;
+            // A face is drawn whole or not at all: a buffer of quads must get four vertices a face.
+            for (int k = 0; k < 4; k++) {
+                int v = first + k;
+                if (poses[bones[v * 2]] == null || weight[v] > 0 && poses[bones[v * 2 + 1]] == null) continue quads;
+            }
             PoseStack.Pose main = poses[bones[first * 2]];
-            if (main == null) continue;
             n.set(normal[q * 3], normal[q * 3 + 1], normal[q * 3 + 2]);
             main.normal().transform(n).normalize();
             for (int k = 0; k < 4; k++) {
@@ -94,8 +117,7 @@ public final class FittedMesh {
                 PoseStack.Pose pa = poses[bones[v * 2]], pb = poses[bones[v * 2 + 1]];
                 float w = weight[v];
                 a.set(pos[v * 3] / 16, pos[v * 3 + 1] / 16, pos[v * 3 + 2] / 16);
-                if (pa == null) continue;
-                if (w > 0 && pb != null) {
+                if (w > 0) {
                     b.set(a);
                     pb.pose().transformPosition(b);
                     pa.pose().transformPosition(a);
@@ -114,7 +136,7 @@ public final class FittedMesh {
         final Map<String, Integer> boneIndex;
         final FloatArrayList pos = new FloatArrayList(), uv = new FloatArrayList(), weight = new FloatArrayList(), normal = new FloatArrayList();
         final IntArrayList bones = new IntArrayList();
-        final List<Hull> hulls = new ArrayList<>();
+        final List<PlayerPart> regions = new ArrayList<>();
         final BodyFit.Placed placed = new BodyFit.Placed();
 
         Builder(BodyFit fit, Map<String, Integer> boneIndex) {
@@ -127,7 +149,6 @@ public final class FittedMesh {
             cube.compile(pose, recorder, 0, 0, -1);
             float[] v = recorder.vertices.toFloatArray();
             for (int q = 0; q + 32 <= v.length; q += 32) face(part, v, q);
-            hulls.add(hull(part, pose, v));
         }
 
         /**
@@ -171,36 +192,7 @@ public final class FittedMesh {
             normal.add(nx);
             normal.add(ny);
             normal.add(nz);
-        }
-
-        /**
-         * The cube as placed on her, from the vertices it wrote (they include how much it is grown, which its own bounds
-         * do not): its box in its own frame, the pose undone, then each corner placed.
-         */
-        Hull hull(PlayerPart part, PoseStack.Pose pose, float[] v) {
-            Matrix4f local = new Matrix4f(pose.pose()).invert();
-            float[] min = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE}, max = {-Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE};
-            Vector3f p = new Vector3f();
-            for (int i = 0; i + 8 <= v.length; i += 8) {
-                local.transformPosition(v[i], v[i + 1], v[i + 2], p);
-                min[0] = Math.min(min[0], p.x); min[1] = Math.min(min[1], p.y); min[2] = Math.min(min[2], p.z);
-                max[0] = Math.max(max[0], p.x); max[1] = Math.max(max[1], p.y); max[2] = Math.max(max[2], p.z);
-            }
-            float[] corners = new float[24];
-            int[] count = new int[boneIndex.size()];
-            for (int k = 0; k < 8; k++) {
-                p.set((k & 1) == 0 ? min[0] : max[0], (k & 2) == 0 ? min[1] : max[1], (k & 4) == 0 ? min[2] : max[2]);
-                pose.pose().transformPosition(p);
-                float[] s = stood(p.x, p.y, p.z);
-                place(part, s[0], s[1], s[2]);
-                corners[k * 3] = placed.x;
-                corners[k * 3 + 1] = placed.y;
-                corners[k * 3 + 2] = placed.z;
-                count[index(placed.weightB > 0.5F ? placed.boneB : placed.boneA)]++;
-            }
-            int bone = 0;
-            for (int i = 1; i < count.length; i++) if (count[i] > count[bone]) bone = i;
-            return new Hull(corners, bone, part);
+            regions.add(part.region());
         }
 
         /** A point of the player model's space (blocks, y down) as vanilla's renderer stands it (sixteenths, y up). */
@@ -237,7 +229,7 @@ public final class FittedMesh {
 
         FittedMesh build() {
             return new FittedMesh(pos.toFloatArray(), uv.toFloatArray(), bones.toIntArray(), weight.toFloatArray(), normal.toFloatArray(),
-                    pos.size() / 12, List.copyOf(hulls));
+                    regions.toArray(PlayerPart[]::new));
         }
     }
 

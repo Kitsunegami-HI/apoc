@@ -5,6 +5,7 @@ import dev.apoc.companion.client.fit.BodyFit;
 import dev.apoc.companion.client.fit.Covers;
 import dev.apoc.companion.client.fit.FittedMesh;
 import dev.apoc.companion.client.fit.PlayerPart;
+import dev.apoc.companion.client.fit.TextureMask;
 import dev.apoc.companion.geo.cache.object.GeoCube;
 import dev.apoc.gear.ApocGear;
 import dev.apoc.gear.Gear;
@@ -44,8 +45,8 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 public final class ArmourFits {
     private static final EquipmentSlot[] ARMOUR = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
 
-    /** A piece as drawn: its mesh and, for each texture laid on it, the render type and tint. */
-    public record Piece(FittedMesh mesh, List<Layer> layers) {}
+    /** A piece as drawn: its mesh, for each texture laid on it the render type and tint, and which of it is painted. */
+    public record Piece(FittedMesh mesh, List<Layer> layers, List<TextureMask> masks) {}
 
     public record Layer(RenderType type, int colour, boolean fullBright) {}
 
@@ -53,6 +54,9 @@ public final class ArmourFits {
     public record Worn(List<Piece> pieces, Set<GeoCube> hidden) {}
 
     private record Body(BodyFit fit, Map<String, Integer> boneIndex, Covers covers) {}
+
+    /** How many fitted models, and sets of things worn, are kept per outfit: a mod handing out a new model each time does not fill memory. */
+    private static final int KEPT = 128;
 
     private static final Map<Rig, Body> BODIES = new IdentityHashMap<>();
     private static final Map<Rig, Map<Object, FittedMesh>> MESHES = new IdentityHashMap<>();
@@ -68,6 +72,7 @@ public final class ArmourFits {
         MESHES.clear();
         HIDDEN.clear();
         TEXTURES.clear();
+        TextureMask.clear();
         inner = outer = null;
     }
 
@@ -95,26 +100,30 @@ public final class ArmourFits {
         if (body == null) return new Worn(List.of(), Set.of());
         List<Piece> pieces = new ArrayList<>();
         List<Object> key = new ArrayList<>();
-        for (EquipmentSlot slot : ARMOUR) armour(companion, rig, body, slot, pieces, key);
+        boolean headGear = false;
+        for (EquipmentSlot slot : ARMOUR) headGear |= armour(companion, rig, body, slot, pieces, key) && slot == EquipmentSlot.HEAD;
         gear(companion, rig, body, pieces, key);
-        boolean headGear = !companion.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
         key.add(headGear);
-        Set<GeoCube> hidden = HIDDEN.computeIfAbsent(rig, r -> new HashMap<>()).computeIfAbsent(List.copyOf(key),
-                k -> body.covers().hidden(pieces.stream().map(Piece::mesh).toList(), headGear));
+        boolean ears = headGear;
+        Set<GeoCube> hidden = HIDDEN.computeIfAbsent(rig, r -> kept()).computeIfAbsent(List.copyOf(key),
+                k -> body.covers().hidden(pieces.stream().map(p -> new Covers.Covering(p.mesh(), p.masks())).toList(), ears));
         return new Worn(pieces, hidden);
     }
 
-    private static void armour(CompanionEntity companion, Rig rig, Body body, EquipmentSlot slot, List<Piece> pieces, List<Object> key) {
+    /** Puts the piece in {@code slot} on her, if it is armour drawn by a humanoid model; whether it did. */
+    private static boolean armour(CompanionEntity companion, Rig rig, Body body, EquipmentSlot slot, List<Piece> pieces, List<Object> key) {
         ItemStack stack = companion.getItemBySlot(slot);
-        if (!(stack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != slot) return;
+        if (!(stack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != slot) return false;
         boolean legs = slot == EquipmentSlot.LEGS;
         HumanoidModel<?> original = vanilla(legs);
         visibility(original, slot);
         Model model = ClientHooks.getArmorModel(companion, stack, slot, original);
-        if (!(model instanceof HumanoidModel<?> humanoid)) return;
+        // GeckoLib's armour models are humanoid only in name (their parts are stand-ins; they draw themselves): not drawn on her.
+        if (!(model instanceof HumanoidModel<?> humanoid) || geckoLib(model)) return false;
         FittedMesh mesh = mesh(rig, body, humanoid, slot, parts(humanoid, slot));
         key.add(mesh);
         List<Layer> layers = new ArrayList<>();
+        List<TextureMask> masks = new ArrayList<>();
         ArmorMaterial material = armor.getMaterial().value();
         IClientItemExtensions extensions = IClientItemExtensions.of(stack);
         int fallback = extensions.getDefaultDyeColor(stack);
@@ -124,9 +133,30 @@ public final class ArmourFits {
             if (colour == 0) continue;
             ResourceLocation texture = ClientHooks.getArmorTexture(companion, stack, layer, legs, slot);
             layers.add(new Layer(RenderType.armorCutoutNoCull(texture), colour, false));
+            key.add(texture);
+            TextureMask mask = TextureMask.of(texture);
+            if (mask != null) masks.add(mask);
         }
         if (stack.hasFoil()) layers.add(new Layer(RenderType.armorEntityGlint(), -1, false));
-        pieces.add(new Piece(mesh, layers));
+        pieces.add(new Piece(mesh, layers, masks));
+        return true;
+    }
+
+    private static boolean geckoLib(Model model) {
+        for (Class<?> c = model.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().startsWith("software.bernie.geckolib.")) return true;
+        }
+        return false;
+    }
+
+    /** A map that keeps its last {@link #KEPT} entries. */
+    private static <K, V> Map<K, V> kept() {
+        return new LinkedHashMap<>(16, 0.75F, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+                return size() > KEPT;
+            }
+        };
     }
 
     private static void gear(CompanionEntity companion, Rig rig, Body body, List<Piece> pieces, List<Object> key) {
@@ -139,7 +169,7 @@ public final class ArmourFits {
             boolean onBody = slot == GearSlot.RIG || slot == GearSlot.BACKPACK;
             String name = item.getPath() + (onBody ? bodyFit : "");
             if (!item.getNamespace().equals(ApocGear.MODID) || !GearModels.LAYERS.contains(name)) continue;
-            FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> new HashMap<>()).computeIfAbsent("gear:" + name, k -> {
+            FittedMesh mesh = MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent("gear:" + name, k -> {
                 HumanoidModel<?> model = new HumanoidModel<>(Minecraft.getInstance().getEntityModels().bakeLayer(GearLayer.layer(name)));
                 ModelPart part = onBody ? model.body : model.head;
                 if (part.hasChild("shell")) {
@@ -154,15 +184,18 @@ public final class ArmourFits {
             String pattern = stack.get(ApocGear.PATTERN);
             String sheet = pattern != null && exists(ApocGear.id("textures/models/gear/" + item.getPath() + "__" + pattern + ".png"))
                     ? item.getPath() + "__" + pattern : name;
+            ResourceLocation texture = ApocGear.id("textures/models/gear/" + sheet + ".png");
+            key.add(texture);
             List<Layer> layers = new ArrayList<>();
-            layers.add(new Layer(RenderType.armorCutoutNoCull(ApocGear.id("textures/models/gear/" + sheet + ".png")), -1, false));
+            layers.add(new Layer(RenderType.armorCutoutNoCull(texture), -1, false));
             if (GearModels.GLOWS.contains(sheet)) layers.add(new Layer(RenderType.eyes(ApocGear.id("textures/models/gear/" + sheet + "_glow.png")), -1, true));
-            pieces.add(new Piece(mesh, layers));
+            TextureMask mask = TextureMask.of(texture);
+            pieces.add(new Piece(mesh, layers, mask == null ? List.of() : List.of(mask)));
         }
     }
 
     private static FittedMesh mesh(Rig rig, Body body, HumanoidModel<?> model, EquipmentSlot slot, Map<PlayerPart, List<ModelPart>> parts) {
-        return MESHES.computeIfAbsent(rig, r -> new HashMap<>()).computeIfAbsent(List.of(model, slot),
+        return MESHES.computeIfAbsent(rig, r -> kept()).computeIfAbsent(List.of(model, slot),
                 k -> FittedMesh.build(parts, body.fit(), body.boneIndex()));
     }
 
