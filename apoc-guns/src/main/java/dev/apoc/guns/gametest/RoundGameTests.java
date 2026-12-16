@@ -2,6 +2,7 @@ package dev.apoc.guns.gametest;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
+import com.mojang.serialization.JsonOps;
 import com.tacz.guns.api.GunProperties;
 import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.entity.IGunOperator;
@@ -15,6 +16,7 @@ import com.tacz.guns.item.AmmoBoxItem;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.Penetrations;
 import dev.apoc.guns.round.Round;
+import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
 import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.GunEvents;
@@ -28,6 +30,7 @@ import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -333,6 +336,29 @@ public final class RoundGameTests {
         // Straight ahead is +z. On the ground a shooter gives a bullet only the way it walks, in the air its fall or climb too.
         flies(h, "walking", aimed(h, SUBSONIC, new Vec3(0.5, 0.5, -0.5), true), new Vec3(0.5, 0, -0.5 + 0.65 * ordinary));
         flies(h, "falling", aimed(h, SUBSONIC, new Vec3(0.5, -0.75, -0.5), false), new Vec3(0.5, -0.75, -0.5 + 0.65 * ordinary));
+        h.succeed();
+    }
+
+    /**
+     * A round that adds to the speed adds to the gun's own, not to 1: the bullet is sped by what the round makes of the gun's
+     * speed, over that speed. No round in the data adds to it; one that adds half the revolver's speed is made up here, for
+     * the length of the test, which a test's body has to itself.
+     */
+    @GameTest(template = "gametest/empty", batch = "rounds")
+    public static void aRoundThatAddsToTheSpeedAddsToTheGunsOwn(GameTestHelper h) {
+        ResourceLocation faster = ApocGuns.id("gametest_faster");
+        float gun = IGunOperator.fromLivingEntity(new Shooter(h, REVOLVER, 0, false).player).getCacheProperty().getCache(GunProperties.AMMO_SPEED);
+        RoundType adds = RoundType.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString("{\"changes\": {\"ammo_speed\": {\"add\": " + gun / 2 + "}}}")).getOrThrow();
+        Map<ResourceLocation, RoundType> were = RoundTypes.all(), with = new HashMap<>(were);
+        with.put(faster, adds);
+        RoundTypes.Payload.received(new RoundTypes.Payload(with));
+        try {
+            EntityKineticBullet bullet = aimed(h, faster, Vec3.ZERO, true);
+            bullet.discard();
+            near(h, "its speed", (float) (bullet.getDeltaMovement().length() / ordinarySpeed(new Shooter(h, REVOLVER, 0, false))), 1.5F);
+        } finally {
+            RoundTypes.Payload.received(new RoundTypes.Payload(were));
+        }
         h.succeed();
     }
 
