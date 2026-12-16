@@ -23,11 +23,16 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SuperbWarfareGameTests {
     private SuperbWarfareGameTests() {}
 
-    /** A glock fired twice in a row is heard once, as loud as a gunshot; silenced, as a silenced one; a monster's, and a taser, not at all. */
+    /**
+     * A glock fired twice in a row is heard once, as loud as a gunshot; silenced, as a silenced one; a monster's, and a taser,
+     * not at all. Its shots are not asked how loud their round was ({@code Gunshots.shot}): without apoc-guns, the stand-in
+     * for it says half of its gunner's, and they are heard whole all the same.
+     */
     @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty", timeoutTicks = 400)
     public static void aSuperbWarfareGunIsHeard(GameTestHelper h) {
         Husk gunner = GunModTests.gunner(h);
         Husk monster = h.spawnWithNoFreeWill(EntityType.HUSK, new BlockPos(2, 1, 2));
+        StandInLoudness.set(gunner, 0.5);
         h.startSequence()
                 .thenExecute(() -> NeoForge.EVENT_BUS.post(new ShootEvent.Post(new ShootParameters(gunner, gunner, h.getLevel(), gunner.position(),
                         gunner.getLookAngle(), GunData.from(gun("taser")), 0, false, null, null)))) // it wants charging to fire
@@ -41,8 +46,11 @@ public final class SuperbWarfareGameTests {
                 })
                 .thenIdle(30)
                 .thenExecute(() -> fire(h, gunner, "glock_17", true))
-                .thenExecute(() -> h.assertTrue(GunModTests.heard(gunner).equals(List.of((float) RaidConfig.noise().gunshot(),
-                        (float) RaidConfig.noise().silencedGunshot())), "silenced, heard " + GunModTests.heard(gunner)))
+                .thenExecute(() -> {
+                    StandInLoudness.clear(gunner);
+                    h.assertTrue(GunModTests.heard(gunner).equals(List.of((float) RaidConfig.noise().gunshot(), (float) RaidConfig.noise().silencedGunshot())),
+                            "silenced, heard " + GunModTests.heard(gunner));
+                })
                 .thenSucceed();
     }
 

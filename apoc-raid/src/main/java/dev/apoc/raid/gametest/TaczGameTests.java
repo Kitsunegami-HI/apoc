@@ -91,7 +91,7 @@ public final class TaczGameTests {
     /**
      * A TaCZ shot is as loud as its round, which TaCZ's compat asks ({@code Gunshots.ofRound}): the stand-in for apoc-guns says
      * half, and it is heard at half a gunshot. With apoc-guns installed there is no stand-in, and the glock's ordinary round is
-     * heard whole.
+     * heard whole, as it would be were it not asked: that it is asked is told only without apoc-guns.
      */
     @GameTest(templateNamespace = GunModTests.NAMESPACE, template = "gametest/empty", timeoutTicks = TestWaits.TIMEOUT)
     public static void aTaczShotIsAsLoudAsItsRound(GameTestHelper h) {
