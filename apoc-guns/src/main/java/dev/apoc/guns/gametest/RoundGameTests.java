@@ -74,6 +74,8 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class RoundGameTests {
     private static final ResourceLocation AP = ApocGuns.id("armor_piercing"), HP = ApocGuns.id("hollow_point"), SUBSONIC = ApocGuns.id("subsonic");
+    /** A gun of a calibre subsonic rounds are made in, .357, that takes loose rounds as the taurus500 does. */
+    private static final String REVOLVER = "rhino357";
     /** What TaCZ asks for that has no property of its own, and what this mod does. */
     private static final Set<String> OURS = Set.of("aim_inaccuracy", "recoil", "damage", Penetrations.KEY, Loudness.KEY);
 
@@ -295,32 +297,33 @@ public final class RoundGameTests {
         s.leave();
     }
 
-    /** A subsonic round hits less hard, gets through armour less well and flies slower. */
+    /** A subsonic round flies slower, gets through armour less well and hits less hard. */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aSubsonicRoundIsSlowerAndWeaker(GameTestHelper h) {
-        EntityKineticBullet plain = bullet(h, "taurus500", null), quiet = bullet(h, "taurus500", "subsonic");
+        EntityKineticBullet plain = aimed(h, null), quiet = aimed(h, SUBSONIC);
+        double ordinary = plain.getDeltaMovement().length(), subsonic = quiet.getDeltaMovement().length();
+        h.assertTrue(Math.abs(subsonic / ordinary - 0.65) < 0.02, "a subsonic bullet flies at " + subsonic + ", an ordinary one at " + ordinary);
         near(h, "penetration", (float) Penetrations.of(quiet.getAmmoId(), GunEvents.round(quiet)), (float) Penetrations.of(plain.getAmmoId(), Optional.empty()) * 0.75F);
         near(h, "damage", hurt(h, quiet), hurt(h, plain) * 0.9F);
-        double ordinary = aimed(h, null), subsonic = aimed(h, SUBSONIC);
-        h.assertTrue(Math.abs(subsonic / ordinary - 0.65) < 0.02, "a subsonic bullet flies at " + subsonic + ", an ordinary one at " + ordinary);
-        Shooter s = new Shooter(h, "taurus500", 0, false);
+        Shooter s = new Shooter(h, REVOLVER, 0, false);
         s.carry(s.ammo(SUBSONIC, 1));
         s.load(1);
         near(h, "speed", s.value("ammo_speed", 100F), 65);
         s.leave();
     }
 
-    /** How fast a bullet of {@code round} leaves a taurus500 held steady and aimed, which throws it hardly off its line. */
-    private static double aimed(GameTestHelper h, ResourceLocation round) {
-        Shooter s = new Shooter(h, "taurus500", 0, false);
+    /** A bullet of {@code round} (null for an ordinary one), just fired from a revolver held steady and aimed, which throws it hardly off its line. */
+    private static EntityKineticBullet aimed(GameTestHelper h, ResourceLocation round) {
+        Shooter s = new Shooter(h, REVOLVER, 0, false);
         s.carry(s.ammo(round, 1));
         s.load(1);
         s.player.setOnGround(true);
         ModSyncedEntityData.AIMING_PROGRESS_KEY.setValue(s.player, 1F);
         s.fire(1);
-        EntityKineticBullet bullet = s.bullets.removeFirst();
-        bullet.discard();
-        return bullet.getDeltaMovement().length();
+        h.assertTrue(s.bullets.size() == 1, "the revolver fired " + s.bullets.size() + " bullets");
+        EntityKineticBullet bullet = s.bullets.getFirst();
+        s.bullets.clear();
+        return bullet;
     }
 
     /**
@@ -330,7 +333,7 @@ public final class RoundGameTests {
      */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void aSubsonicShotIsHalfAsLoud(GameTestHelper h) {
-        Shooter s = new Shooter(h, "taurus500", 0, false), idle = new Shooter(h, "taurus500", 0, false);
+        Shooter s = new Shooter(h, REVOLVER, 0, false), idle = new Shooter(h, REVOLVER, 0, false);
         s.carry(s.ammo(SUBSONIC, 1), s.ammo(null, 1), s.ammo(SUBSONIC, 1));
         s.load(3);
         List<Double> told = loudness(s, 3);
@@ -343,7 +346,10 @@ public final class RoundGameTests {
         });
     }
 
-    /** Every pellet of a shell is the round it is; a gun fed out of the inventory is told what it took for each shot. */
+    /**
+     * Every pellet of a shell is the round it is; a gun fed out of the inventory is told what it took for each shot. (No
+     * shotgun shell is pressed subsonic: the m870's is here only for its pellets.)
+     */
     @GameTest(template = "gametest/empty", batch = "rounds")
     public static void pelletsAndRoundsOutOfTheInventoryAreToldToo(GameTestHelper h) {
         Shooter shotgun = new Shooter(h, "m870", 0, false);

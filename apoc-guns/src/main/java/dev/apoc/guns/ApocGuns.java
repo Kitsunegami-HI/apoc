@@ -200,8 +200,8 @@ public final class ApocGuns {
 
     public ApocGuns(IEventBus modBus, ModContainer container) {
         container.registerConfig(ModConfig.Type.SERVER, GunsConfig.SPEC);
+        // What other mods ask of guns: how worn one is, and how loud a shot was, by its round (lib 1.21.0).
         ApocServices.provide(GunWear.KEY, new Wears(), MODID);
-        // ...and how loud each shot is, by its round (lib 1.21.0).
         ApocServices.provide(GunshotLoudness.KEY, new Loudness(), MODID);
         COMPONENTS.register(modBus);
         BLOCKS.register(modBus);
