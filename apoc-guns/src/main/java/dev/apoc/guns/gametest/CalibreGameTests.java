@@ -13,6 +13,7 @@ import com.tacz.guns.api.item.builder.AmmoItemBuilder;
 import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.block.AmmoStorageBlock;
 import com.tacz.guns.block.entity.AmmoStorageBlockEntity;
+import com.tacz.guns.config.sync.SyncConfig;
 import com.tacz.guns.init.ModBlocks;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
@@ -71,19 +72,28 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
@@ -491,6 +501,73 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
+    /**
+     * An ammo box of folded ammunition may hold more than one of the calibre's can: one of a pack's 12 gauge, of which 64
+     * made a stack, held 192, and one of TaCZ's holds 108. Right-clicked onto 12 gauge in a slot of a NeoForge item handler,
+     * as apoc-gear's menus have, it takes none, and the slot is as it was, click after click: TaCZ would take less than none
+     * out of the slot, which puts that many more in it. Nor does one that holds just as many as it can take any. Rounds still
+     * come out of it onto an empty slot, and one that holds fewer fills; onto other ammunition, and a creative one onto its
+     * own, it is as TaCZ has it.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void aBoxThatHoldsMoreTakesNoMore(GameTestHelper h) {
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize(), holds = most * SyncConfig.AMMO_BOX_STACK_SIZE.get();
+        ItemStack over = saved(h, box(TWELVE, 192));
+        h.assertTrue(type.getAmmoId(over).equals(TACZ_TWELVE) && type.getAmmoCount(over) == 192 && type.getAmmoLevel(over) == 0 && holds < 192,
+                "it is of " + type.getAmmoId(over) + ", with " + type.getAmmoCount(over) + ", and one holds " + holds);
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "boxer"));
+        ItemStackHandler handler = new ItemStackHandler(2);
+        handler.setStackInSlot(0, AmmoItemBuilder.create().setId(TACZ_TWELVE).setCount(10).build());
+        Handled menu = new Handled(handler);
+        menu.setCarried(over);
+        menu.clicked(0, 1, ClickType.PICKUP, player);
+        menu.clicked(0, 1, ClickType.PICKUP, player);
+        h.assertTrue(handler.getStackInSlot(0).getCount() == 10 && menu.getCarried() == over && type.getAmmoCount(over) == 192,
+                "clicked twice, the slot has " + handler.getStackInSlot(0).getCount() + ", and the box " + type.getAmmoCount(menu.getCarried()));
+        Slot slot = menu.getSlot(0);
+        h.assertTrue(CommonHooks.onItemStackedOn(box(TACZ_TWELVE, holds), slot.getItem(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL), "one that holds as many as it can may take more");
+        menu.clicked(1, 1, ClickType.PICKUP, player);
+        h.assertTrue(handler.getStackInSlot(1).getCount() == most && type.getAmmoCount(over) == 192 - most, "out of it came " + handler.getStackInSlot(1) + ", and it has " + type.getAmmoCount(over));
+        ItemStack fewer = box(TACZ_TWELVE, holds - 4);
+        menu.setCarried(fewer);
+        menu.clicked(0, 1, ClickType.PICKUP, player);
+        h.assertTrue(type.getAmmoCount(fewer) == holds && handler.getStackInSlot(0).getCount() == 6, "one that holds fewer has " + type.getAmmoCount(fewer) + ", and the slot " + handler.getStackInSlot(0).getCount());
+        ItemStack creative = box(TACZ_TWELVE, 0), all = box(TACZ_TWELVE, 0);
+        type.setCreative(creative, false);
+        type.setCreative(all, true);
+        h.assertTrue(!CommonHooks.onItemStackedOn(over, AmmoItemBuilder.create().setId(TACZ_NINE).setCount(5).build(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL)
+                && !CommonHooks.onItemStackedOn(creative, slot.getItem(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL)
+                && !CommonHooks.onItemStackedOn(all, slot.getItem(), slot, ClickAction.SECONDARY, player, SlotAccess.NULL), "onto 9 mm, or as a creative one, it is not as TaCZ has it");
+        h.succeed();
+    }
+
+    /**
+     * One that holds more than it can is otherwise as any: a gun reloads out of it; an ammo storage block, held against,
+     * fills it with none, and shift-held against, takes all it holds, with the 12 gauge it has.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void aBoxThatHoldsMoreIsEmptiedAsAnyIs(GameTestHelper h) {
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        Shooter s = new Shooter(h, SHOTGUN, 0, false);
+        s.carry(saved(h, box(TWELVE, 192)));
+        s.load(5);
+        ItemStack over = s.player.getInventory().getItem(9);
+        h.assertTrue(s.count() == 5 && type.getAmmoCount(over) == 187, "the shotgun has " + s.count() + ", and the box " + type.getAmmoCount(over));
+        BlockPos at = new BlockPos(1, 1, 1);
+        AmmoStorageBlockEntity storage = storage(h, at, Map.entry(AmmoItemBuilder.create().setId(TACZ_TWELVE).build(), 100L));
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "filler"));
+        player.setGameMode(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, over);
+        use(h, player, at);
+        h.assertTrue(type.getAmmoCount(over) == 187 && contents(storage).equals(Map.of("tacz:12g", 100L)), "filled, the box has " + type.getAmmoCount(over) + ", and the block " + contents(storage));
+        player.setShiftKeyDown(true);
+        use(h, player, at);
+        h.assertTrue(type.getAmmoCount(over) == 0 && storage.getContents().size() == 1 && contents(storage).equals(Map.of("tacz:12g", 287L)),
+                "emptied, the box has " + type.getAmmoCount(over) + ", and the block " + storage.getContents());
+        s.leave();
+    }
+
     /** An ammo storage block out of a save has all it had: folded ammunition is the calibre's before TaCZ looks at it, one with what it had of that. */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void anAmmoStorageKeepsItsRounds(GameTestHelper h) {
@@ -774,6 +851,24 @@ public final class CalibreGameTests {
         BlockPos where = h.absolutePos(at);
         h.getLevel().getBlockState(where).useItemOn(player.getMainHandItem(), h.getLevel(), player, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(where), Direction.UP, where, false));
+    }
+
+    /** A menu of the slots of {@code handler}, as apoc-gear's loadout and storage menus have them. */
+    private static final class Handled extends AbstractContainerMenu {
+        Handled(IItemHandler handler) {
+            super(null, 0);
+            for (int i = 0; i < handler.getSlots(); i++) addSlot(new SlotItemHandler(handler, i, 0, 0));
+        }
+
+        @Override
+        public ItemStack quickMoveStack(Player player, int index) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean stillValid(Player player) {
+            return true;
+        }
     }
 
     /** TaCZ's loader of guns' data, loading the files it is given. */

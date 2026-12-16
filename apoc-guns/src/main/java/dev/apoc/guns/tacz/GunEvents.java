@@ -113,10 +113,14 @@ public final class GunEvents {
         event.setDamageSource(part, new DamageSource(event.getBullet().registryAccess().holderOrThrow(type), was.getDirectEntity(), was.getEntity()));
     }
 
-    /** An ammo box only counts what is in it: those that are anything but ordinary would be ordinary ones once in it, so they do not go in. */
+    /**
+     * An ammo box only counts what is in it: those that are anything but ordinary would be ordinary ones once in it, so they do
+     * not go in. Nor does anything go into one that holds as many as it can, or more ({@link Boxes#full}).
+     */
     private static void stacked(ItemStackedOnOtherEvent event) {
         if (event.getClickAction() != ClickAction.SECONDARY) return;
-        if (isBox(event.getCarriedItem()) && !Round.of(event.getStackedOnItem()).equals(Round.ORDINARY) || isBox(event.getStackedOnItem()) && !Round.of(event.getCarriedItem()).equals(Round.ORDINARY)) {
+        ItemStack carried = event.getCarriedItem(), on = event.getStackedOnItem();
+        if (isBox(carried) && !Round.of(on).equals(Round.ORDINARY) || isBox(on) && !Round.of(carried).equals(Round.ORDINARY) || Boxes.full(carried, on)) {
             event.setCanceled(true);
         }
     }
