@@ -28,14 +28,21 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 
 /**
@@ -43,15 +50,18 @@ import org.slf4j.Logger;
  * ({@code CommonDataManagerMixin}): there every gun whose pack gives it ammunition that is folded into a calibre takes the
  * calibre's own, and the folded ammunition is left out of TaCZ's list of it, so it is nowhere to be had. Clients are sent
  * both as TaCZ sends its data, and need not know of calibres. What there is of folded ammunition becomes the calibre's
- * where an item is read or copied ({@link #ammunition}, {@link #box}, {@link #magazine}): out of a save, into another slot.
+ * where an item is read or copied ({@link #ammunition}, {@link #box}, {@link #magazine}): out of a save, into another slot;
+ * and where it is, in what a player has open ({@link #open}).
  *
  * <p>Only the server reads them. In one's own world the client has the same, and converts as it does; a client of another's
- * server never has any, and converts nothing.
+ * server converts nothing, whatever it may have read of its own.
  */
 @EventBusSubscriber(modid = ApocGuns.MODID)
 public final class Calibres {
     private static final Logger LOG = LogUtils.getLogger();
     private static final FileToIdConverter FILES = FileToIdConverter.json("apoc_guns/calibre");
+    /** TaCZ's list of ammunition, as it reads it: each file is the ammunition of its id. */
+    private static final FileToIdConverter AMMO = FileToIdConverter.json("index/ammo");
 
     /**
      * What a piece of folded ammunition becomes.
@@ -128,6 +138,12 @@ public final class Calibres {
     private static volatile Table table = Table.NONE;
     /** The data {@link #table} was read out of: TaCZ loads guns and ammunition out of the same, one after the other. */
     private static volatile WeakReference<ResourceManager> readFrom = new WeakReference<>(null);
+    /**
+     * The server that runs in this process, if one does: that of one's own world, or the server itself. A client that has
+     * none is another's server's, and may yet have calibres of its own, read for a world it began to make and did not.
+     * (A field so that the GameTests can take there to be none.)
+     */
+    private static Supplier<MinecraftServer> server = ServerLifecycleHooks::getCurrentServer;
 
     private Calibres() {}
 
@@ -143,16 +159,24 @@ public final class Calibres {
         return files;
     }
 
-    /** The calibres of {@code resources}, read once for each load of data. A file that does not parse is left out, with a line in the log. */
+    /**
+     * The calibres of {@code resources}, read once for each load of data. A file that does not parse is left out, with a line
+     * in the log; so is one whose own ammunition is not in TaCZ's list of it there ({@code data/<namespace>/index/ammo}), all
+     * of it: its guns would take ammunition there is none of, and what there is of the folded would be lost.
+     */
     static Table load(ResourceManager resources) {
         if (readFrom.get() == resources) return table;
+        Set<ResourceLocation> ammo = AMMO.listMatchingResources(resources).keySet().stream().map(AMMO::fileToId).collect(Collectors.toSet());
         Map<ResourceLocation, Calibre> files = new HashMap<>();
         FILES.listMatchingResources(resources).forEach((path, resource) -> {
             ResourceLocation id = FILES.fileToId(path);
             try (Reader in = resource.openAsReader()) {
                 DataResult<Calibre> parsed = Calibre.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseReader(in));
                 parsed.error().ifPresent(error -> LOG.error("Skipping {} in data/*/apoc_guns/calibre: {}", id, error.message()));
-                parsed.result().ifPresent(calibre -> files.put(id, calibre));
+                parsed.result().ifPresent(calibre -> {
+                    if (ammo.contains(calibre.ammo())) files.put(id, calibre);
+                    else LOG.error("Leaving out {} in data/*/apoc_guns/calibre: there is no {} in data/*/index/ammo", id, calibre.ammo());
+                });
             } catch (IOException | JsonParseException e) {
                 LOG.error("Skipping {} in data/*/apoc_guns/calibre: {}", id, e.toString());
             }
@@ -169,14 +193,19 @@ public final class Calibres {
      * there is not, and stay so. It waits instead till it is read or copied again.
      */
     private static Fold listed(ResourceLocation ammo) {
-        Fold fold = table.fold(ammo);
+        Fold fold = folding().fold(ammo);
         return fold != null && TimelessAPI.getCommonAmmoIndex(fold.ammo()).isPresent() ? fold : null;
+    }
+
+    /** The calibres to convert by: none unless a server runs in this process ({@link #server}). */
+    private static Table folding() {
+        return server.get() == null ? Table.NONE : table;
     }
 
     /**
      * Ammunition that is folded into a calibre becomes the calibre's. It stays the special round it is, if it is one; else
      * it becomes the one the calibre says, if that is one of this calibre; else it is ordinary. Who made it and how many there
-     * are stay: there may be more than make a stack of it now, which is no matter until they are fewer.
+     * are stay: there may be more than make a stack of it now ({@link #room}).
      */
     public static void ammunition(ItemStack stack) {
         Fold fold = stack.getItem() instanceof IAmmo type ? listed(type.getAmmoId(stack)) : null;
@@ -200,11 +229,45 @@ public final class Calibres {
      */
     public static void magazine(ItemStack stack) {
         Magazine which = MagazineItem.which(stack);
-        Fold fold = which == null ? null : table.fold(which.family().ammo());
+        Fold fold = which == null ? null : folding().fold(which.family().ammo());
         if (fold == null) return;
         Magazine.Family family = new Magazine.Family(fold.ammo(), which.family().kind());
         Capacities capacities = Magazines.capacities();
         if (capacities.has(family)) stack.set(ApocGuns.WHICH, new Magazine(family, capacities.sizeFor(family, which.size(), MagazineItem.in(stack).size())));
+    }
+
+    /**
+     * Ammunition of which there are more than make a stack of it ({@link ItemStack#getMaxStackSize}) makes a stack of as many
+     * as there are, until there are fewer. So it may be of folded ammunition: 64 of a pack's 12 gauge, of which 64 made a
+     * stack, are of TaCZ's 12 gauge now, of which 36 do. Else a hopper or a chest it went into would keep 36 of them and
+     * lose the rest, and the creative inventory would not take them. A copy of one that is no more than a stack is as big as
+     * TaCZ makes it, and stacks with the rest.
+     */
+    public static void room(ItemStack stack) {
+        if (stack.getCount() > stack.getMaxStackSize()) stack.set(DataComponents.MAX_STACK_SIZE, Math.min(stack.getCount(), Item.ABSOLUTE_MAX_STACK_SIZE));
+    }
+
+    /**
+     * What {@code player} has open, their inventory and any container with it, becomes the calibre's where it is, as a copy
+     * of it would. Not all of what is read or copied does: what was read while TaCZ had not the calibre's ammunition
+     * waits, and what was there before the calibres were read again ({@code /reload}) is as it was. Copies of what is open
+     * go to the player's client; were they not the same as what the server has, it would send them again every tick.
+     */
+    public static void open(Player player) {
+        Table folds = folding();
+        if (folds.folds().isEmpty()) return;
+        for (Slot slot : player.containerMenu.slots) {
+            ItemStack stack = slot.getItem();
+            if (folds.fold(ammo(stack)) != null) stack.getItem().verifyComponentsAfterLoad(stack);
+        }
+    }
+
+    /** The ammunition {@code stack} is, or is of, if it is ammunition, an ammo box or a magazine; else null. */
+    private static ResourceLocation ammo(ItemStack stack) {
+        if (stack.getItem() instanceof IAmmo type) return type.getAmmoId(stack);
+        if (stack.getItem() instanceof IAmmoBox type) return type.getAmmoId(stack);
+        Magazine which = MagazineItem.which(stack);
+        return which == null ? null : which.family().ammo();
     }
 
     /** A world closes: the next may have other calibres, or be another's server, which has its own. */

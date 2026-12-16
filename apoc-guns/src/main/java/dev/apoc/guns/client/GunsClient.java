@@ -1,6 +1,7 @@
 package dev.apoc.guns.client;
 
 import com.tacz.guns.api.event.common.GunFireEvent;
+import com.tacz.guns.client.gameplay.LocalPlayerUnload;
 import com.tacz.guns.init.ModItems;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.armour.Armours;
@@ -56,6 +57,7 @@ public final class GunsClient {
         modBus.addListener((RegisterItemDecorationsEvent event) -> BuiltInRegistries.ITEM.forEach(item -> {
             if (item != ModItems.MODERN_KINETIC_GUN.get()) event.register(item, GunsClient::bar);
         }));
+        modBus.addListener((FMLClientSetupEvent event) -> Tacz.client(LocalPlayerUnload.class, "client.LocalPlayerUnloadMixin"));
         modBus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(GunsClient::looks));
         modBus.addListener((RegisterMenuScreensEvent event) -> event.register(ApocGuns.BENCH_MENU.get(), BenchScreen::new));
         modBus.addListener((RegisterClientReloadListenersEvent event) -> event.registerReloadListener(CalibreColours.LISTENER));

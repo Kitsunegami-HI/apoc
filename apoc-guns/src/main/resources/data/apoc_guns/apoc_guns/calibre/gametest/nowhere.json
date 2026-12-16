@@ -1,0 +1,4 @@
+{
+  "ammo": "apoc_guns:gametest/nowhere",
+  "same": ["apoc_guns:gametest/nowhere_only"]
+}

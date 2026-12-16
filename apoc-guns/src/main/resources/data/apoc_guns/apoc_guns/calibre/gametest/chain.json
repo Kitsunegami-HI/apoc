@@ -1,4 +1,4 @@
 {
-  "ammo": "apoc_guns:gametest/chain",
+  "ammo": "tacz:9mm",
   "same": ["tacz:12g", "apoc_guns:gametest/chain_only"]
 }

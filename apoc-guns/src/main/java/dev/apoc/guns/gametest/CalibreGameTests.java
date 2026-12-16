@@ -10,16 +10,22 @@ import com.tacz.guns.api.TimelessAPI;
 import com.tacz.guns.api.item.IAmmo;
 import com.tacz.guns.api.item.IGun;
 import com.tacz.guns.api.item.builder.AmmoItemBuilder;
+import com.tacz.guns.api.item.gun.AbstractGunItem;
+import com.tacz.guns.block.AmmoStorageBlock;
 import com.tacz.guns.block.entity.AmmoStorageBlockEntity;
 import com.tacz.guns.init.ModBlocks;
 import com.tacz.guns.init.ModItems;
 import com.tacz.guns.item.AmmoBoxItem;
+import com.tacz.guns.item.AmmoItem;
+import com.tacz.guns.item.ModernKineticGunItem;
 import com.tacz.guns.resource.CommonAssetsManager;
 import com.tacz.guns.resource.index.CommonAmmoIndex;
 import com.tacz.guns.resource.manager.CommonDataManager;
 import com.tacz.guns.resource.manager.GunDataManager;
 import com.tacz.guns.resource.network.DataType;
 import com.tacz.guns.util.AmmoStorageHelper;
+import com.tacz.guns.util.AttachmentDataUtils;
+import com.tacz.guns.util.GunAmmoUnloadHelper;
 import dev.apoc.guns.ApocGuns;
 import dev.apoc.guns.calibre.Calibre;
 import dev.apoc.guns.calibre.Calibres;
@@ -35,16 +41,23 @@ import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
 import io.netty.buffer.Unpooled;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -56,16 +69,24 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
  * One ammunition to a calibre. The calibres here are the GameTests' own ({@code apoc_guns/calibre/gametest}): they fold
@@ -87,7 +108,7 @@ public final class CalibreGameTests {
 
     // --- the hooks and the data
 
-    /** This TaCZ has all that calibres go round; the ammo box's method is the one this mod adds. */
+    /** This TaCZ has all that calibres go round, and each of this mod's mixins went into it; the ammo box's method is the one this mod adds. */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void taczIsKnown(GameTestHelper h) {
         h.assertTrue(Tacz.known(), "this TaCZ is not known");
@@ -95,17 +116,82 @@ public final class CalibreGameTests {
     }
 
     /**
+     * What {@link Tacz} checks: each of this mod's mixins into TaCZ in {@code apoc_guns.mixins.json} (the client's own, the
+     * client checks), and that each went in, which one did not if TaCZ's class has no method of it: AmmoItem has none of the
+     * ammo box's mixin.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void eachMixinIsChecked(GameTestHelper h) {
+        JsonObject config;
+        try (Reader in = new InputStreamReader(Objects.requireNonNull(Tacz.class.getResourceAsStream("/apoc_guns.mixins.json")), StandardCharsets.UTF_8)) {
+            config = JsonParser.parseReader(in).getAsJsonObject();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Set<String> listed = new TreeSet<>(), client = new TreeSet<>(), checked = new TreeSet<>(Tacz.mixins().values());
+        config.getAsJsonArray("mixins").forEach(name -> listed.add(name.getAsString()));
+        config.getAsJsonArray("client").forEach(name -> client.add(name.getAsString()));
+        h.assertTrue(listed.equals(checked), "Tacz checks " + checked + ", and there are " + listed);
+        h.assertTrue(client.equals(Set.of("client.LocalPlayerUnloadMixin")), "the client's are " + client + ", and it checks LocalPlayerUnloadMixin");
+        try {
+            Method check = Tacz.class.getDeclaredMethod("check", Map.class);
+            check.setAccessible(true);
+            check.invoke(null, Tacz.mixins());
+            try {
+                check.invoke(null, Map.of(AmmoItem.class, "AmmoBoxItemMixin"));
+                h.fail("the ammo box's mixin is taken to have gone into AmmoItem");
+            } catch (InvocationTargetException e) {
+                h.assertTrue(e.getCause() instanceof NoSuchMethodException && e.getCause().getMessage().contains("AmmoBoxItemMixin"), "it is told as " + e.getCause());
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
+        h.succeed();
+    }
+
+    /**
+     * How {@link Tacz} tells that a mixin went in: each method of it in TaCZ's class says it is from it ({@link MixinMerged}),
+     * those that go round one of TaCZ's ({@code WrapMethod}) and the one added to the ammo box alike.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void eachMixinSaysItWentIn(GameTestHelper h) {
+        Map<Class<?>, Map<String, List<String>>> mixins = Map.of(
+                AbstractGunItem.class, Map.of("AbstractGunItemMixin", List.of("apoc_guns$take", "apoc_guns$canReload", "apoc_guns$allowType", "apoc_guns$allow", "apoc_guns$drop")),
+                AmmoBoxItem.class, Map.of("AmmoBoxItemMixin", List.of("verifyComponentsAfterLoad")),
+                AmmoItem.class, Map.of("AmmoItemMixin", List.of("apoc_guns$calibre")),
+                AmmoStorageBlockEntity.class, Map.of("AmmoStorageBlockEntityMixin", List.of("apoc_guns$taken")),
+                AmmoStorageBlock.class, Map.of("AmmoStorageBlockMixin", List.of("apoc_guns$fill")),
+                AttachmentDataUtils.class, Map.of("AttachmentDataUtilsMixin", List.of("apoc_guns$holds")),
+                CommonDataManager.class, Map.of("CommonDataManagerMixin", List.of("apoc_guns$calibres")),
+                GunAmmoUnloadHelper.class, Map.of("GunAmmoUnloadHelperMixin", List.of("apoc_guns$unload")),
+                ModernKineticGunItem.class, Map.of("ModernKineticGunItemMixin", List.of("apoc_guns$change")));
+        mixins.forEach((target, of) -> of.forEach((mixin, methods) -> {
+            Map<String, String> from = new TreeMap<>();
+            for (Method method : target.getDeclaredMethods()) {
+                MixinMerged merged = method.getAnnotation(MixinMerged.class);
+                from.put(method.getName(), merged == null ? "-" : merged.mixin());
+            }
+            for (String method : methods) {
+                h.assertTrue(from.entrySet().stream().anyMatch(each -> each.getKey().endsWith(method) && each.getValue().equals("dev.apoc.guns.mixin." + mixin)),
+                        target.getSimpleName() + " has no " + method + " from " + mixin + ": its methods are from " + from);
+            }
+        }));
+        h.succeed();
+    }
+
+    /**
      * No gun takes folded ammunition, and TaCZ lists none of it; it lists each calibre's own; the rounds said are rounds there
      * are. Of the GameTests' calibres, those that may not be are left out, all of each, and the rest read: one that folds a
      * calibre's own ({@code chain}), one that folds what another file before it does ({@code zz_twice}), one whose rounds are
-     * of ammunition it does not fold ({@code not_same}), and one that is not JSON ({@code broken}).
+     * of ammunition it does not fold ({@code not_same}), one that is not JSON ({@code broken}), and one whose own ammunition
+     * no pack has ({@code nowhere}).
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void theCalibresAreSound(GameTestHelper h) {
         Map<ResourceLocation, Calibres.Fold> folds = Calibres.now().folds();
         h.assertTrue(folds.keySet().containsAll(Set.of(NINE, NINE_AP, NINE_SLUG, TWELVE, TWELVE_SLUG)), "the GameTests' calibres were not read: " + folds.keySet());
         h.assertTrue(folds.get(TWELVE).equals(new Calibres.Fold(TACZ_TWELVE, Optional.empty())) && !folds.containsKey(TACZ_TWELVE), "12 gauge folds as " + folds.get(TWELVE) + ", " + folds.get(TACZ_TWELVE));
-        for (String only : List.of("chain_only", "twice_only", "not_same_only", "broken_only")) {
+        for (String only : List.of("chain_only", "twice_only", "not_same_only", "broken_only", "nowhere_only")) {
             h.assertTrue(!folds.containsKey(ApocGuns.id("gametest/" + only)), "a calibre that may not be was read: " + only);
         }
         folds.forEach((ammo, fold) -> {
@@ -320,24 +406,39 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
-    /** More than make a stack of the calibre's stay as many: out of a save and back, and through the creative inventory's packet. */
+    /**
+     * More than make a stack of the calibre's stay as many, and make a stack of as many: out of a save and back, into a
+     * hopper (which keeps no more of a stack than make one), and through the creative inventory's packet, which the server
+     * takes only if they do. Once they are no more than a stack of the calibre's, a copy is one, and stacks with the rest.
+     */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void anOversizedStackKeepsItsRounds(GameTestHelper h) {
         ItemStack old = AmmoItemBuilder.create().setId(TWELVE).setCount(50).build();
         old.set(DataComponents.MAX_STACK_SIZE, 64);
         ItemStack read = saved(h, old);
         int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
-        h.assertTrue(most < 50 && ammo(read).equals(TACZ_TWELVE) && read.getCount() == 50 && read.getMaxStackSize() == most, "it is " + read + " of " + read.getMaxStackSize());
+        h.assertTrue(most < 50 && ammo(read).equals(TACZ_TWELVE) && read.getCount() == 50 && read.getMaxStackSize() == 50, "it is " + read + " of " + read.getMaxStackSize());
         h.assertTrue(saved(h, read).getCount() == 50, "saved again it is " + saved(h, read));
+        h.setBlock(new BlockPos(1, 1, 1), Blocks.HOPPER);
+        HopperBlockEntity hopper = h.getBlockEntity(new BlockPos(1, 1, 1));
+        ItemStack left = HopperBlockEntity.addItem(null, hopper, read.copy(), null);
+        h.assertTrue(left.isEmpty() && hopper.getItem(0).getCount() == 50, "in a hopper it is " + hopper.getItem(0) + ", and " + left + " is left");
         StreamCodec<RegistryFriendlyByteBuf, ItemStack> creative = ItemStack.validatedStreamCodec(ItemStack.OPTIONAL_STREAM_CODEC);
         RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
         try {
             creative.encode(buffer, read);
             ItemStack sent = creative.decode(buffer);
-            h.assertTrue(sent.getCount() == 50 && ammo(sent).equals(TACZ_TWELVE), "sent, it is " + sent);
+            h.assertTrue(sent.getCount() == 50 && ammo(sent).equals(TACZ_TWELVE) && sent.getCount() <= sent.getMaxStackSize(), "sent, it is " + sent + " of " + sent.getMaxStackSize());
         } finally {
             buffer.release();
         }
+        ItemStack fewer = read.copy();
+        fewer.setCount(most + 1);
+        h.assertTrue(fewer.copy().getMaxStackSize() == most + 1, "with " + (most + 1) + " a copy is of " + fewer.copy().getMaxStackSize());
+        fewer.shrink(1);
+        ItemStack copied = fewer.copy();
+        h.assertTrue(copied.getMaxStackSize() == most && ItemStack.isSameItemSameComponents(copied, AmmoItemBuilder.create().setId(TACZ_TWELVE).build()),
+                "with " + most + " a copy is of " + copied.getMaxStackSize() + ": " + copied.getComponentsPatch());
         h.succeed();
     }
 
@@ -443,7 +544,91 @@ public final class CalibreGameTests {
         h.succeed();
     }
 
+    /**
+     * What a player has open, which was not read or copied since the calibres were (as what was read while TaCZ had not
+     * the calibre's waits): their inventory, and a chest, becomes the calibre's where it is, after a tick of the server's.
+     * So it is the same as the copies of it that their client is sent.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void whatIsOpenBecomesTheCalibre(GameTestHelper h) {
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "holder"));
+        ItemStack loose = folded(NINE_AP, 50), box = box(TWELVE, 10), magazine = MagazineItem.of(new Magazine(new Family(NINE, "pistol"), Size.STANDARD), rounds(null, 18));
+        ItemStack chested = folded(TWELVE, 5);
+        h.assertTrue(ammo(loose).equals(NINE_AP) && ammo(chested).equals(TWELVE) && MagazineItem.which(magazine).family().ammo().equals(NINE), "they are not folded ammunition's to begin with");
+        player.getInventory().items.set(0, loose);
+        player.getInventory().items.set(1, box);
+        player.getInventory().items.set(2, magazine);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        ItemStack ap = Loads.ammunition(TACZ_NINE, Round.of(AP), 1);
+        h.assertTrue(player.getInventory().getItem(0) == loose && ItemStack.isSameItemSameComponents(loose, ap) && loose.getCount() == 50 && ItemStack.matches(loose, loose.copy()),
+                "the ammunition is " + loose + ", " + loose.getComponentsPatch());
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        h.assertTrue(type.getAmmoId(box).equals(TACZ_TWELVE) && type.getAmmoCount(box) == 10 && ItemStack.matches(box, box.copy()), "the box is of " + type.getAmmoId(box));
+        h.assertTrue(new Magazine(new Family(TACZ_NINE, "pistol"), Size.EXTENDED).equals(MagazineItem.which(magazine)) && MagazineItem.in(magazine).equals(rounds(null, 18)),
+                "the magazine is " + MagazineItem.which(magazine));
+        SimpleContainer chest = new SimpleContainer(27);
+        chest.getItems().set(0, chested);
+        player.containerMenu = ChestMenu.threeRows(1, player.getInventory(), chest);
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        h.assertTrue(chest.getItem(0) == chested && ammo(chested).equals(TACZ_TWELVE) && chested.getCount() == 5,
+                "in the chest it is " + chest.getItem(0) + " of " + ammo(chest.getItem(0)) + ", and what was put there " + chested + " of " + ammo(chested));
+        h.succeed();
+    }
+
+    /**
+     * A gun with a magazine in it of a size that does not hold what is in it (25 rounds in a standard one) is taken to have
+     * the size that does, a drum, and has it: fired down to 10 rounds, which a standard one would hold, it holds 30, and
+     * out comes a drum.
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void aGunKeepsTheMagazineItIsTakenToHave(GameTestHelper h) {
+        Shooter s = new Shooter(h, PISTOL, 25, false);
+        s.gun.set(ApocGuns.INSERTED, Optional.of(Size.STANDARD));
+        s.fire(15);
+        h.assertTrue(s.count() == 10 && Loads.holds(s.gun) == 30 && Optional.of(Size.DRUM).equals(s.gun.get(ApocGuns.INSERTED)),
+                "fired down to " + s.count() + " it holds " + Loads.holds(s.gun) + ", and says " + s.gun.get(ApocGuns.INSERTED));
+        s.player.getInventory().clearContent();
+        s.player.getInventory().setItem(0, s.gun);
+        s.item.unloadAmmo(s.gun, s.player, false, -1);
+        ItemStack magazine = s.player.getInventory().items.stream().filter(stack -> MagazineItem.which(stack) != null).findFirst().orElse(ItemStack.EMPTY);
+        h.assertTrue(new Magazine(new Family(TACZ_NINE, "pistol"), Size.DRUM).equals(MagazineItem.which(magazine)) && MagazineItem.in(magazine).equals(rounds(null, 10)),
+                "out came " + MagazineItem.which(magazine) + " with " + MagazineItem.in(magazine));
+        s.leave();
+    }
+
+    /**
+     * Where no server runs in this process, as for a client of another's, nothing becomes the calibre's: not ammunition, an
+     * ammo box or a magazine as they are read, nor what is open. (That the client of one's own world converts as its server
+     * does, and the client of another's converts nothing, cannot be shown here, where there is no client.)
+     */
+    @GameTest(template = "gametest/empty", batch = "calibres")
+    public static void withoutAServerNothingConverts(GameTestHelper h) {
+        FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "client"));
+        ItemStack held = folded(NINE, 5);
+        player.getInventory().items.set(0, held);
+        ItemStack[] read = new ItemStack[3];
+        with(Calibres.class, "server", (Supplier<MinecraftServer>) () -> null, () -> {
+            read[0] = saved(h, AmmoItemBuilder.create().setId(NINE).setCount(5).build());
+            read[1] = saved(h, box(NINE, 10));
+            read[2] = saved(h, MagazineItem.of(new Magazine(new Family(NINE, "pistol"), Size.STANDARD), rounds(null, 5)));
+            NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        });
+        AmmoBoxItem type = (AmmoBoxItem) ModItems.AMMO_BOX.get();
+        h.assertTrue(ammo(read[0]).equals(NINE) && type.getAmmoId(read[1]).equals(NINE) && MagazineItem.which(read[2]).family().ammo().equals(NINE) && ammo(held).equals(NINE),
+                "they became " + ammo(read[0]) + ", " + type.getAmmoId(read[1]) + ", " + MagazineItem.which(read[2]) + ", " + ammo(held));
+        NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
+        h.assertTrue(ammo(saved(h, read[0])).equals(TACZ_NINE) && ammo(held).equals(TACZ_NINE), "with a server they are " + ammo(saved(h, read[0])) + ", " + ammo(held));
+        h.succeed();
+    }
+
     // --- helpers
+
+    /** {@code count} of {@code ammo}, which is folded, as it is made: not read or copied since. TaCZ makes a stack of one of it. */
+    private static ItemStack folded(ResourceLocation ammo, int count) {
+        ItemStack stack = AmmoItemBuilder.create().setId(TACZ_NINE).setCount(count).build();
+        ((IAmmo) stack.getItem()).setAmmoId(stack, ammo);
+        return stack;
+    }
 
     private static ResourceLocation tacz(String path) {
         return ResourceLocation.fromNamespaceAndPath("tacz", path);

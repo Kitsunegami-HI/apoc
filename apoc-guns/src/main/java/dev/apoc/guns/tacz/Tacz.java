@@ -17,6 +17,7 @@ import com.tacz.guns.resource.network.DataType;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.util.AttachmentDataUtils;
 import com.tacz.guns.util.GunAmmoUnloadHelper;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -35,11 +36,14 @@ import org.spongepowered.asm.mixin.transformer.meta.MixinMerged;
 
 /**
  * Whether this is a TaCZ this mod knows. Its mixins ({@code dev.apoc.guns.mixin}) each go round a whole method, and are left
- * out if it is not there; one left out, guns are as TaCZ has them, with a line in the log. One adds a method TaCZ's ammo box
- * does not have, and is left out if it has one: that is told by the method not being ours.
+ * out if it is not there; one adds a method TaCZ's ammo box does not have, and is left out if it has one. A mixin may be
+ * left out otherwise too: another mod's may be at odds with it. So the methods must be there, and each mixin must have gone
+ * in, which is told by a method of it in TaCZ's class that says it is from there ({@link MixinMerged}); the ammo box's
+ * method must be that one. One left out, guns are as TaCZ has them, with a line in the log.
  */
 public final class Tacz {
     private static final Logger LOG = LogUtils.getLogger();
+    private static final String MIXINS = "dev.apoc.guns.mixin.";
     private static volatile boolean known;
 
     private Tacz() {}
@@ -51,32 +55,70 @@ public final class Tacz {
 
     public static void start() {
         try {
-            AbstractGunItem.class.getDeclaredMethod("findAndExtractInventoryAmmo", IItemHandler.class, ItemStack.class, int.class);
-            AbstractGunItem.class.getDeclaredMethod("dropAllAmmo", Player.class, ItemStack.class);
-            AbstractGunItem.class.getDeclaredMethod("canReload", LivingEntity.class, ItemStack.class);
-            AbstractGunItem.class.getDeclaredMethod("allowAttachment", ItemStack.class, ItemStack.class);
-            AbstractGunItem.class.getDeclaredMethod("allowAttachmentType", ItemStack.class, AttachmentType.class);
-            AttachmentDataUtils.class.getDeclaredMethod("getAmmoCountWithAttachment", ItemStack.class, GunData.class);
-            GunAmmoUnloadHelper.class.getDeclaredMethod("unloadAmmo", LivingEntity.class, ItemStack.class, AbstractGunItem.class, CommonGunIndex.class, boolean.class, int.class);
-            ModernKineticGunItem.class.getDeclaredMethod("modifyProperty", ShooterDataHolder.class, ItemStack.class, LivingEntity.class, String.class, String.class, Class.class, Object.class);
-            // Calibres: the guns' data and the list of ammunition as TaCZ loads them, and the "ammo" each gun's data names.
-            CommonDataManager.class.getDeclaredMethod("apply", Map.class, ResourceManager.class, ProfilerFiller.class);
-            CommonDataManager.class.getDeclaredMethod("getType");
-            List.of(DataType.GUN_DATA, DataType.AMMO_INDEX);
-            SerializedName ammo = GunData.class.getDeclaredField("ammoId").getAnnotation(SerializedName.class);
-            if (ammo == null || !ammo.value().equals("ammo")) throw new NoSuchFieldException("GunData's \"ammo\"");
-            // Ammunition and ammo boxes as they are read; what the ammo storage block fills a box with.
-            AmmoItem.class.getDeclaredMethod("verifyComponentsAfterLoad", ItemStack.class);
-            if (!AmmoBoxItem.class.getDeclaredMethod("verifyComponentsAfterLoad", ItemStack.class).isAnnotationPresent(MixinMerged.class)) {
-                throw new NoSuchMethodException("AmmoBoxItem.verifyComponentsAfterLoad is TaCZ's own");
-            }
-            AmmoStorageBlock.class.getDeclaredMethod("fillAmmoBox", AmmoStorageBlockEntity.class, ItemStack.class, IAmmoBox.class, Player.class);
-            AmmoStorageBlockEntity.class.getDeclaredMethod("extractAmmo", ResourceLocation.class, int.class, boolean.class);
+            check(mixins());
             GunEvents.listen();
             known = true;
         } catch (ReflectiveOperationException | LinkageError e) {
             unknown(e);
         }
+    }
+
+    /** This mod's mixins into TaCZ, by the class each goes into; but the client's own, which the client checks ({@link #client}). */
+    public static Map<Class<?>, String> mixins() {
+        return Map.of(AbstractGunItem.class, "AbstractGunItemMixin", AmmoBoxItem.class, "AmmoBoxItemMixin", AmmoItem.class, "AmmoItemMixin",
+                AmmoStorageBlockEntity.class, "AmmoStorageBlockEntityMixin", AmmoStorageBlock.class, "AmmoStorageBlockMixin",
+                AttachmentDataUtils.class, "AttachmentDataUtilsMixin", CommonDataManager.class, "CommonDataManagerMixin",
+                GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin", ModernKineticGunItem.class, "ModernKineticGunItemMixin");
+    }
+
+    /** Throws if this TaCZ has not all that this mod goes round, or one of {@code mixins} did not go into it. */
+    static void check(Map<Class<?>, String> mixins) throws ReflectiveOperationException {
+        AbstractGunItem.class.getDeclaredMethod("findAndExtractInventoryAmmo", IItemHandler.class, ItemStack.class, int.class);
+        AbstractGunItem.class.getDeclaredMethod("dropAllAmmo", Player.class, ItemStack.class);
+        AbstractGunItem.class.getDeclaredMethod("canReload", LivingEntity.class, ItemStack.class);
+        AbstractGunItem.class.getDeclaredMethod("allowAttachment", ItemStack.class, ItemStack.class);
+        AbstractGunItem.class.getDeclaredMethod("allowAttachmentType", ItemStack.class, AttachmentType.class);
+        AttachmentDataUtils.class.getDeclaredMethod("getAmmoCountWithAttachment", ItemStack.class, GunData.class);
+        GunAmmoUnloadHelper.class.getDeclaredMethod("unloadAmmo", LivingEntity.class, ItemStack.class, AbstractGunItem.class, CommonGunIndex.class, boolean.class, int.class);
+        ModernKineticGunItem.class.getDeclaredMethod("modifyProperty", ShooterDataHolder.class, ItemStack.class, LivingEntity.class, String.class, String.class, Class.class, Object.class);
+        // Calibres: the guns' data and the list of ammunition as TaCZ loads them, and the "ammo" each gun's data names.
+        CommonDataManager.class.getDeclaredMethod("apply", Map.class, ResourceManager.class, ProfilerFiller.class);
+        CommonDataManager.class.getDeclaredMethod("getType");
+        List.of(DataType.GUN_DATA, DataType.AMMO_INDEX);
+        SerializedName ammo = GunData.class.getDeclaredField("ammoId").getAnnotation(SerializedName.class);
+        if (ammo == null || !ammo.value().equals("ammo")) throw new NoSuchFieldException("GunData's \"ammo\"");
+        // Ammunition and ammo boxes as they are read; what the ammo storage block fills a box with.
+        AmmoItem.class.getDeclaredMethod("verifyComponentsAfterLoad", ItemStack.class);
+        if (!ours(AmmoBoxItem.class.getDeclaredMethod("verifyComponentsAfterLoad", ItemStack.class), "AmmoBoxItemMixin")) {
+            throw new NoSuchMethodException("AmmoBoxItem.verifyComponentsAfterLoad is not AmmoBoxItemMixin's");
+        }
+        AmmoStorageBlock.class.getDeclaredMethod("fillAmmoBox", AmmoStorageBlockEntity.class, ItemStack.class, IAmmoBox.class, Player.class);
+        AmmoStorageBlockEntity.class.getDeclaredMethod("extractAmmo", ResourceLocation.class, int.class, boolean.class);
+        for (Map.Entry<Class<?>, String> mixin : mixins.entrySet()) wentIn(mixin.getKey(), mixin.getValue());
+    }
+
+    /** On the client: its own mixin, {@code mixin}, went into {@code target} too, as the others did ({@link #start}); or this TaCZ is not known. */
+    public static void client(Class<?> target, String mixin) {
+        if (!known) return;
+        try {
+            wentIn(target, mixin);
+        } catch (NoSuchMethodException | LinkageError e) {
+            unknown(e);
+        }
+    }
+
+    /** That {@code mixin}, of {@code dev.apoc.guns.mixin}, went into {@code target}: a method there is from it. */
+    private static void wentIn(Class<?> target, String mixin) throws NoSuchMethodException {
+        for (Method method : target.getDeclaredMethods()) {
+            if (ours(method, mixin)) return;
+        }
+        throw new NoSuchMethodException(MIXINS + mixin + " did not go into " + target.getName());
+    }
+
+    /** Whether {@code method} is from {@code mixin}, of {@code dev.apoc.guns.mixin}. */
+    private static boolean ours(Method method, String mixin) {
+        MixinMerged merged = method.getAnnotation(MixinMerged.class);
+        return merged != null && merged.mixin().equals(MIXINS + mixin);
     }
 
     /** Listens for {@code type}, until something of TaCZ's turns out to be missing. */

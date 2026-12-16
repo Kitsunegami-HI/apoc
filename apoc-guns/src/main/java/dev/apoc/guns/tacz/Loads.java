@@ -112,8 +112,12 @@ public final class Loads {
         return data == null ? 0 : AttachmentDataUtils.getAmmoCountWithAttachment(gun, data);
     }
 
-    /** Makes what is known of the rounds in {@code gun} agree with how many TaCZ says there are. */
+    /**
+     * Makes what is known of the rounds in {@code gun} agree with how many TaCZ says there are; and the magazine it says it
+     * has, with the one it is taken to have ({@link Magazines#settle}).
+     */
     public static void settle(ItemStack gun) {
+        Magazines.settle(gun);
         Rounds known = gun.get(ApocGuns.LOADED);
         Loading loading = LOADING.get(gun);
         GunData data = known == null && loading == null ? null : data(gun);

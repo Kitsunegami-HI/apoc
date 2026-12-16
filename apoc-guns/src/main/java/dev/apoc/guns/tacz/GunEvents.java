@@ -10,6 +10,7 @@ import com.tacz.guns.entity.EntityKineticBullet;
 import com.tacz.guns.resource.pojo.data.gun.GunData;
 import com.tacz.guns.resource.pojo.data.gun.InaccuracyType;
 import dev.apoc.guns.ApocGuns;
+import dev.apoc.guns.calibre.Calibres;
 import dev.apoc.guns.round.Round;
 import dev.apoc.guns.round.RoundType;
 import dev.apoc.guns.round.RoundTypes;
@@ -51,7 +52,9 @@ public final class GunEvents {
             if (event.getLogicalSide().isServer()) Loads.begin(event.getGunItemStack());
         });
         Tacz.listen(EventPriority.NORMAL, PlayerTickEvent.Post.class, event -> {
-            if (!event.getEntity().level().isClientSide()) Loads.settle(event.getEntity().getMainHandItem());
+            if (event.getEntity().level().isClientSide()) return;
+            Calibres.open(event.getEntity());
+            Loads.settle(event.getEntity().getMainHandItem());
         });
         Tacz.listen(EventPriority.NORMAL, EntityJoinLevelEvent.class, GunEvents::fired);
         Tacz.listen(EventPriority.NORMAL, EntityHurtByGunEvent.Pre.class, GunEvents::hits);
