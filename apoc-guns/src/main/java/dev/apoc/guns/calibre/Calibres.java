@@ -30,7 +30,6 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.FileToIdConverter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -38,7 +37,6 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -206,7 +204,8 @@ public final class Calibres {
     /**
      * Ammunition that is folded into a calibre becomes the calibre's. It stays the special round it is, if it is one; else
      * it becomes the one the calibre says, if that is one of this calibre; else it is ordinary. Who made it and how many there
-     * are stay: there may be more than make a stack of it now ({@link #room}).
+     * are stay, though there may be more than make a stack of the calibre's: TaCZ says how many do, as of any of its
+     * ammunition, and nothing here changes that.
      */
     public static void ammunition(ItemStack stack) {
         Fold fold = stack.getItem() instanceof IAmmo type ? listed(type.getAmmoId(stack)) : null;
@@ -238,56 +237,23 @@ public final class Calibres {
     }
 
     /**
-     * Ammunition of which there are more than make a stack of it ({@link ItemStack#getMaxStackSize}) makes a stack of as many
-     * as there are, until there are fewer. So it may be of folded ammunition: 64 of a pack's 12 gauge, of which 64 made a
-     * stack, are of TaCZ's 12 gauge now, of which 36 do. Else a hopper or a chest it went into would keep 36 of them and
-     * lose the rest, and the creative inventory would not take them. A copy of one that is no more than a stack is as big as
-     * TaCZ makes it, and stacks with the rest.
-     *
-     * <p>What is split off one, and what is left of it where some is taken out, are not copies of what they are: they make a
-     * stack of as many as there were when it was copied last. What a player has open is made as a copy of it would be
-     * ({@link #open}), and the ammo storage block takes them for one round of their ammunition ({@link #single}); elsewhere
-     * they are so till they are copied or read again.
-     */
-    public static void room(ItemStack stack) {
-        if (stack.getCount() > stack.getMaxStackSize()) stack.set(DataComponents.MAX_STACK_SIZE, Math.min(stack.getCount(), Item.ABSOLUTE_MAX_STACK_SIZE));
-    }
-
-    /**
-     * {@code sample} as one round of it is: ammunition that makes a stack of more than TaCZ makes ({@link #room}) is no
-     * different from another round of its kind. Else {@code sample} itself.
-     */
-    public static ItemStack single(ItemStack sample) {
-        if (!wider(sample)) return sample;
-        ItemStack one = sample.copyWithCount(1);
-        one.getItem().verifyComponentsAfterLoad(one);
-        return one;
-    }
-
-    /** Whether {@code stack} is ammunition TaCZ has that makes a stack of more than TaCZ makes of it ({@link #room}). */
-    private static boolean wider(ItemStack stack) {
-        return stack.getItem() instanceof IAmmo type && TimelessAPI.getCommonAmmoIndex(type.getAmmoId(stack)).filter(index -> stack.getMaxStackSize() > index.getStackSize()).isPresent();
-    }
-
-    /**
-     * What {@code player} has open, their inventory and any container with it, and what they hold on the cursor, becomes where
-     * it is what a copy of it would be. What is of folded ammunition becomes the calibre's: not all of what is read or copied
-     * does, as what was read while TaCZ had not the calibre's ammunition waits, and what was there before the calibres were
-     * read again ({@code /reload}) is as it was. Ammunition that makes a stack of more than there are of it and than TaCZ
-     * makes, as what is left of more than a stack does once some is taken out where it is ({@link #room}), makes TaCZ's
-     * again, or one of as many as there are. Copies of what is open go to the player's client; were they not the same as what
-     * the server has, it would send them again every tick.
+     * What {@code player} has open, their inventory and any container with it, and what they hold on the cursor, becomes the
+     * calibre's where it is, if it is of folded ammunition, as a copy of it would. Not all of what is read or copied does:
+     * what was read while TaCZ had not the calibre's ammunition waits, and what was there before the calibres were read again
+     * ({@code /reload}) is as it was. Copies of what is open go to the player's client; were they not the same as what the
+     * server has, it would send them again every tick.
      */
     public static void open(Player player) {
         Table folds = folding();
+        if (folds.folds().isEmpty()) return;
         AbstractContainerMenu menu = player.containerMenu;
         for (Slot slot : menu.slots) settle(slot.getItem(), folds);
         settle(menu.getCarried(), folds);
     }
 
-    /** {@code stack} becomes where it is what a copy of it would be, if it is not that ({@link #open}). */
+    /** {@code stack} becomes the calibre's where it is, if it is of folded ammunition ({@link #open}). */
     private static void settle(ItemStack stack, Table folds) {
-        if (folds.fold(ammo(stack)) != null || stack.getMaxStackSize() > stack.getCount() && wider(stack)) stack.getItem().verifyComponentsAfterLoad(stack);
+        if (folds.fold(ammo(stack)) != null) stack.getItem().verifyComponentsAfterLoad(stack);
     }
 
     /** The ammunition {@code stack} is, or is of, if it is ammunition, an ammo box or a magazine; else null. */

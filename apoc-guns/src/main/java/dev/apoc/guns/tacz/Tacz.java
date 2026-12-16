@@ -8,7 +8,6 @@ import com.tacz.guns.api.item.gun.AbstractGunItem;
 import com.tacz.guns.block.AmmoStorageBlock;
 import com.tacz.guns.block.entity.AmmoStorageBlockEntity;
 import com.tacz.guns.entity.shooter.ShooterDataHolder;
-import com.tacz.guns.inventory.AmmoStorageInventory;
 import com.tacz.guns.item.AmmoBoxItem;
 import com.tacz.guns.item.AmmoItem;
 import com.tacz.guns.item.ModernKineticGunItem;
@@ -69,9 +68,8 @@ public final class Tacz {
     public static Map<Class<?>, String> mixins() {
         return Map.of(AbstractGunItem.class, "AbstractGunItemMixin", AmmoBoxItem.class, "AmmoBoxItemMixin", AmmoItem.class, "AmmoItemMixin",
                 AmmoStorageBlockEntity.class, "AmmoStorageBlockEntityMixin", AmmoStorageBlock.class, "AmmoStorageBlockMixin",
-                AmmoStorageInventory.class, "AmmoStorageInventoryMixin", AttachmentDataUtils.class, "AttachmentDataUtilsMixin",
-                CommonDataManager.class, "CommonDataManagerMixin", GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin",
-                ModernKineticGunItem.class, "ModernKineticGunItemMixin");
+                AttachmentDataUtils.class, "AttachmentDataUtilsMixin", CommonDataManager.class, "CommonDataManagerMixin",
+                GunAmmoUnloadHelper.class, "GunAmmoUnloadHelperMixin", ModernKineticGunItem.class, "ModernKineticGunItemMixin");
     }
 
     /** Throws if this TaCZ has not all that this mod goes round, or one of {@code mixins} did not go into it. */
@@ -97,9 +95,6 @@ public final class Tacz {
         }
         AmmoStorageBlock.class.getDeclaredMethod("fillAmmoBox", AmmoStorageBlockEntity.class, ItemStack.class, IAmmoBox.class, Player.class);
         AmmoStorageBlockEntity.class.getDeclaredMethod("extractAmmo", ResourceLocation.class, int.class, boolean.class);
-        // What the ammo storage block stores, and which of it a stack is of.
-        AmmoStorageInventory.class.getDeclaredMethod("findMatchingSlot", ItemStack.class);
-        AmmoStorageInventory.class.getDeclaredMethod("insertIntoSlot", int.class, ItemStack.class, long.class, boolean.class);
         for (Map.Entry<Class<?>, String> mixin : mixins.entrySet()) wentIn(mixin.getKey(), mixin.getValue());
     }
 

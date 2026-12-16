@@ -9,7 +9,6 @@
     "AmmoItemMixin",
     "AmmoStorageBlockEntityMixin",
     "AmmoStorageBlockMixin",
-    "AmmoStorageInventoryMixin",
     "AttachmentDataUtilsMixin",
     "CommonDataManagerMixin",
     "GunAmmoUnloadHelperMixin",

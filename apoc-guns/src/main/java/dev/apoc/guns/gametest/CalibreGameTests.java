@@ -15,7 +15,6 @@ import com.tacz.guns.block.AmmoStorageBlock;
 import com.tacz.guns.block.entity.AmmoStorageBlockEntity;
 import com.tacz.guns.init.ModBlocks;
 import com.tacz.guns.init.ModItems;
-import com.tacz.guns.inventory.AmmoStorageInventory;
 import com.tacz.guns.item.AmmoBoxItem;
 import com.tacz.guns.item.AmmoItem;
 import com.tacz.guns.item.ModernKineticGunItem;
@@ -40,7 +39,6 @@ import dev.apoc.guns.round.Rounds;
 import dev.apoc.guns.tacz.Loads;
 import dev.apoc.guns.tacz.Magazines;
 import dev.apoc.guns.tacz.Tacz;
-import io.netty.buffer.Unpooled;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -67,8 +65,6 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.ResourceManager;
@@ -76,10 +72,11 @@ import net.minecraft.util.profiling.InactiveProfiler;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.entity.HopperBlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
@@ -162,7 +159,6 @@ public final class CalibreGameTests {
                 AmmoItem.class, Map.of("AmmoItemMixin", List.of("apoc_guns$calibre")),
                 AmmoStorageBlockEntity.class, Map.of("AmmoStorageBlockEntityMixin", List.of("apoc_guns$taken")),
                 AmmoStorageBlock.class, Map.of("AmmoStorageBlockMixin", List.of("apoc_guns$fill")),
-                AmmoStorageInventory.class, Map.of("AmmoStorageInventoryMixin", List.of("apoc_guns$matching", "apoc_guns$stored")),
                 AttachmentDataUtils.class, Map.of("AttachmentDataUtilsMixin", List.of("apoc_guns$holds")),
                 CommonDataManager.class, Map.of("CommonDataManagerMixin", List.of("apoc_guns$calibres")),
                 GunAmmoUnloadHelper.class, Map.of("GunAmmoUnloadHelperMixin", List.of("apoc_guns$unload")),
@@ -426,89 +422,33 @@ public final class CalibreGameTests {
     }
 
     /**
-     * More than make a stack of the calibre's stay as many, and make a stack of as many: out of a save and back, into a
-     * hopper (which keeps no more of a stack than make one), and through the creative inventory's packet, which the server
-     * takes only if they do. Once they are no more than a stack of the calibre's, a copy is one, and stacks with the rest.
+     * Folded ammunition of which there were more than make a stack of the calibre's (50 of a pack's 12 gauge, of which 64
+     * made a stack; 36 of TaCZ's do) stays as many, and makes a stack of as many as TaCZ makes, as all of its ammunition
+     * does: out of a save, saved again, and as a copy, which is the same as it, so a menu that has it does not send it again.
+     * The server's pass over what a player has open leaves it as it is; shift-clicked into an empty chest, all of it goes,
+     * 36 to a slot and the rest to the next.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
-    public static void anOversizedStackKeepsItsRounds(GameTestHelper h) {
-        ItemStack read = oversized(h, 50);
+    public static void anOverfullStackKeepsItsRounds(GameTestHelper h) {
         int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
-        h.assertTrue(most < 50 && ammo(read).equals(TACZ_TWELVE) && read.getCount() == 50 && read.getMaxStackSize() == 50, "it is " + read + " of " + read.getMaxStackSize());
-        h.assertTrue(saved(h, read).getCount() == 50, "saved again it is " + saved(h, read));
-        h.setBlock(new BlockPos(1, 1, 1), Blocks.HOPPER);
-        HopperBlockEntity hopper = h.getBlockEntity(new BlockPos(1, 1, 1));
-        ItemStack left = HopperBlockEntity.addItem(null, hopper, read.copy(), null);
-        h.assertTrue(left.isEmpty() && hopper.getItem(0).getCount() == 50, "in a hopper it is " + hopper.getItem(0) + ", and " + left + " is left");
-        StreamCodec<RegistryFriendlyByteBuf, ItemStack> creative = ItemStack.validatedStreamCodec(ItemStack.OPTIONAL_STREAM_CODEC);
-        RegistryFriendlyByteBuf buffer = new RegistryFriendlyByteBuf(Unpooled.buffer(), h.getLevel().registryAccess());
-        try {
-            creative.encode(buffer, read);
-            ItemStack sent = creative.decode(buffer);
-            h.assertTrue(sent.getCount() == 50 && ammo(sent).equals(TACZ_TWELVE) && sent.getCount() <= sent.getMaxStackSize(), "sent, it is " + sent + " of " + sent.getMaxStackSize());
-        } finally {
-            buffer.release();
-        }
-        ItemStack fewer = read.copy();
-        fewer.setCount(most + 1);
-        h.assertTrue(fewer.copy().getMaxStackSize() == most + 1, "with " + (most + 1) + " a copy is of " + fewer.copy().getMaxStackSize());
-        fewer.shrink(1);
-        ItemStack copied = fewer.copy();
-        h.assertTrue(copied.getMaxStackSize() == most && ItemStack.isSameItemSameComponents(copied, AmmoItemBuilder.create().setId(TACZ_TWELVE).build()),
-                "with " + most + " a copy is of " + copied.getMaxStackSize() + ": " + copied.getComponentsPatch());
-        h.succeed();
-    }
-
-    /**
-     * What is split off more than a stack of the calibre's, and what is left of it where some is taken out, make a stack of
-     * as many as it had: they are not as a copy of them would be, and do not stack with the rest. In what a player has open,
-     * and on the cursor, they are made so after a tick of the server's: TaCZ's stack, or one of as many as there are, if more.
-     */
-    @GameTest(template = "gametest/empty", batch = "calibres")
-    public static void whatIsLeftOfAnOversizedStackIsAsACopy(GameTestHelper h) {
-        int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
-        ItemStack fresh = AmmoItemBuilder.create().setId(TACZ_TWELVE).build();
+        ItemStack read = oversized(h, 50), fresh = AmmoItemBuilder.create().setId(TACZ_TWELVE).build();
+        h.assertTrue(most < 50 && ammo(read).equals(TACZ_TWELVE) && read.getCount() == 50 && read.getMaxStackSize() == most && ItemStack.isSameItemSameComponents(read, fresh),
+                "it is " + read + " of " + read.getMaxStackSize() + ", " + read.getComponentsPatch());
+        ItemStack copy = read.copy(), again = saved(h, read);
+        h.assertTrue(ItemStack.matches(read, copy) && ItemStack.matches(read, again), "a copy is " + copy + " of " + copy.getMaxStackSize() + ", and saved again it is " + again + " of " + again.getMaxStackSize());
         FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "holder"));
-        ItemStack left = oversized(h, 50), fewer = oversized(h, 50);
-        player.getInventory().items.set(0, left);
-        player.getInventory().items.set(1, fewer);
-        ItemStack split = player.getInventory().removeItem(0, 50 - most);
-        fewer.shrink(8);
-        player.containerMenu.setCarried(split);
-        h.assertTrue(left.getCount() == most && !ItemStack.matches(left, left.copy()) && !ItemStack.isSameItemSameComponents(split, fresh) && !ItemStack.matches(fewer, fewer.copy()),
-                "split, they make a stack of " + left.getMaxStackSize() + ", " + split.getMaxStackSize() + " and " + fewer.getMaxStackSize() + " already");
+        BlockPos at = new BlockPos(1, 1, 1);
+        h.setBlock(at, Blocks.CHEST);
+        ChestBlockEntity chest = h.getBlockEntity(at);
+        player.getInventory().items.set(9, read);
+        player.containerMenu = ChestMenu.threeRows(1, player.getInventory(), chest);
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
-        h.assertTrue(player.getInventory().getItem(0) == left && left.getMaxStackSize() == most && ItemStack.matches(left, left.copy()) && ItemStack.isSameItemSameComponents(left, fresh),
-                "what was left is " + left + " of " + left.getMaxStackSize());
-        h.assertTrue(player.containerMenu.getCarried() == split && split.getCount() == 50 - most && ItemStack.isSameItemSameComponents(split, fresh),
-                "what was split off is " + split + " of " + split.getMaxStackSize());
-        h.assertTrue(player.getInventory().getItem(1) == fewer && fewer.getCount() == 42 && fewer.getMaxStackSize() == 42 && ItemStack.matches(fewer, fewer.copy()),
-                "42 of it are " + fewer + " of " + fewer.getMaxStackSize());
-        h.succeed();
-    }
-
-    /**
-     * More than a stack of the calibre's, and what is split off it, go into an ammo storage block with the rest of the
-     * calibre's, as one round of it would: so fresh ones go with them, and all of it comes out again, a stack at a time.
-     */
-    @GameTest(template = "gametest/empty", batch = "calibres")
-    public static void anOversizedStackIsStoredWithTheRest(GameTestHelper h) {
-        int most = TimelessAPI.getCommonAmmoIndex(TACZ_TWELVE).orElseThrow().getStackSize();
-        ItemStack fresh = AmmoItemBuilder.create().setId(TACZ_TWELVE).build();
-        AmmoStorageBlockEntity storage = storage(h, new BlockPos(1, 1, 1), Map.entry(fresh.copy(), 100L));
-        ItemStack over = oversized(h, 50);
-        ItemStack piece = over.split(1);
-        int in = storage.insertAmmo(over, false) + storage.insertAmmo(piece, false);
-        h.assertTrue(in == 50 && storage.getContents().size() == 1 && contents(storage).equals(Map.of("tacz:12g", 150L)),
-                "stored " + in + ", as " + storage.getContents().size() + " kinds: " + contents(storage));
-        AmmoStorageBlockEntity empty = storage(h, new BlockPos(3, 1, 1));
-        in = empty.insertAmmo(oversized(h, 50), false) + empty.insertAmmo(fresh.copyWithCount(10), false);
-        List<AmmoStorageInventory.Content> stored = empty.getContents();
-        h.assertTrue(in == 60 && stored.size() == 1 && stored.getFirst().count() == 60 && ItemStack.isSameItemSameComponents(stored.getFirst().sample(), fresh),
-                "into an empty one went " + in + ", as " + stored);
-        ItemStack piped = empty.getItemHandler().extractItem(0, 64, false), taken = empty.extractAmmo(TACZ_TWELVE, 60, false);
-        h.assertTrue(piped.getCount() == most && ItemStack.isSameItemSameComponents(piped, fresh) && taken.getCount() == 60 - most && empty.getContents().isEmpty(),
-                "out came " + piped + " and " + taken + ", and there is left " + empty.getContents());
+        h.assertTrue(player.getInventory().getItem(9) == read && ItemStack.matches(read, copy), "after a tick it is " + read + " of " + read.getMaxStackSize() + ", " + read.getComponentsPatch());
+        player.containerMenu.clicked(27, 0, ClickType.QUICK_MOVE, player);
+        ItemStack first = chest.getItem(0), second = chest.getItem(1);
+        h.assertTrue(player.getInventory().getItem(9).isEmpty() && first.getCount() == most && second.getCount() == 50 - most && chest.getItem(2).isEmpty()
+                && ItemStack.isSameItemSameComponents(first, fresh) && ItemStack.isSameItemSameComponents(second, fresh),
+                "shift-clicked, the chest has " + first + " and " + second + ", and there is left " + player.getInventory().getItem(9));
         h.succeed();
     }
 
@@ -616,18 +556,20 @@ public final class CalibreGameTests {
 
     /**
      * What a player has open, which was not read or copied since the calibres were (as what was read while TaCZ had not
-     * the calibre's waits): their inventory, and a chest, becomes the calibre's where it is, after a tick of the server's.
-     * So it is the same as the copies of it that their client is sent.
+     * the calibre's waits): their inventory, what they hold on the cursor, and a chest, becomes the calibre's where it is,
+     * after a tick of the server's. So it is the same as the copies of it that their client is sent.
      */
     @GameTest(template = "gametest/empty", batch = "calibres")
     public static void whatIsOpenBecomesTheCalibre(GameTestHelper h) {
         FakePlayer player = new FakePlayer(h.getLevel(), new GameProfile(UUID.randomUUID(), "holder"));
         ItemStack loose = folded(NINE_AP, 50), box = box(TWELVE, 10), magazine = MagazineItem.of(new Magazine(new Family(NINE, "pistol"), Size.STANDARD), rounds(null, 18));
-        ItemStack chested = folded(TWELVE, 5);
-        h.assertTrue(ammo(loose).equals(NINE_AP) && ammo(chested).equals(TWELVE) && MagazineItem.which(magazine).family().ammo().equals(NINE), "they are not folded ammunition's to begin with");
+        ItemStack chested = folded(TWELVE, 5), held = folded(TWELVE, 7);
+        h.assertTrue(ammo(loose).equals(NINE_AP) && ammo(chested).equals(TWELVE) && ammo(held).equals(TWELVE) && MagazineItem.which(magazine).family().ammo().equals(NINE),
+                "they are not folded ammunition's to begin with");
         player.getInventory().items.set(0, loose);
         player.getInventory().items.set(1, box);
         player.getInventory().items.set(2, magazine);
+        player.containerMenu.setCarried(held);
         NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(player));
         ItemStack ap = Loads.ammunition(TACZ_NINE, Round.of(AP), 1);
         h.assertTrue(player.getInventory().getItem(0) == loose && ItemStack.isSameItemSameComponents(loose, ap) && loose.getCount() == 50 && ItemStack.matches(loose, loose.copy()),
@@ -636,6 +578,8 @@ public final class CalibreGameTests {
         h.assertTrue(type.getAmmoId(box).equals(TACZ_TWELVE) && type.getAmmoCount(box) == 10 && ItemStack.matches(box, box.copy()), "the box is of " + type.getAmmoId(box));
         h.assertTrue(new Magazine(new Family(TACZ_NINE, "pistol"), Size.EXTENDED).equals(MagazineItem.which(magazine)) && MagazineItem.in(magazine).equals(rounds(null, 18))
                 && ItemStack.matches(magazine, magazine.copy()), "the magazine is " + MagazineItem.which(magazine));
+        h.assertTrue(player.containerMenu.getCarried() == held && ammo(held).equals(TACZ_TWELVE) && held.getCount() == 7 && ItemStack.matches(held, held.copy()),
+                "on the cursor it is " + player.containerMenu.getCarried() + " of " + ammo(held));
         SimpleContainer chest = new SimpleContainer(27);
         chest.getItems().set(0, chested);
         player.containerMenu = ChestMenu.threeRows(1, player.getInventory(), chest);
