@@ -1,0 +1,163 @@
+{
+  "bluearchivejp:380t": {
+    "calibre": ".380 ACP",
+    "same": []
+  },
+  "bluearchivejp:38ammo": {
+    "calibre": "6.5x50mmSR Arisaka",
+    "same": []
+  },
+  "bluearchivejp:99ammo": {
+    "calibre": "7.7x58mm Arisaka",
+    "same": []
+  },
+  "eft:127x55_ps12a": {
+    "calibre": "12.7x55mm",
+    "same": ["eft:127x54_sts130pt", "eft:127x54_sts130pt2", "eft:127x54_sts130vps", "eft:127x55_ps12", "eft:127x55_ps12b"],
+    "rounds": {"eft:127x54_sts130vps": "apoc_guns:armor_piercing", "eft:127x55_ps12b": "apoc_guns:armor_piercing"}
+  },
+  "eft:2070_75": {
+    "calibre": "20 gauge",
+    "same": ["eft:2070_6u", "eft:2070_flechette", "eft:2070_tss"],
+    "rounds": {"eft:2070_6u": "apoc_guns:slug", "eft:2070_flechette": "apoc_guns:armor_piercing", "eft:2070_tss": "apoc_guns:slug"}
+  },
+  "eft:22lr": {
+    "calibre": ".22 LR",
+    "same": []
+  },
+  "eft:366_tkm_fmj": {
+    "calibre": ".366 TKM",
+    "same": ["eft:366_ap", "eft:366_tkm_eko", "eft:366_tkm_shotshell"],
+    "rounds": {"eft:366_ap": "apoc_guns:armor_piercing"}
+  },
+  "eft:9x21_sp12": {
+    "calibre": "9x21mm Gyurza",
+    "same": ["eft:9x21_7n42", "eft:9x21_7u4", "eft:9x21_sp10", "eft:9x21_sp11", "eft:9x21_sp13"],
+    "rounds": {"eft:9x21_7n42": "apoc_guns:armor_piercing", "eft:9x21_7u4": "apoc_guns:subsonic", "eft:9x21_sp10": "apoc_guns:armor_piercing", "eft:9x21_sp13": "apoc_guns:armor_piercing"}
+  },
+  "eft:9x39_fmj": {
+    "calibre": "9x39mm",
+    "same": ["eft:9x39_bp", "eft:9x39_pab9", "eft:9x39_sp5", "eft:9x39_sp6", "eft:9x39_spp"],
+    "rounds": {"eft:9x39_bp": "apoc_guns:armor_piercing", "eft:9x39_pab9": "apoc_guns:armor_piercing", "eft:9x39_sp6": "apoc_guns:armor_piercing", "eft:9x39_spp": "apoc_guns:armor_piercing"}
+  },
+  "tacz:12g": {
+    "calibre": "12 gauge",
+    "same": ["bluearchivejp:eoht_ammo", "eft:12g_50bmg", "eft:12g_65", "eft:12g_7", "eft:12g_ap20", "eft:12g_flechette", "eft:12g_piranha", "eft:12g_poleva3", "eft:12g_rip"],
+    "rounds": {"eft:12g_50bmg": "apoc_guns:slug", "eft:12g_ap20": "apoc_guns:slug", "eft:12g_flechette": "apoc_guns:armor_piercing", "eft:12g_piranha": "apoc_guns:armor_piercing", "eft:12g_poleva3": "apoc_guns:slug", "eft:12g_rip": "apoc_guns:slug"}
+  },
+  "tacz:22wmr": {
+    "calibre": ".22 WMR",
+    "same": []
+  },
+  "tacz:300blk": {
+    "calibre": ".300 Blackout",
+    "same": []
+  },
+  "tacz:308": {
+    "calibre": "7.62x51mm NATO (incl. .308 Winchester)",
+    "same": ["bluearchivejp:762x51mm", "eft:762x51_fmj", "eft:762x51_m61", "eft:762x51_m62", "eft:762x51_m80", "eft:762x51_m80a1", "eft:762x51_m993", "eft:762x51_sp", "eft:762x51_un", "lradd:m993"],
+    "rounds": {"eft:762x51_m61": "apoc_guns:armor_piercing", "eft:762x51_m993": "apoc_guns:armor_piercing", "eft:762x51_sp": "apoc_guns:hollow_point", "lradd:m993": "apoc_guns:armor_piercing"}
+  },
+  "tacz:30_06": {
+    "calibre": ".30-06 Springfield",
+    "same": []
+  },
+  "tacz:338": {
+    "calibre": ".338 Lapua Magnum",
+    "same": []
+  },
+  "tacz:357mag": {
+    "calibre": ".357 Magnum",
+    "same": []
+  },
+  "tacz:40mm": {
+    "calibre": "40mm grenade (40x46mm low velocity)",
+    "same": ["eft:eft_m382", "eft:eft_m406", "eft:eft_m433", "eft:eft_m576"]
+  },
+  "tacz:45_70": {
+    "calibre": ".45-70 Government",
+    "same": []
+  },
+  "tacz:45acp": {
+    "calibre": ".45 ACP",
+    "same": ["eft:45acp_ap", "eft:45acp_fmj", "eft:45acp_rip"],
+    "rounds": {"eft:45acp_ap": "apoc_guns:armor_piercing", "eft:45acp_rip": "apoc_guns:hollow_point"}
+  },
+  "tacz:46x30": {
+    "calibre": "4.6x30mm",
+    "same": ["bluearchivejp:4.6x30mm", "eft:46x30_apsx", "eft:46x30_asx", "eft:46x30_fmjsx", "eft:46x30_jspsx"],
+    "rounds": {"eft:46x30_apsx": "apoc_guns:armor_piercing", "eft:46x30_jspsx": "apoc_guns:hollow_point"}
+  },
+  "tacz:500mag": {
+    "calibre": ".500 S&W Magnum",
+    "same": []
+  },
+  "tacz:50ae": {
+    "calibre": ".50 AE",
+    "same": ["eft:50ae_cs", "eft:50ae_fmj", "eft:50ae_jhp"]
+  },
+  "tacz:50bmg": {
+    "calibre": "12.7x99mm (.50 BMG)",
+    "same": ["eft:127x99_hp", "eft:127x99_m21", "eft:127x99_m33", "eft:127x99_m903"],
+    "rounds": {"eft:127x99_m903": "apoc_guns:armor_piercing"}
+  },
+  "tacz:545x39": {
+    "calibre": "5.45x39mm",
+    "same": ["eft:545x39_7n39", "eft:545x39_7n40", "eft:545x39_bp", "eft:545x39_bs", "eft:545x39_bt", "eft:545x39_fmj", "eft:545x39_hp", "eft:545x39_pp", "eft:545x39_prs", "eft:545x39_ps", "eft:545x39_sp", "eft:545x39_t", "eft:545x39_us", "lradd:545x39"],
+    "rounds": {"eft:545x39_7n39": "apoc_guns:armor_piercing", "eft:545x39_bp": "apoc_guns:armor_piercing", "eft:545x39_bs": "apoc_guns:armor_piercing", "eft:545x39_bt": "apoc_guns:armor_piercing", "eft:545x39_sp": "apoc_guns:hollow_point", "eft:545x39_us": "apoc_guns:subsonic"}
+  },
+  "tacz:556x45": {
+    "calibre": "5.56x45mm NATO",
+    "same": ["bluearchivejp:556x45_m995", "eft:556x45_fmj", "eft:556x45_hp", "eft:556x45_m855", "eft:556x45_m855a1", "eft:556x45_m856", "eft:556x45_m856a1", "eft:556x45_m995", "eft:556x45_mk255", "eft:556x45_sost", "eft:556x45_ssaap", "eft:556x45_warmage"],
+    "rounds": {"eft:556x45_hp": "apoc_guns:hollow_point", "eft:556x45_m995": "apoc_guns:armor_piercing", "eft:556x45_ssaap": "apoc_guns:armor_piercing"}
+  },
+  "tacz:57x28": {
+    "calibre": "5.7x28mm",
+    "same": ["eft:57x28_r37f", "eft:57x28_ss190"],
+    "rounds": {"eft:57x28_ss190": "apoc_guns:armor_piercing"}
+  },
+  "tacz:58x42": {
+    "calibre": "5.8x42mm",
+    "same": ["eft:58x42_dbp10", "eft:58x42_dbp191", "eft:58x42_dbp87", "eft:58x42_dvc12", "eft:58x42_rrlp"],
+    "rounds": {"eft:58x42_dvc12": "apoc_guns:armor_piercing"}
+  },
+  "tacz:68x51fury": {
+    "calibre": "6.8x51mm (.277 SIG Fury)",
+    "same": []
+  },
+  "tacz:762x25": {
+    "calibre": "7.62x25mm Tokarev",
+    "same": []
+  },
+  "tacz:762x39": {
+    "calibre": "7.62x39mm",
+    "same": ["eft:762x39_bp", "eft:762x39_fmj", "eft:762x39_hp", "eft:762x39_maiap", "eft:762x39_pp", "eft:762x39_ps", "eft:762x39_sp", "eft:762x39_t45m", "eft:762x39_us"],
+    "rounds": {"eft:762x39_bp": "apoc_guns:armor_piercing", "eft:762x39_maiap": "apoc_guns:armor_piercing", "eft:762x39_sp": "apoc_guns:hollow_point", "eft:762x39_us": "apoc_guns:subsonic"}
+  },
+  "tacz:762x54": {
+    "calibre": "7.62x54mmR",
+    "same": ["bluearchivejp:rb762x53r", "eft:762x54r_7bt1", "eft:762x54r_7n1", "eft:762x54r_7n37", "eft:762x54r_fmj", "eft:762x54r_hpbt", "eft:762x54r_lps", "eft:762x54r_snb", "eft:762x54r_spbt", "eft:762x54r_t46m"],
+    "rounds": {"eft:762x54r_7bt1": "apoc_guns:armor_piercing", "eft:762x54r_7n37": "apoc_guns:armor_piercing", "eft:762x54r_snb": "apoc_guns:armor_piercing", "eft:762x54r_spbt": "apoc_guns:hollow_point"}
+  },
+  "tacz:792x57": {
+    "calibre": "7.92x57mm Mauser",
+    "same": ["bluearchivejp:hinamg_ammo", "ww2:792x57"]
+  },
+  "tacz:9mm": {
+    "calibre": "9x19mm Parabellum",
+    "same": ["eft:9x19_7n31", "eft:9x19_ap63", "eft:9x19_cci", "eft:9x19_gt", "eft:9x19_m882", "eft:9x19_pso", "eft:9x19_pst", "eft:9x19_qm", "eft:9x19_rip"],
+    "rounds": {"eft:9x19_7n31": "apoc_guns:armor_piercing", "eft:9x19_ap63": "apoc_guns:armor_piercing", "eft:9x19_qm": "apoc_guns:hollow_point", "eft:9x19_rip": "apoc_guns:hollow_point"}
+  },
+  "tacz:rpg_rocket": {
+    "calibre": "PG-7 rocket (RPG-7)",
+    "same": []
+  },
+  "ww2:762x33": {
+    "calibre": ".30 Carbine (7.62x33mm)",
+    "same": []
+  },
+  "ww2:792x33": {
+    "calibre": "7.92x33mm Kurz",
+    "same": []
+  }
+}
