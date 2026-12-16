@@ -23,6 +23,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
@@ -41,6 +42,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.level.GameType;
@@ -325,7 +327,7 @@ public final class JumpTests {
      * Only the player goes: their wolf, following them (it hangs in the air beside them, and the test waits until it
      * counts as following, its chunk loaded), stays aboard.
      */
-    @GameTest(template = ROOM, batch = MOORED)
+    @GameTest(template = ROOM, batch = MOORED, timeoutTicks = 400)
     public static void companionsStayAboard(GameTestHelper h) {
         int line = line(h);
         Vec3 above = aboard(h, 20.5, line + 2, -3.5), at = aboard(h, 20.5, line - 1, -3.5);
@@ -338,16 +340,24 @@ public final class JumpTests {
         wolf.tame(player);
         wolf.setOrderedToSit(false);
         ark.addFreshEntity(wolf);
+        UUID wolfId = wolf.getUUID();
+        // The wolf as the ark has it: its chunk may unload and load again before the player's own ticket holds it (it did
+        // once, in a world kept from run to run), and the ark then has a new Wolf for it, the same wolf by its UUID.
+        Wolf[] there = {wolf};
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(Companions.follower(player).orElse(null) == wolf, "the wolf does not count as following the player yet"))
+                .thenWaitUntil(Waits.eachTick(() -> {
+                    Entity follower = Companions.follower(player).orElse(null);
+                    h.assertTrue(follower instanceof Wolf && follower.getUUID().equals(wolfId), "the wolf does not count as following the player yet");
+                    there[0] = (Wolf) follower;
+                }))
                 .thenExecute(() -> player.teleportTo(ark, at.x, at.y, at.z, Set.of(), 0, 0))
                 .thenWaitUntil(() -> h.assertTrue(player.level() == surface, "the player has not come down"))
-                .thenExecute(() -> h.assertTrue(!wolf.isRemoved() && wolf.level() == ark, "the wolf went along"))
+                .thenExecute(() -> h.assertTrue(!there[0].isRemoved() && there[0].level() == ark, "the wolf went along"))
                 // The arrival chunk loads for entities a few ticks after the player arrives.
                 .thenExecuteAfter(20, () -> {
-                    List<Wolf> there = surface.getEntitiesOfClass(Wolf.class, new AABB(player.blockPosition()).inflate(8), w -> player.getUUID().equals(w.getOwnerUUID()));
-                    h.assertTrue(there.isEmpty(), "a wolf came down with the player");
-                    wolf.discard();
+                    List<Wolf> down = surface.getEntitiesOfClass(Wolf.class, new AABB(player.blockPosition()).inflate(8), w -> player.getUUID().equals(w.getOwnerUUID()));
+                    h.assertTrue(down.isEmpty(), "a wolf came down with the player");
+                    there[0].discard();
                     TestPlayers.leave(player);
                 })
                 .thenSucceed();

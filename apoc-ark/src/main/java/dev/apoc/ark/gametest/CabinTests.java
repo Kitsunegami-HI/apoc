@@ -897,9 +897,12 @@ public final class CabinTests {
         UUID cowId = cow.getUUID();
         int[] before = new int[1];
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, plot), "the room is not loaded yet"))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(Cabins.roomLoaded(level, plot), "the room is not loaded yet")))
                 .thenExecute(() -> {
                     h.assertTrue(level.players().isEmpty(), "somebody is in the stand-in cabins' dimension");
+                    // The room stands at 0 512 in the end in every run (endIsTheCabins). In a world kept from run to run the
+                    // cows of the runs before are in it still, and once there are a T1's eight, no more come in.
+                    CabinRoom.counted(level, plot, CabinTier.T1).forEach(Entity::discard);
                     level.setBlockAndUpdate(furnace, Blocks.FURNACE.defaultBlockState());
                     FurnaceBlockEntity box = (FurnaceBlockEntity) level.getBlockEntity(furnace);
                     box.setItem(0, new ItemStack(Items.RAW_IRON, 8));
@@ -925,7 +928,8 @@ public final class CabinTests {
      * any). As the server starts, the cabin stands still from then; when the owner comes back after a while, the calf
      * catches up on that while.
      */
-    // The room is generated far out on first use, which takes a while when the machine is busy: 400 ticks was too few once.
+    // The room is generated far out on first use, and loaded again when the owner comes back: on other threads, which take
+    // their time when the machine is busy (400 ticks was too few once, and 1000 too). The waits for them rest each tick.
     @GameTest(template = ROOM, batch = CRASH, timeoutTicks = 1000)
     public static void afterACrashTheTimeFromStartUpIsCaughtUp(GameTestHelper h) {
         ServerPlayer owner = TestPlayers.join(h.getLevel(), name("crashed"), p -> {});
@@ -941,7 +945,7 @@ public final class CabinTests {
         UUID calfId = calf.getUUID();
         long[] started = new long[1];
         h.startSequence()
-                .thenWaitUntil(() -> h.assertTrue(Cabins.roomLoaded(level, cabin.plot()), "the room is not loaded yet"))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(Cabins.roomLoaded(level, cabin.plot()), "the room is not loaded yet")))
                 .thenExecute(() -> h.assertTrue(level.addFreshEntity(calf), "no calf in the cabin"))
                 .thenExecuteAfter(5, () -> {
                     TestPlayers.leave(owner);
@@ -953,8 +957,9 @@ public final class CabinTests {
                 })
                 .thenIdle(200)
                 .thenExecute(() -> TestPlayers.rejoin(owner))
-                .thenWaitUntil(() -> h.assertTrue(level.getEntity(calfId) instanceof Cow back && back.getAge() >= -100_000 + 190,
-                        "the calf did not catch up on the time since start-up"))
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(level.getEntity(calfId) instanceof Cow back && back.getAge() >= -100_000 + 190,
+                        "the calf did not catch up on the time since start-up: " + (level.getEntity(calfId) instanceof Cow back ? "aged " + (back.getAge() + 100_000)
+                        : "not loaded") + ", room loaded " + Cabins.roomLoaded(level, cabin.plot()))))
                 .thenExecute(() -> {
                     ServerPlayer again = h.getLevel().getServer().getPlayerList().getPlayer(owner.getUUID());
                     if (again != null) TestPlayers.leave(again);

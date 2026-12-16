@@ -13,6 +13,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.Cow;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
@@ -83,28 +85,45 @@ public final class CompanionTests {
         return near(player, Wolf.class, w -> player.getUUID().equals(w.getOwnerUUID()));
     }
 
-    /** After {@value #SETTLE} ticks, so that the arrival chunk is loaded: {@code player} still has no wolf with them. */
+    /** Once the arrival is loaded ({@link #settled}): {@code player} still has no wolf with them. */
     private static void noWolfArrives(GameTestHelper h, ServerPlayer player, String what) {
-        h.runAfterDelay(SETTLE, () -> {
-            h.assertTrue(wolvesOf(player).isEmpty(), what);
-            h.succeed();
-        });
+        h.startSequence()
+                .thenIdle(SETTLE)
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(settled(player), "where the player arrived is not loaded for entities yet")))
+                .thenExecute(() -> h.assertTrue(wolvesOf(player).isEmpty(), what))
+                .thenSucceed();
     }
 
     /**
      * An entity copied to another dimension is visible there only once its chunk is loaded for entities, a few ticks
-     * after the player arrives; checks that something did not arrive wait this long.
+     * after the player arrives, on other threads; checks of what came along wait this long at least, and then till the
+     * chunks round the player are loaded for entities ({@link #settled}): the GameTest server does not wait between
+     * ticks, and on a busy machine 20 ticks were too few once.
      */
     private static final int SETTLE = 20;
+    /** How long a test may wait for the arrival: with a rest of 5 ms a tick ({@link Waits#eachTick}), two seconds at least. */
+    private static final int ARRIVING = 400;
 
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    /** Whether the chunks {@link #near} looks into round {@code player} are loaded, their entities too. */
+    private static boolean settled(ServerPlayer player) {
+        ServerLevel level = player.serverLevel();
+        AABB box = new AABB(player.blockPosition()).inflate(4);
+        for (int x = Mth.floor(box.minX) >> 4; x <= Mth.floor(box.maxX) >> 4; x++) {
+            for (int z = Mth.floor(box.minZ) >> 4; z <= Mth.floor(box.maxZ) >> 4; z++) {
+                if (!level.hasChunk(x, z) || !level.areEntitiesLoaded(ChunkPos.asLong(x, z))) return false;
+            }
+        }
+        return true;
+    }
+
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void followingCompanionComesAlong(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
         SpawnOrigin.mark(wolf, SpawnOrigin.of(SpawnOrigin.Kind.PLAYER, ApocArk.id("gametest"), player.getUUID()));
         travel(h, player, Level.NETHER, true);
         h.assertTrue(wolf.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION, "the wolf did not leave with its owner");
-        h.succeedWhen(() -> {
+        h.succeedWhen(Waits.eachTick(() -> {
             List<Wolf> there = wolvesOf(player);
             h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
             Wolf copy = there.get(0);
@@ -112,10 +131,10 @@ public final class CompanionTests {
             h.assertTrue(SpawnOrigin.get(copy).kind() == SpawnOrigin.Kind.PLAYER, "the wolf lost its attachment on the way");
             h.assertFalse(TravelPermit.holds(copy, Level.NETHER), "the wolf's permit outlived the trip");
             copy.discard();
-        });
+        }));
     }
 
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void sittingCompanionStays(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
@@ -126,7 +145,7 @@ public final class CompanionTests {
         noWolfArrives(h, player, "a wolf told to sit arrived with its owner");
     }
 
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void farCompanionStays(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(3.5, 1, 3.5 + 9));
@@ -135,23 +154,26 @@ public final class CompanionTests {
         noWolfArrives(h, player, "a wolf 9 blocks away arrived with its owner");
     }
 
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void onlyTheNearestCompanionComes(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf near = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
         Wolf far = tamedWolf(h, player, new Vec3(1.5, 1, 1.5));
         travel(h, player, Level.NETHER, true);
         h.assertTrue(near.isRemoved() && !far.isRemoved(), "not just the nearest wolf went along");
-        h.runAfterDelay(SETTLE, () -> {
-            List<Wolf> there = wolvesOf(player);
-            h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
-            there.forEach(Entity::discard);
-            h.succeed();
-        });
+        h.startSequence()
+                .thenIdle(SETTLE)
+                .thenWaitUntil(Waits.eachTick(() -> h.assertTrue(settled(player), "where the player arrived is not loaded for entities yet")))
+                .thenExecute(() -> {
+                    List<Wolf> there = wolvesOf(player);
+                    h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
+                    there.forEach(Entity::discard);
+                })
+                .thenSucceed();
     }
 
     /** Somebody else's companion, or a stray, does not come. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void othersCompanionsStay(GameTestHelper h) {
         ServerPlayer player = player(h);
         ServerPlayer other = h.makeMockServerPlayerInLevel();
@@ -163,7 +185,7 @@ public final class CompanionTests {
     }
 
     /** Without a permit (an operator's /tp, a portal) nobody comes along. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void noPermitNoCompanion(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
@@ -173,23 +195,23 @@ public final class CompanionTests {
     }
 
     /** Coming aboard, an animal on the lead comes too, and is still on it. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void leashedAnimalComesAboard(GameTestHelper h) {
         ServerPlayer player = player(h);
         Cow cow = h.spawn(EntityType.COW, new Vec3(5.5, 1, 5.5));
         cow.setLeashedTo(player, true);
         travel(h, player, Level.NETHER, true);
         h.assertTrue(cow.getRemovalReason() == Entity.RemovalReason.CHANGED_DIMENSION, "the cow on the lead stayed behind");
-        h.succeedWhen(() -> {
+        h.succeedWhen(Waits.eachTick(() -> {
             List<Cow> there = near(player, Cow.class, c -> c.getLeashHolder() == player);
             h.assertTrue(there.size() == 1, "no cow on the player's lead aboard");
             h.assertTrue(TestPlayers.has(player, ArkMilestones.COMPANION), "no milestone for bringing it");
             there.get(0).discard();
-        });
+        }));
     }
 
     /** A companion and a lead at once: both come aboard. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void companionAndLeashedAnimalBothComeAboard(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(4.5, 1, 3.5));
@@ -197,17 +219,17 @@ public final class CompanionTests {
         cow.setLeashedTo(player, true);
         travel(h, player, Level.NETHER, true);
         h.assertTrue(wolf.isRemoved() && cow.isRemoved(), "the wolf and the cow did not both come aboard");
-        h.succeedWhen(() -> {
+        h.succeedWhen(Waits.eachTick(() -> {
             List<Wolf> wolves = wolvesOf(player);
             List<Cow> cows = near(player, Cow.class, c -> c.getLeashHolder() == player);
             h.assertTrue(wolves.size() == 1 && cows.size() == 1, "the wolf and the cow are not both with the player aboard");
             wolves.forEach(Entity::discard);
             cows.forEach(Entity::discard);
-        });
+        }));
     }
 
     /** Leaving the ark (a pod going down), or going anywhere but aboard, the lead is not followed. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void leashedAnimalStaysOffTheArk(GameTestHelper h) {
         ServerPlayer player = player(h);
         Cow cow = h.spawn(EntityType.COW, new Vec3(5.5, 1, 5.5));
@@ -217,7 +239,7 @@ public final class CompanionTests {
         h.succeed();
     }
 
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void followerIsTheNearestOwnedCompanion(GameTestHelper h) {
         ServerPlayer player = player(h);
         h.assertTrue(Companions.follower(player).isEmpty(), "a player with no companions has a follower");
@@ -236,25 +258,25 @@ public final class CompanionTests {
     }
 
     /** The companion comes as it was: its name and its armour. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void companionKeepsItsNameAndArmour(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
         wolf.setCustomName(Component.literal("Rex"));
         wolf.setBodyArmorItem(new ItemStack(Items.WOLF_ARMOR));
         travel(h, player, Level.NETHER, true);
-        h.succeedWhen(() -> {
+        h.succeedWhen(Waits.eachTick(() -> {
             List<Wolf> there = wolvesOf(player);
             h.assertTrue(there.size() == 1, "the owner has " + there.size() + " wolves with them, not 1");
             Wolf copy = there.get(0);
             h.assertTrue(copy.getCustomName() != null && copy.getCustomName().getString().equals("Rex"), "the wolf lost its name on the way");
             h.assertTrue(copy.getBodyArmorItem().is(Items.WOLF_ARMOR), "the wolf lost its armour on the way");
             copy.discard();
-        });
+        }));
     }
 
     /** A companion sitting in a boat comes along on its own; the boat stays. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void companionInABoatComesWithoutIt(GameTestHelper h) {
         ServerPlayer player = player(h);
         Boat boat = h.spawn(EntityType.BOAT, new Vec3(5.5, 1, 3.5));
@@ -262,15 +284,15 @@ public final class CompanionTests {
         h.assertTrue(wolf.startRiding(boat, true), "the wolf did not get into the boat");
         travel(h, player, Level.NETHER, true);
         h.assertTrue(wolf.isRemoved() && !boat.isRemoved(), "the wolf did not leave the boat behind");
-        h.succeedWhen(() -> {
+        h.succeedWhen(Waits.eachTick(() -> {
             List<Wolf> there = wolvesOf(player);
             h.assertTrue(there.size() == 1 && !there.get(0).isPassenger(), "the wolf did not arrive on its own");
             there.get(0).discard();
-        });
+        }));
     }
 
     /** A companion on its owner's lead comes along, still on the lead. */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void companionOnTheLeadComesAlong(GameTestHelper h) {
         ServerPlayer player = player(h);
         Wolf wolf = tamedWolf(h, player, new Vec3(5.5, 1, 3.5));
@@ -278,18 +300,18 @@ public final class CompanionTests {
         wolf.restrictTo(player.blockPosition(), 5);
         travel(h, player, Level.NETHER, true);
         h.assertTrue(wolf.isRemoved(), "a wolf on its owner's lead stayed behind");
-        h.succeedWhen(() -> {
+        h.succeedWhen(Waits.eachTick(() -> {
             List<Wolf> there = wolvesOf(player);
             h.assertTrue(there.size() == 1 && there.get(0).getLeashHolder() == player, "the wolf did not arrive on the lead");
             there.get(0).discard();
-        });
+        }));
     }
 
     /**
      * Only livestock comes aboard on a lead: not a boat (it could carry a chest of goods past the extraction rules), not
      * another player's tamed wolf, not a donkey with a chest, not an animal outside {@code #apoc_ark:cabin_livestock}.
      */
-    @GameTest(template = ROOM, batch = TravelGateTests.ARK)
+    @GameTest(template = ROOM, batch = TravelGateTests.ARK, timeoutTicks = ARRIVING)
     public static void onlyLivestockComesAboardOnALead(GameTestHelper h) {
         ServerPlayer player = player(h);
         ServerPlayer other = h.makeMockServerPlayerInLevel();
