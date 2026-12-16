@@ -80,8 +80,8 @@ public final class Loads {
     /**
      * The special round {@code shooter}'s next shot out of {@code gun} is, if it is one, asked before the shot: the one first in
      * it ({@link #next}); or, for a gun fed out of the inventory, which takes its round only as it fires, the one it will take,
-     * as TaCZ looks for it: the first of the gun's ammunition there, slot by slot (out of an ammo box, an ordinary one). None
-     * if it will take none, as in creative mode.
+     * as TaCZ looks for it: the first of the gun's ammunition there that can be taken out, slot by slot (out of an ammo box,
+     * an ordinary one). None if it will take none, as in creative mode.
      */
     public static Optional<ResourceLocation> nextShot(LivingEntity shooter, ItemStack gun) {
         GunData data = data(gun);
@@ -90,7 +90,7 @@ public final class Loads {
         if (from == null || !returnsAmmo(shooter, gun, data)) return Optional.empty();
         for (int i = 0; i < from.getSlots(); i++) {
             ItemStack stack = from.getStackInSlot(i);
-            if (stack.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gun, stack)) return Round.of(stack).special();
+            if (stack.getItem() instanceof IAmmo ammo && ammo.isAmmoOfGun(gun, stack) && !from.extractItem(i, 1, true).isEmpty()) return Round.of(stack).special();
             if (stack.getItem() instanceof IAmmoBox box && box.isAmmoBoxOfGun(gun, stack) && box.getAmmoCount(stack) > 0) return Optional.empty();
         }
         return Optional.empty();
