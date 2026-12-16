@@ -424,12 +424,17 @@ public final class ArmourGameTests {
     /** Full-protection heavy armours with pauldrons cover the arms as well as the torso. */
     @GameTest(template = "gametest/empty", batch = "armour")
     public static void heavyArmorCoversArms(GameTestHelper h) {
-        for (String id : new String[] {"iotv_armor", "heavy_armor"}) {
+        for (String id : new String[] {"iotv_armor", "heavy_armor", "black_fox_armor", "juggernaut_plate_armor"}) {
             ItemStack armor = piece(id);
             Hit arm = shoot(h, NINE, CHEST, ARM, wearing(EquipmentSlot.CHEST, armor));
             h.assertTrue(arm.only(Ballistics.BLUNT.location()), armor + " on arm took " + arm.kinds());
             h.assertTrue(armor.has(ApocGuns.WEAR), armor + " did not wear on arm hit");
         }
+        Hit rifleBare = shoot(h, RIFLE, CHEST, 0, BARE);
+        ItemStack jug = piece("juggernaut_plate_armor");
+        Hit jugHit = shoot(h, RIFLE, CHEST, 0, wearing(EquipmentSlot.CHEST, jug));
+        h.assertTrue(jugHit.only(Ballistics.BLUNT.location()), "Class 6 juggernaut armor took " + jugHit.kinds());
+        near(h, "Class 6 juggernaut blunt", jugHit.lost(), rifleBare.lost() * 0.10);
         h.succeed();
     }
 
@@ -454,12 +459,38 @@ public final class ArmourGameTests {
                 EquipmentSlot.LEGS, EquipmentSlot.LEGS, EquipmentSlot.LEGS,
                 EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET, EquipmentSlot.FEET
         };
-        h.assertTrue(ApocGuns.ARMOUR.size() == classes.length + cosmeticSlots.length, "unexpected armour count " + ApocGuns.ARMOUR.size());
+        int[] bossClasses = {5, 5, 5, 5, 4, 6, 6, 3, 4};
+        EquipmentSlot[] bossSlots = {
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.CHEST,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.HEAD, EquipmentSlot.CHEST
+        };
+        EquipmentSlot[] bossLowerSlots = {EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.LEGS};
+        int lowerStart = classes.length + cosmeticSlots.length;
+        h.assertTrue(ApocGuns.ARMOUR.size() == lowerStart + bossClasses.length + bossLowerSlots.length,
+                "unexpected armour count " + ApocGuns.ARMOUR.size());
         for (int i = 0; i < cosmeticSlots.length; i++) {
             ItemStack stack = piece(classes.length + i);
             EquipmentSlot slot = Armours.slotOf(stack);
             h.assertTrue(slot == cosmeticSlots[i], stack + " is worn on the " + slot);
             h.assertTrue(Armours.of(stack).isEmpty() && Armours.worn(stack, slot).isEmpty(), stack + " unexpectedly stops bullets");
+            h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
+        }
+        for (int i = 0; i < bossClasses.length; i++) {
+            ItemStack stack = piece(lowerStart + i);
+            Optional<Armours.Protection> protection = Armours.of(stack);
+            h.assertTrue(protection.isPresent() && protection.get().level() == bossClasses[i] && protection.get().points() > 0, stack + " is " + protection);
+            h.assertTrue(Armours.slotOf(stack) == bossSlots[i], stack + " is worn on wrong slot");
+            h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
+        }
+        for (int i = 0; i < bossLowerSlots.length; i++) {
+            ItemStack stack = piece(lowerStart + bossClasses.length + i);
+            EquipmentSlot slot = Armours.slotOf(stack);
+            h.assertTrue(slot == bossLowerSlots[i], stack + " is worn on " + slot);
+            h.assertTrue(Armours.of(stack).isEmpty() && Armours.worn(stack, slot).isEmpty(), stack + " unexpectedly stops bullets");
+            h.assertTrue(((net.minecraft.world.item.ArmorItem) stack.getItem()).getDefense() > 0, stack + " has no vanilla defense");
             h.assertTrue(stack.getMaxStackSize() == 1, stack + " stacks");
         }
         for (String id : new String[] {

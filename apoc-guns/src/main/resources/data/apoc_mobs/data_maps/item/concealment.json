@@ -11,6 +11,9 @@
     "apoc_guns:ghillie_desert_hood": {"value": 0.4},
     "apoc_guns:ghillie_desert_jacket": {"value": 0.8},
     "apoc_guns:ghillie_desert_pants": {"value": 0.6},
-    "apoc_guns:ghillie_desert_boots": {"value": 0.2}
+    "apoc_guns:ghillie_desert_boots": {"value": 0.2},
+    "apoc_guns:highland_sniper_hood": {"value": 0.3},
+    "apoc_guns:highland_sniper_cloak": {"value": 0.5},
+    "apoc_guns:highland_hunter_pants": {"value": 0.4}
   }
 }

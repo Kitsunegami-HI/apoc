@@ -174,7 +174,19 @@ public final class ApocGuns {
             armour("combat_boots_tan", ArmorItem.Type.BOOTS, 2),
             armour("jungle_boots", ArmorItem.Type.BOOTS, 1),
             armour("work_boots", ArmorItem.Type.BOOTS, 0),
-            armour("tactical_sneakers", ArmorItem.Type.BOOTS, 0));
+            armour("tactical_sneakers", ArmorItem.Type.BOOTS, 0),
+            armour("black_fox_helmet", ArmorItem.Type.HELMET, 4),
+            armour("black_fox_armor", ArmorItem.Type.CHESTPLATE, 6),
+            armour("kirara_helmet", ArmorItem.Type.HELMET, 4),
+            armour("kirara_armor", ArmorItem.Type.CHESTPLATE, 5),
+            armour("red_phosphorus_6b23", ArmorItem.Type.CHESTPLATE, 5),
+            armour("juggernaut_plate_helmet", ArmorItem.Type.HELMET, 5),
+            armour("juggernaut_plate_armor", ArmorItem.Type.CHESTPLATE, 7),
+            armour("highland_sniper_hood", ArmorItem.Type.HELMET, 2),
+            armour("highland_sniper_cloak", ArmorItem.Type.CHESTPLATE, 4),
+            armour("juggernaut_plate_pants", ArmorItem.Type.LEGGINGS, 3),
+            armour("juggernaut_plate_boots", ArmorItem.Type.BOOTS, 2),
+            armour("highland_hunter_pants", ArmorItem.Type.LEGGINGS, 2));
 
     /** Mends the armour worn while held in use ({@link ArmourKitItem}). */
     public static final DeferredItem<ArmourKitItem> ARMOUR_KIT = ITEMS.registerItem("armor_repair_kit", ArmourKitItem::new);
