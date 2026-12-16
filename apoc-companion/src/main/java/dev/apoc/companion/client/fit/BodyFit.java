@@ -67,9 +67,9 @@ public final class BodyFit {
                 Box thigh = own(rig, side + "Leg"), shin = own(rig, side + "LowerLeg"), foot = own(rig, side + "Foot");
                 float hip = pivotY(rig, side + "Leg"), knee = pivotY(rig, side + "LowerLeg"), ankle = pivotY(rig, side + "Foot");
                 fit.parts.put(side.equals("Left") ? PlayerPart.LEFT_LEG : PlayerPart.RIGHT_LEG, List.of(
-                        seg(side + "Leg", 0, KNEE, hip, knee, thigh),
-                        seg(side + "LowerLeg", KNEE, ANKLE, knee, ankle, shin),
-                        seg(side + "Foot", ANKLE, 1, ankle, foot.minY, foot)));
+                        fuller(seg(side + "Leg", 0, KNEE, hip, knee, thigh)),
+                        fuller(seg(side + "LowerLeg", KNEE, ANKLE, knee, ankle, shin)),
+                        fuller(seg(side + "Foot", ANKLE, 1, ankle, foot.minY, foot))));
             }
         } catch (IllegalStateException missing) {
             return null;
@@ -120,6 +120,18 @@ public final class BodyFit {
     public static final class Placed {
         public float x, y, z, weightB;
         public String boneA, boneB;
+    }
+
+    /**
+     * A leg made fuller for trousers and boots: from its outer side in to the middle between her legs, so the two legs of a
+     * pair of trousers meet, and as much deeper. Her legs are slimmer than a player's; what she wears over them need not
+     * follow them closely, only look right (the lead, 2026-12-17).
+     */
+    private static Segment fuller(Segment s) {
+        float outer = s.cx() < 0 ? s.cx() - s.hx() : s.cx() + s.hx();
+        float hx = Math.abs(outer) / 2;
+        if (hx <= s.hx()) return s;
+        return new Segment(s.bone(), s.tTop(), s.tBottom(), s.yTop(), s.yBottom(), outer / 2, s.cz(), hx, s.hz() * hx / s.hx());
     }
 
     private static Segment seg(String bone, float tTop, float tBottom, float yTop, float yBottom, Box box) {
