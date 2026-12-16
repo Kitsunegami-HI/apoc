@@ -1,0 +1,5 @@
+{
+  "processors": [
+    {"processor_type": "apoc_facility:ruin", "breaches": 0}
+  ]
+}

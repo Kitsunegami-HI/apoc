@@ -167,7 +167,7 @@ public final class BunkerRuinGameTests {
     }
 
     /** What is done to an element as it is placed. */
-    private static List<StructureProcessor> processors(GameTestHelper h, StructurePoolElement element) {
+    static List<StructureProcessor> processors(GameTestHelper h, StructurePoolElement element) {
         RegistryAccess registries = h.getLevel().registryAccess();
         JsonElement json = StructurePoolElement.CODEC.encodeStart(registries.createSerializationContext(JsonOps.INSTANCE), element).getOrThrow();
         ResourceLocation list = ResourceLocation.parse(json.getAsJsonObject().get("processors").getAsString());

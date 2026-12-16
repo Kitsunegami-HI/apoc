@@ -4,7 +4,9 @@
     "apoc_facility:general_hospital",
     "apoc_facility:general_hospital_desert",
     "apoc_facility:bio_lab",
-    "apoc_facility:bio_lab_desert"
+    "apoc_facility:bio_lab_desert",
+    "apoc_facility:mega_mall",
+    "apoc_facility:mega_mall_desert"
   ],
   "behind": [
     "apoc_facility:military_storage"

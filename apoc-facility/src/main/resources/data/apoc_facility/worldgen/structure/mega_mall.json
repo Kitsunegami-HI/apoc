@@ -1,6 +1,7 @@
 {
   "type": "apoc_facility:level_ground",
   "max_slope": 12,
+  "room": {"set": "apoc_facility:military", "reach": 48},
   "biomes": "#apoc_facility:has_structure/mega_mall_woodland",
   "step": "surface_structures",
   "spawn_overrides": {},
@@ -14,5 +15,36 @@
   "project_start_to_heightmap": "WORLD_SURFACE_WG",
   "max_distance_from_center": 116,
   "use_expansion_hack": false,
-  "liquid_settings": "ignore_waterlogging"
+  "liquid_settings": "ignore_waterlogging",
+  "pool_aliases": [
+    {
+      "type": "minecraft:random_group",
+      "groups": [
+        {"weight": 1, "data": []},
+        {"weight": 2, "data": [
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/start", "target": "apoc_facility:mega_mall/woodland/ruined/start"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_0_0_0", "target": "apoc_facility:mega_mall/woodland/ruined/tile_0_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_1_0_0", "target": "apoc_facility:mega_mall/woodland/ruined/tile_1_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_2_0_0", "target": "apoc_facility:mega_mall/woodland/ruined/tile_2_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_3_0_0", "target": "apoc_facility:mega_mall/woodland/ruined/tile_3_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_4_0_0", "target": "apoc_facility:mega_mall/woodland/ruined/tile_4_0_0"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_0_0_1", "target": "apoc_facility:mega_mall/woodland/ruined/tile_0_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_1_0_1", "target": "apoc_facility:mega_mall/woodland/ruined/tile_1_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_2_0_1", "target": "apoc_facility:mega_mall/woodland/ruined/tile_2_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_3_0_1", "target": "apoc_facility:mega_mall/woodland/ruined/tile_3_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_4_0_1", "target": "apoc_facility:mega_mall/woodland/ruined/tile_4_0_1"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_0_0_2", "target": "apoc_facility:mega_mall/woodland/ruined/tile_0_0_2"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_1_0_2", "target": "apoc_facility:mega_mall/woodland/ruined/tile_1_0_2"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_2_0_2", "target": "apoc_facility:mega_mall/woodland/ruined/tile_2_0_2"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_3_0_2", "target": "apoc_facility:mega_mall/woodland/ruined/tile_3_0_2"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_4_0_2", "target": "apoc_facility:mega_mall/woodland/ruined/tile_4_0_2"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_0_0_3", "target": "apoc_facility:mega_mall/woodland/ruined/tile_0_0_3"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_1_0_3", "target": "apoc_facility:mega_mall/woodland/ruined/tile_1_0_3"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_2_0_3", "target": "apoc_facility:mega_mall/woodland/ruined/tile_2_0_3"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_3_0_3", "target": "apoc_facility:mega_mall/woodland/ruined/tile_3_0_3"},
+          {"type": "minecraft:direct", "alias": "apoc_facility:mega_mall/woodland/tile_4_0_3", "target": "apoc_facility:mega_mall/woodland/ruined/tile_4_0_3"}
+        ]}
+      ]
+    }
+  ]
 }

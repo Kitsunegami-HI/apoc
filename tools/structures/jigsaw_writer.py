@@ -26,6 +26,9 @@ from nbt_writer import (
     nbt_string,
 )
 
+# The breaches of the shared processor list apoc_facility:ruined (worldgen/processor_list/ruined.json).
+SHARED_RUIN_BREACHES = 3
+
 SECURITY_DOORS = {
     "apoc_facility:armory_grate_door",
     "apoc_facility:vault_steel_door",
@@ -592,8 +595,12 @@ def export_jigsaw_tiles(
 
         ruined_modes = (False, True) if include_ruined else (False,)
 
+        def own_list(tname: str, ruined: bool) -> bool:
+            # A tile with nothing to swap shares minecraft:empty, or apoc_facility:ruined if that has its breaches.
+            return tname in swaps_by_tile or (ruined and ruin_breaches != SHARED_RUIN_BREACHES)
+
         def proc_id(tname: str, ruined: bool) -> str:
-            if tname not in swaps_by_tile:
+            if not own_list(tname, ruined):
                 return "apoc_facility:ruined" if ruined else "minecraft:empty"
             return f"{processor_prefix}/{tname}" + ("_ruined" if ruined else "")
 
@@ -630,13 +637,19 @@ def export_jigsaw_tiles(
             for f in processor_dir.glob("*.json"):
                 f.unlink()
             line = lambda d: json.dumps(d, separators=(", ", ": "))
-            for tname, swaps in sorted(swaps_by_tile.items()):
-                swaps_text = ",\n".join("      " + line(s) for s in swaps)
-                other_mods = '    {"processor_type": "apoc_facility:other_mods", "blocks": [\n' + swaps_text + "\n    ]}"
+            for tname in sorted(m["tile"] for m in meta):
+                swaps = swaps_by_tile.get(tname)
                 for ruined in ruined_modes:
-                    ruin = "    " + line({"processor_type": "apoc_facility:ruin", "breaches": ruin_breaches}) + ",\n" if ruined else ""
+                    if not own_list(tname, ruined):
+                        continue
+                    parts = []
+                    if ruined:
+                        parts.append("    " + line({"processor_type": "apoc_facility:ruin", "breaches": ruin_breaches}))
+                    if swaps:
+                        swaps_text = ",\n".join("      " + line(s) for s in swaps)
+                        parts.append('    {"processor_type": "apoc_facility:other_mods", "blocks": [\n' + swaps_text + "\n    ]}")
                     pname = tname + ("_ruined" if ruined else "")
-                    text = '{\n  "processors": [\n' + ruin + other_mods + "\n  ]\n}\n"
+                    text = '{\n  "processors": [\n' + ",\n".join(parts) + "\n  ]\n}\n"
                     json.loads(text)
                     (processor_dir / f"{pname}.json").write_text(text, encoding="utf-8")
 
