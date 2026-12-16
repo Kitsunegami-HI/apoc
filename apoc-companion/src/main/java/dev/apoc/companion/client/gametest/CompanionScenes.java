@@ -162,7 +162,11 @@ public final class CompanionScenes {
                         EquipmentSlot.LEGS, "apoc_guns:juggernaut_plate_pants", EquipmentSlot.FEET, "apoc_guns:juggernaut_plate_boots",
                         GearSlot.RIG, "apoc_gear:alpha_rig"),
                 Map.of(EquipmentSlot.HEAD, "apoc_guns:ushanka_hat", EquipmentSlot.CHEST, "apoc_guns:ghillie_snow_jacket",
-                        EquipmentSlot.LEGS, "apoc_guns:ghillie_snow_pants", EquipmentSlot.FEET, "apoc_guns:ghillie_snow_boots"));
+                        EquipmentSlot.LEGS, "apoc_guns:ghillie_snow_pants", EquipmentSlot.FEET, "apoc_guns:ghillie_snow_boots"),
+                Map.of(EquipmentSlot.HEAD, "apoc_guns:press_helmet", EquipmentSlot.CHEST, "apoc_guns:press_vest",
+                        EquipmentSlot.LEGS, "apoc_guns:combat_pants_emr"),
+                Map.of(EquipmentSlot.HEAD, "apoc_guns:tactical_cap", EquipmentSlot.LEGS, "apoc_guns:gorka_pants",
+                        GearSlot.BACKPACK, "apoc_gear:daypack"));
         double start = -(outfits.size() - 1) * SPACING / 2;
         for (int i = 0; i < outfits.size(); i++) {
             CompanionEntity c = ApocCompanion.COMPANION.get().create(level);

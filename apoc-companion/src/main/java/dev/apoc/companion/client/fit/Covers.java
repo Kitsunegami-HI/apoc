@@ -19,18 +19,18 @@ import org.joml.Vector3f;
 
 /**
  * Which of her cubes not to draw under what she wears, worked out at rest from the shapes and their textures, so nothing
- * is written per character or per piece:
+ * is written per character or per piece. Only three things of hers are ever hidden, as only they poke through armour
+ * built round her body (the lead, 2026-12-17); the rest of her stays inside it, or may show through:
  * <ul>
- * <li>A cube of hers that sticks out through a painted face of a worn piece (it lies across the face's plane, within the
- * face) is hidden: hair under a helmet, her chest under a plate carrier. Faces are taken in the slices a limb's faces are
- * cut into, and a slice counts only where its texture is painted (armour models are whole boxes, their textures mostly
- * clear: vanilla leggings paint only the bottom of the torso). A cube wholly inside a piece stays (it is only seen through
- * its openings, a face through an open helmet), and so does one wholly outside (hair hanging below a helmet's rim).</li>
- * <li>A piece only hides cubes of the same part of her: a helmet her head's, a vest her body's, not an arm that brushes it.</li>
- * <li>Her face (the bones {@code Eyes}, {@code Eyelid}, {@code Mouth} and theirs) is never hidden this way.</li>
- * <li>Anything on her head (the head slot) hides her animal ears, if she has them (a bone {@code Ear} or {@code Ears} and
- * theirs), whether or not they stick out of it.</li>
+ * <li>Her hair (the bone {@code Hair} and its children), under what is in her head slot: a hair cube that lies across a
+ * painted face of it (within the face) and is mostly on the inside of it. So the crown under a helmet goes, and hair
+ * hanging out from under the rim stays, even where it touches the rim. A mask or goggles hide no hair.</li>
+ * <li>Her chest and top (the cubes of {@code UpperBody}'s children, not her arms' or head's), under what is worn on the
+ * body: a cube that lies across a painted face of it.</li>
+ * <li>Her animal ears (a bone {@code Ear} or {@code Ears} and theirs): whenever something is drawn in her head slot.</li>
  * </ul>
+ * Faces are taken in the slices a limb's faces are cut into, and count only where their texture is painted (armour models
+ * are whole boxes, their textures mostly clear). Her face, body, arms, legs, tail and the clothes on them are never hidden.
  */
 public final class Covers {
     private static final Set<String> FACE = Set.of("Eyes", "Eyelid", "Mouth");
@@ -41,8 +41,11 @@ public final class Covers {
     /** A piece worn: its mesh and the textures laid on it (none: painted all over). */
     public record Covering(FittedMesh mesh, List<TextureMask> masks) {}
 
-    /** One of her cubes at rest: its corners in her model's space, and the part of her it belongs to. */
-    private record Cube(GeoCube cube, Vector3f[] corners, @Nullable PlayerPart part) {}
+    /** What of hers a cube is, as far as hiding goes. */
+    private enum Kind { HAIR, CHEST }
+
+    /** One of her cubes that may be hidden: its corners at rest in her model's space, its middle, and what it is. */
+    private record Cube(GeoCube cube, Vector3f[] corners, Vector3f middle, Kind kind) {}
 
     private final List<Cube> cubes = new ArrayList<>();
     private final Matrix4f[] rest;
@@ -53,45 +56,56 @@ public final class Covers {
         Map<String, Matrix4f> rest = restMatrices(rig);
         this.rest = new Matrix4f[boneIndex.size()];
         for (Map.Entry<String, Integer> e : boneIndex.entrySet()) this.rest[e.getValue()] = rest.getOrDefault(e.getKey(), new Matrix4f());
-        for (GeoBone top : rig.model().topLevelBones()) collect(top, rest, null, false, false);
+        for (GeoBone top : rig.model().topLevelBones()) collect(top, rest, null, false, false, false);
     }
 
-    private void collect(GeoBone bone, Map<String, Matrix4f> rest, @Nullable PlayerPart part, boolean face, boolean ear) {
-        part = switch (bone.getName()) {
-            case "AllHead", "Head" -> PlayerPart.HEAD;
-            case "UpBody", "UpperBody", "DownBody", "AllBody" -> part == null ? PlayerPart.BODY : part;
-            case "LeftArm" -> PlayerPart.LEFT_ARM;
-            case "RightArm" -> PlayerPart.RIGHT_ARM;
-            case "LeftLeg" -> PlayerPart.LEFT_LEG;
-            case "RightLeg" -> PlayerPart.RIGHT_LEG;
-            default -> part;
-        };
-        face |= FACE.contains(bone.getName());
-        ear |= EARS.contains(bone.getName());
-        Matrix4f m = rest.get(bone.getName());
+    /**
+     * @param kind   what the bone's cubes are, from the bones above it
+     * @param chest  under {@code UpperBody}
+     */
+    private void collect(GeoBone bone, Map<String, Matrix4f> rest, @Nullable Kind kind, boolean chest, boolean face, boolean ear) {
+        String name = bone.getName();
+        face |= FACE.contains(name);
+        ear |= EARS.contains(name);
+        Kind own = kind;
+        if (name.equals("Hair")) kind = own = Kind.HAIR;
+        else if (name.equals("Arm") || name.equals("AllHead")) { chest = false; own = kind = null; }
+        else if (name.equals("UpperBody")) { chest = true; own = null; }
+        else if (chest && kind == null) own = Kind.CHEST;
+        if (chest && !name.equals("UpperBody") && kind == null) kind = Kind.CHEST;
+        Matrix4f m = rest.get(name);
         for (GeoCube cube : bone.getCubes()) {
             if (ear) ears.add(cube);
-            if (face) continue;
+            if (face || own == null) continue;
             Matrix4f c = new Matrix4f(m).mul(cubeMatrix(cube));
             List<Vector3f> corners = new ArrayList<>();
+            Vector3f middle = new Vector3f();
             for (GeoQuad quad : cube.quads()) {
                 if (quad == null) continue;
-                for (GeoVertex v : quad.vertices()) corners.add(c.transformPosition(new Vector3f(v.position()).mul(16)));
+                for (GeoVertex v : quad.vertices()) {
+                    Vector3f p = c.transformPosition(new Vector3f(v.position()).mul(16));
+                    corners.add(p);
+                    middle.add(p);
+                }
             }
-            cubes.add(new Cube(cube, corners.toArray(Vector3f[]::new), part));
+            if (corners.isEmpty()) continue;
+            middle.div(corners.size());
+            cubes.add(new Cube(cube, corners.toArray(Vector3f[]::new), middle, own));
         }
-        for (GeoBone child : bone.getChildBones()) collect(child, rest, part, face, ear);
+        for (GeoBone child : bone.getChildBones()) collect(child, rest, kind, chest, face, ear);
     }
 
     /** Her cubes to leave out under {@code worn}, and her ears if {@code headGear}. */
     public Set<GeoCube> hidden(List<Covering> worn, boolean headGear) {
         Set<GeoCube> out = Collections.newSetFromMap(new IdentityHashMap<>());
         if (headGear) out.addAll(ears);
-        Vector3f c0 = new Vector3f(), c1 = new Vector3f(), c3 = new Vector3f(), d = new Vector3f();
+        Vector3f c0 = new Vector3f(), c1 = new Vector3f(), c3 = new Vector3f(), d = new Vector3f(), outward = new Vector3f();
         for (Covering covering : worn) {
             FittedMesh mesh = covering.mesh();
             for (int q = 0; q < mesh.quads(); q++) {
-                if (!painted(covering, q)) continue;
+                PlayerPart part = mesh.part(q);
+                Kind target = part == PlayerPart.HAT ? Kind.HAIR : part == PlayerPart.BODY ? Kind.CHEST : null;
+                if (target == null || !painted(covering, q)) continue;
                 mesh.restCorner(q, 0, rest, c0);
                 mesh.restCorner(q, 1, rest, c1);
                 mesh.restCorner(q, 3, rest, c3);
@@ -103,9 +117,9 @@ public final class Covers {
                 Vector3f n = new Vector3f(a1).cross(a2);
                 if (n.lengthSquared() < 1e-8F) continue;
                 n.normalize();
-                PlayerPart region = mesh.region(q);
+                mesh.restNormal(q, rest, outward);
                 for (Cube cube : cubes) {
-                    if (cube.part() != region || out.contains(cube.cube())) continue;
+                    if (cube.kind() != target || out.contains(cube.cube())) continue;
                     float near = Float.MAX_VALUE, far = -Float.MAX_VALUE, s0 = Float.MAX_VALUE, s1 = -Float.MAX_VALUE, t0 = Float.MAX_VALUE, t1 = -Float.MAX_VALUE;
                     for (Vector3f corner : cube.corners()) {
                         corner.sub(c0, d);
@@ -116,7 +130,9 @@ public final class Covers {
                     }
                     boolean across = near < -MARGIN && far > MARGIN;
                     boolean within = s1 > MARGIN && s0 < l1 - MARGIN && t1 > MARGIN && t0 < l2 - MARGIN;
-                    if (across && within) out.add(cube.cube());
+                    // Hair goes only where it is mostly inside what covers it: its middle is behind the face.
+                    boolean mostlyInside = target != Kind.HAIR || cube.middle().sub(c0, d).dot(outward) < 0;
+                    if (across && within && mostlyInside) out.add(cube.cube());
                 }
             }
         }

@@ -40,9 +40,15 @@ public final class FittedMesh {
         return quads;
     }
 
-    /** The part of her a face covers. */
-    public PlayerPart region(int quad) {
+    /** The player part a face was on (a hat's are {@link PlayerPart#HAT}, a mask's {@link PlayerPart#HEAD}). */
+    public PlayerPart part(int quad) {
         return regions[quad];
+    }
+
+    /** A face's outward normal as she stands at rest. */
+    public void restNormal(int quad, Matrix4f[] rest, Vector3f out) {
+        out.set(normal[quad * 3], normal[quad * 3 + 1], normal[quad * 3 + 2]);
+        rest[bones[quad * 4 * 2]].transformDirection(out).normalize();
     }
 
     /** A corner of a face as she stands at rest: where its bones' rest transforms put it (model units). */
@@ -192,7 +198,7 @@ public final class FittedMesh {
             normal.add(nx);
             normal.add(ny);
             normal.add(nz);
-            regions.add(part.region());
+            regions.add(part);
         }
 
         /** A point of the player model's space (blocks, y down) as vanilla's renderer stands it (sixteenths, y up). */

@@ -155,9 +155,36 @@ class FitTest {
         Set<GeoCube> hidden = new Covers(rig, index).hidden(List.of(new Covers.Covering(chest, List.of())), false);
         assertTrue(rig.bone("UpperBody").getCubes().stream().noneMatch(hidden::contains), "a chest piece hid her body itself: "
                 + rig.bone("UpperBody").getCubes().stream().filter(hidden::contains).map(c -> c.size() + " r" + c.rotation()).toList() );
-        assertTrue(all(rig, "LeftArm").stream().filter(c -> rig.bone("LeftArm").getCubes().contains(c)).noneMatch(hidden::contains),
-                "a chest piece hid her upper arm");
+        assertTrue(all(rig, "LeftArm").stream().noneMatch(hidden::contains), "a chest piece hid something of her arm");
+        assertTrue(all(rig, "FieldTop").stream().anyMatch(hidden::contains), "a chest piece painted all over left her chest poking through");
+        assertTrue(all(rig, "Tail").stream().noneMatch(hidden::contains), "a chest piece hid her tail");
+        assertTrue(all(rig, "FieldShorts").stream().noneMatch(hidden::contains), "a chest piece hid her shorts");
         assertTrue(all(rig, "Head").stream().noneMatch(hidden::contains), "a chest piece hid something of her head");
+    }
+
+    /** Goggles and masks sit on her face: they hide no hair. */
+    @Test
+    void faceGearHidesNoHair() throws Exception {
+        Rig rig = rig(Outfit.FIELD);
+        Map<String, Integer> index = index(rig);
+        HumanoidModel<?> model = armour(1.0F);
+        Map<PlayerPart, List<ModelPart>> parts = new EnumMap<>(PlayerPart.class);
+        parts.put(PlayerPart.HEAD, List.of(model.head));
+        FittedMesh mask = FittedMesh.build(parts, BodyFit.of(rig), index);
+        assertTrue(new Covers(rig, index).hidden(List.of(new Covers.Covering(mask, List.of())), false).isEmpty(), "face gear hid something of her");
+    }
+
+    /** Trouser legs meet between her legs and keep to her outer side. */
+    @Test
+    void trouserLegsMeet() throws Exception {
+        Rig rig = rig(Outfit.FIELD);
+        BodyFit fit = BodyFit.of(rig);
+        for (PlayerPart leg : List.of(PlayerPart.LEFT_LEG, PlayerPart.RIGHT_LEG)) {
+            for (BodyFit.Segment s : fit.segments(leg)) {
+                float inner = s.cx() < 0 ? s.cx() + s.hx() : s.cx() - s.hx();
+                assertEquals(0, inner, 1e-4, s.bone() + " does not reach the middle: " + s);
+            }
+        }
     }
 
     /** A 64 by 32 armour texture painted only where {@code painted} says (texel x, y). */
